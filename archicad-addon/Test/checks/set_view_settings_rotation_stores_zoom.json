@@ -1,0 +1,157 @@
+{
+  "title": "SetViewSettings rotation on a view that stores no zoom turns saveFlags.zoom on and keeps the rotation, and fails with saveFlags.zoom false (#3581)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "a story of the Project Map",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "navigatorMapId": "ProjectMap"
+      },
+      "save": {
+        "story": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.type", "eq": "StoryItem", "name": "first item of the first Project Map group is a story" }
+      ]
+    },
+    {
+      "id": "a wall, so the floor plan has an extent to zoom to",
+      "command": "CreateWalls",
+      "stopOnFail": true,
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 700, "y": 700 }, "endCoordinate": { "x": 703, "y": 700 }, "zCoordinate": 0, "height": 2.5, "thickness": 0.2 }
+        ]
+      },
+      "save": {
+        "wall": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }
+      ]
+    },
+    {
+      "id": "folder at the View Map root",
+      "command": "CreateViewMapFolder",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "folderName": "TapirCheck rotation zoom folder"
+      },
+      "save": {
+        "folder": "navigatorItemId.guid"
+      },
+      "expect": [
+        { "path": "navigatorItemId.guid", "exists": true, "name": "folder created" }
+      ]
+    },
+    {
+      "id": "view of the story",
+      "command": "CreateViewsInViewMap",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "viewsData": [
+          { "navigatorItemId": { "guid": "${story}" }, "parentNavigatorItemId": { "guid": "${folder}" }, "name": "TapirCheck rotation zoom view" }
+        ]
+      },
+      "save": {
+        "view": "navigatorItems[0].navigatorItemId.guid"
+      },
+      "expect": [
+        { "path": "navigatorItems[0].navigatorItemId.guid", "exists": true, "name": "view created" }
+      ]
+    },
+    {
+      "id": "the view stores no zoom",
+      "command": "SetViewSettings",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "navigatorItemIdsWithViewSettings": [
+          { "navigatorItemId": { "guid": "${view}" }, "viewSettings": { "saveFlags": { "zoom": false } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "zoom not stored, rotation 0",
+      "command": "GetViewSettings",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "navigatorItemIds": [ { "navigatorItemId": { "guid": "${view}" } } ]
+      },
+      "expect": [
+        { "path": "viewSettings[0].saveFlags.zoom", "eq": false, "name": "the view stores no zoom" },
+        { "path": "viewSettings[0].rotation", "approx": 0, "tol": 0.000001, "name": "not rotated" }
+      ]
+    },
+    {
+      "id": "rotation alone",
+      "command": "SetViewSettings",
+      "creates": false,
+      "params": {
+        "navigatorItemIdsWithViewSettings": [
+          { "navigatorItemId": { "guid": "${view}" }, "viewSettings": { "rotation": 0.252047148 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "the rotation is stored, with the zoom",
+      "command": "GetViewSettings",
+      "creates": false,
+      "params": {
+        "navigatorItemIds": [ { "navigatorItemId": { "guid": "${view}" } } ]
+      },
+      "expect": [
+        { "path": "viewSettings[0].rotation", "approx": 0.252047148, "tol": 0.000001, "name": "rotation written (was answered success but dropped)" },
+        { "path": "viewSettings[0].saveFlags.zoom", "eq": true, "name": "saveFlags.zoom turned on" },
+        { "path": "viewSettings[0].zoom.xMax", "gt": 700, "name": "zoom box reaches the wall" }
+      ]
+    },
+    {
+      "id": "rotation with saveFlags.zoom false",
+      "command": "SetViewSettings",
+      "creates": false,
+      "params": {
+        "navigatorItemIdsWithViewSettings": [
+          { "navigatorItemId": { "guid": "${view}" }, "viewSettings": { "rotation": 0.5, "saveFlags": { "zoom": false } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused, as Archicad would drop the rotation" }
+      ]
+    },
+    {
+      "id": "the refused item wrote nothing",
+      "command": "GetViewSettings",
+      "creates": false,
+      "params": {
+        "navigatorItemIds": [ { "navigatorItemId": { "guid": "${view}" } } ]
+      },
+      "expect": [
+        { "path": "viewSettings[0].rotation", "approx": 0.252047148, "tol": 0.000001, "name": "rotation unchanged" },
+        { "path": "viewSettings[0].saveFlags.zoom", "eq": true, "name": "zoom still stored" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteNavigatorItems",
+      "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${view}" } } ] }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${folder}" } } ] }
+    }
+  ]
+}

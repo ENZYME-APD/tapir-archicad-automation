@@ -1,0 +1,85 @@
+{
+  "title": "ShowNotificationBubble shows a non-blocking bubble and answers its text, icons, offset and timeout as Archicad holds them, replaces them on the next call and refuses a coordinate together with a screen point",
+  "minTapir": "2.0.0",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "floor plan of the first story",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [ { "path": "success", "eq": true, "name": "floor plan window" } ]
+    },
+    {
+      "id": "a bubble with every setting but the count limit",
+      "command": "ShowNotificationBubble",
+      "creates": false,
+      "params": {
+        "message": "Tapir check: first notification bubble",
+        "icon": "warning",
+        "largeIcon": "error",
+        "timeoutMilliseconds": 1500,
+        "offset": { "h": 7, "v": -5 }
+      },
+      "expect": [
+        { "path": "text", "eq": "Tapir check: first notification bubble", "name": "text read back" },
+        { "path": "icon", "eq": "warning", "name": "icon read back" },
+        { "path": "largeIcon", "eq": "error", "name": "large icon read back" },
+        { "path": "timeoutMilliseconds", "eq": 1500, "name": "timeout read back" },
+        { "path": "offset.h", "eq": 7, "name": "offset h read back" },
+        { "path": "offset.v", "eq": -5, "name": "offset v read back" }
+      ]
+    },
+    {
+      "id": "the next call replaces the settings of the bubble, at a model coordinate",
+      "command": "ShowNotificationBubble",
+      "creates": false,
+      "params": {
+        "message": "Tapir check: second notification bubble",
+        "icon": "information",
+        "largeIcon": "information",
+        "timeoutMilliseconds": 2500,
+        "offset": { "h": 0, "v": 0 },
+        "coordinate": { "x": 1600, "y": 1600, "z": 0 }
+      },
+      "expect": [
+        { "path": "text", "eq": "Tapir check: second notification bubble", "name": "new text" },
+        { "path": "icon", "eq": "information", "name": "new icon" },
+        { "path": "largeIcon", "eq": "information", "name": "new large icon" },
+        { "path": "timeoutMilliseconds", "eq": 2500, "name": "new timeout" },
+        { "path": "offset.h", "eq": 0, "name": "new offset h" },
+        { "path": "offset.v", "eq": 0, "name": "new offset v" }
+      ]
+    },
+    {
+      "id": "at a pixel of the window",
+      "command": "ShowNotificationBubble",
+      "creates": false,
+      "params": {
+        "message": "Tapir check: third notification bubble",
+        "timeoutMilliseconds": 1000,
+        "screenPoint": { "h": 50, "v": 50 }
+      },
+      "expect": [
+        { "path": "text", "eq": "Tapir check: third notification bubble", "name": "text read back" },
+        { "path": "timeoutMilliseconds", "eq": 1000, "name": "timeout read back" }
+      ]
+    },
+    {
+      "id": "[a coordinate together with a screen point]",
+      "command": "ShowNotificationBubble",
+      "creates": false,
+      "params": {
+        "message": "Tapir check: refused notification bubble",
+        "coordinate": { "x": 1600, "y": 1600, "z": 0 },
+        "screenPoint": { "h": 50, "v": 50 }
+      },
+      "expect": [
+        { "path": "error.code", "exists": true, "name": "refused" },
+        { "path": "error.message", "contains": "either coordinate or screenPoint", "name": "and says why" },
+        { "path": "text", "exists": false, "name": "no bubble settings answered" }
+      ]
+    }
+  ]
+}

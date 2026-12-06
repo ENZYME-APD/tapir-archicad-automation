@@ -18,6 +18,7 @@ PyInstaller (see the release workflow).
 """
 
 import argparse
+import codecs
 import contextlib
 import http.client
 import json
@@ -111,6 +112,13 @@ ARCHICAD_QUIT_NOTICE_SECONDS = 5
 ARCHICAD_PROCESS_EXIT_TIMEOUT_SECONDS = 60
 ARCHICAD_POLL_INTERVAL_SECONDS = 1.0
 REPLACE_RETRY_TIMEOUT_SECONDS = 60
+# The waiting mode replaces the add-on once its Archicad process has exited:
+# a file still locked a few seconds later is held by another Archicad (or
+# for a moment by an antivirus scanner), so it gives up soon.
+WAITING_REPLACE_RETRY_TIMEOUT_SECONDS = 5
+# How often the waiting mode looks again for a running Archicad of the
+# add-on's version, once the processes it was told about have exited.
+ARCHICAD_RUNNING_POLL_SECONDS = 5
 # How long the lock of another update is waited for: the legacy update script
 # holds it while it starts the installer, and releases it right after.
 UPDATE_LOCK_WAIT_SECONDS = 3
@@ -128,6 +136,7 @@ TEXTS = {
         'installerTitle' : INSTALLER_TITLE,
         'checkingRelease' : 'Checking the latest Tapir release...',
         'latestRelease' : 'Latest Tapir release: {0}',
+        'latestReleaseWithUpdates' : 'Latest Tapir release: {0} (update available for {1} Archicad version(s))',
         'sectionInstallations' : 'ARCHICAD INSTALLATIONS',
         'sectionUpdate' : 'TAPIR UPDATE',
         'detectingInstallations' : 'Detecting Archicad installations...',
@@ -148,6 +157,7 @@ TEXTS = {
         'statusNotInstalled' : 'Not installed',
         'statusInstalled' : 'Installed',
         'statusInstalledVersion' : 'Installed {0}',
+        'statusUpdateAvailable' : 'Update {0} → {1}',
         'statusReadyToUpdate' : 'Ready to update',
         'statusDownloading' : 'Downloading...',
         'statusDownloadingPercent' : 'Downloading {0}%',
@@ -157,6 +167,9 @@ TEXTS = {
         'statusWaitingForArchicad' : 'Waiting for Archicad...',
         'statusRestartingArchicad' : 'Restarting Archicad...',
         'statusCancelling' : 'Cancelling...',
+        'statusWaitingForOtherArchicad' : 'Waiting for another Archicad that uses this Tapir...',
+        'waitingNeedsAdministrator' : 'Tapir was not updated: replacing it needs administrator rights, which were not given. Start the update again from Archicad.',
+        'confirmCancelWaiting' : 'Cancel the update? Tapir is then not updated when Archicad closes.',
         'statusDownloaded' : 'Downloaded',
         'statusUpdated' : 'Updated',
         'statusCancelled' : 'Cancelled',
@@ -191,6 +204,12 @@ TEXTS = {
         'addOnToUpdateNotFound' : 'The Tapir Add-On to update was not found: {0}',
         'notAnAddOnBundle' : 'Not an add-on bundle: {0}',
         'notAnAddOnFile' : 'Not an add-on file (.apx): {0}',
+        # The update when Archicad closes (--waitForArchicadExit)
+        'waitingForArchicadExitHint' : 'Tapir is updated when Archicad closes. You can keep working in Archicad.',
+        'waitingCancelled' : 'The update was cancelled. Tapir is not updated; start the update again from Archicad.',
+        'waitingReplaceFailed' : ('Tapir was not updated: {0} Archicad was not started again. '
+            'The next Archicad start offers the update again.'),
+        'archicadNotStartedAgain' : 'Archicad was not started again.',
         # Installing and replacing the add-on
         'permissionDenied' : PERMISSION_DENIED_TEXT,
         'releaseInfoFailed' : 'Failed to get the latest Tapir release from GitHub: {0}',
@@ -247,6 +266,7 @@ TEXTS = {
         'dryRunQuit' : 'quit Archicad on port {0}',
         'dryRunReplace' : 'replace {0} with {1}',
         'dryRunRestart' : 'restart Archicad',
+        'dryRunWaiting' : 'Would wait for the Archicad process {0} to exit, then replace {1} with {2}',
         'dryRunStepSeparator' : ', ',
         'consoleError' : 'ERROR: {0}',
         'ignoringUnknownOptions' : 'Ignoring unknown options: {0}',
@@ -257,9 +277,933 @@ TEXTS = {
         'addOnFileCannotBeCombined' : '--addOnFile cannot be combined with --addOnsFolder, --uninstall or --mockRoot.',
         'addOnFileNeedsOneVersion' : '--addOnFile requires --versions with exactly one Archicad version.',
         'pidNeedsPort' : '--archicadPid requires --archicadPort.',
+        'waitNeedsPid' : '--waitForArchicadExit requires --archicadPid.',
+        'pendingMarkerNeedsWait' : '--pendingMarker requires --waitForArchicadExit.',
         'invalidPort' : 'Invalid --archicadPort value: {0}',
         'invalidPid' : 'Invalid --archicadPid value: {0}',
         'addOnFileNeedsPath' : '--addOnFile requires the path of the Tapir Add-On to update.',
+    },
+    # German: formal (Sie), the site's terms (Installer, Add-On, Release).
+    'GER' : {
+        # The window
+        'installerTitle' : 'Tapir Add-On-Installer',
+        'checkingRelease' : 'Das neueste Tapir-Release wird geprüft...',
+        'latestRelease' : 'Neuestes Tapir-Release: {0}',
+        'latestReleaseWithUpdates' : 'Neuestes Tapir-Release: {0} (Update für {1} Archicad-Version(en) verfügbar)',
+        'sectionInstallations' : 'ARCHICAD-INSTALLATIONEN',
+        'sectionUpdate' : 'TAPIR-UPDATE',
+        'detectingInstallations' : 'Archicad-Installationen werden gesucht...',
+        'preparingUpdate' : 'Das Update wird vorbereitet...',
+        'noArchicadOnComputer' : 'Auf diesem Computer wurde keine Archicad-Installation gefunden.',
+        'showManualInstructions' : 'Anleitung zur manuellen Installation anzeigen',
+        'detectionFailed' : 'Die Archicad-Installationen konnten nicht erkannt werden: {0}',
+        'archicadVersion' : 'Archicad {0}',
+        'selectAll' : 'Alle auswählen',
+        'selectNone' : 'Keine auswählen',
+        'selectedCount' : '{0} von {1} ausgewählt',
+        'buttonInstall' : 'Installieren',
+        'buttonUninstall' : 'Deinstallieren',
+        'buttonUpdate' : 'Aktualisieren',
+        'buttonClose' : 'Schließen',
+        'buttonCancel' : 'Abbrechen',
+        # The status of an Archicad version (short: the badge has a fixed width)
+        'statusNotInstalled' : 'Nicht installiert',
+        'statusInstalled' : 'Installiert',
+        'statusInstalledVersion' : 'Installiert {0}',
+        'statusUpdateAvailable' : 'Update {0} → {1}',
+        'statusReadyToUpdate' : 'Bereit zum Update',
+        'statusDownloading' : 'Herunterladen...',
+        'statusDownloadingPercent' : 'Herunterladen {0} %',
+        'statusWaitingToInstall' : 'In Warteschlange',
+        'statusInstalling' : 'Installieren...',
+        'statusClosingArchicad' : 'Archicad wird beendet...',
+        'statusWaitingForArchicad' : 'Warten auf Archicad...',
+        'statusRestartingArchicad' : 'Archicad startet neu...',
+        'statusCancelling' : 'Abbrechen...',
+        'waitingForArchicadExitHint' : 'Tapir wird aktualisiert, wenn Archicad geschlossen wird. Sie können in Archicad weiterarbeiten.',
+        'waitingCancelled' : 'Die Aktualisierung wurde abgebrochen. Tapir wurde nicht aktualisiert; starten Sie die Aktualisierung erneut aus Archicad.',
+        'waitingReplaceFailed' : 'Tapir wurde nicht aktualisiert: {0} Archicad wurde nicht erneut gestartet. Der nächste Start von Archicad bietet die Aktualisierung erneut an.',
+        'archicadNotStartedAgain' : 'Archicad wurde nicht erneut gestartet.',
+        'dryRunWaiting' : 'Würde warten, bis der Archicad-Prozess {0} beendet ist, und dann {1} durch {2} ersetzen',
+        'waitNeedsPid' : '--waitForArchicadExit erfordert --archicadPid.',
+        'pendingMarkerNeedsWait' : '--pendingMarker erfordert --waitForArchicadExit.',
+        'statusWaitingForOtherArchicad' : 'Warten auf ein anderes Archicad, das dieses Tapir verwendet...',
+        'waitingNeedsAdministrator' : 'Tapir wurde nicht aktualisiert: Das Ersetzen erfordert Administratorrechte, die nicht erteilt wurden. Starten Sie die Aktualisierung erneut aus Archicad.',
+        'confirmCancelWaiting' : 'Aktualisierung abbrechen? Tapir wird dann beim Schließen von Archicad nicht aktualisiert.',
+        'statusDownloaded' : 'Heruntergeladen',
+        'statusUpdated' : 'Aktualisiert',
+        'statusCancelled' : 'Abgebrochen',
+        'statusUninstalled' : 'Deinstalliert',
+        'statusFailed' : 'Fehlgeschlagen',
+        # The results
+        'installedForAll' : 'Tapir wurde für {0} Archicad-Version(en) installiert. Starten Sie Archicad neu, um das Add-On zu laden.',
+        'installedForSome' : 'Tapir wurde für {0} von {1} Archicad-Version(en) installiert.\n{2}',
+        'uninstallFinished' : 'Das Tapir Add-On wurde deinstalliert.',
+        'uninstallFailed' : 'Das Tapir Add-On konnte nicht deinstalliert werden.\n{0}',
+        'versionError' : 'Archicad {0}: {1}',
+        'noAddOnForThisVersion' : 'Kein Add-On für diese Version',
+        # The update
+        'waitingForArchicadHint' : 'Wenn Archicad fragt, ob Ihre Änderungen gesichert werden sollen, antworten Sie in Archicad.',
+        'updateCancelled' : ('Das Update wurde abgebrochen. Der Installer hat Archicad nicht geschlossen. '
+            'Falls Archicad sich trotzdem schließt, starten Sie es wieder und wiederholen Sie das Update aus Archicad.'),
+        'updateRunning' : 'Tapir wird bereits aktualisiert. Warten Sie, bis dieses Update fertig ist: Es schließt Archicad selbst und startet es wieder.',
+        'updateWaitingForQuit' : ('Tapir wird bereits aktualisiert, und dieses Update wartet darauf, dass Archicad beendet wird. '
+            'Beenden Sie Archicad, um es abzuschließen; Archicad wird danach wieder gestartet.'),
+        'archicadDidNotQuit' : 'Archicad wurde nicht beendet ({0}), daher wurde Tapir nicht aktualisiert. Starten Sie das Update erneut aus Archicad.',
+        'quittingRefused' : 'das Beenden wurde abgelehnt',
+        'quittingCancelled' : 'wurde das Beenden abgebrochen?',
+        'updated' : 'Tapir wurde auf {0} aktualisiert.',
+        'latestVersion' : 'die neueste Version',
+        'archicadIsStartingAgain' : 'Archicad wird wieder gestartet.',
+        'archicadWasStartedAgain' : 'Archicad wurde wieder gestartet.',
+        'startUpdateAgain' : 'Starten Sie das Update erneut aus Archicad.',
+        'restartFailed' : 'Archicad konnte nicht wieder gestartet werden: {0}',
+        'oldBundleNotDeleted' : 'Die alte Version konnte nicht gelöscht werden: Löschen Sie {0} von Hand.',
+        'archicadConnectionFailed' : 'Die Verbindung zu Archicad auf Port {0} ist fehlgeschlagen: {1}',
+        'archicadCommandFailed' : 'Archicad konnte {0} nicht ausführen: {1}',
+        'mappedDrive' : ('Das zu aktualisierende Tapir Add-On liegt auf Laufwerk {0}, das der als Administrator laufende Installer nicht sehen kann '
+            '(ein verbundenes Netzlaufwerk?): {1}. Installieren Sie das Update manuell: {2}'),
+        'addOnToUpdateNotFound' : 'Das zu aktualisierende Tapir Add-On wurde nicht gefunden: {0}',
+        'notAnAddOnBundle' : 'Kein Add-On-Bundle: {0}',
+        'notAnAddOnFile' : 'Keine Add-On-Datei (.apx): {0}',
+        # Installing and replacing the add-on
+        'permissionDenied' : 'Zugriff verweigert. Schließen Sie Archicad, falls es läuft, oder wählen Sie „Für mich installieren“.',
+        'releaseInfoFailed' : 'Das neueste Tapir-Release konnte nicht von GitHub abgerufen werden: {0}',
+        'noAddOnForVersion' : 'Im Release {1} gibt es kein Tapir Add-On für Archicad {0}.',
+        'downloadFailed' : '{0} konnte nicht heruntergeladen werden: {1}',
+        'downloadIncomplete' : '{0} konnte nicht heruntergeladen werden: {1} statt {2} Bytes empfangen.',
+        'downloadNotAddOn' : '{0} konnte nicht heruntergeladen werden: Die empfangene Datei ist nicht das Add-On (wurde sie von einem Proxy blockiert?).',
+        'adminInstallFailed' : 'Die Installation mit Administratorrechten ist fehlgeschlagen: {0}',
+        'installFailed' : 'Die Installation ist fehlgeschlagen (schließen Sie Archicad und versuchen Sie es erneut): {0}',
+        'addOnsFolderMissing' : 'Der Ordner Add-Ons existiert nicht: {0}',
+        'extractFailed' : '{0} konnte nicht entpackt werden: {1}',
+        'notOneBundle' : '{0} enthält nicht genau ein Add-On-Bundle.',
+        'copyNextToFailed' : 'Das Add-On konnte nicht neben {0} kopiert werden: {1}',
+        'replaceFailed' : '{0} konnte nicht ersetzt werden: {1}',
+        'replaceAndMoveBackFailed' : ('{0} konnte nicht ersetzt werden: {1}. Auch das alte Add-On konnte nicht zurückverschoben werden: '
+            'Benennen Sie {2} von Hand zurück.'),
+        # Install for me, or for all users
+        'sectionInstallFor' : 'INSTALLIEREN',
+        'installForMe' : 'Für mich installieren (keine Administratorrechte nötig)',
+        'installForAllUsers' : 'Für alle Benutzer dieses Computers installieren (Administratorrechte nötig)',
+        'closeArchicad' : 'Schließen Sie Archicad {0}, um die Installation von Tapir abzuschließen.',
+        'closeArchicadToUninstall' : 'Schließen Sie Archicad {0}, um die Deinstallation von Tapir abzuschließen.',
+        'startArchicadOnce' : 'Starten Sie Archicad {0} einmal und schließen Sie es, dann klicken Sie auf Wiederholen.',
+        'startArchicadOnceConsole' : 'Starten Sie Archicad {0} einmal und schließen Sie es, dann führen Sie den Installer erneut aus.',
+        'installedForAllUsersAlready' : ('Tapir für Archicad {0} ist für alle Benutzer installiert und wird dort aktualisiert. '
+            'Bitten Sie Ihren Administrator, es zu entfernen, um Ihre eigene Kopie zu installieren.'),
+        'allUsersCopyLeft' : ('Tapir für Archicad {0} ist auch für alle Benutzer dieses Computers installiert. '
+            'Deinstallieren Sie es für alle Benutzer (Administratorrechte nötig), um es zu entfernen.'),
+        'forMeElevated' : ('Der Installer läuft als Administrator und kann daher nicht für Sie installieren: Die Archicad-Einstellungen, '
+            'die er ändern würde, sind die des Administrators, die nicht Ihre sein müssen. Starten Sie ihn ohne Administratorrechte, '
+            'oder wählen Sie „Für alle Benutzer installieren“.'),
+        'elevationFailed' : 'Der Installer konnte nicht mit Administratorrechten gestartet werden (Fehler {0}).',
+        'startedAsAdministrator' : 'Der Installer wurde mit Administratorrechten neu gestartet.',
+        'buttonRetry' : 'Wiederholen',
+        'buttonSkipVersion' : 'Diese Version überspringen',
+        'statusSkipped' : 'Übersprungen',
+        'skippedVersion' : 'Archicad {0} wurde übersprungen.',
+        'forMeAndAllUsers' : '--forMe und --allUsers können nicht kombiniert werden.',
+        # Console mode
+        'foundInstallations' : 'Gefundene Archicad-Installationen:',
+        'consoleInstallation' : 'Archicad {0} ({1})',
+        'consoleInstallationWithTapir' : 'Archicad {0} ({1}), Tapir {2} installiert',
+        'noArchicadFound' : 'Es wurde keine Archicad-Installation gefunden. Zur manuellen Installation siehe {0}.',
+        'archicadVersionNotFound' : 'Es wurde keine Installation von Archicad {0} gefunden.',
+        'wouldInstall' : 'Würde {0} in {1} installieren',
+        'installed' : '{0} in {1} installiert',
+        'wouldInstallForMe' : 'Würde {0} für Sie in {1} installieren',
+        'installedForMe' : '{0} für Sie in {1} installiert',
+        'uninstalledForMe' : 'Ihr Tapir wurde aus {0} deinstalliert',
+        'wouldUninstall' : 'Würde Tapir aus {0} deinstallieren',
+        'uninstalled' : 'Tapir wurde aus {0} deinstalliert',
+        'notInstalledIn' : 'Tapir war nicht in {0} installiert',
+        'consoleDone' : 'Fertig. Starten Sie Archicad neu, um das Tapir Add-On zu laden.',
+        'consoleUpdating' : 'Das Tapir Add-On von Archicad {0} wird aktualisiert: {1}',
+        'dryRun' : 'Würde {0}',
+        'dryRunQuit' : 'Archicad auf Port {0} beenden',
+        'dryRunReplace' : '{0} durch {1} ersetzen',
+        'dryRunRestart' : 'Archicad neu starten',
+        'dryRunStepSeparator' : ', ',
+        'consoleError' : 'FEHLER: {0}',
+        'ignoringUnknownOptions' : 'Unbekannte Optionen werden ignoriert: {0}',
+        # Wrong options (the option names are not translated)
+        'invalidVersions' : 'Ungültiger Wert für --versions: {0}',
+        'addOnsFolderNeedsOneVersion' : '--addOnsFolder erfordert --versions mit genau einer Archicad-Version.',
+        'portAndPidNeedAddOnFile' : '--archicadPort und --archicadPid erfordern --addOnFile.',
+        'addOnFileCannotBeCombined' : '--addOnFile kann nicht mit --addOnsFolder, --uninstall oder --mockRoot kombiniert werden.',
+        'addOnFileNeedsOneVersion' : '--addOnFile erfordert --versions mit genau einer Archicad-Version.',
+        'pidNeedsPort' : '--archicadPid erfordert --archicadPort.',
+        'invalidPort' : 'Ungültiger Wert für --archicadPort: {0}',
+        'invalidPid' : 'Ungültiger Wert für --archicadPid: {0}',
+        'addOnFileNeedsPath' : '--addOnFile erfordert den Pfad des zu aktualisierenden Tapir Add-Ons.',
+    },
+    # French: formal (vous), the site's terms (installateur, add-on, version).
+    'FRA' : {
+        # The window
+        'installerTitle' : 'Installateur de l\'add-on Tapir',
+        'checkingRelease' : 'Recherche de la dernière version de Tapir...',
+        'latestRelease' : 'Dernière version de Tapir : {0}',
+        'latestReleaseWithUpdates' : 'Dernière version de Tapir : {0} (mise à jour disponible pour {1} version(s) d\'Archicad)',
+        'sectionInstallations' : 'INSTALLATIONS D\'ARCHICAD',
+        'sectionUpdate' : 'MISE À JOUR DE TAPIR',
+        'detectingInstallations' : 'Recherche des installations d\'Archicad...',
+        'preparingUpdate' : 'Préparation de la mise à jour...',
+        'noArchicadOnComputer' : 'Aucune installation d\'Archicad n\'a été trouvée sur cet ordinateur.',
+        'showManualInstructions' : 'Afficher les instructions d\'installation manuelle',
+        'detectionFailed' : 'Impossible de détecter les installations d\'Archicad : {0}',
+        'archicadVersion' : 'Archicad {0}',
+        'selectAll' : 'Tout sélectionner',
+        'selectNone' : 'Tout désélectionner',
+        'selectedCount' : '{0} sur {1} sélectionnée(s)',
+        'buttonInstall' : 'Installer',
+        'buttonUninstall' : 'Désinstaller',
+        'buttonUpdate' : 'Mettre à jour',
+        'buttonClose' : 'Fermer',
+        'buttonCancel' : 'Annuler',
+        # The status of an Archicad version (short: the badge has a fixed width)
+        'statusNotInstalled' : 'Non installé',
+        'statusInstalled' : 'Installé',
+        'statusInstalledVersion' : 'Installé {0}',
+        'statusUpdateAvailable' : 'Mise à jour {0} → {1}',
+        'statusReadyToUpdate' : 'Prêt à mettre à jour',
+        'statusDownloading' : 'Téléchargement...',
+        'statusDownloadingPercent' : 'Téléchargement {0} %',
+        'statusWaitingToInstall' : 'En attente',
+        'statusInstalling' : 'Installation...',
+        'statusClosingArchicad' : 'Fermeture d\'Archicad...',
+        'statusWaitingForArchicad' : 'Attente d\'Archicad...',
+        'statusRestartingArchicad' : 'Redémarrage d\'Archicad...',
+        'statusCancelling' : 'Annulation...',
+        'waitingForArchicadExitHint' : "Tapir sera mis à jour à la fermeture d'Archicad. Vous pouvez continuer à travailler dans Archicad.",
+        'waitingCancelled' : "La mise à jour a été annulée. Tapir n'est pas mis à jour ; relancez la mise à jour depuis Archicad.",
+        'waitingReplaceFailed' : "Tapir n'a pas été mis à jour : {0} Archicad n'a pas été redémarré. Le prochain démarrage d'Archicad proposera à nouveau la mise à jour.",
+        'archicadNotStartedAgain' : "Archicad n'a pas été redémarré.",
+        'dryRunWaiting' : 'Attendrait la fin du processus Archicad {0}, puis remplacerait {1} par {2}',
+        'waitNeedsPid' : '--waitForArchicadExit exige --archicadPid.',
+        'pendingMarkerNeedsWait' : '--pendingMarker exige --waitForArchicadExit.',
+        'statusWaitingForOtherArchicad' : "En attente d'un autre Archicad qui utilise ce Tapir...",
+        'waitingNeedsAdministrator' : "Tapir n'a pas été mis à jour : le remplacer exige des droits d'administrateur, qui n'ont pas été accordés. Relancez la mise à jour depuis Archicad.",
+        'confirmCancelWaiting' : "Annuler la mise à jour ? Tapir ne sera alors pas mis à jour à la fermeture d'Archicad.",
+        'statusDownloaded' : 'Téléchargé',
+        'statusUpdated' : 'Mis à jour',
+        'statusCancelled' : 'Annulé',
+        'statusUninstalled' : 'Désinstallé',
+        'statusFailed' : 'Échec',
+        # The results
+        'installedForAll' : 'Tapir a été installé pour {0} version(s) d\'Archicad. Redémarrez Archicad pour charger l\'add-on.',
+        'installedForSome' : 'Tapir a été installé pour {0} version(s) d\'Archicad sur {1}.\n{2}',
+        'uninstallFinished' : 'La désinstallation de l\'add-on Tapir est terminée.',
+        'uninstallFailed' : 'Impossible de désinstaller l\'add-on Tapir.\n{0}',
+        'versionError' : 'Archicad {0} : {1}',
+        'noAddOnForThisVersion' : 'Pas d\'add-on pour cette version',
+        # The update
+        'waitingForArchicadHint' : 'Si Archicad demande s\'il faut enregistrer vos modifications, répondez dans Archicad.',
+        'updateCancelled' : ('La mise à jour a été annulée. L\'installateur n\'a pas fermé Archicad. '
+            'Si Archicad se ferme quand même, redémarrez-le et relancez la mise à jour depuis Archicad.'),
+        'updateRunning' : 'Tapir est déjà en cours de mise à jour. Attendez la fin de cette mise à jour : elle ferme Archicad elle-même et le redémarre.',
+        'updateWaitingForQuit' : ('Tapir est déjà en cours de mise à jour, et cette mise à jour attend qu\'Archicad soit quitté. '
+            'Quittez Archicad pour la terminer ; Archicad est ensuite redémarré.'),
+        'archicadDidNotQuit' : 'Archicad n\'a pas été quitté ({0}), Tapir n\'a donc pas été mis à jour. Relancez la mise à jour depuis Archicad.',
+        'quittingRefused' : 'la fermeture a été refusée',
+        'quittingCancelled' : 'la fermeture a-t-elle été annulée ?',
+        'updated' : 'Tapir a été mis à jour vers {0}.',
+        'latestVersion' : 'la dernière version',
+        'archicadIsStartingAgain' : 'Archicad redémarre.',
+        'archicadWasStartedAgain' : 'Archicad a été redémarré.',
+        'startUpdateAgain' : 'Relancez la mise à jour depuis Archicad.',
+        'restartFailed' : 'Archicad n\'a pas pu être redémarré : {0}',
+        'oldBundleNotDeleted' : 'Son ancienne version n\'a pas pu être supprimée : supprimez {0} à la main.',
+        'archicadConnectionFailed' : 'Impossible de se connecter à Archicad sur le port {0} : {1}',
+        'archicadCommandFailed' : 'Archicad n\'a pas pu exécuter {0} : {1}',
+        'mappedDrive' : ('L\'add-on Tapir à mettre à jour se trouve sur le lecteur {0}, que l\'installateur, exécuté en tant qu\'administrateur, '
+            'ne voit pas (un lecteur réseau mappé ?) : {1}. Installez la mise à jour manuellement : {2}'),
+        'addOnToUpdateNotFound' : 'L\'add-on Tapir à mettre à jour est introuvable : {0}',
+        'notAnAddOnBundle' : 'Ce n\'est pas un bundle d\'add-on : {0}',
+        'notAnAddOnFile' : 'Ce n\'est pas un fichier d\'add-on (.apx) : {0}',
+        # Installing and replacing the add-on
+        'permissionDenied' : 'Accès refusé. Fermez Archicad s\'il est ouvert, ou choisissez « Installer pour moi ».',
+        'releaseInfoFailed' : 'Impossible d\'obtenir la dernière version de Tapir depuis GitHub : {0}',
+        'noAddOnForVersion' : 'Aucun add-on Tapir n\'est disponible pour Archicad {0} dans la version {1}.',
+        'downloadFailed' : 'Impossible de télécharger {0} : {1}',
+        'downloadIncomplete' : 'Impossible de télécharger {0} : {1} octets reçus au lieu de {2}.',
+        'downloadNotAddOn' : 'Impossible de télécharger {0} : le fichier reçu n\'est pas l\'add-on (a-t-il été bloqué par un proxy ?).',
+        'adminInstallFailed' : 'Échec de l\'installation avec les droits d\'administrateur : {0}',
+        'installFailed' : 'Échec de l\'installation (fermez Archicad et réessayez) : {0}',
+        'addOnsFolderMissing' : 'Le dossier des add-ons n\'existe pas : {0}',
+        'extractFailed' : 'Impossible d\'extraire {0} : {1}',
+        'notOneBundle' : '{0} ne contient pas exactement un bundle d\'add-on.',
+        'copyNextToFailed' : 'Impossible de copier l\'add-on à côté de {0} : {1}',
+        'replaceFailed' : 'Impossible de remplacer {0} : {1}',
+        'replaceAndMoveBackFailed' : ('Impossible de remplacer {0} : {1}. L\'ancien add-on n\'a pas pu être remis en place non plus : '
+            'renommez {2} à la main.'),
+        # Install for me, or for all users
+        'sectionInstallFor' : 'INSTALLER',
+        'installForMe' : 'Installer pour moi (sans droits d\'administrateur)',
+        'installForAllUsers' : 'Installer pour tous les utilisateurs de cet ordinateur (droits d\'administrateur requis)',
+        'closeArchicad' : 'Fermez Archicad {0} pour terminer l\'installation de Tapir.',
+        'closeArchicadToUninstall' : 'Fermez Archicad {0} pour terminer la désinstallation de Tapir.',
+        'startArchicadOnce' : 'Démarrez Archicad {0} une fois et fermez-le, puis cliquez sur Réessayer.',
+        'startArchicadOnceConsole' : 'Démarrez Archicad {0} une fois et fermez-le, puis relancez l\'installateur.',
+        'installedForAllUsersAlready' : ('Tapir pour Archicad {0} est installé pour tous les utilisateurs, et il y est mis à jour. '
+            'Demandez à votre administrateur de le retirer pour installer votre propre copie.'),
+        'allUsersCopyLeft' : ('Tapir pour Archicad {0} est aussi installé pour tous les utilisateurs de cet ordinateur. '
+            'Désinstallez-le pour tous les utilisateurs (droits d\'administrateur requis) pour le retirer.'),
+        'forMeElevated' : ('L\'installateur s\'exécute en tant qu\'administrateur, il ne peut donc pas installer pour vous : les réglages '
+            'd\'Archicad qu\'il modifierait sont ceux de l\'administrateur, qui ne sont peut-être pas les vôtres. Lancez-le sans droits '
+            'd\'administrateur, ou choisissez « Installer pour tous les utilisateurs ».'),
+        'elevationFailed' : 'L\'installateur n\'a pas pu être lancé avec les droits d\'administrateur (erreur {0}).',
+        'startedAsAdministrator' : 'L\'installateur a été relancé avec les droits d\'administrateur.',
+        'buttonRetry' : 'Réessayer',
+        'buttonSkipVersion' : 'Ignorer cette version',
+        'statusSkipped' : 'Ignoré',
+        'skippedVersion' : 'Archicad {0} a été ignoré.',
+        'forMeAndAllUsers' : '--forMe et --allUsers ne peuvent pas être combinés.',
+        # Console mode
+        'foundInstallations' : 'Installations d\'Archicad trouvées :',
+        'consoleInstallation' : 'Archicad {0} ({1})',
+        'consoleInstallationWithTapir' : 'Archicad {0} ({1}), Tapir {2} installé',
+        'noArchicadFound' : 'Aucune installation d\'Archicad n\'a été trouvée. Voir {0} pour l\'installation manuelle.',
+        'archicadVersionNotFound' : 'Aucune installation d\'Archicad {0} n\'a été trouvée.',
+        'wouldInstall' : 'Installerait {0} dans {1}',
+        'installed' : '{0} installé dans {1}',
+        'wouldInstallForMe' : 'Installerait {0} pour vous dans {1}',
+        'installedForMe' : '{0} installé pour vous dans {1}',
+        'uninstalledForMe' : 'Votre Tapir a été désinstallé de {0}',
+        'wouldUninstall' : 'Désinstallerait Tapir de {0}',
+        'uninstalled' : 'Tapir désinstallé de {0}',
+        'notInstalledIn' : 'Tapir n\'était pas installé dans {0}',
+        'consoleDone' : 'Terminé. Redémarrez Archicad pour charger l\'add-on Tapir.',
+        'consoleUpdating' : 'Mise à jour de l\'add-on Tapir d\'Archicad {0} : {1}',
+        'dryRun' : 'Simulation : {0}',
+        'dryRunQuit' : 'quitter Archicad sur le port {0}',
+        'dryRunReplace' : 'remplacer {0} par {1}',
+        'dryRunRestart' : 'redémarrer Archicad',
+        'dryRunStepSeparator' : ', ',
+        'consoleError' : 'ERREUR : {0}',
+        'ignoringUnknownOptions' : 'Options inconnues ignorées : {0}',
+        # Wrong options (the option names are not translated)
+        'invalidVersions' : 'Valeur de --versions non valide : {0}',
+        'addOnsFolderNeedsOneVersion' : '--addOnsFolder exige --versions avec exactement une version d\'Archicad.',
+        'portAndPidNeedAddOnFile' : '--archicadPort et --archicadPid exigent --addOnFile.',
+        'addOnFileCannotBeCombined' : '--addOnFile ne peut pas être combiné avec --addOnsFolder, --uninstall ou --mockRoot.',
+        'addOnFileNeedsOneVersion' : '--addOnFile exige --versions avec exactement une version d\'Archicad.',
+        'pidNeedsPort' : '--archicadPid exige --archicadPort.',
+        'invalidPort' : 'Valeur de --archicadPort non valide : {0}',
+        'invalidPid' : 'Valeur de --archicadPid non valide : {0}',
+        'addOnFileNeedsPath' : '--addOnFile exige le chemin de l\'add-on Tapir à mettre à jour.',
+    },
+    # Spanish: informal (tú) as on the site, its terms (instalador, add-on, versión).
+    'SPA' : {
+        # The window
+        'installerTitle' : 'Instalador del add-on Tapir',
+        'checkingRelease' : 'Buscando la última versión de Tapir...',
+        'latestRelease' : 'Última versión de Tapir: {0}',
+        'latestReleaseWithUpdates' : 'Última versión de Tapir: {0} (actualización disponible para {1} versión(es) de Archicad)',
+        'sectionInstallations' : 'INSTALACIONES DE ARCHICAD',
+        'sectionUpdate' : 'ACTUALIZACIÓN DE TAPIR',
+        'detectingInstallations' : 'Buscando instalaciones de Archicad...',
+        'preparingUpdate' : 'Preparando la actualización...',
+        'noArchicadOnComputer' : 'No se encontró ninguna instalación de Archicad en este ordenador.',
+        'showManualInstructions' : 'Mostrar las instrucciones de instalación manual',
+        'detectionFailed' : 'No se pudieron detectar las instalaciones de Archicad: {0}',
+        'archicadVersion' : 'Archicad {0}',
+        'selectAll' : 'Seleccionar todo',
+        'selectNone' : 'Deseleccionar todo',
+        'selectedCount' : '{0} de {1} seleccionadas',
+        'buttonInstall' : 'Instalar',
+        'buttonUninstall' : 'Desinstalar',
+        'buttonUpdate' : 'Actualizar',
+        'buttonClose' : 'Cerrar',
+        'buttonCancel' : 'Cancelar',
+        # The status of an Archicad version (short: the badge has a fixed width)
+        'statusNotInstalled' : 'No instalado',
+        'statusInstalled' : 'Instalado',
+        'statusInstalledVersion' : 'Instalado {0}',
+        'statusUpdateAvailable' : 'Actualizar {0} → {1}',
+        'statusReadyToUpdate' : 'Listo para actualizar',
+        'statusDownloading' : 'Descargando...',
+        'statusDownloadingPercent' : 'Descargando {0} %',
+        'statusWaitingToInstall' : 'En espera',
+        'statusInstalling' : 'Instalando...',
+        'statusClosingArchicad' : 'Cerrando Archicad...',
+        'statusWaitingForArchicad' : 'Esperando a Archicad...',
+        'statusRestartingArchicad' : 'Reiniciando Archicad...',
+        'statusCancelling' : 'Cancelando...',
+        'waitingForArchicadExitHint' : 'Tapir se actualizará cuando cierres Archicad. Puedes seguir trabajando en Archicad.',
+        'waitingCancelled' : 'Se canceló la actualización. Tapir no se actualizó; vuelve a iniciar la actualización desde Archicad.',
+        'waitingReplaceFailed' : 'Tapir no se actualizó: {0} Archicad no se volvió a iniciar. El próximo inicio de Archicad volverá a ofrecer la actualización.',
+        'archicadNotStartedAgain' : 'Archicad no se volvió a iniciar.',
+        'dryRunWaiting' : 'Esperaría a que termine el proceso de Archicad {0} y luego reemplazaría {1} por {2}',
+        'waitNeedsPid' : '--waitForArchicadExit requiere --archicadPid.',
+        'pendingMarkerNeedsWait' : '--pendingMarker requiere --waitForArchicadExit.',
+        'statusWaitingForOtherArchicad' : 'Esperando a otro Archicad que usa este Tapir...',
+        'waitingNeedsAdministrator' : 'Tapir no se actualizó: reemplazarlo requiere derechos de administrador, que no se concedieron. Vuelve a iniciar la actualización desde Archicad.',
+        'confirmCancelWaiting' : '¿Cancelar la actualización? Tapir no se actualizará entonces al cerrar Archicad.',
+        'statusDownloaded' : 'Descargado',
+        'statusUpdated' : 'Actualizado',
+        'statusCancelled' : 'Cancelado',
+        'statusUninstalled' : 'Desinstalado',
+        'statusFailed' : 'Error',
+        # The results
+        'installedForAll' : 'Tapir se instaló para {0} versión(es) de Archicad. Reinicia Archicad para cargar el add-on.',
+        'installedForSome' : 'Tapir se instaló para {0} de {1} versión(es) de Archicad.\n{2}',
+        'uninstallFinished' : 'Se terminó de desinstalar el add-on Tapir.',
+        'uninstallFailed' : 'No se pudo desinstalar el add-on Tapir.\n{0}',
+        'versionError' : 'Archicad {0}: {1}',
+        'noAddOnForThisVersion' : 'No hay add-on para esta versión',
+        # The update
+        'waitingForArchicadHint' : 'Si Archicad pregunta si quieres guardar los cambios, responde en Archicad.',
+        'updateCancelled' : ('Se canceló la actualización. El instalador no cerró Archicad. '
+            'Si Archicad se cierra de todos modos, vuelve a iniciarlo y repite la actualización desde Archicad.'),
+        'updateRunning' : 'Tapir ya se está actualizando. Espera a que termine esa actualización: ella misma cierra Archicad y lo vuelve a iniciar.',
+        'updateWaitingForQuit' : ('Tapir ya se está actualizando, y esa actualización espera a que se cierre Archicad. '
+            'Cierra Archicad para terminarla; después Archicad se vuelve a iniciar.'),
+        'archicadDidNotQuit' : 'Archicad no se cerró ({0}), así que Tapir no se actualizó. Vuelve a iniciar la actualización desde Archicad.',
+        'quittingRefused' : 'se rechazó el cierre',
+        'quittingCancelled' : '¿se canceló el cierre?',
+        'updated' : 'Tapir se actualizó a {0}.',
+        'latestVersion' : 'la última versión',
+        'archicadIsStartingAgain' : 'Archicad se está iniciando de nuevo.',
+        'archicadWasStartedAgain' : 'Archicad se inició de nuevo.',
+        'startUpdateAgain' : 'Vuelve a iniciar la actualización desde Archicad.',
+        'restartFailed' : 'No se pudo volver a iniciar Archicad: {0}',
+        'oldBundleNotDeleted' : 'No se pudo eliminar su versión anterior: elimina {0} a mano.',
+        'archicadConnectionFailed' : 'No se pudo conectar con Archicad en el puerto {0}: {1}',
+        'archicadCommandFailed' : 'Archicad no pudo ejecutar {0}: {1}',
+        'mappedDrive' : ('El add-on Tapir que hay que actualizar está en la unidad {0}, que el instalador, al ejecutarse como administrador, '
+            'no puede ver (¿una unidad de red asignada?): {1}. Instala la actualización manualmente: {2}'),
+        'addOnToUpdateNotFound' : 'No se encontró el add-on Tapir que hay que actualizar: {0}',
+        'notAnAddOnBundle' : 'No es un bundle de add-on: {0}',
+        'notAnAddOnFile' : 'No es un archivo de add-on (.apx): {0}',
+        # Installing and replacing the add-on
+        'permissionDenied' : 'Permiso denegado. Cierra Archicad si está abierto, o elige «Instalar para mí».',
+        'releaseInfoFailed' : 'No se pudo obtener la última versión de Tapir de GitHub: {0}',
+        'noAddOnForVersion' : 'No hay ningún add-on Tapir para Archicad {0} en la versión {1}.',
+        'downloadFailed' : 'No se pudo descargar {0}: {1}',
+        'downloadIncomplete' : 'No se pudo descargar {0}: se recibieron {1} bytes en lugar de {2}.',
+        'downloadNotAddOn' : 'No se pudo descargar {0}: el archivo recibido no es el add-on (¿lo bloqueó un proxy?).',
+        'adminInstallFailed' : 'No se pudo instalar con derechos de administrador: {0}',
+        'installFailed' : 'No se pudo instalar (cierra Archicad y vuelve a intentarlo): {0}',
+        'addOnsFolderMissing' : 'La carpeta de add-ons no existe: {0}',
+        'extractFailed' : 'No se pudo extraer {0}: {1}',
+        'notOneBundle' : '{0} no contiene exactamente un bundle de add-on.',
+        'copyNextToFailed' : 'No se pudo copiar el add-on junto a {0}: {1}',
+        'replaceFailed' : 'No se pudo reemplazar {0}: {1}',
+        'replaceAndMoveBackFailed' : ('No se pudo reemplazar {0}: {1}. Tampoco se pudo devolver el add-on anterior a su sitio: '
+            'vuelve a cambiar el nombre de {2} a mano.'),
+        # Install for me, or for all users
+        'sectionInstallFor' : 'INSTALAR',
+        'installForMe' : 'Instalar para mí (no requiere derechos de administrador)',
+        'installForAllUsers' : 'Instalar para todos los usuarios de este ordenador (requiere derechos de administrador)',
+        'closeArchicad' : 'Cierra Archicad {0} para terminar de instalar Tapir.',
+        'closeArchicadToUninstall' : 'Cierra Archicad {0} para terminar de desinstalar Tapir.',
+        'startArchicadOnce' : 'Inicia Archicad {0} una vez y ciérralo; luego pulsa Reintentar.',
+        'startArchicadOnceConsole' : 'Inicia Archicad {0} una vez y ciérralo; luego vuelve a ejecutar el instalador.',
+        'installedForAllUsersAlready' : ('Tapir para Archicad {0} está instalado para todos los usuarios, y se actualiza allí. '
+            'Pide a tu administrador que lo quite para instalar tu propia copia.'),
+        'allUsersCopyLeft' : ('Tapir para Archicad {0} también está instalado para todos los usuarios de este ordenador. '
+            'Desinstálalo para todos los usuarios (requiere derechos de administrador) para quitarlo.'),
+        'forMeElevated' : ('El instalador se ejecuta como administrador, así que no puede instalar para ti: los ajustes de Archicad que '
+            'cambiaría son los del administrador, que pueden no ser los tuyos. Inícialo sin derechos de administrador, '
+            'o elige «Instalar para todos los usuarios».'),
+        'elevationFailed' : 'No se pudo iniciar el instalador con derechos de administrador (error {0}).',
+        'startedAsAdministrator' : 'El instalador se volvió a iniciar con derechos de administrador.',
+        'buttonRetry' : 'Reintentar',
+        'buttonSkipVersion' : 'Omitir esta versión',
+        'statusSkipped' : 'Omitido',
+        'skippedVersion' : 'Se omitió Archicad {0}.',
+        'forMeAndAllUsers' : '--forMe y --allUsers no se pueden combinar.',
+        # Console mode
+        'foundInstallations' : 'Instalaciones de Archicad encontradas:',
+        'consoleInstallation' : 'Archicad {0} ({1})',
+        'consoleInstallationWithTapir' : 'Archicad {0} ({1}), Tapir {2} instalado',
+        'noArchicadFound' : 'No se encontró ninguna instalación de Archicad. Consulta {0} para instalarlo manualmente.',
+        'archicadVersionNotFound' : 'No se encontró ninguna instalación de Archicad {0}.',
+        'wouldInstall' : 'Se instalaría {0} en {1}',
+        'installed' : 'Se instaló {0} en {1}',
+        'wouldInstallForMe' : 'Se instalaría {0} para ti en {1}',
+        'installedForMe' : 'Se instaló {0} para ti en {1}',
+        'uninstalledForMe' : 'Se desinstaló tu Tapir de {0}',
+        'wouldUninstall' : 'Se desinstalaría Tapir de {0}',
+        'uninstalled' : 'Se desinstaló Tapir de {0}',
+        'notInstalledIn' : 'Tapir no estaba instalado en {0}',
+        'consoleDone' : 'Listo. Reinicia Archicad para cargar el add-on Tapir.',
+        'consoleUpdating' : 'Actualizando el add-on Tapir de Archicad {0}: {1}',
+        'dryRun' : 'Simulación: {0}',
+        'dryRunQuit' : 'cerrar Archicad en el puerto {0}',
+        'dryRunReplace' : 'reemplazar {0} por {1}',
+        'dryRunRestart' : 'reiniciar Archicad',
+        'dryRunStepSeparator' : ', ',
+        'consoleError' : 'ERROR: {0}',
+        'ignoringUnknownOptions' : 'Se ignoran las opciones desconocidas: {0}',
+        # Wrong options (the option names are not translated)
+        'invalidVersions' : 'Valor de --versions no válido: {0}',
+        'addOnsFolderNeedsOneVersion' : '--addOnsFolder requiere --versions con exactamente una versión de Archicad.',
+        'portAndPidNeedAddOnFile' : '--archicadPort y --archicadPid requieren --addOnFile.',
+        'addOnFileCannotBeCombined' : '--addOnFile no se puede combinar con --addOnsFolder, --uninstall ni --mockRoot.',
+        'addOnFileNeedsOneVersion' : '--addOnFile requiere --versions con exactamente una versión de Archicad.',
+        'pidNeedsPort' : '--archicadPid requiere --archicadPort.',
+        'invalidPort' : 'Valor de --archicadPort no válido: {0}',
+        'invalidPid' : 'Valor de --archicadPid no válido: {0}',
+        'addOnFileNeedsPath' : '--addOnFile requiere la ruta del add-on Tapir que hay que actualizar.',
+    },
+    # Italian: informal (tu) as on the site, its terms (installer, add-on, release).
+    'ITA' : {
+        # The window
+        'installerTitle' : 'Installer dell\'add-on Tapir',
+        'checkingRelease' : 'Verifica dell\'ultima release di Tapir...',
+        'latestRelease' : 'Ultima release di Tapir: {0}',
+        'latestReleaseWithUpdates' : 'Ultima release di Tapir: {0} (aggiornamento disponibile per {1} versione/i di Archicad)',
+        'sectionInstallations' : 'INSTALLAZIONI DI ARCHICAD',
+        'sectionUpdate' : 'AGGIORNAMENTO DI TAPIR',
+        'detectingInstallations' : 'Ricerca delle installazioni di Archicad...',
+        'preparingUpdate' : 'Preparazione dell\'aggiornamento...',
+        'noArchicadOnComputer' : 'Non è stata trovata alcuna installazione di Archicad su questo computer.',
+        'showManualInstructions' : 'Mostra le istruzioni per l\'installazione manuale',
+        'detectionFailed' : 'Impossibile rilevare le installazioni di Archicad: {0}',
+        'archicadVersion' : 'Archicad {0}',
+        'selectAll' : 'Seleziona tutto',
+        'selectNone' : 'Deseleziona tutto',
+        'selectedCount' : '{0} di {1} selezionate',
+        'buttonInstall' : 'Installa',
+        'buttonUninstall' : 'Disinstalla',
+        'buttonUpdate' : 'Aggiorna',
+        'buttonClose' : 'Chiudi',
+        'buttonCancel' : 'Annulla',
+        # The status of an Archicad version (short: the badge has a fixed width)
+        'statusNotInstalled' : 'Non installato',
+        'statusInstalled' : 'Installato',
+        'statusInstalledVersion' : 'Installato {0}',
+        'statusUpdateAvailable' : 'Aggiorna {0} → {1}',
+        'statusReadyToUpdate' : 'Pronto per aggiornare',
+        'statusDownloading' : 'Download...',
+        'statusDownloadingPercent' : 'Download {0}%',
+        'statusWaitingToInstall' : 'In attesa',
+        'statusInstalling' : 'Installazione...',
+        'statusClosingArchicad' : 'Chiusura di Archicad...',
+        'statusWaitingForArchicad' : 'In attesa di Archicad...',
+        'statusRestartingArchicad' : 'Riavvio di Archicad...',
+        'statusCancelling' : 'Annullamento...',
+        'waitingForArchicadExitHint' : 'Tapir verrà aggiornato alla chiusura di Archicad. Puoi continuare a lavorare in Archicad.',
+        'waitingCancelled' : "L'aggiornamento è stato annullato. Tapir non è stato aggiornato; avvia di nuovo l'aggiornamento da Archicad.",
+        'waitingReplaceFailed' : "Tapir non è stato aggiornato: {0} Archicad non è stato riavviato. Il prossimo avvio di Archicad offrirà di nuovo l'aggiornamento.",
+        'archicadNotStartedAgain' : 'Archicad non è stato riavviato.',
+        'dryRunWaiting' : 'Attenderebbe la fine del processo di Archicad {0}, poi sostituirebbe {1} con {2}',
+        'waitNeedsPid' : '--waitForArchicadExit richiede --archicadPid.',
+        'pendingMarkerNeedsWait' : '--pendingMarker richiede --waitForArchicadExit.',
+        'statusWaitingForOtherArchicad' : 'In attesa di un altro Archicad che usa questo Tapir...',
+        'waitingNeedsAdministrator' : "Tapir non è stato aggiornato: sostituirlo richiede diritti di amministratore, che non sono stati concessi. Avvia di nuovo l'aggiornamento da Archicad.",
+        'confirmCancelWaiting' : "Annullare l'aggiornamento? Tapir non verrà quindi aggiornato alla chiusura di Archicad.",
+        'statusDownloaded' : 'Scaricato',
+        'statusUpdated' : 'Aggiornato',
+        'statusCancelled' : 'Annullato',
+        'statusUninstalled' : 'Disinstallato',
+        'statusFailed' : 'Non riuscito',
+        # The results
+        'installedForAll' : 'Tapir è stato installato per {0} versione/i di Archicad. Riavvia Archicad per caricare l\'add-on.',
+        'installedForSome' : 'Tapir è stato installato per {0} di {1} versione/i di Archicad.\n{2}',
+        'uninstallFinished' : 'Disinstallazione dell\'add-on Tapir completata.',
+        'uninstallFailed' : 'Impossibile disinstallare l\'add-on Tapir.\n{0}',
+        'versionError' : 'Archicad {0}: {1}',
+        'noAddOnForThisVersion' : 'Nessun add-on per questa versione',
+        # The update
+        'waitingForArchicadHint' : 'Se Archicad chiede se salvare le modifiche, rispondi in Archicad.',
+        'updateCancelled' : ('L\'aggiornamento è stato annullato. L\'installer non ha chiuso Archicad. '
+            'Se Archicad si chiude comunque, riavvialo e riprova l\'aggiornamento da Archicad.'),
+        'updateRunning' : 'Tapir è già in fase di aggiornamento. Attendi che quell\'aggiornamento finisca: chiude Archicad da solo e lo riavvia.',
+        'updateWaitingForQuit' : ('Tapir è già in fase di aggiornamento, e quell\'aggiornamento attende la chiusura di Archicad. '
+            'Chiudi Archicad per completarlo; Archicad viene poi riavviato.'),
+        'archicadDidNotQuit' : 'Archicad non si è chiuso ({0}), quindi Tapir non è stato aggiornato. Avvia di nuovo l\'aggiornamento da Archicad.',
+        'quittingRefused' : 'la chiusura è stata rifiutata',
+        'quittingCancelled' : 'la chiusura è stata annullata?',
+        'updated' : 'Tapir è stato aggiornato a {0}.',
+        'latestVersion' : 'l\'ultima versione',
+        'archicadIsStartingAgain' : 'Archicad si sta riavviando.',
+        'archicadWasStartedAgain' : 'Archicad è stato riavviato.',
+        'startUpdateAgain' : 'Avvia di nuovo l\'aggiornamento da Archicad.',
+        'restartFailed' : 'Impossibile riavviare Archicad: {0}',
+        'oldBundleNotDeleted' : 'Non è stato possibile eliminare la sua vecchia versione: elimina {0} a mano.',
+        'archicadConnectionFailed' : 'Impossibile connettersi ad Archicad sulla porta {0}: {1}',
+        'archicadCommandFailed' : 'Archicad non è riuscito a eseguire {0}: {1}',
+        'mappedDrive' : ('L\'add-on Tapir da aggiornare si trova sull\'unità {0}, che l\'installer, in esecuzione come amministratore, '
+            'non vede (un\'unità di rete mappata?): {1}. Installa l\'aggiornamento manualmente: {2}'),
+        'addOnToUpdateNotFound' : 'L\'add-on Tapir da aggiornare non è stato trovato: {0}',
+        'notAnAddOnBundle' : 'Non è un bundle di add-on: {0}',
+        'notAnAddOnFile' : 'Non è un file di add-on (.apx): {0}',
+        # Installing and replacing the add-on
+        'permissionDenied' : 'Permesso negato. Chiudi Archicad se è in esecuzione, oppure scegli «Installa per me».',
+        'releaseInfoFailed' : 'Impossibile ottenere l\'ultima release di Tapir da GitHub: {0}',
+        'noAddOnForVersion' : 'Nessun add-on Tapir disponibile per Archicad {0} nella release {1}.',
+        'downloadFailed' : 'Impossibile scaricare {0}: {1}',
+        'downloadIncomplete' : 'Impossibile scaricare {0}: ricevuti {1} byte invece di {2}.',
+        'downloadNotAddOn' : 'Impossibile scaricare {0}: il file ricevuto non è l\'add-on (è stato bloccato da un proxy?).',
+        'adminInstallFailed' : 'Installazione con diritti di amministratore non riuscita: {0}',
+        'installFailed' : 'Installazione non riuscita (chiudi Archicad e riprova): {0}',
+        'addOnsFolderMissing' : 'La cartella Add-Ons non esiste: {0}',
+        'extractFailed' : 'Impossibile estrarre {0}: {1}',
+        'notOneBundle' : '{0} non contiene esattamente un bundle di add-on.',
+        'copyNextToFailed' : 'Impossibile copiare l\'add-on accanto a {0}: {1}',
+        'replaceFailed' : 'Impossibile sostituire {0}: {1}',
+        'replaceAndMoveBackFailed' : ('Impossibile sostituire {0}: {1}. Non è stato possibile nemmeno rimettere a posto il vecchio add-on: '
+            'rinomina {2} a mano.'),
+        # Install for me, or for all users
+        'sectionInstallFor' : 'INSTALLA',
+        'installForMe' : 'Installa per me (non servono diritti di amministratore)',
+        'installForAllUsers' : 'Installa per tutti gli utenti di questo computer (servono diritti di amministratore)',
+        'closeArchicad' : 'Chiudi Archicad {0} per completare l\'installazione di Tapir.',
+        'closeArchicadToUninstall' : 'Chiudi Archicad {0} per completare la disinstallazione di Tapir.',
+        'startArchicadOnce' : 'Avvia Archicad {0} una volta e chiudilo, poi fai clic su Riprova.',
+        'startArchicadOnceConsole' : 'Avvia Archicad {0} una volta e chiudilo, poi esegui di nuovo l\'installer.',
+        'installedForAllUsersAlready' : ('Tapir per Archicad {0} è installato per tutti gli utenti, e viene aggiornato lì. '
+            'Chiedi al tuo amministratore di rimuoverlo per installare la tua copia.'),
+        'allUsersCopyLeft' : ('Tapir per Archicad {0} è installato anche per tutti gli utenti di questo computer. '
+            'Disinstallalo per tutti gli utenti (servono diritti di amministratore) per rimuoverlo.'),
+        'forMeElevated' : ('L\'installer è in esecuzione come amministratore, quindi non può installare per te: le impostazioni di Archicad '
+            'che cambierebbe sono quelle dell\'amministratore, che potrebbero non essere le tue. Avvialo senza diritti di amministratore, '
+            'oppure scegli «Installa per tutti gli utenti».'),
+        'elevationFailed' : 'Impossibile avviare l\'installer con i diritti di amministratore (errore {0}).',
+        'startedAsAdministrator' : 'L\'installer è stato riavviato con i diritti di amministratore.',
+        'buttonRetry' : 'Riprova',
+        'buttonSkipVersion' : 'Salta questa versione',
+        'statusSkipped' : 'Saltato',
+        'skippedVersion' : 'Archicad {0} è stato saltato.',
+        'forMeAndAllUsers' : '--forMe e --allUsers non possono essere combinati.',
+        # Console mode
+        'foundInstallations' : 'Installazioni di Archicad trovate:',
+        'consoleInstallation' : 'Archicad {0} ({1})',
+        'consoleInstallationWithTapir' : 'Archicad {0} ({1}), Tapir {2} installato',
+        'noArchicadFound' : 'Non è stata trovata alcuna installazione di Archicad. Vedi {0} per l\'installazione manuale.',
+        'archicadVersionNotFound' : 'Non è stata trovata alcuna installazione di Archicad {0}.',
+        'wouldInstall' : 'Installerebbe {0} in {1}',
+        'installed' : '{0} installato in {1}',
+        'wouldInstallForMe' : 'Installerebbe {0} per te in {1}',
+        'installedForMe' : '{0} installato per te in {1}',
+        'uninstalledForMe' : 'Il tuo Tapir è stato disinstallato da {0}',
+        'wouldUninstall' : 'Disinstallerebbe Tapir da {0}',
+        'uninstalled' : 'Tapir disinstallato da {0}',
+        'notInstalledIn' : 'Tapir non era installato in {0}',
+        'consoleDone' : 'Fatto. Riavvia Archicad per caricare l\'add-on Tapir.',
+        'consoleUpdating' : 'Aggiornamento dell\'add-on Tapir di Archicad {0}: {1}',
+        'dryRun' : 'Simulazione: {0}',
+        'dryRunQuit' : 'chiudere Archicad sulla porta {0}',
+        'dryRunReplace' : 'sostituire {0} con {1}',
+        'dryRunRestart' : 'riavviare Archicad',
+        'dryRunStepSeparator' : ', ',
+        'consoleError' : 'ERRORE: {0}',
+        'ignoringUnknownOptions' : 'Opzioni sconosciute ignorate: {0}',
+        # Wrong options (the option names are not translated)
+        'invalidVersions' : 'Valore di --versions non valido: {0}',
+        'addOnsFolderNeedsOneVersion' : '--addOnsFolder richiede --versions con esattamente una versione di Archicad.',
+        'portAndPidNeedAddOnFile' : '--archicadPort e --archicadPid richiedono --addOnFile.',
+        'addOnFileCannotBeCombined' : '--addOnFile non può essere combinato con --addOnsFolder, --uninstall o --mockRoot.',
+        'addOnFileNeedsOneVersion' : '--addOnFile richiede --versions con esattamente una versione di Archicad.',
+        'pidNeedsPort' : '--archicadPid richiede --archicadPort.',
+        'invalidPort' : 'Valore di --archicadPort non valido: {0}',
+        'invalidPid' : 'Valore di --archicadPid non valido: {0}',
+        'addOnFileNeedsPath' : '--addOnFile richiede il percorso dell\'add-on Tapir da aggiornare.',
+    },
+    # Simplified Chinese, the site's terms (安装程序, 插件, 版本).
+    'CHI' : {
+        # The window
+        'installerTitle' : 'Tapir 插件安装程序',
+        'checkingRelease' : '正在检查 Tapir 的最新版本...',
+        'latestRelease' : 'Tapir 最新版本：{0}',
+        'latestReleaseWithUpdates' : 'Tapir 最新版本：{0}（{1} 个 Archicad 版本有可用更新）',
+        'sectionInstallations' : 'Archicad 安装',
+        'sectionUpdate' : 'Tapir 更新',
+        'detectingInstallations' : '正在检测 Archicad 安装...',
+        'preparingUpdate' : '正在准备更新...',
+        'noArchicadOnComputer' : '在这台电脑上没有找到 Archicad 安装。',
+        'showManualInstructions' : '显示手动安装说明',
+        'detectionFailed' : '无法检测 Archicad 安装：{0}',
+        'archicadVersion' : 'Archicad {0}',
+        'selectAll' : '全选',
+        'selectNone' : '全不选',
+        'selectedCount' : '已选择 {0} 个，共 {1} 个',
+        'buttonInstall' : '安装',
+        'buttonUninstall' : '卸载',
+        'buttonUpdate' : '更新',
+        'buttonClose' : '关闭',
+        'buttonCancel' : '取消',
+        # The status of an Archicad version (short: the badge has a fixed width)
+        'statusNotInstalled' : '未安装',
+        'statusInstalled' : '已安装',
+        'statusInstalledVersion' : '已安装 {0}',
+        'statusUpdateAvailable' : '更新 {0} → {1}',
+        'statusReadyToUpdate' : '准备更新',
+        'statusDownloading' : '正在下载...',
+        'statusDownloadingPercent' : '正在下载 {0}%',
+        'statusWaitingToInstall' : '等待安装',
+        'statusInstalling' : '正在安装...',
+        'statusClosingArchicad' : '正在关闭 Archicad...',
+        'statusWaitingForArchicad' : '正在等待 Archicad...',
+        'statusRestartingArchicad' : '正在重启 Archicad...',
+        'statusCancelling' : '正在取消...',
+        'waitingForArchicadExitHint' : 'Tapir 将在 Archicad 关闭时更新。你可以继续在 Archicad 中工作。',
+        'waitingCancelled' : '更新已取消。Tapir 未更新；请从 Archicad 重新开始更新。',
+        'waitingReplaceFailed' : 'Tapir 未更新：{0} Archicad 未重新启动。下次启动 Archicad 时会再次提供更新。',
+        'archicadNotStartedAgain' : 'Archicad 未重新启动。',
+        'dryRunWaiting' : '将等待 Archicad 进程 {0} 退出，然后用 {2} 替换 {1}',
+        'waitNeedsPid' : '--waitForArchicadExit 需要 --archicadPid。',
+        'pendingMarkerNeedsWait' : '--pendingMarker 需要 --waitForArchicadExit。',
+        'statusWaitingForOtherArchicad' : '正在等待另一个使用此 Tapir 的 Archicad...',
+        'waitingNeedsAdministrator' : 'Tapir 未更新：替换它需要管理员权限，但未获得授权。请从 Archicad 重新开始更新。',
+        'confirmCancelWaiting' : '取消更新？这样 Archicad 关闭时 Tapir 将不会更新。',
+        'statusDownloaded' : '已下载',
+        'statusUpdated' : '已更新',
+        'statusCancelled' : '已取消',
+        'statusUninstalled' : '已卸载',
+        'statusFailed' : '失败',
+        # The results
+        'installedForAll' : '已为 {0} 个 Archicad 版本安装 Tapir。请重启 Archicad 以加载插件。',
+        'installedForSome' : '已为 {1} 个 Archicad 版本中的 {0} 个安装 Tapir。\n{2}',
+        'uninstallFinished' : 'Tapir 插件已卸载完毕。',
+        'uninstallFailed' : '无法卸载 Tapir 插件。\n{0}',
+        'versionError' : 'Archicad {0}：{1}',
+        'noAddOnForThisVersion' : '此版本没有插件',
+        # The update
+        'waitingForArchicadHint' : '如果 Archicad 询问是否保存更改，请在 Archicad 中回答。',
+        'updateCancelled' : '更新已取消。安装程序没有关闭 Archicad。如果 Archicad 仍然关闭了，请重新启动它，并从 Archicad 中重试更新。',
+        'updateRunning' : 'Tapir 已在更新中。请等待该更新完成：它会自行关闭 Archicad 并重新启动。',
+        'updateWaitingForQuit' : 'Tapir 已在更新中，该更新正在等待 Archicad 退出。请退出 Archicad 以完成更新；之后 Archicad 会重新启动。',
+        'archicadDidNotQuit' : 'Archicad 没有退出（{0}），因此 Tapir 没有更新。请从 Archicad 中重新开始更新。',
+        'quittingRefused' : '退出被拒绝',
+        'quittingCancelled' : '退出是否被取消了？',
+        'updated' : 'Tapir 已更新到 {0}。',
+        'latestVersion' : '最新版本',
+        'archicadIsStartingAgain' : 'Archicad 正在重新启动。',
+        'archicadWasStartedAgain' : 'Archicad 已重新启动。',
+        'startUpdateAgain' : '请从 Archicad 中重新开始更新。',
+        'restartFailed' : '无法重新启动 Archicad：{0}',
+        'oldBundleNotDeleted' : '无法删除其旧版本：请手动删除 {0}。',
+        'archicadConnectionFailed' : '无法连接端口 {0} 上的 Archicad：{1}',
+        'archicadCommandFailed' : 'Archicad 无法执行 {0}：{1}',
+        'mappedDrive' : '要更新的 Tapir 插件位于驱动器 {0}，以管理员身份运行的安装程序无法访问它（是映射的网络驱动器吗？）：{1}。请手动安装更新：{2}',
+        'addOnToUpdateNotFound' : '找不到要更新的 Tapir 插件：{0}',
+        'notAnAddOnBundle' : '不是插件 bundle：{0}',
+        'notAnAddOnFile' : '不是插件文件 (.apx)：{0}',
+        # Installing and replacing the add-on
+        'permissionDenied' : '权限被拒绝。如果 Archicad 正在运行，请关闭它，或选择“为我安装”。',
+        'releaseInfoFailed' : '无法从 GitHub 获取 Tapir 的最新版本：{0}',
+        'noAddOnForVersion' : '版本 {1} 中没有适用于 Archicad {0} 的 Tapir 插件。',
+        'downloadFailed' : '无法下载 {0}：{1}',
+        'downloadIncomplete' : '无法下载 {0}：收到 {1} 字节，而不是 {2} 字节。',
+        'downloadNotAddOn' : '无法下载 {0}：收到的文件不是插件（是否被代理拦截了？）。',
+        'adminInstallFailed' : '无法以管理员权限安装：{0}',
+        'installFailed' : '安装失败（请关闭 Archicad 后重试）：{0}',
+        'addOnsFolderMissing' : 'Add-Ons 文件夹不存在：{0}',
+        'extractFailed' : '无法解压 {0}：{1}',
+        'notOneBundle' : '{0} 中包含的插件 bundle 不是正好一个。',
+        'copyNextToFailed' : '无法将插件复制到 {0} 旁边：{1}',
+        'replaceFailed' : '无法替换 {0}：{1}',
+        'replaceAndMoveBackFailed' : '无法替换 {0}：{1}。旧插件也无法移回：请手动将 {2} 改回原名。',
+        # Install for me, or for all users
+        'sectionInstallFor' : '安装',
+        'installForMe' : '为我安装（无需管理员权限）',
+        'installForAllUsers' : '为这台电脑的所有用户安装（需要管理员权限）',
+        'closeArchicad' : '请关闭 Archicad {0} 以完成 Tapir 的安装。',
+        'closeArchicadToUninstall' : '请关闭 Archicad {0} 以完成 Tapir 的卸载。',
+        'startArchicadOnce' : '请启动一次 Archicad {0} 并关闭它，然后点击“重试”。',
+        'startArchicadOnceConsole' : '请启动一次 Archicad {0} 并关闭它，然后再次运行安装程序。',
+        'installedForAllUsersAlready' : '适用于 Archicad {0} 的 Tapir 已为所有用户安装，并在那里更新。如需安装你自己的副本，请让管理员将其删除。',
+        'allUsersCopyLeft' : '适用于 Archicad {0} 的 Tapir 也已为这台电脑的所有用户安装。要删除它，请为所有用户卸载它（需要管理员权限）。',
+        'forMeElevated' : ('安装程序正以管理员身份运行，因此无法为你安装：它要更改的 Archicad 设置属于管理员，可能不是你的。'
+            '请不使用管理员权限启动它，或选择“为所有用户安装”。'),
+        'elevationFailed' : '无法以管理员权限启动安装程序（错误 {0}）。',
+        'startedAsAdministrator' : '安装程序已以管理员权限重新启动。',
+        'buttonRetry' : '重试',
+        'buttonSkipVersion' : '跳过此版本',
+        'statusSkipped' : '已跳过',
+        'skippedVersion' : '已跳过 Archicad {0}。',
+        'forMeAndAllUsers' : '--forMe 和 --allUsers 不能同时使用。',
+        # Console mode
+        'foundInstallations' : '找到的 Archicad 安装：',
+        'consoleInstallation' : 'Archicad {0} ({1})',
+        'consoleInstallationWithTapir' : 'Archicad {0} ({1})，已安装 Tapir {2}',
+        'noArchicadFound' : '没有找到 Archicad 安装。手动安装请参阅 {0}。',
+        'archicadVersionNotFound' : '没有找到 Archicad {0} 的安装。',
+        'wouldInstall' : '将把 {0} 安装到 {1}',
+        'installed' : '已将 {0} 安装到 {1}',
+        'wouldInstallForMe' : '将为你把 {0} 安装到 {1}',
+        'installedForMe' : '已为你把 {0} 安装到 {1}',
+        'uninstalledForMe' : '已从 {0} 卸载你的 Tapir',
+        'wouldUninstall' : '将从 {0} 卸载 Tapir',
+        'uninstalled' : '已从 {0} 卸载 Tapir',
+        'notInstalledIn' : 'Tapir 未安装在 {0} 中',
+        'consoleDone' : '完成。请重启 Archicad 以加载 Tapir 插件。',
+        'consoleUpdating' : '正在更新 Archicad {0} 的 Tapir 插件：{1}',
+        'dryRun' : '模拟运行：将{0}',
+        'dryRunQuit' : '退出端口 {0} 上的 Archicad',
+        'dryRunReplace' : '用 {1} 替换 {0}',
+        'dryRunRestart' : '重启 Archicad',
+        'dryRunStepSeparator' : '，',
+        'consoleError' : '错误：{0}',
+        'ignoringUnknownOptions' : '忽略未知选项：{0}',
+        # Wrong options (the option names are not translated)
+        'invalidVersions' : '无效的 --versions 值：{0}',
+        'addOnsFolderNeedsOneVersion' : '--addOnsFolder 需要 --versions 正好指定一个 Archicad 版本。',
+        'portAndPidNeedAddOnFile' : '--archicadPort 和 --archicadPid 需要 --addOnFile。',
+        'addOnFileCannotBeCombined' : '--addOnFile 不能与 --addOnsFolder、--uninstall 或 --mockRoot 同时使用。',
+        'addOnFileNeedsOneVersion' : '--addOnFile 需要 --versions 正好指定一个 Archicad 版本。',
+        'pidNeedsPort' : '--archicadPid 需要 --archicadPort。',
+        'invalidPort' : '无效的 --archicadPort 值：{0}',
+        'invalidPid' : '无效的 --archicadPid 值：{0}',
+        'addOnFileNeedsPath' : '--addOnFile 需要要更新的 Tapir 插件的路径。',
+    },
+    # Japanese: polite (です/ます), the site's terms (インストーラー, アドオン, リリース).
+    'JPN' : {
+        # The window
+        'installerTitle' : 'Tapir アドオン インストーラー',
+        'checkingRelease' : 'Tapir の最新リリースを確認しています...',
+        'latestRelease' : 'Tapir の最新リリース：{0}',
+        'latestReleaseWithUpdates' : 'Tapir の最新リリース：{0}（{1} 個の Archicad バージョンにアップデートがあります）',
+        'sectionInstallations' : 'Archicad のインストール',
+        'sectionUpdate' : 'Tapir のアップデート',
+        'detectingInstallations' : 'Archicad のインストールを検出しています...',
+        'preparingUpdate' : 'アップデートを準備しています...',
+        'noArchicadOnComputer' : 'このコンピューターに Archicad のインストールが見つかりませんでした。',
+        'showManualInstructions' : '手動インストールの手順を表示',
+        'detectionFailed' : 'Archicad のインストールを検出できませんでした：{0}',
+        'archicadVersion' : 'Archicad {0}',
+        'selectAll' : 'すべて選択',
+        'selectNone' : '選択を解除',
+        'selectedCount' : '{1} 個中 {0} 個を選択',
+        'buttonInstall' : 'インストール',
+        'buttonUninstall' : 'アンインストール',
+        'buttonUpdate' : 'アップデート',
+        'buttonClose' : '閉じる',
+        'buttonCancel' : 'キャンセル',
+        # The status of an Archicad version (short: the badge has a fixed width)
+        'statusNotInstalled' : '未インストール',
+        'statusInstalled' : 'インストール済み',
+        'statusInstalledVersion' : 'インストール済み {0}',
+        'statusUpdateAvailable' : 'アップデート {0} → {1}',
+        'statusReadyToUpdate' : 'アップデート準備完了',
+        'statusDownloading' : 'ダウンロード中...',
+        'statusDownloadingPercent' : 'ダウンロード中 {0}%',
+        'statusWaitingToInstall' : 'インストール待ち',
+        'statusInstalling' : 'インストール中...',
+        'statusClosingArchicad' : 'Archicad を終了中...',
+        'statusWaitingForArchicad' : 'Archicad を待機中...',
+        'statusRestartingArchicad' : 'Archicad を再起動中...',
+        'statusCancelling' : 'キャンセル中...',
+        'waitingForArchicadExitHint' : 'Tapir は Archicad を閉じたときに更新されます。Archicad での作業を続けられます。',
+        'waitingCancelled' : '更新はキャンセルされました。Tapir は更新されていません。Archicad から更新をもう一度開始してください。',
+        'waitingReplaceFailed' : 'Tapir は更新されませんでした: {0} Archicad は再起動されませんでした。次回 Archicad を起動すると、更新が再度案内されます。',
+        'archicadNotStartedAgain' : 'Archicad は再起動されませんでした。',
+        'dryRunWaiting' : 'Archicad のプロセス {0} の終了を待ち、{1} を {2} で置き換えます',
+        'waitNeedsPid' : '--waitForArchicadExit には --archicadPid が必要です。',
+        'pendingMarkerNeedsWait' : '--pendingMarker には --waitForArchicadExit が必要です。',
+        'statusWaitingForOtherArchicad' : 'この Tapir を使用している別の Archicad を待っています...',
+        'waitingNeedsAdministrator' : 'Tapir は更新されませんでした: 置き換えには管理者権限が必要ですが、許可されませんでした。Archicad から更新をもう一度開始してください。',
+        'confirmCancelWaiting' : '更新をキャンセルしますか? その場合、Archicad を閉じても Tapir は更新されません。',
+        'statusDownloaded' : 'ダウンロード済み',
+        'statusUpdated' : 'アップデート済み',
+        'statusCancelled' : 'キャンセル済み',
+        'statusUninstalled' : 'アンインストール済み',
+        'statusFailed' : '失敗',
+        # The results
+        'installedForAll' : '{0} 個の Archicad バージョンに Tapir をインストールしました。アドオンを読み込むには Archicad を再起動してください。',
+        'installedForSome' : '{1} 個中 {0} 個の Archicad バージョンに Tapir をインストールしました。\n{2}',
+        'uninstallFinished' : 'Tapir アドオンのアンインストールが完了しました。',
+        'uninstallFailed' : 'Tapir アドオンをアンインストールできませんでした。\n{0}',
+        'versionError' : 'Archicad {0}：{1}',
+        'noAddOnForThisVersion' : 'このバージョン用のアドオンはありません',
+        # The update
+        'waitingForArchicadHint' : 'Archicad が変更を保存するかどうか尋ねてきたら、Archicad で答えてください。',
+        'updateCancelled' : ('アップデートはキャンセルされました。インストーラーは Archicad を閉じていません。'
+            'それでも Archicad が閉じた場合は、もう一度起動して Archicad からアップデートをやり直してください。'),
+        'updateRunning' : ('Tapir はすでにアップデート中です。そのアップデートが終わるまでお待ちください。'
+            'そのアップデートが Archicad を自分で閉じ、再び起動します。'),
+        'updateWaitingForQuit' : ('Tapir はすでにアップデート中で、そのアップデートは Archicad の終了を待っています。'
+            '完了させるには Archicad を終了してください。その後 Archicad は再び起動されます。'),
+        'archicadDidNotQuit' : 'Archicad が終了しなかったため（{0}）、Tapir はアップデートされませんでした。Archicad からアップデートをもう一度開始してください。',
+        'quittingRefused' : '終了が拒否されました',
+        'quittingCancelled' : '終了がキャンセルされましたか？',
+        'updated' : 'Tapir を {0} にアップデートしました。',
+        'latestVersion' : '最新バージョン',
+        'archicadIsStartingAgain' : 'Archicad を再び起動しています。',
+        'archicadWasStartedAgain' : 'Archicad を再び起動しました。',
+        'startUpdateAgain' : 'Archicad からアップデートをもう一度開始してください。',
+        'restartFailed' : 'Archicad を再び起動できませんでした：{0}',
+        'oldBundleNotDeleted' : '古いバージョンを削除できませんでした。{0} を手動で削除してください。',
+        'archicadConnectionFailed' : 'ポート {0} の Archicad に接続できませんでした：{1}',
+        'archicadCommandFailed' : 'Archicad は {0} を実行できませんでした：{1}',
+        'mappedDrive' : ('アップデートする Tapir アドオンはドライブ {0} にありますが、管理者として実行中のインストーラーからはこのドライブが見えません'
+            '（割り当てられたネットワーク ドライブですか？）：{1}。アップデートを手動でインストールしてください：{2}'),
+        'addOnToUpdateNotFound' : 'アップデートする Tapir アドオンが見つかりません：{0}',
+        'notAnAddOnBundle' : 'アドオンのバンドルではありません：{0}',
+        'notAnAddOnFile' : 'アドオンのファイル (.apx) ではありません：{0}',
+        # Installing and replacing the add-on
+        'permissionDenied' : 'アクセスが拒否されました。Archicad が実行中なら閉じるか、「自分用にインストール」を選んでください。',
+        'releaseInfoFailed' : 'GitHub から Tapir の最新リリースを取得できませんでした：{0}',
+        'noAddOnForVersion' : 'リリース {1} には Archicad {0} 用の Tapir アドオンがありません。',
+        'downloadFailed' : '{0} をダウンロードできませんでした：{1}',
+        'downloadIncomplete' : '{0} をダウンロードできませんでした：{2} バイトではなく {1} バイトを受信しました。',
+        'downloadNotAddOn' : '{0} をダウンロードできませんでした：受信したファイルはアドオンではありません（プロキシにブロックされましたか？）。',
+        'adminInstallFailed' : '管理者権限でインストールできませんでした：{0}',
+        'installFailed' : 'インストールできませんでした（Archicad を閉じてやり直してください）：{0}',
+        'addOnsFolderMissing' : 'Add-Ons フォルダーがありません：{0}',
+        'extractFailed' : '{0} を展開できませんでした：{1}',
+        'notOneBundle' : '{0} にはアドオンのバンドルがちょうど 1 つ含まれていません。',
+        'copyNextToFailed' : 'アドオンを {0} の横にコピーできませんでした：{1}',
+        'replaceFailed' : '{0} を置き換えられませんでした：{1}',
+        'replaceAndMoveBackFailed' : '{0} を置き換えられませんでした：{1}。古いアドオンも元に戻せませんでした。{2} の名前を手動で元に戻してください。',
+        # Install for me, or for all users
+        'sectionInstallFor' : 'インストール',
+        'installForMe' : '自分用にインストール（管理者権限は不要）',
+        'installForAllUsers' : 'このコンピューターのすべてのユーザー用にインストール（管理者権限が必要）',
+        'closeArchicad' : 'Tapir のインストールを完了するには Archicad {0} を閉じてください。',
+        'closeArchicadToUninstall' : 'Tapir のアンインストールを完了するには Archicad {0} を閉じてください。',
+        'startArchicadOnce' : 'Archicad {0} を一度起動して閉じてから、「再試行」を押してください。',
+        'startArchicadOnceConsole' : 'Archicad {0} を一度起動して閉じてから、インストーラーをもう一度実行してください。',
+        'installedForAllUsersAlready' : ('Archicad {0} 用の Tapir はすべてのユーザー用にインストールされており、そちらでアップデートされます。'
+            '自分用のコピーをインストールするには、管理者に削除を依頼してください。'),
+        'allUsersCopyLeft' : ('Archicad {0} 用の Tapir は、このコンピューターのすべてのユーザー用にもインストールされています。'
+            '削除するには、すべてのユーザー用にアンインストールしてください（管理者権限が必要）。'),
+        'forMeElevated' : ('インストーラーは管理者として実行されているため、あなた用にはインストールできません。変更される Archicad の設定は'
+            '管理者のもので、あなたのものとは限りません。管理者権限なしで起動するか、「すべてのユーザー用にインストール」を選んでください。'),
+        'elevationFailed' : 'インストーラーを管理者権限で起動できませんでした（エラー {0}）。',
+        'startedAsAdministrator' : 'インストーラーを管理者権限で起動し直しました。',
+        'buttonRetry' : '再試行',
+        'buttonSkipVersion' : 'このバージョンをスキップ',
+        'statusSkipped' : 'スキップ済み',
+        'skippedVersion' : 'Archicad {0} をスキップしました。',
+        'forMeAndAllUsers' : '--forMe と --allUsers は同時に指定できません。',
+        # Console mode
+        'foundInstallations' : '見つかった Archicad のインストール：',
+        'consoleInstallation' : 'Archicad {0} ({1})',
+        'consoleInstallationWithTapir' : 'Archicad {0} ({1})、Tapir {2} をインストール済み',
+        'noArchicadFound' : 'Archicad のインストールが見つかりませんでした。手動インストールについては {0} を参照してください。',
+        'archicadVersionNotFound' : 'Archicad {0} のインストールが見つかりませんでした。',
+        'wouldInstall' : '{0} を {1} にインストールする予定',
+        'installed' : '{0} を {1} にインストールしました',
+        'wouldInstallForMe' : '{0} をあなた用に {1} にインストールする予定',
+        'installedForMe' : '{0} をあなた用に {1} にインストールしました',
+        'uninstalledForMe' : '{0} からあなたの Tapir をアンインストールしました',
+        'wouldUninstall' : '{0} から Tapir をアンインストールする予定',
+        'uninstalled' : '{0} から Tapir をアンインストールしました',
+        'notInstalledIn' : 'Tapir は {0} にインストールされていませんでした',
+        'consoleDone' : '完了しました。Tapir アドオンを読み込むには Archicad を再起動してください。',
+        'consoleUpdating' : 'Archicad {0} の Tapir アドオンをアップデートしています：{1}',
+        'dryRun' : 'ドライラン：{0}',
+        'dryRunQuit' : 'ポート {0} の Archicad を終了',
+        'dryRunReplace' : '{0} を {1} で置き換え',
+        'dryRunRestart' : 'Archicad を再起動',
+        'dryRunStepSeparator' : '、',
+        'consoleError' : 'エラー：{0}',
+        'ignoringUnknownOptions' : '不明なオプションを無視します：{0}',
+        # Wrong options (the option names are not translated)
+        'invalidVersions' : '--versions の値が無効です：{0}',
+        'addOnsFolderNeedsOneVersion' : '--addOnsFolder には、Archicad バージョンをちょうど 1 つ指定した --versions が必要です。',
+        'portAndPidNeedAddOnFile' : '--archicadPort と --archicadPid には --addOnFile が必要です。',
+        'addOnFileCannotBeCombined' : '--addOnFile は --addOnsFolder、--uninstall、--mockRoot と同時に指定できません。',
+        'addOnFileNeedsOneVersion' : '--addOnFile には、Archicad バージョンをちょうど 1 つ指定した --versions が必要です。',
+        'pidNeedsPort' : '--archicadPid には --archicadPort が必要です。',
+        'invalidPort' : '--archicadPort の値が無効です：{0}',
+        'invalidPid' : '--archicadPid の値が無効です：{0}',
+        'addOnFileNeedsPath' : '--addOnFile には、アップデートする Tapir アドオンのパスが必要です。',
     },
 }
 # The codes of the Archicad language versions (the list of the Add-Ons
@@ -280,12 +1224,20 @@ LANGUAGE_CODES_BY_ISO_LANGUAGE = {
 LANGUAGE = DEFAULT_LANGUAGE
 
 
+# The Archicad language versions without a table of their own that use
+# another language's texts: the Austrian and Swiss versions are German.
+TEXT_LANGUAGES = {
+    'AUT' : 'GER',
+    'CHE' : 'GER',
+}
+
+
 def GetText (key, *arguments):
     # The text of the key in the current language, filled in with the
     # arguments. A text missing from the language, or one whose placeholders
     # do not fit the arguments, is shown in English.
     englishText = TEXTS[DEFAULT_LANGUAGE][key]
-    text = TEXTS.get (LANGUAGE, {}).get (key, englishText)
+    text = TEXTS.get (TEXT_LANGUAGES.get (LANGUAGE, LANGUAGE), {}).get (key, englishText)
     if len (arguments) == 0:
         return text
     try:
@@ -924,7 +1876,8 @@ class Registry:  # twin: runner_windows.Registry
 
 def manager_key(registry, version):  # twin: runner_windows.manager_key
     """The Add-On Manager key of this Archicad version (the one with the longest add-on list, if several)."""
-    names = [n for n in registry.subkeys(ARCHICAD_KEY) if n.startswith(f"Archicad {version}.")]
+    # Not by case: Archicad 25 names its key "ARCHICAD 25.0.0 GER R1", which Windows reads either way.
+    names = [n for n in registry.subkeys(ARCHICAD_KEY) if n.lower().startswith(f"archicad {version}.")]
     keys = [f"{ARCHICAD_KEY}\\{n}\\Add-On Manager" for n in names]
     keys = [k for k in keys if registry.read(k + "\\Include") or registry.read(k)]
     return max(keys, key=lambda k: len(registry.read(k + "\\Include")), default=None)
@@ -1468,12 +2421,22 @@ def GetTargetInstallations (args):
 
 class AddOnUpdateTarget:
     # The add-on that update mode replaces, and the Archicad that runs it.
-    def __init__ (self, version, addOnFilePath, archicadPort = None, archicadPid = None, restartArchicad = True):
+    def __init__ (self, version, addOnFilePath, archicadPort = None, archicadPid = None, restartArchicad = True,
+            waitForArchicadExit = False, pendingMarkerPath = None):
         self.version = version
         self.addOnFilePath = addOnFilePath
         self.archicadPort = archicadPort
         self.archicadPid = archicadPid
         self.restartArchicad = restartArchicad
+        # Waiting mode: Archicad keeps running, the add-on is replaced once
+        # the process archicadPid has exited, and Archicad is not started
+        # again. pendingMarkerPath is the marker file the Add-On wrote for
+        # the pending update; it is deleted when the update ended.
+        self.waitForArchicadExit = waitForArchicadExit
+        self.pendingMarkerPath = pendingMarkerPath
+        # Windows: the administrator prompt that replacing the add-on needs
+        # was declined (Main), so a waiting update stops at once.
+        self.administratorDeclined = False
         # Once Archicad quit, the port and the process id no longer belong to
         # the Archicad to quit (a restarted one has a new process id), so the
         # update cannot be repeated with this target.
@@ -1483,7 +2446,8 @@ class AddOnUpdateTarget:
 def IsUpdateMode (args):
     # The Archicad options alone also mean update mode, so that update mode
     # reports them as an error instead of an install silently ignoring them.
-    return args.addOnFilePath is not None or args.archicadPort is not None or args.archicadPid is not None
+    return (args.addOnFilePath is not None or args.archicadPort is not None or args.archicadPid is not None
+        or args.waitForArchicadExit or args.pendingMarkerPath is not None)
 
 
 def FindAddOnOnMappedDriveWin (addOnFilePath):
@@ -1514,7 +2478,11 @@ def GetUpdateTarget (args):
     requestedVersions = GetRequestedVersions (args)
     if requestedVersions is None or len (requestedVersions) != 1:
         raise InstallerError (GetText ('addOnFileNeedsOneVersion'))
-    if args.archicadPid is not None and args.archicadPort is None:
+    if args.waitForArchicadExit and args.archicadPid is None:
+        raise InstallerError (GetText ('waitNeedsPid'))
+    if args.pendingMarkerPath is not None and not args.waitForArchicadExit:
+        raise InstallerError (GetText ('pendingMarkerNeedsWait'))
+    if args.archicadPid is not None and args.archicadPort is None and not args.waitForArchicadExit:
         raise InstallerError (GetText ('pidNeedsPort'))
     if args.archicadPort is not None and not 0 < args.archicadPort < 65536:
         raise InstallerError (GetText ('invalidPort', args.archicadPort))
@@ -1536,7 +2504,10 @@ def GetUpdateTarget (args):
             raise InstallerError (GetText ('notAnAddOnBundle', addOnFilePath))
     elif os.path.isdir (addOnFilePath) or not addOnFilePath.lower ().endswith ('.apx'):
         raise InstallerError (GetText ('notAnAddOnFile', addOnFilePath))
-    return AddOnUpdateTarget (requestedVersions[0], addOnFilePath, args.archicadPort, args.archicadPid, not args.noRestart)
+    updateTarget = AddOnUpdateTarget (requestedVersions[0], addOnFilePath, args.archicadPort, args.archicadPid, not args.noRestart,
+        args.waitForArchicadExit, args.pendingMarkerPath)
+    updateTarget.administratorDeclined = getattr (args, 'administratorDeclined', False)
+    return updateTarget
 
 
 def GetUpdateLockFilePath (archicadPort):
@@ -1595,7 +2566,7 @@ def LockUpdateLockFile (lockFile):
 
 
 @contextlib.contextmanager
-def UpdateLock (updateTarget, dryRun):
+def UpdateLock (updateTarget, dryRun, isForReplacement = False):
     # One update per Archicad: the Add-On starts a new update also while one
     # runs, and both would quit Archicad, replace the add-on and start
     # Archicad again. Held from before Archicad is contacted until it was
@@ -1604,7 +2575,9 @@ def UpdateLock (updateTarget, dryRun):
     # unlocked. A dry run touches nothing, so it takes no lock. Yields the
     # function that tells other updates whether this one waits for Archicad
     # to quit (see QuitArchicadAndWait); without the lock it does nothing.
-    if dryRun or updateTarget.archicadPort is None:
+    # The waiting mode takes the lock only for the replacement (UpdateAddOn),
+    # not while it waits for Archicad to close.
+    if dryRun or updateTarget.archicadPort is None or (updateTarget.waitForArchicadExit and not isForReplacement):
         yield lambda isWaiting : None
         return
     try:
@@ -1980,10 +2953,14 @@ def ReplaceAddOnMac (extractedBundlePath, targetPath):
     return None
 
 
-def ReplaceAddOnWin (newFilePath, targetPath):
+def ReplaceAddOnWin (newFilePath, targetPath, retryTimeoutSeconds = None):
     # Archicad releases the lock on the loaded add-on only once its process
-    # has fully exited, which can be well after its port closed.
-    deadline = time.monotonic () + REPLACE_RETRY_TIMEOUT_SECONDS
+    # has fully exited, which can be well after its port closed. The waiting
+    # mode passes 0: the process has exited already, so a locked file means
+    # another Archicad runs, and the replacement is given up at once.
+    if retryTimeoutSeconds is None:
+        retryTimeoutSeconds = REPLACE_RETRY_TIMEOUT_SECONDS
+    deadline = time.monotonic () + retryTimeoutSeconds
     while True:
         try:
             os.replace (newFilePath, targetPath)
@@ -1996,12 +2973,424 @@ def ReplaceAddOnWin (newFilePath, targetPath):
             time.sleep (1.0)
 
 
-def ReplaceAddOn (preparedPath, targetPath):
+def ReplaceAddOn (preparedPath, targetPath, retryTimeoutSeconds = None):
     # Returns a warning text, or None.
     if IsUsingMacOS ():
         return ReplaceAddOnMac (preparedPath, targetPath)
-    ReplaceAddOnWin (preparedPath, targetPath)
+    ReplaceAddOnWin (preparedPath, targetPath, retryTimeoutSeconds)
     return None
+
+
+# The pending marker of the waiting mode (TapirPendingUpdate_<hash>.txt in
+# the temporary folder, written by the Add-On): five lines (the version, the
+# installer path, the add-on path, the Archicad process id, the Add-On
+# version that arranged the update), then 'key=value' lines that the Add-On
+# and this installer append. The Add-On treats the marker as stale when the
+# installer process it names is gone, so a killed installer leaves no update
+# pending (#2182), and process ids are compared with their start times, as
+# an id is reused once its process has exited.
+MARKER_FIXED_LINE_COUNT = 5
+MARKER_ARCHICAD_START_KEY = 'archicadStart'   # the start time of the Archicad to wait for (Add-On)
+MARKER_INSTALLER_PID_KEY = 'installerPid'     # the process that waits (this installer)
+MARKER_INSTALLER_START_KEY = 'installerStart'
+MARKER_ALSO_WAIT_FOR_KEY = 'alsoWaitFor'      # '<pid> <start time>' of another Archicad on the same add-on (Add-On)
+# Start times are whole seconds since 1970; the Add-On computes the same value.
+PROCESS_START_TIME_TOLERANCE_SECONDS = 1
+
+
+def GetProcessStartTime (pid):
+    # The start time of a process in whole seconds since 1970, or None when
+    # it is not running or the time cannot be read (then only the process id
+    # is compared). The Add-On computes the same value (TapirPalette.cpp).
+    try:
+        if IsUsingWindows ():
+            import ctypes
+            import ctypes.wintypes
+            PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+            kernel32 = ctypes.WinDLL ('kernel32', use_last_error = True)
+            kernel32.OpenProcess.argtypes = [ctypes.wintypes.DWORD, ctypes.wintypes.BOOL, ctypes.wintypes.DWORD]
+            kernel32.OpenProcess.restype = ctypes.wintypes.HANDLE
+            kernel32.CloseHandle.argtypes = [ctypes.wintypes.HANDLE]
+            fileTimes = [ctypes.wintypes.FILETIME () for _ in range (4)]
+            kernel32.GetProcessTimes.argtypes = [ctypes.wintypes.HANDLE] + [ctypes.POINTER (ctypes.wintypes.FILETIME)] * 4
+            kernel32.GetProcessTimes.restype = ctypes.wintypes.BOOL
+            processHandle = kernel32.OpenProcess (PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+            if not processHandle:
+                return None
+            try:
+                if not kernel32.GetProcessTimes (processHandle, *[ctypes.byref (fileTime) for fileTime in fileTimes]):
+                    return None
+            finally:
+                kernel32.CloseHandle (processHandle)
+            creationTime = (fileTimes[0].dwHighDateTime << 32) | fileTimes[0].dwLowDateTime
+            # 100 ns steps since 1601
+            return (creationTime - 116444736000000000) // 10000000
+        if IsUsingMacOS ():
+            import ctypes
+            import ctypes.util
+            # struct proc_bsdinfo of <sys/proc_info.h>: pbi_pid is the 32-bit
+            # field at offset 12, pbi_start_tvsec the 64-bit field at offset
+            # 120 of the 136 bytes. The pid is checked, so that a different
+            # layout gives no start time rather than a wrong one.
+            PROC_PIDTBSDINFO = 3
+            PROC_BSDINFO_SIZE = 136
+            PBI_PID_OFFSET = 12
+            PBI_START_TVSEC_OFFSET = 120
+            libproc = ctypes.CDLL (ctypes.util.find_library ('proc') or '/usr/lib/libproc.dylib', use_errno = True)
+            libproc.proc_pidinfo.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_void_p, ctypes.c_int]
+            libproc.proc_pidinfo.restype = ctypes.c_int
+            buffer = ctypes.create_string_buffer (PROC_BSDINFO_SIZE)
+            if libproc.proc_pidinfo (pid, PROC_PIDTBSDINFO, 0, buffer, PROC_BSDINFO_SIZE) != PROC_BSDINFO_SIZE:
+                return None
+            if int.from_bytes (buffer.raw[PBI_PID_OFFSET : PBI_PID_OFFSET + 4], sys.byteorder) != pid:
+                return None
+            return int.from_bytes (buffer.raw[PBI_START_TVSEC_OFFSET : PBI_START_TVSEC_OFFSET + 8], sys.byteorder)
+        # Linux (the tests): field 22 of /proc/<pid>/stat is the start in
+        # clock ticks since the boot, whose time /proc/stat gives.
+        with open ('/proc/{0}/stat'.format (pid)) as statFile:
+            startTicks = int (statFile.read ().rsplit (')', 1)[1].split ()[19])
+        with open ('/proc/stat') as systemStatFile:
+            bootTime = next (int (line.split ()[1]) for line in systemStatFile if line.startswith ('btime '))
+        return bootTime + startTicks // os.sysconf ('SC_CLK_TCK')
+    except Exception:
+        return None
+
+
+def IsSameProcessStart (pid, expectedStartTime):
+    # False when the process id now belongs to a process that started later:
+    # the expected process has exited and its id was reused. A process that
+    # reuses an id always starts after the one that had it, so an earlier or
+    # unreadable start time counts as the same process: a wrong reading can
+    # only make the installer wait longer, never replace the add-on of an
+    # Archicad that still runs.
+    if expectedStartTime is None:
+        return True
+    startTime = GetProcessStartTime (pid)
+    return startTime is None or startTime <= expectedStartTime + PROCESS_START_TIME_TOLERANCE_SECONDS
+
+
+def ReadPendingMarkerEntries (markerPath):
+    # The 'key=value' lines after the fixed lines, as (key, value) pairs; an
+    # empty list when the marker cannot be read.
+    try:
+        with open (markerPath, encoding = 'utf-8') as markerFile:
+            lines = markerFile.read ().split ('\n')
+    except (OSError, UnicodeDecodeError):
+        return []
+    entries = []
+    for line in lines[MARKER_FIXED_LINE_COUNT:]:
+        key, separator, value = line.partition ('=')
+        if separator:
+            entries.append ((key.strip (), value.strip ()))
+    return entries
+
+
+def ParseProcessEntry (value):
+    # '<pid> <start time>' (the start time may be missing) -> (pid, start time or None), or None.
+    parts = value.split ()
+    try:
+        pid = int (parts[0])
+        startTime = int (parts[1]) if len (parts) > 1 else None
+    except (IndexError, ValueError):
+        return None
+    # A start time the Add-On could not read is not one (it may write -1).
+    if startTime is not None and startTime <= 0:
+        startTime = None
+    return (pid, startTime) if pid > 0 else None
+
+
+def GetMarkerInteger (entries, key):
+    for entryKey, value in entries:
+        if entryKey == key:
+            try:
+                number = int (value)
+            except ValueError:
+                return None
+            # A value the Add-On could not read is not one (it may write -1).
+            return number if number > 0 else None
+    return None
+
+
+def AppendToPendingMarker (markerPath, entries):
+    # Appends 'key=value' lines, only to a marker that is there: one the
+    # Add-On deleted as stale is not written again.
+    if markerPath is None or not os.path.isfile (markerPath):
+        return False
+    try:
+        with open (markerPath, 'r+', encoding = 'utf-8') as markerFile:
+            content = markerFile.read ()
+            if content and not content.endswith ('\n'):
+                markerFile.write ('\n')
+            markerFile.write (''.join ('{0}={1}\n'.format (key, value) for key, value in entries))
+        return True
+    except OSError:
+        return False
+
+
+def RegisterWaitingInstaller (updateTarget):
+    # Tells the Add-On which process waits, so that it can tell a pending
+    # update from one whose installer was killed or crashed.
+    pid = os.getpid ()
+    startTime = GetProcessStartTime (pid)
+    entries = [(MARKER_INSTALLER_PID_KEY, pid)]
+    if startTime is not None:
+        entries.append ((MARKER_INSTALLER_START_KEY, startTime))
+    AppendToPendingMarker (updateTarget.pendingMarkerPath, entries)
+
+
+def WaitForProcessIdentityToExit (pid, startTime, cancelEvent = None):
+    # Returns once the process has exited, at once when the id belongs to a
+    # process that started at another time (the expected one exited and its
+    # id was reused). On Windows the process handle is opened once and held,
+    # so the id cannot be reused while it is waited for. Raises
+    # UpdateCancelledError when cancelEvent is set.
+    def CheckCancelled ():
+        if cancelEvent is not None and cancelEvent.is_set ():
+            raise UpdateCancelledError (GetText ('waitingCancelled'))
+
+    if not IsSameProcessStart (pid, startTime):
+        return
+    if IsUsingWindows ():
+        import ctypes
+        import ctypes.wintypes
+        SYNCHRONIZE = 0x00100000
+        WAIT_TIMEOUT = 0x00000102
+        kernel32 = ctypes.WinDLL ('kernel32', use_last_error = True)
+        kernel32.OpenProcess.argtypes = [ctypes.wintypes.DWORD, ctypes.wintypes.BOOL, ctypes.wintypes.DWORD]
+        kernel32.OpenProcess.restype = ctypes.wintypes.HANDLE
+        kernel32.WaitForSingleObject.argtypes = [ctypes.wintypes.HANDLE, ctypes.wintypes.DWORD]
+        kernel32.WaitForSingleObject.restype = ctypes.wintypes.DWORD
+        kernel32.CloseHandle.argtypes = [ctypes.wintypes.HANDLE]
+        processHandle = kernel32.OpenProcess (SYNCHRONIZE, False, pid)
+        if not processHandle:
+            # Gone, or not accessible: the replace then finds the add-on
+            # file locked if it still runs.
+            return
+        try:
+            while kernel32.WaitForSingleObject (processHandle, int (ARCHICAD_POLL_INTERVAL_SECONDS * 1000)) == WAIT_TIMEOUT:
+                CheckCancelled ()
+        finally:
+            kernel32.CloseHandle (processHandle)
+        return
+    while not WaitForProcessToExit (pid, ARCHICAD_POLL_INTERVAL_SECONDS):
+        CheckCancelled ()
+        if not IsSameProcessStart (pid, startTime):
+            return
+
+
+def WaitForArchicadExit (updateTarget, cancelEvent = None, reportStatus = None):
+    # Waiting mode: returns once the Archicad process has exited (at once if
+    # it is gone already), however it exited, and then every other Archicad
+    # that runs the same add-on file and added itself to the pending marker
+    # (alsoWaitFor), also one started while this one waited. Waits without a
+    # deadline, as Archicad may run for days; raises UpdateCancelledError
+    # when cancelEvent is set (the GUI's Cancel button).
+    entries = ReadPendingMarkerEntries (updateTarget.pendingMarkerPath) if updateTarget.pendingMarkerPath else []
+    WaitForProcessIdentityToExit (updateTarget.archicadPid, GetMarkerInteger (entries, MARKER_ARCHICAD_START_KEY), cancelEvent)
+    waitedProcesses = { updateTarget.archicadPid }
+    while updateTarget.pendingMarkerPath is not None:
+        otherProcesses = []
+        for key, value in ReadPendingMarkerEntries (updateTarget.pendingMarkerPath):
+            process = ParseProcessEntry (value) if key == MARKER_ALSO_WAIT_FOR_KEY else None
+            if process is not None and process[0] not in waitedProcesses:
+                otherProcesses.append (process)
+        if len (otherProcesses) == 0:
+            return
+        if reportStatus is not None:
+            reportStatus (GetText ('statusWaitingForOtherArchicad'))
+        for pid, startTime in otherProcesses:
+            WaitForProcessIdentityToExit (pid, startTime, cancelEvent)
+            waitedProcesses.add (pid)
+
+
+def GetProgramName (processPath):
+    # The lowercase file name of a program path, with either separator.
+    return re.split (r'[\\/]', processPath)[-1].lower ()
+
+
+def IsArchicadVersionRunning (version):
+    # Whether an Archicad of this version runs (by its program, on Windows and
+    # macOS): one whose version cannot be told from its path counts too. The
+    # process ids in the marker cover the Archicads that registered; this also
+    # finds one that never did, e.g. started before the update was arranged
+    # with its palette closed, or reopened at login by the system. On Windows
+    # the processes of other users or of an elevated Archicad may be missed;
+    # there the add-on file stays locked while it runs.
+    try:
+        if IsUsingWindows ():
+            processPaths = [path for path in GetRunningProcessPathsWin () if GetProgramName (path) == 'archicad.exe']
+        elif IsUsingMacOS ():
+            processPaths = [path for path in GetRunningProcessPathsMac ()
+                if '.app/contents/macos/' in path.lower () and GetProgramName (path) == 'archicad']
+        else:
+            return False
+    except Exception:
+        return False
+    for processPath in processPaths:
+        processVersion = GetArchicadVersionFromName (processPath)
+        if processVersion is None or str (processVersion) == str (version):
+            return True
+    return False
+
+
+def WaitWhileArchicadVersionRuns (updateTarget, cancelEvent = None, reportStatus = None):
+    # The last guard before the add-on is replaced: an Archicad of its
+    # version that still runs is waited for, so the add-on is never replaced
+    # under it.
+    isReported = False
+    while IsArchicadVersionRunning (updateTarget.version):
+        if not isReported and reportStatus is not None:
+            reportStatus (GetText ('statusWaitingForOtherArchicad'))
+            isReported = True
+        deadline = time.monotonic () + ARCHICAD_RUNNING_POLL_SECONDS
+        while time.monotonic () < deadline:
+            if cancelEvent is not None and cancelEvent.is_set ():
+                raise UpdateCancelledError (GetText ('waitingCancelled'))
+            time.sleep (ARCHICAD_POLL_INTERVAL_SECONDS)
+
+
+def RemovePendingMarker (updateTarget):
+    if updateTarget.pendingMarkerPath is not None:
+        RemovePathQuietly (updateTarget.pendingMarkerPath)
+
+
+# Finishing the update at the next login. Most people close Archicad by
+# shutting the computer down or logging off, which ends this waiting
+# installer too, before or while Archicad exits. So that the update is not
+# lost then, the waiting installer asks the system to run it again at the
+# next login with --finishUpdate: on Windows through a RunOnce value of the
+# user (registered when the wait starts, as a process that is ended gets no
+# warning, and removed when the wait ends), on macOS through a LaunchAgent,
+# registered when the system asks the installer to quit while it waits (a
+# logout), which removes itself when it runs. --finishUpdate reads the add-on
+# and version from a small file next to the pending marker, deletes it, and
+# runs update mode without an Archicad to quit.
+FINISH_UPDATE_RUN_ONCE_KEY = r'Software\Microsoft\Windows\CurrentVersion\RunOnce'
+FINISH_UPDATE_LAUNCH_AGENT_PREFIX = 'com.enzyme-apd.tapir.'
+FINISH_UPDATE_RUN_ONCE_MAX_LENGTH = 260
+
+
+def GetFinishUpdateName (updateTarget):
+    # 'TapirFinishUpdate_<hash>' from the marker 'TapirPendingUpdate_<hash>.txt',
+    # so that each add-on file has its own; None without a marker.
+    if updateTarget.pendingMarkerPath is None:
+        return None
+    markerName = os.path.splitext (os.path.basename (updateTarget.pendingMarkerPath))[0]
+    return 'TapirFinishUpdate_' + markerName.rsplit ('_', 1)[-1]
+
+
+def GetFinishUpdateRequestPath (updateTarget):
+    name = GetFinishUpdateName (updateTarget)
+    if name is None:
+        return None
+    return os.path.join (os.path.dirname (os.path.abspath (updateTarget.pendingMarkerPath)), name + '.json')
+
+
+def WriteFinishUpdateRequest (updateTarget):
+    # Returns the path of the request file, or None.
+    requestPath = GetFinishUpdateRequestPath (updateTarget)
+    if requestPath is None:
+        return None
+    request = { 'addOnFile' : updateTarget.addOnFilePath, 'version' : updateTarget.version }
+    with open (requestPath, 'w', encoding = 'utf-8') as requestFile:
+        json.dump (request, requestFile)
+    return requestPath
+
+
+def ReadFinishUpdateRequest (requestPath):
+    # The request of --finishUpdate, deleted once read, or None when it is
+    # not there (the update was finished or given up already).
+    try:
+        with open (requestPath, encoding = 'utf-8') as requestFile:
+            request = json.load (requestFile)
+    except (OSError, ValueError):
+        return None
+    RemovePathQuietly (requestPath)
+    if not isinstance (request, dict) or not isinstance (request.get ('addOnFile'), str) or not request.get ('version'):
+        return None
+    return request
+
+
+def GetFinishUpdateArguments (request, language = None):
+    # The update mode options that finish the update of a request.
+    arguments = ['--addOnFile', request['addOnFile'], '--versions', str (request['version'])]
+    if language is not None:
+        arguments += ['--language', language]
+    return arguments
+
+
+def GetFinishUpdateCommandLine (requestPath):
+    program, programArguments = GetOwnCommandLine (['--finishUpdate', requestPath])
+    return subprocess.list2cmdline ([program] + programArguments)
+
+
+def RegisterFinishAtNextLoginWin (updateTarget):
+    # Returns True when registered.
+    if not IsUsingWindows ():
+        return False
+    try:
+        import winreg
+        requestPath = WriteFinishUpdateRequest (updateTarget)
+        if requestPath is None:
+            return False
+        commandLine = GetFinishUpdateCommandLine (requestPath)
+        if len (commandLine) >= FINISH_UPDATE_RUN_ONCE_MAX_LENGTH:
+            # Windows does not run a longer RunOnce command.
+            RemovePathQuietly (requestPath)
+            return False
+        with winreg.CreateKey (winreg.HKEY_CURRENT_USER, FINISH_UPDATE_RUN_ONCE_KEY) as key:
+            winreg.SetValueEx (key, GetFinishUpdateName (updateTarget), 0, winreg.REG_SZ, commandLine)
+        return True
+    except Exception:
+        return False
+
+
+def UnregisterFinishAtNextLogin (updateTarget):
+    # The wait ended here (updated, given up or cancelled): nothing is left
+    # to finish at the next login.
+    requestPath = GetFinishUpdateRequestPath (updateTarget)
+    if requestPath is not None:
+        RemovePathQuietly (requestPath)
+    if IsUsingWindows () and GetFinishUpdateName (updateTarget) is not None:
+        try:
+            import winreg
+            with winreg.OpenKey (winreg.HKEY_CURRENT_USER, FINISH_UPDATE_RUN_ONCE_KEY, 0, winreg.KEY_SET_VALUE) as key:
+                winreg.DeleteValue (key, GetFinishUpdateName (updateTarget))
+        except OSError:
+            pass
+
+
+def GetFinishUpdateLaunchAgentPath (updateTarget, launchAgentsFolderPath = None):
+    if launchAgentsFolderPath is None:
+        launchAgentsFolderPath = os.path.join (os.path.expanduser ('~'), 'Library', 'LaunchAgents')
+    return os.path.join (launchAgentsFolderPath, FINISH_UPDATE_LAUNCH_AGENT_PREFIX + GetFinishUpdateName (updateTarget) + '.plist')
+
+
+def GetFinishUpdateLaunchAgent (updateTarget, requestPath, plistPath):
+    # Runs the installer once at the next login. It deletes its own plist
+    # first, so that it never runs a second time, also when the installer is
+    # gone by then.
+    program, programArguments = GetOwnCommandLine (['--finishUpdate', requestPath])
+    return {
+        'Label' : os.path.splitext (os.path.basename (plistPath))[0],
+        'ProgramArguments' : ['/bin/sh', '-c', 'rm -f ' + shlex.quote (plistPath) + '; exec "$@"', 'sh', program] + programArguments,
+        'RunAtLoad' : True,
+    }
+
+
+def RegisterFinishAtNextLoginMac (updateTarget, launchAgentsFolderPath = None):
+    # Returns True when registered.
+    if GetFinishUpdateName (updateTarget) is None:
+        return False
+    try:
+        requestPath = WriteFinishUpdateRequest (updateTarget)
+        plistPath = GetFinishUpdateLaunchAgentPath (updateTarget, launchAgentsFolderPath)
+        os.makedirs (os.path.dirname (plistPath), exist_ok = True)
+        with open (plistPath, 'wb') as plistFile:
+            plistlib.dump (GetFinishUpdateLaunchAgent (updateTarget, requestPath, plistPath), plistFile)
+        return True
+    except Exception:
+        return False
 
 
 def GetReleaseName (releaseInfo):
@@ -2029,14 +3418,23 @@ def UpdateAddOn (updateTarget, releaseInfo, dryRun, statusCallback = None, progr
         if waitingCallback is not None:
             waitingCallback (isWaiting)
 
-    asset = FindAssetForVersion (releaseInfo, updateTarget.version)
-    if asset is None:
-        raise InstallerError (GetText ('noAddOnForVersion', updateTarget.version, releaseInfo.get ('tag_name', '?')))
     targetPath = updateTarget.addOnFilePath
     archicadPort = updateTarget.archicadPort
-    restartArchicad = archicadPort is not None and updateTarget.restartArchicad
+    isWaitingMode = updateTarget.waitForArchicadExit
+    restartArchicad = archicadPort is not None and updateTarget.restartArchicad and not isWaitingMode
+    # However a waiting update ends, nothing is pending any more afterwards;
+    # a dry run touches nothing, so it leaves the marker alone.
+    removesPendingMarker = isWaitingMode and not dryRun
     workFolderPath = tempfile.mkdtemp (prefix = 'TapirInstaller_')
     try:
+        if removesPendingMarker:
+            RegisterWaitingInstaller (updateTarget)
+            if updateTarget.administratorDeclined:
+                # Waiting days for Archicad would end in a replace that fails.
+                raise InstallerError (GetText ('waitingNeedsAdministrator'))
+        asset = FindAssetForVersion (releaseInfo, updateTarget.version)
+        if asset is None:
+            raise InstallerError (GetText ('noAddOnForVersion', updateTarget.version, releaseInfo.get ('tag_name', '?')))
         # Archicad is only quit once the download succeeded.
         try:
             downloadedFilePath = DownloadAsset (asset, workFolderPath, progressCallback)
@@ -2044,6 +3442,11 @@ def UpdateAddOn (updateTarget, releaseInfo, dryRun, statusCallback = None, progr
             raise
         except Exception as e:
             raise InstallerError (GetText ('downloadFailed', asset['name'], e))
+        if isWaitingMode:
+            if dryRun:
+                return GetText ('dryRunWaiting', updateTarget.archicadPid, targetPath, asset['name'])
+            return UpdateAddOnWhenArchicadExits (updateTarget, releaseInfo, downloadedFilePath, workFolderPath, ReportStatus, cancelEvent,
+                OnWaitingForArchicad)
         if dryRun:
             steps = [GetText ('dryRunReplace', targetPath, asset['name'])]
             if archicadPort is not None:
@@ -2098,6 +3501,56 @@ def UpdateAddOn (updateTarget, releaseInfo, dryRun, statusCallback = None, progr
         return resultText
     finally:
         shutil.rmtree (workFolderPath, ignore_errors = True)
+        if removesPendingMarker:
+            RemovePendingMarker (updateTarget)
+
+
+def UpdateAddOnWhenArchicadExits (updateTarget, releaseInfo, downloadedFilePath, workFolderPath, reportStatus, cancelEvent,
+        onWaitingForArchicad):
+    # Waiting mode of UpdateAddOn, after the download. Archicad is neither
+    # asked to quit nor started again. onWaitingForArchicad (True) while it
+    # waits makes the GUI's Cancel button (and closing its window) cancel
+    # the wait. The add-on is prepared only after the wait, inside the lock:
+    # its copy next to the add-on (<add-on>.new on Windows) is the one a
+    # regular update of the same add-on uses too, which may run meanwhile.
+    # The replacement is retried only briefly: every Archicad that runs the
+    # same add-on file and registered in the marker has exited, so if the file
+    # stays locked, an Archicad that did not register runs it, and the update
+    # is given up. While it waits, the update is registered to be finished at
+    # the next login, in case the computer is shut down with Archicad open.
+    targetPath = updateTarget.addOnFilePath
+    RegisterFinishAtNextLoginWin (updateTarget)
+    try:
+        onWaitingForArchicad (True)
+        try:
+            WaitForArchicadExit (updateTarget, cancelEvent, reportStatus)
+            WaitWhileArchicadVersionRuns (updateTarget, cancelEvent, reportStatus)
+        finally:
+            onWaitingForArchicad (False)
+        return ReplaceAddOnAfterArchicadExited (updateTarget, releaseInfo, downloadedFilePath, workFolderPath, reportStatus)
+    finally:
+        UnregisterFinishAtNextLogin (updateTarget)
+
+
+def ReplaceAddOnAfterArchicadExited (updateTarget, releaseInfo, downloadedFilePath, workFolderPath, reportStatus):
+    targetPath = updateTarget.addOnFilePath
+    reportStatus (GetText ('statusInstalling'))
+    try:
+        # One update per Archicad, held only while the add-on is replaced.
+        with UpdateLock (updateTarget, False, isForReplacement = True):
+            try:
+                preparedPath = PrepareAddOnUpdate (downloadedFilePath, targetPath, workFolderPath)
+                replaceWarningText = ReplaceAddOn (preparedPath, targetPath, WAITING_REPLACE_RETRY_TIMEOUT_SECONDS)
+            finally:
+                RemoveNewAddOnCopy (targetPath)
+    except (UpdateRunningError, InstallerError) as e:
+        raise InstallerError (GetText ('waitingReplaceFailed', str (e)))
+    except Exception as e:
+        raise InstallerError (GetText ('waitingReplaceFailed', GetText ('replaceFailed', targetPath, e)))
+    resultText = GetText ('updated', GetReleaseName (releaseInfo)) + ' ' + GetText ('archicadNotStartedAgain')
+    if replaceWarningText is not None:
+        raise InstallerWarning (resultText + ' ' + replaceWarningText)
+    return resultText
 
 
 def RunConsoleUpdate (args):
@@ -2364,6 +3817,29 @@ def GetInstalledStatusTextOf (installation):
     return GetText ('statusInstalled') if version is None else GetText ('statusInstalledVersion', version)
 
 
+def ParseTapirVersion (text):
+    # The (major, minor, patch) of a Tapir version or release tag ('1.7.0',
+    # 'v1.7.0'), or None for anything else (the 'latest' fallback tag).
+    if not isinstance (text, str):
+        return None
+    match = re.fullmatch (r'v?(\d+)\.(\d+)\.(\d+)', text.strip ())
+    if match is None:
+        return None
+    return tuple (int (part) for part in match.groups ())
+
+
+def IsUpdateAvailable (installedVersion, releaseTagName):
+    # True only when both versions are known and the release is newer.
+    installed = ParseTapirVersion (installedVersion)
+    latest = ParseTapirVersion (releaseTagName)
+    return installed is not None and latest is not None and latest > installed
+
+
+def GetReleaseVersionText (releaseTagName):
+    # The release tag without its 'v', as the add-on's version is written.
+    return releaseTagName[1:] if ParseTapirVersion (releaseTagName) is not None and releaseTagName.startswith ('v') else releaseTagName
+
+
 def EnableWindowsHighDpi ():
     # Without this Windows renders the window at 96 DPI and stretches it,
     # which makes every text blurry on high resolution displays.
@@ -2379,6 +3855,7 @@ def EnableWindowsHighDpi ():
 def RunGuiInstaller (args):
     import tkinter
     import tkinter.font
+    import tkinter.messagebox
     import webbrowser
 
     EnableWindowsHighDpi ()
@@ -2427,13 +3904,21 @@ def RunGuiInstaller (args):
     # 96 DPI, so the layout grows with the text on high DPI Windows displays.
     # macOS scales the whole window itself, so the factor stays 1 there.
     uiScale = [1.0]
+    # Windows, macOS, then Linux families of each language.
+    CJK_FONT_FAMILIES = {
+        'CHI' : ['Microsoft YaHei UI', 'PingFang SC', 'Noto Sans CJK SC'],
+        'JPN' : ['Yu Gothic UI', 'Meiryo UI', 'Hiragino Sans', 'Noto Sans CJK JP'],
+    }
 
     def Px (value):
         return int (round (value * uiScale[0]))
 
     def GetFontFamily (root):
+        # Tk takes a glyph that the family lacks from another font, but
+        # Chinese and Japanese share characters drawn differently, so their
+        # texts get a family of their own language when there is one.
         availableFamilies = set (tkinter.font.families (root))
-        for family in ['Segoe UI', 'SF Pro Text', 'Helvetica Neue', 'Inter', 'Cantarell', 'DejaVu Sans']:
+        for family in CJK_FONT_FAMILIES.get (LANGUAGE, []) + ['Segoe UI', 'SF Pro Text', 'Helvetica Neue', 'Inter', 'Cantarell', 'DejaVu Sans']:
             if family in availableFamilies:
                 return family
         return tkinter.font.nametofont ('TkDefaultFont').actual ('family')
@@ -2529,8 +4014,11 @@ def RunGuiInstaller (args):
             self.pathLabel = tkinter.Label (textFrame, text = installation.addOnFilePath if isUpdateMode else self.GetTargetPath (),
                 font = app.fonts['small'], bg = COLORS['surface'], fg = COLORS['mutedText'], anchor = 'w')
             self.pathLabel.pack (fill = 'x')
-            # The update statuses are longer ("Restarting Archicad...").
-            self.statusLabel = tkinter.Label (contentFrame, font = app.fonts['badge'], width = 19 if isUpdateMode else 17, padx = Px (6), pady = Px (3))
+            # The update statuses are longer ("Restarting Archicad..."). The
+            # width counts characters; SetStatus widens it for a longer text.
+            self.statusWidth = 19 if isUpdateMode else 17
+            self.installedVersion = None
+            self.statusLabel = tkinter.Label (contentFrame, font = app.fonts['badge'], width = self.statusWidth, padx = Px (6), pady = Px (3))
             self.statusLabel.pack (side = 'right', padx = (Px (12), 0))
             # The bar is always packed, so the card does not change height when
             # it appears; it is only invisible while there is no progress.
@@ -2553,6 +4041,7 @@ def RunGuiInstaller (args):
 
         def ShowInstalledStatus (self):
             if IsTapirInstalledOf (self.installation):
+                self.installedVersion = GetInstalledTapirVersionOf (self.installation)
                 self.SetStatus (GetInstalledStatusTextOf (self.installation), 'success')
             else:
                 self.SetStatus (GetText ('statusNotInstalled'), 'neutral')
@@ -2578,7 +4067,11 @@ def RunGuiInstaller (args):
 
         def SetStatus (self, statusText, kind, progressFraction = None):
             foreground, background = STATUS_COLORS[kind]
-            self.statusLabel.configure (text = statusText, fg = COLORS[foreground], bg = COLORS[background])
+            # The width counts digits: a Chinese or Japanese character is
+            # about two of them wide.
+            badgeFont = self.app.fonts['badge']
+            textWidth = -(-badgeFont.measure (statusText) // badgeFont.measure ('0'))
+            self.statusLabel.configure (text = statusText, fg = COLORS[foreground], bg = COLORS[background], width = max (self.statusWidth, textWidth))
             if progressFraction is None:
                 self.progressBar.configure (bg = COLORS['surface'])
                 self.progressBar.SetFraction (0.0)
@@ -2602,6 +4095,7 @@ def RunGuiInstaller (args):
             # Set while the update waits for Archicad to quit: then the Close
             # button cancels the wait.
             self.isWaitingForArchicad = False
+            self.wasMinimizedForWaiting = False
             self.cancelEvent = None
             try:
                 self.installMode = GetInstallMode (args)
@@ -2629,7 +4123,11 @@ def RunGuiInstaller (args):
                 # Keep a reference, otherwise Tk drops the image.
                 # The embedded logo is 80 pixels: halved for 40 pixels at 96 DPI,
                 # used as it is from 150% display scaling.
-                self.logoImage = tkinter.PhotoImage (data = TAPIR_LOGO_PNG_BASE64)
+                self.windowIconImage = tkinter.PhotoImage (data = TAPIR_LOGO_PNG_BASE64)
+                # The title bar and the taskbar show the Tapir logo instead of
+                # the Tk feather (the executable's own icon is set by PyInstaller).
+                self.iconphoto (True, self.windowIconImage)
+                self.logoImage = self.windowIconImage
                 if uiScale[0] < 1.5:
                     self.logoImage = self.logoImage.subsample (2, 2)
                 tkinter.Label (headerContentFrame, image = self.logoImage, bg = COLORS['surface']).pack (side = 'left', padx = (0, Px (14)))
@@ -2703,7 +4201,7 @@ def RunGuiInstaller (args):
                 # Archicad closed, or the add-on half replaced.
                 self.protocol ('WM_DELETE_WINDOW', self.OnCloseRequested)
                 if IsUsingMacOS ():
-                    self.createcommand ('::tk::mac::Quit', self.OnCloseRequested)
+                    self.createcommand ('::tk::mac::Quit', self.OnMacQuitRequested)
             self.UpdateButtonStates ()
 
             threading.Thread (target = self.InitializeInBackground, daemon = True).start ()
@@ -2716,9 +4214,31 @@ def RunGuiInstaller (args):
             # the wait for Archicad, and is ignored during the rest of the work.
             self.closeButton.OnClicked ()
 
+        def IsWaitingForArchicadExit (self):
+            # The waiting mode, while it waits for Archicad to close by itself.
+            return (isUpdateMode and self.isWaitingForArchicad and len (self.rows) > 0
+                and self.rows[0].installation.waitForArchicadExit)
+
+        def OnMacQuitRequested (self):
+            # macOS asks the installer to quit when the user logs out or shuts
+            # down, often before Archicad has exited: the update is then
+            # finished at the next login, and the logout is not held up by a
+            # question.
+            if self.IsWaitingForArchicadExit () and not self.cancelEvent.is_set ():
+                RegisterFinishAtNextLoginMac (self.rows[0].installation)
+                self.destroy ()
+                return
+            self.OnCloseRequested ()
+
         def OnCloseClicked (self):
             if not self.isWorking:
                 self.destroy ()
+                return
+            # The waiting installer stays open while Archicad runs, maybe for
+            # days, so closing its window by mistake must not cancel the
+            # update without asking.
+            if self.IsWaitingForArchicadExit () and not tkinter.messagebox.askyesno (INSTALLER_TITLE, GetText ('confirmCancelWaiting'),
+                    icon = 'warning', default = 'no', parent = self):
                 return
             # The button is only enabled while waiting for Archicad to quit.
             # If Archicad quits meanwhile, the update still goes on.
@@ -2729,7 +4249,14 @@ def RunGuiInstaller (args):
         def ShowWaitingForArchicad (self, isWaiting):
             self.isWaitingForArchicad = isWaiting
             if isWaiting:
-                self.ShowResult (GetText ('waitingForArchicadHint'), 'busy')
+                # The waiting mode waits for Archicad to close by itself.
+                isWaitingForExit = isUpdateMode and len (self.rows) > 0 and self.rows[0].installation.waitForArchicadExit
+                self.ShowResult (GetText ('waitingForArchicadExitHint' if isWaitingForExit else 'waitingForArchicadHint'), 'busy')
+                if isWaitingForExit and not self.wasMinimizedForWaiting:
+                    # Out of the way while the user works on: the window only
+                    # matters once Archicad closes.
+                    self.wasMinimizedForWaiting = True
+                    self.iconify ()
             else:
                 self.resultLabel.pack_forget ()
             self.UpdateButtonStates ()
@@ -2776,7 +4303,17 @@ def RunGuiInstaller (args):
 
         def ShowReleaseInfo (self, releaseInfo):
             self.releaseInfo = releaseInfo
-            self.releaseLabel.configure (text = GetText ('latestRelease', releaseInfo.get ('tag_name', '?')))
+            tagName = releaseInfo.get ('tag_name', '?')
+            releaseText = GetText ('latestRelease', tagName)
+            if not isUpdateMode:
+                # Marks the installations whose Tapir is older than the
+                # release; Install updates them.
+                outdatedRows = [row for row in self.rows if IsUpdateAvailable (row.installedVersion, tagName)]
+                for row in outdatedRows:
+                    row.SetStatus (GetText ('statusUpdateAvailable', row.installedVersion, GetReleaseVersionText (tagName)), 'warning')
+                if len (outdatedRows) > 0:
+                    releaseText = GetText ('latestReleaseWithUpdates', tagName, len (outdatedRows))
+            self.releaseLabel.configure (text = releaseText)
             self.UpdateButtonStates ()
             if isUpdateMode:
                 # The Add-On has already asked the user to confirm the update.
@@ -3039,6 +4576,9 @@ def RunGuiInstaller (args):
                 self.canUpdateAgain = False
             self.UpdateButtonStates ()
             self.ShowResult (resultText, kind)
+            if self.wasMinimizedForWaiting and kind != 'success':
+                # A minimized waiting installer shows what went wrong.
+                self.deiconify ()
             if isUpdateMode and kind == 'success' and not args.dryRun:
                 self.after (3000, self.destroy)
 
@@ -3056,12 +4596,29 @@ def TryAttachWindowsConsole ():
     try:
         import ctypes
         if ctypes.windll.kernel32.AttachConsole (-1):
+            # In the console's code page, which the translated texts need.
+            encoding = 'cp{0}'.format (ctypes.windll.kernel32.GetConsoleOutputCP ())
+            try:
+                codecs.lookup (encoding)
+            except LookupError:
+                encoding = None
             if sys.stdout is None:
-                sys.stdout = open ('CONOUT$', 'w')
+                sys.stdout = open ('CONOUT$', 'w', encoding = encoding, errors = 'replace')
             if sys.stderr is None:
-                sys.stderr = open ('CONOUT$', 'w')
+                sys.stderr = open ('CONOUT$', 'w', encoding = encoding, errors = 'replace')
     except Exception:
         pass
+
+
+def ReplaceUnprintableCharacters ():
+    # A translated text that the console or the file the output goes to
+    # cannot encode (a Japanese text in a German console) is printed with
+    # replacement characters instead of failing the installer.
+    for stream in [sys.stdout, sys.stderr]:
+        try:
+            stream.reconfigure (errors = 'replace')
+        except Exception:
+            pass
 
 
 def Main ():
@@ -3080,6 +4637,9 @@ def Main ():
     parser.add_argument ('--addOnFile', dest = 'addOnFilePath', type = str, default = None, help = 'update mode: replace this Tapir Add-On (.apx file or .bundle folder) with the latest release (requires --versions with one version)')
     parser.add_argument ('--archicadPort', dest = 'archicadPort', type = int, default = None, help = 'update mode: quit the Archicad listening on this port before replacing the add-on, and start it again afterwards')
     parser.add_argument ('--archicadPid', dest = 'archicadPid', type = int, default = None, help = 'update mode: also wait for this Archicad process to exit (requires --archicadPort)')
+    parser.add_argument ('--waitForArchicadExit', dest = 'waitForArchicadExit', action = 'store_true', help = 'update mode: do not quit Archicad; replace the add-on once the --archicadPid process has exited, and do not start Archicad again')
+    parser.add_argument ('--pendingMarker', dest = 'pendingMarkerPath', type = str, default = None, help = 'update mode: the marker file of the pending update (with --waitForArchicadExit); deleted when the update ended')
+    parser.add_argument ('--finishUpdate', dest = 'finishUpdatePath', type = str, default = None, help = 'update mode: finish an update that waited for Archicad to close, from the request file the waiting installer wrote (run at the next login)')
     parser.add_argument ('--noRestart', dest = 'noRestart', action = 'store_true', help = 'update mode: do not start Archicad again after the update (for testing)')
     parser.add_argument ('--language', dest = 'language', type = str, default = None,
         help = 'the language of the texts: a code of archicad-addon/Sources/LOCALIZATION.md (e.g. INT, GER) or a language tag (e.g. de-DE); default: the language of the operating system')
@@ -3087,6 +4647,27 @@ def Main ():
     # to an older installer: the windowed executable would exit silently.
     args, unknownArgs = parser.parse_known_args ()
     SetLanguage (GetRequestedLanguage (args.language))
+    args.administratorDeclined = False
+
+    # The update that waited for Archicad to close, finished at the next
+    # login: update mode for the add-on of the request, without an Archicad
+    # to quit. The request is gone once it was used, so it runs only once.
+    if args.finishUpdatePath is not None:
+        request = ReadFinishUpdateRequest (args.finishUpdatePath)
+        # Nothing to do (and nothing shown at login) when the add-on is gone
+        # (uninstalled), or when an Archicad of its version runs already (the
+        # system reopened it at login): the add-on is never replaced under a
+        # running Archicad, and the Add-On offers the update again.
+        if (request is None or not os.path.exists (request['addOnFile'])
+                or IsArchicadVersionRunning (request['version'])):
+            return 0
+        finishArguments = GetFinishUpdateArguments (request, args.language)
+        isConsole = args.console
+        args = parser.parse_known_args (finishArguments)[0]
+        args.console = isConsole
+        args.administratorDeclined = False
+        # The administrator prompt below starts the installer with these.
+        sys.argv = sys.argv[:1] + finishArguments
 
     # Update mode shows its progress in the GUI, although --versions would
     # otherwise mean console mode.
@@ -3101,9 +4682,12 @@ def Main ():
             StartAsAdministratorWin (sys.argv[1:])
             return 0
         except InstallerError:
-            pass
+            # A waiting update reports it at once (UpdateAddOn) instead of
+            # failing when Archicad closes.
+            args.administratorDeclined = True
     if args.console or (not isUpdateMode and (args.dryRun or args.uninstall or args.versions is not None or args.addOnsFolderPath is not None)):
         TryAttachWindowsConsole ()
+        ReplaceUnprintableCharacters ()
         if len (unknownArgs) > 0:
             print (GetText ('ignoringUnknownOptions', ' '.join (unknownArgs)), file = sys.stderr)
         return RunConsoleInstaller (args)

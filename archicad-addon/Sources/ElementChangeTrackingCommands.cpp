@@ -78,6 +78,24 @@ GS::UniString StateTypeToString (API_ElemDifferenceGeneratorTypeID type)
     }
 }
 
+// The 3D model based generator only sees the 3D model while the 3D window is the current window:
+// with the floor plan current, a 3DModel state captured and compared there lists no changes at
+// all, while ModificationStamp lists them (#3470). So a 3DModel state is only captured, and only
+// compared with the current project, from the 3D window; elsewhere the command fails instead of
+// answering empty lists.
+bool Is3DWindowCurrent ()
+{
+    API_WindowInfo windowInfo = {};
+    return ACAPI_Window_GetCurrentWindow (&windowInfo) == NoError && windowInfo.typeID == APIWind_3DModelID;
+}
+
+GS::ObjectState Needs3DWindowError (const char* action)
+{
+    return CreateErrorResponse (APIERR_BADWINDOW,
+        GS::UniString::Printf ("A 3DModel element state can only be %s while the 3D window is the current window; from other windows Archicad sees no changes in it. Open the 3D window (Window > 3D Window, or ChangeWindow with windowType 3DModel) and run the command again, or use the type ModificationStamp, which works from any window.",
+            action));
+}
+
 GS::ObjectState UnknownStateIdError (const char* parameterName, const API_Guid& stateId)
 {
     return CreateErrorResponse (APIERR_BADID,
@@ -120,12 +138,7 @@ GS::Optional<GS::UniString> CaptureElementStateCommand::GetInputParametersSchema
         "type": "object",
         "properties": {
             "type": {
-                "type": "string",
-                "description": "How GetElementChangesSince finds the changed elements between this state and another one. ModificationStamp (the default) compares the modification stamps of the elements, so any change to a tracked element counts. 3DModel compares the 3D model of the elements, so only a change that alters the 3D model counts, and capturing it generates the 3D model of the project. Two states can only be compared when they were captured with the same type. With either type the changes come from Archicad's element difference generator, which tracks the model elements: 2D elements such as texts, labels and hatches can be missing from the result even when they were created, modified or deleted.",
-                "enum": [
-                    "ModificationStamp",
-                    "3DModel"
-                ]
+                "$ref": "#/ElementStateType"
             }
         },
         "additionalProperties": false,
@@ -139,25 +152,11 @@ GS::Optional<GS::UniString> CaptureElementStateCommand::GetRawResponseSchema () 
         "type": "object",
         "properties": {
             "stateId": {
-                "type": "object",
-                "description": "The identifier of the captured state, accepted by GetElementChangesSince and ReleaseElementState. It is only valid in the Archicad session and project it was captured in.",
-                "properties": {
-                    "guid": {
-                        "$ref": "#/Guid"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "guid"
-                ]
+                "$ref": "#/ElementStateId"
             },
             "type": {
-                "type": "string",
-                "description": "The type the state was captured with.",
-                "enum": [
-                    "ModificationStamp",
-                    "3DModel"
-                ]
+                "$ref": "#/ElementStateType",
+                "description": "The type the state was captured with."
             }
         },
         "additionalProperties": false,
@@ -177,6 +176,9 @@ GS::ObjectState CaptureElementStateCommand::Execute (const GS::ObjectState& para
     if (!ParseStateType (typeStr, stored.type)) {
         return CreateErrorResponse (APIERR_BADPARS,
             GS::UniString::Printf ("Invalid type '%T'. Use ModificationStamp or 3DModel.", typeStr.ToPrintf ()));
+    }
+    if (stored.type == APIDiff_3DModelBased && !Is3DWindowCurrent ()) {
+        return Needs3DWindowError ("captured");
     }
 
     GS::Guid guid;
@@ -220,30 +222,12 @@ GS::Optional<GS::UniString> GetElementChangesSinceCommand::GetInputParametersSch
         "type": "object",
         "properties": {
             "stateId": {
-                "type": "object",
-                "description": "The state to compare from, as returned by CaptureElementState.",
-                "properties": {
-                    "guid": {
-                        "$ref": "#/Guid"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "guid"
-                ]
+                "$ref": "#/ElementStateId",
+                "description": "The state to compare from, as returned by CaptureElementState."
             },
             "toStateId": {
-                "type": "object",
-                "description": "The state to compare to, as returned by CaptureElementState with the same type as stateId. If omitted, the current state of the project is used, so the response lists what changed since stateId was captured.",
-                "properties": {
-                    "guid": {
-                        "$ref": "#/Guid"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "guid"
-                ]
+                "$ref": "#/ElementStateId",
+                "description": "The state to compare to, as returned by CaptureElementState with the same type as stateId. If omitted, the current state of the project is used, so the response lists what changed since stateId was captured."
             }
         },
         "additionalProperties": false,
@@ -315,6 +299,9 @@ GS::ObjectState GetElementChangesSinceCommand::Execute (const GS::ObjectState& p
         toState.stateType = APIDiffState_InFile;
         toState.fileLocation = to->fileLocation;
     }
+    if (toStateIdOS == nullptr && from->type == APIDiff_3DModelBased && !Is3DWindowCurrent ()) {
+        return Needs3DWindowError ("compared with the current project");
+    }
 
     API_ElemDifference difference {};
     const GSErrCode err = ACAPI_DifferenceGenerator_GenerateDifference (from->type, &fromState, &toState, difference);
@@ -345,17 +332,8 @@ GS::Optional<GS::UniString> ReleaseElementStateCommand::GetInputParametersSchema
         "type": "object",
         "properties": {
             "stateId": {
-                "type": "object",
-                "description": "The state to free, as returned by CaptureElementState.",
-                "properties": {
-                    "guid": {
-                        "$ref": "#/Guid"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "guid"
-                ]
+                "$ref": "#/ElementStateId",
+                "description": "The state to free, as returned by CaptureElementState."
             }
         },
         "additionalProperties": false,

@@ -50,6 +50,38 @@ private:
     mutable GS::Optional<GS::UniString> mSchemaDefinitions;
 };
 
+// What Archicad gets for a command (RegisterCommand installs it): the command itself, but with its
+// input schema and definitions compact and their "$ref"s written the way Archicad resolves them (see
+// ToArchicadSchema in SchemaDefinitions.hpp). Without the references Archicad accepts any value for a
+// part of an input that is a "$ref". The docs and GetCommands keep reading the command's own schemas.
+class ArchicadSchemaCommand : public API_AddOnCommand
+{
+public:
+    explicit ArchicadSchemaCommand (GS::Owner<CommandBase> command);
+
+    virtual GS::String GetName () const override;
+    virtual GS::String GetNamespace () const override;
+    virtual GS::Optional<GS::UniString> GetSchemaDefinitions () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetResponseSchema () const override;
+    virtual API_AddOnCommandExecutionPolicy GetExecutionPolicy () const override;
+#ifdef ServerMainVers_2600
+    virtual bool IsProcessWindowVisible () const override;
+#endif
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+    virtual void OnResponseValidationFailed (const GS::ObjectState& response) const override;
+
+private:
+    GS::Owner<CommandBase> mCommand;
+    mutable std::once_flag mInputParametersSchemaOnce;
+    mutable GS::Optional<GS::UniString> mInputParametersSchema;
+};
+
+// Installs the command for Archicad, wrapped in ArchicadSchemaCommand. Not a template, so the
+// wrapping is compiled once, not once per command: RegisterCommand is instantiated for every
+// command in one file, and MSVC refuses that file with C1128 (too many sections) otherwise.
+GSErrCode InstallArchicadSchemaCommand (GS::Owner<CommandBase> command);
+
 GS::ObjectState CreateErrorResponse (GSErrCode errorCode, const GS::UniString& errorMessage);
 GS::ObjectState CreateFailedExecutionResult (GSErrCode errorCode, const GS::UniString& errorMessage);
 // The FailedExecutionResult shape for an error already built with CreateErrorResponse.
@@ -66,6 +98,39 @@ GS::UniString GetOverwriteRefusal (const GS::ObjectState& parameters, const IO::
 // assertion, and Archicad quits (#2342, Archicad 29 and 30). So the guid is looked for in the navigator
 // trees first, and one that is in none of them gets APIERR_BADID.
 GSErrCode GetNavigatorItemOfGuid (const API_Guid& guid, API_NavigatorItem& item);
+
+// Frees what ACAPI_Navigator_GetNavigatorView allocates for a view with custom settings (as the
+// DevKit's Navigator_Test example does). Call it on every view ACAPI_Navigator_GetNavigatorView filled.
+void FreeNavigatorView (API_NavigatorView& navigatorView);
+
+// The undo step of a command (#1820). Runs body as one undoable command named undoString, as
+// ACAPI_CallUndoableCommand does, and returns its error. Inside an UndoableBatchScope it runs body
+// directly instead and returns body's error: Archicad refuses an undoable command that the same
+// add-on opens inside another one (APIERR_REFUSEDCMD) and does not run its body, so a command
+// that runs inside the one undo step of a batch must not open its own. There an error of body is
+// recorded in the scope (UndoableBatchScope::BodyFailed), because Archicad rolls back only the
+// whole outer step, and an exception thrown by body reaches the caller of the batch's own
+// ACAPI_CallUndoableCommand, which rolls the step back. Commands use this, not
+// ACAPI_CallUndoableCommand, so that they can run in a batch.
+GSErrCode CallUndoableCommand (const GS::UniString& undoString, const std::function<GSErrCode ()>& body);
+
+// Open while a batch of commands runs inside one undo step the batch opened itself (#1820): every
+// CallUndoableCommand meanwhile runs its body inside that step. Open it inside the batch's
+// ACAPI_CallUndoableCommand, around the commands. Scopes nest; the failure record is cleared when
+// the outermost one opens.
+class UndoableBatchScope
+{
+public:
+    UndoableBatchScope ();
+    ~UndoableBatchScope ();
+    UndoableBatchScope (const UndoableBatchScope&) = delete;
+    UndoableBatchScope& operator= (const UndoableBatchScope&) = delete;
+
+    // Whether a body run by CallUndoableCommand returned an error since the outermost scope opened.
+    bool BodyFailed () const;
+    // Whether a scope is open, so CallUndoableCommand opens no undo step of its own.
+    static bool IsOpen ();
+};
 
 // The optional boolean "dryRun" input of the commands that delete or change (#2195), the #/DryRun
 // schema definition. A dry run makes every check of a real run and resolves the same targets, with
@@ -112,6 +177,16 @@ void AddGuidDifference (const GS::HashSet<API_Guid>& from, const GS::HashSet<API
     }
 }
 
+// Marks a whole member of an element mask, every byte of it, the way ACAPI_ELEMENT_MASK_SETFULL
+// marks the whole element: ACAPI_ELEMENT_MASK_SET only marks the first byte, which for a struct
+// member (a story visibility, a cover fill transformation, an overridden pen) is only its first
+// field, so Archicad keeps the others (#2821).
+template <typename T>
+void MaskWholeMember (T& maskMember)
+{
+    memset (&maskMember, 0xFF, sizeof (T));
+}
+
 API_Guid    GetGuidFromObjectState (const GS::ObjectState& os);
 
 // A guid string field that may be left out. Archicad does not check the type of fields whose schema
@@ -129,7 +204,7 @@ inline API_Guid GetGuidFromDatabaseArrayItem (const GS::ObjectState& os)        
 bool   IsSame2DCoordinate (const API_Coord& c1, const API_Coord& c2);
 bool   IsSame3DCoordinate (const API_Coord3D& c1, const API_Coord3D& c2);
 bool   IsSame2DCoordinate (const GS::ObjectState& o1, const GS::ObjectState& o2);
-bool   IsSame3DCoordinate (const GS::ObjectState& o1, const GS::ObjectState& o2);
+bool   IsSameDirection (double angle1, double angle2);
 API_Coord   Get2DCoordinateFromObjectState (const GS::ObjectState& objectState);
 API_Coord3D Get3DCoordinateFromObjectState (const GS::ObjectState& objectState);
 API_RGBColor GetColorFromObjectState (const GS::ObjectState& objectState);
@@ -179,6 +254,8 @@ bool BuildHatchPolygonMemo (const GS::Array<GS::ObjectState>& coordinates, const
 void AddBeamHolesFromMemo (const API_Guid& elemGuid, GS::ObjectState& os, const GS::String& holesFieldName);
 void AddColumnSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 void AddBeamSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
+GS::ObjectState CreateAssemblySegmentCutObjectState (const API_AssemblySegmentCutData& cut);
+void AddEndCutsFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 GS::UniString AnchorIdToString (API_AnchorID anchorId);
 API_AnchorID AnchorIdFromString (const GS::UniString& str, API_AnchorID defaultValue = APIAnc_MM);
 GS::UniString WallReferenceLineLocationToString (API_WallReferenceLineLocationID location);
@@ -194,6 +271,14 @@ API_OverriddenAttribute GetOverriddenMaterialFromObjectState (const GS::ObjectSt
 #ifdef ServerMainVers_2700
 GS::ObjectState CreateOverriddenPenObjectState (const API_OverriddenPen& pen);
 API_OverriddenPen GetOverriddenPenFromObjectState (const GS::ObjectState& os);
+// The guid of a Model View Options combination read by index with ACAPI_Navigator_ModelViewOptions_Get
+// (name is the uniStringNamePtr it filled). Archicad 29 leaves head.guid empty there (#3482), so it is then
+// asked from ACAPI_Navigator_ModelViewOptions_Search by the same index and name; a guid that search gives
+// for another index is not taken. APINULLGuid when Archicad gives none.
+API_Guid GetModelViewOptionGuid (const API_ModelViewOptions_Head& head, const GS::UniString& name);
+// Adds modelViewOptionId to os only when the combination has a guid, so no command returns an empty id
+// that it would then refuse as input.
+void AddModelViewOptionId (GS::ObjectState& os, const API_Guid& guid);
 #endif
 GS::UniString CoverFillTransformationTypeToString (API_CoverFillTransformationTypeID type);
 API_CoverFillTransformationTypeID CoverFillTransformationTypeFromString (const GS::UniString& str, API_CoverFillTransformationTypeID defaultValue = API_CoverFillTransformationType_Global);
@@ -204,6 +289,13 @@ GS::UniString HatchOrientationTypeToString (API_HatchOrientationTypeID type);
 API_HatchOrientationTypeID HatchOrientationTypeFromString (const GS::UniString& str, API_HatchOrientationTypeID defaultValue = API_HatchGlobal);
 GS::ObjectState CreateHatchOrientationObjectState (const API_HatchOrientation& orientation);
 API_HatchOrientation GetHatchOrientationFromObjectState (const GS::ObjectState& os, const API_HatchOrientation& currentOrientation);
+// Applies the fillOrientation object of a Hatch, as SetDetailsOfElements and CreateHatches share it:
+// a given origin unsnaps the fill from the project origin and turns a Global fill into a Rotated
+// one unless a type is given as well.
+void ApplyHatchFillOrientation (const GS::ObjectState& os, API_HatchOrientation& orientation);
+// The fill category of a Hatch (API_HatchType::determination): Drafting, Cut or Cover.
+GS::UniString HatchFillCategoryToString (short determination);
+bool HatchFillCategoryFromString (const GS::UniString& str, short& determination);
 
 // ACAPI_ELEMENT_MASK_SET marks only the first byte of a field, so masking a whole
 // API_HatchOrientation would let only its type through: every member is masked on its own.
@@ -243,6 +335,11 @@ bool ElemDisplayOptionFromString (const GS::UniString& str, API_ElemDisplayOptio
 GS::UniString ViewDepthLimitationToString (API_ElemViewDepthLimitationsID viewDepthLimitation);
 bool ViewDepthLimitationFromString (const GS::UniString& str, API_ElemViewDepthLimitationsID& out);
 
+// API_ColumnType::coreSymbolType (1 Plain, 2 Slash, 3 X, 4 CrossHair) <-> its name (#2858).
+// ToString returns false for a value outside 1-4. Defined in ExtendedElementCommands.cpp.
+bool ColumnCoreSymbolTypeToString (short coreSymbolType, GS::UniString& out);
+bool ColumnCoreSymbolTypeFromString (const GS::UniString& str, short& out);
+
 // API_PolyLineType::drawSegmentMode (0: the line type's dashes restart on every segment,
 // 1: they run continuously over the whole polyline) <-> "SegmentBySegment" / "Continuous".
 // Shared by CreatePolylines and Get/SetDetailsOfElements.
@@ -275,12 +372,14 @@ LineArrows GetLineArrows (T& lineElem)
 #endif
 }
 
-// Adds "startArrow" and "endArrow" (visible, type, size, pen) to the details.
+// Adds "startArrow" and "endArrow" (visible, type, size, pen) to the details, and from Archicad 29
+// "linkedArrowAttributes".
 void AddLineArrowsDetails (GS::ObjectState& os, const LineArrows& arrows);
 
-// Applies the optional "startArrow"/"endArrow" objects of the parameters. Sets changed when either
-// was given. Returns an error text for an unknown type, or, before Archicad 29, for two ends given
-// different types, sizes or pens.
+// Applies the optional "startArrow"/"endArrow" objects and "linkedArrowAttributes" flag of the
+// parameters. Sets changed when any was given. Returns an error text for an unknown type, for
+// linked ends given different sizes or pens, or, before Archicad 29, for two ends given different
+// types, sizes or pens or for linkedArrowAttributes false.
 GS::Optional<GS::UniString> ApplyLineArrows (const GS::ObjectState& parameters, const LineArrows& arrows, bool& changed);
 
 // Marks every arrowhead member in the mask (pass GetLineArrows of the mask's union member).
@@ -298,6 +397,10 @@ struct Story {
 using Stories = std::map<short, Story>;
 
 Stories GetStories ();
+// The name of every story by its index.
+std::map<short, GS::UniString> GetStoryNames ();
+// The renovation status as the commands name it: Existing, New, Demolished or Undefined (#/RenovationStatus).
+const char* RenovationStatusToString (API_RenovationStatusType status);
 // Returns the index of the highest story whose level is at or below zPos and the offset of zPos
 // from that level. A zPos below every story resolves to the lowest story with a negative offset.
 GS::Pair<short, double> GetFloorIndexAndOffset (const double zPos, const Stories& stories);
@@ -410,6 +513,11 @@ GSErrCode ChangeCurrentDatabaseTo (const API_Guid& databaseId);
 // whether a window was opened, so the caller can bring the starting window back.
 bool OpenDatabaseIfNeverOpened (const API_Guid& databaseId);
 
+// OpenDatabaseIfNeverOpened for each of these databases, then the starting window is brought back
+// when a window was opened. A section just made by CreateSections has no section elements and no
+// story levels to read until its window was opened once (#3472). Called outside the undoable command.
+void OpenDatabasesIfNeverOpened (const GS::Array<API_Guid>& databaseIds);
+
 // The name and the reference ID of a Detail or Worksheet marker. A Worksheet element reports an
 // empty detailIdStr (Archicad 29) while its viewpoint has the ID, so both are taken from the
 // viewpoint's database when it can be read, and from the element otherwise.
@@ -464,6 +572,38 @@ GS::Optional<GS::UniString> BuildSlabMemoFromGeometry (
     const GS::Array<GS::ObjectState>& polygonArcs,
     const GS::Array<GS::ObjectState>& holes);
 
+// ACAPI_Favorite_Get, except that it refuses an Analytical Support, Point Load, Edge (Line) Load or
+// Surface Load Favorite with APIERR_REFUSEDCMD without asking Archicad. Archicad 29 ends while it hands
+// out their settings as an API_Element, and nothing can catch it (#3289): for a support it throws
+// (AMIO::AM2AMIO_AnalyticalSupportSettings) and aborts, as in #1704 through
+// Favorite::GetOldElementDefault; for a load it dereferences a null pointer (AMElem::Load::GetDrawIndex).
+// Analytical Link Favorites read fine. APIERR_REFUSEDCMD is what Archicad itself answers for a Drawing
+// Favorite, so callers that skip a refused Favorite or fall back on the Favorite manager
+// (GetFavoriteDetails) do the same for these. Only from Archicad 29, where the Favorite manager gives a
+// Favorite's type without building its settings; before, it is ACAPI_Favorite_Get. Every caller of
+// ACAPI_Favorite_Get goes through it. Defined in FavoritesCommands.cpp.
+GSErrCode GetFavoriteRefusingAnalyticalSupportsAndLoads (API_Favorite& favorite);
+
+// One Solid Element Operation link of an element, seen from that element: the element at its other
+// end, and the link's operation and flags.
+struct SolidElementLink {
+    API_Guid                other = APINULLGuid;
+    API_SolidOperationID    operation = APISolid_Substract;
+    GSFlags                 flags = 0;
+};
+
+// The Solid Element Operation links an element takes part in, read before the element is deleted and
+// made again, so that the new one can be linked the same way. On Archicad 27
+// ACAPI_Element_SolidLink_GetFlags is missing from the API library and the shim in MigrationHelper.hpp
+// answers 0, so the links come back there without their flags.
+struct SolidElementLinksOfElement {
+    GS::Array<SolidElementLink> operators;  // the elements that cut it: it is their target
+    GS::Array<SolidElementLink> targets;    // the elements it cuts: it is their operator
+};
+
+// Reads every Solid Element Operation link of elemGuid. Defined in CommandBase.cpp.
+GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementLinksOfElement& links);
+
 // Pushes the named favorite into the tool defaults of expectedTypeId, so a subsequent
 // ACAPI_Element_GetDefaults returns the favorite's settings as the baseline for a new
 // element. Mirrors ApplyFavoritesToElementDefaultsCommand: the element state plus the
@@ -473,10 +613,15 @@ GS::Optional<GS::UniString> BuildSlabMemoFromGeometry (
 // ExtendedElementCommands.cpp, next to the Window/Door specific variant.
 GSErrCode ApplyFavoriteToElementDefaults (const GS::UniString& favoriteName, API_ElemTypeID expectedTypeId);
 
-// Makes the floor plan the current database (not the front window) and reports in `switched`
-// whether it had to; the caller puts `previousDatabase` back when it did. Defined in
-// ExtendedElementCommands.cpp.
-GSErrCode SwitchCurrentDatabaseToFloorPlan (API_DatabaseInfo& previousDatabase, bool& switched);
+// Makes the database of the given window type (e.g. the floor plan or the 3D model) the current
+// database (not the front window) and reports in `switched` whether it had to; the caller puts
+// `previousDatabase` back when it did. Defined in ExtendedElementCommands.cpp.
+GSErrCode SwitchCurrentDatabase (API_WindowTypeID databaseType, API_DatabaseInfo& previousDatabase, bool& switched);
+
+inline GSErrCode SwitchCurrentDatabaseToFloorPlan (API_DatabaseInfo& previousDatabase, bool& switched)
+{
+    return SwitchCurrentDatabase (APIWind_FloorPlanID, previousDatabase, switched);
+}
 
 bool LoadElementHeaderByGuid (const API_Guid& elementGuid, API_Elem_Head& elementHeader);
 bool DoesElementExist (const API_Guid& elementGuid, API_ElemTypeID expectedTypeId);
@@ -493,8 +638,12 @@ GSErrCode GetElementId (const API_Guid& elementGuid, GS::UniString& id);
 
 // Writes the Element ID of an existing element with ACAPI_Element_ChangeElementInfoString
 // (APIDb_ChangeElementInfoStringID before Archicad 27) and reads it back with GetElementId:
-// APIERR_REFUSEDPAR when Archicad did not keep it. Must be called inside an undoable
-// command. Defined in CommandBase.cpp.
+// APIERR_REFUSEDPAR when Archicad did not keep it. When that call refuses the element
+// (APIERR_BADID, APIERR_BADELEMENTTYPE) the elemInfoString memo part is tried instead, and an
+// ID that is not kept then answers with that call's refusal. From Archicad 29 a failed write on a
+// line, arc, circle, polyline, spline or hotspot, which have no Element ID, always answers
+// APIERR_BADELEMENTTYPE, as the Create* commands document (#2762). Must be called inside an
+// undoable command. Defined in CommandBase.cpp.
 GSErrCode ChangeElementId (const API_Guid& elementGuid, const GS::UniString& id);
 
 // Deletes a new element that a create command could not finish (its id or a later setting could

@@ -22,9 +22,9 @@
     'All <em>commands.</em>': 'Todos los <em>comandos.</em>',
 
     // The two coverage pages
-    'Overview': 'Resumen',
+    'Coverage at a <em>glance.</em>': 'La cobertura de un <em>vistazo.</em>',
     'By group': 'Por grupo',
-    'Checklist': 'Lista de verificación',
+    'The whole <em>checklist.</em>': 'La lista de verificación <em>completa.</em>',
 
     // The Archicad API coverage (api-coverage/)
     'Archicad API coverage checklist | Tapir': 'Lista de cobertura de la API de Archicad | Tapir',
@@ -33,8 +33,8 @@
     '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / API coverage': '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Cobertura de la API',
     'Archicad API <em>coverage.</em>': 'Cobertura de la <em>API de Archicad.</em>',
     'What Tapir covers of Graphisoft\'s Archicad API, item by item.': 'Lo que Tapir cubre de la API de Archicad de Graphisoft, elemento por elemento.',
-    'Which parts of the Archicad API (<span id="archicad-range">every supported Archicad version</span>: C functions with their older names and command ids, and the C++ API) the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> uses, updated within minutes of every issue and push to main, and within the hour of every pull request. See also the <a href="../archicad-addon/">command reference</a>.':
-        'Qué partes de la API de Archicad (<span id="archicad-range">cada versión de Archicad compatible</span>: las funciones C con sus nombres antiguos e identificadores de comando, y la API C++) usa el <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Add-On Tapir</a>, actualizado a los pocos minutos de cada issue y push a main, y en menos de una hora tras cada pull request. Vea también la <a href="../archicad-addon/">referencia de comandos</a>.',
+    'Which parts of the Archicad API (<span id="archicad-range">every supported Archicad version</span>: C functions with their older names and command ids, and the C++ API) the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> uses, updated several times a day and on every release. See also the <a href="../archicad-addon/">command reference</a>.':
+        'Qué partes de la API de Archicad (<span id="archicad-range">cada versión de Archicad compatible</span>: las funciones C con sus nombres antiguos e identificadores de comando, y la API C++) usa el <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Add-On Tapir</a>, actualizado varias veces al día y con cada release. Vea también la <a href="../archicad-addon/">referencia de comandos</a>.',
     'By part of the API': 'Por parte de la API',
 
     // The Grasshopper coverage (gh-coverage/)
@@ -45,7 +45,27 @@
     'Grasshopper <em>coverage.</em>': 'Cobertura de <em>Grasshopper.</em>',
     'Which Tapir commands the Grasshopper components call, and the parameters they still miss.':
         'Qué comandos de Tapir llaman los componentes de Grasshopper, y qué parámetros les faltan todavía.',
-    'Which JSON commands of the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> a component of the Tapir Grasshopper plugin calls, and whether its components cover the command\'s parameters, updated within minutes of every issue and push to main, and within the hour of every pull request. This is a static check of the plugin\'s code: it shows which parameters the components name, not that each one works. See also the <a href="../archicad-addon/">command reference</a> and the <a href="../api-coverage/">Archicad API coverage</a>.':
-        'Qué comandos JSON del <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Add-On Tapir</a> llama un componente del plugin de Grasshopper de Tapir, y si sus componentes cubren los parámetros del comando, actualizado a los pocos minutos de cada issue y push a main, y en menos de una hora tras cada pull request. Es una comprobación estática del código del plugin: muestra qué parámetros nombran los componentes, no que cada uno funcione. Vea también la <a href="../archicad-addon/">referencia de comandos</a> y la <a href="../api-coverage/">cobertura de la API de Archicad</a>.',
-    'Parameters of the used commands': 'Parámetros de los comandos usados'
+    'Which JSON commands of the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> a component of the Tapir Grasshopper plugin calls, and whether its components cover the command\'s parameters, updated several times a day and on every release. This is a static check of the plugin\'s code: it shows which parameters the components name, not that each one works. See also the <a href="../archicad-addon/">command reference</a> and the <a href="../api-coverage/">Archicad API coverage</a>.':
+        'Qué comandos JSON del <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Add-On Tapir</a> llama un componente del plugin de Grasshopper de Tapir, y si sus componentes cubren los parámetros del comando, actualizado varias veces al día y con cada release. Es una comprobación estática del código del plugin: muestra qué parámetros nombran los componentes, no que cada uno funcione. Vea también la <a href="../archicad-addon/">referencia de comandos</a> y la <a href="../api-coverage/">cobertura de la API de Archicad</a>.',
+    'Parameters of the used commands': 'Parámetros de los comandos usados',
+
+    // The field coverage (field-coverage/), and its block on the API coverage page
+    'Field coverage of the Archicad element types | Tapir':
+        'Cobertura de campos de los tipos de elemento de Archicad | Tapir',
+    'Which settings of every Archicad element type a Tapir command has a key of its own for, and which a script can reach only through GetElementFields and SetElementFields.':
+        'Qué ajustes de cada tipo de elemento de Archicad tienen una clave propia en un comando de Tapir, y a cuáles solo puede llegar un script mediante GetElementFields y SetElementFields.',
+    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Field coverage':
+        '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Cobertura de campos',
+    'Field <em>coverage.</em>':
+        'Cobertura de <em>campos.</em>',
+    'Which settings of each Archicad element type a Tapir command has a key for, and which a script reaches only through the generic field commands.':
+        'Qué ajustes de cada tipo de elemento de Archicad tienen una clave en un comando de Tapir, y a cuáles llega un script solo mediante los comandos genéricos de campos.',
+    'Every field of every element type of the Archicad API (<code>API_WallType.thickness</code>, <code>API_RoofType.shellBase.topMat</code>, …), and whether code of the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> writes or reads it by name, so that a command most likely has a key of its own for it. The rest a script reaches only through <a href="../archicad-addon/#GetElementFields"><code>GetElementFields</code></a> and <a href="../archicad-addon/#SetElementFields"><code>SetElementFields</code></a>, on Archicad 29 and 30. This is a static estimate from the code, updated with every push to main, not a test: "key, written" means some code writes the field by name, not that the command applies the value. A command can still answer success and leave the value as it was (#3054), so 100 % here means "has a key", not "takes effect". The <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/archicad-addon/Test/FieldAudit">field round trip audit</a> measures that in a running Archicad. See also the <a href="../archicad-addon/">command reference</a> and the <a href="../api-coverage/">Archicad API coverage</a>.':
+        'Cada campo de cada tipo de elemento de la API de Archicad (<code>API_WallType.thickness</code>, <code>API_RoofType.shellBase.topMat</code>, …), y si el código del <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Add-On de Tapir</a> lo escribe o lo lee por su nombre, de modo que es muy probable que un comando tenga una clave propia para él. Al resto un script solo llega mediante <a href="../archicad-addon/#GetElementFields"><code>GetElementFields</code></a> y <a href="../archicad-addon/#SetElementFields"><code>SetElementFields</code></a>, en Archicad 29 y 30. Es una estimación estática a partir del código, actualizada con cada push a main, no una prueba: «key, written» significa que algún código escribe el campo por su nombre, no que el comando aplique el valor. Un comando aún puede responder con éxito y dejar el valor como estaba (#3054), así que aquí 100 % significa «tiene una clave», no «surte efecto». La <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/archicad-addon/Test/FieldAudit">auditoría de ida y vuelta de los campos</a> lo mide en un Archicad en ejecución. Consulta también la <a href="../archicad-addon/">referencia de comandos</a> y la <a href="../api-coverage/">cobertura de la API de Archicad</a>.',
+    'By element type':
+        'Por tipo de elemento',
+    'Element settings':
+        'Ajustes de elementos',
+    'A call such as <code>ACAPI_Element_Change</code> counts as one used item above, though a command may write only some of an element\'s settings with it. The <a href="../field-coverage/">field coverage</a> lists every setting of every element type, and whether a command has a key of its own for it.':
+        'Una llamada como <code>ACAPI_Element_Change</code> cuenta arriba como un elemento usado, aunque un comando quizá solo escriba con ella algunos ajustes de un elemento. La <a href="../field-coverage/">cobertura de campos</a> enumera cada ajuste de cada tipo de elemento y si un comando tiene una clave propia para él.'
 });

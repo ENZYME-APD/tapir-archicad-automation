@@ -3,6 +3,39 @@
 
 #include "Polygon2D.hpp"
 
+// The 3D model is only generated and read from the floor plan and the 3D window: with a section,
+// elevation, worksheet or layout active, ACAPI_ModelAccess_GenerateModelWithSeparateComponents
+// and ACAPI_ModelAccess_Get3DInfo fail with APIERR_BADDATABASE (#3573). So the current database
+// (not the visible window) is the floor plan while the guard lives, unless the floor plan or the
+// 3D window is current already, and the previous one is put back on every exit path.
+class FloorPlanDatabaseFor3DModel
+{
+public:
+    FloorPlanDatabaseFor3DModel ()
+    {
+        API_DatabaseInfo currentDatabase = {};
+        if (ACAPI_Database_GetCurrentDatabase (&currentDatabase) == NoError &&
+            currentDatabase.typeID != APIWind_3DModelID)
+        {
+            SwitchCurrentDatabaseToFloorPlan (previousDatabase, switched);
+        }
+    }
+
+    ~FloorPlanDatabaseFor3DModel ()
+    {
+        if (switched) {
+            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+        }
+    }
+
+    FloorPlanDatabaseFor3DModel (const FloorPlanDatabaseFor3DModel&) = delete;
+    FloorPlanDatabaseFor3DModel& operator= (const FloorPlanDatabaseFor3DModel&) = delete;
+
+private:
+    API_DatabaseInfo    previousDatabase = {};
+    bool                switched = false;
+};
+
 #ifdef ServerMainVers_2800
 #include "Model.hpp"
 #include "ModelElement.hpp"
@@ -162,9 +195,14 @@ static GS::ObjectState CreateSurfaceTypesOfElement (const API_Guid& elemGuid, co
             body.GetPolygon (polygonIdx, &polygon);
 
             const Int32 polygonId = static_cast<Int32> (polygon.GetPolygonId ());
-            API_SurfaceTypeID surfaceType = {};
+            // Archicad has surface types only for the polygons of beams, columns, slabs, walls,
+            // shells and roofs; for the others, as those of a window or door (a GDL object), it
+            // answers APIERR_BADID, so they get APISurfaceType_NotSpecified (#3573).
+            API_SurfaceTypeID surfaceType = APISurfaceType_NotSpecified;
             err = ACAPI_Polygon_PolygonId2SurfaceType (&element, &polygonId, &surfaceType);
-            if (err != NoError) {
+            if (err == APIERR_BADID) {
+                surfaceType = APISurfaceType_NotSpecified;
+            } else if (err != NoError) {
                 return CreateErrorResponse (err, "Failed to get the surface type of a polygon of the element");
             }
 
@@ -218,40 +256,7 @@ GS::Optional<GS::UniString> GetElementConnectionsCommand::GetRawResponseSchema (
                 "type": "array",
                 "description": "The connected pairs of the given elements. Each pair appears once.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "elementId1": {
-                            "$ref": "#/ElementId"
-                        },
-                        "elementId2": {
-                            "$ref": "#/ElementId"
-                        },
-                        "polygons": {
-                            "type": "array",
-                            "description": "The polygons of the surface where the two elements touch, in world coordinates. The last point of a polygon repeats its first.",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "coordinates": {
-                                        "type": "array",
-                                        "items": {
-                                            "$ref": "#/Coordinate3D"
-                                        }
-                                    }
-                                },
-                                "additionalProperties": false,
-                                "required": [
-                                    "coordinates"
-                                ]
-                            }
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "elementId1",
-                        "elementId2",
-                        "polygons"
-                    ]
+                    "$ref": "#/ElementConnection"
                 }
             },
             "executionResults": {
@@ -307,6 +312,7 @@ GS::ObjectState GetElementConnectionsCommand::Execute (const GS::ObjectState& pa
         return response;
     }
 
+    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");
@@ -399,38 +405,7 @@ GS::Optional<GS::UniString> GetBodyMaterialsOfElementsCommand::GetRawResponseSch
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "bodies": {
-                                    "type": "array",
-                                    "description": "The bodies of the element's 3D model generated with separate components: a composite structure has one body per skin. Empty when the element has no 3D model.",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "bodyIndex": {
-                                                "type": "integer",
-                                                "description": "The index of the body in the element, starting from 0."
-                                            },
-                                            "buildingMaterialId": {
-                                                "$ref": "#/AttributeId",
-                                                "description": "The building material of the body. Left out when it cannot be found among the attributes of the project."
-                                            },
-                                            "buildingMaterialName": {
-                                                "type": "string",
-                                                "description": "The name of the building material. Left out together with buildingMaterialId."
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "bodyIndex"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "bodies"
-                            ]
+                            "$ref": "#/ElementBodyMaterials"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -493,6 +468,7 @@ GS::ObjectState GetBodyMaterialsOfElementsCommand::Execute (const GS::ObjectStat
         return response;
     }
 
+    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");
@@ -574,33 +550,7 @@ GS::Optional<GS::UniString> GetCutPolygonsOfElementsCommand::GetInputParametersS
                 "$ref": "#/Elements"
             },
             "cutPlane": {
-                "type": "object",
-                "description": "The cutting plane. axisX, axisY and axisZ should be unit vectors perpendicular to each other; axisZ is the normal of the plane.",
-                "properties": {
-                    "basePoint": {
-                        "$ref": "#/Coordinate3D",
-                        "description": "A point of the plane, the origin of the returned 2D coordinates."
-                    },
-                    "axisX": {
-                        "$ref": "#/Coordinate3D",
-                        "description": "The direction of the x axis of the returned 2D coordinates."
-                    },
-                    "axisY": {
-                        "$ref": "#/Coordinate3D",
-                        "description": "The direction of the y axis of the returned 2D coordinates."
-                    },
-                    "axisZ": {
-                        "$ref": "#/Coordinate3D",
-                        "description": "The normal of the plane."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "basePoint",
-                    "axisX",
-                    "axisY",
-                    "axisZ"
-                ]
+                "$ref": "#/ElementCutPlane"
             }
         },
         "additionalProperties": false,
@@ -622,67 +572,7 @@ GS::Optional<GS::UniString> GetCutPolygonsOfElementsCommand::GetRawResponseSchem
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "bodies": {
-                                    "type": "array",
-                                    "description": "The bodies of the element's 3D model generated with separate components: a composite structure has one body per skin. Empty when the element has no 3D model.",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "bodyIndex": {
-                                                "type": "integer",
-                                                "description": "The index of the body in the element, starting from 0."
-                                            },
-                                            "buildingMaterialId": {
-                                                "$ref": "#/AttributeId",
-                                                "description": "The building material of the body. Left out when it cannot be found among the attributes of the project."
-                                            },
-                                            "buildingMaterialName": {
-                                                "type": "string",
-                                                "description": "The name of the building material. Left out together with buildingMaterialId."
-                                            },
-                                            "area": {
-                                                "type": "number",
-                                                "description": "The area of the cut surface of the body. 0 when the plane does not cut the body."
-                                            },
-                                            "polygons": {
-                                                "type": "array",
-                                                "description": "The polygons of the cut surface of the body, in 2D coordinates of the plane (basePoint, axisX, axisY). Curved edges are given by their end points. Empty when the plane does not cut the body.",
-                                                "items": {
-                                                    "type": "object",
-                                                    "properties": {
-                                                        "polygonOutline": {
-                                                            "type": "array",
-                                                            "items": {
-                                                                "$ref": "#/Coordinate2D"
-                                                            }
-                                                        },
-                                                        "holes": {
-                                                            "$ref": "#/Holes2D"
-                                                        }
-                                                    },
-                                                    "additionalProperties": false,
-                                                    "required": [
-                                                        "polygonOutline",
-                                                        "holes"
-                                                    ]
-                                                }
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "bodyIndex",
-                                            "area",
-                                            "polygons"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "bodies"
-                            ]
+                            "$ref": "#/ElementCutPolygons"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -731,27 +621,8 @@ static GS::ObjectState GetCutPolygonsOfElementsFrom3DBodies (const GS::ObjectSta
     cutPlane.axisY = { y.x, y.y, y.z };
     cutPlane.axisZ = { z.x, z.y, z.z };
 
-    // ACAPI_ModelAccess_Get3DInfo works from the floor plan and the 3D window only, so the current
-    // database is switched to the floor plan for the reads otherwise, as Get3DGeometryOfElements does.
-    API_DatabaseInfo previousDatabase = {};
-    bool databaseSwitched = false;
-    const GS::OnExit restoreDatabase ([&] () {
-        if (databaseSwitched) {
-            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
-        }
-    });
-    if (ACAPI_Database_GetCurrentDatabase (&previousDatabase) == NoError &&
-        previousDatabase.typeID != APIWind_FloorPlanID &&
-        previousDatabase.typeID != APIWind_3DModelID)
-    {
-        API_DatabaseInfo floorPlanDatabase = {};
-        floorPlanDatabase.typeID = APIWind_FloorPlanID;
-        if (ACAPI_Window_GetDatabaseInfo (&floorPlanDatabase) == NoError &&
-            ACAPI_Database_ChangeCurrentDatabase (&floorPlanDatabase) == NoError)
-        {
-            databaseSwitched = true;
-        }
-    }
+    // ACAPI_ModelAccess_Get3DInfo works from the floor plan and the 3D window only.
+    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
 
     GS::ObjectState response;
     const auto& cutPolygons = response.AddList<GS::ObjectState> ("cutPolygons");
@@ -880,6 +751,7 @@ GS::ObjectState GetCutPolygonsOfElementsCommand::Execute (const GS::ObjectState&
         return response;
     }
 
+    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");
@@ -996,45 +868,7 @@ GS::Optional<GS::UniString> GetSurfaceTypesOfElementsCommand::GetRawResponseSche
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "polygons": {
-                                    "type": "array",
-                                    "description": "Every polygon of every body of the element's 3D model, generated with separate components. Empty when the element has no 3D model.",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "bodyIndex": {
-                                                "type": "integer",
-                                                "description": "The index of the body in the element, starting from 0."
-                                            },
-                                            "polygonIndex": {
-                                                "type": "integer",
-                                                "description": "The index of the polygon in the body, starting from 0."
-                                            },
-                                            "polygonId": {
-                                                "type": "integer",
-                                                "description": "The identifier of the polygon in the 3D model (ModelerAPI::Polygon::GetPolygonId)."
-                                            },
-                                            "surfaceType": {
-                                                "type": "integer",
-                                                "description": "The surface type of the polygon: the numeric value of API_SurfaceTypeID as ACAPI_Polygon_PolygonId2SurfaceType returns it."
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "bodyIndex",
-                                            "polygonIndex",
-                                            "polygonId",
-                                            "surfaceType"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "polygons"
-                            ]
+                            "$ref": "#/ElementSurfaceTypes"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -1097,6 +931,7 @@ GS::ObjectState GetSurfaceTypesOfElementsCommand::Execute (const GS::ObjectState
         return response;
     }
 
+    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");

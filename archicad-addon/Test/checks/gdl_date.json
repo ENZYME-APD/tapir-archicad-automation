@@ -1,5 +1,5 @@
 {
-  "title": "SetGDLDate changes the date GetGDLDate reads, and the date read can be set back (#1950)",
+  "title": "SetGDLDate changes the date GetGDLDate reads, the date read can be set back (#1950), and a wrong date, also a day its month does not have, is refused and changes nothing (#3223, #3515)",
   "minTapir": "1.8.1",
   "requiresEmpty": [],
   "steps": [
@@ -61,6 +61,100 @@
       "params": {},
       "expect": [
         { "path": "date", "eq": { "year": 2031, "month": 12, "day": 31, "hour": 23, "minute": 59, "second": 0 }, "name": "the date changed" }
+      ]
+    },
+    {
+      "id": "30 February (#3515)",
+      "command": "SetGDLDate",
+      "creates": false,
+      "params": {
+        "date": { "year": 2030, "month": 2, "day": 30, "hour": 13, "minute": 14, "second": 15 }
+      },
+      "expect": [
+        { "path": "success", "eq": false, "name": "30 February refused" },
+        { "path": "error.message", "contains": "days", "name": "the refusal names the days of the month" }
+      ]
+    },
+    {
+      "id": "31 April",
+      "command": "SetGDLDate",
+      "creates": false,
+      "params": {
+        "date": { "year": 2030, "month": 4, "day": 31, "hour": 13, "minute": 14, "second": 15 }
+      },
+      "expect": [
+        { "path": "success", "eq": false, "name": "31 April refused" }
+      ]
+    },
+    {
+      "id": "29 February of a common year",
+      "command": "SetGDLDate",
+      "creates": false,
+      "params": {
+        "date": { "year": 2031, "month": 2, "day": 29, "hour": 13, "minute": 14, "second": 15 }
+      },
+      "expect": [
+        { "path": "success", "eq": false, "name": "29 February 2031 refused" }
+      ]
+    },
+    {
+      "id": "29 February of 1900",
+      "command": "SetGDLDate",
+      "creates": false,
+      "params": {
+        "date": { "year": 1900, "month": 2, "day": 29, "hour": 13, "minute": 14, "second": 15 }
+      },
+      "expect": [
+        { "path": "success", "eq": false, "name": "29 February 1900 refused: not a leap year" }
+      ]
+    },
+    {
+      "id": "the days the months lack changed nothing",
+      "command": "GetGDLDate",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "date", "eq": { "year": 2031, "month": 12, "day": 31, "hour": 23, "minute": 59, "second": 0 }, "name": "the date is still the one set before" }
+      ]
+    },
+    {
+      "id": "29 February of a leap year",
+      "command": "SetGDLDate",
+      "creates": false,
+      "params": {
+        "date": { "year": 2032, "month": 2, "day": 29, "hour": 13, "minute": 14, "second": 15 }
+      },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "read 29 February",
+      "command": "GetGDLDate",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "date", "eq": { "year": 2032, "month": 2, "day": 29, "hour": 13, "minute": 14, "second": 15 }, "name": "29 February 2032 is set" }
+      ]
+    },
+    {
+      "id": "30 April",
+      "command": "SetGDLDate",
+      "creates": false,
+      "params": {
+        "date": { "year": 2030, "month": 4, "day": 30, "hour": 13, "minute": 14, "second": 15 }
+      },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "read 30 April",
+      "command": "GetGDLDate",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "date", "eq": { "year": 2030, "month": 4, "day": 30, "hour": 13, "minute": 14, "second": 15 }, "name": "30 April is set" }
       ]
     },
     {
@@ -130,6 +224,18 @@
       },
       "expect": [
         { "path": "__envelopeError__", "exists": true, "name": "refused by the input schema" }
+      ]
+    },
+    {
+      "id": "second out of range",
+      "command": "SetGDLDate",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "date": { "year": 2030, "month": 4, "day": 15, "hour": 9, "minute": 30, "second": 60 }
+      },
+      "expect": [
+        { "path": "__envelopeError__", "exists": true, "name": "second 60 refused by the input schema" }
       ]
     },
     {

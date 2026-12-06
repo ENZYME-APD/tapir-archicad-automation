@@ -1,0 +1,96 @@
+{
+  "title": "CopyElementsToDatabase copies a polyline into a section just made by CreateSections, whose window has never been opened (#3159)",
+  "minTapir": "2.0.2",
+  "requiresEmpty": [ "CutPlane" ],
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "new section, its window not opened",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 870.0, "y": 865.0 }, "endCoordinate": { "x": 870.0, "y": 875.0 }, "depth": 3.0, "name": "TapirCheck unopened section", "floorIndex": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "its viewpoint",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Section" ] },
+      "save": { "sectionDb": "databases[0].databaseId.guid" },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "polyline on the floor plan",
+      "command": "CreatePolylines",
+      "params": {
+        "polylinesData": [
+          { "coordinates": [ { "x": 860.0, "y": 860.0 }, { "x": 863.0, "y": 863.0 }, { "x": 866.0, "y": 860.0 } ] }
+        ]
+      },
+      "save": { "polyline": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "polyline created" }
+      ]
+    },
+    {
+      "id": "[polyline] into the never opened section",
+      "command": "CopyElementsToDatabase",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${polyline}" } } ],
+        "targetDatabaseId": { "guid": "${sectionDb}" }
+      },
+      "save": { "copy": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "copied, no 'Failed to switch to the target database' (#3159)" }
+      ]
+    },
+    {
+      "id": "where the copy and the original are",
+      "command": "GetContainingDatabases",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${copy}" } },
+          { "elementId": { "guid": "${polyline}" } }
+        ]
+      },
+      "expect": [
+        { "path": "databases[0].windowType", "eq": "Section", "name": "copy is in a section" },
+        { "path": "databases[0].databaseId.guid", "eq": "${sectionDb}", "name": "in the target section" },
+        { "path": "databases[1].windowType", "eq": "FloorPlan", "name": "original stays on the floor plan" }
+      ]
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    }
+  ]
+}

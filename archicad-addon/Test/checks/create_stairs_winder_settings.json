@@ -1,0 +1,51 @@
+{
+  "title": "CreateStairs takes the winder settings of each turn and GetDetailsOfElements reads them back (#3152)",
+  "minTapir": "2.0.2",
+  "steps": [
+    {
+      "id": "L-shaped stair with one winder turn, fixed number of winders, principal lines",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [ { "x": 1384.0, "y": 1392.0 }, { "x": 1387.0, "y": 1392.0 }, { "x": 1387.0, "y": 1395.0 } ],
+            "baseLineEdges": [ { "segmentType": "Flight" }, { "segmentType": "Flight" } ],
+            "baseLineVertices": [
+              { "turnType": "None" },
+              { "turnType": "Winder", "numOfWindersType": "Fixed", "winderStepNumBackward": 2, "winderStepNumForward": 3, "winderType": "PrincipalLines" },
+              { "turnType": "None" }
+            ],
+            "baselinePosition": "Center",
+            "floorIndex": 0,
+            "zCoordinate": 0.0,
+            "flightWidth": 1.15,
+            "totalHeight": 2.8,
+            "treadDepth": 0.27,
+            "walkingLinePosition": "Left",
+            "walkingLineOffset": 0.45
+          }
+        ]
+      },
+      "save": { "s1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "winder stair created" }
+      ]
+    },
+    {
+      "id": "read its turns",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Stair" },
+        { "path": "detailsOfElements[0].details.baseLineVertices", "len": 3, "name": "one item per baseline point" },
+        { "path": "detailsOfElements[0].details.baseLineVertices[1].turnType", "eq": "Winder", "name": "the inner point is a winder turn" },
+        { "path": "detailsOfElements[0].details.baseLineVertices[1].numOfWindersType", "eq": "Fixed", "name": "fixed number of winders kept" },
+        { "path": "detailsOfElements[0].details.baseLineVertices[1].winderStepNumBackward", "eq": 2, "name": "winder steps backward kept" },
+        { "path": "detailsOfElements[0].details.baseLineVertices[1].winderStepNumForward", "eq": 3, "name": "winder steps forward kept" },
+        { "path": "detailsOfElements[0].details.baseLineVertices[1].winderType", "eq": "PrincipalLines", "name": "winder type kept" },
+        { "path": "detailsOfElements[0].details.baseLineVertices[1].innerWidthOffsetType", "eq": "Minimum", "name": "a setting left out gets the default" }
+      ]
+    }
+  ]
+}

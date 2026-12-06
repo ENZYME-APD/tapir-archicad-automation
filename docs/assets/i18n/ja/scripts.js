@@ -8,8 +8,12 @@
     'The script <em>schedule.</em>': 'スクリプト<em>一覧。</em>',
     'Scripts shared by architects. Each one is checked for safety and adapted to work in any office and any Archicad language before it is listed.':
         '建築家が共有したスクリプトです。掲載前にそれぞれ安全性を確認し、どの事務所でも、どの言語版の Archicad でも動くように調整しています。',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Opening soon</strong> The scripts move to this page, and the list appears here as soon as the first ones are in. Until then, the scripts shared so far are on the <a href="https://tapir-marketplace.vercel.app/">current marketplace</a>, and you can <a href="share/">share your own</a>.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> まもなく公開</strong> スクリプトはこのページに移ります。最初のスクリプトが揃いしだい、ここに一覧が表示されます。それまでは、これまでに共有されたスクリプトは<a href="https://tapir-marketplace.vercel.app/">現在のマーケットプレイス</a>にあります。<a href="share/">自分のスクリプトを共有</a>することもできます。',
+    // the index of every script (tools/generate_script_list.py); the category names are above
+    'Every <em>script.</em>': 'すべての<em>スクリプト。</em>',
+    'Every script shared so far, by category. Open one to see what it does, its screenshots and its code.':
+        'これまでに共有されたすべてのスクリプトを、カテゴリ別に並べています。開くと、何をするか、スクリーンショット、コードを確認できます。',
+    // the title of one script's page ({name} is the script's name, which stays as it is)
+    '{name} – free Archicad script | Tapir': '{name} – 無料の Archicad スクリプト | Tapir',
 
     // The built-in scripts, shown until the marketplace has listings
     'Built in to <em>Tapir.</em>': 'Tapir に<em>組み込み済み。</em>',
@@ -49,14 +53,21 @@
     'Marketplace · sorted by category': 'マーケットプレイス · カテゴリ順',
     'Marketplace · sorted by name': 'マーケットプレイス · 名前順',
     'Marketplace · sorted by author': 'マーケットプレイス · 作者順',
+    'Marketplace · sorted by date updated': 'マーケットプレイス · 更新日順',
+    'Updated {date}': '{date} 更新',
+    'or later': '以降',
     'Sort scripts': 'スクリプトの並べ替え',
     'Sort: by category': '並べ替え：カテゴリ順',
     'Sort: by name, A–Z': '並べ替え：名前順（A–Z）',
     'Sort: by author': '並べ替え：作者順',
+    'Sort: recently updated': '並べ替え：更新日の新しい順',
     'Script': 'スクリプト',
     'Effect': '影響',
     'Author': '作者',
     'Changes the model': 'モデルを変更',
+    'In the palette:': 'パレットでの名前：',
+    'How to run it': '実行方法',
+    'Its code': 'コード',
     'Writes files': 'ファイルを書き出し',
     'Read only': '読み取りのみ',
     'Not stated': '記載なし',
@@ -79,8 +90,6 @@
     'Install and share': 'インストールと共有',
     'Install': 'インストール',
     'Install a script': 'スクリプトをインストール',
-    'Open a script here and follow its <em>Install in Tapir</em> steps. In short: download it into a folder and add that folder to the Tapir palette. The website is for browsing; scripts run in Archicad.':
-        'ここでスクリプトを開き、<em>Tapir にインストール</em>の手順に従ってください。要するに、フォルダにダウンロードし、そのフォルダを Tapir パレットに追加します。このサイトは閲覧用で、スクリプトは Archicad で実行します。',
     'Step by step in Get started': '「はじめる」で手順を見る',
     'Wrote a script that saves you time? Share it, and we help you make it ready for other offices. No GitHub account needed.':
         '時間を節約できるスクリプトを書きましたか？共有していただければ、他の事務所でも使えるように手伝います。GitHub アカウントは不要です。',
@@ -111,10 +120,6 @@
     'Install in Tapir': 'Tapir にインストール',
     'Check that Archicad and Tapir are new enough: see <em>Archicad</em> and <em>Tapir</em> above.':
         'Archicad と Tapir が十分に新しいか確認してください。上の <em>Archicad</em> と <em>Tapir</em> を参照してください。',
-    'When your Tapir palette lists scripts to install, find <strong class="detail-name-ref"></strong> there and install it.':
-        'Tapir パレットにインストールできるスクリプトの一覧が表示されるようになったら、そこで <strong class="detail-name-ref"></strong> を探してインストールしてください。',
-    'Until then, download the script into a folder and add that folder to the palette, as <a href="../start/#marketplace">Get started</a> shows.':
-        'それまでは、<a href="../start/#marketplace">はじめる</a>にあるように、スクリプトをフォルダにダウンロードし、そのフォルダをパレットに追加してください。',
     'Open the project, select what the script asks for, and run it from the palette.':
         'プロジェクトを開き、スクリプトが求めるものを選択して、パレットから実行します。',
     'This script changes the model: read what it changes under <em>What it does</em> before you run it, and try it on a copy first.':
@@ -134,5 +139,16 @@
     'Browse scripts': 'スクリプトを見る',
     'Made one of your own?': '自分でも作りましたか？',
     'Share it, and any office can install it from the palette.': '共有すれば、どの事務所でもパレットからインストールできます。',
-    'How sharing works': '共有の流れ'
+    'How sharing works': '共有の流れ',
+
+    // Drawn before and after of the built-in scripts, the Script Manager and the folded code
+    'Before': '変更前',
+    'After': '変更後',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>: its <em>Available</em> tab lists the scripts of this page, and <em>Install</em> puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.':
+        'Archicad で <em>Tapir &gt; Script Manager...</em> を選びます。<em>Available</em> タブにこのページのスクリプトが並び、<em>Install</em> で Tapir パレットに追加できます。サイトは見るための場所で、スクリプトは Archicad で動きます。',
+    'Show the code': 'コードを表示',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Available</em> tab and click <em>Install</em>.':
+        'Archicad で <em>Tapir &gt; Script Manager...</em> を選び、<em>Available</em> タブで <strong class="detail-name-ref"></strong> を見つけて <em>Install</em> をクリックします。',
+    // What to do with each code box
+    'install it with the Script Manager': 'Script Manager でインストール'
 });

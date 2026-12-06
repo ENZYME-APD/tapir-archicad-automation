@@ -1197,15 +1197,15 @@ GS::Optional<GS::ObjectState> GetElementOfType (const API_Guid& elemGuid, const 
 
 // Creates one element of the given type from the tool defaults; setElement fills it from the support
 // or link (SetElementFromSupport and SetElementFromLink set the type and the external element data).
+// No memo is read or passed, as in the DevKit's StructuralAnalyticalModel_Test: the memo of the defaults
+// carries the default support or link in its externalElemData, which refers to no member; with that memo
+// ACAPI_Element_Create threw and the whole command failed with APIERR_COMMANDFAILED (#3606).
 template <typename SetElement>
 GS::ObjectState CreateAnalyticalElement (const API_Guid& classID, const char* typeName, const SetElement& setElement)
 {
     API_Element element = {};
-    API_ElementMemo memo = {};
-    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-
     element.header.type = API_ElemType (classID);
-    GSErrCode err = ACAPI_Element_GetDefaults (&element, &memo);
+    GSErrCode err = ACAPI_Element_GetDefaults (&element, nullptr);
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to get the defaults of the %s.", typeName));
     }
@@ -1213,7 +1213,7 @@ GS::ObjectState CreateAnalyticalElement (const API_Guid& classID, const char* ty
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to fill the %s element.", typeName));
     }
-    err = ACAPI_Element_Create (&element, &memo);
+    err = ACAPI_Element_Create (&element, nullptr);
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to create the %s.", typeName));
     }
@@ -1691,6 +1691,61 @@ GS::ObjectState GetAnalyticalLoadOfElement (const API_Guid& amGuid, const API_Gu
         "geometry", geometryOS);
 }
 
+// The members of the Structural Analytical Model. Archicad stops with an access violation when a function
+// of the model is given an element that is not a member (the local coordinate system of GetLCSOfAnalyticalMembers,
+// #2402, and a load on it in CreateAnalyticalLoads, #3523, in Archicad 29), so only members are passed on:
+// the curve and surface members of the model of analyticalModelId, else of the current view, from Archicad 27,
+// existing elements before (Archicad 26 has no current model). When the members cannot be read, Read returns
+// an error response, and the command fails rather than guess.
+class AnalyticalMemberSet {
+public:
+    GS::Optional<GS::ObjectState> Read (const GS::ObjectState& parameters)
+    {
+#ifdef ServerMainVers_2700
+        API_Guid analyticalModelGuid = APINULLGuid;
+        const GS::Optional<GS::ObjectState> modelError = GetAnalyticalModelGuidFromParameters (parameters, analyticalModelGuid);
+        if (modelError.HasValue ()) {
+            return modelError;
+        }
+        GS::Array<API_Guid> curveElements;
+        GSErrCode err = TAPIR_GetCurveElements (analyticalModelGuid, curveElements);
+        if (err != NoError) {
+            return CreateErrorResponse (err, "Failed to get the curve members of the Structural Analytical Model.");
+        }
+        GS::Array<API_Guid> surfaceElements;
+        err = TAPIR_GetSurfaceElements (analyticalModelGuid, surfaceElements);
+        if (err != NoError) {
+            return CreateErrorResponse (err, "Failed to get the surface members of the Structural Analytical Model.");
+        }
+        for (const API_Guid& guid : curveElements) {
+            members.Add (guid);
+        }
+        for (const API_Guid& guid : surfaceElements) {
+            members.Add (guid);
+        }
+#else
+        UNUSED_PARAMETER (parameters);
+#endif
+        return GS::NoValue;
+    }
+
+    bool Contains (const API_Guid& guid) const
+    {
+#ifdef ServerMainVers_2700
+        return members.Contains (guid);
+#else
+        API_Elem_Head elemHead = {};
+        elemHead.guid = guid;
+        return ACAPI_Element_GetHeader (&elemHead) == NoError;
+#endif
+    }
+
+private:
+#ifdef ServerMainVers_2700
+    GS::HashSet<API_Guid> members;
+#endif
+};
+
 // Creates one load element from the tool defaults: setElement fills the element from the load (the
 // SetElementFrom* functions set the type and the external element data), setMemo writes the custom data
 // into the memo before ACAPI_Element_Create.
@@ -1721,8 +1776,17 @@ GS::ObjectState CreateAnalyticalLoadElement (const API_Guid& classID, const char
     return CreateElementIdObjectState (element.header.guid);
 }
 
-// Creates the element of one item of CreateAnalyticalLoads and returns its result item.
-GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS)
+GS::Optional<GS::ObjectState> CheckLoadedMember (const AnalyticalMemberSet& members, const API_AnalyticalMemberPartRef& loadedMemberPartRef)
+{
+    if (!members.Contains (loadedMemberPartRef.elemGuid)) {
+        return CreateErrorResponse (APIERR_BADID, "The loaded element is not a member of the Structural Analytical Model.");
+    }
+    return GS::NoValue;
+}
+
+// Creates the element of one item of CreateAnalyticalLoads and returns its result item. A load on an element that
+// is not in members is not created.
+GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS, const AnalyticalMemberSet& members)
 {
     const GS::ObjectState* pointLoadOS = itemOS.Get ("pointLoad");
     const GS::ObjectState* edgeLoadOS = itemOS.Get ("edgeLoad");
@@ -1736,7 +1800,10 @@ GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS)
             return CreateErrorResponse (APIERR_BADPARS, "A point load has no customData.");
         }
         API_AnalyticalPointLoadType pointLoad {};
-        const GS::Optional<GS::ObjectState> error = GetAnalyticalPointLoadFromObjectState (*pointLoadOS, pointLoad);
+        GS::Optional<GS::ObjectState> error = GetAnalyticalPointLoadFromObjectState (*pointLoadOS, pointLoad);
+        if (!error.HasValue ()) {
+            error = CheckLoadedMember (members, pointLoad.loadedMemberPartRef);
+        }
         if (error.HasValue ()) {
             return *error;
         }
@@ -1754,6 +1821,9 @@ GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS)
     if (edgeLoadOS != nullptr) {
         API_AnalyticalEdgeLoadType edgeLoad {};
         error = GetAnalyticalEdgeLoadFromObjectState (*edgeLoadOS, edgeLoad);
+        if (!error.HasValue ()) {
+            error = CheckLoadedMember (members, edgeLoad.loadedMemberPartRef);
+        }
         if (error.HasValue ()) {
             return *error;
         }
@@ -1769,6 +1839,9 @@ GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS)
 
     API_AnalyticalSurfaceLoadType surfaceLoad {};
     error = GetAnalyticalSurfaceLoadFromObjectState (*surfaceLoadOS, surfaceLoad);
+    if (!error.HasValue ()) {
+        error = CheckLoadedMember (members, surfaceLoad.loadedMemberPartRef);
+    }
     if (error.HasValue ()) {
         return *error;
     }
@@ -2587,7 +2660,7 @@ GS::Optional<GS::UniString> GetAnalyticalVisibilitySettingsCommand::GetRawRespon
 GS::ObjectState GetAnalyticalVisibilitySettingsCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const
 {
 #ifdef ServerMainVers_2600
-    API_AM_VisibilitySettings settings;
+    API_AM_VisibilitySettings settings {};
     const GSErrCode err = TAPIR_GetAnalyticalVisibilitySettings (settings);
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to get the Structural Analytical Model visibility settings.");
@@ -2641,7 +2714,7 @@ GS::ObjectState SetAnalyticalVisibilitySettingsCommand::Execute (const GS::Objec
         return CreateFailedExecutionResult (APIERR_BADPARS, "visibilitySettings is missing.");
     }
 
-    API_AM_VisibilitySettings settings;
+    API_AM_VisibilitySettings settings {};
     GSErrCode err = TAPIR_GetAnalyticalVisibilitySettings (settings);
     if (err != NoError) {
         return CreateFailedExecutionResult (err, "Failed to get the Structural Analytical Model visibility settings.");
@@ -2664,6 +2737,30 @@ GS::ObjectState SetAnalyticalVisibilitySettingsCommand::Execute (const GS::Objec
     });
     if (err != NoError) {
         return CreateFailedExecutionResult (err, "Failed to set the Structural Analytical Model visibility settings.");
+    }
+
+    // Read back, so a given field Archicad did not keep is reported instead of a success.
+    API_AM_VisibilitySettings kept {};
+    err = TAPIR_GetAnalyticalVisibilitySettings (kept);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, "Failed to read the Structural Analytical Model visibility settings back after the change.");
+    }
+    GS::UniString notKept;
+    if (settingsOS->Contains ("visibilityMode") && kept.visibilityMode != settings.visibilityMode) {
+        const char* keptName = EnumToString (AnalyticalVisibilityModeNames, kept.visibilityMode);
+        notKept += GS::UniString (" visibilityMode is ") + (keptName != nullptr ? keptName : "unknown") + ".";
+    }
+    for (const VisibilityFlag& flag : AnalyticalVisibilityFlags) {
+        if (settingsOS->Contains (flag.name) && kept.*(flag.field) != settings.*(flag.field)) {
+            notKept += GS::UniString (" ") + flag.name + (kept.*(flag.field) ? " is true." : " is false.");
+        }
+    }
+    if (settingsOS->Contains ("loadVisibilityMode") && kept.loadVisibilityMode != settings.loadVisibilityMode) {
+        const char* keptName = EnumToString (AnalyticalLoadVisibilityModeNames, kept.loadVisibilityMode);
+        notKept += GS::UniString (" loadVisibilityMode is ") + (keptName != nullptr ? keptName : "unknown") + ".";
+    }
+    if (!notKept.IsEmpty ()) {
+        return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not keep every given visibility setting:" + notKept);
     }
 
     return CreateSuccessfulExecutionResult ();
@@ -2706,21 +2803,12 @@ GS::Optional<GS::UniString> GetAnalyticalMemberTypesOfElementsCommand::GetRawRes
         "properties": {
             "memberTypesOfElements": {
                 "type": "array",
-                "description": "The analytical member type of each element, in the order of the input. An element the type cannot be got for is represented by an error object.",
+                "description": "The analytical member type of each element, in the order of the input, as the Complementary Project (the structural analysis project exchanged with Archicad) gives it: Unknown for every element when the project has none. An element that does not exist, or whose type cannot be got, is represented by an error object.",
                 "items": {
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "memberType": {
-                                    "$ref": "#/AnalyticalMemberType"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "memberType"
-                            ]
+                            "$ref": "#/AnalyticalMemberTypeResult"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -2751,8 +2839,16 @@ GS::ObjectState GetAnalyticalMemberTypesOfElementsCommand::Execute (const GS::Ob
             continue;
         }
 
+        // The API answers Unknown, not an error, for a guid that is no element, so check it first.
+        API_Elem_Head elemHead = {};
+        elemHead.guid = GetGuidFromObjectState (*elementId);
+        if (ACAPI_Element_GetHeader (&elemHead) != NoError) {
+            memberTypesOfElements (CreateErrorResponse (APIERR_BADID, "The element does not exist."));
+            continue;
+        }
+
         API_AnalyticalMemberType memberType = {};
-        const GSErrCode err = TAPIR_GetComplementaryProjectMemberType (GetGuidFromObjectState (*elementId), memberType);
+        const GSErrCode err = TAPIR_GetComplementaryProjectMemberType (elemHead.guid, memberType);
         if (err != NoError) {
             memberTypesOfElements (CreateErrorResponse (err, "Failed to get the analytical member type of the element."));
             continue;
@@ -3947,6 +4043,18 @@ GS::ObjectState AddLoadCasesToLoadCombinationCommand::Execute (const GS::ObjectS
     GS::Array<GS::ObjectState> loadFactors;
     parameters.Get ("loadFactors", loadFactors);
 
+    // Archicad keeps the factor of a load case that is already in the combination and still
+    // answers NoError, and the API has no call to change a factor, so such a case is an error.
+    API_AnalyticalLoadCombination loadCombination = {};
+    const GSErrCode getErr = TAPIR_GetAnalyticalLoadCombination (loadCombinationGuid, loadCombination);
+    if (getErr != NoError) {
+        return CreateErrorResponse (getErr, "Failed to get the load combination.");
+    }
+    GS::HashSet<API_Guid> loadCasesInCombination;
+    for (const API_AnalyticalLoadFactor& existingLoadFactor : loadCombination.loadFactors) {
+        loadCasesInCombination.Add (existingLoadFactor.loadCaseGuid);
+    }
+
     GS::ObjectState response;
     const auto& executionResults = response.AddList<GS::ObjectState> ("executionResults");
 
@@ -3958,7 +4066,15 @@ GS::ObjectState AddLoadCasesToLoadCombinationCommand::Execute (const GS::ObjectS
                 executionResults (CreateFailedExecutionResult (*error));
                 continue;
             }
+            if (loadCasesInCombination.Contains (loadFactor.loadCaseGuid)) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS,
+                    "The load case is already in the load combination; its factor cannot be changed through the Archicad API."));
+                continue;
+            }
             const GSErrCode err = TAPIR_AddLoadCaseToLoadCombination (loadFactor, loadCombinationGuid);
+            if (err == NoError) {
+                loadCasesInCombination.Add (loadFactor.loadCaseGuid);
+            }
             executionResults (err == NoError
                 ? CreateSuccessfulExecutionResult ()
                 : CreateFailedExecutionResult (err, "Failed to add the load case to the load combination."));
@@ -4251,16 +4367,7 @@ GS::Optional<GS::UniString> GetAnalyticalReleasesCommand::GetRawResponseSchema (
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "release": {
-                                    "$ref": "#/AnalyticalRelease"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "release"
-                            ]
+                            "$ref": "#/AnalyticalReleaseResult"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -4627,16 +4734,7 @@ GS::Optional<GS::UniString> GetLCSOfAnalyticalMembersCommand::GetRawResponseSche
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "localCoordinateSystem": {
-                                    "$ref": "#/AnalyticalCoordinateSystem"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "localCoordinateSystem"
-                            ]
+                            "$ref": "#/AnalyticalMemberCoordinateSystem"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -4658,40 +4756,12 @@ GS::ObjectState GetLCSOfAnalyticalMembersCommand::Execute (const GS::ObjectState
     GS::Array<GS::ObjectState> memberParts;
     parameters.Get ("memberParts", memberParts);
 
-    // Archicad stops with an access violation when the local coordinate system of an element that is not a member of
-    // the Structural Analytical Model is asked for (Archicad 29, with the guid of no element), so only members are
-    // passed on: the curve and surface members of the current model from Archicad 27, existing elements before (Archicad 26
-    // has no current model). When the members cannot be read, the command fails rather than guess.
-#ifdef ServerMainVers_2700
-    API_Guid analyticalModelGuid = APINULLGuid;
-    const GS::Optional<GS::ObjectState> modelError = GetAnalyticalModelGuidFromParameters (parameters, analyticalModelGuid);
-    if (modelError.HasValue ()) {
-        return *modelError;
+    // Only members of the Structural Analytical Model are passed on (see AnalyticalMemberSet).
+    AnalyticalMemberSet members;
+    const GS::Optional<GS::ObjectState> membersError = members.Read (parameters);
+    if (membersError.HasValue ()) {
+        return *membersError;
     }
-    GS::Array<API_Guid> curveElements;
-    GSErrCode membersErr = TAPIR_GetCurveElements (analyticalModelGuid, curveElements);
-    if (membersErr != NoError) {
-        return CreateErrorResponse (membersErr, "Failed to get the curve members of the Structural Analytical Model.");
-    }
-    GS::Array<API_Guid> surfaceElements;
-    membersErr = TAPIR_GetSurfaceElements (analyticalModelGuid, surfaceElements);
-    if (membersErr != NoError) {
-        return CreateErrorResponse (membersErr, "Failed to get the surface members of the Structural Analytical Model.");
-    }
-    GS::HashSet<API_Guid> members = CreateGuidSet (curveElements);
-    for (const API_Guid& guid : surfaceElements) {
-        members.Add (guid);
-    }
-    const auto isMember = [&] (const API_Guid& guid) {
-        return members.Contains (guid);
-    };
-#else
-    const auto isMember = [] (const API_Guid& guid) {
-        API_Elem_Head elemHead = {};
-        elemHead.guid = guid;
-        return ACAPI_Element_GetHeader (&elemHead) == NoError;
-    };
-#endif
 
     GS::ObjectState response;
     const auto& localCoordinateSystems = response.AddList<GS::ObjectState> ("localCoordinateSystems");
@@ -4708,7 +4778,7 @@ GS::ObjectState GetLCSOfAnalyticalMembersCommand::Execute (const GS::ObjectState
             localCoordinateSystems (*partRefError);
             continue;
         }
-        if (!isMember (memberPartRef.elemGuid)) {
+        if (!members.Contains (memberPartRef.elemGuid)) {
             localCoordinateSystems (CreateErrorResponse (APIERR_BADID, "The element is not a member of the Structural Analytical Model."));
             continue;
         }
@@ -4723,7 +4793,7 @@ GS::ObjectState GetLCSOfAnalyticalMembersCommand::Execute (const GS::ObjectState
                 localCoordinateSystems (*partRefError);
                 continue;
             }
-            if (!isMember (intersectingMemberPartRef.elemGuid)) {
+            if (!members.Contains (intersectingMemberPartRef.elemGuid)) {
                 localCoordinateSystems (CreateErrorResponse (APIERR_BADID, "The intersecting element is not a member of the Structural Analytical Model."));
                 continue;
             }
@@ -4791,28 +4861,10 @@ GS::Optional<GS::UniString> GetAnalyticalMemberPartGeometriesCommand::GetRawResp
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "node": {
-                                    "$ref": "#/AnalyticalNode"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "node"
-                            ]
+                            "$ref": "#/AnalyticalMemberPartNode"
                         },
                         {
-                            "type": "object",
-                            "properties": {
-                                "curve": {
-                                    "$ref": "#/AnalyticalCurve"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "curve"
-                            ]
+                            "$ref": "#/AnalyticalMemberPartCurve"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -5319,16 +5371,7 @@ GS::Optional<GS::UniString> ConvertAnalyticalLinksToNonShortestCommand::GetRawRe
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "link": {
-                                    "$ref": "#/AnalyticalLink"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "link"
-                            ]
+                            "$ref": "#/ConvertedAnalyticalLink"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -5493,6 +5536,7 @@ GS::String CreateAnalyticalLoadsCommand::GetName () const
     return "CreateAnalyticalLoads";
 }
 
+// The oneOf alternatives are written out, never a bare "$ref" (#1911, #3210).
 GS::Optional<GS::UniString> CreateAnalyticalLoadsCommand::GetInputParametersSchema () const
 {
     return R"({
@@ -5584,9 +5628,14 @@ GS::ObjectState CreateAnalyticalLoadsCommand::Execute (const GS::ObjectState& pa
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
 
 #ifdef ServerMainVers_2600
+    AnalyticalMemberSet members;
+    const GS::Optional<GS::ObjectState> membersError = members.Read (parameters);
+    if (membersError.HasValue ()) {
+        return *membersError;
+    }
     const GSErrCode undoErr = ACAPI_CallUndoableCommand ("Create Analytical Loads", [&] () -> GSErrCode {
         for (const GS::ObjectState& load : loads) {
-            elements (CreateAnalyticalLoad (load));
+            elements (CreateAnalyticalLoad (load, members));
         }
         return NoError;
     });

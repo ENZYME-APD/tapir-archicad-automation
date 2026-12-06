@@ -4,8 +4,7 @@
     'Archicad Grasshopper live connection | Tapir': 'Live-Verbindung zwischen Archicad und Grasshopper | Tapir',
     'Connect Grasshopper live to a running Archicad with the Tapir plugin: read, change and create Archicad elements from Rhino geometry, without writing code.':
         'Grasshopper mit dem Tapir-Plugin live mit einem laufenden Archicad verbinden: Archicad-Elemente aus Rhino-Geometrie lesen, ändern und erstellen, ohne Code zu schreiben.',
-    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Grasshopper':
-        '<a href="../">Tapir</a> / <a href="../docs/">Doku</a> / Grasshopper',
+    '<a href="../">Tapir</a> / Grasshopper': '<a href="../">Tapir</a> / Grasshopper',
     'Grasshopper, <em>visually.</em>': 'Grasshopper, <em>visuell.</em>',
     'The Tapir plugin connects Grasshopper to a running Archicad: read elements and their settings, change them, and create new ones from Rhino geometry, without writing code.':
         'Das Tapir-Plugin verbindet Grasshopper mit einem laufenden Archicad: Elemente und ihre Einstellungen lesen, sie ändern und neue aus Rhino-Geometrie erstellen, ohne Code zu schreiben.',
@@ -14,14 +13,14 @@
     'What the components <em>do.</em>': 'Was die Komponenten <em>tun.</em>',
     'Each component sends a Tapir command to Archicad and gives you the answer as Grasshopper data. You find them on the <strong>Tapir</strong> tab, grouped as in Archicad.':
         'Jede Komponente sendet einen Tapir-Befehl an Archicad und gibt Ihnen die Antwort als Grasshopper-Daten. Sie finden sie im Reiter <strong>Tapir</strong>, gruppiert wie in Archicad.',
-    '<b>READ</b><strong>Elements and their data</strong><span>Elements by type, story or selection; their properties, classifications, settings and geometry.</span>':
-        '<b>LESEN</b><strong>Elemente und ihre Daten</strong><span>Elemente nach Typ, Geschoss oder Auswahl; ihre Eigenschaften, Klassifizierungen, Einstellungen und Geometrie.</span>',
-    '<b>CHANGE</b><strong>What you pass in</strong><span>Property values, classifications, layers, IDs and tool settings of the elements you pass in.</span>':
-        '<b>ÄNDERN</b><strong>Was Sie übergeben</strong><span>Eigenschaftswerte, Klassifizierungen, Ebenen, IDs und Werkzeugeinstellungen der übergebenen Elemente.</span>',
-    '<b>CREATE</b><strong>From Rhino geometry</strong><span>Walls, doors, windows, railings, level dimensions and more, from points and curves.</span>':
-        '<b>ERSTELLEN</b><strong>Aus Rhino-Geometrie</strong><span>Wände, Türen, Fenster, Geländer, Höhenkoten und mehr, aus Punkten und Kurven.</span>',
-    '<b>PROJECT</b><strong>The rest of the file</strong><span>Stories, attributes, navigator views, layouts, issues, favorites and libraries.</span>':
-        '<b>PROJEKT</b><strong>Der Rest der Datei</strong><span>Geschosse, Attribute, Navigator-Ausschnitte, Layouts, Anmerkungen, Favoriten und Bibliotheken.</span>',
+    '<b>Read</b><strong>Elements and their data</strong><span>Elements by type, story or selection; their properties, classifications, settings and geometry.</span>':
+        '<b>Lesen</b><strong>Elemente und ihre Daten</strong><span>Elemente nach Typ, Geschoss oder Auswahl; ihre Eigenschaften, Klassifizierungen, Einstellungen und Geometrie.</span>',
+    '<b>Change</b><strong>What you pass in</strong><span>Property values, classifications, layers, IDs and tool settings of the elements you pass in.</span>':
+        '<b>Ändern</b><strong>Was Sie übergeben</strong><span>Eigenschaftswerte, Klassifizierungen, Ebenen, IDs und Werkzeugeinstellungen der übergebenen Elemente.</span>',
+    '<b>Create</b><strong>From Rhino geometry</strong><span>Walls, doors, windows, railings, level dimensions and more, from points and curves.</span>':
+        '<b>Erstellen</b><strong>Aus Rhino-Geometrie</strong><span>Wände, Türen, Fenster, Geländer, Höhenkoten und mehr, aus Punkten und Kurven.</span>',
+    '<b>Project</b><strong>The rest of the file</strong><span>Stories, attributes, navigator views, layouts, issues, favorites and libraries.</span>':
+        '<b>Projekt</b><strong>Der Rest der Datei</strong><span>Geschosse, Attribute, Navigator-Ausschnitte, Layouts, Anmerkungen, Favoriten und Bibliotheken.</span>',
     'Which Tapir commands have a component, and which settings each covers, is on the <a href="../gh-coverage/">Grasshopper coverage</a> page.':
         'Welche Tapir-Befehle eine Komponente haben und welche Einstellungen jede abdeckt, steht auf der Seite <a href="../gh-coverage/">Grasshopper-Abdeckung</a>.',
 
@@ -30,20 +29,22 @@
     'One per Archicad <em>tool.</em>': 'Eine je Archicad-<em>Werkzeug.</em>',
     'A tool component works like the Archicad tool of the same name. One JSON input and one JSON output per panel of its settings dialog, keyed by the labels you see there, such as <code>Wall Height</code>.':
         'Eine Werkzeug-Komponente arbeitet wie das gleichnamige Archicad-Werkzeug. Ein JSON-Eingang und ein JSON-Ausgang je Bereich seines Einstellungsdialogs, mit den englischen Beschriftungen, die Sie dort sehen, als Schlüssel, etwa <code>Wall Height</code>.',
-    'Placed by <code>StartPoint</code> and <code>EndPoint</code>.': 'Platziert über <code>StartPoint</code> und <code>EndPoint</code>.',
-    'Placed in an <code>OwnerWall</code> at a <code>CenterOffset</code>.': 'Platziert in einer <code>OwnerWall</code> bei einem <code>CenterOffset</code>.',
-    'Placed along a <code>ReferenceLine</code>.': 'Platziert entlang einer <code>ReferenceLine</code>.',
-    'Placed at a <code>Position</code>, optionally on a parent element.': 'Platziert an einer <code>Position</code>, wahlweise auf einem übergeordneten Element.',
-    '<b>REFRESH</b><strong>Reads</strong><span>Reads the elements in <code>ElementGuid</code> and fills every output.</span>':
-        '<b>REFRESH</b><strong>Liest</strong><span>Liest die Elemente in <code>ElementGuid</code> und füllt jeden Ausgang.</span>',
-    '<b>EXECUTE</b><strong>Writes</strong><span>Writes the given settings to those elements. Only the keys you give are written.</span>':
-        '<b>EXECUTE</b><strong>Schreibt</strong><span>Schreibt die angegebenen Einstellungen in diese Elemente. Nur die angegebenen Schlüssel werden geschrieben.</span>',
-    '<b>CREATE</b><strong>Makes new elements</strong><span>From the geometry inputs, starting from the tool\'s defaults or from a <code>FavoriteName</code>.</span>':
-        '<b>CREATE</b><strong>Erstellt neue Elemente</strong><span>Aus den Geometrie-Eingängen, ausgehend von den Standardwerten des Werkzeugs oder von einem <code>FavoriteName</code>.</span>',
-    'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Archicad has no command to change railings or level dimensions after they are placed, so for those Execute only writes the ID, layer and draw order.':
-        'Nichts wird nach Archicad geschrieben, bevor Sie Execute oder Create drücken. Ein von Refresh gelesener JSON-Ausgang kann direkt wieder in denselben Eingang gegeben werden. Archicad hat keinen Befehl, Geländer oder Höhenkoten nach dem Platzieren zu ändern; für sie schreibt Execute daher nur die ID, die Ebene und die Anzeigereihenfolge.',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Walls remembers the walls its Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Hinweis</strong> Walls merkt sich die Wände, die sein Create erstellt hat, in der <code>.gh</code>-Datei. Das nächste Create aktualisiert sie, statt neue zu erstellen. Im Menü der Komponente schalten Sie das aus oder lassen sie vergessen.',
+    'Tool': 'Werkzeug',
+    'Group': 'Gruppe',
+    'Placed by': 'Platziert über',
+    'Execute writes': 'Execute schreibt',
+    'The settings': 'Die Einstellungen',
+    'Element ID, layer and draw order': 'Element-ID, Ebene und Anzeigereihenfolge',
+    '<b>Refresh</b><strong>Reads</strong><span>Reads the elements in <code>ElementGuid</code> and fills every output.</span>':
+        '<b>Refresh</b><strong>Liest</strong><span>Liest die Elemente in <code>ElementGuid</code> und füllt jeden Ausgang.</span>',
+    '<b>Execute</b><strong>Writes</strong><span>Writes the given settings to those elements. Only the keys you give are written.</span>':
+        '<b>Execute</b><strong>Schreibt</strong><span>Schreibt die angegebenen Einstellungen in diese Elemente. Nur die angegebenen Schlüssel werden geschrieben.</span>',
+    '<b>Create</b><strong>Makes new elements</strong><span>From the geometry inputs, starting from the tool\'s defaults or from a <code>FavoriteName</code>.</span>':
+        '<b>Create</b><strong>Erstellt neue Elemente</strong><span>Aus den Geometrie-Eingängen, ausgehend von den Standardwerten des Werkzeugs oder von einem <code>FavoriteName</code>.</span>',
+    'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute only writes the ID, layer and draw order, as the table shows.':
+        'Nichts wird nach Archicad geschrieben, bevor Sie Execute oder Create drücken. Ein von Refresh gelesener JSON-Ausgang kann direkt wieder in denselben Eingang gegeben werden. Wo Tapir keinen Befehl hat, ein Element nach dem Platzieren zu ändern, schreibt Execute nur die ID, die Ebene und die Anzeigereihenfolge, wie die Tabelle zeigt.',
+    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Some tool components, such as Walls and Slabs, remember the elements their Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
+        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Hinweis</strong> Einige Werkzeug-Komponenten, etwa Walls und Slabs, merken sich die Elemente, die ihr Create erstellt hat, in der <code>.gh</code>-Datei. Das nächste Create aktualisiert sie, statt neue zu erstellen. Im Menü der Komponente schalten Sie das aus oder lassen sie vergessen.',
 
     // Install
     'Install': 'Installation',
@@ -88,5 +89,20 @@
     'Videos': 'Videos',
     'Watch it work': 'Sehen, wie es funktioniert',
     'The Archicad and Grasshopper tutorials.': 'Die Tutorials zu Archicad und Grasshopper.',
-    'Watch the tutorials': 'Zu den Tutorials'
+    'Watch the tutorials': 'Zu den Tutorials',
+
+    // The drawn definition of the first wall
+    'The definition: two Point parameters go to StartPoint and EndPoint of the Walls component, a Panel to its GeometryAndPositioning_JSON input; Create makes a 5 m wall in Archicad':
+        'Die Definition: Zwei Point-Parameter gehen an StartPoint und EndPoint der Komponente Walls, ein Panel an ihren Eingang GeometryAndPositioning_JSON; Create erzeugt in Archicad eine 5 m lange Wand',
+
+    // The drawing of what Refresh, Execute and Create do
+    'Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall':
+        'Refresh liest die Wand aus Archicad in die Komponente Walls, Execute schreibt die Einstellungen in dieselbe Wand zurück, und Create erzeugt eine neue Wand',
+    // Drawings
+    'Rhino\'s Package Manager':
+        'Der Package Manager von Rhino',
+    '<strong>Rhino\'s Package Manager.</strong> On the <em>Online</em> tab, search for <span class="mono">tapir</span>, pick it and click <em>Install</em>; then restart Rhino.':
+        '<strong>Der Package Manager von Rhino.</strong> Suchen Sie auf dem Reiter <em>Online</em> nach <span class="mono">tapir</span>, wählen Sie es und klicken Sie auf <em>Install</em>; starten Sie Rhino danach neu.',
+    // What to do with each code box
+    'Type into a Panel connected to GeometryAndPositioning_JSON': 'In ein Panel eingeben, das mit GeometryAndPositioning_JSON verbunden ist'
 });

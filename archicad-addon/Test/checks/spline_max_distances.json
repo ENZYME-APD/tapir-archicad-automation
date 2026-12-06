@@ -1,0 +1,50 @@
+{
+  "title": "GetSplineMaxDistances measures coordinates against one segment of a spline: fit points are on it, points beside a straight spline are at their offset, a bad segment is an error",
+  "minTapir": "2.0.0",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "spline S1 through three collinear points on y = 700, and spline S2 bent upwards through (704, 714)",
+      "command": "CreateSplines",
+      "params": {
+        "splinesData": [
+          { "coordinates": [ { "x": 700, "y": 700 }, { "x": 704, "y": 700 }, { "x": 708, "y": 700 } ] },
+          { "coordinates": [ { "x": 700, "y": 710 }, { "x": 704, "y": 714 }, { "x": 708, "y": 710 } ] }
+        ]
+      },
+      "save": { "s1": "elements[0].elementId.guid", "s2": "elements[1].elementId.guid" }
+    },
+    {
+      "id": "distances from the segments",
+      "command": "GetSplineMaxDistances",
+      "creates": false,
+      "params": {
+        "splines": [
+          { "elementId": { "guid": "${s1}" }, "segmentIndex": 0, "coordinates": [ { "x": 700, "y": 700 }, { "x": 704, "y": 700 } ] },
+          { "elementId": { "guid": "${s1}" }, "segmentIndex": 0, "coordinates": [ { "x": 702, "y": 701 }, { "x": 703, "y": 699.5 } ] },
+          { "elementId": { "guid": "${s1}" }, "segmentIndex": 1, "coordinates": [ { "x": 706, "y": 702 } ] },
+          { "elementId": { "guid": "${s2}" }, "segmentIndex": 0, "coordinates": [ { "x": 700, "y": 710 }, { "x": 704, "y": 714 } ] },
+          { "elementId": { "guid": "${s2}" }, "segmentIndex": 1, "coordinates": [ { "x": 706, "y": 730 } ] },
+          { "elementId": { "guid": "${s1}" }, "segmentIndex": 5, "coordinates": [ { "x": 700, "y": 700 } ] },
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }, "segmentIndex": 0, "coordinates": [ { "x": 700, "y": 700 } ] }
+        ]
+      },
+      "expect": [
+        { "path": "results", "len": 7, "name": "one result per input item" },
+        { "path": "results[0].maxDistance", "approx": 0.0, "tol": 0.05, "name": "the two fit points of the segment are on the spline" },
+        { "path": "results[1].maxDistance", "approx": 1.0, "tol": 0.05, "name": "the farthest of the points, 1 m and 0.5 m beside the straight segment, is 1 m away" },
+        { "path": "results[2].maxDistance", "approx": 2.0, "tol": 0.05, "name": "second segment of the straight spline: 2 m away" },
+        { "path": "results[3].maxDistance", "approx": 0.0, "tol": 0.05, "name": "bent spline: its fit points are on the curve" },
+        { "path": "results[4].maxDistance", "gt": 15.0, "name": "bent spline: a point at y = 730 is 16 to 20 m from a curve that stays below y = 714" },
+        { "path": "results[4].maxDistance", "lt": 21.0, "name": "bent spline: not farther than the straight distance to the end fit point" },
+        { "path": "results[5].error", "exists": true, "name": "a segment beyond the last fit point is an error item" },
+        { "path": "results[6].error", "exists": true, "name": "an unknown element is an error item" }
+      ]
+    }
+  ]
+}

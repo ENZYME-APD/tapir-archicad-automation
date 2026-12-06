@@ -6,6 +6,7 @@
 #include "RevisionCommands.hpp"
 #include "MigrationHelper.hpp"
 #include "NotificationCommands.hpp"
+#include "MEPCommands.hpp"
 #include "GSUnID.hpp"
 #include "Plane.hpp"
 #include "Polygon2D.hpp"
@@ -25,17 +26,17 @@
 #include <cmath>
 #include <locale>
 #include <sstream>
+#include <string>
 #include <functional>
 #include <limits>
 
 // The pivot polygon of a multi-plane roof lives in the memo's additional polygon
-// (APIMemoMask_AdditionalPolygon); the first sub-polygon is the outline. Arcs are
-// not carried: a curved pivot edge comes back as its end points (schema says so).
-static void AddPivotPolygonFromMemo (const API_Guid& guid, GS::ObjectState& os)
+// (APIMemoMask_AdditionalPolygon); the first sub-polygon is the outline. Its arcs
+// (additionalPolyParcs) go to pivotPolygonArcs, indexed into pivotPolygonOutline from 0
+// as polygonArcs are (#2582).
+static void AddPivotPolygonFromMemo (const API_ElementMemo& memo, GS::ObjectState& os)
 {
-    API_ElementMemo memo = {};
-    if (ACAPI_Element_GetMemo (guid, &memo, APIMemoMask_AdditionalPolygon) != NoError || memo.additionalPolyCoords == nullptr) {
-        ACAPI_DisposeElemMemoHdls (&memo);
+    if (memo.additionalPolyCoords == nullptr) {
         return;
     }
     const GSSize nCoords = BMhGetSize (reinterpret_cast<GSHandle> (memo.additionalPolyCoords)) / sizeof (API_Coord);
@@ -47,12 +48,29 @@ static void AddPivotPolygonFromMemo (const API_Guid& guid, GS::ObjectState& os)
     for (GSIndex i = 1; i <= last && i < nCoords; ++i) {
         coords (Create2DCoordinateObjectState ((*memo.additionalPolyCoords)[i]));
     }
-    ACAPI_DisposeElemMemoHdls (&memo);
+    const GSSize nArcs = memo.additionalPolyParcs == nullptr ? 0 : BMhGetSize (reinterpret_cast<GSHandle> (memo.additionalPolyParcs)) / sizeof (API_PolyArc);
+    if (nArcs > 0) {
+        const auto& arcs = os.AddList<GS::ObjectState> ("pivotPolygonArcs");
+        for (GSIndex i = 0; i < nArcs; ++i) {
+            const API_PolyArc& arc = (*memo.additionalPolyParcs)[i];
+            // only the arcs of the outline; those of the holes lie past its closing vertex
+            if (arc.begIndex >= 1 && arc.endIndex <= last && arc.begIndex < arc.endIndex) {
+                arcs (CreatePolyArcObjectState (arc));
+            }
+        }
+    }
+}
+
+// The curve resolution of a multi-plane roof's curved pivot edges (API_PolyRoofData), with
+// the API_ShellBaseSegmentTypeID names (#2582).
+static GS::UniString RoofSegmentTypeToString (API_ShellBaseSegmentTypeID segmentType)
+{
+    return segmentType == APIShellBase_SegmentsByArc ? "SegmentsByArc" : "SegmentsByCircle";
 }
 
 static GS::UniString StructureTypeToString (API_ModelElemStructureType structureType);
 static void AddShellBaseSurfaces (const API_ShellBaseType& base, GS::ObjectState& os);
-static void AddPivotEdgesFromMemo (const API_Guid& guid, GS::ObjectState& os);
+static void AddPivotEdgesFromMemo (const API_ElementMemo& memo, GS::ObjectState& os);
 
 static void AddShellBaseFloorPlanAndSection (const API_ShellBaseType& base, GS::ObjectState& os);
 
@@ -67,7 +85,7 @@ static void AddRoofDetails (const API_RoofType& roof, const API_Guid& guid, shor
     os.Add ("thickness", base.thickness);
     os.Add ("level", base.level);
     os.Add ("zCoordinate", GetZPos (floorInd, base.level, stories));
-    if (StructureTypeToString (base.modelElemStructureType) == "Composite") {
+    if (base.modelElemStructureType == API_CompositeStructure) {
         os.Add ("compositeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_CompWallID, base.composite)));
     } else {
         os.Add ("buildingMaterialId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_BuildingMaterialID, base.buildingMaterial)));
@@ -90,9 +108,17 @@ static void AddRoofDetails (const API_RoofType& roof, const API_Guid& guid, shor
             level.Add ("angle", roof.u.polyRoof.levelData[i].levelAngle);
             levels (level);
         }
+        os.Add ("segmentType", RoofSegmentTypeToString (roof.u.polyRoof.segmentType));
+        os.Add ("segmentsByArc", (Int32) roof.u.polyRoof.segmentsByArc);
+        os.Add ("segmentsByCircle", (Int32) roof.u.polyRoof.segmentsByCircle);
+        os.Add ("fitSkylightToCurve", roof.u.polyRoof.fitSkylightToCurve);
         if (partMemo == nullptr) {
-            AddPivotPolygonFromMemo (guid, os);
-            AddPivotEdgesFromMemo (guid, os);
+            API_ElementMemo pivotMemo = {};
+            const GS::OnExit pivotMemoGuard ([&pivotMemo] () { ACAPI_DisposeElemMemoHdls (&pivotMemo); });
+            if (ACAPI_Element_GetMemo (guid, &pivotMemo, APIMemoMask_AdditionalPolygon) == NoError) {
+                AddPivotPolygonFromMemo (pivotMemo, os);
+                AddPivotEdgesFromMemo (pivotMemo, os);
+            }
         }
     }
     // the roof's own polygon: the plane roof's outline, the multi-plane roof's contour
@@ -388,9 +414,11 @@ static GS::UniString RoofEdgeTypeToString (API_RoofEdgeTypeID edgeType)
     }
 }
 
-// The edge type of each edge of a Single-plane Roof's polygon (APIMemoMask_RoofEdgeTypes, the
-// Edge Type of the Custom Edge Settings, used by schedules), in the order of edgeSideMaterials and
-// edgeTrims (#2436). A roof without stored edge types has every edge Undefined.
+// The edge type of each edge of a roof's polygon (APIMemoMask_RoofEdgeTypes, the Edge Type of the
+// Custom Edge Settings, used by schedules), in the order of edgeSideMaterials and edgeTrims (#2436).
+// On a Multi-plane Roof the memo's polygon is the contour, as the DevKit documents the mask: "the
+// edge types of the contour polygon of a roof element" (#2454). A roof without stored edge types
+// has every edge Undefined.
 static void AddRoofEdgeTypesFromMemo (const API_Guid& guid, GS::ObjectState& os)
 {
     API_ElementMemo memo = {};
@@ -417,11 +445,9 @@ static void AddRoofEdgeTypesFromMemo (const API_Guid& guid, GS::ObjectState& os)
 // which the DevKit calls APIMemoMask_PivotPolygon but does not define): per level the angle,
 // the eaves overhang and whether the plane is a gable (#569). The items follow
 // pivotPolygonOutline (see GetPivotEdgeIndices).
-static void AddPivotEdgesFromMemo (const API_Guid& guid, GS::ObjectState& os)
+static void AddPivotEdgesFromMemo (const API_ElementMemo& memo, GS::ObjectState& os)
 {
-    API_ElementMemo memo = {};
-    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-    if (ACAPI_Element_GetMemo (guid, &memo, APIMemoMask_AdditionalPolygon) != NoError || memo.pivotPolyEdges == nullptr) {
+    if (memo.pivotPolyEdges == nullptr) {
         return;
     }
     const auto& pivotEdges = os.AddList<GS::ObjectState> ("pivotEdges");
@@ -435,13 +461,26 @@ static void AddPivotEdgesFromMemo (const API_Guid& guid, GS::ObjectState& os)
             level.Add ("angle", segment.angle);
             level.Add ("eavesOverhang", segment.eavesOverhang);
             level.Add ("angleType", segment.angleType == APIPolyRoof_SegmentAngleTypeGable ? "Gable" : "Sloped");
+            // The plane's own surfaces and cover fill (Custom Plane Settings, #2582).
+            const API_Guid topMaterial = GetAttributeGuidFromIndex (API_MaterialID, segment.topMaterial);
+            if (topMaterial != APINULLGuid) {
+                level.Add ("topMaterialId", CreateGuidObjectState (topMaterial));
+            }
+            const API_Guid bottomMaterial = GetAttributeGuidFromIndex (API_MaterialID, segment.bottomMaterial);
+            if (bottomMaterial != APINULLGuid) {
+                level.Add ("bottomMaterialId", CreateGuidObjectState (bottomMaterial));
+            }
+            const API_Guid coverFill = GetAttributeGuidFromIndex (API_FilltypeID, segment.coverFillType);
+            if (coverFill != APINULLGuid) {
+                level.Add ("coverFillId", CreateGuidObjectState (coverFill));
+            }
             levels (level);
         }
         pivotEdges (edgeOs);
     }
 }
 
-// The length of a beam segment, from the beam's assemblySegmentSchemes (#2551).
+// The length of a beam or column segment, from the element's assemblySegmentSchemes (#2551, #2552).
 static GS::ObjectState CreateAssemblySegmentLengthObjectState (const API_AssemblySegmentSchemeData& scheme)
 {
     GS::ObjectState length;
@@ -647,6 +686,23 @@ static const char* ElemProjectionModeToString (API_ElemProjectionModesID project
         case API_Hybrid:    return "Hybrid";
         case API_Symbolic:
         default:            return "Symbolic";
+    }
+}
+
+static const char* BeamVisibleLinesToString (API_BeamVisibleLinesID visibleLines)
+{
+    switch (visibleLines) {
+        case APIBeamLineHideAlways: return "HideAlways";
+        case APIBeamLineByMVO:      return "ByMVO";
+        case APIBeamLineShowAlways:
+        default:                    return "ShowAlways";
+    }
+}
+
+static void AddLineTypeIdIfValid (GS::ObjectState& os, const char* key, API_AttributeIndex lineType)
+{
+    if (lineType != APIInvalidAttributeIndex) {
+        os.Add (key, CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, lineType)));
     }
 }
 
@@ -937,6 +993,192 @@ static void AddStairFloorPlanDetails (const API_StairType& stair, GS::ObjectStat
     }
 }
 
+// The baseline position of a stair, with the names CreateStairs takes (Auto only on reading).
+static const char* StairLinePositionToString (API_LinePositionID position)
+{
+    switch (position) {
+        case APILP_Left:   return "Left";
+        case APILP_Right:  return "Right";
+        case APILP_Center: return "Center";
+        case APILP_Auto:   return "Auto";
+        default:           return "Unknown";
+    }
+}
+
+static const char* StairPartRoleToString (API_StairPartRoleID role)
+{
+    switch (role) {
+        case APISR_Run:     return "Run";
+        case APISR_Landing: return "Landing";
+        default:            return "Unknown";
+    }
+}
+
+static const char* StairStructureSideToString (API_StairStructureSideID side)
+{
+    switch (side) {
+        case APISS_LeftSide:  return "LeftSide";
+        case APISS_RightSide: return "RightSide";
+        case APISS_UnderSide: return "UnderSide";
+        default:              return "Unknown";
+    }
+}
+
+static const char* StairStructureTypeToString (API_StairStructureTypeID structType)
+{
+    switch (structType) {
+        case APIST_Side:                return "Side";
+        case APIST_Monolith:            return "Monolith";
+        case APIST_BeamSupport:         return "BeamSupport";
+        case APIST_CantileveredSupport: return "CantileveredSupport";
+        default:                        return "Unknown";
+    }
+}
+
+static const char* StairStructBottomTypeToString (API_StairStructBottomTypeID bottomType)
+{
+    switch (bottomType) {
+        case APISB_Stepped: return "Stepped";
+        case APISB_Flat:    return "Flat";
+        case APISB_Smooth:  return "Smooth";
+        default:            return "Unknown";
+    }
+}
+
+// The cut fill pens of a monolithic stair structure: API_OverriddenPen from Archicad 27, before
+// that an API_OverriddenAttribute whose attributeIndex holds the pen (AC25 and AC26 DevKits, where
+// the background pen is named cutFillBackPen). Both are read into the OverriddenPen shape.
+static void AddStairMonolithCutFillPens (const API_MonolithStairStructData& monolith, GS::ObjectState& os)
+{
+#ifdef ServerMainVers_2700
+    os.Add ("cutFillPen", CreateOverriddenPenObjectState (monolith.cutFillPen));
+    os.Add ("cutFillBackgroundPen", CreateOverriddenPenObjectState (monolith.cutFillBackgroundPen));
+#else
+    GS::ObjectState cutFillPenOs ("overridden", monolith.cutFillPen.overridden);
+    if (monolith.cutFillPen.overridden) {
+        cutFillPenOs.Add ("penIndex", static_cast<Int32> (monolith.cutFillPen.attributeIndex));
+    }
+    os.Add ("cutFillPen", cutFillPenOs);
+    GS::ObjectState cutFillBackgroundPenOs ("overridden", monolith.cutFillBackPen.overridden);
+    if (monolith.cutFillBackPen.overridden) {
+        cutFillBackgroundPenOs.Add ("penIndex", static_cast<Int32> (monolith.cutFillBackPen.attributeIndex));
+    }
+    os.Add ("cutFillBackgroundPen", cutFillBackgroundPenOs);
+#endif
+}
+
+static GS::ObjectState CreateStairMonolithObjectState (const API_MonolithStairStructData& monolith)
+{
+    GS::ObjectState os;
+    os.Add ("thinning", monolith.thinning);
+    os.Add ("monolithThickness", monolith.monolithThickness);
+    os.Add ("bottomOversize", monolith.bottomOversize);
+    AddStairAttributeId (os, "buildingMaterialId", API_BuildingMaterialID, monolith.buildingMaterial);
+    AddStairAttributeId (os, "sideFillId", API_FilltypeID, monolith.sideFill);
+    os.Add ("materialsChained", monolith.materialsChained);
+    os.Add ("topMaterial", CreateOverriddenMaterialObjectState (monolith.topMaterial));
+    os.Add ("leftMaterial", CreateOverriddenMaterialObjectState (monolith.leftMaterial));
+    os.Add ("rightMaterial", CreateOverriddenMaterialObjectState (monolith.rightMaterial));
+    os.Add ("bottomMaterial", CreateOverriddenMaterialObjectState (monolith.bottomMaterial));
+    AddStairAttributeId (os, "surfaceMaterialId", API_MaterialID, monolith.surfaceMaterial);
+    AddStairAttributeId (os, "cutLineTypeId", API_LinetypeID, monolith.cutLineType);
+    os.Add ("cutLinePen", static_cast<Int32> (monolith.cutLinePen));
+    AddStairAttributeId (os, "lineTypeId", API_LinetypeID, monolith.lineType);
+    os.Add ("pen", static_cast<Int32> (monolith.pen));
+    AddStairMonolithCutFillPens (monolith, os);
+    os.Add ("uniformDrainings", monolith.uniformDrainings);
+    const auto& drainings = os.AddList<GS::ObjectState> ("drainings");
+    for (Int32 side = 0; side < API_StairDrainSideNum; ++side) {
+        const API_StairStructureDrainingData& draining = monolith.draining[side];
+        GS::ObjectState drainingOs;
+        drainingOs.Add ("side", side == APIDS_Left ? "Left" : "Right");
+        drainingOs.Add ("enabled", draining.enabled);
+        drainingOs.Add ("width", draining.width);
+        drainingOs.Add ("offset", draining.offset);
+        drainingOs.Add ("horizontalDepth", draining.horizontalDepth);
+        drainingOs.Add ("verticalDepth", draining.verticalDepth);
+        drainingOs.Add ("material", CreateOverriddenMaterialObjectState (draining.material));
+        drainingOs.Add ("surfaceType", draining.surfaceType == APIST_Smooth ? "Smooth" : "Stepped");
+        drainings (drainingOs);
+    }
+    return os;
+}
+
+static GS::ObjectState CreateStairSideStructureObjectState (const API_SideStairStructData& sideStair)
+{
+    GS::ObjectState os;
+    os.Add ("width", sideStair.width);
+    os.Add ("heightAboveTread", sideStair.heightAboveTread);
+    os.Add ("heightMeasure", sideStair.heightMeasure == APIHM_Vertical ? "Vertical" : "Perpendicular");
+    return os;
+}
+
+// One structure of a stair (#2866), in the StairStructureDetails shape: the per-part settings
+// ModifyStairs writes, and the data of its type. API_StairStructureType::data is a union, so only
+// the member of the structure's type is read: monolith for a Monolith, sideStair for a Side
+// structure; beam supported and cantilevered structures have none. The role and side are given,
+// since the per-part settings of the stair (API_StairType::structure[role][side]) are indexed by
+// them, while a StairStructure subelement carries its own.
+static void AddStairStructureDetails (const API_StairStructureType& structure, API_StairPartRoleID role, API_StairStructureSideID side, GS::ObjectState& os)
+{
+    os.Add ("role", StairPartRoleToString (role));
+    os.Add ("side", StairStructureSideToString (side));
+    os.Add ("visible", structure.visible);
+    os.Add ("structureType", StairStructureTypeToString (structure.structType));
+    os.Add ("bottomType", StairStructBottomTypeToString (structure.bottomType));
+    os.Add ("thickness", structure.thickness);
+    os.Add ("horizontalThickness", structure.horizontalThickness);
+    if (structure.structType == APIST_Monolith) {
+        os.Add ("monolith", CreateStairMonolithObjectState (structure.data.monolith));
+    } else if (structure.structType == APIST_Side) {
+        os.Add ("sideStair", CreateStairSideStructureObjectState (structure.data.sideStair));
+    }
+}
+
+// The structure settings of every part and side of a stair (API_StairType::structure), in the
+// order Run LeftSide, RightSide, UnderSide, then the same for Landing.
+static void AddStairStructures (const API_StairType& stair, GS::ObjectState& os)
+{
+    const auto& structures = os.AddList<GS::ObjectState> ("structures");
+    for (Int32 role = 0; role < API_StairPartRoleNum; ++role) {
+        for (Int32 side = 0; side < API_StairStructureSideNum; ++side) {
+            GS::ObjectState structureOs;
+            AddStairStructureDetails (stair.structure[role][side], static_cast<API_StairPartRoleID> (role), static_cast<API_StairStructureSideID> (side), structureOs);
+            structures (structureOs);
+        }
+    }
+}
+
+// The enum winder settings of a baseline vertex, in the names of the StairWinderNumType,
+// StairWinderType, StairInnerWidthOffsetType and StairDividedLandingWinderNumType definitions.
+static void AddStairVertexWinderEnums (const API_StairPolylineVertexData& vertex, GS::ObjectState& os)
+{
+    switch (vertex.numOfWindersType) {
+        case APIWN_Min: os.Add ("numOfWindersType", "Minimum"); break;
+        case APIWN_Fix: os.Add ("numOfWindersType", "Fixed");   break;
+        default: break;
+    }
+    switch (vertex.winderType) {
+        case APIWT_DINTurn: os.Add ("winderType", "AuxiliaryWalkingLine"); break;
+        case APIWT_NZETurn: os.Add ("winderType", "TwoPoints");            break;
+        case APIWT_SIPTurn: os.Add ("winderType", "SinglePoint");          break;
+        case APIWT_AGNTurn: os.Add ("winderType", "PrincipalLines");       break;
+        default: break;
+    }
+    switch (vertex.innerWidthOffsetType) {
+        case APIIWO_Min: os.Add ("innerWidthOffsetType", "Minimum"); break;
+        case APIIWO_Fix: os.Add ("innerWidthOffsetType", "Fixed");   break;
+        default: break;
+    }
+    switch (vertex.dividedLandingNumOfWindersType) {
+        case APIDWN_Max:     os.Add ("dividedLandingNumOfWindersType", "Maximum"); break;
+        case APIDWN_Optimal: os.Add ("dividedLandingNumOfWindersType", "Optimal"); break;
+        case APIDWN_Fix:     os.Add ("dividedLandingNumOfWindersType", "Fixed");   break;
+        case APIDWN_Uniform: os.Add ("dividedLandingNumOfWindersType", "Uniform"); break;
+        default: break;
+    }
+}
+
 // The segment type of each baseline edge and the turn of each baseline vertex (memo
 // stairBaseLine.edgeData and vertexData, plain pointers). The DevKit does not state their size;
 // on Archicad 29 both hold nPoints + 1 entries with slot 0 unused, like the coords (#1628): entry i
@@ -956,12 +1198,20 @@ static void AddStairBaseLineSegmentsFromMemo (const API_StairPolylineData& baseL
         const auto& vertices = os.AddList<GS::ObjectState> ("baseLineVertices");
         for (GSIndex i = 1; i <= nPoints && i < nVertexData; ++i) {
             const API_StairPolylineVertexData& vertex = baseLine.vertexData[i];
-            vertices (GS::ObjectState (
+            GS::ObjectState vertexOs (
                 "turnType", StairTurnTypeToString (vertex.turnType),
                 "landingStartEdgeOffset", vertex.currLandingStartEdgeOffset,
                 "landingEndEdgeOffset", vertex.currLandingEndEdgeOffset,
                 "minLandingStartEdgeOffset", vertex.minLandingStartEdgeOffset,
-                "minLandingEndEdgeOffset", vertex.minLandingEndEdgeOffset));
+                "minLandingEndEdgeOffset", vertex.minLandingEndEdgeOffset);
+            // The per-turn winder settings (#3152), which CreateStairs takes in the same names. An
+            // enum value this add-on does not know is left out.
+            vertexOs.Add ("winderStepNumBackward", static_cast<Int32> (vertex.winderStepNumBackward));
+            vertexOs.Add ("winderStepNumForward", static_cast<Int32> (vertex.winderStepNumForward));
+            AddStairVertexWinderEnums (vertex, vertexOs);
+            vertexOs.Add ("dividedLandingFixedNumOfSteps", static_cast<Int32> (vertex.dividedLandingFixedNumOfSteps));
+            vertexOs.Add ("symmetricalLandingOffset", vertex.symmetricalLandingOffset);
+            vertices (vertexOs);
         }
     }
 }
@@ -972,8 +1222,8 @@ static void AddStairBaseLineSegmentsFromMemo (const API_StairPolylineData& baseL
 // the way CalculateStairBounds and GetSubelementsOfHierarchicalElements already read the
 // Stair's memo in this file. The arcs come back with the same 0-based indices as the
 // polygon arcs of the other element types.
-// On a placed stair the coords are relative to the stair's basePlane.basePoint (a stair
-// created at (110, 0) reads its baseline from (0, 0), #1561), so they are moved by origin
+// On a placed stair the coords are in the stair's basePlane (a stair created at (110, 0)
+// reads its baseline from (0, 0), #1561), so they are transformed by it (StairPlanToModel)
 // to report them in the same coordinates as CreateStairs takes them.
 // The going of a Stair (#823). API_StairType::treadDepth is not kept in step with the modeled
 // treads (Archicad 29 reads 0 on every placed stair, whatever its going, and 1 on some), so it
@@ -981,14 +1231,9 @@ static void AddStairBaseLineSegmentsFromMemo (const API_StairPolylineData& baseL
 // measured along the walking line, so on a stair without landings it is the walking line's
 // length divided by the number of treads (checked on straight and winder stairs, with and without
 // the extra top tread). A landing is on the walking line too, so a stair with one gets no value.
-static GS::Optional<double> GetStairGoing (const API_Guid& guid, const API_StairType& stair)
+static GS::Optional<double> GetStairGoing (const API_ElementMemo& memo, const API_StairType& stair)
 {
-    if (stair.treadNum == 0) {
-        return GS::NoValue;
-    }
-    API_ElementMemo memo = {};
-    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-    if (ACAPI_Element_GetMemo (guid, &memo, APIMemoMask_All) != NoError || memo.stairWalkingLine.coords == nullptr) {
+    if (stair.treadNum == 0 || memo.stairWalkingLine.coords == nullptr) {
         return GS::NoValue;
     }
 
@@ -1042,13 +1287,32 @@ static GS::Optional<double> GetStairGoing (const API_Guid& guid, const API_Stair
     return length / stair.treadNum;
 }
 
-static void AddStairBaseLineFromMemo (const API_Guid& guid, const API_Coord& origin, GS::ObjectState& os)
+// The memo polylines of a stair (baseline, boundaries, walking lines) are in the stair's own
+// coordinate system, basePlane: a point is basePoint + x * axisX + y * axisY in model coordinates.
+// Adding only basePoint was right for a stair that is neither rotated nor mirrored; a mirrored
+// stair (axisY reversed) came back mirrored about its start point. A mirrored stair (axisX and
+// axisY of the opposite handedness) also bends its arcs the other way.
+static API_Coord StairPlanToModel (const API_Plane3D& plane, const API_Coord& c)
+{
+    return { plane.basePoint.x + c.x * plane.axisX.x + c.y * plane.axisY.x,
+             plane.basePoint.y + c.x * plane.axisX.y + c.y * plane.axisY.y };
+}
+
+static bool IsStairPlaneMirrored (const API_Plane3D& plane)
+{
+    return plane.axisX.x * plane.axisY.y - plane.axisX.y * plane.axisY.x < 0.0;
+}
+
+static GS::ObjectState CreateStairPlanArcObjectState (const API_Plane3D& plane, const API_PolyArc& arc)
+{
+    const double arcAngle = IsStairPlaneMirrored (plane) ? -arc.arcAngle : arc.arcAngle;
+    return GS::ObjectState ("begIndex", arc.begIndex - 1, "endIndex", arc.endIndex - 1, "arcAngle", arcAngle);
+}
+
+static void AddStairBaseLineFromMemo (const API_ElementMemo& memo, const API_Plane3D& plane, GS::ObjectState& os)
 {
     const auto& coords = os.AddList<GS::ObjectState> ("baseLinePoints");
-
-    API_ElementMemo memo = {};
-    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-    if (ACAPI_Element_GetMemo (guid, &memo, APIMemoMask_All) != NoError || memo.stairBaseLine.coords == nullptr) {
+    if (memo.stairBaseLine.coords == nullptr) {
         return;
     }
     const auto& baseLine = memo.stairBaseLine;
@@ -1059,8 +1323,7 @@ static void AddStairBaseLineFromMemo (const API_Guid& guid, const API_Coord& ori
         last = (*baseLine.pends)[1];
     }
     for (GSIndex i = 1; i <= last && i < nCoords; ++i) {
-        const API_Coord& coord = (*baseLine.coords)[i];
-        coords (Create2DCoordinateObjectState ({ coord.x + origin.x, coord.y + origin.y }));
+        coords (Create2DCoordinateObjectState (StairPlanToModel (plane, (*baseLine.coords)[i])));
     }
 
     AddStairBaseLineSegmentsFromMemo (baseLine, last < nCoords ? last : nCoords - 1, os);
@@ -1074,8 +1337,93 @@ static void AddStairBaseLineFromMemo (const API_Guid& guid, const API_Coord& ori
     }
     const auto& arcs = os.AddList<GS::ObjectState> ("baseLineArcs");
     for (GSIndex i = 0; i < nArcs; ++i) {
-        arcs (CreatePolyArcObjectState ((*baseLine.parcs)[i]));
+        arcs (CreateStairPlanArcObjectState (plane, (*baseLine.parcs)[i]));
     }
+}
+
+// The last point of the first (and only) polyline of a stair memo polyline: pends[1] when
+// given, else the last coord. Like the baseline, the coords are 1-based with slot 0 unused.
+static GSIndex GetStairMemoPolylineLast (API_Coord** coords, Int32** pends)
+{
+    if (coords == nullptr) {
+        return 0;
+    }
+    const GSSize nCoords = BMhGetSize (reinterpret_cast<GSHandle> (coords)) / sizeof (API_Coord);
+    GSIndex last = nCoords - 1;
+    if (pends != nullptr && BMhGetSize (reinterpret_cast<GSHandle> (pends)) / sizeof (Int32) > 1 && (*pends)[1] < nCoords) {
+        last = (*pends)[1];
+    }
+    return last;
+}
+
+// The arcs of a stair memo polyline whose both ends are within its first polyline.
+static void AddStairMemoPolylineArcs (const API_Plane3D& plane, API_PolyArc** parcs, GSIndex last, GS::ObjectState& os)
+{
+    const auto& arcs = os.AddList<GS::ObjectState> ("arcs");
+    if (parcs == nullptr) {
+        return;
+    }
+    const GSSize nArcs = BMhGetSize (reinterpret_cast<GSHandle> (parcs)) / sizeof (API_PolyArc);
+    for (GSIndex i = 0; i < nArcs; ++i) {
+        const API_PolyArc& arc = (*parcs)[i];
+        if (arc.begIndex >= 1 && arc.endIndex <= last) {
+            arcs (CreateStairPlanArcObjectState (plane, arc));
+        }
+    }
+}
+
+// A walking line of a stair (memo stairWalkingLine, stairCustomWalkLine, stairCenterWalkLine):
+// its points in model coordinates like the baseline, and its arcs.
+// Not added when the memo has no such line.
+static void AddStairWalkingLineFromMemo (const API_StairPolylineData& line, const API_Plane3D& plane, const char* name, GS::ObjectState& os)
+{
+    const GSIndex last = GetStairMemoPolylineLast (line.coords, line.pends);
+    if (last < 1) {
+        return;
+    }
+    GS::ObjectState lineOs;
+    const auto& points = lineOs.AddList<GS::ObjectState> ("points");
+    for (GSIndex i = 1; i <= last; ++i) {
+        points (Create2DCoordinateObjectState (StairPlanToModel (plane, (*line.coords)[i])));
+    }
+    AddStairMemoPolylineArcs (plane, line.parcs, last, lineOs);
+    os.Add (name, lineOs);
+}
+
+// The left (index 0) or right (index 1) boundary of a stair (memo stairBoundary): the outline of
+// the stair on that side, and whether each edge is visible (edgeData, aligned the way the baseline's
+// edgeData is). The vertexData zValue is not reported: Archicad 29 reads 0 at every point of a
+// rising stair, so it is not the elevation of the point.
+static void AddStairBoundaryFromMemo (const API_StairBoundaryData& boundary, const API_Plane3D& plane, const char* name, GS::ObjectState& os)
+{
+    const GSIndex last = GetStairMemoPolylineLast (boundary.coords, boundary.pends);
+    if (last < 1) {
+        return;
+    }
+    const GSSize nEdgeData = boundary.edgeData != nullptr ? BMGetPtrSize (reinterpret_cast<GSPtr> (boundary.edgeData)) / sizeof (API_StairBoundaryEdgeData) : 0;
+
+    GS::ObjectState boundaryOs;
+    boundaryOs.Add ("isCustom", boundary.isCustom);
+    const auto& points = boundaryOs.AddList<GS::ObjectState> ("points");
+    for (GSIndex i = 1; i <= last; ++i) {
+        points (Create2DCoordinateObjectState (StairPlanToModel (plane, (*boundary.coords)[i])));
+    }
+    AddStairMemoPolylineArcs (plane, boundary.parcs, last, boundaryOs);
+    const auto& edges = boundaryOs.AddList<GS::ObjectState> ("edges");
+    for (GSIndex i = 1; i < last && i < nEdgeData; ++i) {
+        edges (GS::ObjectState ("visible", boundary.edgeData[i].visible));
+    }
+    os.Add (name, boundaryOs);
+}
+
+// The plan geometry of a stair that is not its baseline: its two boundaries and its walking lines.
+static void AddStairOutlineFromMemo (const API_ElementMemo& memo, const API_Plane3D& plane, GS::ObjectState& os)
+{
+    AddStairBoundaryFromMemo (memo.stairBoundary[0], plane, "leftBoundary", os);
+    AddStairBoundaryFromMemo (memo.stairBoundary[1], plane, "rightBoundary", os);
+    AddStairWalkingLineFromMemo (memo.stairWalkingLine, plane, "walkingLine", os);
+    AddStairWalkingLineFromMemo (memo.stairCustomWalkLine, plane, "customWalkingLine", os);
+    AddStairWalkingLineFromMemo (memo.stairCenterWalkLine, plane, "centerWalkingLine", os);
 }
 
 // The section line and the depth line of a Section (CutPlane), or of an Elevation, live in the memo's
@@ -1208,7 +1556,6 @@ struct API_RoomUpdateParams {
 
 typedef enum {
     APIInternal_UpdateRoomsID    = 'UPDR',
-    APIInternal_PostCommandIdID  = 'ESPC',
 } API_InternalID;
 
 extern "C" {
@@ -1371,6 +1718,12 @@ static void AddDrawingManagerDetails (const API_Guid& drawingGuid, GS::ObjectSta
     if (linkInfo.linkPath != nullptr) {
         os.Add ("linkPath", linkInfo.linkPath->ToDisplayText ());
     }
+    // The navigator item the drawing shows: the same guid as the sourceNavigatorItemId of the
+    // drawing's Layout Book item (see FindDrawingOfNavigatorItemInCurrentDatabase), so it can be
+    // passed to GetViewSettings - unlike navigatorItemId, which is the drawing's own link item.
+    if (linkInfo.linkGuid != APINULLGuid) {
+        os.Add ("sourceNavigatorItemId", CreateGuidObjectState (linkInfo.linkGuid));
+    }
 }
 
 static GS::UniString StructureTypeToString (API_ModelElemStructureType structureType)
@@ -1441,6 +1794,45 @@ private:
     GS::HashSet<API_Guid> zoneStampGuids;
 };
 
+// The owners of elemType of the section elements of the current database. A section, elevation or
+// interior elevation database holds no model elements, only the section elements drawn from them, so
+// listing a model element type there finds nothing, while a listing of every type (GetAllElements)
+// reports the owner of each section element (#2948). This gives the listings of one type the same
+// owners. Empty in a database without section elements (the floor plan, a layout, a worksheet).
+static GS::Array<API_Guid> GetOwnersOfSectionElementsOfType (API_ElemTypeID elemType, API_ElemFilterFlags filterFlags)
+{
+    GS::Array<API_Guid> owners;
+    if (elemType == API_ZombieElemID || elemType == API_SectElemID) {
+        return owners;
+    }
+
+    GS::Array<API_Guid> sectionElements;
+    if (ACAPI_Element_GetElemList (API_SectElemID, &sectionElements, filterFlags) != NoError) {
+        return owners;
+    }
+
+    GS::HashSet<API_Guid> ownerSet;
+    for (const API_Guid& sectionElementGuid : sectionElements) {
+        API_Element element = {};
+        element.header.guid = sectionElementGuid;
+        if (ACAPI_Element_Get (&element) != NoError) {
+            continue;
+        }
+#ifdef ServerMainVers_2600
+        const API_ElemTypeID ownerType = GetElemTypeId (element.sectElem.parentType);
+#else
+        const API_ElemTypeID ownerType = element.sectElem.parentID;
+#endif
+        const API_Guid ownerGuid = element.sectElem.parentGuid;
+        if (ownerType != elemType || ownerGuid == APINULLGuid || ownerSet.Contains (ownerGuid)) {
+            continue;
+        }
+        ownerSet.Add (ownerGuid);
+        owners.Push (ownerGuid);
+    }
+    return owners;
+}
+
 template <typename ListProxyType>
 static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& parameters, ListProxyType& elementsListProxy)
 {
@@ -1475,14 +1867,1114 @@ static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& paramete
     if (skipSubElemObjects) {
         subElemObjectChecker.ReadZoneStamps ();
     }
+    GS::HashSet<API_Guid> listedGuids;
     for (const API_Guid& elemGuid : elemList) {
         const API_Guid parentGuid = GetParentElemOfSectElem (elemGuid);
         if (skipSubElemObjects && subElemObjectChecker.IsSubElemObject (parentGuid)) {
             continue;
         }
+        if (!listedGuids.Contains (parentGuid)) {
+            listedGuids.Add (parentGuid);
+        }
         elementsListProxy (CreateElementIdObjectState (parentGuid));
     }
+
+    // In a section or elevation database the elements of the type are found through their section elements.
+    for (const API_Guid& ownerGuid : GetOwnersOfSectionElementsOfType (elemType, filterFlags)) {
+        if (listedGuids.Contains (ownerGuid) || (skipSubElemObjects && subElemObjectChecker.IsSubElemObject (ownerGuid))) {
+            continue;
+        }
+        listedGuids.Add (ownerGuid);
+        elementsListProxy (CreateElementIdObjectState (ownerGuid));
+    }
     return NoError;
+}
+
+// The property criteria (#/PropertyCriterion) of GetElementsByCriteria, and of the listing GetModelSummary,
+// GetPropertyValueSummary and GetElementTable share: an element matches when it passes all of them.
+enum class PropertyCriterionOperator {
+    Equals, NotEquals, Contains,
+    GreaterThan, LessThan, GreaterOrEqual, LessOrEqual,
+    HasValue, IsUserUndefined, IsNotAvailable, IsDefault, HasCustomValue
+};
+
+struct ResolvedPropertyCriterion {
+    API_Guid propertyGuid = APINULLGuid;
+    PropertyCriterionOperator op = PropertyCriterionOperator::Equals;
+    GS::UniString expectedValueLower;
+    double numericValue = 0.0;
+    bool compareNumbers = false;
+};
+
+struct PropertyCriteria {
+    GS::Array<ResolvedPropertyCriterion> criteria;
+    GS::Array<API_Guid> propertyGuids;
+
+    GS::Optional<GS::UniString> Read (const GS::ObjectState& parameters);
+    bool Matches (const API_Guid& elemGuid) const;
+};
+
+// The listing GetModelSummary, GetPropertyValueSummary and GetElementTable share: the given "elements", or else the
+// elements of the current database, or of the given "databases", as GetAllElements lists them with the "filters";
+// of those, the ones that match the "filter" (#/ElementTypeFloorLayerFilter) and every "propertyCriteria"
+// (#/PropertyCriterion). perElement is called once per element (an element listed in several databases once) while
+// its database is the current one. Returns an error response when the input is wrong or the listing could not be
+// made; databaseResults gets one execution result per given database.
+static GS::Optional<GS::ObjectState> ForEachListedElement (const GS::ObjectState& parameters,
+    const std::function<void (const API_Guid&)>& perElement, GS::Array<GS::ObjectState>& databaseResults)
+{
+    ElementTypeFloorLayerFilter elementFilter;
+    const GS::ObjectState* filter = parameters.Get ("filter");
+    if (filter != nullptr) {
+        const auto filterError = elementFilter.Read (*filter);
+        if (filterError.HasValue ()) {
+            return CreateErrorResponse (APIERR_BADPARS, "filter: " + filterError.Get ());
+        }
+    }
+    PropertyCriteria propertyCriteria;
+    const auto criteriaError = propertyCriteria.Read (parameters);
+    if (criteriaError.HasValue ()) {
+        return CreateErrorResponse (APIERR_BADPARS, criteriaError.Get ());
+    }
+
+    GS::HashSet<API_Guid> visited;
+    const auto visit = [&] (const API_Guid& elemGuid) {
+        if (elemGuid == APINULLGuid || visited.Contains (elemGuid)) {
+            return;
+        }
+        visited.Add (elemGuid);
+        if (filter != nullptr) {
+            API_Elem_Head header = {};
+            header.guid = elemGuid;
+            if (ACAPI_Element_GetHeader (&header) != NoError || !elementFilter.Matches (header)) {
+                return;
+            }
+        }
+        if (propertyCriteria.Matches (elemGuid)) {
+            perElement (elemGuid);
+        }
+    };
+
+    GS::Array<GS::ObjectState> elements;
+    if (parameters.Get ("elements", elements)) {
+        for (const GS::ObjectState& element : elements) {
+            visit (GetGuidFromElementsArrayItem (element));
+        }
+        return GS::NoValue;
+    }
+
+    // Only the filters of the input reach the listing: it would read an elementType too.
+    GS::ObjectState listingParameters;
+    GS::Array<GS::UniString> filters;
+    if (parameters.Get ("filters", filters)) {
+        listingParameters.Add ("filters", filters);
+    }
+    const auto listCurrentDatabase = [&] () -> GSErrCode {
+        auto addElement = [&] (const GS::ObjectState& elementId) {
+            visit (GetGuidFromElementsArrayItem (elementId));
+        };
+        return GetElementsFromCurrentDatabase (listingParameters, addElement);
+    };
+
+    GS::Array<GS::ObjectState> databases;
+    if (!parameters.Get ("databases", databases) || databases.IsEmpty ()) {
+        const GSErrCode err = listCurrentDatabase ();
+        if (err != NoError) {
+            return CreateErrorResponse (err, "Failed to list the elements of the current database.");
+        }
+        return GS::NoValue;
+    }
+
+    const GS::Array<API_Guid> databaseIds = databases.Transform<API_Guid> (GetGuidFromDatabaseArrayItem);
+    const GSErrCode err = ExecuteActionForEachDatabase (databaseIds, listCurrentDatabase,
+        [&] () { databaseResults.Push (CreateSuccessfulExecutionResult ()); },
+        [&] (GSErrCode actionErr, const GS::UniString& errMsg) { databaseResults.Push (CreateFailedExecutionResult (actionErr, errMsg)); });
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to retrieve the starting database or to switch back to it after execution.");
+    }
+    return GS::NoValue;
+}
+
+// Adds "executionResultForDatabases" to the response of a command that was given databases.
+static void AddDatabaseResults (GS::ObjectState& response, const GS::Array<GS::ObjectState>& databaseResults)
+{
+    if (databaseResults.IsEmpty ()) {
+        return;
+    }
+    const auto& executionResultForDatabases = response.AddList<GS::ObjectState> ("executionResultForDatabases");
+    for (const GS::ObjectState& result : databaseResults) {
+        executionResultForDatabases (result);
+    }
+}
+
+// The values one property has across the listed elements, as Archicad displays them: GetPropertyValueSummary, and
+// GetModelSummary's groupByProperties. A value is counted per element; one that is not available for an element (the
+// property does not apply to it) or empty is counted apart.
+struct PropertyValueCount {
+    Int32               count = 0;
+    GS::Array<API_Guid> samples;
+};
+
+struct PropertyValueTally {
+    API_Guid                                   propertyGuid = APINULLGuid;
+    Int32                                      elementCount = 0;
+    Int32                                      notAvailableCount = 0;
+    PropertyValueCount                         blank;
+    std::map<std::string, PropertyValueCount>  values;
+
+    void Add (const API_Guid& elemGuid, const API_Property* property, UInt32 samplesPerValue)
+    {
+        ++elementCount;
+        if (property == nullptr || property->status == API_Property_NotAvailable || property->status == API_Property_NotEvaluated) {
+            ++notAvailableCount;
+            return;
+        }
+        GS::UniString valueText;
+        PropertyValueCount* valueCount = &blank;
+        if (GetPropertyValueString (*property, valueText) == NoError && !valueText.IsEmpty ()) {
+            const auto key = valueText.ToCStr (CC_UTF8);
+            valueCount = &values[std::string (key.Get ())];
+        }
+        ++valueCount->count;
+        if (valueCount->samples.GetSize () < samplesPerValue) {
+            valueCount->samples.Push (elemGuid);
+        }
+    }
+};
+
+// Reads the given properties of one element into their tallies (in the order of propertyGuids).
+static void AddPropertyValuesToTallies (const API_Guid& elemGuid, const GS::Array<API_Guid>& propertyGuids,
+    UInt32 samplesPerValue, std::vector<PropertyValueTally>& tallies)
+{
+    GS::Array<API_Property> properties;
+    if (ACAPI_Element_GetPropertyValuesByGuid (elemGuid, propertyGuids, properties) != NoError) {
+        properties.Clear ();
+    }
+    for (PropertyValueTally& tally : tallies) {
+        const API_Property* found = nullptr;
+        for (const API_Property& property : properties) {
+            if (property.definition.guid == tally.propertyGuid) {
+                found = &property;
+                break;
+            }
+        }
+        tally.Add (elemGuid, found, samplesPerValue);
+    }
+}
+
+static void AddSampleElements (GS::ObjectState& os, const GS::Array<API_Guid>& samples)
+{
+    if (samples.IsEmpty ()) {
+        return;
+    }
+    const auto& sampleElements = os.AddList<GS::ObjectState> ("sampleElements");
+    for (const API_Guid& sample : samples) {
+        sampleElements (CreateElementIdObjectState (sample));
+    }
+}
+
+// The #/PropertyValueSummary of a tally: its values the most frequent first (those counted at least minCount times,
+// at most maxValues of them).
+static GS::ObjectState CreatePropertyValueSummary (const PropertyValueTally& tally, Int32 minCount, UInt32 maxValues)
+{
+    GS::ObjectState summary;
+    summary.Add ("propertyId", CreateGuidObjectState (tally.propertyGuid));
+    summary.Add ("elementCount", tally.elementCount);
+    summary.Add ("notAvailableCount", tally.notAvailableCount);
+    GS::ObjectState blank ("count", tally.blank.count);
+    AddSampleElements (blank, tally.blank.samples);
+    summary.Add ("blank", blank);
+    summary.Add ("distinctValueCount", static_cast<Int32> (tally.values.size ()));
+
+    std::vector<std::pair<const std::string*, const PropertyValueCount*>> sorted;
+    for (const auto& value : tally.values) {
+        if (value.second.count >= minCount) {
+            sorted.emplace_back (&value.first, &value.second);
+        }
+    }
+    std::stable_sort (sorted.begin (), sorted.end (), [] (const auto& a, const auto& b) {
+        return a.second->count > b.second->count;
+    });
+    const auto& values = summary.AddList<GS::ObjectState> ("values");
+    for (UIndex i = 0; i < sorted.size () && i < maxValues; ++i) {
+        GS::ObjectState value ("value", GS::UniString (sorted[i].first->c_str (), CC_UTF8), "count", sorted[i].second->count);
+        AddSampleElements (value, sorted[i].second->samples);
+        values (value);
+    }
+    summary.Add ("valuesTruncated", sorted.size () > maxValues);
+    return summary;
+}
+
+// The property guids of the "properties" input; an item whose property does not exist gets its error instead.
+static GS::Array<API_Guid> GetExistingPropertyGuids (const GS::Array<GS::ObjectState>& properties, GS::Array<GS::Optional<GS::ObjectState>>& errors)
+{
+    GS::Array<API_Guid> propertyGuids;
+    for (const GS::ObjectState& property : properties) {
+        const GS::ObjectState* propertyId = property.Get ("propertyId");
+        const API_Guid propertyGuid = propertyId != nullptr ? GetGuidFromObjectState (*propertyId) : APINULLGuid;
+        API_PropertyDefinition definition = {};
+        definition.guid = propertyGuid;
+        if (ACAPI_Property_GetPropertyDefinition (definition) != NoError) {
+            errors.Push (CreateErrorResponse (APIERR_BADPROPERTY, "The property does not exist."));
+            continue;
+        }
+        errors.Push (GS::NoValue);
+        propertyGuids.Push (propertyGuid);
+    }
+    return propertyGuids;
+}
+
+// GetModelSummary: the counts of the elements GetElementsFromCurrentDatabase lists, by type, story, layer, renovation
+// status and, when asked, classification. Standard containers keep the iteration the same in every Archicad version.
+struct ModelSummaryClassification {
+    API_Guid systemGuid = APINULLGuid;
+    API_Guid itemGuid = APINULLGuid;
+    Int32    count = 0;
+};
+
+struct ModelSummary {
+    Int32                                                  elementCount = 0;
+    std::map<std::string, Int32>                           byType;
+    std::map<short, Int32>                                 byStory;
+    std::vector<std::pair<API_AttributeIndex, Int32>>      byLayer;
+    std::map<int, Int32>                                   byRenovationStatus;
+    std::map<std::string, ModelSummaryClassification>      byClassification;
+    Int32                                                  unclassifiedCount = 0;
+    GS::HashSet<API_Guid>                                  countedElements;
+};
+
+// Counts one listed element. An element listed twice (in two of the given databases) is counted once.
+static void AddToModelSummary (const API_Guid& elemGuid, bool includeClassifications, ModelSummary& summary)
+{
+    if (summary.countedElements.Contains (elemGuid)) {
+        return;
+    }
+    API_Elem_Head header = {};
+    header.guid = elemGuid;
+    if (ACAPI_Element_GetHeader (&header) != NoError) {
+        return;
+    }
+    summary.countedElements.Add (elemGuid);
+    ++summary.elementCount;
+
+    const auto typeName = GetElementTypeNonLocalizedName (GetElemTypeId (header)).ToCStr (CC_UTF8);
+    ++summary.byType[std::string (typeName.Get ())];
+    ++summary.byStory[header.floorInd];
+    ++summary.byRenovationStatus[static_cast<int> (header.renovationStatus)];
+
+    bool layerFound = false;
+    for (auto& layerCount : summary.byLayer) {
+        if (layerCount.first == header.layer) {
+            ++layerCount.second;
+            layerFound = true;
+            break;
+        }
+    }
+    if (!layerFound) {
+        summary.byLayer.emplace_back (header.layer, 1);
+    }
+
+    if (!includeClassifications) {
+        return;
+    }
+    GS::Array<GS::Pair<API_Guid, API_Guid>> classifications;
+    if (ACAPI_Element_GetClassificationItems (elemGuid, classifications) != NoError || classifications.IsEmpty ()) {
+        ++summary.unclassifiedCount;
+        return;
+    }
+    for (const GS::Pair<API_Guid, API_Guid>& classification : classifications) {
+        const GS::UniString keyText = APIGuidToString (classification.first) + "/" + APIGuidToString (classification.second);
+        const auto key = keyText.ToCStr (CC_UTF8);
+        ModelSummaryClassification& entry = summary.byClassification[std::string (key.Get ())];
+        entry.systemGuid = classification.first;
+        entry.itemGuid = classification.second;
+        ++entry.count;
+    }
+}
+
+template <typename CountType>
+static void SortByCountDescending (std::vector<CountType>& items)
+{
+    std::stable_sort (items.begin (), items.end (), [] (const CountType& a, const CountType& b) {
+        return a.second > b.second;
+    });
+}
+
+static GS::ObjectState CreateModelSummaryResponse (const ModelSummary& summary, bool includeClassifications)
+{
+    GS::ObjectState response;
+    response.Add ("elementCount", summary.elementCount);
+
+    std::vector<std::pair<std::string, Int32>> types (summary.byType.begin (), summary.byType.end ());
+    SortByCountDescending (types);
+    const auto& byType = response.AddList<GS::ObjectState> ("byType");
+    for (const auto& type : types) {
+        byType (GS::ObjectState ("elementType", GS::UniString (type.first.c_str (), CC_UTF8), "count", type.second));
+    }
+
+    const std::map<short, GS::UniString> storyNames = GetStoryNames ();
+    const auto& byStory = response.AddList<GS::ObjectState> ("byStory");
+    for (const auto& story : summary.byStory) {
+        GS::ObjectState storyCount ("floorIndex", static_cast<Int32> (story.first), "count", story.second);
+        const auto storyName = storyNames.find (story.first);
+        if (storyName != storyNames.end ()) {
+            storyCount.Add ("storyName", storyName->second);
+        }
+        byStory (storyCount);
+    }
+
+    std::vector<std::pair<API_AttributeIndex, Int32>> layers = summary.byLayer;
+    SortByCountDescending (layers);
+    const auto& byLayer = response.AddList<GS::ObjectState> ("byLayer");
+    for (const auto& layer : layers) {
+        GS::ObjectState layerCount;
+        layerCount.Add ("attributeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LayerID, layer.first)));
+        API_Attribute layerAttribute = {};
+        layerAttribute.header.typeID = API_LayerID;
+        layerAttribute.header.index = layer.first;
+        GS::UniString layerName;
+        layerAttribute.header.uniStringNamePtr = &layerName;
+        if (ACAPI_Attribute_Get (&layerAttribute) == NoError) {
+            layerCount.Add ("name", layerName);
+        }
+        layerCount.Add ("count", layer.second);
+        byLayer (layerCount);
+    }
+
+    const auto& byRenovationStatus = response.AddList<GS::ObjectState> ("byRenovationStatus");
+    for (const auto& status : summary.byRenovationStatus) {
+        byRenovationStatus (GS::ObjectState ("renovationStatus", RenovationStatusToString (static_cast<API_RenovationStatusType> (status.first)), "count", status.second));
+    }
+
+    if (includeClassifications) {
+        std::vector<ModelSummaryClassification> classifications;
+        for (const auto& entry : summary.byClassification) {
+            classifications.push_back (entry.second);
+        }
+        std::stable_sort (classifications.begin (), classifications.end (), [] (const ModelSummaryClassification& a, const ModelSummaryClassification& b) {
+            return a.count > b.count;
+        });
+        const auto& byClassification = response.AddList<GS::ObjectState> ("byClassification");
+        for (const ModelSummaryClassification& classification : classifications) {
+            GS::ObjectState classificationId;
+            classificationId.Add ("classificationSystemId", CreateGuidObjectState (classification.systemGuid));
+            classificationId.Add ("classificationItemId", CreateGuidObjectState (classification.itemGuid));
+            byClassification (GS::ObjectState ("classificationId", classificationId, "count", classification.count));
+        }
+        response.Add ("unclassifiedCount", summary.unclassifiedCount);
+    }
+    return response;
+}
+
+GetModelSummaryCommand::GetModelSummaryCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String GetModelSummaryCommand::GetName () const
+{
+    return "GetModelSummary";
+}
+
+GS::Optional<GS::UniString> GetModelSummaryCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "filters": {
+                "type": "array",
+                "description": "Count only the elements that pass every filter, as GetAllElements lists them. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless IncludeSubElemObjects is given.",
+                "items": {
+                    "$ref": "#/ElementFilter"
+                },
+                "minItems": 1
+            },
+            "databases": {
+                "$ref": "#/Databases",
+                "description": "The databases to count, together. Default: the current database (the floor plan when it is in front; in a section or elevation the model elements it shows and its own 2D elements). An element in several of them is counted once."
+            },
+            "filter": {
+                "$ref": "#/ElementTypeFloorLayerFilter",
+                "description": "Count only the elements of these types, home stories and layers."
+            },
+            "propertyCriteria": {
+                "type": "array",
+                "description": "Count only the elements that match all of these conditions on property values (as GetElementsByCriteria takes them).",
+                "items": {
+                    "$ref": "#/PropertyCriterion"
+                },
+                "minItems": 1
+            },
+            "includeClassifications": {
+                "type": "boolean",
+                "description": "Also count the elements per classification item (byClassification) and those with none (unclassifiedCount). Reads each element's classifications, so it takes longer on a large model. Default: false."
+            },
+            "groupByProperties": {
+                "type": "array",
+                "description": "Also count the elements per value of these properties, at most 10 (byProperty): the 50 most frequent values of each, the empty values and the elements the property is not available for. Reads each element's values, so it takes longer on a large model. GetPropertyValueSummary gives more values and sample elements.",
+                "items": {
+                    "$ref": "#/PropertyIdArrayItem"
+                },
+                "minItems": 1,
+                "maxItems": 10
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    })";
+}
+
+GS::Optional<GS::UniString> GetModelSummaryCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "elementCount": {
+                "type": "integer",
+                "description": "The number of elements counted."
+            },
+            "byType": {
+                "type": "array",
+                "description": "The number of elements of each type, the most frequent first.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "elementType": {
+                            "type": "string",
+                            "description": "The element type, as GetElementsByType takes it."
+                        },
+                        "count": {
+                            "type": "integer"
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": ["elementType", "count"]
+                }
+            },
+            "byStory": {
+                "type": "array",
+                "description": "The number of elements per home story, by floor index from the lowest.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "floorIndex": {
+                            "type": "integer",
+                            "description": "The floor index of the elements' home story."
+                        },
+                        "storyName": {
+                            "type": "string",
+                            "description": "The story's name; absent when no story has this index (elements of a layout or worksheet)."
+                        },
+                        "count": {
+                            "type": "integer"
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": ["floorIndex", "count"]
+                }
+            },
+            "byLayer": {
+                "type": "array",
+                "description": "The number of elements on each layer, the most used first.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "attributeId": {
+                            "$ref": "#/AttributeId"
+                        },
+                        "name": {
+                            "type": "string",
+                            "description": "The layer's name."
+                        },
+                        "count": {
+                            "type": "integer"
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": ["attributeId", "count"]
+                }
+            },
+            "byRenovationStatus": {
+                "type": "array",
+                "description": "The number of elements per renovation status.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "renovationStatus": {
+                            "$ref": "#/RenovationStatus"
+                        },
+                        "count": {
+                            "type": "integer"
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": ["renovationStatus", "count"]
+                }
+            },
+            "byClassification": {
+                "type": "array",
+                "description": "Only with includeClassifications: the number of elements classified as each item, the most used first. An element classified in several systems counts once in each.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "classificationId": {
+                            "$ref": "#/ClassificationId"
+                        },
+                        "count": {
+                            "type": "integer"
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": ["classificationId", "count"]
+                }
+            },
+            "unclassifiedCount": {
+                "type": "integer",
+                "description": "Only with includeClassifications: the number of elements classified in no system."
+            },
+            "byProperty": {
+                "type": "array",
+                "description": "Only with groupByProperties: the counts per value of each given property, in the order given, or an error when the property does not exist.",
+                "items": {
+                    "oneOf": [
+                        {
+                            "$ref": "#/PropertyValueSummary"
+                        },
+                        {
+                            "$ref": "#/ErrorItem"
+                        }
+                    ]
+                }
+            },
+            "executionResultForDatabases": {
+                "type": "array",
+                "description": "Only with databases: whether each database could be counted, in the order given.",
+                "items": {
+                    "$ref": "#/ExecutionResult"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": ["elementCount", "byType", "byStory", "byLayer", "byRenovationStatus"]
+    })";
+}
+
+GS::ObjectState GetModelSummaryCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    bool includeClassifications = false;
+    parameters.Get ("includeClassifications", includeClassifications);
+
+    GS::Array<GS::ObjectState> groupByProperties;
+    const bool groupByProperty = parameters.Get ("groupByProperties", groupByProperties);
+    GS::Array<GS::Optional<GS::ObjectState>> propertyErrors;
+    const GS::Array<API_Guid> propertyGuids = GetExistingPropertyGuids (groupByProperties, propertyErrors);
+    std::vector<PropertyValueTally> tallies (propertyGuids.GetSize ());
+    for (UIndex i = 0; i < propertyGuids.GetSize (); ++i) {
+        tallies[i].propertyGuid = propertyGuids[i];
+    }
+
+    ModelSummary summary;
+    GS::Array<GS::ObjectState> databaseResults;
+    const GS::Optional<GS::ObjectState> error = ForEachListedElement (parameters, [&] (const API_Guid& elemGuid) {
+        const Int32 countBefore = summary.elementCount;
+        AddToModelSummary (elemGuid, includeClassifications, summary);
+        if (!tallies.empty () && summary.elementCount > countBefore) {
+            AddPropertyValuesToTallies (elemGuid, propertyGuids, 0, tallies);
+        }
+    }, databaseResults);
+    if (error.HasValue ()) {
+        return error.Get ();
+    }
+    GS::ObjectState response = CreateModelSummaryResponse (summary, includeClassifications);
+    if (groupByProperty) {
+        const auto& byProperty = response.AddList<GS::ObjectState> ("byProperty");
+        UIndex tallyIndex = 0;
+        for (const GS::Optional<GS::ObjectState>& propertyError : propertyErrors) {
+            if (propertyError.HasValue ()) {
+                byProperty (propertyError.Get ());
+            } else {
+                byProperty (CreatePropertyValueSummary (tallies[tallyIndex++], 1, 50));
+            }
+        }
+    }
+    AddDatabaseResults (response, databaseResults);
+    return response;
+}
+
+GetPropertyValueSummaryCommand::GetPropertyValueSummaryCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String GetPropertyValueSummaryCommand::GetName () const
+{
+    return "GetPropertyValueSummary";
+}
+
+GS::Optional<GS::UniString> GetPropertyValueSummaryCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "properties": {
+                "type": "array",
+                "description": "The properties to summarize, at most 20.",
+                "items": {
+                    "$ref": "#/PropertyIdArrayItem"
+                },
+                "minItems": 1,
+                "maxItems": 20
+            },
+            "elements": {
+                "$ref": "#/Elements",
+                "description": "The elements to read, for example the selection. Without it the elements of the current database, or of the given databases, are read as GetAllElements lists them, with the filters."
+            },
+            "filters": {
+                "type": "array",
+                "description": "Without elements: read only the elements that pass every filter, as GetAllElements lists them.",
+                "items": {
+                    "$ref": "#/ElementFilter"
+                },
+                "minItems": 1
+            },
+            "databases": {
+                "$ref": "#/Databases",
+                "description": "Without elements: the databases to read, together. Default: the current database. An element in several of them is read once."
+            },
+            "filter": {
+                "$ref": "#/ElementTypeFloorLayerFilter",
+                "description": "Read only the elements of these types, home stories and layers. It narrows the given elements too."
+            },
+            "propertyCriteria": {
+                "type": "array",
+                "description": "Read only the elements that match all of these conditions on property values (as GetElementsByCriteria takes them). It narrows the given elements too.",
+                "items": {
+                    "$ref": "#/PropertyCriterion"
+                },
+                "minItems": 1
+            },
+            "minCount": {
+                "type": "integer",
+                "description": "List only the values that at least this many elements have: 2 lists only the repeated values, such as duplicate Element IDs. Default: 1.",
+                "minimum": 1
+            },
+            "maxValues": {
+                "type": "integer",
+                "description": "List at most this many values per property, the most frequent first (valuesTruncated tells when there were more). Default: 50.",
+                "minimum": 1,
+                "maximum": 1000
+            },
+            "samplesPerValue": {
+                "type": "integer",
+                "description": "The number of elements named for each value and for the blanks, so that a few of them can be shown or selected. Default: 3.",
+                "minimum": 0,
+                "maximum": 20
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "properties"
+        ]
+    })";
+}
+
+GS::Optional<GS::UniString> GetPropertyValueSummaryCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "propertyValueSummaries": {
+                "type": "array",
+                "description": "One summary per given property, in the order given, or an error when the property does not exist.",
+                "items": {
+                    "oneOf": [
+                        {
+                            "$ref": "#/PropertyValueSummary"
+                        },
+                        {
+                            "$ref": "#/ErrorItem"
+                        }
+                    ]
+                }
+            },
+            "executionResultForDatabases": {
+                "type": "array",
+                "description": "Only with databases: whether each database could be read, in the order given.",
+                "items": {
+                    "$ref": "#/ExecutionResult"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "propertyValueSummaries"
+        ]
+    })";
+}
+
+GS::ObjectState GetPropertyValueSummaryCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> properties;
+    parameters.Get ("properties", properties);
+    Int32 minCount = 1;
+    parameters.Get ("minCount", minCount);
+    Int32 maxValues = 50;
+    parameters.Get ("maxValues", maxValues);
+    Int32 samplesPerValue = 3;
+    parameters.Get ("samplesPerValue", samplesPerValue);
+
+    GS::Array<GS::Optional<GS::ObjectState>> propertyErrors;
+    const GS::Array<API_Guid> propertyGuids = GetExistingPropertyGuids (properties, propertyErrors);
+    std::vector<PropertyValueTally> tallies (propertyGuids.GetSize ());
+    for (UIndex i = 0; i < propertyGuids.GetSize (); ++i) {
+        tallies[i].propertyGuid = propertyGuids[i];
+    }
+
+    GS::Array<GS::ObjectState> databaseResults;
+    if (!tallies.empty ()) {
+        const GS::Optional<GS::ObjectState> error = ForEachListedElement (parameters, [&] (const API_Guid& elemGuid) {
+            AddPropertyValuesToTallies (elemGuid, propertyGuids, static_cast<UInt32> (samplesPerValue), tallies);
+        }, databaseResults);
+        if (error.HasValue ()) {
+            return error.Get ();
+        }
+    }
+
+    GS::ObjectState response;
+    const auto& summaries = response.AddList<GS::ObjectState> ("propertyValueSummaries");
+    UIndex tallyIndex = 0;
+    for (const GS::Optional<GS::ObjectState>& propertyError : propertyErrors) {
+        if (propertyError.HasValue ()) {
+            summaries (propertyError.Get ());
+        } else {
+            summaries (CreatePropertyValueSummary (tallies[tallyIndex++], minCount, static_cast<UInt32> (maxValues)));
+        }
+    }
+    AddDatabaseResults (response, databaseResults);
+    return response;
+}
+
+// GetElementTable: chosen columns of the listed elements as rows of strings, a page at a time.
+enum class ElementTableField {
+    ElementID,
+    ElementType,
+    Layer,
+    Story,
+    RenovationStatus,
+    Property
+};
+
+struct ElementTableColumn {
+    ElementTableField field = ElementTableField::Property;
+    API_Guid          propertyGuid = APINULLGuid;
+};
+
+static const std::vector<std::pair<const char*, ElementTableField>>& ElementTableFieldNames ()
+{
+    static const std::vector<std::pair<const char*, ElementTableField>> names = {
+        { "ElementID", ElementTableField::ElementID },
+        { "ElementType", ElementTableField::ElementType },
+        { "Layer", ElementTableField::Layer },
+        { "Story", ElementTableField::Story },
+        { "RenovationStatus", ElementTableField::RenovationStatus }
+    };
+    return names;
+}
+
+// The row of one element: its guid, then one string per column ("" when it has no value or the property is not
+// available for it).
+static GS::Array<GS::UniString> CreateElementTableRow (const API_Guid& elemGuid, const std::vector<ElementTableColumn>& columns,
+    const GS::Array<API_Guid>& propertyGuids, const std::map<short, GS::UniString>& storyNames,
+    std::map<Int32, GS::UniString>& layerNames)
+{
+    GS::Array<GS::UniString> row;
+    row.Push (APIGuidToString (elemGuid));
+
+    API_Elem_Head header = {};
+    header.guid = elemGuid;
+    const bool hasHeader = ACAPI_Element_GetHeader (&header) == NoError;
+
+    GS::Array<API_Property> properties;
+    if (hasHeader && !propertyGuids.IsEmpty () && ACAPI_Element_GetPropertyValuesByGuid (elemGuid, propertyGuids, properties) != NoError) {
+        properties.Clear ();
+    }
+
+    for (const ElementTableColumn& column : columns) {
+        GS::UniString value;
+        if (!hasHeader) {
+            row.Push (value);
+            continue;
+        }
+        switch (column.field) {
+            case ElementTableField::ElementID:
+                GetElementId (elemGuid, value);
+                break;
+            case ElementTableField::ElementType:
+                value = GetElementTypeNonLocalizedName (GetElemTypeId (header));
+                break;
+            case ElementTableField::Layer: {
+                const Int32 layerKey = GetAttributeIndex (header.layer);
+                const auto cached = layerNames.find (layerKey);
+                if (cached != layerNames.end ()) {
+                    value = cached->second;
+                    break;
+                }
+                API_Attribute layerAttribute = {};
+                layerAttribute.header.typeID = API_LayerID;
+                layerAttribute.header.index = header.layer;
+                layerAttribute.header.uniStringNamePtr = &value;
+                if (ACAPI_Attribute_Get (&layerAttribute) != NoError) {
+                    value.Clear ();
+                }
+                layerNames[layerKey] = value;
+                break;
+            }
+            case ElementTableField::Story: {
+                const auto storyName = storyNames.find (header.floorInd);
+                value = storyName != storyNames.end () && !storyName->second.IsEmpty () ? storyName->second : GS::ValueToUniString (static_cast<Int32> (header.floorInd));
+                break;
+            }
+            case ElementTableField::RenovationStatus:
+                value = RenovationStatusToString (header.renovationStatus);
+                break;
+            case ElementTableField::Property:
+                for (const API_Property& property : properties) {
+                    if (property.definition.guid == column.propertyGuid) {
+                        if (property.status != API_Property_NotAvailable && property.status != API_Property_NotEvaluated &&
+                            GetPropertyValueString (property, value) != NoError) {
+                            value.Clear ();
+                        }
+                        break;
+                    }
+                }
+                break;
+        }
+        row.Push (value);
+    }
+    return row;
+}
+
+GetElementTableCommand::GetElementTableCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String GetElementTableCommand::GetName () const
+{
+    return "GetElementTable";
+}
+
+GS::Optional<GS::UniString> GetElementTableCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "columns": {
+                "type": "array",
+                "description": "The columns of the table after the element's guid, in this order, at most 50: a field of every element, or a property.",
+                "items": {
+                    "oneOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "field": {
+                                    "type": "string",
+                                    "description": "ElementID, the element's type (its non-localized name, as GetModelSummary gives it), its layer's name, its home story's name (its floor index when the story has no name) or its renovation status.",
+                                    "enum": [
+                                        "ElementID",
+                                        "ElementType",
+                                        "Layer",
+                                        "Story",
+                                        "RenovationStatus"
+                                    ]
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "field"
+                            ]
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "propertyId": {
+                                    "$ref": "#/PropertyId",
+                                    "description": "A property, its value as Archicad displays it (GetPropertyIds finds the id)."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "propertyId"
+                            ]
+                        }
+                    ]
+                },
+                "minItems": 1,
+                "maxItems": 50
+            },
+            "elements": {
+                "$ref": "#/Elements",
+                "description": "The elements to list, for example the selection, in this order. Without it the elements of the current database, or of the given databases, are listed as GetAllElements lists them, with the filters."
+            },
+            "filters": {
+                "type": "array",
+                "description": "Without elements: list only the elements that pass every filter, as GetAllElements lists them.",
+                "items": {
+                    "$ref": "#/ElementFilter"
+                },
+                "minItems": 1
+            },
+            "databases": {
+                "$ref": "#/Databases",
+                "description": "Without elements: the databases to list, together. Default: the current database. An element in several of them is listed once."
+            },
+            "filter": {
+                "$ref": "#/ElementTypeFloorLayerFilter",
+                "description": "List only the elements of these types, home stories and layers. It narrows the given elements too."
+            },
+            "propertyCriteria": {
+                "type": "array",
+                "description": "List only the elements that match all of these conditions on property values (as GetElementsByCriteria takes them). It narrows the given elements too.",
+                "items": {
+                    "$ref": "#/PropertyCriterion"
+                },
+                "minItems": 1
+            },
+            "offset": {
+                "type": "integer",
+                "description": "Skip this many rows: the nextOffset of the previous page. Default: 0.",
+                "minimum": 0
+            },
+            "limit": {
+                "type": "integer",
+                "description": "Return at most this many rows. Default: 500.",
+                "minimum": 1,
+                "maximum": 5000
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "columns"
+        ]
+    })";
+}
+
+GS::Optional<GS::UniString> GetElementTableCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "columns": {
+                "type": "array",
+                "description": "The header of the table: guid, then the field name or the property's name of each given column.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "rows": {
+                "type": "array",
+                "description": "One row per element of this page: its guid, then the value of each column as a string, in the order of columns. A value is empty when the element has none or the property is not available for it.",
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            },
+            "totalRowCount": {
+                "type": "integer",
+                "description": "The number of listed elements, on every page."
+            },
+            "nextOffset": {
+                "type": "integer",
+                "description": "Only when more rows follow: the offset of the next page."
+            },
+            "executionResultForDatabases": {
+                "type": "array",
+                "description": "Only with databases: whether each database could be read, in the order given.",
+                "items": {
+                    "$ref": "#/ExecutionResult"
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "columns",
+            "rows",
+            "totalRowCount"
+        ]
+    })";
+}
+
+GS::ObjectState GetElementTableCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> columnInputs;
+    parameters.Get ("columns", columnInputs);
+    Int32 offset = 0;
+    parameters.Get ("offset", offset);
+    Int32 limit = 500;
+    parameters.Get ("limit", limit);
+
+    std::vector<ElementTableColumn> columns;
+    GS::Array<GS::UniString> header;
+    header.Push ("guid");
+    GS::Array<API_Guid> propertyGuids;
+    for (UIndex i = 0; i < columnInputs.GetSize (); ++i) {
+        ElementTableColumn column;
+        GS::UniString fieldName;
+        if (columnInputs[i].Get ("field", fieldName)) {
+            bool known = false;
+            for (const auto& name : ElementTableFieldNames ()) {
+                if (fieldName == name.first) {
+                    column.field = name.second;
+                    known = true;
+                    break;
+                }
+            }
+            if (!known) {
+                return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("Column %u: unknown field.", static_cast<unsigned> (i + 1)));
+            }
+            header.Push (fieldName);
+        } else {
+            const GS::ObjectState* propertyId = columnInputs[i].Get ("propertyId");
+            API_PropertyDefinition definition = {};
+            definition.guid = propertyId != nullptr ? GetGuidFromObjectState (*propertyId) : APINULLGuid;
+            if (ACAPI_Property_GetPropertyDefinition (definition) != NoError) {
+                return CreateErrorResponse (APIERR_BADPROPERTY, GS::UniString::Printf ("Column %u: the property does not exist.", static_cast<unsigned> (i + 1)));
+            }
+            column.propertyGuid = definition.guid;
+            if (!propertyGuids.Contains (definition.guid)) {
+                propertyGuids.Push (definition.guid);
+            }
+            header.Push (definition.name);
+        }
+        columns.push_back (column);
+    }
+
+    const std::map<short, GS::UniString> storyNames = GetStoryNames ();
+    std::map<Int32, GS::UniString> layerNames;
+    GS::Array<GS::Array<GS::UniString>> rows;
+    Int32 rowCount = 0;
+    GS::Array<GS::ObjectState> databaseResults;
+    const GS::Optional<GS::ObjectState> error = ForEachListedElement (parameters, [&] (const API_Guid& elemGuid) {
+        if (rowCount >= offset && rowCount - offset < limit) {
+            rows.Push (CreateElementTableRow (elemGuid, columns, propertyGuids, storyNames, layerNames));
+        }
+        ++rowCount;
+    }, databaseResults);
+    if (error.HasValue ()) {
+        return error.Get ();
+    }
+
+    GS::ObjectState response;
+    response.Add ("columns", header);
+    response.Add ("rows", rows);
+    response.Add ("totalRowCount", rowCount);
+    if (offset + static_cast<Int32> (rows.GetSize ()) < rowCount) {
+        response.Add ("nextOffset", offset + static_cast<Int32> (rows.GetSize ()));
+    }
+    AddDatabaseResults (response, databaseResults);
+    return response;
 }
 
 // The elements drawn in a section/elevation/interior elevation database, together with the
@@ -1609,6 +3101,10 @@ GS::ObjectState GetSectionElementsCommand::Execute (const GS::ObjectState& param
     const auto& executionResultForDatabases = response.AddList<GS::ObjectState> ("executionResultForDatabases");
     const GS::Array<API_Guid> databaseIds = databases.Transform<API_Guid> (GetGuidFromDatabaseArrayItem);
 
+    // #3472: a section just made by CreateSections could not be switched to, and had no section
+    // elements, until its window was opened once.
+    OpenDatabasesIfNeverOpened (databaseIds);
+
     auto action = [&]() -> GSErrCode {
         return GetSectionElementsFromCurrentDatabase (sectionElements);
     };
@@ -1616,7 +3112,10 @@ GS::ObjectState GetSectionElementsCommand::Execute (const GS::ObjectState& param
         executionResultForDatabases (CreateSuccessfulExecutionResult ());
     };
     auto actionFailure = [&](GSErrCode err, const GS::UniString& errMsg) -> void {
-        executionResultForDatabases (CreateFailedExecutionResult (err, errMsg));
+        const GS::UniString message = err == APIERR_BADDATABASE
+            ? (errMsg.EndsWith (".") ? errMsg : errMsg + ".") + " If it is a view whose window has never been opened, open it once with ChangeWindow first."
+            : errMsg;
+        executionResultForDatabases (CreateFailedExecutionResult (err, message));
     };
 
     const GSErrCode err = ExecuteActionForEachDatabase (databaseIds, action, actionSuccess, actionFailure);
@@ -1685,6 +3184,13 @@ static GSErrCode GetElementsInDrawOrderFromCurrentDatabase (const GS::ObjectStat
         API_Elem_Head reportedHead = {};
         reportedHead.guid = elemGuid;
         if (ACAPI_Element_GetHeader (&reportedHead) != NoError) {
+            // The walk also hands back items whose header Archicad cannot read: no other command finds them by
+            // their guid (ACAPI_Element_GetHeader, GetDetailsOfElements and API.GetTypesOfElements all fail), and
+            // GetAllElements does not list them, so they are left out (#2492). The owner of a section element is
+            // kept: its header may be readable only in the database it belongs to.
+            if (elemGuid == elemHead.guid) {
+                continue;
+            }
             reportedHead = elemHead;
         }
         const API_ElemTypeID reportedType = GetElemTypeId (reportedHead);
@@ -2133,6 +3639,10 @@ GS::Optional<GS::UniString> GetDetailsOfElementsCommand::GetInputParametersSchem
                     "$ref": "#/ElementDetailsAdditionalField"
                 },
                 "minItems": 1
+            },
+            "readFromOtherDatabases": {
+                "type": "boolean",
+                "description": "Optional, default false. When true, a listed element of another database (a drawing on a layout that is not open, an element of a worksheet, a section, a master layout ...) is read in full: the add-on makes the element's own database the current one while it reads it, without opening a window, and puts the starting database back afterwards. Without it, such an element returns only its header fields with fromOtherDatabase set to true. An element whose database cannot be made current (for example a worksheet whose window was never opened) still returns only its header. Archicad 29 already reads such elements in full without this key (seen on macOS), so it changes nothing there."
             }
         },
         "additionalProperties": false,
@@ -2284,6 +3794,21 @@ static void AddFloorPlanPolygonsIfAvailable (const API_Guid& guid, GS::ObjectSta
     params.dontClip   = true;
     params.allStories = true;
     params.polygon    = nullptr;
+
+    // The floor plan primitives of a model element are only generated in the floor plan
+    // database: with the 3D window (or a section, ...) current, the same request returned no
+    // floorPlanPolygons for a wall that has them on the floor plan (#3090). So the CURRENT
+    // DATABASE - not the visible window - is switched to the floor plan for this read and put
+    // back on every exit path, as Get3DBoundingBoxes does it (#1482). From the floor plan nothing
+    // is touched.
+    API_DatabaseInfo previousDatabase = {};
+    bool databaseSwitched = false;
+    const GS::OnExit restoreDatabase ([&] () {
+        if (databaseSwitched) {
+            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+        }
+    });
+    SwitchCurrentDatabaseToFloorPlan (previousDatabase, databaseSwitched);
 
 #if defined(ServerMainVers_2700)
     const GSErrCode fpErr = ACAPI_DrawingPrimitive_ShapePrimsExt (elemHead, CollectCutFillPolygons, &params);
@@ -2474,7 +3999,6 @@ static std::pair<API_Coord, API_Coord> GetFrameSurfaceParamCoords (const API_CWF
     const API_Coord& begRel = cwFrame.begRel;
     const API_Coord& endRel = cwFrame.endRel;
     const API_GridMeshPolygon& gridMeshPolygon = ownerGridMesh.meshPolygons[cwFrame.cellID];
-    std::vector<API_GridElemID> polygonCoordsIDs;
     const API_GridMeshEdge& edgeX = GetGridMeshEdge(ownerGridMesh, gridMeshPolygon.edges[0]);
     const API_GridMeshEdge& edgeY = GetGridMeshEdge(ownerGridMesh, gridMeshPolygon.edges[1]);
     const Geometry::Point2d vX1 = GridMeshVertexToPoint2d(ownerGridMesh.meshVertices[edgeX.begID]);
@@ -2503,6 +4027,97 @@ static const API_CWFrameType* FindNextFrameOfPanel (std::vector<const API_CWFram
         }
     }
     return nullptr;
+}
+
+// The corners of a curtain wall panel and the frames around it, found among the frames of the
+// panel's segment by the edges of the panel's polygon. Both stay empty when the curtain wall, its
+// segment's grid mesh or the panel's grid cells cannot be read.
+static void GetCurtainWallPanelPolygonAndFrames (const API_Element& elem, std::vector<API_Coord3D>& polygonCoords, std::vector<API_Guid>& frameGuids)
+{
+    API_Element ownerCW = {};
+    ownerCW.header.guid = elem.cwPanel.owner;
+    if (ACAPI_Element_Get (&ownerCW) != NoError) {
+        return;
+    }
+
+    API_ElementMemo cwMemo = {};
+    const GS::OnExit cwMemoGuard ([&cwMemo] () { ACAPI_DisposeElemMemoHdls (&cwMemo); });
+    if (ACAPI_Element_GetMemo (ownerCW.header.guid, &cwMemo, APIMemoMask_CWallSegments | APIMemoMask_CWallFrames) != NoError ||
+        cwMemo.cWallSegments == nullptr || cwMemo.cWallFrames == nullptr || elem.cwPanel.segmentID >= ownerCW.curtainWall.nSegments) {
+        return;
+    }
+    const API_Guid ownerCWSegment = cwMemo.cWallSegments[elem.cwPanel.segmentID].head.guid;
+
+    API_ElementMemo cwSegmentMemo = {};
+    const GS::OnExit cwSegmentMemoGuard ([&cwSegmentMemo] () { ACAPI_DisposeElemMemoHdls (&cwSegmentMemo); });
+    if (ACAPI_Element_GetMemo (ownerCWSegment, &cwSegmentMemo, APIMemoMask_CWSegGridMesh) != NoError || cwSegmentMemo.cWSegGridMesh == nullptr) {
+        return;
+    }
+    const API_GridMesh& ownerGridMesh = *cwSegmentMemo.cWSegGridMesh;
+
+    API_ElementMemo cwPanelMemo = {};
+    const GS::OnExit cwPanelMemoGuard ([&cwPanelMemo] () { ACAPI_DisposeElemMemoHdls (&cwPanelMemo); });
+    if (ACAPI_Element_GetMemo (elem.header.guid, &cwPanelMemo, APIMemoMask_CWallPanels) != NoError ||
+        cwPanelMemo.cWallPanelGridIDTable == nullptr || !cwPanelMemo.cWallPanelGridIDTable->ContainsKey (elem.header.guid)) {
+        return;
+    }
+
+    const GS::Array<API_GridElemID>& gridIDs = (*cwPanelMemo.cWallPanelGridIDTable)[elem.header.guid];
+    GS::Array<API_GridElemID> gridMeshPolygonIDs = gridIDs;
+    for (const API_GridElemID& polygonID : gridIDs) {
+        if (!ownerGridMesh.meshPolygons.ContainsKey (polygonID)) {
+            continue;
+        }
+        const API_GridMeshPolygon& gridMeshPolygon = ownerGridMesh.meshPolygons[polygonID];
+        gridMeshPolygonIDs.Append (gridMeshPolygon.neighbourIDs[API_GridMeshDirection::API_GridMeshRight]);
+        gridMeshPolygonIDs.Append (gridMeshPolygon.neighbourIDs[API_GridMeshDirection::API_GridMeshUpper]);
+    }
+
+    const std::vector<API_Coord> panelSurfaceCoords = GetCWPanelSurfaceCoords (elem.header.guid);
+
+    std::vector<const API_CWFrameType*> framePtrs;
+    std::vector<const API_CWFrameType*> cornerFramesOfNextSegment;
+    for (UIndex i = 0; i < ownerCW.curtainWall.nFrames; ++i) {
+        const API_CWFrameType& frame = cwMemo.cWallFrames[i];
+        if (frame.segmentID == elem.cwPanel.segmentID) {
+            if (gridMeshPolygonIDs.Contains (frame.cellID)) {
+                if (panelSurfaceCoords.size () >= 2 && ownerGridMesh.meshPolygons.ContainsKey (frame.cellID)) {
+                    const auto frameSurfaceCoords = GetFrameSurfaceParamCoords (frame, ownerGridMesh);
+                    for (size_t j = 0; j + 1 < panelSurfaceCoords.size (); ++j) {
+                        const API_Coord& c1 = panelSurfaceCoords[j];
+                        const API_Coord& c2 = panelSurfaceCoords[j + 1];
+                        if ((IsSame2DCoordinate (frameSurfaceCoords.first, c1) && IsSame2DCoordinate (frameSurfaceCoords.second, c2)) ||
+                            (IsSame2DCoordinate (frameSurfaceCoords.first, c2) && IsSame2DCoordinate (frameSurfaceCoords.second, c1))) {
+                            framePtrs.push_back (&frame);
+                            break;
+                        }
+                    }
+                }
+                if (framePtrs.size () >= elem.cwPanel.edgesNum) {
+                    break;
+                }
+            }
+        } else if (frame.classID == APICWFrameClass_Corner && frame.segmentID == elem.cwPanel.segmentID + 1) {
+            cornerFramesOfNextSegment.push_back (&frame);
+        }
+    }
+    if (framePtrs.size () < elem.cwPanel.edgesNum) {
+        framePtrs.insert (framePtrs.end (), cornerFramesOfNextSegment.begin (), cornerFramesOfNextSegment.end ());
+    }
+
+    if (framePtrs.empty ()) {
+        return;
+    }
+    polygonCoords = { framePtrs[0]->begC, framePtrs[0]->endC };
+    frameGuids.push_back (framePtrs[0]->head.guid);
+    framePtrs.erase (framePtrs.begin ());
+    while (polygonCoords.size () != (elem.cwPanel.edgesNum + 1) && !framePtrs.empty ()) {
+        const API_CWFrameType* framePtr = FindNextFrameOfPanel (framePtrs, polygonCoords);
+        if (framePtr == nullptr) {
+            break;
+        }
+        frameGuids.push_back (framePtr->head.guid);
+    }
 }
 
 using CWSegmentGridCellID = std::pair<UInt32, API_GridElemID>;
@@ -2567,6 +4182,139 @@ static void AddCurtainWallClasses (const API_Element& elem, GS::ObjectState& typ
     }
 }
 
+// A column (primary) or row (secondary) pattern of a curtain wall as a CurtainWallPattern, the inverse
+// of ApplyCurtainWallPattern (ElementCreationCommands.cpp), so CreateCurtainWalls and ModifyCurtainWalls
+// take it back as it is. Returns false for a pattern they cannot write: one without sizes, with a size
+// that is not positive, or with the number-of-divisions logic, which their logic field does not take.
+static bool CreateCurtainWallPatternObjectState (const API_CWSegmentPatternData& pattern, GS::ObjectState& patternOS)
+{
+    if (pattern.nPattern == 0 || pattern.pattern == nullptr ||
+        static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSConstPtr> (pattern.pattern)) / sizeof (double)) < pattern.nPattern) {
+        return false;
+    }
+    if (pattern.logic != APICWSePL_FixedSizes && pattern.logic != APICWSePL_BestDivision) {
+        return false;
+    }
+    for (UInt32 i = 0; i < pattern.nPattern; ++i) {
+        if (pattern.pattern[i] <= 0.0) {
+            return false;
+        }
+    }
+
+    const auto& sizes = patternOS.AddList<double> ("sizes");
+    for (UInt32 i = 0; i < pattern.nPattern; ++i) {
+        sizes (pattern.pattern[i]);
+    }
+    patternOS.Add ("logic", pattern.logic == APICWSePL_FixedSizes ? "FixedSizes" : "BestDivision");
+    // An origin the write does not know is left out, and writing the pattern back keeps it.
+    switch (pattern.gridOriginType) {
+        case APICWSeGridOrigin_StartWithPattern:    patternOS.Add ("origin", "StartWithPattern"); break;
+        case APICWSeGridOrigin_StartFromCenter:     patternOS.Add ("origin", "StartFromCenter"); break;
+        case APICWSeGridOrigin_AlignToCenter:       patternOS.Add ("origin", "AlignToCenter"); break;
+        case APICWSeGridOrigin_EndWithPattern:      patternOS.Add ("origin", "EndWithPattern"); break;
+        default: break;
+    }
+    // Always given, because the write rewrites them every time (all of them when omitted); an index
+    // outside the pattern, which the write refuses, is left out.
+    const UInt32 nStoredFlexibleIDs = pattern.flexibleIDs != nullptr
+        ? static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSConstPtr> (pattern.flexibleIDs)) / sizeof (UInt32))
+        : 0;
+    const UInt32 nFlexibleIDs = std::min (pattern.nFlexibleIDs, nStoredFlexibleIDs);
+    GS::Array<UInt32> flexibleIDs;
+    for (UInt32 i = 0; i < nFlexibleIDs; ++i) {
+        const UInt32 id = pattern.flexibleIDs[i];
+        if (id < pattern.nPattern && !flexibleIDs.Contains (id)) {
+            flexibleIDs.Push (id);
+        }
+    }
+    const auto& flexibleIndices = patternOS.AddList<Int32> ("flexibleIndices");
+    for (UInt32 id : flexibleIDs) {
+        flexibleIndices (static_cast<Int32> (id));
+    }
+    return true;
+}
+
+// The cells of the pattern unit of a curtain wall as CurtainWallPatternCell items, the inverse of
+// ApplyCurtainWallPatternCells (ElementCreationCommands.cpp): stored row by row from the bottom row,
+// each row from the start of the segment. A class index that the write refuses (outside the panel and
+// frame classes of the curtain wall, e.g. a customized cell) is left out of its item, so writing the
+// cells back keeps it. Nothing is added when Archicad returns fewer cells than the pattern unit has.
+static void AddCurtainWallPatternCells (const API_Element& elem, const API_ElementMemo& memo, GS::ObjectState& typeSpecificDetails)
+{
+    const UInt32 nColumns = memo.cWSegPrimaryPattern.nPattern;
+    const UInt32 nRows = memo.cWSegSecondaryPattern.nPattern;
+    const UInt32 nCells = nColumns * nRows;
+    const UInt32 nStoredCells = memo.cWSegPatternCells != nullptr
+        ? static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSConstPtr> (memo.cWSegPatternCells)) / sizeof (API_CWSegmentPatternCellData))
+        : 0;
+    if (nCells == 0 || nStoredCells < nCells) {
+        return;
+    }
+
+    // The class counts ModifyCurtainWalls bounds the indices by.
+    const UInt32 nPanelClasses = elem.curtainWall.nPanelDefaults;
+    const UInt32 nFrameClasses = elem.curtainWall.nFrameDefaults;
+    const auto isValidPanelClass = [&] (UInt32 index) {
+        return index == APICWPanelClass_Deleted ||
+               (index >= APICWPanelClass_FirstCustomClass && index - APICWPanelClass_FirstCustomClass < nPanelClasses);
+    };
+    const auto isValidFrameClass = [&] (UInt32 index) {
+        return index < APICWFrameClass_FirstCustomClass || index - APICWFrameClass_FirstCustomClass < nFrameClasses;
+    };
+
+    const auto& cells = typeSpecificDetails.AddList<GS::ObjectState> ("cells");
+    for (UInt32 i = 0; i < nCells; ++i) {
+        const API_CWSegmentPatternCellData& cell = memo.cWSegPatternCells[i];
+        GS::ObjectState cellOS;
+        cellOS.Add ("columnIndex", static_cast<Int32> (i % nColumns));
+        cellOS.Add ("rowIndex", static_cast<Int32> (i / nColumns));
+        if (isValidPanelClass (cell.leftPanelID)) {
+            cellOS.Add ("panelClassIndex", static_cast<Int32> (cell.leftPanelID));
+        }
+        if (isValidPanelClass (cell.rightPanelID)) {
+            cellOS.Add ("rightPanelClassIndex", static_cast<Int32> (cell.rightPanelID));
+        }
+        if (isValidFrameClass (cell.leftFrameID)) {
+            cellOS.Add ("leftFrameClassIndex", static_cast<Int32> (cell.leftFrameID));
+        }
+        if (isValidFrameClass (cell.bottomFrameID)) {
+            cellOS.Add ("bottomFrameClassIndex", static_cast<Int32> (cell.bottomFrameID));
+        }
+        switch (cell.crossingFrameType) {
+            case APICWCFT_NoCrossingFrame:              cellOS.Add ("crossingFrameType", "None"); break;
+            case APICWCFT_FromBottomLeftToTopRight:     cellOS.Add ("crossingFrameType", "FromBottomLeftToTopRight"); break;
+            case APICWCFT_FromTopLeftToBottomRight:     cellOS.Add ("crossingFrameType", "FromTopLeftToBottomRight"); break;
+            default: break;
+        }
+        if (isValidFrameClass (cell.crossingFrameID)) {
+            cellOS.Add ("crossingFrameClassIndex", static_cast<Int32> (cell.crossingFrameID));
+        }
+        cells (cellOS);
+    }
+}
+
+// The column and row patterns and the cells of a curtain wall, as CreateCurtainWalls and
+// ModifyCurtainWalls take them in primaryPattern, secondaryPattern and cells. Those commands write the
+// curtain wall's own cWSeg* memo, from which Archicad builds every segment (as the DevKit's
+// Element_Test changes it), so that memo is read here, not the memo of the segments.
+static void AddCurtainWallPatterns (const API_Element& elem, GS::ObjectState& typeSpecificDetails)
+{
+    API_ElementMemo memo = {};
+    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (ACAPI_Element_GetMemo (elem.header.guid, &memo, APIMemoMask_CWSegPrimaryPattern | APIMemoMask_CWSegSecPattern | APIMemoMask_CWSegPanelPattern) != NoError) {
+        return;
+    }
+    GS::ObjectState primaryPattern;
+    if (CreateCurtainWallPatternObjectState (memo.cWSegPrimaryPattern, primaryPattern)) {
+        typeSpecificDetails.Add ("primaryPattern", primaryPattern);
+    }
+    GS::ObjectState secondaryPattern;
+    if (CreateCurtainWallPatternObjectState (memo.cWSegSecondaryPattern, secondaryPattern)) {
+        typeSpecificDetails.Add ("secondaryPattern", secondaryPattern);
+    }
+    AddCurtainWallPatternCells (elem, memo, typeSpecificDetails);
+}
+
 // A CoordinateSystem3D as CreateShells reads it: the axes are the columns of the 3x4 row-major
 // tmx and the origin is its translation column.
 static GS::ObjectState CreateCoordinateSystem3DObjectState (const API_Tranmat& tranmat)
@@ -2621,11 +4369,70 @@ static bool CreateShellProfileObjectState (const API_Polygon& shape, const API_S
     return true;
 }
 
+// The axis, the angles, the segments and the profile of a revolved shell (#2859), with the keys
+// CreateShells takes. The profile is the first shell shape of the polygon memo.
+static void AddRevolvedShellGeometry (const API_Element& elem, GS::ObjectState& typeSpecificDetails)
+{
+    const API_RevolvedShellData& revolved = elem.shell.u.revolvedShell;
+    typeSpecificDetails.Add ("axis", CreateCoordinateSystem3DObjectState (revolved.axisBase));
+    typeSpecificDetails.Add ("revolutionAngle", revolved.revolutionAngle);
+    typeSpecificDetails.Add ("beginAngle", revolved.begAngle);
+    typeSpecificDetails.Add ("slantAngle", revolved.slantAngle);
+    typeSpecificDetails.Add ("distortionAngle", revolved.distortionAngle);
+    typeSpecificDetails.Add ("segmentType", revolved.segmentType == APIShellBase_SegmentsByArc ? "ByArc" : "ByCircle");
+    typeSpecificDetails.Add ("segmentsByCircle", revolved.segmentsByCircle);
+    typeSpecificDetails.Add ("segmentsByArc", revolved.segmentsByArc);
+    typeSpecificDetails.Add ("segmentedSurfaces", revolved.segmentedSurfaces);
+
+    API_ElementMemo memo = {};
+    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (ACAPI_Element_GetMemo (elem.header.guid, &memo, APIMemoMask_Polygon) != NoError) {
+        return;
+    }
+    GS::ObjectState profile;
+    if (CreateShellProfileObjectState (revolved.shellShape, memo.shellShapes[0], profile)) {
+        typeSpecificDetails.Add ("profile", profile);
+    }
+}
+
+// The two profiles of a ruled shell, each with its plane, and how they are joined (#2859), with
+// the keys CreateShells takes. The profiles are the first and the second shell shape of the memo.
+static void AddRuledShellGeometry (const API_Element& elem, GS::ObjectState& typeSpecificDetails)
+{
+    const API_RuledShellData& ruled = elem.shell.u.ruledShell;
+    typeSpecificDetails.Add ("profilePlane", CreateCoordinateSystem3DObjectState (ruled.plane1));
+    typeSpecificDetails.Add ("secondProfilePlane", CreateCoordinateSystem3DObjectState (ruled.plane2));
+    typeSpecificDetails.Add ("morphingRule", ruled.morphingRule == APIMorphingRule_Smooth ? "Smooth" : "Paired");
+
+    API_ElementMemo memo = {};
+    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (ACAPI_Element_GetMemo (elem.header.guid, &memo, APIMemoMask_Polygon) != NoError) {
+        return;
+    }
+    GS::ObjectState profile;
+    if (CreateShellProfileObjectState (ruled.shellShape1, memo.shellShapes[0], profile)) {
+        typeSpecificDetails.Add ("profile", profile);
+    }
+    GS::ObjectState secondProfile;
+    if (CreateShellProfileObjectState (ruled.shellShape2, memo.shellShapes[1], secondProfile)) {
+        typeSpecificDetails.Add ("secondProfile", secondProfile);
+    }
+}
+
 // The geometry of a shell in the fields CreateShells takes, so it can be read, changed and fed back:
-// the base plane of every shell, and the profile and extrusion of an extruded shell (#2425).
+// the base plane of every shell, the profile and extrusion of an extruded shell (#2425), and the
+// profiles, axis and angles of revolved and ruled shells (#2859).
 static void AddShellGeometry (const API_Element& elem, GS::ObjectState& typeSpecificDetails)
 {
     typeSpecificDetails.Add ("basePlane", CreateCoordinateSystem3DObjectState (elem.shell.basePlane));
+    if (elem.shell.shellClass == API_RevolvedShellID) {
+        AddRevolvedShellGeometry (elem, typeSpecificDetails);
+        return;
+    }
+    if (elem.shell.shellClass == API_RuledShellID) {
+        AddRuledShellGeometry (elem, typeSpecificDetails);
+        return;
+    }
     if (elem.shell.shellClass != API_ExtrudedShellID) {
         return;
     }
@@ -2651,14 +4458,16 @@ static void AddShellGeometry (const API_Element& elem, GS::ObjectState& typeSpec
     }
 }
 
-// The reference line of a railing (memo.coords from index 1, one vertex per node), the height of
-// each generated segment, which can differ from defSegment.height once a segment was edited, and
-// the settings of each segment and node that ModifyRailings can change one by one.
+// The reference line of a railing (memo.coords from index 1, one vertex per node) with its arcs
+// (memo.parcs; API_RailingType has no nArcs, so their number is the size of the handle), the
+// height of each generated segment, which can differ from defSegment.height once a segment was
+// edited, and the settings of each segment and node that ModifyRailings can change one by one.
 static void AddRailingReferenceLineAndSegments (const API_Element& elem, GS::ObjectState& typeSpecificDetails)
 {
     API_ElementMemo memo = {};
     const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
     const auto& referenceLine = typeSpecificDetails.AddList<GS::ObjectState> ("referenceLine");
+    const auto& referenceLineArcs = typeSpecificDetails.AddList<GS::ObjectState> ("referenceLineArcs");
     const auto& segmentHeights = typeSpecificDetails.AddList<double> ("segmentHeights");
     const auto& segments = typeSpecificDetails.AddList<GS::ObjectState> ("segments");
     const auto& nodes = typeSpecificDetails.AddList<GS::ObjectState> ("nodes");
@@ -2671,9 +4480,25 @@ static void AddRailingReferenceLineAndSegments (const API_Element& elem, GS::Obj
         for (Int32 i = 1; i <= nVertices; ++i) {
             referenceLine (Create2DCoordinateObjectState ((*memo.coords)[i]));
         }
+        // CreateRailingsFromPolyline writes the arcs with indices from 1, as the coords, but
+        // ACAPI_Element_GetMemo returns a railing's arcs with indices from 0 (the first node is 0):
+        // the arc written as begIndex 2, endIndex 3 (between the 2nd and the 3rd node) read back as
+        // begIndex 1, endIndex 2 on Archicad 26 and 28 (#2807). So they are reported as they are, not shifted like the arcs
+        // of a polygon (CreatePolyArcObjectState).
+        if (memo.parcs != nullptr) {
+            const Int32 nArcs = static_cast<Int32> (BMGetHandleSize (reinterpret_cast<GSHandle> (memo.parcs)) / sizeof (API_PolyArc));
+            for (Int32 i = 0; i < nArcs; ++i) {
+                const API_PolyArc& arc = (*memo.parcs)[i];
+                if (arc.begIndex >= 0 && arc.endIndex >= 0 && arc.begIndex < nVertices && arc.endIndex < nVertices && std::abs (arc.arcAngle) > 1e-9) {
+                    referenceLineArcs (GS::ObjectState ("begIndex", arc.begIndex, "endIndex", arc.endIndex, "arcAngle", arc.arcAngle));
+                }
+            }
+        }
     }
+    // The counts of the element, bounded by what the memo holds.
     if (memo.railingSegments != nullptr) {
-        for (UInt32 i = 0; i < elem.railing.nSegments; ++i) {
+        const GSSize nStoredSegments = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingSegments)) / sizeof (API_RailingSegmentType);
+        for (UInt32 i = 0; i < elem.railing.nSegments && static_cast<GSSize> (i) < nStoredSegments; ++i) {
             const API_RailingSegmentType& segment = memo.railingSegments[i];
             segmentHeights (segment.height);
             GS::ObjectState segmentDetails;
@@ -2681,17 +4506,29 @@ static void AddRailingReferenceLineAndSegments (const API_Element& elem, GS::Obj
             segmentDetails.Add ("height", segment.height);
             segmentDetails.Add ("lateralOffset", segment.yOffset);
             segmentDetails.Add ("referenceLineLocation", segment.refLineLocation == APIRLL_Left ? "Left" : (segment.refLineLocation == APIRLL_Right ? "Right" : "Center"));
+            segmentDetails.Add ("visible", segment.visible);
+            segmentDetails.Add ("verticalOffset", segment.zOffset);
+            segmentDetails.Add ("slantAngle", segment.slantAngle);
+            segmentDetails.Add ("skewAngle", segment.skewAngle);
+            segmentDetails.Add ("relativeSkewingAngle", segment.relativeSkewingAngle);
             segments (segmentDetails);
         }
     }
     if (memo.railingNodes != nullptr) {
-        for (UInt32 i = 0; i < elem.railing.nNodes; ++i) {
+        const GSSize nStoredNodes = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingNodes)) / sizeof (API_RailingNodeType);
+        for (UInt32 i = 0; i < elem.railing.nNodes && static_cast<GSSize> (i) < nStoredNodes; ++i) {
             const API_RailingNodeType& node = memo.railingNodes[i];
             GS::ObjectState nodeDetails;
             nodeDetails.Add ("elementId", CreateGuidObjectState (node.head.guid));
             nodeDetails.Add ("postOffset", node.postOffset);
             nodeDetails.Add ("elevation", node.elevation);
             nodeDetails.Add ("unifyPatterns", node.unifyPatterns);
+            nodeDetails.Add ("visible", node.visible);
+            nodeDetails.Add ("isStatic", node.isStatic);
+            nodeDetails.Add ("tiltedPost", node.tiltedPost);
+            nodeDetails.Add ("autoConnectionOffset", node.autoConnectionOffset);
+            nodeDetails.Add ("connectionOffset", node.connectionOffset);
+            nodeDetails.Add ("endingOffset", node.endingOffset);
             nodes (nodeDetails);
         }
     }
@@ -2701,8 +4538,32 @@ static void AddRailingReferenceLineAndSegments (const API_Element& elem, GS::Obj
 // that owns each one (a node, a segment, a pattern, a baluster set or a rail) and, for the ones
 // placed from a library part, that library part. The library part is looked up from the unique
 // ID Archicad reports for the component, and left out when it is not in the loaded libraries.
-static void AddRailingComponentOwnerAndSymbol (GS::ObjectState& typeSpecificDetails, const API_Elem_Head& header, const API_Guid& owner, const API_Guid* symbolId)
+// The owner to report for a railing component. The DevKit documents the node, segment, pattern, baluster
+// set or rail as the owner field of a component, but Archicad 29 (build 5101, FRA, checked in Archicad)
+// gives the railing itself in that field for every component. The component's immediate parent in its
+// hierarchical element is the documented owner there, so it is reported instead of the railing.
+static API_Guid GetRailingComponentOwner (const API_Elem_Head& header, const API_Guid& owner)
 {
+    if (owner != APINULLGuid) {
+        API_Elem_Head ownerHead = {};
+        ownerHead.guid = owner;
+        if (ACAPI_Element_GetHeader (&ownerHead) != NoError || GetElemTypeId (ownerHead) != API_RailingID) {
+            return owner;
+        }
+    }
+    const API_HierarchicalOwnerType ownerType = API_ParentHierarchicalOwner;
+    API_HierarchicalElemType hierarchicalElemType = API_UnknownElemType;
+    API_Guid parentGuid = APINULLGuid;
+    if (ACAPI_HierarchicalEditing_GetHierarchicalElementOwner (&header.guid, &ownerType, &hierarchicalElemType, &parentGuid) != NoError ||
+        parentGuid == APINULLGuid || parentGuid == header.guid) {
+        return owner;
+    }
+    return parentGuid;
+}
+
+static void AddRailingComponentOwnerAndSymbol (GS::ObjectState& typeSpecificDetails, const API_Elem_Head& header, const API_Guid& structOwner, const API_Guid* symbolId)
+{
+    const API_Guid owner = GetRailingComponentOwner (header, structOwner);
     if (owner != APINULLGuid) {
         typeSpecificDetails.Add ("ownerElementId", CreateGuidObjectState (owner));
         API_Elem_Head ownerHead = {};
@@ -2877,6 +4738,9 @@ static void AddAdditionalElementDetails (GS::ObjectState& os, const API_Elem_Hea
     }
 }
 
+static GSErrCode ChangeToContainingDatabase (const API_Guid& elemGuid, API_DatabaseInfo& currentDatabase);
+static GS::Optional<GS::UniString> GetOtherDatabaseOfElement (const API_Guid& elemGuid);
+
 GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elements;
@@ -2930,6 +4794,25 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
     GS::Array<GS::UniString> additionalFields;
     parameters.Get ("additionalFields", additionalFields);
 
+    // With readFromOtherDatabases an element of another database is read in its own database
+    // (#2791), which is made the current one the way Get3DBoundingBoxes does it, without opening
+    // a window; the starting database is put back when the command returns.
+    bool readFromOtherDatabases = false;
+    parameters.Get ("readFromOtherDatabases", readFromOtherDatabases);
+    API_DatabaseInfo startingDatabase = {};
+    if (readFromOtherDatabases) {
+        const GSErrCode databaseErr = ACAPI_Database_GetCurrentDatabase (&startingDatabase);
+        if (databaseErr != NoError) {
+            return CreateErrorResponse (databaseErr, "Failed to get the current database.");
+        }
+    }
+    API_DatabaseInfo currentDatabase = startingDatabase;
+    const GS::OnExit restoreDatabase ([&] () {
+        if (readFromOtherDatabases) {
+            ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+        }
+    });
+
     GS::ObjectState response;
     const auto& detailsOfElements = response.AddList<GS::ObjectState> ("detailsOfElements");
 
@@ -2946,6 +4829,14 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
         API_Element elem = {};
         elem.header.guid = guid;
         GSErrCode err = ACAPI_Element_Get (&elem);
+
+        if (err == APIERR_BADID && readFromOtherDatabases && ChangeToContainingDatabase (guid, currentDatabase) == NoError) {
+            // Now in the element's own database, so it is read again from there. When that
+            // database was already the current one, the read fails the same way as before.
+            elem = {};
+            elem.header.guid = guid;
+            err = ACAPI_Element_Get (&elem);
+        }
 
         if (err == APIERR_BADID) {
             // Not in the current database: an element of another database (a layout, a section,
@@ -3074,12 +4965,13 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     typeSpecificDetails.Add ("begThickness", elem.wall.thickness);
                     typeSpecificDetails.Add ("endThickness", elem.wall.thickness1);
                 }
-                if (StructureTypeToString (elem.wall.modelElemStructureType) == "Composite") {
+                // StructureTypeToString reads any other value as Basic.
+                if (elem.wall.modelElemStructureType == API_CompositeStructure) {
                     typeSpecificDetails.Add ("compositeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_CompWallID, elem.wall.composite)));
-                } else if (StructureTypeToString (elem.wall.modelElemStructureType) == "Basic") {
-                    typeSpecificDetails.Add ("buildingMaterialId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_BuildingMaterialID, elem.wall.buildingMaterial)));
-                } else if (StructureTypeToString (elem.wall.modelElemStructureType) == "Profile") {
+                } else if (elem.wall.modelElemStructureType == API_ProfileStructure) {
                     typeSpecificDetails.Add ("profileId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_ProfileID, elem.wall.profileAttr)));
+                } else {
+                    typeSpecificDetails.Add ("buildingMaterialId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_BuildingMaterialID, elem.wall.buildingMaterial)));
                 }
                 typeSpecificDetails.Add ("referenceLineLocation", WallReferenceLineLocationToString (elem.wall.referenceLineLocation));
                 {
@@ -3174,6 +5066,25 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("isFlipped", elem.beam.isFlipped);
                 typeSpecificDetails.Add ("profileAngle", elem.beam.profileAngle);
                 typeSpecificDetails.Add ("anchorPoint", AnchorIdToString (static_cast<API_AnchorID> (elem.beam.anchorPoint)));
+                // The floor plan display settings, under the names ModifyBeams takes (#2529).
+                typeSpecificDetails.Add ("visibility", CreateStoryVisibilityObjectState (elem.beam.visibility));
+                typeSpecificDetails.Add ("isAutoOnStoryVisibility", elem.beam.isAutoOnStoryVisibility);
+                typeSpecificDetails.Add ("displayOption", ElemDisplayOptionToString (elem.beam.displayOption));
+                typeSpecificDetails.Add ("viewDepthLimitation", ViewDepthLimitationToString (elem.beam.viewDepthLimitation));
+                typeSpecificDetails.Add ("uncutProjectionMode", ElemProjectionModeToString (elem.beam.uncutProjectionMode));
+                typeSpecificDetails.Add ("overheadProjectionMode", ElemProjectionModeToString (elem.beam.overheadProjectionMode));
+                typeSpecificDetails.Add ("showContourLines", BeamVisibleLinesToString (elem.beam.showContourLines));
+                typeSpecificDetails.Add ("showReferenceAxis", BeamVisibleLinesToString (elem.beam.showReferenceAxis));
+                typeSpecificDetails.Add ("cutContourLinePen", (Int32) elem.beam.cutContourLinePen);
+                AddLineTypeIdIfValid (typeSpecificDetails, "cutContourLineTypeId", elem.beam.cutContourLineType);
+                typeSpecificDetails.Add ("belowViewLinePen", (Int32) elem.beam.belowViewLinePen);
+                AddLineTypeIdIfValid (typeSpecificDetails, "belowViewLineTypeId", elem.beam.belowViewLineType);
+                typeSpecificDetails.Add ("aboveViewLinePen", (Int32) elem.beam.aboveViewLinePen);
+                AddLineTypeIdIfValid (typeSpecificDetails, "aboveViewLineTypeId", elem.beam.aboveViewLineType);
+                typeSpecificDetails.Add ("hiddenLinePen", (Int32) elem.beam.hiddenLinePen);
+                AddLineTypeIdIfValid (typeSpecificDetails, "hiddenLineTypeId", elem.beam.hiddenLineType);
+                typeSpecificDetails.Add ("referenceLinePen", (Int32) elem.beam.refPen);
+                AddLineTypeIdIfValid (typeSpecificDetails, "referenceLineTypeId", elem.beam.refLtype);
 #ifdef ServerMainVers_2700
                 typeSpecificDetails.Add ("cutFillPen", CreateOverriddenPenObjectState (elem.beam.cutFillPen));
                 typeSpecificDetails.Add ("cutFillBackgroundPen", CreateOverriddenPenObjectState (elem.beam.cutFillBackgroundPen));
@@ -3187,6 +5098,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     elem.beam.coverFillTransformationType, elem.beam.coverFillTransformation));
                 AddBeamHolesFromMemo (elem.header.guid, typeSpecificDetails, "holes");
                 AddBeamSectionFromMemo (elem.header.guid, typeSpecificDetails);
+                AddEndCutsFromMemo (elem.header.guid, typeSpecificDetails);
                 AddBeamSegmentSurfacesFromMemo (elem.header.guid, typeSpecificDetails);
             } break;
 
@@ -3219,7 +5131,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("offsetFromTop", elem.slab.offsetFromTop);
                 typeSpecificDetails.Add ("zCoordinate", GetZPos (elem.header.floorInd, elem.slab.level, stories));
                 typeSpecificDetails.Add ("referencePlaneLocation", SlabReferencePlaneLocationToString (elem.slab.referencePlaneLocation));
-                if (StructureTypeToString (elem.slab.modelElemStructureType) == "Composite") {
+                if (elem.slab.modelElemStructureType == API_CompositeStructure) {
                     typeSpecificDetails.Add ("compositeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_CompWallID, elem.slab.composite)));
                 } else {
                     typeSpecificDetails.Add ("buildingMaterialId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_BuildingMaterialID, elem.slab.buildingMaterial)));
@@ -3244,6 +5156,32 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     floorFillOs.Add ("orientation", CreateHatchOrientationObjectState (elem.slab.hatchOrientation));
                     typeSpecificDetails.Add ("floorFill", floorFillOs);
                 }
+                // The floor plan and section display (#2561), with the Wall's and the Roof's key
+                // names, so CreateSlabs and ModifySlabs take back what is read here.
+                typeSpecificDetails.Add ("materialsChained", elem.slab.materialsChained);
+                typeSpecificDetails.Add ("contourPen", (Int32) elem.slab.pen);
+                if (elem.slab.ltypeInd != APIInvalidAttributeIndex) {
+                    typeSpecificDetails.Add ("contourLineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, elem.slab.ltypeInd)));
+                }
+                typeSpecificDetails.Add ("sectionContourPen", (Int32) elem.slab.sectContPen);
+                if (elem.slab.sectContLtype != APIInvalidAttributeIndex) {
+                    typeSpecificDetails.Add ("sectionContourLineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, elem.slab.sectContLtype)));
+                }
+                typeSpecificDetails.Add ("hiddenContourLinePen", (Int32) elem.slab.hiddenContourLinePen);
+                if (elem.slab.hiddenContourLineType != APIInvalidAttributeIndex) {
+                    typeSpecificDetails.Add ("hiddenContourLineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, elem.slab.hiddenContourLineType)));
+                }
+#ifdef ServerMainVers_2900
+                typeSpecificDetails.Add ("isAutoOnStoryVisibility", elem.slab.isAutoOnStoryVisibility);
+#endif
+                typeSpecificDetails.Add ("visibility", CreateStoryVisibilityObjectState (elem.slab.visibilityCont));
+                typeSpecificDetails.Add ("fillVisibility", CreateStoryVisibilityObjectState (elem.slab.visibilityFill));
+                {
+                    GS::ObjectState linkOS;
+                    linkOS.Add ("homeStoryDifference", (Int32) elem.slab.linkToSettings.homeStoryDifference);
+                    linkOS.Add ("newCreationMode", elem.slab.linkToSettings.newCreationMode);
+                    typeSpecificDetails.Add ("linkToSettings", linkOS);
+                }
                 AddPolygonWithHolesFromMemoCoords (elem.header.guid, typeSpecificDetails, "polygonOutline", "polygonArcs", "holes", "polygonOutline", "polygonArcs");
                 AddEdgeSideMaterialsFromMemo (elem.header.guid, typeSpecificDetails);
                 AddEdgeTrimsFromMemo (elem.header.guid, typeSpecificDetails);
@@ -3261,14 +5199,21 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     // The point an automatic zone was placed from (CreateZones geometry.referencePosition);
                     // the stamp is often moved away from it, so it is the only way to recreate the zone as it was.
                     typeSpecificDetails.Add ("referencePosition", Create2DCoordinateObjectState (elem.zone.refPos));
+                    // refLineFlag: surrounded by the walls' reference lines, not their side lines; it tells
+                    // whether polygonDisplay has an effect (#2631).
+                    typeSpecificDetails.Add ("boundaryMethod", GS::UniString (elem.zone.refLineFlag ? "ReferenceLine" : "InnerEdge"));
                 }
                 typeSpecificDetails.Add ("zCoordinate", GetZPos (elem.header.floorInd, elem.zone.roomBaseLev, stories));
                 AddZoneContourAndCoverFill (elem.zone, typeSpecificDetails);
+                AddZoneSurface (elem.zone, typeSpecificDetails);
+                AddZoneDisplayStampPenAndReduction (elem.zone, typeSpecificDetails);
                 typeSpecificDetails.Add ("height", elem.zone.roomHeight);
                 typeSpecificDetails.Add ("bottomOffset", elem.zone.roomBaseLev);
                 typeSpecificDetails.Add ("topOffset", elem.zone.roomTopOffset);
                 typeSpecificDetails.Add ("relativeTopStory", elem.zone.relativeTopStory);
                 typeSpecificDetails.Add ("floorThickness", elem.zone.roomFlThick);
+                // In millimetres, as Archicad stores it (#2867).
+                typeSpecificDetails.Add ("roomLSize", elem.zone.roomLSize);
                 AddPolygonWithHolesFromMemoCoords (elem.header.guid, typeSpecificDetails, "polygonOutline", "polygonArcs", "holes", "polygonOutline", "polygonArcs");
                 break;
 
@@ -3300,6 +5245,15 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     typeSpecificDetails.Add ("veneerLineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, elem.column.venLineType)));
                 }
                 typeSpecificDetails.Add ("coreSymbolPen", (Int32) elem.column.coreSymbolPen);
+                {
+                    // The core symbol and its crosshair sizes, written by ModifyColumns (#2858).
+                    GS::UniString coreSymbolType;
+                    if (ColumnCoreSymbolTypeToString (elem.column.coreSymbolType, coreSymbolType)) {
+                        typeSpecificDetails.Add ("coreSymbolType", coreSymbolType);
+                    }
+                }
+                typeSpecificDetails.Add ("coreSymbolPar1", elem.column.coreSymbolPar1);
+                typeSpecificDetails.Add ("coreSymbolPar2", elem.column.coreSymbolPar2);
                 typeSpecificDetails.Add ("belowViewLinePen", (Int32) elem.column.belowViewLinePen);
                 if (elem.column.belowViewLineType != APIInvalidAttributeIndex) {
                     typeSpecificDetails.Add ("belowViewLineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, elem.column.belowViewLineType)));
@@ -3324,6 +5278,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     elem.column.coverFillType, elem.column.coverFillForegroundPen, elem.column.coverFillBackgroundPen,
                     elem.column.coverFillTransformationType, elem.column.coverFillTransformation));
                 AddColumnSectionFromMemo (elem.header.guid, typeSpecificDetails);
+                AddEndCutsFromMemo (elem.header.guid, typeSpecificDetails);
                 AddColumnSegmentSurfacesFromMemo (elem.header.guid, typeSpecificDetails);
                 break;
 
@@ -3393,7 +5348,16 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 break;
 
             case API_LabelID: {
-                AddLibPartBasedElementDetails (typeSpecificDetails, ((elem.label.labelClass == APILblClass_Symbol) ? elem.label.u.symbol.libInd : -1), elem.label.parent, GetElemTypeId (elem.label.parentType));
+                // A label in a section, elevation, interior elevation or 3D document belongs to the section
+                // element that shows its model element there; the owner is reported as that model element,
+                // the way the element listing commands report a section element (#2876).
+                API_Guid labelOwner = elem.label.parent;
+                API_ElemTypeID labelOwnerType = GetElemTypeId (elem.label.parentType);
+                if (labelOwnerType == API_SectElemID) {
+                    labelOwner = GetParentElemOfSectElem (labelOwner);
+                    labelOwnerType = API_ZombieElemID; // read from the owner's header
+                }
+                AddLibPartBasedElementDetails (typeSpecificDetails, ((elem.label.labelClass == APILblClass_Symbol) ? elem.label.u.symbol.libInd : -1), labelOwner, labelOwnerType);
                 typeSpecificDetails.Add ("begCoordinate", Create2DCoordinateObjectState (elem.label.begC));
                 typeSpecificDetails.Add ("midCoordinate", Create2DCoordinateObjectState (elem.label.midC));
                 typeSpecificDetails.Add ("endCoordinate", Create2DCoordinateObjectState (elem.label.endC));
@@ -3404,6 +5368,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 GS::ObjectState leaderLineOS;
                 TextLabelDetails::AddLabelLeaderLineDetails (leaderLineOS, elem.label);
                 typeSpecificDetails.Add ("leaderLine", leaderLineOS);
+                TextLabelDetails::AddLabelTextWay (typeSpecificDetails, elem.label);
 
                 if (elem.label.labelClass == APILblClass_Text) {
                     GS::ObjectState styleOS;
@@ -3432,6 +5397,9 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("pen", (Int32) elem.text.pen);
                 typeSpecificDetails.Add ("justification", JustificationToString (static_cast<API_JustID> (elem.text.just)));
                 typeSpecificDetails.Add ("zCoordinate", GetZPos (elem.header.floorInd, 0, stories));
+                // The wrap width as CreateTexts and ModifyTexts write it with "width": the box width
+                // while word wrap is on, 0 for an auto-width text, so it can be sent back as it is read.
+                typeSpecificDetails.Add ("width", (!elem.text.nonBreaking && elem.text.width > 0.0) ? elem.text.width : 0.0);
                 GS::ObjectState styleOS;
                 TextLabelDetails::AddTextStyleDetails (styleOS, elem.text, true);
                 // Whether boxWidth is the wrap width CreateTexts/ModifyTexts set with "width".
@@ -3449,6 +5417,11 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 // The settings ModifyAssociativeDimensions takes; the witness points are read
                 // with GetDimensionData.
                 AddDimensionDetails (typeSpecificDetails, elem);
+                break;
+
+            case API_RadialDimensionID:
+                // The stored data as it is; the DevKit does not document how the base is stored.
+                AddRadialDimensionDetails (typeSpecificDetails, elem);
                 break;
 
             case API_ChangeMarkerID: {
@@ -3513,6 +5486,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         typeSpecificDetails.Add ("secondCustomText", texts.text2);
                     }
                 }
+                AddLevelDimensionTextBoxDetails (elem.levelDimension, typeSpecificDetails);
                 break;
             }
 
@@ -3534,6 +5508,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("pen", (Int32) elem.angleDimension.linPen);
                 typeSpecificDetails.Add ("textHeight", elem.angleDimension.note.noteSize);
                 typeSpecificDetails.Add ("textPen", (Int32) elem.angleDimension.note.notePen);
+                AddAngleDimensionSettingsDetails (elem.angleDimension, typeSpecificDetails);
                 break;
             }
 
@@ -3554,6 +5529,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("detailIdStr", detailIdStr);
                 typeSpecificDetails.Add ("isHorizontalMarker", elem.detail.horizontalMarker);
                 typeSpecificDetails.Add ("isWindowOpened", elem.detail.windOpened);
+                typeSpecificDetails.Add ("constructionElementsOnly", elem.detail.constructionElementsOnly);
                 AddPolygonFromMemoCoords (elem.header.guid, typeSpecificDetails, "clipPolygon");
                 GS::ObjectState linkDataOS;
                 switch (elem.detail.linkData.referringLevel) {
@@ -3597,6 +5573,8 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("roomSpecial", (Int32) elem.hatch.roomSpecial);
                 typeSpecificDetails.Add ("showArea", elem.hatch.showArea);
                 typeSpecificDetails.Add ("fillOrientation", CreateHatchOrientationObjectState (elem.hatch.hatchOrientation));
+                typeSpecificDetails.Add ("fillCategory", HatchFillCategoryToString (elem.hatch.determination));
+                typeSpecificDetails.Add ("contourLineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, elem.hatch.ltypeInd)));
                 typeSpecificDetails.Add ("zCoordinate", GetZPos (elem.header.floorInd, 0, stories));
             } break;
 
@@ -3655,6 +5633,8 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 boxOS.Add ("xMax", picture.destBox.xMax + boxShiftX);
                 boxOS.Add ("yMax", picture.destBox.yMax + boxShiftY);
                 typeSpecificDetails.Add ("box", boxOS);
+                // The point ModifyPictures places the anchor point at, with the same key.
+                typeSpecificDetails.Add ("position", Create2DCoordinateObjectState (GetPicturePosition (picture)));
                 typeSpecificDetails.Add ("width", pictureWidth);
                 typeSpecificDetails.Add ("height", pictureHeight);
                 typeSpecificDetails.Add ("pixelWidth", static_cast<Int32> (picture.pixelSizeX));
@@ -3791,12 +5771,25 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 if (ACAPI_CurtainWall_GetCWHeight (&elem.header.guid, &actualHeight) == NoError) {
                     typeSpecificDetails.Add ("actualHeight", actualHeight);
                 }
-                // planeOffset is the offset of the bottom from the home story, as
-                // CreateCurtainWalls and ModifyCurtainWalls write it from zCoordinate.
-                typeSpecificDetails.Add ("zCoordinate", GetZPos (elem.header.floorInd, elem.curtainWall.planeOffset, stories));
+                {
+                    // The base level is storyRelLevel, which Archicad keeps up to date. planeOffset
+                    // is only what ACAPI_Element_Create places the base by: changing the base offset
+                    // in the Settings dialog leaves it as it was, so a curtain wall raised to 3 m
+                    // there read 0 (Archicad 29). storyRelLevel is the bottom of the panels, which
+                    // the panel offset lifts by offset * cos (angle) on a slanted curtain wall (by
+                    // -offset * cos (angle) when flipped; angle in degrees, 90 is vertical). That
+                    // rise is taken off, so zCoordinate is the reference line's elevation, as
+                    // CreateCurtainWalls and ModifyCurtainWalls take it.
+                    const double cosAngle = std::fabs (elem.curtainWall.angle - 90.0) > 1e-9 ? std::cos (elem.curtainWall.angle * std::acos (-1.0) / 180.0) : 0.0;
+                    const double panelRise = (elem.curtainWall.flipped ? -1.0 : 1.0) * elem.curtainWall.offset * cosAngle;
+                    typeSpecificDetails.Add ("zCoordinate", GetZPos (elem.header.floorInd, elem.curtainWall.storyRelLevel - panelRise, stories));
+                }
                 AddCurtainWallReferenceLine (elem, typeSpecificDetails);
                 typeSpecificDetails.Add ("angle", elem.curtainWall.angle);
                 typeSpecificDetails.Add ("flipped", elem.curtainWall.flipped);
+                typeSpecificDetails.Add ("offset", elem.curtainWall.offset);
+                typeSpecificDetails.Add ("nominalWidth", elem.curtainWall.nominalWidth);
+                AddCurtainWallPatterns (elem, typeSpecificDetails);
                 typeSpecificDetails.Add ("displayOption", ElemDisplayOptionToString (elem.curtainWall.displayOption));
                 typeSpecificDetails.Add ("viewDepthLimitation", ViewDepthLimitationToString (elem.curtainWall.viewDepthLimitation));
                 typeSpecificDetails.Add ("visibility", CreateStoryVisibilityObjectState (elem.curtainWall.visibility));
@@ -3847,82 +5840,16 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             } break;
 
             case API_CurtainWallPanelID: {
-                API_Element ownerCW = {};
-                ownerCW.header.guid = elem.cwPanel.owner;
-                ACAPI_Element_Get(&ownerCW);
-
-                API_ElementMemo cwMemo = {};
-                const GS::OnExit cwMemoGuard ([&cwMemo] () { ACAPI_DisposeElemMemoHdls (&cwMemo); });
-                ACAPI_Element_GetMemo(ownerCW.header.guid, &cwMemo, APIMemoMask_CWallSegments | APIMemoMask_CWallFrames);
-                const API_Guid ownerCWSegment = cwMemo.cWallSegments[elem.cwPanel.segmentID].head.guid;
-
-                API_ElementMemo cwSegmentMemo = {};
-                const GS::OnExit cwSegmentMemoGuard ([&cwSegmentMemo] () { ACAPI_DisposeElemMemoHdls (&cwSegmentMemo); });
-                ACAPI_Element_GetMemo(ownerCWSegment, &cwSegmentMemo, APIMemoMask_CWSegGridMesh);
-                const API_GridMesh& ownerGridMesh = *cwSegmentMemo.cWSegGridMesh;
-
-                API_ElementMemo cwPanelMemo = {};
-                const GS::OnExit cwPanelMemoGuard ([&cwPanelMemo] () { ACAPI_DisposeElemMemoHdls (&cwPanelMemo); });
-                ACAPI_Element_GetMemo(elem.header.guid, &cwPanelMemo, APIMemoMask_CWallPanels);
-                const GS::HashTable<API_Guid, GS::Array<API_GridElemID>>& cWallPanelGridIDTable = *cwPanelMemo.cWallPanelGridIDTable;
-
-                const GS::Array<API_GridElemID>& gridIDs = cWallPanelGridIDTable[elem.header.guid];
-                GS::Array<API_GridElemID> gridMeshPolygonIDs = gridIDs;
-                for (const API_GridElemID& polygonID : gridIDs) {
-                    const API_GridMeshPolygon& gridMeshPolygon = ownerGridMesh.meshPolygons[polygonID];
-                    gridMeshPolygonIDs.Append (gridMeshPolygon.neighbourIDs[API_GridMeshDirection::API_GridMeshRight]);
-                    gridMeshPolygonIDs.Append (gridMeshPolygon.neighbourIDs[API_GridMeshDirection::API_GridMeshUpper]);
-                }
-
-                const std::vector<API_Coord> panelSurfaceCoords = GetCWPanelSurfaceCoords (elem.header.guid);
-
-                std::vector<const API_CWFrameType*> framePtrs;
-                {
-                    std::vector<const API_CWFrameType*> cornerFramesOfNextSegment;
-                    for (UIndex i = 0; i < ownerCW.curtainWall.nFrames; ++i) {
-                        const API_CWFrameType& frame = cwMemo.cWallFrames[i];
-                        if (frame.segmentID == elem.cwPanel.segmentID) {
-                            if (gridMeshPolygonIDs.Contains (frame.cellID)) {
-                                for (GSIndex i = 0; i < panelSurfaceCoords.size () - 1; ++i) {
-                                    const API_Coord& c1 = panelSurfaceCoords[i];
-                                    const API_Coord& c2 = panelSurfaceCoords[i + 1];
-                                    auto frameSurfaceCoords = GetFrameSurfaceParamCoords (frame, ownerGridMesh);
-
-                                    if ((IsSame2DCoordinate (frameSurfaceCoords.first, c1) && IsSame2DCoordinate (frameSurfaceCoords.second, c2)) ||
-                                        (IsSame2DCoordinate (frameSurfaceCoords.first, c2) && IsSame2DCoordinate (frameSurfaceCoords.second, c1))) {
-                                        framePtrs.push_back (&frame);
-                                        break;
-                                    }
-                                }
-                                if (framePtrs.size () >= elem.cwPanel.edgesNum) {
-                                    break;
-                                }
-                            }
-                        } else if (frame.classID == APICWFrameClass_Corner && frame.segmentID == elem.cwPanel.segmentID + 1) {
-                            cornerFramesOfNextSegment.push_back (&frame);
-                        }
-                    }
-                    if (framePtrs.size () < elem.cwPanel.edgesNum) {
-                        framePtrs.insert (framePtrs.end (), cornerFramesOfNextSegment.begin (), cornerFramesOfNextSegment.end ());
-                    }
-                }
-
+                std::vector<API_Coord3D> panelPolygonCoords;
+                std::vector<API_Guid> panelFrameGuids;
+                GetCurtainWallPanelPolygonAndFrames (elem, panelPolygonCoords, panelFrameGuids);
                 const auto& polygonCoordinates = typeSpecificDetails.AddList<GS::ObjectState> ("polygonCoordinates");
+                for (const API_Coord3D& c : panelPolygonCoords) {
+                    polygonCoordinates (Create3DCoordinateObjectState (c));
+                }
                 const auto& frames = typeSpecificDetails.AddList<GS::ObjectState> ("frames");
-                if (!framePtrs.empty ()) {
-                    std::vector<API_Coord3D> polygonCoords = { framePtrs[0]->begC, framePtrs[0]->endC };
-                    frames (CreateElementIdObjectState (framePtrs[0]->head.guid));
-                    framePtrs.erase (framePtrs.begin ());
-                    while (polygonCoords.size() != (elem.cwPanel.edgesNum + 1) && !framePtrs.empty ()) {
-                        auto* framePtr = FindNextFrameOfPanel (framePtrs, polygonCoords);
-                        if (framePtr == nullptr) {
-                            break;
-                        }
-                        frames (CreateElementIdObjectState (framePtr->head.guid));
-                    }
-                    for (const auto& c : polygonCoords) {
-                        polygonCoordinates (Create3DCoordinateObjectState (c));
-                    }
+                for (const API_Guid& frameGuid : panelFrameGuids) {
+                    frames (CreateElementIdObjectState (frameGuid));
                 }
                 typeSpecificDetails.Add ("isHidden", elem.cwPanel.hidden);
                 bool isDegenerate = false;
@@ -3948,6 +5875,13 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     elem.cwFrame.classID == APICWFrameClass_Boundary ? "Boundary" :
                     elem.cwFrame.classID == APICWFrameClass_Corner ? "Corner" :
                     elem.cwFrame.classID == APICWFrameClass_Division ? "Division" : "Custom");
+                // type above is the frame's class; ModifyCurtainWallFrames takes the class as
+                // classIndex and its "type" is the object type, so both are read as it takes them.
+                typeSpecificDetails.Add ("classIndex", elem.cwFrame.classID == APICWFrameClass_Customized ? -1 : static_cast<Int32> (elem.cwFrame.classID));
+                typeSpecificDetails.Add ("objectType", GS::UniString (
+                    elem.cwFrame.objectType == APICWFrObjectType_Invisible ? "Invisible" :
+                    elem.cwFrame.objectType == APICWFrObjectType_GDL ? "GDL" :
+                    elem.cwFrame.objectType == APICWFrObjectType_InvisibleConnectedTurning ? "InvisibleConnectedTurning" : "InvisibleConnectedStill"));
                 AddCurtainWallHomeStoryLevel (elem.cwFrame.owner, stories, typeSpecificDetails);
             } break;
 
@@ -4020,12 +5954,14 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     if (ACAPI_Element_GetMemo (elem.header.guid, &memo, APIMemoMask_MeshLevel) == NoError && memo.meshLevelCoords != nullptr && memo.meshLevelEnds != nullptr) {
                         const auto& sublines = typeSpecificDetails.AddList<GS::ObjectState> ("sublines");
                         const GSSize nSublines = BMhGetSize (reinterpret_cast<GSHandle> (memo.meshLevelEnds)) / sizeof (Int32);
+                        const GSSize nLevelCoords = BMhGetSize (reinterpret_cast<GSHandle> (memo.meshLevelCoords)) / sizeof (API_MeshLevelCoord);
                         Int32 iCoord = 0;
                         for (Int32 i = 0; i < nSublines; ++i) {
                             GS::ObjectState subline;
                             const auto& coordinates = subline.AddList<GS::ObjectState> ("coordinates");
 
-                            const Int32 nCoords = (*memo.meshLevelEnds)[i];
+                            // An end index past the coordinates the memo holds is cut back to them.
+                            const Int32 nCoords = static_cast<Int32> (std::min<GSSize> ((*memo.meshLevelEnds)[i], nLevelCoords));
                             for (; iCoord < nCoords; ++iCoord) {
                                 const API_MeshLevelCoord& coord = (*memo.meshLevelCoords)[iCoord];
                                 coordinates (Create3DCoordinateObjectState (coord.c));
@@ -4107,9 +6043,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 AddRoofDetails (elem.roof, elem.header.guid, elem.header.floorInd, nullptr, stories, typeSpecificDetails);
                 AddEdgeSideMaterialsFromMemo (elem.header.guid, typeSpecificDetails);
                 AddEdgeTrimsFromMemo (elem.header.guid, typeSpecificDetails);
-                if (elem.roof.roofClass == API_PlaneRoofID) {
-                    AddRoofEdgeTypesFromMemo (elem.header.guid, typeSpecificDetails);
-                }
+                AddRoofEdgeTypesFromMemo (elem.header.guid, typeSpecificDetails);
                 break;
 
             case API_ShellID: {
@@ -4123,7 +6057,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("structureType", StructureTypeToString (base.modelElemStructureType));
                 typeSpecificDetails.Add ("thickness", base.thickness);
                 typeSpecificDetails.Add ("isFlipped", elem.shell.isFlipped);
-                if (StructureTypeToString (base.modelElemStructureType) == "Composite") {
+                if (base.modelElemStructureType == API_CompositeStructure) {
                     typeSpecificDetails.Add ("compositeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_CompWallID, base.composite)));
                 } else {
                     typeSpecificDetails.Add ("buildingMaterialId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_BuildingMaterialID, base.buildingMaterial)));
@@ -4155,6 +6089,33 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("adjustLevelDiffs", elem.hotlink.adjustLevelDiffs);
             } break;
 
+            // The treads and risers of a stair (GetSubelementsOfHierarchicalElements lists them):
+            // what API_StairTreadType and API_StairRiserType hold beyond their GDL object, whose
+            // parameters GetGDLParametersOfElements reads.
+            case API_TreadID:
+                typeSpecificDetails.Add ("role", GS::UniString (elem.stairTread.role == APISR_Landing ? "Landing" : "Run"));
+                typeSpecificDetails.Add ("visible", elem.stairTread.visible);
+                typeSpecificDetails.Add ("isCustom", elem.stairTread.isCustom);
+                typeSpecificDetails.Add ("nosingType", GS::UniString (elem.stairTread.nosingType == APITN_BySlanting ? "BySlanting" : "ByValue"));
+                typeSpecificDetails.Add ("nosingValue", elem.stairTread.nosingValue);
+                typeSpecificDetails.Add ("nosingSlant", elem.stairTread.nosingSlant);
+                typeSpecificDetails.Add ("offset", elem.stairTread.offset);
+                typeSpecificDetails.Add ("thickness", elem.stairTread.thickness);
+                typeSpecificDetails.Add ("zOffset", elem.stairTread.zOffset);
+                typeSpecificDetails.Add ("stairId", CreateGuidObjectState (elem.stairTread.owner));
+                break;
+
+            case API_RiserID:
+                typeSpecificDetails.Add ("role", GS::UniString (elem.stairRiser.role == APISR_Landing ? "Landing" : "Run"));
+                typeSpecificDetails.Add ("visible", elem.stairRiser.visible);
+                typeSpecificDetails.Add ("riserPosition", GS::UniString (elem.stairRiser.riserPosition == APIRP_BehindTread ? "BehindTread" : "OnTread"));
+                typeSpecificDetails.Add ("crossSection", GS::UniString (elem.stairRiser.crossSect == APIRCS_Slanted ? "Slanted" : "Simple"));
+                typeSpecificDetails.Add ("angle", elem.stairRiser.angle);
+                typeSpecificDetails.Add ("offset", elem.stairRiser.offset);
+                typeSpecificDetails.Add ("thickness", elem.stairRiser.thickness);
+                typeSpecificDetails.Add ("stairId", CreateGuidObjectState (elem.stairRiser.owner));
+                break;
+
             case API_StairID: {
                 // The fields CreateStairs writes, read back (#823). The finishes and the
                 // structure are modeled by the Stair's subelements (risers, treads and
@@ -4166,20 +6127,108 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 // again, #1561), and its x and y are the origin of the baseline's coords.
                 // The floor plan and section display follows (#1788); no command writes it yet.
                 const API_Coord3D& basePoint = elem.stair.basePlane.basePoint;
+                // The going, the baseline and the outline all come from the stair's whole memo, read once.
+                API_ElementMemo stairMemo = {};
+                const GS::OnExit stairMemoGuard ([&stairMemo] () { ACAPI_DisposeElemMemoHdls (&stairMemo); });
+                const bool hasStairMemo = ACAPI_Element_GetMemo (elem.header.guid, &stairMemo, APIMemoMask_All) == NoError;
                 typeSpecificDetails.Add ("stepNum", static_cast<Int32> (elem.stair.stepNum));
                 typeSpecificDetails.Add ("riserHeight", elem.stair.riserHeight);
-                const GS::Optional<double> going = GetStairGoing (elem.header.guid, elem.stair);
+                GS::Optional<double> going;
+                if (hasStairMemo) {
+                    going = GetStairGoing (stairMemo, elem.stair);
+                }
                 if (going.HasValue ()) {
                     typeSpecificDetails.Add ("treadDepth", going.Get ());
                 }
                 typeSpecificDetails.Add ("flightWidth", elem.stair.flightWidth);
                 typeSpecificDetails.Add ("totalHeight", elem.stair.totalHeight);
+                // The top offset, the locks and the rules (#2531). relativeTopStory is not reported:
+                // ACAPI_Element_Get returns 0 in it even for a top-linked stair (tested on AC26 and AC28).
+                typeSpecificDetails.Add ("topOffset", elem.stair.topOffset);
+                typeSpecificDetails.Add ("treadDepthLocked", elem.stair.treadDepthLocked);
+                typeSpecificDetails.Add ("totalHeightLocked", elem.stair.totalHeightLocked);
+                typeSpecificDetails.Add ("rules", CreateStairRulesObjectState (elem.stair.rules));
+                typeSpecificDetails.Add ("headroom", CreateStairHeadroomObjectState (elem.stair.stairHeadroomData));
                 typeSpecificDetails.Add ("level", basePoint.z - GetZPos (elem.header.floorInd, 0.0, stories));
                 typeSpecificDetails.Add ("zCoordinate", basePoint.z);
                 typeSpecificDetails.Add ("finishVisible", elem.stair.finishVisible);
-                AddStairBaseLineFromMemo (elem.header.guid, { basePoint.x, basePoint.y }, typeSpecificDetails);
+                // The other settings CreateStairs and ModifyStairs write (ApplyStairSettings), read
+                // back with the same keys and values. The structure settings are left to the stair
+                // structure reading, inputDirection to the baseline reading below.
+                typeSpecificDetails.Add ("extraTopTread", elem.stair.extraTopTread);
+                typeSpecificDetails.Add ("extraBottomTread", elem.stair.extraBottomTread);
+                typeSpecificDetails.Add ("walkingLinePosition", GS::UniString (
+                    elem.stair.walkingLinePosition == APILP_Left ? "Left" :
+                    elem.stair.walkingLinePosition == APILP_Right ? "Right" :
+                    elem.stair.walkingLinePosition == APILP_Center ? "Center" : "Auto"));
+                typeSpecificDetails.Add ("walkingLineOffset", elem.stair.walkingLineOffset);
+                typeSpecificDetails.Add ("walkingLineSymbolPosition", GS::UniString (
+                    elem.stair.walkLineSymbPos == APISP_Center ? "Center" :
+                    elem.stair.walkLineSymbPos == APISP_Custom ? "Custom" : "Auto"));
+                typeSpecificDetails.Add ("numberingType", GS::UniString (elem.stair.numberingType == APISN_Risers ? "Risers" : "Treads"));
+                typeSpecificDetails.Add ("uniformFinish", elem.stair.uniformFinish);
+                typeSpecificDetails.Add ("uniformMonolithAttributes", elem.stair.uniformMonolithAttributes);
+                typeSpecificDetails.Add ("uniformDrainings", elem.stair.uniformDrainings);
+                {
+                    const auto& treads = typeSpecificDetails.AddList<GS::ObjectState> ("treads");
+                    const auto& risers = typeSpecificDetails.AddList<GS::ObjectState> ("risers");
+                    for (const API_StairPartRoleID role : { APISR_Run, APISR_Landing }) {
+                        const GS::UniString roleName (role == APISR_Landing ? "Landing" : "Run");
+                        const API_StairTreadType& tread = elem.stair.tread[role];
+                        GS::ObjectState treadOS ("role", roleName);
+                        treadOS.Add ("visible", tread.visible);
+                        treadOS.Add ("thickness", tread.thickness);
+                        treadOS.Add ("offset", tread.offset);
+                        treadOS.Add ("nosingType", GS::UniString (tread.nosingType == APITN_BySlanting ? "BySlanting" : "ByValue"));
+                        treadOS.Add ("nosingValue", tread.nosingValue);
+                        treadOS.Add ("nosingSlant", tread.nosingSlant);
+                        treads (treadOS);
+                        const API_StairRiserType& riser = elem.stair.riser[role];
+                        GS::ObjectState riserOS ("role", roleName);
+                        riserOS.Add ("visible", riser.visible);
+                        riserOS.Add ("thickness", riser.thickness);
+                        riserOS.Add ("offset", riser.offset);
+                        riserOS.Add ("crossSection", GS::UniString (riser.crossSect == APIRCS_Slanted ? "Slanted" : "Simple"));
+                        riserOS.Add ("angle", riser.angle);
+                        riserOS.Add ("position", GS::UniString (riser.riserPosition == APIRP_BehindTread ? "BehindTread" : "OnTread"));
+                        risers (riserOS);
+                    }
+                }
+                if (hasStairMemo) {
+                    AddStairBaseLineFromMemo (stairMemo, elem.stair.basePlane, typeSpecificDetails);
+                } else {
+                    typeSpecificDetails.AddList<GS::ObjectState> ("baseLinePoints");
+                }
+                typeSpecificDetails.Add ("basePlane", GS::ObjectState (
+                    "origin", Create3DCoordinateObjectState (elem.stair.basePlane.basePoint),
+                    "xAxis", Create3DCoordinateObjectState ({ elem.stair.basePlane.axisX.x, elem.stair.basePlane.axisX.y, elem.stair.basePlane.axisX.z }),
+                    "yAxis", Create3DCoordinateObjectState ({ elem.stair.basePlane.axisY.x, elem.stair.basePlane.axisY.y, elem.stair.basePlane.axisY.z }),
+                    "zAxis", Create3DCoordinateObjectState ({ elem.stair.basePlane.axisZ.x, elem.stair.basePlane.axisZ.y, elem.stair.basePlane.axisZ.z })));
+                typeSpecificDetails.Add ("isMirrored", IsStairPlaneMirrored (elem.stair.basePlane));
+                typeSpecificDetails.Add ("baselinePosition", StairLinePositionToString (elem.stair.baselinePosition));
+                typeSpecificDetails.Add ("baselineOffset", elem.stair.baselineOffset);
+                typeSpecificDetails.Add ("inputDirection", GS::UniString (elem.stair.inputDirection == APISD_Inverse ? "Inverse" : "Upward"));
+                if (hasStairMemo) {
+                    AddStairOutlineFromMemo (stairMemo, elem.stair.basePlane, typeSpecificDetails);
+                }
+                {
+                    GS::ObjectState linkOS;
+                    linkOS.Add ("homeStoryDifference", (Int32) elem.stair.linkToSettings.homeStoryDifference);
+                    linkOS.Add ("newCreationMode", elem.stair.linkToSettings.newCreationMode);
+                    typeSpecificDetails.Add ("linkToSettings", linkOS);
+                }
+                typeSpecificDetails.Add ("uniformLeftRightSideSupports", GS::ObjectState (
+                    "run", elem.stair.uniformLeftRightSideSupports[APISR_Run],
+                    "landing", elem.stair.uniformLeftRightSideSupports[APISR_Landing]));
                 AddStairFloorPlanDetails (elem.stair, typeSpecificDetails);
+                AddStairStructures (elem.stair, typeSpecificDetails);
             } break;
+
+            case API_StairStructureID:
+                // A structure subelement of a stair (#2866), with the keys of the stair's
+                // structures: the values Archicad solved for this part.
+                AddStairStructureDetails (elem.stairStructure, elem.stairStructure.role, elem.stairStructure.side, typeSpecificDetails);
+                break;
 
             case API_CutPlaneID: {
                 // The fields CreateSections writes, read back (#1607).
@@ -4196,10 +6245,51 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 AddSectionLinesFromMemo (elem.header.guid, static_cast<GSSize> (elem.elevation.segment.nMainCoord), static_cast<GSSize> (elem.elevation.segment.nDepthCoord), typeSpecificDetails);
             } break;
 
+            case API_InteriorElevationID:
+                // The interior elevation's settings and its segments, each with its lines and
+                // the keys of SectionElevationDetails (#2851).
+                AddInteriorElevationDetails (elem, typeSpecificDetails);
+                break;
+
             case API_OpeningID:
                 // The opening's own settings are read by GetOpeningDetails (#2629).
                 typeSpecificDetails.Add ("error", "The details of an Opening are not returned here; use GetOpeningDetails. The id, layerIndex and the other common fields above are the Opening's.");
                 break;
+
+            // Junctions and accessories have no geometry of their own in API_Element: they are GDL
+            // objects placed by their curtain wall (their parameters are read by
+            // GetGDLParametersOfElements, their library part by the libraryPartUnId field).
+            case API_CurtainWallJunctionID:
+                typeSpecificDetails.Add ("category", GS::UniString (elem.cwJunction.category == APICWJunC_Custom ? "Custom" : "System"));
+                typeSpecificDetails.Add ("flipped", elem.cwJunction.flipped);
+                typeSpecificDetails.Add ("clampingFrameCount", static_cast<Int32> (elem.cwJunction.clampFramesNum));
+                typeSpecificDetails.Add ("clampingPanelCount", static_cast<Int32> (elem.cwJunction.clampPanelsNum));
+                typeSpecificDetails.Add ("curtainWallId", CreateGuidObjectState (elem.cwJunction.owner));
+                break;
+
+            case API_CurtainWallAccessoryID:
+                typeSpecificDetails.Add ("category", GS::UniString (elem.cwAccessory.category == APICWAccC_Custom ? "Custom" : "System"));
+                typeSpecificDetails.Add ("flipped", elem.cwAccessory.flipped);
+                typeSpecificDetails.Add ("referenceFrameId", CreateGuidObjectState (elem.cwAccessory.refFrame));
+                typeSpecificDetails.Add ("curtainWallId", CreateGuidObjectState (elem.cwAccessory.owner));
+                break;
+
+#ifdef ServerMainVers_2800
+            case API_ExternalElemID: {
+                // An MEP element: its details as the MEP commands give them (GetMEPRoutingElements,
+                // GetMEPElementDetails). An external element of another add-on stays unsupported.
+                const std::optional<GS::ObjectState> mepDetails = GetDetailsOfMEPElement (elem.header);
+                if (!mepDetails.has_value ()) {
+                    typeSpecificDetails.Add ("error", "Not yet supported element type");
+                } else if (const GS::ObjectState* error = mepDetails->Get ("error"); error != nullptr) {
+                    GS::UniString message;
+                    error->Get ("message", message);
+                    typeSpecificDetails.Add ("error", message);
+                } else {
+                    typeSpecificDetails = mepDetails.value ();
+                }
+            } break;
+#endif
 
             default:
                 typeSpecificDetails.Add ("error", "Not yet supported element type");
@@ -4252,11 +6342,16 @@ GS::Optional<GS::UniString> SetDetailsOfElementsCommand::GetInputParametersSchem
                                 "floorIndex": {
                                     "type": "number"
                                 },
+                                "keepPosition": {
+                                    "type": "boolean",
+                                    "description": "Optional, only with floorIndex. When true, the element keeps its place in the model when its home story changes: it is moved back vertically by the level difference of the two stories (as MoveElements would), and the Openings (Opening tool) cut into it get their anchor altitude changed so they stay at the same height. Doors, windows and skylights follow their wall or roof. Default is false: the element keeps its height above its home story and moves with it."
+                                },
                                 "layerIndex": {
                                     "type": "number"
                                 },
                                 "drawIndex": {
-                                    "type": "number"
+                                    "type": "number",
+                                    "description": "The element's level in Archicad's Display Order (Bring Forward, Send Backward): a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front), or 0 to reset the element to the default level of its type (Reset Display Order), e.g. 6 for a fill. Only the level changes; among the elements of the same level the element keeps its place. Doors, windows and skylights cannot go below level 7 or below their wall or roof. Any other value (15, -1, 2.5) gives an error item and changes nothing of the element."
                                 },
                                 "typeSpecificDetails": {
                                     "$ref": "#/TypeSpecificSettings"
@@ -4447,6 +6542,17 @@ static void ApplyDrawIndexStrategy (GS::Array<API_Guid>& guids, const API_Elem_H
     }
 }
 
+void MoveElementToDrawIndex (const API_Elem_Head& head, Int32 target)
+{
+    GS::Array<API_Guid> guids = { head.guid };
+    if (target == 0 && IsResetOrderReliable (head)) {
+        ACAPI_Grouping_Tool (guids, APITool_ResetOrder, nullptr);
+    } else {
+        const Int32 resolvedTarget = (target == 0) ? GetDefaultDrwIndex (head) : target;
+        ApplyDrawIndexStrategy (guids, head, resolvedTarget, (Int32) head.drwIndex);
+    }
+}
+
 static GS::HashTable<API_Guid, API_Guid> BuildOpeningToHostMap (const GS::HashSet<API_Guid>& targetGuids)
 {
     GS::HashTable<API_Guid, API_Guid> result;
@@ -4485,6 +6591,69 @@ static bool GetIndexValue (const GS::ObjectState& os, const char* fieldName, Int
     return false;
 }
 
+// drawIndex of SetDetailsOfElements is a Display Order level: 1 (back) to 14 (front), or 0 for the
+// element type's default level. Any other value used to be answered with success: 15 and -1 changed
+// nothing, 15 was clamped to 14 and 2.5 floored to 2 (#3494). A whole number given as 2.0 is
+// accepted. Returns false and the error message when drawIndex is given and is not such a level;
+// target is left as it is when drawIndex is not given.
+static bool GetDrawIndexTarget (const GS::ObjectState& details, short& target, GS::UniString& errorMessage)
+{
+    if (!details.Contains ("drawIndex")) {
+        return true;
+    }
+    double value = 0.0;
+    Int32 intValue = 0;
+    if (details.Get ("drawIndex", intValue)) {
+        value = intValue;
+    } else if (!details.Get ("drawIndex", value)) {
+        errorMessage = "drawIndex must be a whole number from 0 to 14; nothing of the element was changed.";
+        return false;
+    }
+    if (value < 0.0 || value > 14.0 || std::floor (value) != value) {
+        errorMessage = GS::UniString::Printf (
+            "drawIndex must be a whole number from 0 to 14 (1 is the back, 14 the front, 0 resets the element to the default level of its type), not %g; nothing of the element was changed.",
+            value);
+        return false;
+    }
+    target = static_cast<short> (value);
+    return true;
+}
+
+// The memo of a polyline with one contour, used by SetDetailsOfElements and SplitElements: a dummy
+// (-1, 0) point at index 0, then the points, one vertex ID per point. vertexIDs[0] must hold the
+// largest vertex ID of the shape (not be left at 0): without it Archicad answers APIERR_BADPOLY
+// even when the points are written back unchanged. Sets poly only when every handle was allocated.
+static bool BuildPolyLineMemo (const GS::Array<GS::ObjectState>& coordinates, const GS::Array<GS::ObjectState>& arcs, API_Polygon& poly, API_ElementMemo& memo)
+{
+    const GS::Array<API_PolyArc> polyArcs = GetPolyArcs (arcs, 1);
+    const Int32 nCoords = (Int32) coordinates.GetSize ();
+    memo.coords    = reinterpret_cast<API_Coord**>   (BMAllocateHandle ((nCoords + 1) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
+    memo.pends     = reinterpret_cast<Int32**>       (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
+    memo.parcs     = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (polyArcs.GetSize () * sizeof (API_PolyArc), ALLOCATE_CLEAR, 0));
+    memo.vertexIDs = reinterpret_cast<UInt32**>      (BMAllocateHandle ((nCoords + 1) * sizeof (UInt32), ALLOCATE_CLEAR, 0));
+    if (memo.coords == nullptr || memo.pends == nullptr || memo.vertexIDs == nullptr) {
+        return false;
+    }
+    (*memo.coords)[0] = { -1.0, 0.0 };
+    (*memo.vertexIDs)[0] = (UInt32) nCoords;
+    for (Int32 i = 0; i < nCoords; ++i) {
+        (*memo.coords)[i + 1] = Get2DCoordinateFromObjectState (coordinates[i]);
+        (*memo.vertexIDs)[i + 1] = (UInt32) (i + 1);
+    }
+    (*memo.pends)[0] = 0;
+    (*memo.pends)[1] = nCoords;
+    if (memo.parcs != nullptr) {
+        Int32 iArc = 0;
+        for (const API_PolyArc& a : polyArcs) {
+            (*memo.parcs)[iArc++] = a;
+        }
+    }
+    poly.nCoords = nCoords;
+    poly.nSubPolys = 1;
+    poly.nArcs = (Int32) polyArcs.GetSize ();
+    return true;
+}
+
 // The Drawing settings of Pens and Colors and of the anchor (#2230) a SetDetailsOfElements call
 // gave. ACAPI_Element_Change can return NoError and keep a value it does not take (as it does
 // with drawingScale, #1476), so they are read back and a value not taken is named.
@@ -4495,11 +6664,13 @@ struct RequestedDrawingSettings {
     GS::Optional<bool>                        isTransparentBk;
     GS::Optional<double>                      rasterizeDPI;
     GS::Optional<bool>                        useOwnOrigoAsAnchor;
+    GS::Optional<bool>                        manualUpdate;
 
     bool HasValue () const
     {
         return penTableUsageMode.HasValue () || penTableIndex.HasValue () || colorMode.HasValue () ||
-            isTransparentBk.HasValue () || rasterizeDPI.HasValue () || useOwnOrigoAsAnchor.HasValue ();
+            isTransparentBk.HasValue () || rasterizeDPI.HasValue () || useOwnOrigoAsAnchor.HasValue () ||
+            manualUpdate.HasValue ();
     }
 
     // The names of the given settings the drawing does not have, comma separated; empty when all were taken.
@@ -4518,6 +6689,8 @@ struct RequestedDrawingSettings {
             names.Push ("rasterizeDPI");
         if (useOwnOrigoAsAnchor.HasValue () && drawing.useOwnOrigoAsAnchor != *useOwnOrigoAsAnchor)
             names.Push ("useOwnOriginAsAnchor");
+        if (manualUpdate.HasValue () && drawing.manualUpdate != *manualUpdate)
+            names.Push ("manualUpdate");
 
         GS::UniString result;
         for (const GS::UniString& name : names) {
@@ -4528,6 +6701,51 @@ struct RequestedDrawingSettings {
         return result;
     }
 };
+
+// Reported live (#2824): ACAPI_Element_Change returns NoError for a new layer or story of a
+// Curtain Wall frame or panel and keeps the old one, because these parts follow their Curtain
+// Wall. The header is read back so a value not taken is reported, not answered with success.
+// Returns the error message, or an empty string when everything given was applied.
+static GS::UniString DescribeHeaderNotApplied (const API_Elem_Head&       elemHead,
+                                               const GS::Optional<short>& requestedFloorIndex,
+                                               const GS::Optional<Int32>& requestedLayerIndex)
+{
+    API_Elem_Head changedHead = {};
+    changedHead.guid = elemHead.guid;
+    if (ACAPI_Element_GetHeader (&changedHead) != NoError) {
+        return GS::UniString ();
+    }
+
+    GS::UniString notApplied;
+    if (requestedLayerIndex.HasValue () && GetAttributeIndex (changedHead.layer) != *requestedLayerIndex) {
+        notApplied += GS::UniString::Printf ("layerIndex (it stayed %d instead of %d)",
+            static_cast<int> (GetAttributeIndex (changedHead.layer)), static_cast<int> (*requestedLayerIndex));
+    }
+    if (requestedFloorIndex.HasValue () && changedHead.floorInd != *requestedFloorIndex) {
+        if (!notApplied.IsEmpty ())
+            notApplied += " and ";
+        notApplied += GS::UniString::Printf ("floorIndex (it stayed %d instead of %d)",
+            static_cast<int> (changedHead.floorInd), static_cast<int> (*requestedFloorIndex));
+    }
+    if (notApplied.IsEmpty ()) {
+        return GS::UniString ();
+    }
+
+    GS::UniString message = "Archicad did not apply " + notApplied + ".";
+    switch (GetElemTypeId (changedHead)) {
+        case API_CurtainWallFrameID:
+        case API_CurtainWallPanelID:
+        case API_CurtainWallJunctionID:
+        case API_CurtainWallAccessoryID:
+            message += " The layer and story of a Curtain Wall frame, panel, junction or accessory follow its Curtain Wall; set them on the Curtain Wall.";
+            break;
+        default:
+            message += " If the element is a part of another element (of a Stair, Railing, Beam or Column, for example), its layer and story follow that element; set them on it.";
+            break;
+    }
+    message += " The other details given were applied.";
+    return message;
+}
 
 GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
@@ -4578,12 +6796,52 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
         }
     }
 
-    ACAPI_CallUndoableCommand ("SetDetailsOfElementsCommand", [&]() {
+    // The story levels, for keepPosition.
+    const Stories stories = GetStories ();
+
+    CallUndoableCommand ("SetDetailsOfElementsCommand", [&]() {
+        // Archicad finds an element of another 2D database (a 3D Document, a worksheet, a detail,
+        // a layout ...) from the current one, but its changes and draw order tools then answer
+        // NoError and leave it untouched (#3549). So the current database is switched to the one
+        // that contains such an element for its change, as GetDetailsOfElements does with
+        // readFromOtherDatabases, and the starting database is put back before the next element
+        // and on every exit path. Floor plan elements (model elements too) are changed from the
+        // starting database, as before.
+        API_DatabaseInfo startingDatabase = {};
+        const bool hasStartingDatabase = ACAPI_Database_GetCurrentDatabase (&startingDatabase) == NoError;
+        API_DatabaseInfo currentDatabase = startingDatabase;
+        bool databaseSwitched = false;
+        const GS::OnExit restoreDatabase ([&] () {
+            if (databaseSwitched) {
+                ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+            }
+        });
+
         for (const GS::ObjectState& elementWithDetails : sortedElements) {
             const GS::ObjectState* elementId = elementWithDetails.Get ("elementId");
             if (elementId == nullptr) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "elementId is missing"));
                 continue;
+            }
+
+            if (databaseSwitched) {
+                ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+                currentDatabase = startingDatabase;
+                databaseSwitched = false;
+            }
+            if (hasStartingDatabase) {
+                const API_Guid elemGuid = GetGuidFromObjectState (*elementId);
+                const GS::Optional<GS::UniString> otherDatabase = GetOtherDatabaseOfElement (elemGuid);
+                if (otherDatabase.HasValue ()) {
+                    const GSErrCode switchErr = ChangeToContainingDatabase (elemGuid, currentDatabase);
+                    if (switchErr != NoError) {
+                        executionResults (CreateFailedExecutionResult (APIERR_BADDATABASE, GS::UniString::Printf (
+                            "Nothing of the element was changed, because it is in another database (%T) than the current one, and Archicad could not switch to it. Activate its window first (see GetContainingDatabases and ChangeWindow).",
+                            otherDatabase->ToPrintf ())));
+                        continue;
+                    }
+                    databaseSwitched = true;
+                }
             }
 
             API_Element elem = {};
@@ -4607,18 +6865,35 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             bool hasElementChanges = false;
+            // Kept to read them back after the change (#2824).
+            GS::Optional<short> requestedFloorIndex;
+            GS::Optional<Int32> requestedLayerIndex;
             if (GetIndexValue (*details, "floorIndex", elem.header.floorInd)) {
                 ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, floorInd);
+                requestedFloorIndex = elem.header.floorInd;
                 hasElementChanges = true;
             }
+            bool keepPosition = false;
+            details->Get ("keepPosition", keepPosition);
+            if (keepPosition && !requestedFloorIndex.HasValue ()) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "keepPosition is only used together with floorIndex; nothing of the element was changed."));
+                continue;
+            }
+            // keepPosition (#3161): the element is moved back by this after its home story changed.
+            const bool moveBackToPosition = keepPosition && *requestedFloorIndex != currentHead.floorInd;
             Int32 layerIndex;
             if (GetIndexValue (*details, "layerIndex", layerIndex)) {
                 elem.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
                 ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, layer);
+                requestedLayerIndex = layerIndex;
                 hasElementChanges = true;
             }
             short drwIndexTarget = -1;
-            GetIndexValue (*details, "drawIndex", drwIndexTarget);
+            GS::UniString drawIndexError;
+            if (!GetDrawIndexTarget (*details, drwIndexTarget, drawIndexError)) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, drawIndexError));
+                continue;
+            }
             GS::Optional<double> requestedDrawingScale;
             RequestedDrawingSettings requestedDrawingSettings;
 
@@ -4732,9 +7007,9 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         if (ltypeChanged) ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, ltypeInd);
                         if (roomSepChanged) ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, roomSeparator);
                         if (GetElemTypeId (elem.header) == API_CircleID &&
-                            (typeSpecificDetails->Contains ("startArrow") || typeSpecificDetails->Contains ("endArrow"))) {
+                            (typeSpecificDetails->Contains ("startArrow") || typeSpecificDetails->Contains ("endArrow") || typeSpecificDetails->Contains ("linkedArrowAttributes"))) {
                             ACAPI_DisposeElemMemoHdls (&clipMemo);
-                            executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "A Circle has no ends, so it takes no startArrow or endArrow."));
+                            executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "A Circle has no ends, so it takes no startArrow, endArrow or linkedArrowAttributes."));
                             continue;
                         }
                         const GS::Optional<GS::UniString> arrowsError = SetLineArrowsFields (*typeSpecificDetails, elem.arc, mask.arc);
@@ -4796,19 +7071,30 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     case API_DrawingID: {
                         GS::Array<GS::ObjectState> clipCoords;
                         if (typeSpecificDetails->Get ("clipPolygon", clipCoords) && clipCoords.GetSize () >= 3) {
-                            Int32 nUnique = (Int32) clipCoords.GetSize ();
-                            if (nUnique > 1) {
-                                API_Coord first = Get2DCoordinateFromObjectState (clipCoords.GetFirst ());
-                                API_Coord last  = Get2DCoordinateFromObjectState (clipCoords.GetLast ());
-                                if (first.x == last.x && first.y == last.y)
-                                    --nUnique;
-                            }
+                            // Drop the closing vertex when the caller already repeated the first point at the end.
+                            const API_Coord first = Get2DCoordinateFromObjectState (clipCoords.GetFirst ());
+                            const API_Coord last  = Get2DCoordinateFromObjectState (clipCoords.GetLast ());
+                            if (first.x == last.x && first.y == last.y)
+                                clipCoords.Pop ();
+                            const Int32 nUnique = (Int32) clipCoords.GetSize ();
                             elem.drawing.isCutWithFrame    = true;
                             elem.drawing.poly.nSubPolys    = 1;
                             elem.drawing.poly.nCoords      = nUnique + 1; // +1 for closing vertex
                             elem.drawing.poly.nArcs        = 0;
                             ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, isCutWithFrame);
                             ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, poly);
+                            // Memo polygon convention: coords[1..nUnique] are the vertices, coords[nUnique+1]
+                            // repeats coords[1], coords[0] is unused.
+                            clipMemo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((nUnique + 2) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
+                            clipMemo.pends  = reinterpret_cast<Int32**>     (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
+                            if (clipMemo.coords != nullptr && clipMemo.pends != nullptr) {
+                                for (Int32 i = 0; i < nUnique; ++i)
+                                    (*clipMemo.coords)[i + 1] = Get2DCoordinateFromObjectState (clipCoords[i]);
+                                (*clipMemo.coords)[nUnique + 1] = (*clipMemo.coords)[1]; // closing vertex
+                                (*clipMemo.pends)[1] = nUnique + 1;
+                                memoMask = APIMemoMask_Polygon;
+                                hasMemoChanges = true;
+                            }
                         } else if (typeSpecificDetails->Get ("isCutWithFrame", elem.drawing.isCutWithFrame)) {
                             // No clipPolygon supplied: only the flag itself is changed. false clears
                             // cropping and restores the full extent (#651); true re-enables whatever
@@ -4906,6 +7192,11 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                             ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, rasterizeDPI);
                             requestedDrawingSettings.rasterizeDPI = elem.drawing.rasterizeDPI;
                         }
+                        // The Drawing Manager's Update Type (#3076): true is Manual, false Automatic.
+                        if (typeSpecificDetails->Get ("manualUpdate", elem.drawing.manualUpdate)) {
+                            ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, manualUpdate);
+                            requestedDrawingSettings.manualUpdate = elem.drawing.manualUpdate;
+                        }
                         // Drawing Settings > Size and Display: the anchor point the drawing is
                         // placed by. Graphisoft support confirmed ACAPI_Element_Change resets
                         // anchorPoint back to BottomLeft whenever it is changed together with
@@ -4980,7 +7271,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         GS::UniString text;
                         if (typeSpecificDetails->Get ("text", text)) {
                             // Same content handling as CreateTexts: the whole textContent is replaced
-                            // and the paragraphs memo is rebuilt as a single paragraph/run, so any
+                            // and the paragraphs memo is rebuilt with one run and one paragraph per line, so any
                             // per-run formatting of the old content is dropped and the element becomes
                             // auto-width (nonBreaking) - mask exactly the API_TextType fields the helper sets.
                             // A new height given alongside is carried into the rebuilt run via elem.text.size.
@@ -5042,71 +7333,57 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                             hasMemoChanges = true;
                         }
                     } break;
+                    case API_CutPlaneID:
+                    case API_ElevationID: {
+                        // GetDetailsOfElements reads these back, but nothing of them is written here;
+                        // they used to be dropped with success (#2837), so the item fails instead and
+                        // names the commands that do change them.
+                        GS::UniString givenFields;
+                        for (const GS::String& fieldName : typeSpecificDetails->GetFieldNames ()) {
+                            if (!givenFields.IsEmpty ()) {
+                                givenFields += ", ";
+                            }
+                            givenFields += GS::UniString (fieldName.ToCStr ());
+                        }
+                        if (!givenFields.IsEmpty ()) {
+                            ACAPI_DisposeElemMemoHdls (&clipMemo);
+                            executionResults (CreateFailedExecutionResult (APIERR_BADPARS,
+                                GS::UniString ("The typeSpecificDetails of a Section or an Elevation are not changed by SetDetailsOfElements: use ModifySections for startCoordinate, endCoordinate, depth, name and id, and SetSectionsAndElevationsDetails for its settings. Not supported: ") + givenFields));
+                            continue;
+                        }
+                    } break;
+                    case API_DetailID:
+                    case API_WorksheetID: {
+                        // A marker's own settings (name, ID, clip polygon, marker) are written by
+                        // ModifyDetailMarkers, not here. They used to be dropped with success (#1377), so
+                        // the item fails instead and nothing of it is changed. An empty
+                        // typeSpecificDetails changes nothing and is let through.
+                        if (!typeSpecificDetails->IsEmpty ()) {
+                            GS::UniString givenFields;
+                            for (const GS::String& fieldName : typeSpecificDetails->GetFieldNames ()) {
+                                if (!givenFields.IsEmpty ()) {
+                                    givenFields += ", ";
+                                }
+                                givenFields += GS::UniString (fieldName.ToCStr ());
+                            }
+                            ACAPI_DisposeElemMemoHdls (&clipMemo);
+                            executionResults (CreateFailedExecutionResult (APIERR_BADPARS,
+                                GS::UniString ("A Detail or Worksheet marker takes no typeSpecificDetails in SetDetailsOfElements: change its name, ID and clip polygon with ModifyDetailMarkers. Not applied: ") + givenFields));
+                            continue;
+                        }
+                    } break;
                     default:
                     break;
                 }
                 hasElementChanges = true;
             }
 
-            if (typeSpecificDetails != nullptr && GetElemTypeId (elem.header) == API_DrawingID) {
-                GS::Array<GS::ObjectState> clipCoords;
-                if (typeSpecificDetails->Get ("clipPolygon", clipCoords) && clipCoords.GetSize () >= 3) {
-                    // Drop explicit closing vertex if caller already duplicated first point at the end
-                    if (clipCoords.GetSize () > 1) {
-                        API_Coord first = Get2DCoordinateFromObjectState (clipCoords.GetFirst ());
-                        API_Coord last  = Get2DCoordinateFromObjectState (clipCoords.GetLast ());
-                        if (first.x == last.x && first.y == last.y)
-                            clipCoords.Pop ();
-                    }
-                    const Int32 nUnique = clipCoords.GetSize ();
-                    // AC polygon convention: coords[1..nUnique] = vertices, coords[nUnique+1] = closing duplicate of coords[1]
-                    // Handle size = nUnique+2 (index 0 unused, 1..nUnique vertices, nUnique+1 closing)
-                    clipMemo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((nUnique + 2) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
-                    clipMemo.pends  = reinterpret_cast<Int32**>     (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
-                    if (clipMemo.coords != nullptr && clipMemo.pends != nullptr) {
-                        for (Int32 i = 0; i < nUnique; ++i)
-                            (*clipMemo.coords)[i + 1] = Get2DCoordinateFromObjectState (clipCoords[i]);
-                        (*clipMemo.coords)[nUnique + 1] = (*clipMemo.coords)[1]; // closing vertex
-                        (*clipMemo.pends)[1] = nUnique + 1;
-                        memoMask = APIMemoMask_Polygon;
-                        hasMemoChanges = true;
-                    }
-                }
-            } else if (typeSpecificDetails != nullptr && GetElemTypeId (elem.header) == API_PolyLineID) {
-                // vertexIDs[0] must hold the MAX vertex ID used across the shape (not be left at
-                // 0/uninitialized) - confirmed via a real ACAPI_Element_Create usage example
-                // (Graphisoft community forum). This was the missing piece in every earlier
-                // from-scratch attempt, which is why they all failed with APIERR_BADPOLY even for
-                // an identity write - nothing to do with mask bits, GetMemo-seeding, or the
-                // coords[0]=(-1,0) sentinel (which was already correct).
+            if (typeSpecificDetails != nullptr && GetElemTypeId (elem.header) == API_PolyLineID) {
                 GS::Array<GS::ObjectState> coordinates;
                 if (typeSpecificDetails->Get ("coordinates", coordinates) && coordinates.GetSize () >= 2) {
                     GS::Array<GS::ObjectState> arcs;
                     typeSpecificDetails->Get ("arcs", arcs);
-                    const GS::Array<API_PolyArc> polyArcs = GetPolyArcs (arcs, 1);
-
-                    const Int32 nCoords = (Int32) coordinates.GetSize ();
-                    clipMemo.coords    = reinterpret_cast<API_Coord**>   (BMAllocateHandle ((nCoords + 1) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
-                    clipMemo.pends     = reinterpret_cast<Int32**>       (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
-                    clipMemo.parcs     = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (polyArcs.GetSize () * sizeof (API_PolyArc), ALLOCATE_CLEAR, 0));
-                    clipMemo.vertexIDs = reinterpret_cast<UInt32**>      (BMAllocateHandle ((nCoords + 1) * sizeof (UInt32), ALLOCATE_CLEAR, 0));
-                    if (clipMemo.coords != nullptr && clipMemo.pends != nullptr && clipMemo.vertexIDs != nullptr) {
-                        (*clipMemo.coords)[0] = { -1.0, 0.0 }; // open-polyline dummy coord
-                        (*clipMemo.vertexIDs)[0] = (UInt32) nCoords; // max vertex ID used
-                        for (Int32 i = 0; i < nCoords; ++i) {
-                            (*clipMemo.coords)[i + 1] = Get2DCoordinateFromObjectState (coordinates[i]);
-                            (*clipMemo.vertexIDs)[i + 1] = (UInt32) (i + 1);
-                        }
-                        (*clipMemo.pends)[0] = 0;
-                        (*clipMemo.pends)[1] = nCoords;
-                        if (clipMemo.parcs != nullptr) {
-                            Int32 iArc = 0;
-                            for (const API_PolyArc& a : polyArcs)
-                                (*clipMemo.parcs)[iArc++] = a;
-                        }
-                        elem.polyLine.poly.nCoords   = nCoords;
-                        elem.polyLine.poly.nSubPolys = 1;
-                        elem.polyLine.poly.nArcs     = (Int32) polyArcs.GetSize ();
+                    if (BuildPolyLineMemo (coordinates, arcs, elem.polyLine.poly, clipMemo)) {
                         ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, poly);
                         memoMask = APIMemoMask_Polygon;
                         hasMemoChanges = true;
@@ -5232,19 +7509,19 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 }
                 GS::ObjectState fillOrientationOs;
                 if (typeSpecificDetails->Get ("fillOrientation", fillOrientationOs)) {
-                    API_HatchOrientation& orientation = elem.hatch.hatchOrientation;
-                    orientation = GetHatchOrientationFromObjectState (fillOrientationOs, orientation);
-                    GS::UniString typeStr;
-                    if (fillOrientationOs.Get ("origin") != nullptr) {
-                        // Archicad ignores the origin while the fill is snapped to the project origin (the
-                        // GlobalOrigo flag, set on every Global fill), so a given origin unsnaps it and turns
-                        // a Global fill into a Rotated one unless a type was sent as well.
-                        if (!fillOrientationOs.Get ("type", typeStr) && orientation.type == API_HatchGlobal) {
-                            orientation.type = API_HatchRotated;
-                        }
-                        orientation.flags &= ~APIHatchOrinFlag_GlobalOrigo;
-                    }
+                    ApplyHatchFillOrientation (fillOrientationOs, elem.hatch.hatchOrientation);
                     TAPIR_MASK_SET_HATCH_ORIENTATION (mask, API_HatchType, hatchOrientation);
+                    hasElementChanges = true;
+                }
+                GS::UniString fillCategory;
+                if (typeSpecificDetails->Get ("fillCategory", fillCategory) && HatchFillCategoryFromString (fillCategory, elem.hatch.determination)) {
+                    ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, determination);
+                    hasElementChanges = true;
+                }
+                const GS::ObjectState* contourLineTypeId = typeSpecificDetails->Get ("contourLineTypeId");
+                if (contourLineTypeId != nullptr) {
+                    elem.hatch.ltypeInd = GetAttributeIndexFromGuid (API_LinetypeID, GetGuidFromObjectState (*contourLineTypeId));
+                    ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, ltypeInd);
                     hasElementChanges = true;
                 }
             }
@@ -5263,6 +7540,12 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     executionResults (CreateFailedExecutionResult (err, refusal.IsEmpty () ? GS::UniString ("Failed to set the id of the element, no other details were changed") : "Failed to set the id of the element, because " + refusal + "; no other details were changed"));
                     continue;
                 }
+            }
+
+            // Read before the story changes: the Openings cut into the element move with it.
+            GS::Array<OpeningAnchorLevel> openingAnchorLevels;
+            if (moveBackToPosition) {
+                openingAnchorLevels = GetOpeningAnchorLevelsOfParent (elem.header.guid, stories);
             }
 
             constexpr bool withDel = true;
@@ -5292,12 +7575,16 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         executionResults (CreateFailedExecutionResult (err, "The zone was changed, but Archicad did not apply topOffset."));
                         continue;
                     }
+                    // A cover fill origin or angle Archicad did not keep (#3409).
+                    const GS::Optional<GS::UniString> coverFillError = GetUnappliedZoneCoverFill (elem.header.guid, *typeSpecificDetails);
+                    if (coverFillError.HasValue ()) {
+                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *coverFillError));
+                        continue;
+                    }
                 }
             }
 
             if (drwIndexTarget >= 0) {
-                GS::Array<API_Guid> guids = { elem.header.guid };
-
                 if (IsOpeningType (elem.header) && drwIndexTarget > 7) {
                     // Openings (Door/Window/Skylight) can only reach levels above 7 by
                     // temporarily elevating their host wall/roof step by step, then
@@ -5328,11 +7615,8 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         GS::Array<API_Guid> hostGuids = { *hostGuidPtr };
                         ACAPI_Grouping_Tool (hostGuids, APITool_ResetOrder, nullptr);
                     }
-                } else if (drwIndexTarget == 0 && IsResetOrderReliable (elem.header)) {
-                    ACAPI_Grouping_Tool (guids, APITool_ResetOrder, nullptr);
-                } else if (drwIndexTarget != 0 || !IsResetOrderReliable (elem.header)) {
-                    const short resolvedTarget = (drwIndexTarget == 0) ? (short) GetDefaultDrwIndex (elem.header) : drwIndexTarget;
-                    ApplyDrawIndexStrategy (guids, elem.header, (Int32) resolvedTarget, (Int32) elem.header.drwIndex);
+                } else {
+                    MoveElementToDrawIndex (elem.header, (Int32) drwIndexTarget);
                 }
             }
 
@@ -5349,6 +7633,48 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         "Archicad did not apply drawingScale: it stayed %g instead of %g. The other details given were applied.",
                         changedElem.drawing.drawingScale, *requestedDrawingScale)));
                     continue;
+                }
+            }
+            if (requestedFloorIndex.HasValue () || requestedLayerIndex.HasValue ()) {
+                const GS::UniString notApplied = DescribeHeaderNotApplied (elem.header, requestedFloorIndex, requestedLayerIndex);
+                if (!notApplied.IsEmpty ()) {
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, notApplied));
+                    continue;
+                }
+            }
+            if (moveBackToPosition) {
+                // Archicad keeps an element's height above its home story, so a new story moves it
+                // by the level difference. It is dragged back by that (as MoveElements does, which
+                // keeps the new story), and the Openings cut into it, which a drag of the element
+                // leaves where they are, get their anchor altitude back (#3161).
+                const double levelDifference = GetZPos (currentHead.floorInd, 0.0, stories) - GetZPos (*requestedFloorIndex, 0.0, stories);
+                if (std::fabs (levelDifference) > 1e-9) {
+                    GS::Array<API_Neig> elementsToEdit = { API_Neig (elem.header.guid) };
+                    API_EditPars editPars = {};
+                    editPars.typeID = APIEdit_Drag;
+                    editPars.endC.x = 0.0;
+                    editPars.endC.y = 0.0;
+                    editPars.endC.z = levelDifference;
+                    editPars.withDelete = true;
+                    err = ACAPI_Element_Edit (&elementsToEdit, editPars);
+                    if (err != NoError) {
+                        executionResults (CreateFailedExecutionResult (err, GS::UniString::Printf (
+                            "The home story was changed to %d, but the element could not be moved back by %g to keep its position. The other details given were applied.",
+                            static_cast<int> (*requestedFloorIndex), levelDifference)));
+                        continue;
+                    }
+                    const GS::UniString storyNotKept = DescribeHeaderNotApplied (elem.header, requestedFloorIndex, GS::NoValue);
+                    if (!storyNotKept.IsEmpty ()) {
+                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL,
+                            "The element was moved back to keep its position, but its home story did not stay the requested one: " + storyNotKept));
+                        continue;
+                    }
+                    const GS::UniString openingsNotKept = RestoreOpeningAnchorLevels (openingAnchorLevels, stories);
+                    if (!openingsNotKept.IsEmpty ()) {
+                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL,
+                            "The home story was changed and the element kept its position, but " + openingsNotKept + "."));
+                        continue;
+                    }
                 }
             }
             if (requestedDrawingSettings.HasValue ()) {
@@ -5437,7 +7763,7 @@ GS::ObjectState SetElementInfoStringsCommand::Execute (const GS::ObjectState& pa
         }
     }
 
-    ACAPI_CallUndoableCommand ("SetElementInfoStrings", [&]() -> GSErrCode {
+    CallUndoableCommand ("SetElementInfoStrings",[&]() -> GSErrCode {
         for (const GS::ObjectState& element : elements) {
             const GS::ObjectState* elementId = element.Get ("elementId");
             if (elementId == nullptr) {
@@ -5514,8 +7840,7 @@ GS::ObjectState GetSelectedElementsCommand::Execute (const GS::ObjectState& /*pa
         return response;
     }
 
-    GS::Array<API_Guid> selElemGuids;
-    for (API_Neig& selectedNeig : selectedNeigs) {
+    for (const API_Neig& selectedNeig : selectedNeigs) {
         elementsList (CreateElementIdObjectState (GetParentElemOfSectElem (selectedNeig.guid)));
     }
 
@@ -5777,9 +8102,7 @@ GS::Optional<GS::UniString> GetMarqueeCommand::GetRawResponseSchema () const
         "type": "object",
         "properties": {
             "type": {
-                "type": "string",
-                "description": "The shape of the marquee in the current window, or 'none' when there is no marquee.",
-                "enum": ["none", "rectangle", "rotatedRectangle", "polygon"]
+                "$ref": "#/MarqueeType"
             },
             "multiStory": {
                 "type": "boolean",
@@ -6222,6 +8545,263 @@ GS::ObjectState GetSubelementsOfHierarchicalElementsCommand::Execute (const GS::
     return response;
 }
 
+GetRailingSegmentPatternsCommand::GetRailingSegmentPatternsCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String GetRailingSegmentPatternsCommand::GetName () const
+{
+    return "GetRailingSegmentPatterns";
+}
+
+GS::Optional<GS::UniString> GetRailingSegmentPatternsCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "elements": {
+                "$ref": "#/Elements",
+                "description": "The railings to read."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elements"
+        ]
+    })";
+}
+
+GS::Optional<GS::UniString> GetRailingSegmentPatternsCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "railings": {
+                "type": "array",
+                "description": "One item per given element, in the order of the input. An element that is not a railing, or whose segments cannot be read, is represented by an error object.",
+                "items": {
+                    "type": "object",
+                    "oneOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "segments": {
+                                    "type": "array",
+                                    "description": "The segments of the railing, in the order of GetDetailsOfElements' segments.",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "segmentIndex": {
+                                                "type": "integer",
+                                                "description": "The index of the segment in the railing, from 0, as in GetDetailsOfElements' segments."
+                                            },
+                                            "segmentId": {
+                                                "$ref": "#/ElementId",
+                                                "description": "The RailingSegment subelement."
+                                            },
+                                            "entry": {
+                                                "$ref": "#/RailingPatternEntry"
+                                            },
+                                            "instances": {
+                                                "type": "object",
+                                                "description": "The subelements Archicad generated for this segment from its entry. Their own settings are read with GetDetailsOfElements.",
+                                                "properties": {
+                                                    "patterns": {
+                                                        "$ref": "#/Elements",
+                                                        "description": "The RailingPattern subelements the segment owns."
+                                                    },
+                                                    "panels": {
+                                                        "$ref": "#/Elements",
+                                                        "description": "The RailingPanel subelements owned by the segment or by one of its patterns."
+                                                    },
+                                                    "balusterSets": {
+                                                        "$ref": "#/Elements",
+                                                        "description": "The RailingBalusterSet subelements owned by the segment or by one of its patterns."
+                                                    },
+                                                    "innerPosts": {
+                                                        "$ref": "#/Elements",
+                                                        "description": "The RailingInnerPost subelements owned by the segment or by one of its patterns."
+                                                    }
+                                                },
+                                                "additionalProperties": false,
+                                                "required": [
+                                                    "patterns",
+                                                    "panels",
+                                                    "balusterSets",
+                                                    "innerPosts"
+                                                ]
+                                            }
+                                        },
+                                        "additionalProperties": false,
+                                        "required": [
+                                            "segmentIndex",
+                                            "segmentId",
+                                            "entry",
+                                            "instances"
+                                        ]
+                                    }
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "segments"
+                            ]
+                        },
+                        {
+                            "$ref": "#/ErrorItem"
+                        }
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "railings"
+        ]
+    })";
+}
+
+namespace {
+
+// The components of a pattern entry (API_RailingSegmentType::defPattern) are settings, not placed
+// elements: they have no owner and no library part to look up, only the symbol they are drawn with.
+void AddRailingEntrySymbol (GS::ObjectState& os, const API_Guid& symbolId)
+{
+    if (symbolId != APINULLGuid) {
+        os.Add ("symbolId", APIGuidToString (symbolId));
+    }
+}
+
+GS::ObjectState CreateRailingPatternEntryObjectState (const API_RailingPatternType& pattern)
+{
+    GS::ObjectState panel;
+    AddRailingEntrySymbol (panel, pattern.defPanel.symbID);
+    panel.Add ("visible", pattern.defPanel.visible);
+    panel.Add ("frame", CreateRailingFrameObjectState (pattern.defPanel.frame));
+
+    GS::ObjectState balusterSet;
+    balusterSet.Add ("frame", CreateRailingFrameObjectState (pattern.defBalusterSet.frame));
+    balusterSet.Add ("distribution", CreateRailingDistributionObjectState (pattern.defBalusterSet.distribution));
+    balusterSet.Add ("balusterCount", static_cast<Int32> (pattern.defBalusterSet.nBalusters));
+
+    GS::ObjectState baluster;
+    AddRailingEntrySymbol (baluster, pattern.defBalusterSet.defBaluster.symbID);
+    baluster.Add ("horizontalPosition", CreateRailingHorizontalPositionObjectState (pattern.defBalusterSet.defBaluster.horizontalPosition));
+
+    GS::ObjectState innerPost;
+    AddRailingEntrySymbol (innerPost, pattern.defInnerPost.symbID);
+    innerPost.Add ("doublePostOffset", pattern.defInnerPost.doublePostOffset);
+    innerPost.Add ("postCount", static_cast<Int32> (pattern.defInnerPost.postNum));
+    innerPost.Add ("verticalPosition", CreateRailingVerticalPositionObjectState (pattern.defInnerPost.verticalPosition));
+    innerPost.Add ("horizontalPosition", CreateRailingHorizontalPositionObjectState (pattern.defInnerPost.horizontalPosition));
+
+    GS::ObjectState entry;
+    entry.Add ("distribution", CreateRailingDistributionObjectState (pattern.distribution));
+    entry.Add ("panelCount", static_cast<Int32> (pattern.nPanels));
+    entry.Add ("balusterSetCount", static_cast<Int32> (pattern.nBalusterSets));
+    entry.Add ("innerPostCount", static_cast<Int32> (pattern.nInnerPosts));
+    entry.Add ("panel", panel);
+    entry.Add ("balusterSet", balusterSet);
+    entry.Add ("baluster", baluster);
+    entry.Add ("innerPost", innerPost);
+    return entry;
+}
+
+template <typename ComponentType>
+GSSize GetRailingMemoCount (const ComponentType* components)
+{
+    return components == nullptr ? 0 : BMGetPtrSize (reinterpret_cast<GSPtr> (const_cast<ComponentType*> (components))) / sizeof (ComponentType);
+}
+
+// The components of a memo array owned by the segment itself or by one of the given patterns of
+// the segment: the DevKit names the segment as the owner of a panel, and a pattern as the owner of
+// an inner post and a baluster set, so both are accepted.
+template <typename ComponentType>
+GS::Array<GS::ObjectState> GetRailingSegmentComponents (const ComponentType* components, const API_Guid& segmentGuid, const GS::HashSet<API_Guid>& segmentPatterns)
+{
+    GS::Array<GS::ObjectState> ids;
+    const GSSize count = GetRailingMemoCount (components);
+    for (GSSize i = 0; i < count; ++i) {
+        if (components[i].owner == segmentGuid || segmentPatterns.Contains (components[i].owner)) {
+            ids.Push (CreateElementIdObjectState (components[i].head.guid));
+        }
+    }
+    return ids;
+}
+
+}
+
+GS::ObjectState GetRailingSegmentPatternsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> elements;
+    parameters.Get ("elements", elements);
+
+    GS::ObjectState response;
+    const auto& railings = response.AddList<GS::ObjectState> ("railings");
+
+    for (const GS::ObjectState& element : elements) {
+        const GS::ObjectState* elementId = element.Get ("elementId");
+        if (elementId == nullptr) {
+            railings (CreateErrorResponse (APIERR_BADPARS, "elementId is missing"));
+            continue;
+        }
+
+        API_Elem_Head header = {};
+        header.guid = GetGuidFromObjectState (*elementId);
+        if (ACAPI_Element_GetHeader (&header) != NoError) {
+            railings (CreateErrorResponse (APIERR_BADID, "The element does not exist."));
+            continue;
+        }
+        if (GetElemTypeId (header) != API_RailingID) {
+            railings (CreateErrorResponse (APIERR_BADID, "The element is not a railing."));
+            continue;
+        }
+
+        API_ElementMemo memo = {};
+        const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+        const GSErrCode err = ACAPI_Element_GetMemo (header.guid, &memo, APIMemoMask_RailingSegment | APIMemoMask_RailingPattern |
+                                                     APIMemoMask_RailingPanel | APIMemoMask_RailingBalusterSet | APIMemoMask_RailingInnerPost);
+        if (err != NoError) {
+            railings (CreateErrorResponse (err, "Failed to read the segments of the railing."));
+            continue;
+        }
+
+        GS::ObjectState railing;
+        const auto& segments = railing.AddList<GS::ObjectState> ("segments");
+        const GSSize nSegments = GetRailingMemoCount (memo.railingSegments);
+        const GSSize nPatterns = GetRailingMemoCount (memo.railingPatterns);
+        for (GSSize i = 0; i < nSegments; ++i) {
+            const API_RailingSegmentType& segment = memo.railingSegments[i];
+
+            GS::HashSet<API_Guid> segmentPatterns;
+            GS::Array<GS::ObjectState> patterns;
+            for (GSSize p = 0; p < nPatterns; ++p) {
+                if (memo.railingPatterns[p].owner == segment.head.guid) {
+                    segmentPatterns.Add (memo.railingPatterns[p].head.guid);
+                    patterns.Push (CreateElementIdObjectState (memo.railingPatterns[p].head.guid));
+                }
+            }
+
+            GS::ObjectState instances;
+            instances.Add ("patterns", patterns);
+            instances.Add ("panels", GetRailingSegmentComponents (memo.railingPanels, segment.head.guid, segmentPatterns));
+            instances.Add ("balusterSets", GetRailingSegmentComponents (memo.railingBalusterSets, segment.head.guid, segmentPatterns));
+            instances.Add ("innerPosts", GetRailingSegmentComponents (memo.railingInnerPosts, segment.head.guid, segmentPatterns));
+
+            GS::ObjectState segmentDetails;
+            segmentDetails.Add ("segmentIndex", static_cast<Int32> (i));
+            segmentDetails.Add ("segmentId", CreateGuidObjectState (segment.head.guid));
+            segmentDetails.Add ("entry", CreateRailingPatternEntryObjectState (segment.defPattern));
+            segmentDetails.Add ("instances", instances);
+            segments (segmentDetails);
+        }
+        railings (railing);
+    }
+
+    return response;
+}
+
 EditHierarchicalElementCommand::EditHierarchicalElementCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -6466,6 +9046,100 @@ GS::ObjectState GetHierarchicalElementOwnersCommand::Execute (const GS::ObjectSt
     return response;
 }
 
+template<typename APIElemType>
+static void AddSubelementGuids (APIElemType* subelemArray, GS::Array<API_Guid>& guids, GS::HashSet<API_Guid>& listed)
+{
+    if (subelemArray == nullptr) {
+        return;
+    }
+    const GSSize count = BMGetPtrSize (reinterpret_cast<GSPtr>(subelemArray)) / sizeof (APIElemType);
+    for (GSIndex i = 0; i < count; ++i) {
+        if (listed.Add (subelemArray[i].head.guid)) {
+            guids.Push (subelemArray[i].head.guid);
+        }
+    }
+}
+
+// ACAPI_Grouping_GetConnectedElements returns nothing for the frames, panels, ... of a
+// Curtain Wall and the posts, rails, ... of a Railing (#3471), so the subelements of a
+// hierarchical owner are also read from its memo, as GetSubelementsOfHierarchicalElements does.
+static void AddSubelementsOfTypeFromMemo (const API_Guid& ownerGuid, API_ElemTypeID subelemType, GS::Array<API_Guid>& guids)
+{
+    UInt64 mask = 0;
+    switch (subelemType) {
+        case API_CurtainWallSegmentID:          mask = APIMemoMask_CWallSegments; break;
+        case API_CurtainWallFrameID:            mask = APIMemoMask_CWallFrames; break;
+        case API_CurtainWallPanelID:            mask = APIMemoMask_CWallPanels; break;
+        case API_CurtainWallJunctionID:         mask = APIMemoMask_CWallJunctions; break;
+        case API_CurtainWallAccessoryID:        mask = APIMemoMask_CWallAccessories; break;
+        case API_RiserID:                       mask = APIMemoMask_StairRiser; break;
+        case API_TreadID:                       mask = APIMemoMask_StairTread; break;
+        case API_StairStructureID:              mask = APIMemoMask_StairStructure; break;
+        case API_RailingNodeID:                 mask = APIMemoMask_RailingNode; break;
+        case API_RailingSegmentID:              mask = APIMemoMask_RailingSegment; break;
+        case API_RailingPostID:                 mask = APIMemoMask_RailingPost; break;
+        case API_RailingInnerPostID:            mask = APIMemoMask_RailingInnerPost; break;
+        case API_RailingRailID:                 mask = APIMemoMask_RailingRail; break;
+        case API_RailingHandrailID:             mask = APIMemoMask_RailingHandrail; break;
+        case API_RailingToprailID:              mask = APIMemoMask_RailingToprail; break;
+        case API_RailingPanelID:                mask = APIMemoMask_RailingPanel; break;
+        case API_RailingBalusterID:             mask = APIMemoMask_RailingBaluster; break;
+        case API_RailingPatternID:              mask = APIMemoMask_RailingPattern; break;
+        case API_RailingBalusterSetID:          mask = APIMemoMask_RailingBalusterSet; break;
+        case API_RailingRailEndID:              mask = APIMemoMask_RailingRailEnd; break;
+        case API_RailingHandrailEndID:          mask = APIMemoMask_RailingHandrailEnd; break;
+        case API_RailingToprailEndID:           mask = APIMemoMask_RailingToprailEnd; break;
+        case API_RailingRailConnectionID:       mask = APIMemoMask_RailingRailConnection; break;
+        case API_RailingHandrailConnectionID:   mask = APIMemoMask_RailingHandrailConnection; break;
+        case API_RailingToprailConnectionID:    mask = APIMemoMask_RailingToprailConnection; break;
+        case API_BeamSegmentID:                 mask = APIMemoMask_BeamSegment; break;
+        case API_ColumnSegmentID:               mask = APIMemoMask_ColumnSegment; break;
+        default:                                return;
+    }
+
+    API_ElementMemo memo = {};
+    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (ACAPI_Element_GetMemo (ownerGuid, &memo, mask) != NoError) {
+        return;
+    }
+
+    GS::HashSet<API_Guid> listed;
+    for (const API_Guid& guid : guids) {
+        listed.Add (guid);
+    }
+
+    switch (subelemType) {
+        case API_CurtainWallSegmentID:          AddSubelementGuids (memo.cWallSegments, guids, listed); break;
+        case API_CurtainWallFrameID:            AddSubelementGuids (memo.cWallFrames, guids, listed); break;
+        case API_CurtainWallPanelID:            AddSubelementGuids (memo.cWallPanels, guids, listed); break;
+        case API_CurtainWallJunctionID:         AddSubelementGuids (memo.cWallJunctions, guids, listed); break;
+        case API_CurtainWallAccessoryID:        AddSubelementGuids (memo.cWallAccessories, guids, listed); break;
+        case API_RiserID:                       AddSubelementGuids (memo.stairRisers, guids, listed); break;
+        case API_TreadID:                       AddSubelementGuids (memo.stairTreads, guids, listed); break;
+        case API_StairStructureID:              AddSubelementGuids (memo.stairStructures, guids, listed); break;
+        case API_RailingNodeID:                 AddSubelementGuids (memo.railingNodes, guids, listed); break;
+        case API_RailingSegmentID:              AddSubelementGuids (memo.railingSegments, guids, listed); break;
+        case API_RailingPostID:                 AddSubelementGuids (memo.railingPosts, guids, listed); break;
+        case API_RailingInnerPostID:            AddSubelementGuids (memo.railingInnerPosts, guids, listed); break;
+        case API_RailingRailID:                 AddSubelementGuids (memo.railingRails, guids, listed); break;
+        case API_RailingHandrailID:             AddSubelementGuids (memo.railingHandrails, guids, listed); break;
+        case API_RailingToprailID:              AddSubelementGuids (memo.railingToprails, guids, listed); break;
+        case API_RailingPanelID:                AddSubelementGuids (memo.railingPanels, guids, listed); break;
+        case API_RailingBalusterID:             AddSubelementGuids (memo.railingBalusters, guids, listed); break;
+        case API_RailingPatternID:              AddSubelementGuids (memo.railingPatterns, guids, listed); break;
+        case API_RailingBalusterSetID:          AddSubelementGuids (memo.railingBalusterSets, guids, listed); break;
+        case API_RailingRailEndID:              AddSubelementGuids (memo.railingRailEnds, guids, listed); break;
+        case API_RailingHandrailEndID:          AddSubelementGuids (memo.railingHandrailEnds, guids, listed); break;
+        case API_RailingToprailEndID:           AddSubelementGuids (memo.railingToprailEnds, guids, listed); break;
+        case API_RailingRailConnectionID:       AddSubelementGuids (memo.railingRailConnections, guids, listed); break;
+        case API_RailingHandrailConnectionID:   AddSubelementGuids (memo.railingHandrailConnections, guids, listed); break;
+        case API_RailingToprailConnectionID:    AddSubelementGuids (memo.railingToprailConnections, guids, listed); break;
+        case API_BeamSegmentID:                 AddSubelementGuids (memo.beamSegments, guids, listed); break;
+        case API_ColumnSegmentID:               AddSubelementGuids (memo.columnSegments, guids, listed); break;
+        default:                                break;
+    }
+}
+
 GetConnectedElementsCommand::GetConnectedElementsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -6543,10 +9217,22 @@ GS::ObjectState GetConnectedElementsCommand::Execute (const GS::ObjectState& par
         GS::ObjectState elementsOS;
         const auto& elements = elementsOS.AddList<GS::ObjectState> ("elements");
         GS::Array<API_Guid> connectedElements;
-        if (ACAPI_Grouping_GetConnectedElements (ownerElemGuid, elemType, &connectedElements) == NoError) {
-            for (const API_Guid& elem : connectedElements) {
-                elements (CreateElementIdObjectState (elem));
-            }
+        if (ACAPI_Grouping_GetConnectedElements (ownerElemGuid, elemType, &connectedElements) != NoError) {
+            connectedElements.Clear ();
+        }
+        switch (GetElemTypeId (ownerHead)) {
+            case API_CurtainWallID:
+            case API_StairID:
+            case API_RailingID:
+            case API_BeamID:
+            case API_ColumnID:
+                AddSubelementsOfTypeFromMemo (ownerElemGuid, elemType, connectedElements);
+                break;
+            default:
+                break;
+        }
+        for (const API_Guid& elem : connectedElements) {
+            elements (CreateElementIdObjectState (elem));
         }
 
         connectedElementsOfInputElements (elementsOS);
@@ -7839,27 +10525,7 @@ GS::Optional<GS::UniString> GetCollisionsCommand::GetInputParametersSchema () co
                 "$ref": "#/Elements"
             },
             "settings": {
-                "type": "object",
-                "properties": {
-                    "volumeTolerance": {
-                        "type": "number",
-                        "description": "Intersection body volume greater then this value will be considered as a collision. Default value is 0.001."
-                    },
-                    "performSurfaceCheck": {
-                        "type": "boolean",
-                        "description": "Enables surface collision check. If disabled the surfaceTolerance value will be ignored. By default it's false."
-                    },
-                    "surfaceTolerance": {
-                        "type": "number",
-                        "description": "Intersection body surface area greater then this value will be considered as a collision. Default value is 0.001."
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "volumeTolerance",
-                    "performSurfaceCheck",
-                    "surfaceTolerance"
-                ]
+                "$ref": "#/CollisionCheckSettings"
             }
         },
         "additionalProperties": false,
@@ -8108,6 +10774,20 @@ static GS::Optional<GS::ObjectState> GetFailedExecutionResultIfNotEditable (cons
     return GS::NoValue;
 }
 
+// Whether the element is in the floor plan database (model elements and the 2D elements drawn
+// on the floor plan). False when its database cannot be determined.
+static bool IsElementInFloorPlanDatabase (const API_Guid& elemGuid)
+{
+    API_DatabaseInfo elemDb = {};
+    if (ACAPI_Database_GetContainingDatabase (&elemGuid, &elemDb) != NoError) {
+        return false;
+    }
+    if (ACAPI_Window_GetDatabaseInfo (&elemDb) != NoError) {
+        return false;
+    }
+    return elemDb.typeID == APIWind_FloorPlanID;
+}
+
 static GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector, bool withCopy)
 {
     GS::Array<API_Neig> elementsToEdit = { API_Neig (elemGuid) };
@@ -8125,6 +10805,28 @@ static GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& move
 using ReadEditParsOfItem = std::function<GS::Optional<GS::ObjectState> (const GS::ObjectState& item, API_EditPars& editPars)>;
 
 // The shared body of MoveElements, ElevateElements, RotateElements and MirrorElements:
+// True when an ACAPI_Element_Edit without delete of the element elemGuid made a copy: then the
+// neigs hold the guid of the copy (and of the copies of its group's other members). When
+// Archicad makes no copy, the edit still reports NoError and keeps the guid of the original.
+static bool HasCopyGuid (const GS::Array<API_Neig>& editedNeigs, const API_Guid& elemGuid)
+{
+    for (const API_Neig& neig : editedNeigs) {
+        if (neig.guid != APINULLGuid && neig.guid != elemGuid) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static GS::UniString GetNoCopyMadeMessage (const API_Guid& elemGuid)
+{
+    API_Elem_Head elemHead = {};
+    if (!LoadElementHeaderByGuid (elemGuid, elemHead)) {
+        return "Archicad made no copy of this element.";
+    }
+    return "Archicad made no copy of this element of type " + GetElementTypeNonLocalizedName (GetElemTypeId (elemHead)) + ".";
+}
+
 // edits the element of each item of the list with ACAPI_Element_Edit, all in one undo
 // step, and reports one execution result per item. operation is the past participle
 // ("moved") and verb the infinitive ("move") of the edit, used in the error messages.
@@ -8146,7 +10848,22 @@ static GS::ObjectState EditElementsOneByOne (const GS::ObjectState& parameters,
 
     ElementChangeReporter changeReporter;
 
-    ACAPI_CallUndoableCommand (undoStepName, [&]() -> GSErrCode {
+    CallUndoableCommand (undoStepName, [&]() -> GSErrCode {
+        // ACAPI_Element_Edit reports NoError and leaves an element of the floor plan untouched
+        // while another database is current, e.g. a Text of the floor plan while an elevation
+        // window is active (#3232). So, as the creation commands do (#2956,
+        // SwitchCurrentDatabaseToFloorPlan), the CURRENT DATABASE - not the visible window - is
+        // switched to the floor plan for the edit of a floor plan element, switched back before
+        // an element of another database, and put back on every exit path. From the floor plan
+        // nothing is touched.
+        API_DatabaseInfo startingDatabase = {};
+        bool floorPlanSwitched = false;
+        const GS::OnExit restoreDatabase ([&] () {
+            if (floorPlanSwitched) {
+                ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+            }
+        });
+
         for (const GS::ObjectState& item : items) {
             const GS::ObjectState* elementId = item.Get ("elementId");
             if (elementId == nullptr) {
@@ -8166,6 +10883,33 @@ static GS::ObjectState EditElementsOneByOne (const GS::ObjectState& parameters,
             bool copy = false;
             item.Get ("copy", copy);
 
+            if (IsElementInFloorPlanDatabase (elemGuid)) {
+                if (!floorPlanSwitched) {
+                    const GSErrCode switchErr = SwitchCurrentDatabaseToFloorPlan (startingDatabase, floorPlanSwitched);
+                    if (switchErr != NoError) {
+                        executionResults (CreateFailedExecutionResult (switchErr,
+                            GS::UniString::Printf ("The element was not %s, because the floor plan database, which contains it, could not be activated. Activate the floor plan and run the command again.", operation)));
+                        continue;
+                    }
+                }
+            } else if (floorPlanSwitched) {
+                ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+                floorPlanSwitched = false;
+            }
+
+            // #3504: the edit of a hotlink instance returns NoError and changes the instance's
+            // origin, but not the hotlinked elements, which stay where they were; the instance
+            // and its content then disagree. An instance is placed by its transformation, which
+            // ChangeHotlinkInstances changes, so it is refused here with an error naming that.
+            API_Elem_Head header = {};
+            header.guid = elemGuid;
+            if (ACAPI_Element_GetHeader (&header) == NoError && GetElemTypeId (header) == API_HotlinkID) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADELEMENTTYPE,
+                    GS::UniString::Printf ("The element with guid %T is a hotlink instance and was not %s: Archicad would move its origin but not the hotlinked elements. Use ChangeHotlinkInstances to move, rotate or mirror a hotlink instance.",
+                        APIGuidToString (elemGuid).ToPrintf (), operation)));
+                continue;
+            }
+
             const GS::Optional<GS::ObjectState> notEditableResult = GetFailedExecutionResultIfNotEditable (elemGuid, operation);
             if (notEditableResult.HasValue ()) {
                 executionResults (*notEditableResult);
@@ -8183,6 +10927,10 @@ static GS::ObjectState EditElementsOneByOne (const GS::ObjectState& parameters,
             if (err != NoError) {
                 const GS::UniString errorMsg = GS::UniString::Printf ("Failed to %s element with guid %T!", verb, APIGuidToString (elemGuid).ToPrintf ());
                 executionResults (CreateFailedExecutionResult (err, errorMsg));
+            } else if (copy && !HasCopyGuid (elementsToEdit, elemGuid)) {
+                // The edit reports NoError and keeps the guid of the original in the neig when
+                // Archicad makes no copy, e.g. of a dimension in a 3D Document (#3550).
+                executionResults (CreateFailedExecutionResult (APIERR_NOTSUPPORTED, GetNoCopyMadeMessage (elemGuid)));
             } else {
                 if (reportChanges && !copy) {
                     changeReporter.MarkChanged (elemGuid);
@@ -8318,22 +11066,34 @@ GS::ObjectState CopyElementsToDatabaseCommand::Execute (const GS::ObjectState& p
         }
     });
 
-    API_WindowInfo startingWindow = {};
-    const bool hasStartingWindow = ACAPI_Window_GetCurrentWindow (&startingWindow) == NoError;
-    bool openedWindow = OpenDatabaseIfNeverOpened (targetDatabaseId);
+    GS::Array<API_Guid> databasesToOpen = { targetDatabaseId };
     if (sourceDatabaseIdOs != nullptr) {
-        openedWindow = OpenDatabaseIfNeverOpened (GetGuidFromObjectState (*sourceDatabaseIdOs)) || openedWindow;
+        databasesToOpen.Push (GetGuidFromObjectState (*sourceDatabaseIdOs));
     }
-    if (openedWindow && hasStartingWindow) {
-        ACAPI_Database_ChangeCurrentDatabase (&startingWindow);
-        ACAPI_Window_ChangeWindow (&startingWindow);
-    }
+    OpenDatabasesIfNeverOpened (databasesToOpen);
 
     API_DatabaseInfo startingDatabase = {};
     GSErrCode err = ACAPI_Database_GetCurrentDatabase (&startingDatabase);
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to get the current database.");
     }
+
+    // #3145: with Archicad's autotext flag on, the memo of a text or a label is read with its
+    // autotexts replaced by their values, and the copy would hold those values instead of the
+    // keys. The flag is turned off for the read and the creation, as GetRawTextContent and
+    // CreateElementsCommandBase do, so the copy keeps the keys and resolves them in the target
+    // database. It is restored when the command ends.
+    bool savedAutoTextFlag = false;
+    const bool autoTextFlagRead = ACAPI_AutoText_GetAutoTextFlag (&savedAutoTextFlag) == NoError;
+    if (autoTextFlagRead && savedAutoTextFlag) {
+        bool keysAutoTextFlag = false;
+        ACAPI_AutoText_ChangeAutoTextFlag (&keysAutoTextFlag);
+    }
+    const GS::OnExit restoreAutoTextFlag ([&autoTextFlagRead, &savedAutoTextFlag] () {
+        if (autoTextFlagRead && savedAutoTextFlag) {
+            ACAPI_AutoText_ChangeAutoTextFlag (&savedAutoTextFlag);
+        }
+    });
 
     err = ACAPI_CallUndoableCommand ("Copy Elements To Database", [&]() -> GSErrCode {
         if (sourceDatabaseIdOs != nullptr) {
@@ -8372,9 +11132,13 @@ GS::ObjectState CopyElementsToDatabaseCommand::Execute (const GS::ObjectState& p
 
         const GSErrCode targetErr = ChangeCurrentDatabaseTo (targetDatabaseId);
         if (targetErr != NoError) {
+            // #3159: name the likely cause, as a viewpoint's database only exists once its window was opened.
+            const GS::UniString targetMessage = targetErr == APIERR_BADDATABASE
+                ? GS::UniString ("Failed to switch to the target database. If it is a view whose window has never been opened, open it once with ChangeWindow first.")
+                : GS::UniString ("Failed to switch to the target database.");
             for (Copy& copy : copies) {
                 if (!copy.result.HasValue ()) {
-                    copy.result = CreateErrorResponse (targetErr, "Failed to switch to the target database.");
+                    copy.result = CreateErrorResponse (targetErr, targetMessage);
                 }
             }
             ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
@@ -8777,8 +11541,7 @@ static GS::ObjectState CopyElementsByEdit (const GS::ObjectState& parameters, co
                     }
                 }
                 if (!copied) {
-                    error = CreateErrorResponse (APIERR_NOTSUPPORTED,
-                        "Archicad made no copy of this element of type " + GetElementTypeNonLocalizedName (GetElemTypeId (elemHead)) + ".");
+                    error = CreateErrorResponse (APIERR_NOTSUPPORTED, GetNoCopyMadeMessage (elemGuid));
                 }
             }
 
@@ -8970,27 +11733,10 @@ GS::Optional<GS::UniString> SplitElementsCommand::GetRawResponseSchema () const
                 "items": {
                     "oneOf": [
                         {
-                            "type": "object",
-                            "description": "The element was split.",
-                            "properties": {
-                                "elements": {
-                                    "$ref": "#/Elements",
-                                    "description": "The parts, first the original element, then the new ones (copies of it). A wall, beam or line gives two parts: the original keeps the part from its begin point to the split line. A slab, mesh or fill gives one part per piece of its polygon on each side of the line (more than two when the line crosses a concave polygon more than twice); the original keeps the largest. A polyline is cut at every crossing; the original keeps the part with its begin point."
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": ["elements"]
+                            "$ref": "#/SplitElementParts"
                         },
                         {
-                            "type": "object",
-                            "description": "The split line does not cross the element (or only touches one of its ends), so the element was left as it was.",
-                            "properties": {
-                                "notCut": {
-                                    "type": "boolean"
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": ["notCut"]
+                            "$ref": "#/ElementNotSplit"
                         },
                         {
                             "$ref": "#/ErrorItem"
@@ -9093,8 +11839,9 @@ static GS::Optional<GS::UniString> GetSplitRefusal (const API_Element& element, 
 
 // Sets the part of the element from 'from' to 'to' (both on its reference line), t0 and t1
 // being their parameters along the original reference line. keepBegin and keepEnd tell
-// whether the part keeps the begin or the end of the original (its line arrows).
-static GSErrCode ChangeToSplitPart (API_Element element, const API_Coord& from, const API_Coord& to, double t0, double t1, bool keepBegin, bool keepEnd)
+// whether the part keeps the begin or the end of the original (its line arrows). The geometry
+// fields of element are overwritten; its header is left as it is.
+static GSErrCode ChangeToSplitPart (API_Element& element, const API_Coord& from, const API_Coord& to, double t0, double t1, bool keepBegin, bool keepEnd)
 {
     API_Element mask;
     ACAPI_ELEMENT_MASK_CLEAR (mask);
@@ -9474,39 +12221,6 @@ static void GetSplitContourObjectStates (const SplitContour& contour, bool close
     }
 }
 
-// Writes the points of a polyline as SetDetailsOfElements does: a dummy (-1, 0) point at index 0,
-// one vertex ID per point and the largest of them at index 0.
-static bool BuildSplitPolyLineMemo (const GS::Array<GS::ObjectState>& coordinates, const GS::Array<GS::ObjectState>& arcs, API_Polygon& poly, API_ElementMemo& memo)
-{
-    const GS::Array<API_PolyArc> polyArcs = GetPolyArcs (arcs, 1);
-    const Int32 nCoords = (Int32) coordinates.GetSize ();
-    memo.coords    = reinterpret_cast<API_Coord**>   (BMAllocateHandle ((nCoords + 1) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
-    memo.pends     = reinterpret_cast<Int32**>       (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
-    memo.parcs     = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (polyArcs.GetSize () * sizeof (API_PolyArc), ALLOCATE_CLEAR, 0));
-    memo.vertexIDs = reinterpret_cast<UInt32**>      (BMAllocateHandle ((nCoords + 1) * sizeof (UInt32), ALLOCATE_CLEAR, 0));
-    if (memo.coords == nullptr || memo.pends == nullptr || memo.vertexIDs == nullptr) {
-        return false;
-    }
-    (*memo.coords)[0] = { -1.0, 0.0 };
-    (*memo.vertexIDs)[0] = (UInt32) nCoords;
-    for (Int32 i = 0; i < nCoords; ++i) {
-        (*memo.coords)[i + 1] = Get2DCoordinateFromObjectState (coordinates[i]);
-        (*memo.vertexIDs)[i + 1] = (UInt32) (i + 1);
-    }
-    (*memo.pends)[0] = 0;
-    (*memo.pends)[1] = nCoords;
-    if (memo.parcs != nullptr) {
-        Int32 iArc = 0;
-        for (const API_PolyArc& a : polyArcs) {
-            (*memo.parcs)[iArc++] = a;
-        }
-    }
-    poly.nCoords = nCoords;
-    poly.nSubPolys = 1;
-    poly.nArcs = (Int32) polyArcs.GetSize ();
-    return true;
-}
-
 // Gives one part to the element: its outline and holes, or its polyline points. Each type is
 // changed the way its Modify command (ModifySlabs, ModifyMeshes, SetDetailsOfElements for fills
 // and polylines) changes it.
@@ -9579,7 +12293,7 @@ static GSErrCode SetSplitPartGeometry (const API_Guid& elemGuid, const SplitPart
                 built = BuildHatchPolygonMemo (coords, arcs, holes, element.hatch.poly, memo);
                 ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, poly);
             } else {
-                built = BuildSplitPolyLineMemo (coords, arcs, element.polyLine.poly, memo);
+                built = BuildPolyLineMemo (coords, arcs, element.polyLine.poly, memo);
                 ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, poly);
             }
             if (!built) {
@@ -9720,7 +12434,7 @@ GS::ObjectState SplitElementsCommand::Execute (const GS::ObjectState& parameters
 
     ElementChangeReporter changeReporter;
 
-    const GSErrCode undoErr = ACAPI_CallUndoableCommand ("Split Elements", [&] () -> GSErrCode {
+    const GSErrCode undoErr = CallUndoableCommand ("Split Elements",[&] () -> GSErrCode {
         for (const GS::ObjectState& item : elements) {
             const API_Guid elemGuid = GetGuidFromElementsArrayItem (item);
 
@@ -9830,12 +12544,12 @@ GS::Optional<GS::UniString> ScaleElementsCommand::GetInputParametersSchema () co
             },
             "factor": {
                 "type": "number",
-                "exclusiveMinimum": 0,
+                "minimum": 0, "not": {"enum": [0]},
                 "description": "The scale factor, greater than 0: 2 doubles the distances from the center, 0.5 halves them."
             },
             "factorY": {
                 "type": "number",
-                "exclusiveMinimum": 0,
+                "minimum": 0, "not": {"enum": [0]},
                 "description": "Optional scale factor in Y. Archicad's Resize scales X and Y by one ratio, so it must be the same as factor (or left out); a different value is refused."
             }
         },
@@ -9938,7 +12652,7 @@ GS::ObjectState ScaleElementsCommand::Execute (const GS::ObjectState& parameters
 
     ElementChangeReporter changeReporter;
 
-    ACAPI_CallUndoableCommand ("Scale Elements", [&]() -> GSErrCode {
+    CallUndoableCommand ("Scale Elements",[&]() -> GSErrCode {
         GS::HashSet<API_Guid> seen;
         for (const GS::ObjectState& element : elements) {
             const GS::ObjectState* elementId = element.Get ("elementId");
@@ -10148,9 +12862,9 @@ GS::ObjectState FilterElementsCommand::Execute (const GS::ObjectState& parameter
 
     GS::Array<GS::ObjectState> hotlinkIdStates;
     parameters.Get ("hotlinkIds", hotlinkIdStates);
-    GS::Array<API_Guid> hotlinkIds;
+    GS::HashSet<API_Guid> hotlinkIds;
     for (const GS::ObjectState& hotlinkIdState : hotlinkIdStates) {
-        hotlinkIds.Push (GetGuidFromObjectState (hotlinkIdState));
+        hotlinkIds.Add (GetGuidFromObjectState (hotlinkIdState));
     }
 
     // The header based criteria (layer, home story, type, hotlink) are checked only when at least one of them is given.
@@ -10403,6 +13117,24 @@ static GSErrCode CalculateSolidBodyBounds (const API_Elem_Head& elemHead, API_Bo
 
     return NoError;
 }
+
+#ifdef ServerMainVers_2800
+// Widens bounds by the solid bodies of an external element (an MEP element). A routing element and
+// a routing segment have no body of their own: the rigid segments, elbows and transitions under
+// them carry the 3D model. ACAPI_Element_CalcBounds gives such elements only their plan box, at z 0.
+static void AccumulateExternalElementBounds (const API_Guid& elemGuid, API_Box3D& bounds, bool& foundSolidBody)
+{
+    std::vector<API_Guid> bodyGuids = GetMEPRouteBodyPartGuids (elemGuid);
+    bodyGuids.push_back (elemGuid);
+    for (const API_Guid& bodyGuid : bodyGuids) {
+        API_Elem_Head bodyHead = {};
+        bodyHead.guid = bodyGuid;
+        if (ACAPI_Element_GetHeader (&bodyHead) == NoError) {
+            AccumulateSolidBodyBounds (bodyHead, bounds, foundSolidBody);
+        }
+    }
+}
+#endif
 
 #ifdef ServerMainVers_2900
 static API_Coord3D TransformBodyVertex (const API_Tranmat& tranmat, double x, double y, double z);
@@ -10702,7 +13434,15 @@ GS::ObjectState Get3DBoundingBoxesCommand::Execute (const GS::ObjectState& param
             // returning an error (#686). Deliberately no CalcBounds fallback for the Slab:
             // the situations that leave it without a solid body are the very ones in which
             // CalcBounds crashes.
-            err = CalculateSolidBodyBounds (elemHead, box3D);
+            InitializeEmptyBounds (box3D);
+            bool foundSolidBody = false;
+            err = AccumulateSolidBodyBounds (elemHead, box3D, foundSolidBody);
+            if (err == NoError && !foundSolidBody) {
+                // Archicad's 3D model of the element is there but holds no solid body: a trim can
+                // remove the whole body, e.g. of an in-place copy trimmed like its original (#3088).
+                boundingBoxes3D (CreateErrorResponse (APIERR_GENERAL, "Archicad's 3D model of the element has no solid body (it may be trimmed away entirely), so there is no 3D bounding box"));
+                continue;
+            }
         } else if (typeID == API_WallID) {
             // ACAPI_Element_CalcBounds measures a Wall along its reference line, so it leaves
             // out what the wall connections add: at an L or T corner the 3D body reaches up to
@@ -10737,6 +13477,16 @@ GS::ObjectState Get3DBoundingBoxesCommand::Execute (const GS::ObjectState& param
 #ifdef ServerMainVers_2900
         } else if (typeID == API_OpeningID) {
             err = CalculateOpeningBounds (elemHead.guid, box3D);
+#endif
+#ifdef ServerMainVers_2800
+        } else if (typeID == API_ExternalElemID) {
+            InitializeEmptyBounds (box3D);
+            bool foundSolidBody = false;
+            AccumulateExternalElementBounds (elemHead.guid, box3D, foundSolidBody);
+            if (!foundSolidBody) {
+                // No solid body in the 3D model (e.g. filtered out of it): the plan box, as before.
+                err = ACAPI_Element_CalcBounds (&elemHead, &box3D);
+            }
 #endif
         } else {
             err = ACAPI_Element_CalcBounds (&elemHead, &box3D);
@@ -10987,7 +13737,7 @@ static GS::ObjectState MoveArrangedElements (const GS::Array<ElementToArrange>& 
 
     ElementChangeReporter changeReporter;
 
-    ACAPI_CallUndoableCommand (undoStepName, [&]() -> GSErrCode {
+    CallUndoableCommand (undoStepName, [&]() -> GSErrCode {
         for (const ElementToArrange& item : items) {
             if (item.failedResult.HasValue ()) {
                 executionResults (*item.failedResult);
@@ -11516,6 +14266,192 @@ GS::ObjectState GetSnapPointsOfElementsCommand::Execute (const GS::ObjectState& 
     return response;
 }
 
+GetPolygonVertexIdsOfElementsCommand::GetPolygonVertexIdsOfElementsCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String GetPolygonVertexIdsOfElementsCommand::GetName () const
+{
+    return "GetPolygonVertexIdsOfElements";
+}
+
+GS::Optional<GS::UniString> GetPolygonVertexIdsOfElementsCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "elements": {
+                "$ref": "#/Elements"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "elements"
+        ]
+    })";
+}
+
+GS::Optional<GS::UniString> GetPolygonVertexIdsOfElementsCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "polygonVertexIdsOfElements": {
+                "type": "array",
+                "description": "The polygon vertices of each element, aligned with the input array of elements, or an error for an element without a polygon that has vertex IDs.",
+                "items": {
+                    "oneOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "contours": {
+                                    "type": "array",
+                                    "description": "The contours of the element's polygon in the order of its memo: the first is the outline (polygonOutline of GetDetailsOfElements), the others are the holes in the order of holes.",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "points": {
+                                                "type": "array",
+                                                "description": "The points of the contour in the order of its polygonOutline in GetDetailsOfElements, the closing point included: the last point repeats the first one's position and vertexId.",
+                                                "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "coordinate": {
+                                                            "$ref": "#/Coordinate2D"
+                                                        },
+                                                        "inIndex": {
+                                                            "type": "integer",
+                                                            "description": "The 1-based index of the point among all the coordinates of the element's memo, across every contour. Give it as the inIndex of a witness point of CreateAssociativeDimensions, together with vertexId as its nodeId, for a point on this vertex; with line true and a coordinate on the edge from this point to the next, for a point on that edge."
+                                                        },
+                                                        "vertexId": {
+                                                            "type": "integer",
+                                                            "minimum": 0,
+                                                            "description": "The vertex ID Archicad stores for the point (API_ElementMemo vertexIDs). It is kept when vertices are inserted or deleted, so it does not follow the order of the points. Give it as the nodeId of a witness point of CreateAssociativeDimensions on this vertex, or with line true on the edge from this point to the next one."
+                                                        },
+                                                        "edgeId": {
+                                                            "type": "integer",
+                                                            "minimum": 0,
+                                                            "description": "The edge ID Archicad stores for the edge from this point to the next one (API_ElementMemo edgeIDs). Like vertexId it is kept when the polygon is edited, and on an edited polygon it differs from vertexId. It is not the nodeId of a witness point of CreateAssociativeDimensions on this edge: that is the vertexId of this point, with line true and the inIndex of this point (#633). Missing on the closing point of a contour, which starts no edge, and for elements whose memo has no edge IDs (#3034)."
+                                                        }
+                                                    },
+                                                    "additionalProperties": false,
+                                                    "required": [
+                                                        "coordinate",
+                                                        "inIndex",
+                                                        "vertexId"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "additionalProperties": false,
+                                        "required": [
+                                            "points"
+                                        ]
+                                    }
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "contours"
+                            ]
+                        },
+                        {
+                            "$ref": "#/ErrorItem"
+                        }
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "polygonVertexIdsOfElements"
+        ]
+    })";
+}
+
+GS::ObjectState GetPolygonVertexIdsOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::Array<GS::ObjectState> elements;
+    parameters.Get ("elements", elements);
+
+    GS::ObjectState response;
+    const auto& polygonVertexIdsOfElements = response.AddList<GS::ObjectState> ("polygonVertexIdsOfElements");
+
+    for (const GS::ObjectState& element : elements) {
+        const GS::ObjectState* elementId = element.Get ("elementId");
+        if (elementId == nullptr) {
+            polygonVertexIdsOfElements (CreateErrorResponse (APIERR_BADPARS, "elementId is missing"));
+            continue;
+        }
+
+        API_Elem_Head elemHead = {};
+        elemHead.guid = GetGuidFromObjectState (*elementId);
+        GSErrCode err = ACAPI_Element_GetHeader (&elemHead);
+        if (err != NoError) {
+            polygonVertexIdsOfElements (CreateErrorResponse (err, "Failed to find element in Archicad"));
+            continue;
+        }
+
+        API_ElementMemo memo = {};
+        const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+        err = ACAPI_Element_GetMemo (elemHead.guid, &memo, APIMemoMask_Polygon);
+        if (err != NoError) {
+            polygonVertexIdsOfElements (CreateErrorResponse (err, "Failed to get the polygon of the element"));
+            continue;
+        }
+
+        // The memo's coords, pends and vertexIDs are 1-based: coords[0] and vertexIDs[0] are not
+        // vertices (vertexIDs[0] holds the largest vertex ID), pends[k] is the index of the closing
+        // point of contour k, which repeats the contour's first point. A witness point refers to a
+        // vertex by its index in coords (inIndex) and by its vertex ID (node_id) together (#3004).
+        // An edge (line true) is referred to by the index and the vertex ID of its start point, as
+        // API_Base documents node_id as the polygon vertex id (#633). edgeIDs[i] belongs to the edge
+        // from coords[i] to coords[i + 1], so the closing point of each contour carries none, as for
+        // edgeTrims and sideMaterials (#3034).
+        const Int32 nCoords = memo.coords == nullptr ? 0 : static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.coords)) / sizeof (API_Coord)) - 1;
+        const Int32 nVertexIds = memo.vertexIDs == nullptr ? 0 : static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.vertexIDs)) / sizeof (UInt32)) - 1;
+        const Int32 nEdgeIds = memo.edgeIDs == nullptr ? 0 : static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.edgeIDs)) / sizeof (UInt32)) - 1;
+        if (nCoords < 1 || nVertexIds < nCoords) {
+            polygonVertexIdsOfElements (CreateErrorResponse (APIERR_BADPARS, "The element has no polygon with vertex IDs."));
+            continue;
+        }
+
+        GS::Array<Int32> contourEnds;
+        if (memo.pends == nullptr) {
+            contourEnds.Push (nCoords);
+        } else {
+            const Int32 nContours = static_cast<Int32> (BMhGetSize (reinterpret_cast<GSHandle> (memo.pends)) / sizeof (Int32)) - 1;
+            for (Int32 contourIndex = 1; contourIndex <= nContours; ++contourIndex) {
+                contourEnds.Push (std::min ((*memo.pends)[contourIndex], nCoords));
+            }
+        }
+
+        GS::ObjectState polygonVertexIds;
+        const auto& contours = polygonVertexIds.AddList<GS::ObjectState> ("contours");
+        Int32 startIndex = 1;
+        for (const Int32 endIndex : contourEnds) {
+            GS::ObjectState contour;
+            const auto& points = contour.AddList<GS::ObjectState> ("points");
+            for (Int32 coordIndex = startIndex; coordIndex <= endIndex; ++coordIndex) {
+                GS::ObjectState point;
+                point.Add ("coordinate", Create2DCoordinateObjectState ((*memo.coords)[coordIndex]));
+                point.Add ("inIndex", coordIndex);
+                point.Add ("vertexId", static_cast<Int64> ((*memo.vertexIDs)[coordIndex]));
+                if (coordIndex < endIndex && coordIndex <= nEdgeIds) {
+                    point.Add ("edgeId", static_cast<Int64> ((*memo.edgeIDs)[coordIndex]));
+                }
+                points (point);
+            }
+            contours (contour);
+            startIndex = endIndex + 1;
+        }
+        polygonVertexIdsOfElements (polygonVertexIds);
+    }
+
+    return response;
+}
+
 ConvertRevealOffsetsCommand::ConvertRevealOffsetsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -11612,8 +14548,29 @@ GS::ObjectState ConvertRevealOffsetsCommand::Execute (const GS::ObjectState& par
         double coreOffset = 0.0;
         double sideOffset = 0.0;
         if (hasCoreOffset) {
+            // ACAPI_Element_CalcCoreOffsetToSideOffset subtracts the distance between the core and
+            // the wall side where it should add it on a composite wall, so core -> side -> core drifts
+            // by twice that distance (#3467). ACAPI_Element_CalcSideOffsetToCoreOffset matches the
+            // opening's own revealDepthOffset and revealDepthFromSide, and the two offsets differ by a
+            // shift along the same depth, so the side offset is found by inverting that direction
+            // from two of its values.
             opening.Get ("coreOffset", coreOffset);
-            err = ACAPI_Element_CalcCoreOffsetToSideOffset (&elemHead.guid, &coreOffset, &sideOffset);
+            const double sideSample0 = 0.0;
+            const double sideSample1 = 1.0;
+            double coreSample0 = 0.0;
+            double coreSample1 = 0.0;
+            err = ACAPI_Element_CalcSideOffsetToCoreOffset (&elemHead.guid, &sideSample0, &coreSample0);
+            if (err == NoError) {
+                err = ACAPI_Element_CalcSideOffsetToCoreOffset (&elemHead.guid, &sideSample1, &coreSample1);
+            }
+            if (err == NoError) {
+                const double slope = coreSample1 - coreSample0;
+                if (std::abs (slope) < 1e-9) {
+                    revealOffsets (CreateErrorResponse (APIERR_GENERAL, "Failed to convert the reveal depth offset; Archicad gave the same core offset for every side offset"));
+                    continue;
+                }
+                sideOffset = (coreOffset - coreSample0) / slope;
+            }
         } else {
             opening.Get ("sideOffset", sideOffset);
             err = ACAPI_Element_CalcSideOffsetToCoreOffset (&elemHead.guid, &sideOffset, &coreOffset);
@@ -12129,9 +15086,8 @@ GS::Optional<GS::UniString> GetVisibleSkinStatusCommand::GetInputParametersSchem
                 "$ref": "#/Elements"
             },
             "structureDisplay": {
-                "type": "string",
-                "description": "The Partial Structure Display mode to check the elements in. The current window is not changed.",
-                "enum": ["EntireStructure", "CoreOnly", "WithoutFinishes", "StructureOnly"]
+                "$ref": "#/PartialStructureDisplay",
+                "description": "The Partial Structure Display mode to check the elements in. The current window is not changed."
             }
         },
         "additionalProperties": false,
@@ -12543,7 +15499,7 @@ GS::Optional<GS::UniString> DeleteElementsCommand::GetInputParametersSchema () c
         "properties": {
             "elements": {
                 "$ref": "#/Elements",
-                "description": "The elements to delete. The zones among them are deleted before all the others, so an automatic zone deleted together with its bounding elements is gone before its boundary is. Deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found around the clicked point' dialog, which blocks the command until someone clicks it in Archicad."
+                "description": "The elements to delete, of any database (the floor plan, a section, a worksheet, a layout, ...): each is deleted in the database that contains it, whichever window is the current one, and the current window stays. The zones among them are deleted before all the others, so an automatic zone deleted together with its bounding elements is gone before its boundary is; likewise the cameras are deleted before the other elements, so a Camera Set can be deleted together with its cameras. Deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found around the clicked point' dialog, which blocks the command until someone clicks it in Archicad."
             },
             "dryRun": {
                 "$ref": "#/DryRun"
@@ -12567,6 +15523,10 @@ GS::Optional<GS::UniString> DeleteElementsCommand::GetRawResponseSchema () const
             "executionResults": {
                 "$ref": "#/DeletionExecutionResults",
                 "description": "One result for each input element, in the order of the input. On a dry run an element that passes every check made before deleting (it exists, its layer is not locked, it is editable) gets wouldDelete; Archicad can still refuse an element that passes them."
+            },
+            "deletedDependentElements": {
+                "$ref": "#/Elements",
+                "description": "The elements that were not in the input but Archicad deleted together with the input elements, because they belong to one of them: the railings associated with the edge of a deleted slab, roof, wall or stair (their nodes read isStatic false in GetDetailsOfElements), the doors, windows and openings of a deleted wall or slab, and the skylights of a deleted roof. Only these element types are looked for. Given only when Archicad deleted such an element, so never on a dry run, which deletes nothing."
             }
         },
         "additionalProperties": false,
@@ -12598,38 +15558,120 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
     // with the walls listed before their zone opened that dialog, while deleting the
     // zone first in a call of its own did not; so the zones get a call of their own,
     // before the rest, within the same undoable command.
+    //
+    // Each element is checked and deleted with the database that contains it as the
+    // current database, and the starting database is put back at the end, so the front
+    // window stays: ACAPI_Element_Delete did not delete a Dimension of the floor plan
+    // while the 3D window was the current one, nor a Text of a worksheet while another
+    // worksheet was (#1473). So the elements other than zones get one call for each
+    // database that contains some of them.
+    //
+    // In each database the cameras get a call of their own, before the other elements
+    // (#3432): one call with a camera and its Camera Set failed with APIERR_BADID and
+    // deleted neither (most likely the set takes its cameras with it, so a camera guid of
+    // the call no longer exists, as in #749), while the camera and then the set, one by
+    // one, were deleted.
+    API_DatabaseInfo startingDatabase = {};
+    const bool hasStartingDatabase = ACAPI_Database_GetCurrentDatabase (&startingDatabase) == NoError;
+    API_DatabaseInfo currentDatabase = startingDatabase;
+    const GS::OnExit restoreDatabase ([&] () {
+        if (hasStartingDatabase) {
+            ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+        }
+    });
+    const auto changeToContainingDatabase = [&] (const API_Guid& elemGuid) {
+        if (hasStartingDatabase) {
+            ChangeToContainingDatabase (elemGuid, currentDatabase);
+        }
+    };
+
     GS::Array<bool> existedBeforeDelete;
     GS::Array<API_Guid> zoneGuids;
-    GS::Array<API_Guid> otherGuids;
+    GS::Array<API_Guid> databaseIdsOfOtherGuids;
+    GS::HashTable<API_Guid, GS::Array<API_Guid>> otherGuidsByDatabaseId;
+    GS::HashSet<API_Guid> cameraGuids;
+    ElementChangeReporter changeReporter;
     for (const API_Guid& elemGuid : elemGuids) {
+        changeToContainingDatabase (elemGuid);
         API_Elem_Head elemHead = {};
         const bool exists = LoadElementHeaderByGuid (elemGuid, elemHead);
         existedBeforeDelete.Push (exists);
         if (!exists) {
             continue;
         }
+        changeReporter.Add (elemGuid);
         if (GetElemTypeId (elemHead) == API_ZoneID) {
             zoneGuids.Push (elemGuid);
         } else {
-            otherGuids.Push (elemGuid);
+            if (GetElemTypeId (elemHead) == API_CameraID) {
+                cameraGuids.Add (elemGuid);
+            }
+            const API_Guid databaseId = DatabaseIdResolver::Instance ().GetIdOfDatabase (currentDatabase);
+            if (!otherGuidsByDatabaseId.ContainsKey (databaseId)) {
+                databaseIdsOfOtherGuids.Push (databaseId);
+                otherGuidsByDatabaseId.Add (databaseId, {});
+            }
+            otherGuidsByDatabaseId[databaseId].Push (elemGuid);
         }
     }
 
-    ElementChangeReporter changeReporter (zoneGuids);
-    for (const API_Guid& elemGuid : otherGuids) {
-        changeReporter.Add (elemGuid);
+    // Archicad deletes some elements together with the element they belong to: the railings
+    // placed on the edge of a slab, roof, wall or stair (their nodes have isStatic false), the
+    // doors, windows and openings of a wall or slab, the skylights of a roof (#3248). The API
+    // gives no link from a host to them, so the elements of these types in each database the
+    // call deletes in are listed before the deletion, and those of them that are gone after it
+    // and were not asked for are reported as deletedDependentElements.
+    GS::HashSet<API_Guid> requestedGuids;
+    for (const API_Guid& elemGuid : elemGuids) {
+        requestedGuids.Add (elemGuid);
     }
+    const auto listDependentCandidates = [&] () {
+        GS::Array<API_Guid> candidates;
+        for (const API_ElemTypeID typeId : { API_RailingID, API_DoorID, API_WindowID, API_SkylightID, API_OpeningID }) {
+            GS::Array<API_Guid> guidsOfType;
+            if (ACAPI_Element_GetElemList (typeId, &guidsOfType) != NoError) {
+                continue;
+            }
+            for (const API_Guid& guid : guidsOfType) {
+                if (!requestedGuids.Contains (guid)) {
+                    candidates.Push (guid);
+                }
+            }
+        }
+        return candidates;
+    };
+    GS::Array<API_Guid> deletedDependentGuids;
 
     GSErrCode deleteErr = NoError;
-    if (!zoneGuids.IsEmpty () || !otherGuids.IsEmpty ()) {
+    if (!zoneGuids.IsEmpty () || !databaseIdsOfOtherGuids.IsEmpty ()) {
         CallUndoableCommandUnlessDryRun (dryRun, "DeleteElementsCommand", [&]() {
             if (!zoneGuids.IsEmpty ()) {
+                changeToContainingDatabase (zoneGuids.GetFirst ());
                 deleteErr = ACAPI_Element_Delete (zoneGuids);
             }
-            if (!otherGuids.IsEmpty ()) {
-                const GSErrCode otherErr = ACAPI_Element_Delete (otherGuids);
-                if (deleteErr == NoError) {
-                    deleteErr = otherErr;
+            for (const API_Guid& databaseId : databaseIdsOfOtherGuids) {
+                const GS::Array<API_Guid>& otherGuids = otherGuidsByDatabaseId[databaseId];
+                changeToContainingDatabase (otherGuids.GetFirst ());
+                const GS::Array<API_Guid> candidates = listDependentCandidates ();
+                GS::Array<API_Guid> camerasOfDatabase;
+                GS::Array<API_Guid> restOfDatabase;
+                for (const API_Guid& elemGuid : otherGuids) {
+                    (cameraGuids.Contains (elemGuid) ? camerasOfDatabase : restOfDatabase).Push (elemGuid);
+                }
+                for (const GS::Array<API_Guid>* guidsToDelete : { &camerasOfDatabase, &restOfDatabase }) {
+                    if (guidsToDelete->IsEmpty ()) {
+                        continue;
+                    }
+                    const GSErrCode otherErr = ACAPI_Element_Delete (*guidsToDelete);
+                    if (deleteErr == NoError) {
+                        deleteErr = otherErr;
+                    }
+                }
+                for (const API_Guid& candidate : candidates) {
+                    API_Elem_Head candidateHead = {};
+                    if (!LoadElementHeaderByGuid (candidate, candidateHead)) {
+                        deletedDependentGuids.Push (candidate);
+                    }
                 }
             }
 
@@ -12659,6 +15701,7 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
         // With dryRun every existing element is still there, and the checks below say
         // whether the deletion would skip it.
         const API_Guid& elemGuid = elemGuids[i];
+        changeToContainingDatabase (elemGuid);
         API_Elem_Head elemHead = {};
         if (!LoadElementHeaderByGuid (elemGuid, elemHead)) {
             executionResults (CreateSuccessfulExecutionResult ());
@@ -12676,6 +15719,13 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
             executionResults (CreateDryRunExecutionResult ("wouldDelete"));
         } else {
             executionResults (CreateFailedExecutionResult (deleteErr != NoError ? deleteErr : APIERR_GENERAL, "Failed to delete the element."));
+        }
+    }
+
+    if (!dryRun && !deletedDependentGuids.IsEmpty ()) {
+        const auto& deletedDependentElements = response.AddList<GS::ObjectState> ("deletedDependentElements");
+        for (const API_Guid& guid : deletedDependentGuids) {
+            deletedDependentElements (CreateElementIdObjectState (guid));
         }
     }
 
@@ -13633,9 +16683,28 @@ GS::ObjectState GetModelExtentCommand::Execute (const GS::ObjectState& /*paramet
 {
     // The region Fit in Window would show in the current database, vertical range included.
     API_Box3D extent3D = {};
-    const GSErrCode err = ACAPI_Element_GetExtent3D (&extent3D);
+    GSErrCode err = ACAPI_Element_GetExtent3D (&extent3D);
+
+    // From the floor plan ACAPI_Element_GetExtent3D fails, while it works when the 3D window is
+    // the current window (#3470). So when it fails elsewhere, the CURRENT DATABASE - not the
+    // visible window - is switched to the 3D model for one more try and put back on every exit
+    // path. Where the first call works nothing is touched.
+    API_DatabaseInfo previousDatabase = {};
+    bool databaseSwitched = false;
+    const GS::OnExit restoreDatabase ([&] () {
+        if (databaseSwitched) {
+            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+        }
+    });
+    if (err != NoError &&
+        SwitchCurrentDatabase (APIWind_3DModelID, previousDatabase, databaseSwitched) == NoError &&
+        databaseSwitched)
+    {
+        extent3D = {};
+        err = ACAPI_Element_GetExtent3D (&extent3D);
+    }
     if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to get the model extent");
+        return CreateErrorResponse (err, "Failed to get the model extent. Archicad only gives it with the 3D window as the current window: open the 3D window (Window > 3D Window, or ChangeWindow with windowType 3DModel) and run the command again.");
     }
 
     return GS::ObjectState ("xMin", extent3D.xMin,
@@ -13794,9 +16863,8 @@ static GSErrCode CollectTextureCoordinates (const API_Elem_Head& elemHead, GS::A
                 polygons (CreateErrorResponse (err, "Failed to get the first edge of the face."));
                 continue;
             }
-            const Int32 vertexIndex = pedg > 0 ? component.edge.vert1 : component.edge.vert2;
             component.header.typeID = API_VertID;
-            component.header.index = vertexIndex > 0 ? vertexIndex : -vertexIndex;
+            component.header.index = pedg > 0 ? component.edge.vert1 : component.edge.vert2;
             err = ACAPI_ModelAccess_GetComponent (&component);
             if (err != NoError) {
                 polygons (CreateErrorResponse (err, "Failed to get the first vertex of the face."));
@@ -14005,6 +17073,7 @@ static bool AreQuantitiesSupported (API_ElemTypeID typeID)
         case API_ZoneID:
         case API_ColumnSegmentID:
         case API_BeamSegmentID:
+        case API_StairID:
             return true;
         default:
             return false;
@@ -14196,6 +17265,19 @@ static void AddTypeSpecificQuantities (API_ElemTypeID typeID, const API_ElementQ
             quantities.Add ("rightSurface", q.rightSurface);
             quantities.Add ("endSurface", q.endSurface);
             quantities.Add ("holesSurface", q.holesSurface);
+            break;
+        }
+        case API_StairID: {
+            // The fields API_StairQuantity has in both the Archicad 27 and 29 DevKits (Archicad 27
+            // also has a length, which Archicad 29 no longer has).
+            const auto& q = elementQuantity.stair;
+            quantities.Add ("area", q.area);
+            quantities.Add ("volume", q.volume);
+            quantities.Add ("height", q.height);
+            quantities.Add ("walkingLineLength", q.walklineLength);
+            quantities.Add ("gradient", q.gradient);
+            quantities.Add ("numberOfRisers", static_cast<Int32> (q.numOfRisers));
+            quantities.Add ("numberOfTreads", static_cast<Int32> (q.numOfTreads));
             break;
         }
         default:
@@ -14606,6 +17688,7 @@ GS::ObjectState GetCurtainWallAbsoluteBottomsCommand::Execute (const GS::ObjectS
 
     GS::ObjectState response;
     const auto& absoluteBottoms = response.AddList<GS::ObjectState> ("absoluteBottoms");
+    const Stories stories = GetStories ();
 
     for (const GS::ObjectState& element : elements) {
         const GS::ObjectState* elementId = element.Get ("elementId");
@@ -14631,6 +17714,10 @@ GS::ObjectState GetCurtainWallAbsoluteBottomsCommand::Execute (const GS::ObjectS
             continue;
         }
 
+        // Despite its name, ACAPI_CurtainWall_GetCWAbsoluteBottom returns the bottom relative to
+        // the element's home story (DevKit: "As against the function name the bottom is relative
+        // to the element's home story"; a curtain wall drawn on a story at 4 m answers 0). The
+        // level of the home story is added to make it absolute, as the name of this command says.
         double bottom = 0.0;
         err = ACAPI_CurtainWall_GetCWAbsoluteBottom (&elemHead.guid, &bottom);
         if (err != NoError) {
@@ -14638,7 +17725,10 @@ GS::ObjectState GetCurtainWallAbsoluteBottomsCommand::Execute (const GS::ObjectS
             continue;
         }
 
-        absoluteBottoms (GS::ObjectState ("absoluteBottom", bottom));
+        GS::ObjectState bottomOS;
+        bottomOS.Add ("absoluteBottom", GetZPos (elemHead.floorInd, bottom, stories));
+        bottomOS.Add ("bottomFromHomeStory", bottom);
+        absoluteBottoms (bottomOS);
     }
 
     return response;
@@ -14696,45 +17786,7 @@ GS::Optional<GS::UniString> GetElementsByCriteriaCommand::GetInputParametersSche
                 "type": "array",
                 "description": "Optional list of property evaluation criteria. All criteria must match (AND condition).",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "propertyId": {
-                            "$ref": "#/PropertyId"
-                        },
-                        "propertyName": {
-                            "type": "string",
-                            "description": "Case-insensitive property definition name, as shown in the project's language. An error is returned when it matches no property, or properties in more than one group and propertyGroupName is not given. Prefer propertyId in scripts that must work in any language."
-                        },
-                        "propertyGroupName": {
-                            "type": "string",
-                            "description": "Case-insensitive property group name, to choose between properties of the same name in different groups."
-                        },
-                        "operator": {
-                            "type": "string",
-                            "description": "Evaluation operator. Default is 'equals'. hasValue (alias hasAnyValue) matches a property with a value, isUserUndefined (alias isUndefined) one set to undefined by the user, isNotAvailable one that does not apply to the element. isDefault matches a property whose value comes from its default, hasCustomValue one whose value was set on the element (also to undefined). Archicad gives the default status only together with the evaluated value, so isDefault and hasCustomValue take as long as reading the value, also for expression properties.",
-                            "enum": [
-                                "equals",
-                                "notEquals",
-                                "contains",
-                                "greaterThan",
-                                "lessThan",
-                                "greaterOrEqual",
-                                "lessOrEqual",
-                                "hasValue",
-                                "hasAnyValue",
-                                "isUndefined",
-                                "isUserUndefined",
-                                "isNotAvailable",
-                                "isDefault",
-                                "hasCustomValue"
-                            ]
-                        },
-                        "value": {
-                            "type": "string",
-                            "description": "Expected value as a string. Required for the comparison operators. For number, integer, length, area, volume and angle properties, equals, notEquals and the range operators compare numbers in internal units (m, m², m³, rad) written with a decimal point, independent of the project's display settings; other properties compare the displayed text, case-insensitively."
-                        }
-                    },
-                    "additionalProperties": false
+                    "$ref": "#/PropertyCriterion"
                 }
             },
             "countOnly": {
@@ -14745,6 +17797,10 @@ GS::Optional<GS::UniString> GetElementsByCriteriaCommand::GetInputParametersSche
                 "type": "integer",
                 "description": "Maximum number of matching elements to list. The count is still the total number of matches.",
                 "minimum": 1
+            },
+            "databases": {
+                "$ref": "#/Databases",
+                "description": "Optional. The databases to search, as GetDatabases lists them; an element found in more than one is counted once. If omitted, the current database is searched: the floor plan, or in a section or elevation window the model elements it shows."
             }
         },
         "additionalProperties": false
@@ -14763,6 +17819,10 @@ GS::Optional<GS::UniString> GetElementsByCriteriaCommand::GetRawResponseSchema (
             "elements": {
                 "$ref": "#/Elements",
                 "description": "List of matching elements."
+            },
+            "executionResultForDatabases": {
+                "$ref": "#/ExecutionResults",
+                "description": "Only when databases is given: whether each database could be searched, in the order of databases."
             }
         },
         "additionalProperties": false,
@@ -14805,6 +17865,214 @@ static bool AreCriterionNumbersEqual (double a, double b)
     return std::fabs (a - b) <= 1e-9 * std::fmax (1.0, std::fmax (std::fabs (a), std::fabs (b)));
 }
 
+// Reads the "propertyCriteria" of parameters (#/PropertyCriterion items); returns the error of an unknown property or
+// operator or of a bad value.
+GS::Optional<GS::UniString> PropertyCriteria::Read (const GS::ObjectState& parameters)
+{
+    static const GS::HashTable<GS::UniString, PropertyCriterionOperator> operatorsByName = {
+        { "equals", PropertyCriterionOperator::Equals },
+        { "notEquals", PropertyCriterionOperator::NotEquals },
+        { "contains", PropertyCriterionOperator::Contains },
+        { "greaterThan", PropertyCriterionOperator::GreaterThan },
+        { "lessThan", PropertyCriterionOperator::LessThan },
+        { "greaterOrEqual", PropertyCriterionOperator::GreaterOrEqual },
+        { "lessOrEqual", PropertyCriterionOperator::LessOrEqual },
+        { "hasValue", PropertyCriterionOperator::HasValue },
+        { "hasAnyValue", PropertyCriterionOperator::HasValue },
+        { "isUndefined", PropertyCriterionOperator::IsUserUndefined },
+        { "isUserUndefined", PropertyCriterionOperator::IsUserUndefined },
+        { "isNotAvailable", PropertyCriterionOperator::IsNotAvailable },
+        { "isDefault", PropertyCriterionOperator::IsDefault },
+        { "hasCustomValue", PropertyCriterionOperator::HasCustomValue }
+    };
+
+    GS::Array<GS::ObjectState> rawCriteria;
+    if (parameters.Get ("propertyCriteria", rawCriteria) && !rawCriteria.IsEmpty ()) {
+        struct NamedDefinition {
+            API_PropertyDefinition definition;
+            GS::UniString groupName;
+            GS::UniString nameLower;
+            GS::UniString groupNameLower;
+        };
+        GS::Array<NamedDefinition> allDefinitions;
+        bool definitionsLoaded = false;
+
+        for (UInt32 i = 0; i < rawCriteria.GetSize (); ++i) {
+            const GS::ObjectState& c = rawCriteria[i];
+            const GS::UniString where = GS::UniString::Printf ("propertyCriteria[%u]: ", i);
+            ResolvedPropertyCriterion rpc;
+            API_PropertyDefinition definition;
+
+            const GS::ObjectState* propIdOs = c.Get ("propertyId");
+            GS::UniString propName;
+            if (propIdOs != nullptr) {
+                definition.guid = GetGuidFromObjectState (*propIdOs);
+                if (definition.guid == APINULLGuid || ACAPI_Property_GetPropertyDefinition (definition) != NoError) {
+                    return where + "no property with the given propertyId.";
+                }
+            } else if (c.Get ("propertyName", propName)) {
+                if (!definitionsLoaded) {
+                    GS::Array<API_PropertyGroup> groups;
+                    ACAPI_Property_GetPropertyGroups (groups);
+                    for (const API_PropertyGroup& grp : groups) {
+                        GS::Array<API_PropertyDefinition> defs;
+                        ACAPI_Property_GetPropertyDefinitions (grp.guid, defs);
+                        const GS::UniString grpNameLower = GetLowerCasedString (grp.name);
+                        for (const API_PropertyDefinition& def : defs) {
+                            allDefinitions.Push ({ def, grp.name, GetLowerCasedString (def.name), grpNameLower });
+                        }
+                    }
+                    definitionsLoaded = true;
+                }
+
+                GS::UniString groupName;
+                const bool hasGroupName = c.Get ("propertyGroupName", groupName);
+                const GS::UniString propNameLower = GetLowerCasedString (propName);
+                const GS::UniString groupNameLower = GetLowerCasedString (groupName);
+                GS::Array<const NamedDefinition*> matches;
+                for (const NamedDefinition& nd : allDefinitions) {
+                    if (nd.nameLower == propNameLower && (!hasGroupName || nd.groupNameLower == groupNameLower)) {
+                        matches.Push (&nd);
+                    }
+                }
+
+                if (matches.IsEmpty ()) {
+                    return where + "no property named '" + propName + "'" +
+                        (hasGroupName ? " in group '" + groupName + "'." : GS::UniString ("."));
+                }
+                if (matches.GetSize () > 1) {
+                    GS::UniString groupList;
+                    for (const NamedDefinition* nd : matches) {
+                        groupList += (groupList.IsEmpty () ? "'" : ", '") + nd->groupName + "'";
+                    }
+                    return where + "property name '" + propName +
+                        "' is ambiguous, it is in the groups " + groupList + ". Give propertyGroupName or propertyId.";
+                }
+                definition = matches[0]->definition;
+            } else {
+                return where + "give propertyId or propertyName.";
+            }
+            rpc.propertyGuid = definition.guid;
+
+            GS::UniString operatorStr;
+            if (!c.Get ("operator", operatorStr) || operatorStr.IsEmpty ()) {
+                operatorStr = "equals";
+            }
+            if (!operatorsByName.ContainsKey (operatorStr)) {
+                return where + "unknown operator '" + operatorStr + "'.";
+            }
+            rpc.op = operatorsByName[operatorStr];
+
+            const bool isRangeOperator = rpc.op == PropertyCriterionOperator::GreaterThan || rpc.op == PropertyCriterionOperator::LessThan ||
+                rpc.op == PropertyCriterionOperator::GreaterOrEqual || rpc.op == PropertyCriterionOperator::LessOrEqual;
+            const bool isComparison = isRangeOperator || rpc.op == PropertyCriterionOperator::Equals ||
+                rpc.op == PropertyCriterionOperator::NotEquals || rpc.op == PropertyCriterionOperator::Contains;
+
+            if (isComparison) {
+                GS::UniString expectedValue;
+                if (!c.Get ("value", expectedValue)) {
+                    return where + "operator '" + operatorStr + "' needs a value.";
+                }
+                rpc.expectedValueLower = GetLowerCasedString (expectedValue);
+
+                const bool numericProperty = IsNumericPropertyDefinition (definition);
+                if (isRangeOperator && !numericProperty) {
+                    return where + "operator '" + operatorStr +
+                        "' needs a number, integer, length, area, volume or angle property.";
+                }
+                if (numericProperty && rpc.op != PropertyCriterionOperator::Contains) {
+                    if (!ParseCriterionNumber (expectedValue, rpc.numericValue)) {
+                        return where + "value '" + expectedValue +
+                            "' is not a number. Write it in internal units (m, m², m³, rad) with a decimal point.";
+                    }
+                    rpc.compareNumbers = true;
+                }
+            }
+
+            criteria.Push (rpc);
+            if (!propertyGuids.Contains (rpc.propertyGuid)) {
+                propertyGuids.Push (rpc.propertyGuid);
+            }
+        }
+    }
+
+    return GS::NoValue;
+}
+
+// Whether the element passes every criterion (true without criteria).
+bool PropertyCriteria::Matches (const API_Guid& elemGuid) const
+{
+    if (criteria.IsEmpty ()) {
+        return true;
+    }
+    GS::Array<API_Property> fetchedProperties;
+    GSErrCode propErr = ACAPI_Element_GetPropertyValuesByGuid (elemGuid, propertyGuids, fetchedProperties);
+    if (propErr != NoError) {
+        return false;
+    }
+
+    GS::HashTable<API_Guid, const API_Property*> propMap;
+    for (const API_Property& fp : fetchedProperties) {
+        propMap.Add (fp.definition.guid, &fp);
+    }
+
+    bool allCriteriaPassed = true;
+    for (const auto& crit : criteria) {
+        const API_Property* prop = propMap.ContainsKey (crit.propertyGuid) ? propMap[crit.propertyGuid] : nullptr;
+
+        // Not available: the property does not apply to this element.
+        const bool isNotAvailable = (prop == nullptr || prop->status == API_Property_NotAvailable);
+        // Not evaluated is neither a value nor user undefined.
+        const bool isNotEvaluated = (!isNotAvailable && prop->status == API_Property_NotEvaluated);
+        const bool isUserUndefined = (!isNotAvailable && !isNotEvaluated && prop->value.variantStatus == API_VariantStatusUserUndefined);
+        const bool hasValue = (!isNotAvailable && !isNotEvaluated && !isUserUndefined);
+
+        bool passed = false;
+        switch (crit.op) {
+            case PropertyCriterionOperator::IsNotAvailable:  passed = isNotAvailable; break;
+            case PropertyCriterionOperator::IsUserUndefined: passed = isUserUndefined; break;
+            case PropertyCriterionOperator::HasValue:        passed = hasValue; break;
+            case PropertyCriterionOperator::IsDefault:       passed = !isNotAvailable && prop->isDefault; break;
+            case PropertyCriterionOperator::HasCustomValue:  passed = !isNotAvailable && !isNotEvaluated && !prop->isDefault; break;
+            default:
+                // Comparisons only match real values.
+                if (!hasValue) {
+                    break;
+                }
+                if (crit.compareNumbers) {
+                    const double actual = GetNumericPropertyValue (*prop);
+                    switch (crit.op) {
+                        case PropertyCriterionOperator::Equals:         passed = AreCriterionNumbersEqual (actual, crit.numericValue); break;
+                        case PropertyCriterionOperator::NotEquals:      passed = !AreCriterionNumbersEqual (actual, crit.numericValue); break;
+                        case PropertyCriterionOperator::GreaterThan:    passed = actual > crit.numericValue && !AreCriterionNumbersEqual (actual, crit.numericValue); break;
+                        case PropertyCriterionOperator::LessThan:       passed = actual < crit.numericValue && !AreCriterionNumbersEqual (actual, crit.numericValue); break;
+                        case PropertyCriterionOperator::GreaterOrEqual: passed = actual > crit.numericValue || AreCriterionNumbersEqual (actual, crit.numericValue); break;
+                        case PropertyCriterionOperator::LessOrEqual:    passed = actual < crit.numericValue || AreCriterionNumbersEqual (actual, crit.numericValue); break;
+                        default: break;
+                    }
+                } else {
+                    GS::UniString actualStr;
+                    GetPropertyValueString (*prop, actualStr);
+                    const GS::UniString actualLower = GetLowerCasedString (actualStr);
+                    switch (crit.op) {
+                        case PropertyCriterionOperator::Equals:    passed = actualLower == crit.expectedValueLower; break;
+                        case PropertyCriterionOperator::NotEquals: passed = actualLower != crit.expectedValueLower; break;
+                        case PropertyCriterionOperator::Contains:  passed = actualLower.Contains (crit.expectedValueLower); break;
+                        default: break;
+                    }
+                }
+                break;
+        }
+
+        if (!passed) {
+            allCriteriaPassed = false;
+            break;
+        }
+    }
+
+    return allCriteriaPassed;
+}
+
 GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     // IncludeSubElemObjects is no API filter flag: as in GetElementsByType and GetAllElements,
@@ -14836,258 +18104,92 @@ GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& pa
     Int32 limit = 0;
     const bool hasLimit = parameters.Get ("limit", limit) && limit > 0;
 
-    enum class CriterionOperator {
-        Equals, NotEquals, Contains,
-        GreaterThan, LessThan, GreaterOrEqual, LessOrEqual,
-        HasValue, IsUserUndefined, IsNotAvailable, IsDefault, HasCustomValue
-    };
-    static const GS::HashTable<GS::UniString, CriterionOperator> operatorsByName = {
-        { "equals", CriterionOperator::Equals },
-        { "notEquals", CriterionOperator::NotEquals },
-        { "contains", CriterionOperator::Contains },
-        { "greaterThan", CriterionOperator::GreaterThan },
-        { "lessThan", CriterionOperator::LessThan },
-        { "greaterOrEqual", CriterionOperator::GreaterOrEqual },
-        { "lessOrEqual", CriterionOperator::LessOrEqual },
-        { "hasValue", CriterionOperator::HasValue },
-        { "hasAnyValue", CriterionOperator::HasValue },
-        { "isUndefined", CriterionOperator::IsUserUndefined },
-        { "isUserUndefined", CriterionOperator::IsUserUndefined },
-        { "isNotAvailable", CriterionOperator::IsNotAvailable },
-        { "isDefault", CriterionOperator::IsDefault },
-        { "hasCustomValue", CriterionOperator::HasCustomValue }
-    };
-
-    struct ResolvedPropertyCriterion {
-        API_Guid propertyGuid = APINULLGuid;
-        CriterionOperator op = CriterionOperator::Equals;
-        GS::UniString expectedValueLower;
-        double numericValue = 0.0;
-        bool compareNumbers = false;
-    };
-
-    GS::Array<ResolvedPropertyCriterion> criteriaList;
-    GS::Array<GS::ObjectState> rawCriteria;
-    if (parameters.Get ("propertyCriteria", rawCriteria) && !rawCriteria.IsEmpty ()) {
-        struct NamedDefinition {
-            API_PropertyDefinition definition;
-            GS::UniString groupName;
-        };
-        GS::Array<NamedDefinition> allDefinitions;
-        bool definitionsLoaded = false;
-
-        for (UInt32 i = 0; i < rawCriteria.GetSize (); ++i) {
-            const GS::ObjectState& c = rawCriteria[i];
-            const GS::UniString where = GS::UniString::Printf ("propertyCriteria[%u]: ", i);
-            ResolvedPropertyCriterion rpc;
-            API_PropertyDefinition definition;
-
-            const GS::ObjectState* propIdOs = c.Get ("propertyId");
-            GS::UniString propName;
-            if (propIdOs != nullptr) {
-                definition.guid = GetGuidFromObjectState (*propIdOs);
-                if (definition.guid == APINULLGuid || ACAPI_Property_GetPropertyDefinition (definition) != NoError) {
-                    return CreateErrorResponse (APIERR_BADPARS, where + "no property with the given propertyId.");
-                }
-            } else if (c.Get ("propertyName", propName)) {
-                if (!definitionsLoaded) {
-                    GS::Array<API_PropertyGroup> groups;
-                    ACAPI_Property_GetPropertyGroups (groups);
-                    for (const API_PropertyGroup& grp : groups) {
-                        GS::Array<API_PropertyDefinition> defs;
-                        ACAPI_Property_GetPropertyDefinitions (grp.guid, defs);
-                        for (const API_PropertyDefinition& def : defs) {
-                            allDefinitions.Push ({ def, grp.name });
-                        }
-                    }
-                    definitionsLoaded = true;
-                }
-
-                GS::UniString groupName;
-                const bool hasGroupName = c.Get ("propertyGroupName", groupName);
-                const GS::UniString propNameLower = GetLowerCasedString (propName);
-                const GS::UniString groupNameLower = GetLowerCasedString (groupName);
-                GS::Array<const NamedDefinition*> matches;
-                for (const NamedDefinition& nd : allDefinitions) {
-                    if (GetLowerCasedString (nd.definition.name) == propNameLower &&
-                        (!hasGroupName || GetLowerCasedString (nd.groupName) == groupNameLower)) {
-                        matches.Push (&nd);
-                    }
-                }
-
-                if (matches.IsEmpty ()) {
-                    return CreateErrorResponse (APIERR_BADPARS, where + "no property named '" + propName + "'" +
-                        (hasGroupName ? " in group '" + groupName + "'." : GS::UniString (".")));
-                }
-                if (matches.GetSize () > 1) {
-                    GS::UniString groupList;
-                    for (const NamedDefinition* nd : matches) {
-                        groupList += (groupList.IsEmpty () ? "'" : ", '") + nd->groupName + "'";
-                    }
-                    return CreateErrorResponse (APIERR_BADPARS, where + "property name '" + propName +
-                        "' is ambiguous, it is in the groups " + groupList + ". Give propertyGroupName or propertyId.");
-                }
-                definition = matches[0]->definition;
-            } else {
-                return CreateErrorResponse (APIERR_BADPARS, where + "give propertyId or propertyName.");
-            }
-            rpc.propertyGuid = definition.guid;
-
-            GS::UniString operatorStr;
-            if (!c.Get ("operator", operatorStr) || operatorStr.IsEmpty ()) {
-                operatorStr = "equals";
-            }
-            if (!operatorsByName.ContainsKey (operatorStr)) {
-                return CreateErrorResponse (APIERR_BADPARS, where + "unknown operator '" + operatorStr + "'.");
-            }
-            rpc.op = operatorsByName[operatorStr];
-
-            const bool isRangeOperator = rpc.op == CriterionOperator::GreaterThan || rpc.op == CriterionOperator::LessThan ||
-                rpc.op == CriterionOperator::GreaterOrEqual || rpc.op == CriterionOperator::LessOrEqual;
-            const bool isComparison = isRangeOperator || rpc.op == CriterionOperator::Equals ||
-                rpc.op == CriterionOperator::NotEquals || rpc.op == CriterionOperator::Contains;
-
-            if (isComparison) {
-                GS::UniString expectedValue;
-                if (!c.Get ("value", expectedValue)) {
-                    return CreateErrorResponse (APIERR_BADPARS, where + "operator '" + operatorStr + "' needs a value.");
-                }
-                rpc.expectedValueLower = GetLowerCasedString (expectedValue);
-
-                const bool numericProperty = IsNumericPropertyDefinition (definition);
-                if (isRangeOperator && !numericProperty) {
-                    return CreateErrorResponse (APIERR_BADPARS, where + "operator '" + operatorStr +
-                        "' needs a number, integer, length, area, volume or angle property.");
-                }
-                if (numericProperty && rpc.op != CriterionOperator::Contains) {
-                    if (!ParseCriterionNumber (expectedValue, rpc.numericValue)) {
-                        return CreateErrorResponse (APIERR_BADPARS, where + "value '" + expectedValue +
-                            "' is not a number. Write it in internal units (m, m², m³, rad) with a decimal point.");
-                    }
-                    rpc.compareNumbers = true;
-                }
-            }
-
-            criteriaList.Push (rpc);
-        }
-    }
-
-    GS::Array<API_Guid> candidateGuids;
-    if (elementFilter.types.GetSize () == 1) {
-        ACAPI_Element_GetElemList (elementFilter.types[0], &candidateGuids, filterFlags);
-    } else {
-        ACAPI_Element_GetElemList (API_ZombieElemID, &candidateGuids, filterFlags);
+    PropertyCriteria propertyCriteria;
+    const auto criteriaError = propertyCriteria.Read (parameters);
+    if (criteriaError.HasValue ()) {
+        return CreateErrorResponse (APIERR_BADPARS, criteriaError.Get ());
     }
 
     // Only a listing that can contain Objects can contain sub-element objects.
     const bool skipSubElemObjects = !includeSubElemObjects &&
         (elementFilter.types.IsEmpty () || elementFilter.types.Contains (API_ObjectID));
-    SubElemObjectChecker subElemObjectChecker;
-    if (skipSubElemObjects) {
-        subElemObjectChecker.ReadZoneStamps ();
-    }
-
-    GS::Array<API_Guid> propGuidsToFetch;
-    for (const auto& crit : criteriaList) {
-        if (!propGuidsToFetch.Contains (crit.propertyGuid)) {
-            propGuidsToFetch.Push (crit.propertyGuid);
-        }
-    }
 
     GS::ObjectState response;
     auto elementsAdder = response.AddList<GS::ObjectState> ("elements");
     Int32 matchCount = 0;
+    // An element found in more than one of the given databases is counted once.
+    GS::HashSet<API_Guid> evaluatedGuids;
 
-    for (const API_Guid& elemGuid : candidateGuids) {
-        API_Elem_Head head = {};
-        head.guid = elemGuid;
-        if (ACAPI_Element_GetHeader (&head) != NoError) {
-            continue;
+    const auto evaluateCurrentDatabase = [&] () -> GSErrCode {
+        // As in GetAllElements, a section element of a section or elevation database stands for the
+        // model element it was drawn from, so the criteria are evaluated on that owner (#2948).
+        GS::Array<API_Guid> candidateGuids;
+        if (elementFilter.types.GetSize () == 1) {
+            ACAPI_Element_GetElemList (elementFilter.types[0], &candidateGuids, filterFlags);
+            candidateGuids.Append (GetOwnersOfSectionElementsOfType (elementFilter.types[0], filterFlags));
+        } else {
+            GS::Array<API_Guid> elemList;
+            ACAPI_Element_GetElemList (API_ZombieElemID, &elemList, filterFlags);
+            for (const API_Guid& elemGuid : elemList) {
+                candidateGuids.Push (GetParentElemOfSectElem (elemGuid));
+            }
         }
 
-        if (!elementFilter.Matches (head)) {
-            continue;
+        SubElemObjectChecker subElemObjectChecker;
+        if (skipSubElemObjects) {
+            subElemObjectChecker.ReadZoneStamps ();
         }
 
-        if (skipSubElemObjects && subElemObjectChecker.IsSubElemObject (elemGuid)) {
-            continue;
-        }
+        for (const API_Guid& elemGuid : candidateGuids) {
+            if (evaluatedGuids.Contains (elemGuid)) {
+                continue;
+            }
+            evaluatedGuids.Add (elemGuid);
 
-        if (!criteriaList.IsEmpty ()) {
-            GS::Array<API_Property> fetchedProperties;
-            GSErrCode propErr = ACAPI_Element_GetPropertyValuesByGuid (elemGuid, propGuidsToFetch, fetchedProperties);
-            if (propErr != NoError) {
+            API_Elem_Head head = {};
+            head.guid = elemGuid;
+            if (ACAPI_Element_GetHeader (&head) != NoError) {
                 continue;
             }
 
-            GS::HashTable<API_Guid, const API_Property*> propMap;
-            for (const API_Property& fp : fetchedProperties) {
-                propMap.Add (fp.definition.guid, &fp);
-            }
-
-            bool allCriteriaPassed = true;
-            for (const auto& crit : criteriaList) {
-                const API_Property* prop = propMap.ContainsKey (crit.propertyGuid) ? propMap[crit.propertyGuid] : nullptr;
-
-                // Not available: the property does not apply to this element.
-                const bool isNotAvailable = (prop == nullptr || prop->status == API_Property_NotAvailable);
-                // Not evaluated is neither a value nor user undefined.
-                const bool isNotEvaluated = (!isNotAvailable && prop->status == API_Property_NotEvaluated);
-                const bool isUserUndefined = (!isNotAvailable && !isNotEvaluated && prop->value.variantStatus == API_VariantStatusUserUndefined);
-                const bool hasValue = (!isNotAvailable && !isNotEvaluated && !isUserUndefined);
-
-                bool passed = false;
-                switch (crit.op) {
-                    case CriterionOperator::IsNotAvailable:  passed = isNotAvailable; break;
-                    case CriterionOperator::IsUserUndefined: passed = isUserUndefined; break;
-                    case CriterionOperator::HasValue:        passed = hasValue; break;
-                    case CriterionOperator::IsDefault:       passed = !isNotAvailable && prop->isDefault; break;
-                    case CriterionOperator::HasCustomValue:  passed = !isNotAvailable && !isNotEvaluated && !prop->isDefault; break;
-                    default:
-                        // Comparisons only match real values.
-                        if (!hasValue) {
-                            break;
-                        }
-                        if (crit.compareNumbers) {
-                            const double actual = GetNumericPropertyValue (*prop);
-                            switch (crit.op) {
-                                case CriterionOperator::Equals:         passed = AreCriterionNumbersEqual (actual, crit.numericValue); break;
-                                case CriterionOperator::NotEquals:      passed = !AreCriterionNumbersEqual (actual, crit.numericValue); break;
-                                case CriterionOperator::GreaterThan:    passed = actual > crit.numericValue && !AreCriterionNumbersEqual (actual, crit.numericValue); break;
-                                case CriterionOperator::LessThan:       passed = actual < crit.numericValue && !AreCriterionNumbersEqual (actual, crit.numericValue); break;
-                                case CriterionOperator::GreaterOrEqual: passed = actual > crit.numericValue || AreCriterionNumbersEqual (actual, crit.numericValue); break;
-                                case CriterionOperator::LessOrEqual:    passed = actual < crit.numericValue || AreCriterionNumbersEqual (actual, crit.numericValue); break;
-                                default: break;
-                            }
-                        } else {
-                            GS::UniString actualStr;
-                            GetPropertyValueString (*prop, actualStr);
-                            const GS::UniString actualLower = GetLowerCasedString (actualStr);
-                            switch (crit.op) {
-                                case CriterionOperator::Equals:    passed = actualLower == crit.expectedValueLower; break;
-                                case CriterionOperator::NotEquals: passed = actualLower != crit.expectedValueLower; break;
-                                case CriterionOperator::Contains:  passed = actualLower.Contains (crit.expectedValueLower); break;
-                                default: break;
-                            }
-                        }
-                        break;
-                }
-
-                if (!passed) {
-                    allCriteriaPassed = false;
-                    break;
-                }
-            }
-
-            if (!allCriteriaPassed) {
+            if (!elementFilter.Matches (head)) {
                 continue;
             }
-        }
 
-        // count is the total number of matches; limit only caps the listed elements.
-        matchCount++;
-        if (!countOnly && (!hasLimit || matchCount <= limit)) {
-            elementsAdder (CreateElementIdObjectState (elemGuid));
+            if (skipSubElemObjects && subElemObjectChecker.IsSubElemObject (elemGuid)) {
+                continue;
+            }
+
+            if (!propertyCriteria.Matches (elemGuid)) {
+                continue;
+            }
+
+            // count is the total number of matches; limit only caps the listed elements.
+            matchCount++;
+            if (!countOnly && (!hasLimit || matchCount <= limit)) {
+                elementsAdder (CreateElementIdObjectState (elemGuid));
+            }
+        }
+        return NoError;
+    };
+
+    GS::Array<GS::ObjectState> databases;
+    if (!parameters.Get ("databases", databases) || databases.IsEmpty ()) {
+        evaluateCurrentDatabase ();
+    } else {
+        const auto& executionResultForDatabases = response.AddList<GS::ObjectState> ("executionResultForDatabases");
+        const GS::Array<API_Guid> databaseIds = databases.Transform<API_Guid> (GetGuidFromDatabaseArrayItem);
+
+        auto actionSuccess = [&]() -> void {
+            executionResultForDatabases (CreateSuccessfulExecutionResult ());
+        };
+        auto actionFailure = [&](GSErrCode err, const GS::UniString& errMsg) -> void {
+            executionResultForDatabases (CreateFailedExecutionResult (err, errMsg));
+        };
+
+        const GSErrCode err = ExecuteActionForEachDatabase (databaseIds, evaluateCurrentDatabase, actionSuccess, actionFailure);
+        if (err != NoError) {
+            return CreateErrorResponse (err, "Failed to retrieve the starting database or to switch back to it after execution.");
         }
     }
 

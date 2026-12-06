@@ -1,0 +1,156 @@
+{
+  "title": "ChangeHotlinkNodes and UpdateHotlinks return the id the relinked node has afterwards, which GetHotlinks and the instance name; BreakHotlinkNodes breaks it and refuses it once it is gone",
+  "minTapir": "2.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "floor plan of the first story",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [{ "path": "success", "eq": true, "name": "floor plan window" }]
+    },
+    {
+      "id": "the temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderTypes": ["Temporary"] },
+      "save": { "tmp": "folderPaths[0].path" },
+      "expect": [{ "path": "folderPaths[0].path", "exists": true, "name": "a temporary folder" }]
+    },
+    {
+      "id": "a wall for module A",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1800, "y": 1800 }, "endCoordinate": { "x": 1804, "y": 1800 }, "zCoordinate": 0, "height": 3.0, "thickness": 0.2 }
+        ]
+      },
+      "save": { "wa": "elements[0].elementId.guid" },
+      "expect": [{ "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }]
+    },
+    {
+      "id": "save module A",
+      "command": "SaveAsModuleFile",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "moduleFilePath": "${tmp}/TapirCheckRelinkA.mod", "elements": [{ "elementId": { "guid": "${wa}" } }] },
+      "expect": [{ "path": "success", "eq": true, "name": "module A saved" }]
+    },
+    {
+      "id": "a wall for module B",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1810, "y": 1800 }, "endCoordinate": { "x": 1810, "y": 1806 }, "zCoordinate": 0, "height": 3.0, "thickness": 0.2 }
+        ]
+      },
+      "save": { "wb": "elements[0].elementId.guid" },
+      "expect": [{ "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }]
+    },
+    {
+      "id": "save module B",
+      "command": "SaveAsModuleFile",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "moduleFilePath": "${tmp}/TapirCheckRelinkB.mod", "elements": [{ "elementId": { "guid": "${wb}" } }] },
+      "expect": [{ "path": "success", "eq": true, "name": "module B saved" }]
+    },
+    {
+      "id": "a node for module A",
+      "command": "CreateHotlinkNodes",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "hotlinkNodes": [{ "sourceLocation": "${tmp}/TapirCheckRelinkA.mod" }] },
+      "save": { "node": "hotlinkNodes[0].hotlinkNodeId.guid" },
+      "expect": [{ "path": "hotlinkNodes[0].hotlinkNodeId.guid", "exists": true, "name": "node created" }]
+    },
+    {
+      "id": "place module A 20 m north",
+      "command": "CreateHotlinkInstances",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "hotlinkInstances": [{ "hotlinkNodeId": { "guid": "${node}" }, "origin": { "x": 0, "y": 20 } }] },
+      "save": { "inst": "elements[0].elementId.guid" },
+      "expect": [{ "path": "elements[0].elementId.guid", "exists": true, "name": "the instance is placed" }]
+    },
+    {
+      "id": "relink the node to module B; an unknown node fails",
+      "command": "ChangeHotlinkNodes",
+      "creates": false,
+      "params": {
+        "hotlinkNodes": [
+          { "hotlinkNodeId": { "guid": "${node}" }, "sourceLocation": "${tmp}/TapirCheckRelinkB.mod" },
+          { "hotlinkNodeId": { "guid": "00000000-0000-4000-8000-000000350301" }, "sourceLocation": "${tmp}/TapirCheckRelinkB.mod" }
+        ]
+      },
+      "save": { "relinked": "executionResults[0].hotlinkNodeId.guid" },
+      "expect": [
+        { "path": "executionResults", "len": 2, "name": "one result per node, in order" },
+        { "path": "executionResults[0].success", "eq": true, "name": "relinked" },
+        { "path": "executionResults[0].hotlinkNodeId.guid", "exists": true, "name": "with the id the node has afterwards" },
+        { "path": "executionResults[1].success", "eq": false, "name": "an unknown node fails" },
+        { "path": "executionResults[1].error.message", "contains": "not a hotlink node", "name": "and says why" }
+      ]
+    },
+    {
+      "id": "update the node by the id the relink returned",
+      "command": "UpdateHotlinks",
+      "creates": false,
+      "params": { "hotlinkNodes": [{ "hotlinkNodeId": { "guid": "${relinked}" } }] },
+      "save": { "updated": "executionResults[0].hotlinkNodeId.guid" },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "updated" },
+        { "path": "executionResults[0].hotlinkNodeId.guid", "exists": true, "name": "with the id the node has afterwards" }
+      ]
+    },
+    {
+      "id": "GetHotlinks lists the node under the id UpdateHotlinks returned, with module B and the instance",
+      "command": "GetHotlinks",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "hotlinks", "len": 1, "name": "one node" },
+        { "path": "hotlinks[0].hotlinkNodeId.guid", "eq": "${updated}", "name": "the id UpdateHotlinks returned" },
+        { "path": "hotlinks[0].location", "contains": "TapirCheckRelinkB", "name": "points at module B" },
+        { "path": "hotlinks[0].instances", "len": 1, "name": "one placed instance" },
+        { "path": "hotlinks[0].instances[0].elementId.guid", "eq": "${inst}", "name": "the instance placed before the relink" }
+      ]
+    },
+    {
+      "id": "the instance is placed from that node",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${inst}" } }] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.hotlinkNodeId.guid", "eq": "${updated}", "name": "the id UpdateHotlinks returned" }
+      ]
+    },
+    {
+      "id": "break the node by its id afterwards",
+      "command": "BreakHotlinkNodes",
+      "creates": false,
+      "params": { "hotlinkNodes": [{ "hotlinkNodeId": { "guid": "${updated}" } }] },
+      "expect": [{ "path": "executionResults[0].success", "eq": true, "name": "broken" }]
+    },
+    {
+      "id": "no hotlink is listed after the break",
+      "command": "GetHotlinks",
+      "creates": false,
+      "params": {},
+      "expect": [{ "path": "hotlinks", "len": 0, "name": "no node left" }]
+    },
+    {
+      "id": "[breaking it again]",
+      "command": "BreakHotlinkNodes",
+      "creates": false,
+      "params": { "hotlinkNodes": [{ "hotlinkNodeId": { "guid": "${updated}" } }] },
+      "expect": [{ "path": "executionResults[0].success", "eq": false, "name": "a node already broken is not broken again with success" }]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteHotlinkNodes", "params": { "hotlinkNodes": [{ "hotlinkNodeId": { "guid": "${updated}" } }, { "hotlinkNodeId": { "guid": "${node}" } }] } }
+  ]
+}

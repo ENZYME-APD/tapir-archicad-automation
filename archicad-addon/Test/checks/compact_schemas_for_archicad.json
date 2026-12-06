@@ -1,0 +1,304 @@
+{
+  "title": "Archicad gets compact schemas (#3393): every command is installed, an input property named description is still accepted and required, and the $ref'd definitions still refuse unknown keys, wrong types, missing required keys and values outside an enum",
+  "minTapir": "2.0.0",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "every command is installed: Archicad accepted the schemas of each",
+      "command": "GetCommands",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "expect": [
+        {
+          "path": "commands[800].name",
+          "exists": true,
+          "name": "more than 800 commands installed"
+        },
+        {
+          "path": "commands[*].name",
+          "contains": "CreatePropertyGroups",
+          "name": "CreatePropertyGroups is installed"
+        },
+        {
+          "path": "commands[*].name",
+          "contains": "CreatePropertyDefinitions",
+          "name": "CreatePropertyDefinitions is installed"
+        }
+      ]
+    },
+    {
+      "id": "a group with a description: the input property named description is kept, not dropped as an annotation",
+      "command": "CreatePropertyGroups",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "propertyGroups": [
+          {
+            "propertyGroup": {
+              "name": "Tapir check compact schema group",
+              "description": "group text"
+            }
+          }
+        ]
+      },
+      "save": {
+        "grp": "propertyGroupIds[0].propertyGroupId.guid"
+      },
+      "expect": [
+        {
+          "path": "__envelopeError__",
+          "exists": false,
+          "name": "accepted by the input schema"
+        },
+        {
+          "path": "propertyGroupIds[0].propertyGroupId.guid",
+          "exists": true,
+          "name": "group created"
+        }
+      ]
+    },
+    {
+      "id": "a property with its required description",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "Tapir check compact schema property",
+              "description": "property text",
+              "type": "string",
+              "isEditable": true,
+              "availability": [],
+              "group": {
+                "propertyGroupId": {
+                  "guid": "${grp}"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "save": {
+        "prop": "propertyIds[0].propertyId.guid"
+      },
+      "expect": [
+        {
+          "path": "__envelopeError__",
+          "exists": false,
+          "name": "accepted by the input schema"
+        },
+        {
+          "path": "propertyIds[0].propertyId.guid",
+          "exists": true,
+          "name": "property created"
+        }
+      ]
+    },
+    {
+      "id": "the description reached Archicad",
+      "command": "GetAllProperties",
+      "creates": false,
+      "params": {
+        "properties": [
+          {
+            "propertyId": {
+              "guid": "${prop}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "properties[0].propertyDescription",
+          "eq": "property text"
+        },
+        {
+          "path": "properties[0].propertyGroupName",
+          "eq": "Tapir check compact schema group"
+        }
+      ]
+    },
+    {
+      "id": "a property without its description is refused: required still names it",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "Tapir check compact schema no description",
+              "type": "string",
+              "isEditable": true,
+              "availability": [],
+              "group": {
+                "propertyGroupId": {
+                  "guid": "${grp}"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: description is missing"
+        },
+        {
+          "path": "propertyIds",
+          "exists": false,
+          "name": "the command did not run"
+        }
+      ]
+    },
+    {
+      "id": "a property type outside the enum of a $ref'd definition is refused",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "Tapir check compact schema bad type",
+              "description": "",
+              "type": "colour",
+              "isEditable": true,
+              "availability": [],
+              "group": {
+                "propertyGroupId": {
+                  "guid": "${grp}"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: type is not in PropertyDataType's enum"
+        },
+        {
+          "path": "propertyIds",
+          "exists": false,
+          "name": "the command did not run"
+        }
+      ]
+    },
+    {
+      "id": "an unknown key in a $ref'd definition is refused: additionalProperties is kept",
+      "command": "CreatePropertyGroups",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "propertyGroups": [
+          {
+            "propertyGroup": {
+              "name": "Tapir check compact schema extra key",
+              "title": "not a key of PropertyGroup"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: title is not a key of PropertyGroup"
+        },
+        {
+          "path": "propertyGroupIds",
+          "exists": false,
+          "name": "the command did not run"
+        }
+      ]
+    },
+    {
+      "id": "a name of the wrong type in a $ref'd definition is refused",
+      "command": "CreatePropertyGroups",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "propertyGroups": [
+          {
+            "propertyGroup": {
+              "name": 5
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: name is a number"
+        },
+        {
+          "path": "propertyGroupIds",
+          "exists": false,
+          "name": "the command did not run"
+        }
+      ]
+    },
+    {
+      "id": "a group without its required name is refused",
+      "command": "CreatePropertyGroups",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "propertyGroups": [
+          {
+            "propertyGroup": {
+              "description": "no name"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "__envelopeError__.code",
+          "eq": 4002,
+          "name": "refused by the input schema: name is missing"
+        },
+        {
+          "path": "propertyGroupIds",
+          "exists": false,
+          "name": "the command did not run"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeletePropertyDefinitions",
+      "params": {
+        "propertyIds": [
+          {
+            "propertyId": {
+              "guid": "${prop}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeletePropertyGroups",
+      "params": {
+        "propertyGroupIds": [
+          {
+            "propertyGroupId": {
+              "guid": "${grp}"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

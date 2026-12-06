@@ -1,0 +1,55 @@
+{
+  "title": "Start-up time with the compact schemas (#3393): how long Archicad took to load Tapir and register its commands, and how much faster Archicad reads every command's schemas as the compact text than as builds before it gave them",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "how long this Archicad took to load Tapir",
+      "command": "GetAddOnStartupStatistics",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "save": {
+        "initialize": "initializeMilliseconds",
+        "registration": "commandRegistrationMilliseconds"
+      },
+      "expect": [
+        { "path": "commandCount", "gt": 800, "name": "commands registered" },
+        { "path": "initializeMilliseconds", "gt": 0, "name": "Initialize, ms" },
+        { "path": "commandRegistrationMilliseconds", "gt": 0, "name": "registering the commands (Archicad reads their schemas), ms" },
+        { "expr": "${registration} - ${initialize}", "lt": 0.001, "name": "the registration is part of Initialize" },
+        { "path": "schemaLoading", "exists": false, "name": "no schema measurement unless asked" }
+      ]
+    },
+    {
+      "id": "Archicad reads every command's schemas: as builds before #3393 gave them, and compact",
+      "command": "GetAddOnStartupStatistics",
+      "creates": false,
+      "timeout": 600,
+      "params": { "measureSchemaLoading": true, "runs": 3 },
+      "save": {
+        "fullBytes": "schemaLoading.full.bytes",
+        "compactBytes": "schemaLoading.compact.bytes",
+        "fullPreparation": "schemaLoading.full.preparationMilliseconds",
+        "compactPreparation": "schemaLoading.compact.preparationMilliseconds",
+        "fullLoad": "schemaLoading.full.loadMilliseconds",
+        "compactLoad": "schemaLoading.compact.loadMilliseconds"
+      },
+      "expect": [
+        { "path": "schemaLoading.schemas", "gt": 700, "name": "commands with an input schema" },
+        { "path": "schemaLoading.full.failed", "eq": 0, "name": "every schema as before reads" },
+        { "path": "schemaLoading.compact.failed", "eq": 0, "name": "every compact schema reads" },
+        { "path": "schemaLoading.full.bytes", "gt": 0, "name": "schema text as before, bytes" },
+        { "path": "schemaLoading.compact.bytes", "gt": 0, "name": "compact schema text, bytes" },
+        { "expr": "${compactBytes} / ${fullBytes}", "lt": 0.5, "name": "compact text / text as before" },
+        { "path": "schemaLoading.full.loadMilliseconds", "gt": 0, "name": "Archicad reads the schemas as before, ms" },
+        { "path": "schemaLoading.compact.loadMilliseconds", "gt": 0, "name": "Archicad reads the compact schemas, ms" },
+        { "path": "schemaLoading.full.preparationMilliseconds", "gt": 0, "name": "Tapir writes the schemas as before, ms" },
+        { "path": "schemaLoading.compact.preparationMilliseconds", "gt": 0, "name": "Tapir writes the compact schemas, ms" },
+        { "expr": "${compactLoad} / ${fullLoad}", "lt": 1, "name": "reading time compact / as before" },
+        { "expr": "(${fullPreparation} + ${fullLoad}) - (${compactPreparation} + ${compactLoad})", "gt": 0, "name": "schema time saved at every Archicad start, ms" },
+        { "expr": "100 * ((${fullPreparation} + ${fullLoad}) - (${compactPreparation} + ${compactLoad})) / (${fullPreparation} + ${fullLoad})", "gt": 0, "name": "schema time saved at every Archicad start, %" }
+      ]
+    }
+  ]
+}

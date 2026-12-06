@@ -4,42 +4,87 @@
 
 # Get *started.*
 
-From download to your first script in about ten minutes. Steps 1 to 3 need no programming.
+From download to your first script in about ten minutes. Steps 1 to 4 need no programming; step 3 has you paste a few lines into a settings file.
 
-**Video** Prefer watching? The [Tapir video tutorials](https://archicad-api.com/tutorials/) walk through installing Tapir and using it.
-
-**Tutorials** Written tutorials, step by step: [properties to Excel](https://archicad-api.com/tutorials/export-properties-to-excel/), [Grasshopper](https://archicad-api.com/tutorials/connect-grasshopper-to-archicad/), [renaming views](https://archicad-api.com/tutorials/batch-rename-views/), [numbering doors and windows](https://archicad-api.com/tutorials/number-doors-and-windows-by-zone/) and [your first Python script](https://archicad-api.com/tutorials/first-python-script/).
+**Tutorials** Prefer watching? The [Tapir video tutorials](https://archicad-api.com/tutorials/) walk through installing Tapir and using it. Written tutorials, step by step: [properties to Excel](https://archicad-api.com/tutorials/export-properties-to-excel/), [Grasshopper](https://archicad-api.com/tutorials/connect-grasshopper-to-archicad/), [renaming views](https://archicad-api.com/tutorials/batch-rename-views/), [numbering doors and windows](https://archicad-api.com/tutorials/number-doors-and-windows-by-zone/) and [your first Python script](https://archicad-api.com/tutorials/first-python-script/).
 
 ## Install Tapir
 
 **With the installer (recommended).** It finds every Archicad version on the computer and installs the matching add-on into each, so Archicad loads it on its next start.
 
-[Download WINDOWS](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Win.exe) [Download MACOS](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Mac.zip)
+[Download Windows](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Win.exe) [Download macOS](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Mac.zip)
 
-  - **Windows:** the installer asks for administrator rights, because it copies the add-on into the Archicad folder under Program Files.
+  1. **Open the installer.** It lists every Archicad on the computer and what Tapir each has. Leave *Install for me* chosen, tick the Archicad versions you want and click *Install*.
+
+  - **Windows:** *Install for me* needs no administrator rights. *Install for all users of this computer* puts the add-on into the Archicad folder under Program Files, which asks for them.
   - **macOS:** unzip the download and open the app.
 
 **Prefer to install by hand?** Download the `TapirAddOn_AC<version>_Win.apx` or `TapirAddOn_AC<version>_Mac.zip` file for your Archicad version from the [latest release](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest), then in Archicad: *Options > Add-On Manager > Edit List of Available Add-Ons > Add*, browse to the file and click *OK*.
 
 Tapir keeps itself up to date: it tells you when a new version is out and installs it for you.
 
+### Uninstall or remove Tapir
+
+Close Archicad, run the installer again, select the Archicad versions and click *Uninstall*. If Tapir was installed for all users of the computer, choose that option first (it needs administrator rights).
+
+Added by hand? In Archicad, open *Options > Add-On Manager > Edit List of Available Add-Ons*, select the Tapir add-on, click *Remove* and restart Archicad. Then delete the add-on file if you no longer need it.
+
 ## Run your first script
 
-Tapir adds a *Tapir* menu to Archicad. Choose *Tapir Palette* from it, pick a script in the palette's list and click *Run Script*. The built-in scripts are there from the start: try *ProjectHealthCheck*, which lists elements without an ID, zones with the same number, unclassified elements and more. It only reads the model.
+Tapir adds a *Tapir* menu to Archicad, with the *Tapir Palette*: a small bar with a list of scripts and a button that runs the one you pick. The built-in scripts are there from the start. Try *ProjectHealthCheck.py*: it lists elements without an ID, zones with the same number, unclassified elements and more, and changes the model only when you ask it to create Issues.
+
+  1. **Open the palette.** In Archicad's menu bar, choose *Tapir > Tapir Palette*.
+
+  2. **Pick a script, run it.** Choose *ProjectHealthCheck.py* in the palette's list, then click the triangle, *Run Script*.
+
+  3. **See what it found.** The script opens its own window: press *Run checks*, then click a finding to see it highlighted in the model.
 
 Tapir runs the scripts with [uv](https://docs.astral.sh/uv/), which brings the Python and the packages each script needs. If uv is not installed yet, Tapir offers to install it the first time you run a script.
 
-*Manage Shortcuts* on the palette puts up to six scripts in the Tapir menu, as *Run Script Shortcut 1* to *6*.
+*Tapir > Manage Script Shortcuts...* puts up to six scripts in the Tapir menu, as *Run Script Shortcut 1* to *6*.
+
+## Connect an AI assistant
+
+Claude, Antigravity, Codex or a local model in LM Studio or Ollama can read and change your project through Tapir while you chat: you ask in plain words, and it sends the Tapir commands. It connects through the Tapir MCP server, which runs with uv, the tool from step 2: run a script once first, so that uv is installed.
+
+For **Claude Desktop**: open *Settings > Developer*, click *Edit Config*, paste this into claude_desktop_config.json and save. Then quit Claude completely (closing its window is not enough) and open it again.
+
+If the file already lists other servers, keep them: add only the ArchicadTapir entry inside mcpServers, with a comma after the entry before it.
+
+Show the text to paste
+
+Paste into claude_desktop_config.jsonClaude Desktop
+
+```
+{
+  "mcpServers": {
+    "ArchicadTapir": {
+      "command": "uvx",
+      "args": ["--from", "tapir-archicad-mcp", "archicad-server"]
+    }
+  }
+}
+```
+
+With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.
+
+[The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work](https://archicad-api.com/ai/#mcp-servers)
 
 ## Add more scripts
 
-The [Scripts](https://archicad-api.com/scripts/) page collects scripts shared by the community, each one reviewed before it is listed. The Tapir palette is getting a window to find and install them in one click.
+The [Scripts](https://archicad-api.com/scripts/) page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose *Tapir > Script Manager...*, open the *Available* tab, pick a script and click *Install*. It then appears in the palette's list, under *Marketplace*.
 
-**Until then** If your palette has no such window yet, add a script by hand, as below.
+  1. **Install it.** In *Tapir > Script Manager...*, the *Available* tab lists the scripts of the Scripts page. Pick one and click *Install*.
 
-Download the scripts you want into a folder, then tell Tapir about that folder in its configuration file, `Documents/Tapir/config.json` in your user folder (Tapir writes it the first time it runs). Add the folder to its `localFolders` list, keeping the rest of the file as it is:
+  2. **Run it from the palette.** The script is in the palette's list, under *Marketplace*.
 
-Documents/Tapir/config.jsonJSON
+A script from somewhere else, or a folder of your own
+
+A script you downloaded or wrote yourself: put it in the `Documents/Tapir/custom-scripts` folder in your user folder (*Scripts folder* in the Script Manager opens it), then choose *Reload scripts...* at the bottom of the palette's list.
+
+A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, `Documents/Tapir/config.json` in your user folder (Tapir writes it the first time it runs). Add the folder to its `localFolders` list, keeping the rest of the file as it is:
+
+Add to Documents/Tapir/config.jsonJSON
 
 ```
 {
@@ -60,11 +105,43 @@ Documents/Tapir/config.jsonJSON
 
 The palette lists the folder's scripts next to the built-in ones the next time it loads its scripts.
 
+Your Tapir has no *Script Manager...* yet? It came with Tapir 2.0.1: choose *Check for Updates...* in the *Tapir* menu.
+
 ## Write a script of your own
 
-Archicad answers JSON commands on `http://127.0.0.1:19723` while a project is open (with several Archicads open, the next ones use 19724, 19725 and so on). Tapir's commands are called through Archicad's `API.ExecuteAddOnCommand` command, in the `TapirCommand` namespace. Python's standard library is enough; there are no packages to install.
+Save this as `CountWalls.py` in the folder `Documents/Tapir/custom-scripts` (make the folder if it is not there yet). In Archicad, choose *Tapir Palette* from the *Tapir* menu, then *Reload scripts...* at the bottom of its script list, pick *CountWalls* and click *Run Script*. What it prints appears in Archicad's Session Report window.
 
-version.pyport 19723
+Save as CountWalls.py in Documents/Tapir/custom-scriptsPython
+
+```
+# /// script
+# requires-python = ">=3.12,<3.15"
+# dependencies = ["multiconn_archicad"]
+# ///
+
+# /// tapir
+# changes = "read-only"
+# ///
+
+"""
+Count Walls
+
+Prints how many walls the project has.
+"""
+
+from multiconn_archicad import UnifiedApi
+from multiconn_archicad.models.official.types import ElementType
+
+api = UnifiedApi()
+walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
+print(f"{len(walls)} walls in the project.")
+```
+
+The script uses [`multiconn_archicad`](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client: a method for every Tapir and official command, parameters checked before they are sent, and typed answers. The palette runs the script with uv, which installs Python and the package for you on the first run. The [first Python script tutorial](https://archicad-api.com/tutorials/first-python-script/) explains every line and what to do when it does not work.
+
+**Without any package**, for another language or to see what goes over the wire: Archicad answers JSON commands on `http://127.0.0.1:19723` while a project is open (with several Archicads open, the next ones use 19724, 19725 and so on). Tapir's commands are called through Archicad's `API.ExecuteAddOnCommand` command, in the `TapirCommand` namespace. Python's standard library is enough:
+
+Save as version.py and run it with Pythonport 19723
 
 ```
 import json
@@ -76,7 +153,8 @@ def run_tapir_command(command, parameters=None):
     body = json.dumps({
         'command': 'API.ExecuteAddOnCommand',
         'parameters': {
-            'addOnCommandId': {'commandNamespace': 'TapirCommand', 'commandName': command},
+            'addOnCommandId': {'commandNamespace': 'TapirCommand',
+                               'commandName': command},
             'addOnCommandParameters': parameters or {}
         }
     }).encode('utf-8')
@@ -90,13 +168,13 @@ print(run_tapir_command('GetAddOnVersion'))
 # prints the version of the add-on Archicad has loaded, e.g. {'version': '1.8.0'}
 ```
 
-Graphisoft's [`archicad` package](https://pypi.org/project/archicad/) sends the same commands and finds the port by itself, if you prefer it. Put your script in a [local folder](https://archicad-api.com/start/#marketplace) to run it from the Tapir palette.
+Graphisoft's [`archicad` package](https://pypi.org/project/archicad/) sends the same commands and finds the port by itself, if you prefer it. Save your script in the [custom-scripts folder](https://archicad-api.com/start/#marketplace) to run it from the Tapir palette.
 
 [All commands, with schemas and examples](https://archicad-api.com/archicad-addon/)
 
 ## Use it from Grasshopper
 
-In Rhino, open the Package Manager (the `PackageManager` command, or *Tools > Package Manager*), search for tapir, install it and restart Rhino. Its components are on the *Tapir* tab in Grasshopper and work with the Archicad that runs Tapir. The Walls, Doors, Windows and Railings components read and change Archicad elements with the names you know from Archicad's settings dialogs.
+In Rhino, open the Package Manager (the `PackageManager` command, or *Tools > Package Manager*), search for tapir, install it and restart Rhino. Its components are on the *Tapir* tab in Grasshopper and work with the Archicad that runs Tapir. Its tool components, one per Archicad tool from Walls and Slabs to Lines and Texts, read and change Archicad elements with the names you know from Archicad's settings dialogs.
 
 [The Grasshopper guide](https://archicad-api.com/grasshopper/)
 

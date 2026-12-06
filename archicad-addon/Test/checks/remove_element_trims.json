@@ -1,0 +1,135 @@
+{
+  "title": "RemoveElementTrims removes the trim of two walls by a roof and both directions of two roofs trimming each other, and its dry run only reports",
+  "minTapir": "1.5.9",
+  "steps": [
+    {
+      "id": "two walls under a roof R1, and two overlapping roofs RA and RB apart",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 700, "y": 700 }, "endCoordinate": { "x": 706, "y": 700 }, "height": 2.7, "thickness": 0.2, "floorIndex": 0 },
+          { "begCoordinate": { "x": 706, "y": 700 }, "endCoordinate": { "x": 706, "y": 705 }, "height": 2.7, "thickness": 0.2, "floorIndex": 0 }
+        ]
+      },
+      "save": { "w1": "elements[0].elementId.guid", "w2": "elements[1].elementId.guid" }
+    },
+    {
+      "id": "roofs",
+      "command": "CreateRoofs",
+      "params": {
+        "roofsData": [
+          {
+            "level": 2.7, "floorIndex": 0, "eavesOverhang": 0.45,
+            "levels": [ { "levelHeight": 10.0, "levelAngle": 0.4363323 } ],
+            "polygonCoordinates": [ { "x": 700, "y": 700 }, { "x": 706, "y": 700 }, { "x": 706, "y": 705 }, { "x": 700, "y": 705 } ]
+          },
+          {
+            "level": 2.7, "floorIndex": 0,
+            "levels": [ { "levelHeight": 10.0, "levelAngle": 0.4363323 } ],
+            "polygonCoordinates": [ { "x": 720, "y": 700 }, { "x": 726, "y": 700 }, { "x": 726, "y": 705 }, { "x": 720, "y": 705 } ]
+          },
+          {
+            "level": 2.7, "floorIndex": 0,
+            "levels": [ { "levelHeight": 10.0, "levelAngle": 0.4363323 } ],
+            "polygonCoordinates": [ { "x": 723, "y": 702 }, { "x": 729, "y": 702 }, { "x": 729, "y": 707 }, { "x": 723, "y": 707 } ]
+          }
+        ]
+      },
+      "save": { "r1": "elements[0].elementId.guid", "rA": "elements[1].elementId.guid", "rB": "elements[2].elementId.guid" }
+    },
+    {
+      "id": "trim both walls with R1",
+      "command": "TrimElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } }, { "elementId": { "guid": "${w2}" } } ], "trimmingElement": { "guid": "${r1}" }, "trimType": "KeepInside" },
+      "expect": [ { "path": "success", "eq": true, "name": "walls trimmed by R1" } ]
+    },
+    {
+      "id": "trim RA with RB",
+      "command": "TrimElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${rA}" } } ], "trimmingElement": { "guid": "${rB}" }, "trimType": "KeepInside" },
+      "expect": [ { "path": "success", "eq": true, "name": "RA trimmed by RB" } ]
+    },
+    {
+      "id": "trim RB with RA",
+      "command": "TrimElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${rB}" } } ], "trimmingElement": { "guid": "${rA}" }, "trimType": "KeepOutside" },
+      "expect": [ { "path": "success", "eq": true, "name": "RB trimmed by RA" } ]
+    },
+    {
+      "id": "the trims are in place",
+      "command": "GetElementTrims",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } }, { "elementId": { "guid": "${w2}" } }, { "elementId": { "guid": "${rA}" } }, { "elementId": { "guid": "${rB}" } } ] },
+      "expect": [
+        { "path": "elementTrims[0].trimmedBy", "len": 1, "name": "wall 1 is trimmed" },
+        { "path": "elementTrims[1].trimmedBy", "len": 1, "name": "wall 2 is trimmed" },
+        { "path": "elementTrims[2].trimmedBy", "len": 1, "name": "RA is trimmed" },
+        { "path": "elementTrims[3].trimmedBy", "len": 1, "name": "RB is trimmed" }
+      ]
+    },
+    {
+      "id": "dry run: [wall 1 by R1 (trimmed), wall 2 by RA (not trimmed by it)]",
+      "command": "RemoveElementTrims",
+      "creates": false,
+      "params": {
+        "dryRun": true,
+        "elementPairs": [
+          { "elementId": { "guid": "${w1}" }, "trimmingElementId": { "guid": "${r1}" } },
+          { "elementId": { "guid": "${w2}" }, "trimmingElementId": { "guid": "${rA}" } }
+        ]
+      },
+      "expect": [
+        { "path": "dryRun", "eq": true, "name": "the answer says it was a dry run" },
+        { "path": "executionResults", "len": 2, "name": "one result per pair" },
+        { "path": "executionResults[0].wouldDelete", "eq": true, "name": "a trimmed pair: would be removed" },
+        { "path": "executionResults[1].success", "eq": false, "name": "a pair that is not trimmed: failed" },
+        { "path": "executionResults[1].error.message", "contains": "not trimmed", "name": "says that the element is not trimmed by it" }
+      ]
+    },
+    {
+      "id": "the dry run changed nothing",
+      "command": "GetElementTrims",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } } ] },
+      "expect": [
+        { "path": "elementTrims[0].trimmedBy", "len": 1, "name": "wall 1 is still trimmed by R1" },
+        { "path": "elementTrims[0].trimmedBy[0].elementId.guid", "eq": "${r1}", "name": "by R1" }
+      ]
+    },
+    {
+      "id": "remove for real: wall 1 by R1, and RA by RB (two roofs trimming each other lose both directions)",
+      "command": "RemoveElementTrims",
+      "creates": false,
+      "params": {
+        "elementPairs": [
+          { "elementId": { "guid": "${w1}" }, "trimmingElementId": { "guid": "${r1}" } },
+          { "elementId": { "guid": "${rA}" }, "trimmingElementId": { "guid": "${rB}" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 2, "name": "one result per pair" },
+        { "path": "executionResults[0].success", "eq": true, "name": "wall 1 by R1: removed" },
+        { "path": "executionResults[1].success", "eq": true, "name": "RA by RB: removed" },
+        { "path": "dryRun", "exists": false, "name": "a real run has no dryRun field" }
+      ]
+    },
+    {
+      "id": "what is left",
+      "command": "GetElementTrims",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${w1}" } }, { "elementId": { "guid": "${w2}" } }, { "elementId": { "guid": "${rA}" } }, { "elementId": { "guid": "${rB}" } }, { "elementId": { "guid": "${r1}" } } ] },
+      "expect": [
+        { "path": "elementTrims[0].trimmedBy", "len": 0, "name": "wall 1: not trimmed any more" },
+        { "path": "elementTrims[1].trimmedBy", "len": 1, "name": "wall 2: still trimmed, it was not in the pairs" },
+        { "path": "elementTrims[1].trimmedBy[0].elementId.guid", "eq": "${r1}", "name": "wall 2: still by R1" },
+        { "path": "elementTrims[2].trimmedBy", "len": 0, "name": "RA: not trimmed any more" },
+        { "path": "elementTrims[3].trimmedBy", "len": 0, "name": "RB: not trimmed either, both directions are removed" },
+        { "path": "elementTrims[4].trims", "len": 1, "name": "R1: trims only wall 2 now" }
+      ]
+    }
+  ]
+}

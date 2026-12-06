@@ -1,6 +1,6 @@
 {
   "title": "CreateLibraryPartFromElements makes an object of a drawn circle, GetLibraryPart2DPrimitives reads its symbol back and InterpretGDLScript3D runs its 3D script (#1950)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.1.1",
   "requiresEmpty": [ "Circle" ],
   "steps": [
     {
@@ -94,8 +94,8 @@
         { "path": "primitives[0].type", "eq": "Arc" },
         { "path": "primitives[0].isWhole", "eq": true, "name": "full circle" },
         { "path": "primitives[0].radius", "approx": 0.3, "tol": 0.001 },
-        { "path": "primitives[0].origin.x", "approx": 0.5, "tol": 0.001, "name": "plan coordinates kept" },
-        { "path": "primitives[0].origin.y", "approx": 0.5, "tol": 0.001, "name": "plan coordinates kept (y)" }
+        { "path": "primitives[0].origin.x", "approx": 0.3, "tol": 0.001, "name": "moved by the bounding box minimum, 0.2 (#3508)" },
+        { "path": "primitives[0].origin.y", "approx": 0.3, "tol": 0.001, "name": "moved by the bounding box minimum, 0.2 (y, #3508)" }
       ]
     },
     {

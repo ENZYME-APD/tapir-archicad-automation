@@ -1,6 +1,9 @@
 # Tapir: Archicad automation
 
+[![Website](https://img.shields.io/badge/Website-archicad--api.com-blue)](https://archicad-api.com/)
 [![Discord](https://img.shields.io/badge/Discord-join-blue?logo=discord&logoColor=fafafa)](https://discord.gg/NAnSennmpY)
+
+**Website: [archicad-api.com](https://archicad-api.com/)** (command reference, scripts, coverage checklists and community)
 
 Tapir adds hundreds of JSON commands to Graphisoft Archicad, on top of the official ones Graphisoft provides, so that the work you do by hand can be automated: reading and changing elements, properties, classifications, attributes, views, layouts, issues and more. You use them from Python scripts, from Grasshopper (Rhino) through the Tapir Grasshopper plugin, or without programming from the Tapir palette inside Archicad, which runs ready-made scripts with one click. Tapir is free and open source, made by ENZYME-APD and its community.
 
@@ -23,7 +26,7 @@ Download and run the Tapir Installer. It detects the installed Archicad versions
 | [Download Installer](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Win.exe) | [Download Installer](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Mac.zip) |
 
 Notes:
-- **Windows:** the installer asks for administrator rights (it copies files into the Archicad folder under Program Files). It is code signed through SignPath (see the [Code signing policy](#code-signing-policy)) unless the notes of a release say that its installer is unsigned; for an unsigned installer Windows SmartScreen may warn about an unknown publisher: click "More info", then "Run anyway".
+- **Windows:** "Install for me", the installer's default, needs no administrator rights; "Install for all users of this computer" copies the add-on into the Archicad folder under Program Files and asks for them. It is code signed through SignPath (see the [Code signing policy](#code-signing-policy)) unless the notes of a release say that its installer is unsigned; for an unsigned installer Windows SmartScreen may warn about an unknown publisher: click "More info", then "Run anyway".
 - **macOS:** unzip the downloaded file and open the app (it is signed and notarized).
 
 #### Manual installation
@@ -75,6 +78,22 @@ with urllib.request.urlopen(request, json.dumps(body).encode()) as response:
 
 Every Tapir command is called this way: change `commandName` and put the command's parameters in `addOnCommandParameters`. The [examples](archicad-addon/Examples/) use `aclib`, a small helper that does this for you.
 
+#### The official Python client: multiconn_archicad
+
+For anything bigger than a short script, use [multiconn_archicad](https://szamosimate.github.io/multiconn_archicad/), Tapir's official Python client (`uv add multiconn_archicad` or `pip install multiconn_archicad`, Python 3.12 or later). It has a method for every Tapir command and every official Archicad command, checks the parameters before it sends them and returns typed answers. The [Tapir MCP server](https://archicad-api.com/ai/) is built on it. Start with its [getting started page](https://szamosimate.github.io/multiconn_archicad/getting-started/quickstart/), which works with one open project:
+
+```python
+from multiconn_archicad import UnifiedApi
+from multiconn_archicad.models.official.types import ElementType
+
+api = UnifiedApi()  # the palette's Archicad when run from the Tapir palette, else the first one found
+print(api.tapir.application.get_add_on_version())
+walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
+print(f"Walls found: {len(walls)}")
+```
+
+To run a script like it from the Tapir palette, follow the [first Python script tutorial](https://archicad-api.com/tutorials/first-python-script/). When a tool needs several projects or Archicads at once, its [documentation](https://szamosimate.github.io/multiconn_archicad/) shows how to add connection management.
+
 #### Preview a change with `dryRun`
 
 The commands that delete or change can be asked what they would do first. With `"dryRun": true` among its parameters such a command makes all the checks of a real run, with the same errors, but changes nothing in the project and adds no undo step; its response is a real run's plus `"dryRun": true`, and says for each target what would happen (`"wouldDelete": true` for an element `DeleteElements` would delete; for the bulk setters `SetPropertyValuesOfElements`, `SetClassificationsOfElements`, `SetCategoryValuesOfElements` and `SetGDLParametersOfElements`, `"wouldChange"` with the target's `oldValue` and the `newValue` a real run would write). Without `dryRun`, or with `false`, the command works as before. The [command reference](https://archicad-api.com/archicad-addon/) says which commands take it.
@@ -95,7 +114,11 @@ The Add-On adds a **Tapir** menu to Archicad; open the palette with **Tapir > Ta
 
 ### Update the Add-On
 
-- **From Archicad:** *Tapir > Check for Updates...*, or the *Check for Updates* button at the right end of the Tapir palette, next to the installed version. When a newer release exists for your Archicad version, the menu command reads *Update Tapir to &lt;version&gt;...* and the button *Update to &lt;version&gt;*; confirming downloads the Tapir Installer, which quits Archicad, replaces the Add-On and starts Archicad again.
+- **From Archicad:** *Tapir > Check for Updates...*, or the *Check for Updates* button at the right end of the Tapir palette, next to the installed version (or before a palette script runs when `askUpdatingAddOnBeforeEachExecution` is on in `Documents/Tapir/config.json`). When a newer release exists for your Archicad version, the menu command reads *Update Tapir to &lt;version&gt;...* and the button *Update to &lt;version&gt;*. Archicad loads Add-Ons only when it starts and cannot reload one while it runs, so the new Add-On needs a restart either way. You choose when:
+  - **Update when Archicad closes** (the default): the Tapir Installer is downloaded now and waits, and Archicad keeps running, so your work is not interrupted. When you close Archicad, the installer replaces the Add-On; Archicad is not started again, and the next start loads the new version. The installer's window is minimized while it waits, and closing it asks before it cancels the update. Until then the palette's Run button tooltip says that the update is ready, and the menu command and the button tell so instead of offering the update again. Every Archicad that uses the same Add-On file waits for it, so the update happens when the last of them closes. If you shut the computer down or log off with Archicad open, the update is finished when you next log in. On Windows, an Add-On in a folder that only an administrator can change asks for administrator rights when you choose the update, not when Archicad closes; if you decline, nothing is left pending.
+  - **Update and Restart Archicad**: the Tapir Installer quits Archicad, replaces the Add-On and starts Archicad again.
+
+  Scripts, including the marketplace scripts, are not part of the Add-On and need no restart.
 - **Without that menu command or button:** older Tapir releases have neither. Download and run the [Tapir Installer](#easy-installation-recommended) with Archicad closed: it replaces the Add-On in every Archicad version you select. Later updates can then be made from Archicad.
 
 ## What you can do
@@ -125,7 +148,7 @@ The Add-On of every such pull request is built for every Archicad version, and a
 
 ### Archicad API coverage
 
-How much of the Archicad API the Tapir Add-On already uses. The image is updated automatically, within minutes of every change; the [full checklist](https://archicad-api.com/api-coverage/) lists every function. To ask for one, file an "Archicad API request" issue that names it.
+How much of the Archicad API the Tapir Add-On already uses. The image is updated automatically several times a day; the [full checklist](https://archicad-api.com/api-coverage/) lists every function. To ask for one, file an "Archicad API request" issue that names it.
 
 <a href="https://archicad-api.com/api-coverage/">
   <picture>
@@ -155,6 +178,15 @@ The diagram below explains the components and their dependencies.
 
 [The Tapir Roadmap](https://github.com/orgs/ENZYME-APD/projects/4/views/1) is the older planning board; current work is in the [issues](https://github.com/ENZYME-APD/tapir-archicad-automation/issues) and [pull requests](https://github.com/ENZYME-APD/tapir-archicad-automation/pulls).
 
+## Contributing
+
+Tapir is developed in this repository: the Add-On, the Grasshopper plugin, the
+installer, the marketplace scripts and the docs. [CONTRIBUTING.md](CONTRIBUTING.md) has how to build
+it, how to run the tests, how to add a command and what a pull request needs. Testing a pull request's
+build on your Archicad is a contribution on its own — the
+[community test runner](tools/community-test-runner/) does the work. Please report security problems
+privately, as [SECURITY.md](SECURITY.md) describes, not in an issue.
+
 ## Code signing policy
 
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
@@ -171,4 +203,4 @@ The Tapir Installer contacts only GitHub:
 - When its window opens, it asks `api.github.com` (or, if that fails, `github.com`) for the latest Tapir release.
 - It downloads the Tapir Add-On from GitHub's release download servers when you click Install, or automatically when the Tapir Add-On's own update started it after you confirmed the update in Archicad.
 
-These are plain HTTPS requests. Like any web request they show your IP address and the installer's name to GitHub, where the [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies. The installer sends no personal data, has no telemetry and uploads nothing. During an update it also talks to the Archicad running on your own computer (127.0.0.1) to quit and restart it, which the Add-On announces before the update; this does not leave your computer. The installer writes only into the Add-Ons folders of the Archicad installations you select, or during an update next to the Tapir Add-On being updated, plus temporary files in your temp folder (an update lock file, `TapirUpdate_<port>.lock`, stays there). It can remove the Add-On again (Uninstall button, or `--uninstall`). Apart from this, this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+These are plain HTTPS requests. Like any web request they show your IP address and the installer's name to GitHub, where the [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies. The installer sends no personal data, has no telemetry and uploads nothing. During an update it also talks to the Archicad running on your own computer (127.0.0.1) to quit and restart it, which the Add-On announces before the update; this does not leave your computer. An update installed when Archicad closes does not talk to Archicad; it waits for the Archicad process to exit and then deletes the Add-On's marker of the pending update (`TapirPendingUpdate_<hash>.txt` in your temp folder, which holds the process ids of the installer and of the Archicads it waits for). While it waits, it registers itself to finish the update at your next login, in case the computer is shut down first: on Windows a `RunOnce` entry of your user account, on macOS a LaunchAgent in `~/Library/LaunchAgents` written when a logout ends the installer; each runs once and removes itself, and the request file next to the marker is deleted when it is used. The installer writes only into the Add-Ons folders of the Archicad installations you select, or during an update next to the Tapir Add-On being updated, plus temporary files in your temp folder (an update lock file, `TapirUpdate_<port>.lock`, stays there). It can remove the Add-On again (Uninstall button, or `--uninstall`). Apart from this, this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.

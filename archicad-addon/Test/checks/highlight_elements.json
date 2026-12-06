@@ -1,0 +1,74 @@
+{
+  "title": "HighlightElements accepts a colour per element, refuses a colour list of the wrong size, and clears the highlights with an empty list",
+  "minTapir": "1.4.0",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "two walls",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 700, "y": 700 }, "endCoordinate": { "x": 704, "y": 700 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "thickness": 0.2 },
+          { "begCoordinate": { "x": 700, "y": 710 }, "endCoordinate": { "x": 704, "y": 710 }, "floorIndex": 0, "zCoordinate": 0, "height": 3.0, "thickness": 0.2 }
+        ]
+      },
+      "save": { "w1": "elements[0].elementId.guid", "w2": "elements[1].elementId.guid" }
+    },
+    {
+      "id": "highlight wall 1 in red and wall 2 in green, the rest grey and wireframe in 3D",
+      "command": "HighlightElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${w1}" } }, { "elementId": { "guid": "${w2}" } } ],
+        "highlightedColors": [ [ 255, 0, 0, 255 ], [ 0, 255, 0, 255 ] ],
+        "wireframe3D": true,
+        "nonHighlightedColor": [ 128, 128, 128, 255 ]
+      },
+      "expect": [
+        { "path": "success", "eq": true, "name": "the highlight was set (it is only visible on screen: nothing reads it back)" }
+      ]
+    },
+    {
+      "id": "two elements but one colour",
+      "command": "HighlightElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${w1}" } }, { "elementId": { "guid": "${w2}" } } ],
+        "highlightedColors": [ [ 255, 0, 0, 255 ] ]
+      },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" },
+        { "path": "error.message", "contains": "does not match", "name": "the error says the two lists differ in size" }
+      ]
+    },
+    {
+      "id": "one element, default 3D and background colours",
+      "command": "HighlightElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${w2}" } } ],
+        "highlightedColors": [ [ 0, 0, 255, 128 ] ]
+      },
+      "expect": [
+        { "path": "success", "eq": true, "name": "the highlight was replaced" }
+      ]
+    },
+    {
+      "id": "an empty list removes all highlights",
+      "command": "HighlightElements",
+      "creates": false,
+      "params": { "elements": [], "highlightedColors": [] },
+      "expect": [
+        { "path": "success", "eq": true, "name": "the highlights were cleared" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "HighlightElements", "params": { "elements": [], "highlightedColors": [] } }
+  ]
+}

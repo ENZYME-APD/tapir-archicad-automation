@@ -8,8 +8,12 @@
     'The script <em>schedule.</em>': 'Scripts की <em>सूची।</em>',
     'Scripts shared by architects. Each one is checked for safety and adapted to work in any office and any Archicad language before it is listed.':
         'आर्किटेक्ट्स द्वारा शेयर की गई scripts। हर एक सूची में आने से पहले सुरक्षा के लिए जाँची जाती है और किसी भी ऑफ़िस और Archicad की किसी भी भाषा में काम करने के लिए ढाली जाती है।',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Opening soon</strong> The scripts move to this page, and the list appears here as soon as the first ones are in. Until then, the scripts shared so far are on the <a href="https://tapir-marketplace.vercel.app/">current marketplace</a>, and you can <a href="share/">share your own</a>.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> जल्द आ रहा है</strong> Scripts इस पेज पर आ रही हैं, और पहली scripts आते ही उनकी सूची यहाँ दिखेगी। तब तक, अब तक शेयर की गई scripts <a href="https://tapir-marketplace.vercel.app/">मौजूदा marketplace</a> पर हैं, और आप <a href="share/">अपनी script शेयर</a> कर सकते हैं।',
+    // the index of every script (tools/generate_script_list.py); the category names are above
+    'Every <em>script.</em>': 'सभी <em>scripts।</em>',
+    'Every script shared so far, by category. Open one to see what it does, its screenshots and its code.':
+        'अब तक share की गई सभी scripts, category के अनुसार। किसी एक को खोलकर देखें कि वह क्या करती है, उसके screenshots और उसका code।',
+    // the title of one script's page ({name} is the script's name, which stays as it is)
+    '{name} – free Archicad script | Tapir': '{name} – मुफ़्त Archicad script | Tapir',
 
     // The built-in scripts, shown until the marketplace has listings
     'Built in to <em>Tapir.</em>': 'Tapir में <em>पहले से शामिल।</em>',
@@ -49,14 +53,21 @@
     'Marketplace · sorted by category': 'Marketplace · श्रेणी के अनुसार',
     'Marketplace · sorted by name': 'Marketplace · नाम के अनुसार',
     'Marketplace · sorted by author': 'Marketplace · लेखक के अनुसार',
+    'Marketplace · sorted by date updated': 'Marketplace · अपडेट की तारीख के अनुसार',
+    'Updated {date}': '{date} को अपडेट',
+    'or later': 'या उसके बाद का',
     'Sort scripts': 'Scripts का क्रम',
     'Sort: by category': 'क्रम: श्रेणी के अनुसार',
     'Sort: by name, A–Z': 'क्रम: नाम के अनुसार, A–Z',
     'Sort: by author': 'क्रम: लेखक के अनुसार',
+    'Sort: recently updated': 'क्रम: हाल में अपडेट',
     'Script': 'Script',
     'Effect': 'असर',
     'Author': 'लेखक',
     'Changes the model': 'मॉडल बदलती है',
+    'In the palette:': 'Palette में:',
+    'How to run it': 'इसे कैसे चलाएँ',
+    'Its code': 'इसका code',
     'Writes files': 'फ़ाइलें लिखती है',
     'Read only': 'सिर्फ़ पढ़ती है',
     'Not stated': 'नहीं बताया गया',
@@ -79,8 +90,6 @@
     'Install and share': 'इंस्टॉल और शेयर करें',
     'Install': 'इंस्टॉल करें',
     'Install a script': 'एक script इंस्टॉल करें',
-    'Open a script here and follow its <em>Install in Tapir</em> steps. In short: download it into a folder and add that folder to the Tapir palette. The website is for browsing; scripts run in Archicad.':
-        'यहाँ एक script खोलें और उसके <em>Tapir में इंस्टॉल करें</em> वाले चरणों का पालन करें। संक्षेप में: उसे एक folder में डाउनलोड करें और उस folder को Tapir palette में जोड़ें। वेबसाइट देखने के लिए है; scripts Archicad में चलती हैं।',
     'Step by step in Get started': 'शुरू करें में चरण-दर-चरण',
     'Wrote a script that saves you time? Share it, and we help you make it ready for other offices. No GitHub account needed.':
         'ऐसी script लिखी है जो आपका समय बचाती है? उसे शेयर करें, और हम उसे दूसरे ऑफ़िसों के लिए तैयार करने में आपकी मदद करेंगे। GitHub account की ज़रूरत नहीं।',
@@ -111,10 +120,6 @@
     'Install in Tapir': 'Tapir में इंस्टॉल करें',
     'Check that Archicad and Tapir are new enough: see <em>Archicad</em> and <em>Tapir</em> above.':
         'जाँच लें कि Archicad और Tapir काफ़ी नए हैं: ऊपर <em>Archicad</em> और <em>Tapir</em> देखें।',
-    'When your Tapir palette lists scripts to install, find <strong class="detail-name-ref"></strong> there and install it.':
-        'जब आपका Tapir palette इंस्टॉल करने के लिए scripts दिखाने लगे, तो वहाँ <strong class="detail-name-ref"></strong> ढूँढें और उसे इंस्टॉल करें।',
-    'Until then, download the script into a folder and add that folder to the palette, as <a href="../start/#marketplace">Get started</a> shows.':
-        'तब तक, script को एक folder में डाउनलोड करें और उस folder को palette में जोड़ें, जैसा <a href="../start/#marketplace">शुरू करें</a> में दिखाया गया है।',
     'Open the project, select what the script asks for, and run it from the palette.':
         'प्रोजेक्ट खोलें, script जो माँगे वह select करें, और उसे palette से चलाएँ।',
     'This script changes the model: read what it changes under <em>What it does</em> before you run it, and try it on a copy first.':
@@ -133,5 +138,16 @@
     'Back to the schedule of every script.': 'सभी scripts की सूची पर वापस जाएँ।',
     'Made one of your own?': 'अपनी ख़ुद की script बनाई है?',
     'Share it, and any office can install it from the palette.': 'उसे शेयर करें, और कोई भी ऑफ़िस उसे palette से इंस्टॉल कर सकेगा।',
-    'How sharing works': 'शेयर करना कैसे काम करता है'
+    'How sharing works': 'शेयर करना कैसे काम करता है',
+
+    // Drawn before and after of the built-in scripts, the Script Manager and the folded code
+    'Before': 'पहले',
+    'After': 'बाद में',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>: its <em>Available</em> tab lists the scripts of this page, and <em>Install</em> puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.':
+        'Archicad में <em>Tapir &gt; Script Manager...</em> चुनें: इसका <em>Available</em> tab इस page की scripts दिखाता है, और <em>Install</em> किसी एक को Tapir palette में जोड़ देता है। Website देखने के लिए है; scripts Archicad में चलती हैं।',
+    'Show the code': 'Code दिखाएँ',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Available</em> tab and click <em>Install</em>.':
+        'Archicad में <em>Tapir &gt; Script Manager...</em> चुनें, <em>Available</em> tab में <strong class="detail-name-ref"></strong> ढूँढें और <em>Install</em> पर click करें।',
+    // What to do with each code box
+    'install it with the Script Manager': 'Script Manager से install करें'
 });

@@ -1,0 +1,452 @@
+{
+  "title": "MergeElements refuses one element and reports, without a false success, that Archicad 30 established no merge between two edge-adjacent Basic slabs; GetMergedElements and UnmergeElements agree with it; overlapping slabs are tried to learn which pair Archicad merges",
+  "minTapir": "1.8.0",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "id": "slabs A (x 700..704) and B (x 704..706) side by side, slab C apart, and two overlapping slabs D (x 730..734) and E (x 732..736)",
+      "command": "CreateSlabs",
+      "params": {
+        "slabsData": [
+          {
+            "level": 0,
+            "floorIndex": 0,
+            "thickness": 0.3,
+            "structureType": "Basic",
+            "polygonCoordinates": [
+              {
+                "x": 700,
+                "y": 700
+              },
+              {
+                "x": 704,
+                "y": 700
+              },
+              {
+                "x": 704,
+                "y": 704
+              },
+              {
+                "x": 700,
+                "y": 704
+              }
+            ]
+          },
+          {
+            "level": 0,
+            "floorIndex": 0,
+            "thickness": 0.3,
+            "structureType": "Basic",
+            "polygonCoordinates": [
+              {
+                "x": 704,
+                "y": 700
+              },
+              {
+                "x": 706,
+                "y": 700
+              },
+              {
+                "x": 706,
+                "y": 704
+              },
+              {
+                "x": 704,
+                "y": 704
+              }
+            ]
+          },
+          {
+            "level": 0,
+            "floorIndex": 0,
+            "thickness": 0.3,
+            "structureType": "Basic",
+            "polygonCoordinates": [
+              {
+                "x": 720,
+                "y": 700
+              },
+              {
+                "x": 724,
+                "y": 700
+              },
+              {
+                "x": 724,
+                "y": 704
+              },
+              {
+                "x": 720,
+                "y": 704
+              }
+            ]
+          },
+          {
+            "level": 0,
+            "floorIndex": 0,
+            "thickness": 0.3,
+            "structureType": "Basic",
+            "polygonCoordinates": [
+              {
+                "x": 730,
+                "y": 700
+              },
+              {
+                "x": 734,
+                "y": 700
+              },
+              {
+                "x": 734,
+                "y": 704
+              },
+              {
+                "x": 730,
+                "y": 704
+              }
+            ]
+          },
+          {
+            "level": 0,
+            "floorIndex": 0,
+            "thickness": 0.3,
+            "structureType": "Basic",
+            "polygonCoordinates": [
+              {
+                "x": 732,
+                "y": 700
+              },
+              {
+                "x": 736,
+                "y": 700
+              },
+              {
+                "x": 736,
+                "y": 704
+              },
+              {
+                "x": 732,
+                "y": 704
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "sA": "elements[0].elementId.guid",
+        "sB": "elements[1].elementId.guid",
+        "sC": "elements[2].elementId.guid",
+        "sD": "elements[3].elementId.guid",
+        "sE": "elements[4].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements",
+          "len": 5,
+          "name": "five slabs"
+        }
+      ]
+    },
+    {
+      "id": "nothing merged yet",
+      "command": "GetMergedElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${sB}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elementMerges",
+          "len": 2,
+          "name": "one item per element"
+        },
+        {
+          "path": "elementMerges[0].mergedElements",
+          "len": 0,
+          "name": "A: merged with nothing"
+        },
+        {
+          "path": "elementMerges[1].mergedElements",
+          "len": 0,
+          "name": "B: merged with nothing"
+        }
+      ]
+    },
+    {
+      "id": "a single element cannot be merged",
+      "command": "MergeElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sA}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false,
+          "name": "one element: failure"
+        },
+        {
+          "path": "error.message",
+          "contains": "At least two",
+          "name": "says that two elements are needed"
+        }
+      ]
+    },
+    {
+      "id": "merge the edge-adjacent slabs A and B: Archicad 30 reports no error but records no merge, and Tapir reports that as a failure (seen in two runs)",
+      "command": "MergeElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${sB}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false,
+          "name": "no false success: the merge was read back and is not there"
+        },
+        {
+          "path": "error.message",
+          "contains": "no merge was established",
+          "name": "says that Archicad established no merge"
+        }
+      ]
+    },
+    {
+      "id": "merges read back for A, B, C and a nonexistent element",
+      "command": "GetMergedElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${sB}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${sC}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "00000000-0000-0000-0000-00000000BEEF"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elementMerges",
+          "len": 4,
+          "name": "one item per element"
+        },
+        {
+          "path": "elementMerges[0].mergedElements",
+          "len": 0,
+          "name": "A: merged with nothing, as MergeElements reported"
+        },
+        {
+          "path": "elementMerges[1].mergedElements",
+          "len": 0,
+          "name": "B: merged with nothing, as MergeElements reported"
+        },
+        {
+          "path": "elementMerges[2].mergedElements",
+          "len": 0,
+          "name": "C: merged with nothing"
+        },
+        {
+          "path": "elementMerges[3].error",
+          "exists": true,
+          "name": "unknown element: an error item"
+        }
+      ]
+    },
+    {
+      "id": "unmerging a pair that is not merged is a failed item, not a success",
+      "command": "UnmergeElements",
+      "creates": false,
+      "params": {
+        "elementPairs": [
+          {
+            "elementId1": {
+              "guid": "${sB}"
+            },
+            "elementId2": {
+              "guid": "${sA}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults",
+          "len": 1,
+          "name": "one result per pair"
+        },
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "nothing to unmerge: failure"
+        }
+      ]
+    },
+    {
+      "id": "exploratory: merge the overlapping slabs D and E (no expectation on the outcome yet: it tells which pairs Archicad 30 merges)",
+      "command": "MergeElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sD}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${sE}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "success",
+          "exists": true,
+          "name": "answers an execution result"
+        }
+      ]
+    },
+    {
+      "id": "exploratory: the merges of D and E as Archicad records them",
+      "command": "GetMergedElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sD}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${sE}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elementMerges",
+          "len": 2,
+          "name": "one item per element"
+        },
+        {
+          "path": "elementMerges[0].mergedElements",
+          "exists": true,
+          "name": "D: a list (empty or with E)"
+        },
+        {
+          "path": "elementMerges[1].mergedElements",
+          "exists": true,
+          "name": "E: a list (empty or with D)"
+        }
+      ]
+    },
+    {
+      "id": "exploratory: unmerge D and E (succeeds only if the merge above was established)",
+      "command": "UnmergeElements",
+      "creates": false,
+      "params": {
+        "elementPairs": [
+          {
+            "elementId1": {
+              "guid": "${sE}"
+            },
+            "elementId2": {
+              "guid": "${sD}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults",
+          "len": 1,
+          "name": "one result per pair"
+        }
+      ]
+    },
+    {
+      "id": "no merge is left on A and B",
+      "command": "GetMergedElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${sA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${sB}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elementMerges[0].mergedElements",
+          "len": 0,
+          "name": "A: merged with nothing"
+        },
+        {
+          "path": "elementMerges[1].mergedElements",
+          "len": 0,
+          "name": "B: merged with nothing"
+        }
+      ]
+    }
+  ]
+}

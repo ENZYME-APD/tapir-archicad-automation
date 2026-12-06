@@ -1,0 +1,78 @@
+{
+  "title": "GetMEPRoutingElements gives each rigid segment, elbow and transition the centres of its two drawn ends, ordered along the route, also on a route drawn the other way",
+  "minTapir": "2.0.2",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {"windowType": "FloorPlan", "storyIndex": 0}
+    },
+    {
+      "id": "an L duct east then north, the same L drawn from its far end, and two widths in a row",
+      "command": "CreateMEPRoutingElements",
+      "params": {
+        "routingElementsData": [
+          {"domain": "Ventilation", "crossSectionShape": "Rectangular", "crossSectionWidth": 0.3, "crossSectionHeight": 0.2,
+           "nodeCoordinates": [{"x": 0.0, "y": -90.0, "z": 3.0}, {"x": 4.0, "y": -90.0, "z": 3.0}, {"x": 4.0, "y": -87.0, "z": 3.0}]},
+          {"domain": "Ventilation", "crossSectionShape": "Rectangular", "crossSectionWidth": 0.3, "crossSectionHeight": 0.2,
+           "nodeCoordinates": [{"x": 14.0, "y": -87.0, "z": 3.0}, {"x": 14.0, "y": -90.0, "z": 3.0}, {"x": 10.0, "y": -90.0, "z": 3.0}]},
+          {"domain": "Ventilation", "crossSectionShape": "Rectangular", "crossSectionWidth": 0.5, "crossSectionHeight": 0.2,
+           "nodeCoordinates": [{"x": 0.0, "y": -96.0, "z": 3.0}, {"x": 4.0, "y": -96.0, "z": 3.0}]},
+          {"domain": "Ventilation", "crossSectionShape": "Rectangular", "crossSectionWidth": 0.3, "crossSectionHeight": 0.2,
+           "nodeCoordinates": [{"x": 4.0, "y": -96.0, "z": 3.0}, {"x": 8.0, "y": -96.0, "z": 3.0}]}
+        ]
+      },
+      "save": {
+        "east": "elements[0].elementId.guid",
+        "reversed": "elements[1].elementId.guid",
+        "wide": "elements[2].elementId.guid",
+        "narrow": "elements[3].elementId.guid"
+      }
+    },
+    {
+      "id": "the two widths merged into one route with a transition",
+      "command": "ConnectMEPElements",
+      "params": {"connectionsData": [{"routingElementId": {"guid": "${wide}"}, "connectToId": {"guid": "${narrow}"}}]},
+      "expect": [{"path": "connectionResults[0].deletedRoutingElementId.guid", "eq": "${narrow}"}]
+    },
+    {
+      "id": "[L east then north, L drawn from its far end, two widths]",
+      "command": "GetMEPRoutingElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${east}"}}, {"elementId": {"guid": "${reversed}"}}, {"elementId": {"guid": "${wide}"}}]},
+      "save": {
+        "firstEndX": "routingElements[0].segments[0].rigidSegments[0].endPosition.x",
+        "elbowBeginX": "routingElements[0].nodes[1].elbows[0].beginPosition.x",
+        "elbowEndY": "routingElements[0].nodes[1].elbows[0].endPosition.y",
+        "secondBeginY": "routingElements[0].segments[1].rigidSegments[0].beginPosition.y",
+        "transitionBeginX": "routingElements[2].nodes[1].transitions[0].beginPosition.x",
+        "transitionEndX": "routingElements[2].nodes[1].transitions[0].endPosition.x",
+        "wideEndX": "routingElements[2].segments[0].rigidSegments[0].endPosition.x",
+        "narrowBeginX": "routingElements[2].segments[1].rigidSegments[0].beginPosition.x"
+      },
+      "expect": [
+        {"path": "routingElements[0].segments[0].rigidSegments[0].beginPosition.x", "approx": 0.0, "tol": 1e-6, "name": "first piece begins at the route's start"},
+        {"path": "routingElements[0].segments[0].rigidSegments[0].beginPosition.y", "approx": -90.0, "tol": 1e-6},
+        {"path": "routingElements[0].segments[0].rigidSegments[0].beginPosition.z", "approx": 3.0, "tol": 1e-6},
+        {"path": "routingElements[0].segments[0].rigidSegments[0].endPosition.y", "approx": -90.0, "tol": 1e-6, "name": "first piece ends on its leg"},
+        {"path": "routingElements[0].segments[0].rigidSegments[0].endPosition.x", "lt": 4.0, "name": "first piece stops short of the corner for the elbow"},
+        {"expr": "${elbowBeginX} - ${firstEndX}", "approx": 0.0, "tol": 1e-6, "name": "elbow begins where the first piece ends"},
+        {"path": "routingElements[0].nodes[1].elbows[0].beginPosition.y", "approx": -90.0, "tol": 1e-6, "name": "elbow begins on the east leg"},
+        {"path": "routingElements[0].nodes[1].elbows[0].endPosition.x", "approx": 4.0, "tol": 1e-6, "name": "elbow ends on the north leg"},
+        {"expr": "${secondBeginY} - ${elbowEndY}", "approx": 0.0, "tol": 1e-6, "name": "second piece begins where the elbow ends"},
+        {"path": "routingElements[0].segments[1].rigidSegments[0].endPosition.x", "approx": 4.0, "tol": 1e-6, "name": "second piece ends at the route's end"},
+        {"path": "routingElements[0].segments[1].rigidSegments[0].endPosition.y", "approx": -87.0, "tol": 1e-6},
+        {"path": "routingElements[1].segments[0].rigidSegments[0].beginPosition.y", "approx": -87.0, "tol": 1e-6, "name": "drawn the other way: first piece begins at that route's start"},
+        {"path": "routingElements[1].nodes[1].elbows[0].beginPosition.x", "approx": 14.0, "tol": 1e-6, "name": "drawn the other way: elbow begins on the leg coming in"},
+        {"path": "routingElements[1].nodes[1].elbows[0].endPosition.y", "approx": -90.0, "tol": 1e-6, "name": "drawn the other way: elbow ends on the leg going out"},
+        {"path": "routingElements[1].segments[1].rigidSegments[0].endPosition.x", "approx": 10.0, "tol": 1e-6, "name": "drawn the other way: last piece ends at that route's end"},
+        {"expr": "${transitionEndX} - ${transitionBeginX}", "gt": 0.0, "name": "transition ends further along the route than it begins"},
+        {"expr": "${transitionBeginX} - ${wideEndX}", "approx": 0.0, "tol": 1e-6, "name": "transition begins where the wide piece ends"},
+        {"expr": "${narrowBeginX} - ${transitionEndX}", "approx": 0.0, "tol": 1e-6, "name": "narrow piece begins where the transition ends"},
+        {"path": "routingElements[2].nodes[1].transitions[0].beginPosition.y", "approx": -96.0, "tol": 1e-6, "name": "transition on the route's line"}
+      ]
+    }
+  ]
+}

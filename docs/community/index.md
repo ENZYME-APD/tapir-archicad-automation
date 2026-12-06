@@ -10,7 +10,7 @@ Architects, developers and the maintainers in one place. Bugs and ideas become f
 
 Discord
 
-### Ask anything
+### [Ask anything](https://discord.gg/NAnSennmpY)
 
 Architects, developers and the maintainers, in one server. Show what you made and talk with the people who build Tapir.
 
@@ -18,7 +18,7 @@ Architects, developers and the maintainers, in one server. Show what you made an
 
 YouTube
 
-### Learn the API
+### [Learn the API](https://archicad-api.com/tutorials/)
 
 A video series from the first command to full workflows.
 
@@ -26,7 +26,7 @@ A video series from the first command to full workflows.
 
 AI assistants
 
-### Talk to your model
+### [Talk to your model](https://archicad-api.com/ai/)
 
 MCP servers let Claude and other assistants read and change a project through Tapir.
 
@@ -36,15 +36,15 @@ MCP servers let Claude and other assistants read and change a project through Ta
 
 Most fixes are written by bots and checked by people. The maintainers set the rules and can stop any change; you decide whether a fix works in your Archicad.
 
-**01** **Post it**Describe the bug or idea on Discord or GitHub. A GitHub account is not needed on Discord.
+**Post it**Describe the bug or idea on Discord or GitHub. A GitHub account is not needed on Discord.
 
-**02** **An issue**Every half hour, Discord posts that read like a bug report or a feature request become GitHub issues, and the bot replies with the link.
+**An issue**Every half hour, Discord posts that read like a bug report or a feature request become GitHub issues, and the bot replies with the link.
 
-**03** **A draft fix**The issue bot answers, asks for what it is missing, or writes the fix and opens a pull request. It is built for every Archicad version and reviewed.
+**A draft fix**The issue bot answers, asks for what it is missing, or writes the fix and opens a pull request. It is built for every Archicad version and reviewed.
 
-**04** **You test**A comment on the pull request links the built add-on and asks the person who reported it to try it.
+**You test**A comment on the pull request links the built add-on and asks the person who reported it to try it. Testers' [community test runners](https://archicad-api.com/test/) try it in Archicad too, and post the result.
 
-**05** **Released**Green and reviewed, it is merged three days later unless a maintainer stops it, and ships in Monday's [release](https://github.com/ENZYME-APD/tapir-archicad-automation/releases).
+**Released**Green and reviewed, it is merged three days later unless a maintainer stops it, and ships in Monday's [release](https://github.com/ENZYME-APD/tapir-archicad-automation/releases).
 
 Report
 
@@ -57,6 +57,8 @@ Post it on Discord or open an issue on GitHub; both reach the same place. A repo
 - what you did: the script or Grasshopper definition, or the command and the JSON you sent;
 - what you expected and what happened instead, with the error message;
 - whether the project is a Teamwork project, and which libraries are loaded, when it matters.
+
+1. **Tapir > About Tapir...** shows the version to put in the report.
 
 **Public** Issues and Discord channels are public. Leave out client names, project names and file paths you don't want to share.
 
@@ -74,9 +76,19 @@ A fix is only known to work once someone has run it in Archicad. The bots can bu
 4. Do what went wrong before, in a copy of your project.
 5. Say on the pull request whether it works and fixes your case. Afterwards, put your installed Tapir back the same way.
 
-Testing often? The [community test runner](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/tools/community-test-runner/GUIDE.md) tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and needs Python and a GitHub account.
+1. **The comment with the downloads.** Pick the one for your Archicad version and system, here Archicad 29 on Windows.
+
+Testing often? The [community test runner](https://archicad-api.com/test/) tests open pull requests on your own Archicad while it is closed, leaves your Tapir in place and posts the result. It runs on Windows and macOS and needs Python and a GitHub account.
 
 ## Help build it
+
+Test
+
+### [Test on your computer](https://archicad-api.com/test/)
+
+Lend your Archicad while you are away from it: the test runner tries new fixes in it and posts what it finds.
+
+Set up the runner
 
 Share
 

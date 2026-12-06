@@ -1,0 +1,56 @@
+{
+  "title": "FindModelViewOption and GetModelViewOptionDetails answer a modelViewOptionId that is not the empty guid and that both accept back (#3482)",
+  "minTapir": "2.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "the first combination of the project",
+      "command": "GetModelViewOptionDetails",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "save": {
+        "name0": "modelViewOptionDetails[0].name",
+        "index0": "modelViewOptionDetails[0].index",
+        "id0": "modelViewOptionDetails[0].modelViewOptionId.guid"
+      },
+      "expect": [
+        { "path": "modelViewOptionDetails[0].name", "exists": true, "name": "the template has a combination" },
+        { "path": "modelViewOptionDetails[0].modelViewOptionId.guid", "exists": true, "name": "with an id" },
+        { "path": "modelViewOptionDetails[0].modelViewOptionId.guid", "ne": "00000000-0000-0000-0000-000000000000", "name": "that is not the empty guid" }
+      ]
+    },
+    {
+      "id": "find it by its name",
+      "command": "FindModelViewOption",
+      "creates": false,
+      "params": { "name": "${name0}" },
+      "expect": [
+        { "path": "index", "eq": "${index0}", "name": "the index GetModelViewOptionDetails lists" },
+        { "path": "modelViewOptionId.guid", "eq": "${id0}", "name": "the same id" }
+      ]
+    },
+    {
+      "id": "find it by that id",
+      "command": "FindModelViewOption",
+      "creates": false,
+      "params": { "modelViewOptionId": { "guid": "${id0}" } },
+      "expect": [
+        { "path": "error", "exists": false, "name": "the id is accepted" },
+        { "path": "index", "eq": "${index0}", "name": "the same combination" },
+        { "path": "name", "eq": "${name0}", "name": "with its name" }
+      ]
+    },
+    {
+      "id": "read its details by that id",
+      "command": "GetModelViewOptionDetails",
+      "creates": false,
+      "params": { "modelViewOptions": [ { "modelViewOptionId": { "guid": "${id0}" } } ] },
+      "expect": [
+        { "path": "modelViewOptionDetails[0].error", "exists": false, "name": "the id is accepted" },
+        { "path": "modelViewOptionDetails[0].index", "eq": "${index0}", "name": "the same combination" },
+        { "path": "modelViewOptionDetails[0].name", "eq": "${name0}", "name": "with its name" }
+      ]
+    }
+  ]
+}

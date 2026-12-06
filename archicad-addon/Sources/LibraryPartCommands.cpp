@@ -1,6 +1,7 @@
 #include "LibraryPartCommands.hpp"
 #include "ObjectState.hpp"
 #include "MigrationHelper.hpp"
+#include "LibraryPartEditing.hpp"
 #include "Folder.hpp"
 #include "File.hpp"
 #include "FileSystem.hpp"
@@ -37,10 +38,50 @@ using GSMSectionData = std::decay_t<decltype (std::declval<const GSMObject&> ().
 
 using LibraryPartChange = std::pair<GS::UniString, std::function<ACAPI::Result<void> (GSMObject::Modifier&)>>;
 
+// Finds the loaded library part by the name GetLibPartByName takes (its localized name with extension), or else by
+// the fileName or documentName GetAvailableLibraryParts lists: in a localized library the file name differs from the
+// localized name, which GetLibPartByName does not know.
+static ACAPI::Result<ACAPI::Library::LibPart> FindLibPartByName (const ACAPI::Library::LibraryManager& libraryManager, const GS::UniString& name)
+{
+    auto libPart = libraryManager.GetLibPartByName (name);
+    if (!libPart.IsErr ()) {
+        return libPart;
+    }
+
+    Int32 partCount = 0;
+    if (ACAPI_LibraryPart_GetNum (&partCount) != NoError) {
+        return libPart;
+    }
+
+    Int32 foundIndex = 0;
+    for (Int32 i = 1; i <= partCount && foundIndex == 0; ++i) {
+        API_LibPart part = {};
+        part.index = i;
+        if (ACAPI_LibraryPart_Get (&part) != NoError) {
+            // part.location is not allocated on failure.
+            continue;
+        }
+        if (GS::UniString (part.file_UName) == name || GS::UniString (part.docu_UName) == name) {
+            foundIndex = i;
+        }
+        delete part.location;
+        part.location = nullptr;
+    }
+
+    if (foundIndex == 0) {
+        return libPart;
+    }
+    return libraryManager.GetLibPartByLibInd (foundIndex);
+}
+
 // Calls function with the GSM object of the loaded library part, or returns the error.
 // asExecutionResult selects the error shape: an execution result for the Set commands, an error response otherwise.
+// forModify gets the object the Set commands modify (LibraryPartFileChanges::GetGSMObjectToModify): a part
+// of a local library folder whose library object is not editable is loaded from its file, and a part of the
+// embedded library from a temporary copy that replaces it after a successful change; then the libraries are
+// reloaded, so the loaded library reads the changed file.
 template <typename Function>
-static GS::ObjectState WithGSMObject (const GS::UniString& name, bool asExecutionResult, const Function& function)
+static GS::ObjectState WithGSMObject (const GS::UniString& name, bool asExecutionResult, const Function& function, bool forModify = false)
 {
     const auto Fail = [&] (GSErrCode errorCode, const GS::UniString& errorMessage) {
         return asExecutionResult ? CreateFailedExecutionResult (errorCode, errorMessage) : CreateErrorResponse (errorCode, errorMessage);
@@ -51,17 +92,27 @@ static GS::ObjectState WithGSMObject (const GS::UniString& name, bool asExecutio
         return Fail (libraryManager.UnwrapErr ().kind, "Failed to get the Library Manager.");
     }
 
-    auto libPart = libraryManager->GetLibPartByName (name);
+    auto libPart = FindLibPartByName (libraryManager.Unwrap (), name);
     if (libPart.IsErr ()) {
-        return Fail (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName (with extension) returned by GetAvailableLibraryParts.");
+        return Fail (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName (with extension) or the documentName returned by GetAvailableLibraryParts.");
     }
 
-    auto gsmObject = libraryManager->GetGSMObjectOfLibPart (libPart.Unwrap ());
+    LibraryPartFileChanges fileChanges;
+    LibraryPartFileChanges::FileIndex fileIndex;
+    auto gsmObject = forModify ? fileChanges.GetGSMObjectToModify (libraryManager.Unwrap (), libPart.Unwrap (), fileIndex) : libraryManager->GetGSMObjectOfLibPart (libPart.Unwrap ());
     if (gsmObject.IsErr ()) {
-        return Fail (gsmObject.UnwrapErr ().kind, "Failed to get the GSM object of the library part '" + name + "'.");
+        const GS::UniString errorText (gsmObject.UnwrapErr ().text.c_str ());
+        return Fail (gsmObject.UnwrapErr ().kind, "Failed to get the GSM object of the library part '" + name + "'" + (errorText.IsEmpty () ? GS::UniString () : " (" + errorText + ")") + ".");
     }
 
-    return function (gsmObject);
+    GS::ObjectState result = function (gsmObject);
+    bool success = false;
+    if (result.Get ("success", success) && success) {
+        fileChanges.Changed (fileIndex, 0);
+    }
+    // The object loaded from a file does not belong to the library, so it may stay alive meanwhile.
+    fileChanges.Finish (result);
+    return result;
 }
 
 // Makes the changes in one GSMObject::Modify, in an undoable command, and returns the execution result.
@@ -69,7 +120,7 @@ template <typename GSMObjectResult>
 static GS::ObjectState ModifyLibraryPart (GSMObjectResult& gsmObject, const GS::UniString& name, const GS::UniString& undoString, const std::vector<LibraryPartChange>& changes)
 {
     if (!gsmObject->IsEditable ()) {
-        return CreateFailedExecutionResult (APIERR_GENERAL, "The library part '" + name + "' is not editable, nothing was changed. Only a library part loaded from a writable file can be modified; a part of a library package or a read-only library must first be copied into a writable library.");
+        return CreateFailedExecutionResult (APIERR_GENERAL, "The library part '" + name + "' is not editable, nothing was changed. Only a library part loaded from a writable file can be modified: a part of the embedded library, or of a local library folder whose file is writable. A part of a library package, a BIMcloud, built-in or read-only library must first be copied into the embedded library or a local library folder (CopyLibraryParts, with targetFolder for a folder).");
     }
 
     GS::ObjectState result = CreateSuccessfulExecutionResult ();
@@ -124,15 +175,20 @@ static bool EncodeImageAsBase64Png (const GX::ImageRef& image, GS::UniString& ba
     return true;
 }
 
-// Adds the pictures as a list of base64 PNG strings, or returns false when one cannot be encoded.
+// Adds the pictures as a list of base64 PNG strings, or adds nothing and returns false when one cannot be encoded.
 static bool AddPictureList (GS::ObjectState& os, const char* key, const std::vector<GX::ImageRef>& images)
 {
-    const auto& adder = os.AddList<GS::UniString> (key);
+    std::vector<GS::UniString> pictures;
     for (const GX::ImageRef& image : images) {
         GS::UniString picture;
         if (!EncodeImageAsBase64Png (image, picture)) {
             return false;
         }
+        pictures.push_back (picture);
+    }
+
+    const auto& adder = os.AddList<GS::UniString> (key);
+    for (const GS::UniString& picture : pictures) {
         adder (picture);
     }
     return true;
@@ -258,23 +314,28 @@ GS::Optional<GS::UniString> GetLibraryPartPicturesCommand::GetRawResponseSchema 
             },
             "gdlPictures": {
                 "type": "array",
-                "description": "The pictures stored in the library part for its GDL scripts, as base64 encoded PNGs, in their stored order.",
+                "description": "The pictures stored in the library part for its GDL scripts, as base64 encoded PNGs, in their stored order. Left out when they cannot be read; gdlPicturesError then says why.",
                 "items": {
                     "type": "string"
                 }
             },
+            "gdlPicturesError": {
+                "type": "string",
+                "description": "Why the GDL pictures could not be read or encoded. Only present when gdlPictures is left out; the other pictures are still returned."
+            },
             "darkGdlPictures": {
                 "type": "array",
-                "description": "The GDL pictures for the dark user interface, as base64 encoded PNGs. Left out before Archicad 29.",
+                "description": "The GDL pictures for the dark user interface, as base64 encoded PNGs. Left out before Archicad 29, and when they cannot be read; darkGdlPicturesError then says why.",
                 "items": {
                     "type": "string"
                 }
+            },
+            "darkGdlPicturesError": {
+                "type": "string",
+                "description": "Why the dark GDL pictures could not be read or encoded. Only present when darkGdlPictures is left out; the other pictures are still returned."
             }
         },
-        "additionalProperties": false,
-        "required": [
-            "gdlPictures"
-        ]
+        "additionalProperties": false
     })";
 }
 
@@ -295,13 +356,20 @@ GS::ObjectState GetLibraryPartPicturesCommand::Execute (const GS::ObjectState& p
             response.Add ("previewPicture", picture);
         }
 
-        auto gdlPictures = gsmObject->GetGDLPictures ();
-        if (gdlPictures.IsErr ()) {
-            return CreateErrorResponse (gdlPictures.UnwrapErr ().kind, "Failed to get the GDL pictures of the library part '" + name + "'.");
-        }
-        if (!AddPictureList (response, "gdlPictures", gdlPictures.Unwrap ())) {
-            return CreateErrorResponse (APIERR_GENERAL, "Failed to encode a GDL picture of the library part '" + name + "'.");
-        }
+        // A GDL picture section that cannot be read does not lose the pictures that could be read:
+        // its list is left out and the error is returned next to the other pictures.
+        const auto AddPicturesOrError = [&] (const auto& pictures, const char* key, const char* errorKey, const GS::UniString& what) {
+            if (pictures.IsErr ()) {
+                const GS::UniString errorText (pictures.UnwrapErr ().text.c_str ());
+                response.Add (errorKey, GS::UniString ("Failed to get the " + what + " of the library part '" + name + "'" + (errorText.IsEmpty () ? GS::UniString () : GS::UniString (" (" + errorText + ")")) + "."));
+                return;
+            }
+            if (!AddPictureList (response, key, pictures.Unwrap ())) {
+                response.Add (errorKey, GS::UniString ("Failed to encode one of the " + what + " of the library part '" + name + "'."));
+            }
+        };
+
+        AddPicturesOrError (gsmObject->GetGDLPictures (), "gdlPictures", "gdlPicturesError", "GDL pictures");
 
 #ifdef ServerMainVers_2900
         auto darkPreviewPicture = gsmObject->GetDarkPreviewPicture ();
@@ -309,13 +377,7 @@ GS::ObjectState GetLibraryPartPicturesCommand::Execute (const GS::ObjectState& p
             response.Add ("darkPreviewPicture", picture);
         }
 
-        auto darkGdlPictures = gsmObject->GetDarkGDLPictures ();
-        if (darkGdlPictures.IsErr ()) {
-            return CreateErrorResponse (darkGdlPictures.UnwrapErr ().kind, "Failed to get the dark GDL pictures of the library part '" + name + "'.");
-        }
-        if (!AddPictureList (response, "darkGdlPictures", darkGdlPictures.Unwrap ())) {
-            return CreateErrorResponse (APIERR_GENERAL, "Failed to encode a dark GDL picture of the library part '" + name + "'.");
-        }
+        AddPicturesOrError (gsmObject->GetDarkGDLPictures (), "darkGdlPictures", "darkGdlPicturesError", "dark GDL pictures");
 #endif
 
         return response;
@@ -451,7 +513,7 @@ GS::ObjectState SetLibraryPartPicturesCommand::Execute (const GS::ObjectState& p
             changes.push_back ({ "copy2DSymbolFrom", [&] (GSMObject::Modifier& modifier) { return modifier.Set2DVectorImage (vectorImage.Unwrap ()); } });
             return ModifyLibraryPart (gsmObject, name, "Set Library Part Pictures", changes);
         });
-    });
+    }, true);
 #else
     UNUSED_PARAMETER (parameters);
     return CreateFailedExecutionResult (APIERR_NOTSUPPORTED, "This command requires Archicad 28 or newer.");
@@ -508,7 +570,7 @@ GS::Optional<GS::UniString> GetLibraryPartCustomSectionCommand::GetRawResponseSc
             },
             "dataVersion": {
                 "type": "integer",
-                "description": "The data version stored with the section. Left out when the section does not exist."
+                "description": "The data version Archicad reports for the section; Archicad does not store one for a custom section, so it is 0. Left out when the section does not exist."
             },
             "data": {
                 "type": "string",
@@ -593,7 +655,7 @@ GS::Optional<GS::UniString> SetLibraryPartCustomSectionCommand::GetInputParamete
                 "type": "integer",
                 "minimum": -32768,
                 "maximum": 32767,
-                "description": "Optional. The data version stored with the section. By default 0. Only used with data."
+                "description": "Optional. Only 0 is accepted (the default): Archicad does not store a data version for a custom section, so any other value is refused with an error and nothing is changed. Store a version inside the data instead."
             },
             "data": {
                 "type": "string",
@@ -644,15 +706,16 @@ GS::ObjectState SetLibraryPartCustomSectionCommand::Execute (const GS::ObjectSta
 
     GSMSectionData sectionData = {};
     if (hasData) {
+        // Archicad keeps no data version for a custom section (API_LibPartSection::version: "not used for custom
+        // sections"), it reads back as 0, so any other value is refused before anything is written.
         Int32 dataVersion = 0;
         parameters.Get ("dataVersion", dataVersion);
-        if (dataVersion < -32768 || dataVersion > 32767) {
-            return CreateFailedExecutionResult (APIERR_BADPARS, "The 'dataVersion' parameter must be between -32768 and 32767.");
+        if (dataVersion != 0) {
+            return CreateFailedExecutionResult (APIERR_NOTSUPPORTED, "Archicad does not store a data version for a custom section, it always reads back as 0, so only 'dataVersion' 0 is accepted. Nothing was changed. Store the version inside the data instead.");
         }
         if (!DecodeBase64 (data, sectionData.data)) {
             return CreateFailedExecutionResult (APIERR_BADPARS, "The 'data' parameter is not valid base64.");
         }
-        sectionData.dataVersion = static_cast<int16_t> (dataVersion);
     }
 
     return WithGSMObject (name, true, [&] (auto& gsmObject) -> GS::ObjectState {
@@ -666,7 +729,7 @@ GS::ObjectState SetLibraryPartCustomSectionCommand::Execute (const GS::ObjectSta
             changes.push_back ({ "data", [&] (GSMObject::Modifier& modifier) { return modifier.SetCustomSection (sectionId, index, sectionData); } });
         }
         return ModifyLibraryPart (gsmObject, name, "Set Library Part Custom Section", changes);
-    });
+    }, true);
 #else
     UNUSED_PARAMETER (parameters);
     return CreateFailedExecutionResult (APIERR_NOTSUPPORTED, "This command requires Archicad 28 or newer.");
@@ -714,29 +777,8 @@ GS::Optional<GS::UniString> CreateLibraryPartCommand::GetRawResponseSchema () co
                 "description": "Whether the new library part is loaded in the project. It is only loaded when its folder is in a loaded library; otherwise only the file was created."
             },
             "libraryPart": {
-                "type": "object",
-                "description": "The new library part, in the same form as in GetAvailableLibraryParts. Left out when it is not loaded.",
-                "properties": {
-                    "guid": {
-                        "type": "string"
-                    },
-                    "index": {
-                        "type": "integer"
-                    },
-                    "documentName": {
-                        "type": "string"
-                    },
-                    "fileName": {
-                        "type": "string"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "guid",
-                    "index",
-                    "documentName",
-                    "fileName"
-                ]
+                "$ref": "#/CreatedLibraryPart",
+                "description": "Left out when it is not loaded."
             }
         },
         "additionalProperties": false,
