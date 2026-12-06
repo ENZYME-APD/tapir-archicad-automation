@@ -312,9 +312,9 @@
 // 32540-32549 for it.
 #define ID_SCRIPT_MANAGER                    32120
 #define ID_SCRIPT_MANAGER_SEARCH                  1
-#define ID_SCRIPT_MANAGER_AVAILABLE_TAB           2
-#define ID_SCRIPT_MANAGER_INSTALLED_TAB           3
-#define ID_SCRIPT_MANAGER_UPDATES_TAB             4
+#define ID_SCRIPT_MANAGER_AVAILABLE_TAB           2   // Get scripts
+#define ID_SCRIPT_MANAGER_COPY                    3   // Make my own copy, or Edit for the user's own file
+#define ID_SCRIPT_MANAGER_KEEP                    4   // Keep this version
 #define ID_SCRIPT_MANAGER_CATALOGUE_TIME          5
 #define ID_SCRIPT_MANAGER_REFRESH                 6
 #define ID_SCRIPT_MANAGER_CATEGORIES              7
@@ -344,7 +344,7 @@
 #define ID_SCRIPT_MANAGER_README                 31   // a browser: the README and the screenshots
 // The Scripts tab: its tab, the result of the last run of the selected script, the buttons that run and stop it, and
 // Add script
-#define ID_SCRIPT_MANAGER_SCRIPTS_TAB            32
+#define ID_SCRIPT_MANAGER_SCRIPTS_TAB            32   // My scripts
 #define ID_SCRIPT_MANAGER_RESULT                 33
 #define ID_SCRIPT_MANAGER_RUN                    34
 #define ID_SCRIPT_MANAGER_STOP                   35
@@ -352,8 +352,22 @@
 #define ID_SCRIPT_MANAGER_FIX                    37   // Install uv, Try again or Report a problem
 #define ID_SCRIPT_MANAGER_ADD_SCRIPT             38
 #define ID_SCRIPT_MANAGER_CATEGORY_POPUP         39   // the categories as a dropdown, for the narrow layout
-#define ID_SCRIPT_MANAGER_SCRIPTS_FOLDER         40   // the Scripts tab: opens Documents/Tapir/custom-scripts (#3048)
-#define ID_SCRIPT_MANAGER_SOURCE_POPUP           41   // the Scripts tab: show the scripts of one source (#3203)
+#define ID_SCRIPT_MANAGER_NEW_SCRIPT             40   // writes a new script to Documents/Tapir/custom-scripts
+#define ID_SCRIPT_MANAGER_VERSION_POPUP          41   // the versions of a marketplace script
+#define ID_SCRIPT_MANAGER_SEARCH_LABEL           42   // "Search" before the search field
+#define ID_SCRIPT_MANAGER_SORT_POPUP             43   // Get scripts: the order of the list
+#define ID_SCRIPT_MANAGER_VERSION_LABEL          44
+#define ID_SCRIPT_MANAGER_FOLDER                 45   // Show in folder, or Open on GitHub
+#define ID_SCRIPT_MANAGER_REPORT                 46   // Report a problem with the script
+#define ID_SCRIPT_MANAGER_UNDO_TEXT              47
+#define ID_SCRIPT_MANAGER_UNDO                   48
+
+// The Script Manager's question for a text: the name of a new script, the address of a repository
+#define ID_SCRIPT_MANAGER_INPUT_DIALOG       32123
+#define ID_SCRIPT_MANAGER_INPUT_OK                1
+#define ID_SCRIPT_MANAGER_INPUT_CANCEL            2
+#define ID_SCRIPT_MANAGER_INPUT_PROMPT            3
+#define ID_SCRIPT_MANAGER_INPUT_EDIT              4
 
 #define ID_SCRIPT_MANAGER_STRINGS            32121
 // "All categories", then the display names of the 12 categories in the order of CategoryKeys in ScriptManager.cpp
@@ -407,6 +421,68 @@
 #define ID_SCRIPT_MANAGER_STRINGS_SOURCE_LABEL   60
 #define ID_SCRIPT_MANAGER_STRINGS_FILE_LABEL     61
 #define ID_SCRIPT_MANAGER_STRINGS_ALL_SOURCES    62
+// The items of the Sort pop-up, in the order of ScriptManager::SortOrder, then the headers of the list's second column
+// on Available for each order but Name
+#define ID_SCRIPT_MANAGER_STRINGS_SORT_FIRST     63
+#define ID_SCRIPT_MANAGER_STRINGS_CATEGORY_COLUMN 67
+#define ID_SCRIPT_MANAGER_STRINGS_AUTHOR_COLUMN  68
+#define ID_SCRIPT_MANAGER_STRINGS_UPDATED_COLUMN 69
+// The two tabs (#3446)
+#define ID_SCRIPT_MANAGER_STRINGS_ALL_MINE       70
+#define ID_SCRIPT_MANAGER_STRINGS_FILTER_UPDATES 71
+#define ID_SCRIPT_MANAGER_STRINGS_FILTER_HIDDEN  72
+#define ID_SCRIPT_MANAGER_STRINGS_FILTER_NEW     73
+#define ID_SCRIPT_MANAGER_STRINGS_FILTER_NOT_INSTALLED 74
+#define ID_SCRIPT_MANAGER_STRINGS_STATUS_COLUMN  75
+#define ID_SCRIPT_MANAGER_STRINGS_STATUS_UPDATE  76
+#define ID_SCRIPT_MANAGER_STRINGS_STATUS_KEPT    77
+#define ID_SCRIPT_MANAGER_STRINGS_VERSION_ITEM   78
+#define ID_SCRIPT_MANAGER_STRINGS_VERSION_NEWEST 79
+#define ID_SCRIPT_MANAGER_STRINGS_VERSION_INSTALLED 80
+#define ID_SCRIPT_MANAGER_STRINGS_VERSION_NOT_FITTING 81
+#define ID_SCRIPT_MANAGER_STRINGS_UPDATE_TO      82
+#define ID_SCRIPT_MANAGER_STRINGS_GO_BACK_TO     83
+#define ID_SCRIPT_MANAGER_STRINGS_INSTALL_VERSION 84
+#define ID_SCRIPT_MANAGER_STRINGS_UNINSTALL      85
+#define ID_SCRIPT_MANAGER_STRINGS_DELETE         86
+#define ID_SCRIPT_MANAGER_STRINGS_REMOVE_FROM_LIST 87
+#define ID_SCRIPT_MANAGER_STRINGS_EDIT           88
+#define ID_SCRIPT_MANAGER_STRINGS_MAKE_COPY      89
+#define ID_SCRIPT_MANAGER_STRINGS_SHOW_IN_FOLDER 90
+#define ID_SCRIPT_MANAGER_STRINGS_OPEN_ON_GITHUB 91
+#define ID_SCRIPT_MANAGER_STRINGS_UPDATE_ALL_COUNT 92
+#define ID_SCRIPT_MANAGER_STRINGS_UNINSTALLED    93
+#define ID_SCRIPT_MANAGER_STRINGS_DELETED        94
+#define ID_SCRIPT_MANAGER_STRINGS_MOVED_REPORT   95
+#define ID_SCRIPT_MANAGER_STRINGS_COPIED_REPORT  96
+#define ID_SCRIPT_MANAGER_STRINGS_ADD_FILE       97
+#define ID_SCRIPT_MANAGER_STRINGS_ADD_FOLDER     98
+#define ID_SCRIPT_MANAGER_STRINGS_ADD_REPOSITORY 99
+#define ID_SCRIPT_MANAGER_STRINGS_OPEN_SCRIPTS_FOLDER 100
+#define ID_SCRIPT_MANAGER_STRINGS_REMOVE_SOURCE  101
+#define ID_SCRIPT_MANAGER_STRINGS_REMOVE_SOURCE_QUESTION 102
+#define ID_SCRIPT_MANAGER_STRINGS_REMOVE_SOURCE_DETAILS 103
+#define ID_SCRIPT_MANAGER_STRINGS_NEW_SCRIPT_TITLE 104
+#define ID_SCRIPT_MANAGER_STRINGS_NEW_SCRIPT_PROMPT 105
+#define ID_SCRIPT_MANAGER_STRINGS_NEW_SCRIPT_EXISTS 106
+#define ID_SCRIPT_MANAGER_STRINGS_REPOSITORY_TITLE 107
+#define ID_SCRIPT_MANAGER_STRINGS_REPOSITORY_PROMPT 108
+#define ID_SCRIPT_MANAGER_STRINGS_REPOSITORY_INVALID 109
+#define ID_SCRIPT_MANAGER_STRINGS_FOLDER_TITLE   110
+#define ID_SCRIPT_MANAGER_STRINGS_ALREADY_LISTED 111
+#define ID_SCRIPT_MANAGER_STRINGS_CONFIG_FAILED  112
+#define ID_SCRIPT_MANAGER_STRINGS_BYLINE_KEPT_BUILT_IN 113
+#define ID_SCRIPT_MANAGER_STRINGS_USE_TAPIRS_VERSION 114
+#define ID_SCRIPT_MANAGER_STRINGS_COPY_FAILED    115
+#define ID_SCRIPT_MANAGER_STRINGS_MOVE_FAILED    116
+#define ID_SCRIPT_MANAGER_STRINGS_ISSUE_TITLE    117
+#define ID_SCRIPT_MANAGER_STRINGS_ISSUE_BODY     118
+#define ID_SCRIPT_MANAGER_STRINGS_READ_FAILED    119
+#define ID_SCRIPT_MANAGER_STRINGS_KEEP_BUILT_IN  120
+#define ID_SCRIPT_MANAGER_STRINGS_MENU_SHOW_IN_PALETTE 121
+#define ID_SCRIPT_MANAGER_STRINGS_MENU_HIDE_IN_PALETTE 122
+#define ID_SCRIPT_MANAGER_STRINGS_BYLINE_MINE    123
+#define ID_SCRIPT_MANAGER_STRINGS_STATUS_KEPT_BUILT_IN 124
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1

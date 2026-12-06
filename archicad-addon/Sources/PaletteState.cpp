@@ -29,6 +29,7 @@ void PaletteState::Clear ()
 {
     favourites.Clear ();
     recent.Clear ();
+    hidden.Clear ();
     selected.Clear ();
 }
 
@@ -60,12 +61,16 @@ void PaletteState::Load ()
 
         GS::Array<GS::UniString> readFavourites;
         GS::Array<GS::UniString> readRecent;
+        GS::Array<GS::UniString> readHidden;
         GS::UniString readSelected;
         if (os.Contains ("favourites")) {
             os.Get ("favourites", readFavourites);
         }
         if (os.Contains ("recent")) {
             os.Get ("recent", readRecent);
+        }
+        if (os.Contains ("hidden")) {
+            os.Get ("hidden", readHidden);
         }
         if (os.Contains ("selected")) {
             os.Get ("selected", readSelected);
@@ -76,6 +81,7 @@ void PaletteState::Load ()
         while (recent.GetSize () > MaxRecentCount) {
             recent.DeleteLast ();
         }
+        hidden = WithoutEmptyAndDuplicates (readHidden);
         selected = readSelected;
     } catch (...) {
         Clear ();
@@ -96,6 +102,10 @@ void PaletteState::Save () const
             recentList (path);
         }
         os.Add ("selected", selected);
+        const auto& hiddenList = os.AddList<GS::UniString> ("hidden");
+        for (const GS::UniString& path : hidden) {
+            hiddenList (path);
+        }
 
         const IO::Location fileLoc = GetFileLocation ();
         IO::Location folderLoc = fileLoc;
@@ -130,6 +140,25 @@ void PaletteState::SetFavourite (const GS::UniString& scriptPath, bool isFavouri
         }
     } else {
         favourites.DeleteAll (scriptPath);
+    }
+}
+
+bool PaletteState::IsHidden (const GS::UniString& scriptPath) const
+{
+    return !scriptPath.IsEmpty () && hidden.Contains (scriptPath);
+}
+
+void PaletteState::SetHidden (const GS::UniString& scriptPath, bool isHidden)
+{
+    if (scriptPath.IsEmpty ()) {
+        return;
+    }
+    if (isHidden) {
+        if (!hidden.Contains (scriptPath)) {
+            hidden.Push (scriptPath);
+        }
+    } else {
+        hidden.DeleteAll (scriptPath);
     }
 }
 

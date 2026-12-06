@@ -5,7 +5,8 @@
 #include "Location.hpp"
 
 // The Tapir Palette's own state in Documents/Tapir/palette.json, next to config.json:
-//   { "version": 1, "favourites": [<script path>, ...], "recent": [<script path>, ...], "selected": <script path> }
+//   { "version": 1, "favourites": [<script path>, ...], "recent": [<script path>, ...], "selected": <script path>,
+//     "hidden": [<script path>, ...] }
 // A script is named by its file path (IO::Location::ToPath). A missing or broken file is never an error: it reads as
 // empty and is written again on the next Save.
 class PaletteState
@@ -20,6 +21,12 @@ public:
     const GS::Array<GS::UniString>& Favourites () const { return favourites; }
     bool IsFavourite (const GS::UniString& scriptPath) const;
     void SetFavourite (const GS::UniString& scriptPath, bool isFavourite);
+
+    // The scripts hidden in the Script Manager (Show in the Tapir palette unticked): left out of the dropdown, still
+    // listed in the Script Manager and run by their shortcut. A marketplace script is hidden with "enabled" in
+    // installed.json instead (MarketplaceInstalls.hpp). An older Tapir ignores the key and drops it on its next Save.
+    bool IsHidden (const GS::UniString& scriptPath) const;
+    void SetHidden (const GS::UniString& scriptPath, bool isHidden);
 
     // The last MaxRecentCount scripts run, the newest first.
     const GS::Array<GS::UniString>& Recent () const { return recent; }
@@ -36,5 +43,6 @@ private:
 
     GS::Array<GS::UniString> favourites;
     GS::Array<GS::UniString> recent;
+    GS::Array<GS::UniString> hidden;
     GS::UniString selected;
 };
