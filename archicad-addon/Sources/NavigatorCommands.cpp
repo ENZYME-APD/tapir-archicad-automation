@@ -4424,7 +4424,7 @@ GS::Optional<GS::UniString> RenameNavigatorItemCommand::GetInputParametersSchema
             },
             "newId": {
                 "type": "string",
-                "description": "The new ID of the item. On a layout it is the custom layout number (customLayoutNumbering is switched on); on a Project Map section, elevation, interior elevation, detail or worksheet it is the reference ID of the element behind the item; on any other item, a Project Map folder (Archicad 30) included, it is the custom ID of the navigator item (customUiId becomes true)."
+                "description": "The new ID of the item. On a layout it is the custom layout number (customLayoutNumbering is switched on); on a Project Map section, elevation, interior elevation, detail or worksheet it is the reference ID of the element behind the item (of its database, for an independent detail or worksheet); on any other item, a Project Map folder (Archicad 30) included, it is the custom ID of the navigator item (customUiId becomes true)."
             },
             "customName": {
                 "type": "boolean",
@@ -4574,6 +4574,42 @@ static GSErrCode RenameViewpointElement (const API_DatabaseInfo& dbInfo, const G
         failureMessage = "Failed to rename the element behind the navigator item.";
     }
     return err;
+}
+
+// An independent detail or worksheet (made with CreateDetails / CreateWorksheets, or in
+// the Project Map) has no marker element behind its viewpoint: its name and ID are the
+// name and the reference ID of its own database, which ACAPI_Database_ModifyDatabase
+// renames (see the remarks of API_DatabaseInfo in the DevKit) (#3481). The database is
+// read back, so a rename Archicad ignores is reported as an error.
+static GSErrCode RenameIndependentViewpointDatabase (const API_DatabaseInfo& dbInfo, const GS::UniString* newName, const GS::UniString* newId, GS::UniString& failureMessage)
+{
+    API_DatabaseInfo requested = dbInfo;
+    if (newName != nullptr) {
+        CopyToFixedLengthString (requested.name, *newName);
+    }
+    if (newId != nullptr) {
+        CopyToFixedLengthString (requested.ref, *newId);
+    }
+    GSErrCode err = ACAPI_Database_ModifyDatabase (&requested);
+    if (err != NoError) {
+        failureMessage = "Failed to rename the database of the detail or worksheet behind the navigator item.";
+        return err;
+    }
+
+    API_DatabaseInfo changed = {};
+    changed.typeID = dbInfo.typeID;
+    changed.databaseUnId = dbInfo.databaseUnId;
+    err = ACAPI_Window_GetDatabaseInfo (&changed);
+    if (err != NoError) {
+        failureMessage = "Failed to read back the database of the detail or worksheet after the change.";
+        return err;
+    }
+    if ((newName != nullptr && GS::UniString (changed.name) != GS::UniString (requested.name)) ||
+        (newId != nullptr && GS::UniString (changed.ref) != GS::UniString (requested.ref))) {
+        failureMessage = "Archicad did not apply the new name or ID to the database of the detail or worksheet, so the change was undone.";
+        return APIERR_REFUSEDPAR;
+    }
+    return NoError;
 }
 
 static bool ContainsNavigatorItem (API_NavigatorItem item, API_NavigatorMapID mapId, const API_Guid& guid)
@@ -4800,7 +4836,9 @@ GS::ObjectState RenameNavigatorItemCommand::Execute (const GS::ObjectState& para
     // elevations, worksheets, details and 3D documents) is an API_FolderNavItem without
     // an element behind it, and ACAPI_Navigator_ChangeNavigatorItem does rename it: the
     // Navigator shows the new name and so do its clone folders in the View Map (checked
-    // on Archicad 30 build 3001). Every other Project Map item is refused here.
+    // on Archicad 30 build 3001). An independent detail or worksheet has no element
+    // behind it; its name and ID are those of its database, which is renamed instead
+    // (#3481). Every other Project Map item is refused here.
     // A publisher set is named by its API_NavigatorSet, which the API only reads
     // (ACAPI_Navigator_GetNavigatorSet; there is no function that changes a set).
     // ACAPI_Navigator_ChangeNavigatorItem on the set's root item returns NoError and the
@@ -4815,12 +4853,18 @@ GS::ObjectState RenameNavigatorItemCommand::Execute (const GS::ObjectState& para
 
     const bool isProjectMapItem = (hasNewName || resetCustomName || hasNewId) && IsProjectMapItem (guid);
     API_DatabaseInfo dbInfo = navItem.db;
-    const bool renameLinkedElement = isProjectMapItem &&
-                                     !resetCustomName &&
-                                     ACAPI_Window_GetDatabaseInfo (&dbInfo) == NoError &&
-                                     dbInfo.linkedElement != APINULLGuid;
+    const bool isDetailOrWorksheet = navItem.itemType == API_DetailDrawingNavItem || navItem.itemType == API_WorksheetDrawingNavItem;
+    if (isDetailOrWorksheet) {
+        dbInfo.typeID = navItem.itemType == API_DetailDrawingNavItem ? APIWind_DetailID : APIWind_WorksheetID;
+    }
+    const bool hasDatabaseInfo = isProjectMapItem &&
+                                 !resetCustomName &&
+                                 ACAPI_Window_GetDatabaseInfo (&dbInfo) == NoError;
+    const bool renameLinkedElement = hasDatabaseInfo && dbInfo.linkedElement != APINULLGuid;
+    // An independent detail or worksheet has no element behind it; its database is renamed instead (#3481).
+    const bool renameIndependentDatabase = hasDatabaseInfo && !renameLinkedElement && isDetailOrWorksheet;
     const bool isProjectMapFolder = isProjectMapItem && navItem.itemType == API_FolderNavItem && !IsProjectMapRoot (guid);
-    if (isProjectMapItem && !renameLinkedElement && !isProjectMapFolder) {
+    if (isProjectMapItem && !renameLinkedElement && !renameIndependentDatabase && !isProjectMapFolder) {
         return CreateFailedExecutionResult (APIERR_REFUSEDPAR,
             "The name and the ID of this Project Map item cannot be changed (only those of sections, elevations, interior elevations, details, worksheets and folders can). Rename its view in the View Map instead.");
     }
@@ -4869,6 +4913,26 @@ GS::ObjectState RenameNavigatorItemCommand::Execute (const GS::ObjectState& para
             // The undo scope did not open (nested undoable command, teamwork state): the lambda never ran.
             err = undoErr;
             failureMessage = "Failed to rename the element behind the navigator item.";
+        }
+        if (err != NoError) {
+            return CreateFailedExecutionResult (err, failureMessage);
+        }
+        return CreateSuccessfulExecutionResult ();
+    }
+
+    if (renameIndependentDatabase) {
+        // As above, an error inside the undoable command rolls the change back.
+        GS::UniString failureMessage;
+        const GSErrCode undoErr = ACAPI_CallUndoableCommand ("RenameNavigatorItemCommand", [&]() -> GSErrCode {
+            err = RenameIndependentViewpointDatabase (dbInfo,
+                                                      hasNewName ? &newName : nullptr,
+                                                      hasNewId ? &newId : nullptr,
+                                                      failureMessage);
+            return err;
+        });
+        if (err == NoError && undoErr != NoError) {
+            err = undoErr;
+            failureMessage = "Failed to rename the database of the detail or worksheet behind the navigator item.";
         }
         if (err != NoError) {
             return CreateFailedExecutionResult (err, failureMessage);
