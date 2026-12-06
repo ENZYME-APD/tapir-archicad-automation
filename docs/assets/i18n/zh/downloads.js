@@ -134,5 +134,9 @@
     "Show all {count} releases":
         "显示全部 {count} 个版本",
     "Show the newest {count}":
-        "显示最新的 {count} 个"
+        "显示最新的 {count} 个",
+    "Reading the download counts…":
+        "正在读取下载次数…",
+    "The download counts could not be read. Reload the page in a minute.":
+        "无法读取下载次数。请在一分钟后重新加载页面。"
 });

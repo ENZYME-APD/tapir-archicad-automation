@@ -134,5 +134,9 @@
     "Show all {count} releases":
         "Mostra tutte le {count} release",
     "Show the newest {count}":
-        "Mostra le {count} più recenti"
+        "Mostra le {count} più recenti",
+    "Reading the download counts…":
+        "Lettura dei conteggi dei download…",
+    "The download counts could not be read. Reload the page in a minute.":
+        "Non è stato possibile leggere i conteggi dei download. Ricarica la pagina tra un minuto."
 });

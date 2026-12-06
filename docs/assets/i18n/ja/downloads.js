@@ -134,5 +134,9 @@
     "Show all {count} releases":
         "{count} 件のリリースをすべて表示",
     "Show the newest {count}":
-        "新しい {count} 件を表示"
+        "新しい {count} 件を表示",
+    "Reading the download counts…":
+        "ダウンロード数を読み込んでいます…",
+    "The download counts could not be read. Reload the page in a minute.":
+        "ダウンロード数を読み込めませんでした。1 分後にページを再読み込みしてください。"
 });

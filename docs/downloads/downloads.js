@@ -34,7 +34,9 @@
    The line under the counter, shown once a read worked, says when and "{diff} since {since}": the
    counter less the daily file's total (counted at its generatedAt).
 
-   When the file cannot be read, or a part of it does not look right, that part stays hidden: a
+   While the file is read, #download-loading says so; site.js reads it (TapirData), from jsDelivr's copy
+   when GitHub's raw files are slow. When it cannot be read, that line says so and the numbers stay
+   hidden. When a part of it does not look right, that part stays hidden: a
    number that can't be read is left out, not shown wrong. Every text shown is in the page's HTML
    (the data-* templates of #stats-section and #files-section among them), and assets/site.js
    translates it (assets/i18n/<language>/downloads.js), so this starts once the page is translated
@@ -49,6 +51,7 @@
     var LIVE_PAGE = 100;
     var LIVE_RESERVE = 10;  // the calls left to the reader's other uses of GitHub's API
     var DRIP_MOST = 120;    // more new downloads than this in one read are shown at once, not ticked in
+    var DRIP_STEP = 900;    // the least time between two ticks, longer than a digit's roll (downloads.css)
     var RELEASES_SHOWN = 12; // the releases By Tapir version lists before "Show all"
     // A version in a file name (TapirInstaller_Win_2.1.0.exe), written "<version>" in the kind of file,
     // as tools/generate_download_data.py writes it.
@@ -85,6 +88,7 @@
     var liveTimer = 0;     // the next live read
     var notBefore = 0;     // when the next live read is due
     var failures = 0;      // live reads that failed in a row
+    var reading = false;   // a live read is waiting for GitHub
 
     function format (text, values) {
         return String (text || '').replace (/\{(\w+)\}/g, function (match, key) {
@@ -295,7 +299,7 @@
             showTotal (target);
             return;
         }
-        var every = Math.max (LIVE_EVERY / gap, 400);
+        var every = Math.max (LIVE_EVERY / gap, DRIP_STEP);
         (function tick () {
             dripTimer = setTimeout (function () {
                 showTotal (shownTotal + 1);
@@ -798,9 +802,10 @@
     // when few calls are left or the read was refused, and later after each failure in a row.
     function readLiveNow () {
         liveTimer = 0;
-        if (document.hidden) {
+        if (document.hidden || reading) {
             return;
         }
+        reading = true;
         var wait = LIVE_EVERY;
         fetch (LIVE_URL, { cache: 'no-cache', headers: { Accept: 'application/vnd.github+json' } }).then (function (response) {
             var left = parseInt (response.headers.get ('X-RateLimit-Remaining'), 10);
@@ -823,6 +828,7 @@
             failures++;
             wait = Math.max (wait, LIVE_EVERY * Math.pow (2, Math.min (failures, 4)));
         }).then (function () {
+            reading = false;
             plan (wait);
         });
     }
@@ -840,22 +846,46 @@
         document.addEventListener ('visibilitychange', function () {
             clearTimeout (liveTimer);
             liveTimer = 0;
-            if (!document.hidden) {
+            // A read still waiting for GitHub plans the next one when it ends.
+            if (!document.hidden && !reading) {
                 plan (Math.max (notBefore - Date.now (), 0));
             }
         });
     }
 
-    function start () {
-        LOCALE = document.documentElement.lang || 'en';
-        fetch (DATA_URL, { cache: 'no-cache' }).then (function (response) {
+    // downloads.json through site.js's reader, which turns to jsDelivr's copy when GitHub is slow.
+    function readDaily () {
+        if (window.TapirData) {
+            return window.TapirData.read (DATA_URL, 'json');
+        }
+        return fetch (DATA_URL, { cache: 'no-cache' }).then (function (response) {
             if (!response.ok) {
                 throw new Error (String (response.status));
             }
             return response.json ();
-        }).then (render).catch (function () {
+        });
+    }
+
+    function start () {
+        LOCALE = document.documentElement.lang || 'en';
+        var loading = document.getElementById ('download-loading');
+        if (loading) {
+            loading.hidden = false;
+        }
+        readDaily ().then (render).then (function () {
+            if (stats.hidden) {
+                throw new Error ('not read');
+            }
+            if (loading) {
+                loading.hidden = true;
+            }
+        }).catch (function () {
             stats.hidden = true;
             files.hidden = true;
+            if (loading) {
+                loading.textContent = loading.getAttribute ('data-failed');
+                loading.hidden = false;
+            }
         });
     }
 

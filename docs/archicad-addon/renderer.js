@@ -307,22 +307,23 @@ function RenderExampleScript(container, examplePath, source) {
 
 function LoadExample(container, examplePath) {
     let status = CreateTextElement(container, 'div', 'command_example_status', 'Loading the example…');
-    fetch(gExampleRawBaseUrl + examplePath, { cache: 'no-cache' })
+    let url = gExampleRawBaseUrl + examplePath;
+    // Through ../assets/site.js's reader (TapirData), which turns to jsDelivr's copy when GitHub is slow.
+    let read = window.TapirData ? window.TapirData.read(url, 'text') : fetch(url, { cache: 'no-cache' })
         .then(function (response) {
-            if (response.status === 404) {
-                status.textContent = 'No example yet.';
-                return;
-            }
             if (!response.ok) {
-                throw new Error('HTTP ' + response.status);
+                throw new Error(String(response.status));
             }
-            return response.text().then(function (source) {
-                status.remove();
-                RenderExampleScript(container, examplePath, source);
-            });
+            return response.text();
+        });
+    read
+        .then(function (source) {
+            status.remove();
+            RenderExampleScript(container, examplePath, source);
         })
         .catch(function (error) {
-            status.textContent = 'Could not load the example (' + error.message + ').';
+            let reason = /^[0-9]+$/.test(error.message) ? 'HTTP ' + error.message : error.message;
+            status.textContent = error.message === '404' ? 'No example yet.' : 'Could not load the example (' + reason + ').';
         });
 }
 

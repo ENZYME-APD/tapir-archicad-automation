@@ -113,6 +113,8 @@
             </div>
         </section>
 
+        <!-- Shown by downloads.js while downloads.json is read, and with data-failed when it can't be. -->
+        <p class="muted gap-top-sm" id="download-loading" role="status" hidden data-failed="The download counts could not be read. Reload the page in a minute." data-i18n data-i18n-attrs="data-failed">Reading the download counts…</p>
         <!-- The numbers: read from downloads.json (tools/generate_download_data.py) by downloads.js; hidden until it was read. -->
         <div id="stats-section" hidden
              data-change="{sign}{diff} in {days} days"
