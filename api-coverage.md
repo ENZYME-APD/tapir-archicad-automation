@@ -10,7 +10,7 @@ Every function of the Archicad API (C functions, the C++ API and the Archicad 25
 | C functions of Archicad 25/26 only, and their command ids | 100 % | 67 | 66 | 1 |  |  |  | 8 | 64 |
 | C++ API (ACAPI::, IFCAPI::) | 99 % | 1447 | 1446 |  |  |  | 1 | 11 | 369 |
 
-Archicad 25–30 DevKits; updated 2026-12-06 08:08 UTC.
+Archicad 25–30 DevKits; updated 2026-12-06 20:54 UTC.
 
 | | Status |
 |---|---|
@@ -127,9 +127,9 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_CalcSideOffsetToCoreOffset` – Converts the reveal depth offset from wall side to core skin for wall openings. <sub>(was `APIAny_CalcSideOffsetToCoreOffsetID`)</sub>
 - ✅ `ACAPI_Element_CatchChangeDefaults` – Register or unregister your add-on to be notified if the default settings of a given element type is modified. <sub>(was `ACAPI_Notify_CatchChangeDefaults`)</sub>
 - ✅ `ACAPI_Element_CatchNewElement` – Register or unregister your add-on to be notified if the given type of element is created. <sub>(was `ACAPI_Notify_CatchNewElement`)</sub>
-- ✅ `ACAPI_Element_Change` — [#3593](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3593 "ModifyLabels: move a label by dragging it, and put it back when a point misses (#3234)"), [#3421](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3421 "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults"), [#3567](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3567 "Archicad 30: SetInteriorElevationsDetails can edit the wrong segment or change a neighboring viewpoint ID")
+- ✅ `ACAPI_Element_Change` — [#3593](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3593 "ModifyLabels: move a label by dragging it, and put it back when a point misses (#3234)"), [#3421](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3421 "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"), [#3567](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3567 "Archicad 30: SetInteriorElevationsDetails can edit the wrong segment or change a neighboring viewpoint ID")
 - ✅ `ACAPI_Element_ChangeContent` – Change the content of a text or a textual label element. <sub>(was `APIAny_ChangeContentID`)</sub>
-- ✅ `ACAPI_Element_ChangeDefaults` – Changes the default parameters of an element. — [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
+- ✅ `ACAPI_Element_ChangeDefaults` – Changes the default parameters of an element.
 - ✅ `ACAPI_Element_ChangeDefaultsExt` – Changes the default parameters of the Window, Door, Section, Elevation, Interior Elevation, ChangeMarker, Detail, Worksheet, or Stair default element and its marker(s). This function also allows you to change the default settings of the Curtain Wall and its subelem.
 - ✅ `ACAPI_Element_ChangeElementInfoString` – Changes the compound info string of the given element. <sub>(was `APIDb_ChangeElementInfoStringID`)</sub>
 - ✅ `ACAPI_Element_ChangeExt` – Modifies a Window, Door, Section, Elevation, Interior Elevation, ChangeMarker, Detail, Worksheet, Stair or External element in the current database. — [#3568](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3568 "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"), [#3567](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3567 "Archicad 30: SetInteriorElevationsDetails can edit the wrong segment or change a neighboring viewpoint ID")
@@ -137,8 +137,8 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ⛔ `ACAPI_Element_ChangeMore` – Modifies a number of elements in the current database. *(no speed gain over SetDetailsOfElements / the Modify* commands in the #1226 measurement, and one error code for the whole batch instead of per-element results)*
 - ✅ `ACAPI_Element_ChangeMorphEdgeType` <sub>AC29–30</sub> – Modifies a morph element's edge type in the current database.
 - ✅ `ACAPI_Element_ChangeParameters` – Changes the parameters of a number of elements.
-- ✅ `ACAPI_Element_Create` — [#3421](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3421 "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"), [#3262](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3262 "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"), [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings"), [#2970](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2970 "ChangeDrawingLink creates the new drawing with anchorPoint BottomLeft and shifts content vs. clip frame (native relink keeps everything)")
-- ✅ `ACAPI_Element_CreateExt` – Places a new Window, Door, Skylight, Section, Elevation, Interior Elevation, ChangeMarker, Detail, or Worksheet element with the specified marker into the current database. — [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
+- ✅ `ACAPI_Element_Create` — [#3421](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3421 "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"), [#3262](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3262 "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"), [#2970](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2970 "ChangeDrawingLink creates the new drawing with anchorPoint BottomLeft and shifts content vs. clip frame (native relink keeps everything)")
+- ✅ `ACAPI_Element_CreateExt` – Places a new Window, Door, Skylight, Section, Elevation, Interior Elevation, ChangeMarker, Detail, or Worksheet element with the specified marker into the current database.
 - ✅ `ACAPI_Element_Decompose` – Enumerates the planes of a Multi-plane Roof.
 - ✅ `ACAPI_Element_Delete` – Deletes a number of elements. — [#3312](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3312 "DeleteElements: delete elements the renovation filter hides"), [#3262](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3262 "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions")
 - ✅ `ACAPI_Element_DeleteSelected` – Deletes the selected elements.
@@ -149,7 +149,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_ElemHasVisibleSkin` – Returns if elem has visible skin depending on Partial Structure Display. <sub>(was `APIAny_ElemHasVisibleSkinID`)</sub>
 - ➖ `ACAPI_Element_ElemTypeToNeigID` <sub>AC26–30</sub> – Returns a neig for the given element type. <sub>(was `ACAPI_Goodies_ElemTypeToNeigID`)</sub> *(neig ids, an internal of interactive input and selection)*
 - ✅ `ACAPI_Element_Filter` – Tests an element by some given criteria. — [#3466](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3466 "Locked element: say the element itself is locked, and give the reason in the Modify commands"), [#3312](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3312 "DeleteElements: delete elements the renovation filter hides")
-- ✅ `ACAPI_Element_Get` – Returns information on the main parameters of a given element. — [#3593](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3593 "ModifyLabels: move a label by dragging it, and put it back when a point misses (#3234)"), [#3568](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3568 "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"), [#3421](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3421 "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"), [#3262](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3262 "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI_Element_Get` – Returns information on the main parameters of a given element. — [#3593](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3593 "ModifyLabels: move a label by dragging it, and put it back when a point misses (#3234)"), [#3568](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3568 "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"), [#3421](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3421 "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"), [#3262](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3262 "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings")
 - ✅ `ACAPI_Element_GetActualOverrideStyle` – Get actual (merged) visual override style for an element.
 - ✅ `ACAPI_Element_GetClassificationInSystem` – Retrieves a classification of an elem in a given classification system.
 - ✅ `ACAPI_Element_GetClassificationInSystemDefault` – Retrieves a classification of a default elem in a given classification system.
@@ -160,7 +160,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ⛔ `ACAPI_Element_GetComponents_Obsolete` – Returns the components of the element. *(obsolete; replaced by ACAPI_Element_GetComponents (#1019))*
 - ✅ `ACAPI_Element_GetCompoundInfoString` – Returns the compound info string of the given element. <sub>(was `APIDb_GetCompoundInfoStringID`)</sub>
 - ✅ `ACAPI_Element_GetDefaults` – Retrieves the actual default settings for the element of type.
-- ✅ `ACAPI_Element_GetDefaultsExt` – Retrieves the actual default settings for the Window, Door, Section, Elevation, Interior Elevation, ChangeMarker, Detail, Worksheet, or Stair element with its marker(s). You are also able to obtain the Curtain Wall and its sub-element default settings via this function. — [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
+- ✅ `ACAPI_Element_GetDefaultsExt` – Retrieves the actual default settings for the Window, Door, Section, Elevation, Interior Elevation, ChangeMarker, Detail, Worksheet, or Stair element with its marker(s). You are also able to obtain the Curtain Wall and its sub-element default settings via this function.
 - ✅ `ACAPI_Element_GetDescriptors` – Returns the descriptors of an element.
 - ✅ `ACAPI_Element_GetElemCreatorToolUnId` – Returns the unique ID of the creator tool of the specified object. <sub>(was `APIAny_GetElemCreatorToolUnIdID`)</sub>
 - ✅ `ACAPI_Element_GetElemList` – Returns an array of guids of the elements of the given type.
@@ -173,7 +173,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Element_GetExtent3D` – Returns the model extent of the current database. <sub>(was `APIDb_GetExtent3DID`)</sub>
 - ✅ `ACAPI_Element_GetHeader` – Returns general information on the given element. — [#3498](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3498 "SetDetailsOfElements: an error, not success, for a drawIndex Archicad does not keep"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI_Element_GetHotspots` – Retrieves the hotspots of the given element.
-- ✅ `ACAPI_Element_GetMemo` — [#3568](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3568 "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"), [#3478](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3478 "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"), [#3262](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3262 "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI_Element_GetMemo` — [#3568](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3568 "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"), [#3262](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3262 "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions")
 - ✅ `ACAPI_Element_GetMemo_ExternalHierarchical` <sub>AC27–30</sub> – @brief Retrieves all additional information of the sub-elements of an external hierarchical element.
 - ✅ `ACAPI_Element_GetMoreQuantities` – Returns information on the quantities parameters of multiple elements of the same type.
 - ✅ `ACAPI_Element_GetOpeningTransformation` – Returns the position and the normal vector of the given opening. <sub>(was `APIAny_GetOpeningTransformationID`)</sub> — [#3217](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3217 "Refine API schemas following Tapir 2.0.2: openings, markers and GDL")
@@ -394,7 +394,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_View_GetGhostRecord` – Retrieve a Trace record from the database. <sub>(was `APIEnv_GetGhostRecordID`)</sub>
 - ✅ `ACAPI_View_GetGhostStorySettings` – Retrieves the current ghost story settings. <sub>(was `APIEnv_GetGhostStorySettingsID`)</sub>
 - ✅ `ACAPI_View_GetShowHideState` – Returns the visibility of application. <sub>(was `APIEnv_GetShowHideStateID`)</sub>
-- ✅ `ACAPI_View_GetZoom` – Returns the actual zoom parameters of the current database. <sub>(was `APIDb_GetZoomID`)</sub> — [#3493](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3493 "GetView2DTransformations: return the saved rotation of a View Map view")
+- ✅ `ACAPI_View_GetZoom` – Returns the actual zoom parameters of the current database. <sub>(was `APIDb_GetZoomID`)</sub>
 - ✅ `ACAPI_View_GoToView` – Switches to the given navigator view. <sub>(was `APIDo_GoToViewID`)</sub>
 - ✅ `ACAPI_View_IsAutoGroupOn` – Returns the current state of the autogroup mode. <sub>(was `APIEnv_IsAutoGroupOnID`)</sub>
 - ✅ `ACAPI_View_IsAutoIntersectOn` – Returns the state of the automatic wall intersection flag. <sub>(was `APIEnv_IsAutoIntersectOnID`)</sub>
@@ -423,7 +423,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_LibraryPart_CompareLibPartUnIds` – Compares two library part unique IDs. <sub>(was `APIAny_CompareLibPartUnIdsID`)</sub>
 - ✅ `ACAPI_LibraryPart_Create` <sub>AC27–30</sub> – Starts to create a new Library Part from scratch.
 - ✅ `ACAPI_LibraryPart_EndSection` – Closes the last opened section of the Library Part under creation. <sub>(was `ACAPI_LibPart_EndSection`)</sub>
-- ✅ `ACAPI_LibraryPart_Get` <sub>AC27–30</sub> – Returns the data for a registered library part.
+- ✅ `ACAPI_LibraryPart_Get` <sub>AC27–30</sub> – Returns the data for a registered library part. — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI_LibraryPart_GetActParameters` – Returns the actual (edited) values of a Library Part parameter list opened to edit. <sub>(was `APIAny_GetActParametersID`)</sub>
 - ➖ `ACAPI_LibraryPart_GetBuiltInLibpartUnId` – Retrieves the GUID of a built-in library part. <sub>(was `APIAny_GetBuiltInLibpartUnIdID`)</sub> *(returns the id of a library part compiled into the calling add-on as a resource; Tapir has none)*
 - ✅ `ACAPI_LibraryPart_GetDetails` – Returns the detailed parameters of a registered Library Part. <sub>(was `ACAPI_LibPart_GetDetails`)</sub>
@@ -435,7 +435,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_LibraryPart_GetLibPartToolVariation` – Returns the library part's creator element type and variation ID. <sub>(was `APIAny_GetLibPartToolVariationID`)</sub>
 - ✅ `ACAPI_LibraryPart_GetLibPartUnIDStr` – This function is used to obtain the given library part's own unique ID. <sub>(was `APIEnv_GetLibPartUnIDStrID`)</sub>
 - ✅ `ACAPI_LibraryPart_GetMarkerParent` – Returns the parent ID of the marker, in the parentUnID member of the libPart structure. <sub>(was `ACAPI_Goodies_GetMarkerParent`, `APIAny_GetMarkerParentID`)</sub>
-- ✅ `ACAPI_LibraryPart_GetNum` <sub>AC27–30</sub> – Returns the number of registered library parts.
+- ✅ `ACAPI_LibraryPart_GetNum` <sub>AC27–30</sub> – Returns the number of registered library parts. — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI_LibraryPart_GetParamValues` – Returns the possible values defined for a Library Part parameter. <sub>(was `APIAny_GetParamValuesID`)</sub>
 - ✅ `ACAPI_LibraryPart_GetParams` – Returns the default parameters of a registered Library Part. <sub>(was `ACAPI_LibPart_GetParams`)</sub>
 - ✅ `ACAPI_LibraryPart_GetSect_2DDrawHdl` – Returns the 2D binary (drawing) section data created from API elements. <sub>(was `ACAPI_LibPart_GetSect_2DDrawHdl`)</sub>
@@ -489,7 +489,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Navigator_GetNavigatorVPItem` – Gets information about an existing Navigator viewpoint root, group or leaf node in the Project Map. <sub>(was `APINavigator_GetNavigatorVPItemID`)</sub>
 - ✅ `ACAPI_Navigator_GetNavigatorVPItemChildren` – Gets the list of child viewpoint groups/nodes of a Navigator viewpoint root or group. <sub>(was `APINavigator_GetNavigatorVPItemChildrenID`)</sub>
 - ✅ `ACAPI_Navigator_GetNavigatorVPRootGroups` – Gets the list of Navigator viewpoint roots. <sub>(was `APINavigator_GetNavigatorVPRootGroupsID`)</sub>
-- ✅ `ACAPI_Navigator_GetNavigatorView` – Retrieves a navigator view. <sub>(was `APINavigator_GetNavigatorViewID`)</sub> — [#3493](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3493 "GetView2DTransformations: return the saved rotation of a View Map view")
+- ✅ `ACAPI_Navigator_GetNavigatorView` – Retrieves a navigator view. <sub>(was `APINavigator_GetNavigatorViewID`)</sub>
 - ✅ `ACAPI_Navigator_GetStructureDisplay` – Changes the partial structure display options for the current database. <sub>(was `APIEnv_GetStructureDisplayID`)</sub>
 - ✅ `ACAPI_Navigator_GetSubSet` – Retrieves the Subset settings of the given Layout Subset. <sub>(was `APIDb_GetSubSetID`)</sub>
 - ✅ `ACAPI_Navigator_GetSubSetDefault` – Retrieves the default Subset settings of the Layout Book. <sub>(was `APIDb_GetSubSetDefaultID`)</sub>
@@ -507,13 +507,13 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 
 - ➖ `ACAPI_ActivatePropertyObjectHandler` – Activates or deactivates an add-on's property handler. *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
 - ✅ `ACAPI_CallCommand` – Performs an operation without opening an undoable session.
-- ✅ `ACAPI_CallUndoableCommand` – Performs an undoable operation. — [#3568](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3568 "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"), [#1820](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/1820 "Run several commands as one undo step")
+- ✅ `ACAPI_CallUndoableCommand` – Performs an undoable operation. — [#1820](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/1820 "Run several commands as one undo step")
 - ✅ `ACAPI_DisposeAddParHdl` – Frees the memory occupied by a handle to an array of @ref API_AddParType.
 - ✅ `ACAPI_DisposeAttrDefsHdls` – Frees the memory occupied by all of the attribute definition handles.
 - ✅ `ACAPI_DisposeAttrDefsHdlsExt` – Frees the memory occupied by all of the attribute definition handles.
 - ✅ `ACAPI_DisposeBeamRelationHdls` – Frees the memory occupied by all allocated beam relation handles.
 - ✅ `ACAPI_DisposeBeamSegmentRelationHdls` – Frees the memory occupied by all the allocated beam segment relation handles.
-- ✅ `ACAPI_DisposeElemMemoHdls` – Frees the memory occupied by all of the allocated memo handles. — [#3568](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3568 "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"), [#3478](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3478 "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"), [#3262](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3262 "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"), [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI_DisposeElemMemoHdls` – Frees the memory occupied by all of the allocated memo handles. — [#3568](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3568 "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"), [#3262](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3262 "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions")
 - ✅ `ACAPI_DisposeParagraphsHdl` – Frees the memory occupied by a handle to an array of @ref API_ParagraphType.
 - ✅ `ACAPI_DisposeRoomRelationHdls` – Frees the memory occupied by all allocated room relation handles.
 - ✅ `ACAPI_DisposeWallRelationHdls` – Frees the memory occupied by all allocated wall relation handles.
@@ -836,7 +836,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Hotlink_GetHotLinkOwner` – Returns the identifier of the hotlink instance the element belongs to (see @ref API_HotlinkType). <sub>(was `APIDb_GetHotLinkOwnerID`)</sub>
 - ✅ `ACAPI_Hotlink_GetHotlinkInstances` – Returns a list of hotlink instance elements placed from the given hotlink node. <sub>(was `APIDb_GetHotlinkInstancesID`)</sub> — [#3520](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3520 "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one")
 - ✅ `ACAPI_Hotlink_GetHotlinkNode` – Returns a hotlink node identified by its guid. <sub>(was `APIDb_GetHotlinkNodeID`)</sub> — [#3520](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3520 "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one")
-- ✅ `ACAPI_Hotlink_GetHotlinkNodeTree` – Retrieves the tree structure under a given hotlink node. <sub>(was `APIDb_GetHotlinkNodeTreeID`)</sub>
+- ✅ `ACAPI_Hotlink_GetHotlinkNodeTree` – Retrieves the tree structure under a given hotlink node. <sub>(was `APIDb_GetHotlinkNodeTreeID`)</sub> — [#3520](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3520 "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one")
 - ✅ `ACAPI_Hotlink_GetHotlinkNodes` – Returns the list of hotlink nodes. <sub>(was `APIDb_GetHotlinkNodesID`)</sub> — [#3520](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3520 "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one")
 - ✅ `ACAPI_Hotlink_GetHotlinkProxyElementTable` – Returns the mapping table of the proxy elements and the source elements of the given hotlink instance. <sub>(was `APIDb_GetHotlinkProxyElementTableID`)</sub>
 - ✅ `ACAPI_Hotlink_GetHotlinkRootNodeGuid` – Retrieves the Guid of the Hotlink Module type or XRef type hotlink root node. <sub>(was `APIDb_GetHotlinkRootNodeGuidID`)</sub>
@@ -989,7 +989,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Grouping_ChangeSuspendGroup` <sub>AC27–30</sub> – Set 'Suspend Groups' in Archicad. <sub>(was `APIEnv_ChangeSuspendGroupID`)</sub>
 - ✅ `ACAPI_Grouping_CreateGroup` <sub>AC27–30</sub> – Create an element group.
 - ✅ `ACAPI_Grouping_GetAllGroupedElems` – Returns all elements of the given group. <sub>(was `ACAPI_ElementGroup_GetAllGroupedElems`)</sub>
-- ✅ `ACAPI_Grouping_GetConnectedElements` – Returns a list of elements connected to the given element. <sub>(was `ACAPI_Element_GetConnectedElements`)</sub> — [#3478](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3478 "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns")
+- ✅ `ACAPI_Grouping_GetConnectedElements` – Returns a list of elements connected to the given element. <sub>(was `ACAPI_Element_GetConnectedElements`)</sub>
 - ✅ `ACAPI_Grouping_GetGroup` – Returns the group unique ID of the given element. <sub>(was `ACAPI_ElementGroup_GetGroup`)</sub>
 - ✅ `ACAPI_Grouping_GetGroupedElems` – Returns the immediate elements of the given group. <sub>(was `ACAPI_ElementGroup_GetGroupedElems`)</sub>
 - ⛔ `ACAPI_Grouping_GetMainGroupGuid` – Returns the top level group of a nested group element. <sub>(was `APIAny_GetMainGroupGuidID`)</sub> *(answers APIERR_BADID for every group guid and NoError with a null guid for an element on Archicad 29 (29.0.0 5101; #2643); GetMainGroups finds the top level group with ACAPI_Grouping_GetRootGroup of a member instead (fc0c3016))*
@@ -1016,7 +1016,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 
 - ✅ `ACAPI_Dialog_ActivateSessionReport` <sub>AC26–30</sub> – Activates the session report window. <sub>(was `APIAny_ActivateSessionReportID`)</sub>
 - ✅ `ACAPI_Dialog_CreateAttributePicker` <sub>AC26–30</sub> – Enables the attribute picker functionality for a push check, if the user clicks the push check, the picker will open. Attributes pickers can be used to choose an attribute. On these new pickers, the folder structure and searching functionality is enabled. <sub>(was `ACAPI_Interface_CreateAttributePicker`)</sub>
-- ✅ `ACAPI_Dialog_ObjectSettings` – Opens the Object/Lamp(/Window/Door) Settings dialog. <sub>(was `APIIo_ObjectSettingsID`)</sub>
+- ✅ `ACAPI_Dialog_ObjectSettings` – Opens the Object/Lamp(/Window/Door) Settings dialog. <sub>(was `APIIo_ObjectSettingsID`)</sub> — [#3643](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3643 "AC29 Win: with Tapir installed, Object/Lamp settings dialogs never appear (created hidden, then destroyed)")
 - ✅ `ACAPI_Dialog_OpenLibPartFileDialog` – Invokes the "Open Library Part" dialog. <sub>(was `APIIo_OpenLibPartFileDialogID`)</sub>
 - ✅ `ACAPI_Dialog_OpenOtherObjectDialog` – Invokes the "Open Library" dialog. <sub>(was `APIIo_OpenOtherObjectDialogID`)</sub>
 - ✅ `ACAPI_Dialog_OpenPictureDialog` – Opens an "Open Picture" dialog (same dialog as on Material Settings, Texture tabpage). <sub>(was `APIIo_OpenPictureDialogID`)</sub>
@@ -1031,7 +1031,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI_Favorite_Create` – Creates a new Favorites entry based on the given element.
 - ✅ `ACAPI_Favorite_Delete` – Deletes a Favorites entry.
 - ✅ `ACAPI_Favorite_Export` – Exports the Favorites in the plan into a Favorites file or folder.
-- ✅ `ACAPI_Favorite_Get` – Loads the parameters of the given favorite. — [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
+- ✅ `ACAPI_Favorite_Get` – Loads the parameters of the given favorite.
 - ✅ `ACAPI_Favorite_GetNum` – Returns the names and indexes of the contents of the Favorites list, along with the amount of entries, for a given type and variation.
 - ✅ `ACAPI_Favorite_GetPreviewImage` – Returns the favorite preview image.
 - ✅ `ACAPI_Favorite_Import` – Imports the contents of a Favorites file or folder into the plan.
@@ -1392,7 +1392,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::AngleSetBase::GetSize` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::IsAngleDefined` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::IsEditable` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::AngleSetBase::Modifier::Add` <sub>AC29–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"), [#3478](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3478 "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"), [#3312](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3312 "DeleteElements: delete elements the renovation filter hides"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI::MEP::AngleSetBase::Modifier::Add` <sub>AC29–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"), [#3312](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3312 "DeleteElements: delete elements the renovation filter hides"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI::MEP::AngleSetBase::Modifier::Delete` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::Modifier::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::AngleSetBase::Modify` <sub>AC29–30</sub>
@@ -1764,7 +1764,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::Modifier::RemoveWiringType` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::Modifier::SetVoltage` <sub>AC30</sub>
 - ✅ `ACAPI::MEP::ElectricalProjectSettings::Modify` <sub>AC30</sub>
-- ✅ `ACAPI::MEP::Element::Get` <sub>AC27–30</sub> — [#3568](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3568 "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"), [#3520](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3520 "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"), [#3421](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3421 "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"), [#3262](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3262 "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"), [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings"), [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI::MEP::Element::Get` <sub>AC27–30</sub> — [#3568](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3568 "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"), [#3520](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3520 "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"), [#3421](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3421 "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"), [#3262](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3262 "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings"), [#2729](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2729 "SetMEPRoutingParameters: set the transition angle of ducts")
 - ✅ `ACAPI::MEP::ElementBase::Exists` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ElementBase::GetAnchorPoint` <sub>AC27–30</sub>
 - ✅ `ACAPI::MEP::ElementBase::GetBaseRotation` <sub>AC30</sub>
@@ -2141,7 +2141,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::ReferenceSetBase::GetSize` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::IsEditable` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::IsReferenceIdDefined` <sub>AC28–30</sub>
-- ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Add` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"), [#3478](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3478 "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"), [#3312](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3312 "DeleteElements: delete elements the renovation filter hides"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Add` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"), [#3312](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3312 "DeleteElements: delete elements the renovation filter hides"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::Delete` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modifier::SetName` <sub>AC28–30</sub>
 - ✅ `ACAPI::MEP::ReferenceSetBase::Modify` <sub>AC28–30</sub>
@@ -2310,7 +2310,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::MEP::SystemGroup::GetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::GetSystemIDs` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::IsEditable` <sub>AC29–30</sub>
-- ✅ `ACAPI::MEP::SystemGroup::Modifier::Add` <sub>AC29–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"), [#3478](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3478 "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"), [#3312](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3312 "DeleteElements: delete elements the renovation filter hides"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI::MEP::SystemGroup::Modifier::Add` <sub>AC29–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"), [#3312](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3312 "DeleteElements: delete elements the renovation filter hides"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
 - ✅ `ACAPI::MEP::SystemGroup::Modifier::Remove` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::Modifier::SetName` <sub>AC29–30</sub>
 - ✅ `ACAPI::MEP::SystemGroup::Modify` <sub>AC29–30</sub>
@@ -2446,7 +2446,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Element::ModifiableOpeningGeometry::SetPolygon` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::ModifiableOpeningGeometry::Transform` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::Opening::Exists` <sub>AC29–30</sub>
-- ✅ `ACAPI::Element::Opening::Get` <sub>AC29–30</sub> — [#3568](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3568 "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"), [#3520](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3520 "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"), [#3262](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3262 "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings"), [#2712](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2712 "ModifyAssociativeDimensions: move dimension texts and set text placement"), [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `ACAPI::Element::Opening::Get` <sub>AC29–30</sub> — [#3568](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3568 "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"), [#3520](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3520 "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"), [#3262](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3262 "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"), [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call"), [#2797](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2797 "CreateBeams, CreateColumns: take the floor plan display settings")
 - ✅ `ACAPI::Element::Opening::GetConnectedOpenings` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::Opening::GetCutElements` <sub>AC29–30</sub>
 - ✅ `ACAPI::Element::Opening::GetExtrusionParameters` <sub>AC29–30</sub>
@@ -2524,9 +2524,9 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ➖ `ACAPI::ExecuteUndoableScope` <sub>AC27–30</sub> *(add-on infrastructure (undo scopes, results): the undo scope and result types the add-on wraps around its own calls; every Tapir command that changes the project already runs in one)*
 - ✅ `ACAPI::Favorite::Favorite::GetClassifications` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::GetElemCategoryValues` <sub>AC29–30</sub>
-- ✅ `ACAPI::Favorite::Favorite::GetElementDefault` <sub>AC29–30</sub> — [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
+- ✅ `ACAPI::Favorite::Favorite::GetElementDefault` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::GetElementMarker` <sub>AC29–30</sub>
-- ✅ `ACAPI::Favorite::Favorite::GetElementType` <sub>AC29–30</sub> — [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
+- ✅ `ACAPI::Favorite::Favorite::GetElementType` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::GetMemo` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::GetMemoMarker` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::Favorite::GetName` <sub>AC29–30</sub> — [#3129](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3129 "Sample surface elevations at XY points in one call")
@@ -2548,10 +2548,10 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Favorite::FavoriteManager::CreateFolder` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::FavoriteManager::DeleteFavorite` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::FavoriteManager::DeleteFavoriteFolder` <sub>AC29–30</sub>
-- ✅ `ACAPI::Favorite::FavoriteManager::ExportFavorites` <sub>AC29–30</sub> — [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
+- ✅ `ACAPI::Favorite::FavoriteManager::ExportFavorites` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::FavoriteManager::ExportFavoritesToLegacyPRF` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::FavoriteManager::GetAllFavorites` <sub>AC29–30</sub>
-- ✅ `ACAPI::Favorite::FavoriteManager::GetFavoriteByName` <sub>AC29–30</sub> — [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
+- ✅ `ACAPI::Favorite::FavoriteManager::GetFavoriteByName` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::FavoriteManager::GetFavoritesByElementType` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::FavoriteManager::GetRootFolder` <sub>AC29–30</sub>
 - ✅ `ACAPI::Favorite::FavoriteManager::ImportAllFavorites` <sub>AC29–30</sub>
@@ -2561,14 +2561,14 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Favorite::FavoriteManager::MoveFolder` <sub>AC29–30</sub>
 - ⛔ `ACAPI::Favorite::FavoriteManager::RenameFavorite` <sub>AC29–30</sub> *(RenameFavorites stays on the C API on purpose (8dbbe7b9))*
 - ✅ `ACAPI::Favorite::FavoriteManager::RenameFolder` <sub>AC29–30</sub>
-- ✅ `ACAPI::Favorite::GetFavoriteManager` <sub>AC29–30</sub> — [#3165](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3165 "CreateRailings: build a railing from a favorite with its parts' settings")
+- ✅ `ACAPI::Favorite::GetFavoriteManager` <sub>AC29–30</sub>
 - ✅ `ACAPI::FindViewByGuid` <sub>AC27</sub>
 - ✅ `ACAPI::GetCEIPProjectID` <sub>AC29–30</sub>
 - ➖ `ACAPI::GetModelCheckManager` <sub>AC29–30</sub> *(registering add-on model checks, not commands: an add-on registers its own check methods, which Archicad calls back while it runs a model check)*
 - ➖ `ACAPI::InputHandler::ApplyInputPosition` <sub>AC28–30</sub> *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
 - ➖ `ACAPI::InputHandler::GetInputPosition` <sub>AC28–30</sub> *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
 - ➖ `ACAPI::InputHandler::SetInputPosition` <sub>AC28–30</sub> *(event handlers, not commands: the add-on hands Archicad a function that Archicad calls later, when something happens; a JSON request gets one answer and leaves nothing behind that Archicad could call)*
-- ✅ `ACAPI::IsDomainAvailable` <sub>AC29–30</sub> — [#3533](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3533 "MEP creation commands: say when the license has no MEP domain")
+- ✅ `ACAPI::IsDomainAvailable` <sub>AC29–30</sub>
 - ✅ `ACAPI::Library::GSMObject::CopyTo` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::CreateNew` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::GSMObject::Get2DScript` <sub>AC28–30</sub>
@@ -2686,7 +2686,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `ACAPI::Library::LibraryManager::GetGSMObjectOfLibPart` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::LibraryManager::GetLibIndOfLibPart` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::LibraryManager::GetLibPartByGSMObject` <sub>AC28–30</sub>
-- ✅ `ACAPI::Library::LibraryManager::GetLibPartByLibInd` <sub>AC28–30</sub>
+- ✅ `ACAPI::Library::LibraryManager::GetLibPartByLibInd` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::Library::LibraryManager::GetLibPartByName` <sub>AC28–30</sub> — [#3536](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/3536 "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do")
 - ✅ `ACAPI::Library::LibraryManager::GetLibraryByName` <sub>AC28–30</sub>
 - ✅ `ACAPI::Library::LibraryManager::GetLibraryOfLibPart` <sub>AC28–30</sub>
@@ -3008,7 +3008,7 @@ Names are the newest ones; older names (renamed functions, AC25/26 command ids) 
 - ✅ `IFCAPI::Assignments::GetChildObjectTable` <sub>AC28–30</sub>
 - ✅ `IFCAPI::Assignments::GetParentObjectTable` <sub>AC28–30</sub>
 - ✅ `IFCAPI::Assignments::GetRootGroups` <sub>AC28–30</sub>
-- ✅ `IFCAPI::Attribute::GetName` <sub>AC28–30</sub> — [#2550](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/2550 "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults")
+- ✅ `IFCAPI::Attribute::GetName` <sub>AC28–30</sub>
 - ✅ `IFCAPI::Attribute::GetValue` <sub>AC28–30</sub>
 - ✅ `IFCAPI::Attribute::GetValueType` <sub>AC28–30</sub>
 - ✅ `IFCAPI::Classification::GetDescription` <sub>AC28–30</sub>

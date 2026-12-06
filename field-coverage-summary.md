@@ -1,11 +1,11 @@
-**2858 of 3704** fields of the Archicad element types that a command can write or read have a command key of their own (77 %; 3906 fields in all): ✏️ 1925 key, written, 👁️ 933 key, read, 🔧 846 generic only, ➖ 93 not needed, 🔒 109 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
+**2860 of 3704** fields of the Archicad element types that a command can write or read have a command key of their own (77 %; 3906 fields in all): ✏️ 1925 key, written, 👁️ 935 key, read, 🔧 844 generic only, ➖ 93 not needed, 🔒 109 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
 
 **Measured** on Archicad 30 3001 by `archicad-addon/Test/FieldAudit/field_round_trip_audit.py`: of the 104 fields written through their own key, 95 took effect (91 %) and 5 silently did not (success without a warning); through SetElementFields, 651 of 883 took effect (74 %).
 
 | Element type | With a key | Fields | ✏️ | 👁️ | 🔧 | ➖ | 🔒 |
 |---|---|---|---|---|---|---|---|
 | [`API_StairType`](#api_stairtype) | 88 % | 833 | 341 | 386 | 96 |  | 10 |
-| [`API_RailingType`](#api_railingtype) | 8 % | 228 | 13 | 2 | 182 |  | 31 |
+| [`API_RailingType`](#api_railingtype) | 9 % | 228 | 13 | 4 | 180 |  | 31 |
 | [`API_ShellType`](#api_shelltype) | 94 % | 189 | 108 | 70 | 11 |  |  |
 | [`API_CurtainWallType`](#api_curtainwalltype) | 37 % | 187 | 42 | 6 | 81 | 48 | 10 |
 | [`API_RailingNodeType`](#api_railingnodetype) | 8 % | 133 | 8 | 1 | 108 |  | 16 |
@@ -72,4 +72,4 @@
 | [`API_RailingFinishType`](#api_railingfinishtype) | 100 % | 2 |  | 2 |  |  |  |
 | [`API_ExternalElemType`](#api_externalelemtype) | 0 % | 1 |  |  | 1 |  |  |
 
-Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-06 08:09 UTC.
+Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-06 20:55 UTC.

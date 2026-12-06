@@ -1,10 +1,10 @@
 {
- "generatedAt": "2026-12-06 08:09 UTC",
+ "generatedAt": "2026-12-06 20:55 UTC",
  "devkit": 30,
  "counts": {
   "key, written": 1925,
-  "generic only": 846,
-  "key, read": 933,
+  "generic only": 844,
+  "key, read": 935,
   "not needed": 93,
   "read only": 109
  },
@@ -17770,7 +17770,7 @@
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "defNode.defPost.verticalPosition.bottomRailIndex",
@@ -19142,7 +19142,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "defSegment.defDefaultRail.owner",
@@ -19316,8 +19316,8 @@
    "counts": {
     "key, written": 13,
     "read only": 31,
-    "generic only": 182,
-    "key, read": 2
+    "generic only": 180,
+    "key, read": 4
    }
   },
   {

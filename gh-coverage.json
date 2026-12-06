@@ -1,14 +1,13 @@
 {
- "generatedAt": "2026-12-06 08:08 UTC",
+ "generatedAt": "2026-12-06 20:54 UTC",
  "counts": {
   "done": 789,
-  "in progress": 42,
-  "merged": 5,
-  "open": 3,
+  "merged": 47,
+  "open": 4,
   "not applicable": 2
  },
  "parameters": {
-  "all": 719,
+  "all": 761,
   "partial": 12,
   "json": 63
  },
@@ -199,12 +198,7 @@
     "snapFilter"
    ],
    "missingParameters": [],
-   "pullRequests": [
-    {
-     "number": 3555,
-     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -949,25 +943,26 @@
    "group": "Application Commands",
    "version": "2.1.1",
    "brief": "Runs several Tapir commands, in order, as one undo step: one Undo in Archicad takes them all back. When one of them fails (an error, an item that was not created, or an execution result with success false), the batch stops and Archicad rolls back everything it did, so a failure never leaves a half-done result; the tool defaults a command changed (for a favoriteName) are put back too. Every command's parameters are checked against its own input schema before anything runs. With dryRun the batch runs and answers as a real run does and is then rolled back the same way, so a script or an AI assistant can show what it would change before it changes anything. Only the element create, modify, move and delete commands, the layer commands and the property and classification commands listed in its schema can run in a batch for now, without a databaseId. Rollback was tested in Archicad 27 and 29 for elements, layers, property groups and values, classifications and navigator items; the classification, property and category defaults a favorite sets are not put back, as when the command runs on its own. Element change notifications may also report elements a rolled-back batch created.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 5,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3626,
-     "title": "[1/6] Grasshopper components for ExecuteCommands, stories, MergeFile and four element commands"
+     "name": "ExecuteCommandsComponent",
+     "path": "Components/GeneralComponents/ExecuteCommandsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 5,
+   "coveredParameters": [
+    "commands",
+    "commands.command",
+    "commands.parameters",
+    "dryRun",
+    "undoName"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "GetProjectInfo",
@@ -1283,25 +1278,26 @@
    "group": "Project Commands",
    "version": "2.0.1",
    "brief": "Inserts one new story directly above or below an existing story, with its name, height and level line display, and returns the new story as GetStories reports it. Other stories are never deleted; their indices and levels can change with the insertion as in Archicad's Story Settings dialog, so read them again with GetStories.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 5,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3626,
-     "title": "[1/6] Grasshopper components for ExecuteCommands, stories, MergeFile and four element commands"
+     "name": "InsertStoryComponent",
+     "path": "Components/ProjectComponents/InsertStoryComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 5,
+   "coveredParameters": [
+    "dispOnSections",
+    "height",
+    "name",
+    "position",
+    "storyIndex"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "DeleteStory",
@@ -1332,25 +1328,26 @@
    "group": "Project Commands",
    "version": "2.0.1",
    "brief": "Changes the name, level, height or level line display of one story, and returns the story as GetStories reports it. It never adds or deletes a story. level moves only this story; height moves every story above with the top of this one, as in Archicad's Story Settings dialog. The elements of a moved story move with it. It works from any window: Archicad changes stories only in the floor plan, so the floor plan is brought to the front for the change and the window that was in front is put back afterwards.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 5,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3626,
-     "title": "[1/6] Grasshopper components for ExecuteCommands, stories, MergeFile and four element commands"
+     "name": "ModifyStoryComponent",
+     "path": "Components/ProjectComponents/ModifyStoryComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 5,
+   "coveredParameters": [
+    "dispOnSections",
+    "height",
+    "level",
+    "name",
+    "storyIndex"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "GetAutoTextKeys",
@@ -1672,25 +1669,26 @@
    "group": "Project Commands",
    "version": "2.0.1",
    "brief": "Merges an Archicad project or module file into the model, as File > Interoperability > Merge does, at an origin, rotation and mirroring, each story of the file on the story with the same index (or from floorIndex on). The Archicad API has no merge, so the file is placed as a hotlink and the hotlink is broken, in one undo step, and the elements that are new afterwards are returned; Archicad leaves them grouped together. A file the project already hotlinks is refused, because breaking would break that hotlink too.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 5,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3626,
-     "title": "[1/6] Grasshopper components for ExecuteCommands, stories, MergeFile and four element commands"
+     "name": "MergeFileComponent",
+     "path": "Components/ProjectComponents/MergeFileComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 5,
+   "coveredParameters": [
+    "floorIndex",
+    "mirrored",
+    "origin",
+    "rotationAngle",
+    "sourceLocation"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "GetHotlinkOwnersOfElements",
@@ -2650,10 +2648,6 @@
     {
      "number": 3560,
      "title": "Record the commands Archicad is sent from the Tapir palette"
-    },
-    {
-     "number": 3555,
-     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
     }
    ],
    "issues": []
@@ -3184,12 +3178,7 @@
     "additionalFields",
     "readFromOtherDatabases"
    ],
-   "pullRequests": [
-    {
-     "number": 3555,
-     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -3332,12 +3321,7 @@
    "missingParameters": [
     "elementsWithDetails.details.keepPosition"
    ],
-   "pullRequests": [
-    {
-     "number": 3555,
-     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -3433,25 +3417,24 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Sets the category values (Structural Function, Position, Renovation Status ...) of the tool defaults of the given element types: the values new elements of the type get, as the Renovation palette does for the Renovation Status. Every given category value is set for every given element type, in a single undoable step, and read back. The value must belong to the given category, as GetElementCategories lists them. The executionResults have one item per element type and category value: for each element type, in the order of the input, one per item of categoryValues, in their order. An element type without that category, or a value Archicad did not keep, gets a failed execution result. The names are localized: use the type and the categoryValueId in scripts. With dryRun true nothing is changed and no undo step is created: the response has dryRun set to true, and each item that passes the checks made before writing gets wouldChange, with the default's value in the category now (oldValue) and the value a real run would set (newValue).",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 3,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3626,
-     "title": "[1/6] Grasshopper components for ExecuteCommands, stories, MergeFile and four element commands"
+     "name": "SetCategoryValuesOfDefaultsComponent",
+     "path": "Components/ElementsComponents/SetCategoryValuesOfDefaultsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 3,
+   "coveredParameters": [
+    "categoryValues",
+    "dryRun",
+    "elementTypes"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "SetCategoryValuesOfElements",
@@ -3569,25 +3552,22 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Gets the polygon vertices of the given elements that have a polygon with vertex IDs (Slabs, Zones, Roofs, Meshes, Fills and others): for each point of the outline and of each hole, in the order GetDetailsOfElements returns them, its coordinate, its index in the element's polygon (inIndex), the vertex ID Archicad stores for it and the edge ID of the edge that starts at it. These are the inIndex and nodeId a witness point of CreateAssociativeDimensions needs to attach to a vertex of the polygon, or with line true to the edge that starts at it (both by the vertexId); the IDs are kept when vertices are inserted or deleted, so they cannot be worked out from the order of the points. The output is aligned with the input array of elements.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 1,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3626,
-     "title": "[1/6] Grasshopper components for ExecuteCommands, stories, MergeFile and four element commands"
+     "name": "GetPolygonVertexIdsOfElementsComponent",
+     "path": "Components/ElementsComponents/GetPolygonVertexIdsOfElementsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 1,
+   "coveredParameters": [
+    "elements"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "ConvertRevealOffsets",
@@ -4003,25 +3983,22 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Gets the pattern of each segment of the given railings, telling the entry apart from its instances: the entry is the segment's pattern settings (distribution, panel, baluster set with its spacing, baluster and inner post) that Archicad generates the pattern from, the instances are the RailingPattern, RailingPanel, RailingBalusterSet and RailingInnerPost subelements it generated for the segment, whose own settings GetDetailsOfElements reads. Read only.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 1,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3626,
-     "title": "[1/6] Grasshopper components for ExecuteCommands, stories, MergeFile and four element commands"
+     "name": "GetRailingSegmentPatternsComponent",
+     "path": "Components/ElementsComponents/GetRailingSegmentPatternsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 1,
+   "coveredParameters": [
+    "elements"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "GetHierarchicalElementOwners",
@@ -4051,25 +4028,22 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Lists every field of an element type's struct in the Archicad API (e.g. API_AngleDimensionType) that GetElementFields reads and SetElementFields writes (and GetFieldsOfElementDefaults and SetFieldsOfElementDefaults in the tool defaults): its path, JSON type, C++ kind, size and whether it is read-only, with the reason. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 1,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3627,
-     "title": "[2/6] Grasshopper components for element fields, zone stamp defaults and ModifyPolylines"
+     "name": "GetElementFieldDefinitionsComponent",
+     "path": "Components/ElementsComponents/GetElementFieldDefinitionsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 1,
+   "coveredParameters": [
+    "elementType"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "GetElementFields",
@@ -4099,75 +4073,69 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Writes fields of elements by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_Change and a mask of exactly the given fields, in one undoable command. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A refusal or a value not kept also names the known condition behind it: the automatic story visibility (isAutoOnStoryVisibility), an arrowhead size or pen Archicad does not take, linked arrowheads, or a railing component Archicad generates from its node or segment.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 2,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3627,
-     "title": "[2/6] Grasshopper components for element fields, zone stamp defaults and ModifyPolylines"
+     "name": "SetElementFieldsComponent",
+     "path": "Components/ElementsComponents/SetElementFieldsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 2,
+   "coveredParameters": [
+    "dryRun",
+    "elementsWithFields"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "GetFieldsOfElementDefaults",
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Reads fields of the tool defaults of element types, the settings new elements of the type get, by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), e.g. thickness of the wall defaults: every field, or only the given ones. Reaches the default settings the other commands do not return. The list is generated from the Archicad 29 and 30 DevKit headers; other Archicad versions answer that it is not available.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 2,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3627,
-     "title": "[2/6] Grasshopper components for element fields, zone stamp defaults and ModifyPolylines"
+     "name": "GetFieldsOfElementDefaultsComponent",
+     "path": "Components/ElementsComponents/GetFieldsOfElementDefaultsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 2,
+   "coveredParameters": [
+    "elementTypes",
+    "fields"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "SetFieldsOfElementDefaults",
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Writes fields of the tool defaults of element types by their path in the element's struct in the Archicad API (see GetElementFieldDefinitions), with ACAPI_Element_ChangeDefaults and a mask of exactly the given fields: the elements created afterwards get them. Like the settings dialogs of the tools, it is not undoable. Each value is read back afterwards: one Archicad did not keep is reported as a failure that names the field and the value Archicad kept. A change Archicad refuses can still have written some of the given fields (seen with libInd, the library part, which Archicad refuses in the tool defaults): the failure names them.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 2,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3627,
-     "title": "[2/6] Grasshopper components for element fields, zone stamp defaults and ModifyPolylines"
+     "name": "SetFieldsOfElementDefaultsComponent",
+     "path": "Components/ElementsComponents/SetFieldsOfElementDefaultsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 2,
+   "coveredParameters": [
+    "dryRun",
+    "fieldsOfElementDefaults"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "EditHierarchicalElement",
@@ -4217,7 +4185,7 @@
    "id": "GetConnectedElements",
    "group": "Element Commands",
    "version": "1.1.4",
-   "brief": "Gets the elements hosted by (connected to) the given owner elements, filtered to the given element type: for example the Windows or Doors of a Wall, the frames, panels, junctions and accessories of a Curtain Wall, the risers, treads and structures of a Stair, or the posts, rails and panels of a Railing.",
+   "brief": "Gets the elements hosted by (connected to) the given owner elements, filtered to the given element type: for example the Windows or Doors of a Wall, the frames, panels, junctions and accessories of a Curtain Wall, the risers, treads and structures of a Stair, or the posts, rails and panels of a Railing, or the segments of a Beam or Column. The subelements of a Curtain Wall, Stair, Railing, Beam or Column are the ones GetSubelementsOfHierarchicalElements lists, of the given type.",
    "status": "done",
    "reason": "",
    "components": [
@@ -5255,50 +5223,44 @@
    "group": "Element Commands",
    "version": "2.0.2",
    "brief": "Returns the zone stamp of the Zone tool defaults, which every new Zone starts from: its library part index, name and main guid, and whether it is missing from the loaded libraries, together with the Zone Category of the defaults and that category's own zone stamp. A project from a template of an older Archicad can carry a default zone stamp that is not loaded; Archicad then refuses every CreateZones call, which SetZoneStampOfDefaults fixes.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
+   "components": [
+    {
+     "name": "GetZoneStampOfDefaultsComponent",
+     "path": "Components/ElementsComponents/GetZoneStampOfDefaultsComponent.cs"
+    }
+   ],
+   "parameters": "all",
    "parameterCount": 0,
    "coveredParameters": [],
    "missingParameters": [],
-   "pullRequests": [
-    {
-     "number": 3627,
-     "title": "[2/6] Grasshopper components for element fields, zone stamp defaults and ModifyPolylines"
-    }
-   ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "SetZoneStampOfDefaults",
    "group": "Element Commands",
    "version": "2.0.2",
    "brief": "Changes the zone stamp and/or the Zone Category of the Zone tool defaults. The zone stamp is given by name, index or guid (libraryPart), or taken from the Zone Category (useStampOfCategory); the defaults get the new stamp's own parameters. Returns the zone stamp read back. Use it when CreateZones fails because the default zone stamp is missing (see GetZoneStampOfDefaults); like a change in the Zone Settings dialog, it is saved with the project.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 3,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3627,
-     "title": "[2/6] Grasshopper components for element fields, zone stamp defaults and ModifyPolylines"
+     "name": "SetZoneStampOfDefaultsComponent",
+     "path": "Components/ElementsComponents/SetZoneStampOfDefaultsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 3,
+   "coveredParameters": [
+    "categoryAttributeId",
+    "libraryPart",
+    "useStampOfCategory"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "GetCalculatedParametersOfCurtainWallSubElements",
@@ -5443,12 +5405,7 @@
     "columnsData.begCut",
     "columnsData.endCut"
    ],
-   "pullRequests": [
-    {
-     "number": 3555,
-     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -5535,10 +5492,6 @@
     {
      "number": 3560,
      "title": "Record the commands Archicad is sent from the Tapir palette"
-    },
-    {
-     "number": 3555,
-     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
     }
    ],
    "issues": []
@@ -5764,12 +5717,7 @@
     "slabsData.sectionContourPen",
     "slabsData.visibility"
    ],
-   "pullRequests": [
-    {
-     "number": 3555,
-     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -6970,12 +6918,7 @@
     "polylinesData.linkedArrowAttributes",
     "polylinesData.startArrow"
    ],
-   "pullRequests": [
-    {
-     "number": 3555,
-     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -6983,25 +6926,33 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Changes existing Polyline elements with the keys CreatePolylines takes and GetDetailsOfElements returns: the pen, the line type, zone boundary (roomSeparator), the dash mode (drawSegmentMode), the arrowheads at both ends, and the polygon (coordinates with its arcs, replaced as a whole; the polyline keeps its GUID). Only the given settings are changed. With databaseId the polylines are looked for in that database, e.g. a worksheet, a detail or a layout. The polyline is read back, so a value Archicad did not keep is reported as a failure.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 12,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3627,
-     "title": "[2/6] Grasshopper components for element fields, zone stamp defaults and ModifyPolylines"
+     "name": "ModifyPolylinesComponent",
+     "path": "Components/ElementsComponents/ModifyPolylinesComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 12,
+   "coveredParameters": [
+    "databaseId",
+    "polylinesWithDetails",
+    "polylinesWithDetails.arcs",
+    "polylinesWithDetails.coordinates",
+    "polylinesWithDetails.drawSegmentMode",
+    "polylinesWithDetails.elementId",
+    "polylinesWithDetails.endArrow",
+    "polylinesWithDetails.linePenIndex",
+    "polylinesWithDetails.lineTypeId",
+    "polylinesWithDetails.lineTypeIndex",
+    "polylinesWithDetails.roomSeparator",
+    "polylinesWithDetails.startArrow"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "CreateLineElements",
@@ -7169,25 +7120,36 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Creates Picture elements from PNG, JPEG, GIF, TIFF or BMP images, given as a file path or as base64 text, at an exact size in model units: give the width, the height or both (one of them keeps the image's proportions). The image is placed by its anchor point at position, and can be rotated, mirrored and drawn with transparent white pixels. With databaseId the pictures are placed in that database, e.g. a worksheet, a detail or a layout, instead of the current one. GetDetailsOfElements reads the settings of a placed picture.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 15,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3629,
-     "title": "[3/6] Grasshopper components for pictures, hatches and angle and radial dimensions"
+     "name": "CreatePicturesComponent",
+     "path": "Components/ElementsComponents/CreatePicturesComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 15,
+   "coveredParameters": [
+    "databaseId",
+    "picturesData",
+    "picturesData.anchorPoint",
+    "picturesData.angle",
+    "picturesData.drawIndex",
+    "picturesData.floorInd",
+    "picturesData.height",
+    "picturesData.imageData",
+    "picturesData.layerIndex",
+    "picturesData.mirrored",
+    "picturesData.name",
+    "picturesData.path",
+    "picturesData.position",
+    "picturesData.transparent",
+    "picturesData.width"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "CreateHatches",
@@ -7242,25 +7204,39 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Changes existing Hatch (Fill) elements with the keys CreateHatches takes and GetDetailsOfElements returns: the contour pen and line type, the fill pen and background pen or their RGB colors, the fill or building material, the fill category, the fill orientation, the area text and the percentage subtracted from the zone area, and the polygon (coordinates with its arcs and holes, replaced as a whole; the hatch keeps its GUID). Only the given settings are changed. With databaseId the hatches are looked for in that database, e.g. a worksheet, a detail or a layout. The hatch is read back, so a value Archicad did not keep is reported as a failure.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 18,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3629,
-     "title": "[3/6] Grasshopper components for pictures, hatches and angle and radial dimensions"
+     "name": "ModifyHatchesComponent",
+     "path": "Components/ElementsComponents/ModifyHatchesComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 18,
+   "coveredParameters": [
+    "databaseId",
+    "hatchesWithDetails",
+    "hatchesWithDetails.arcs",
+    "hatchesWithDetails.backgroundColor",
+    "hatchesWithDetails.buildingMaterialId",
+    "hatchesWithDetails.contourLineTypeId",
+    "hatchesWithDetails.contourPenIndex",
+    "hatchesWithDetails.coordinates",
+    "hatchesWithDetails.elementId",
+    "hatchesWithDetails.fillBackgroundPenIndex",
+    "hatchesWithDetails.fillCategory",
+    "hatchesWithDetails.fillId",
+    "hatchesWithDetails.fillOrientation",
+    "hatchesWithDetails.fillPenIndex",
+    "hatchesWithDetails.foregroundColor",
+    "hatchesWithDetails.holes",
+    "hatchesWithDetails.roomSpecial",
+    "hatchesWithDetails.showArea"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "CreateSplines",
@@ -7356,12 +7332,7 @@
     "objectsData.visibility"
    ],
    "missingParameters": [],
-   "pullRequests": [
-    {
-     "number": 3555,
-     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7498,7 +7469,7 @@
   {
    "id": "CreateMeshes",
    "group": "Element Commands",
-   "version": "1.1.9",
+   "version": "1.2.0",
    "brief": "Creates Mesh elements based on the given parameters.",
    "status": "done",
    "reason": "",
@@ -7693,100 +7664,155 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Creates Angle Dimension elements (the Angle Dimension tool) measuring the angle between two lines, each given by two points, with the dimension arc through the given arcPosition, optionally based on an Angle Dimension favorite. The dimensions are static (not associated with elements) and are created in the current database - the floor plan, or the section, elevation, interior elevation, worksheet or detail whose window is active - or in the one given by databaseId. The settings are those ModifyAngleDimensions takes (pens, text height, text position and direction, witness lines, marker and the text box with its leader line style); each new dimension is read back, and one that did not keep a given setting fails with the settings named and is deleted again. GetDetailsOfElements returns their lines, arc, measured angle and settings.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 21,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3629,
-     "title": "[3/6] Grasshopper components for pictures, hatches and angle and radial dimensions"
+     "name": "CreateAngleDimensionsComponent",
+     "path": "Components/ElementsComponents/CreateAngleDimensionsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 21,
+   "coveredParameters": [
+    "angleDimensionsData",
+    "angleDimensionsData.arcPosition",
+    "angleDimensionsData.drawIndex",
+    "angleDimensionsData.favoriteName",
+    "angleDimensionsData.firstLine",
+    "angleDimensionsData.floorIndex",
+    "angleDimensionsData.id",
+    "angleDimensionsData.layerIndex",
+    "angleDimensionsData.marker",
+    "angleDimensionsData.onlyDimensionText",
+    "angleDimensionsData.pen",
+    "angleDimensionsData.secondLine",
+    "angleDimensionsData.smallArc",
+    "angleDimensionsData.textBox",
+    "angleDimensionsData.textDirection",
+    "angleDimensionsData.textHeight",
+    "angleDimensionsData.textPen",
+    "angleDimensionsData.textPosition",
+    "angleDimensionsData.witnessForm",
+    "angleDimensionsData.witnessValue",
+    "databaseId"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "CreateRadialDimensions",
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Creates Radial Dimension elements (the Radial Dimension tool) measuring the radius of an arc, a circle or a curved wall, linked to that element, with the dimension line ending at dimensionLineEnd, optionally based on a Radial Dimension favorite, with the settings ModifyRadialDimensions takes: the line pen, marker, text height, pen, position and direction, measured or custom text, the centre mark, onlyDimensionText, the prefix and the text box of the dimension text (DimensionNote). The Archicad API does not document how a radial dimension stores the measured element, so the link is written as GetDetailsOfElements reads it from dimensions placed by hand (ownerElementInIndex and ownerElementLine can be given), and each new dimension is read back: one Archicad did not link to the element, whose radius is not the element's, whose dimension line Archicad moved off the given direction (it may lengthen the line so that the text fits) or that did not keep a given setting fails with the values Archicad stored and is deleted again. Archicad stores the link to a circle with the type Arc, and to a curved wall with ownerElementInIndex -1, as for a dimension placed by hand. Tested on Archicad 29 with circles, arcs and curved walls. The dimensions are created in the current database or in the one given by databaseId; GetDetailsOfElements returns their radius, base point, owner element and settings.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 23,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3629,
-     "title": "[3/6] Grasshopper components for pictures, hatches and angle and radial dimensions"
+     "name": "CreateRadialDimensionsComponent",
+     "path": "Components/ElementsComponents/CreateRadialDimensionsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 23,
+   "coveredParameters": [
+    "databaseId",
+    "radialDimensionsData",
+    "radialDimensionsData.basePoint",
+    "radialDimensionsData.customText",
+    "radialDimensionsData.dimensionLineEnd",
+    "radialDimensionsData.drawIndex",
+    "radialDimensionsData.elementId",
+    "radialDimensionsData.favoriteName",
+    "radialDimensionsData.id",
+    "radialDimensionsData.layerIndex",
+    "radialDimensionsData.linePen",
+    "radialDimensionsData.marker",
+    "radialDimensionsData.onlyDimensionText",
+    "radialDimensionsData.ownerElementInIndex",
+    "radialDimensionsData.ownerElementLine",
+    "radialDimensionsData.prefix",
+    "radialDimensionsData.showOrigin",
+    "radialDimensionsData.textBox",
+    "radialDimensionsData.textContent",
+    "radialDimensionsData.textDirection",
+    "radialDimensionsData.textHeight",
+    "radialDimensionsData.textPen",
+    "radialDimensionsData.textPosition"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "ModifyRadialDimensions",
    "group": "Element Commands",
    "version": "2.0.2",
    "brief": "Changes the settings of existing Radial Dimension elements with the keys CreateRadialDimensions takes and GetDetailsOfElements returns, written by the same code: the line pen, the marker (DimensionMarker), the text height, pen, position and direction, measured or custom text, the centre mark, onlyDimensionText, the prefix (the R of R 7.55) and the text box of the dimension text (DimensionNote). Only the given settings are changed, also inside marker and textBox. The measured element and the dimension line are not changed: delete the dimension and create it again with CreateRadialDimensions. The element is read back, so a value Archicad did not take is reported as a failure.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 14,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3629,
-     "title": "[3/6] Grasshopper components for pictures, hatches and angle and radial dimensions"
+     "name": "ModifyRadialDimensionsComponent",
+     "path": "Components/ElementsComponents/ModifyRadialDimensionsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 14,
+   "coveredParameters": [
+    "radialDimensionsWithDetails",
+    "radialDimensionsWithDetails.customText",
+    "radialDimensionsWithDetails.elementId",
+    "radialDimensionsWithDetails.linePen",
+    "radialDimensionsWithDetails.marker",
+    "radialDimensionsWithDetails.onlyDimensionText",
+    "radialDimensionsWithDetails.prefix",
+    "radialDimensionsWithDetails.showOrigin",
+    "radialDimensionsWithDetails.textBox",
+    "radialDimensionsWithDetails.textContent",
+    "radialDimensionsWithDetails.textDirection",
+    "radialDimensionsWithDetails.textHeight",
+    "radialDimensionsWithDetails.textPen",
+    "radialDimensionsWithDetails.textPosition"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "ModifyAngleDimensions",
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Changes the settings of existing Angle Dimension elements with the keys CreateAngleDimensions takes and GetDetailsOfElements returns: smallArc, the pen, the text height and pen, onlyDimensionText, the text position and direction, the witness line form and value, the marker (DimensionMarker) and the text box of the dimension text with the style of its leader line (DimensionNote). Only the given settings are changed, also inside marker and textBox. The lines and the arc position cannot be changed, as Archicad keeps them: delete the dimension and create it again with CreateAngleDimensions. The element is read back, so a value Archicad did not take is reported as a failure.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 13,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3629,
-     "title": "[3/6] Grasshopper components for pictures, hatches and angle and radial dimensions"
+     "name": "ModifyAngleDimensionsComponent",
+     "path": "Components/ElementsComponents/ModifyAngleDimensionsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 13,
+   "coveredParameters": [
+    "angleDimensionsWithDetails",
+    "angleDimensionsWithDetails.elementId",
+    "angleDimensionsWithDetails.marker",
+    "angleDimensionsWithDetails.onlyDimensionText",
+    "angleDimensionsWithDetails.pen",
+    "angleDimensionsWithDetails.smallArc",
+    "angleDimensionsWithDetails.textBox",
+    "angleDimensionsWithDetails.textDirection",
+    "angleDimensionsWithDetails.textHeight",
+    "angleDimensionsWithDetails.textPen",
+    "angleDimensionsWithDetails.textPosition",
+    "angleDimensionsWithDetails.witnessForm",
+    "angleDimensionsWithDetails.witnessValue"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "ModifyLevelDimensions",
@@ -7913,12 +7939,7 @@
    "missingParameters": [
     "wallsWithDetails.endThickness"
    ],
-   "pullRequests": [
-    {
-     "number": 3555,
-     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -8699,25 +8720,32 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Modifies Picture elements: moves them to a new position, resizes them to a width and height in model units (one of them keeps the picture's proportions), changes the anchor point, the angle, mirrored, transparent and the name. Only the given settings are changed and the image stays as it is. Archicad cannot change a picture in place, so a changed picture is replaced by a new one with the same image, layer, story and ID, and the new elementId is returned; labels, dimensions, properties and classifications of the original are not carried over. With databaseId the pictures are looked for in that database, e.g. a worksheet, a detail or a layout. GetDetailsOfElements reads the settings back.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 11,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3629,
-     "title": "[3/6] Grasshopper components for pictures, hatches and angle and radial dimensions"
+     "name": "ModifyPicturesComponent",
+     "path": "Components/ElementsComponents/ModifyPicturesComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 11,
+   "coveredParameters": [
+    "databaseId",
+    "picturesWithDetails",
+    "picturesWithDetails.anchorPoint",
+    "picturesWithDetails.angle",
+    "picturesWithDetails.elementId",
+    "picturesWithDetails.height",
+    "picturesWithDetails.mirrored",
+    "picturesWithDetails.name",
+    "picturesWithDetails.position",
+    "picturesWithDetails.transparent",
+    "picturesWithDetails.width"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "ModifyLabels",
@@ -8842,25 +8870,39 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Assigns a panel class to single Curtain Wall Panels by their GUID; the panel takes the settings of the class (thickness, surfaces, building material, cut line, panel type). ACAPI_Element_Change does not take a panel on its own, so the change is written through the memo of the owner curtain wall, and read back to check that Archicad applied it.",
-   "status": "in progress",
+   "status": "merged",
+   "reason": "",
+   "components": [
+    {
+     "name": "ModifyCurtainWallPanelsComponent",
+     "path": "Components/ElementsComponents/ModifyCurtainWallPanelsComponent.cs"
+    }
+   ],
+   "parameters": "all",
+   "parameterCount": 3,
+   "coveredParameters": [
+    "panelsWithDetails",
+    "panelsWithDetails.classIndex",
+    "panelsWithDetails.panelId"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
+  },
+  {
+   "id": "ModifyCurtainWallClasses",
+   "group": "Element Commands",
+   "version": "2.1.1",
+   "brief": "Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or className: the frame contour of a custom frame class (a 60 mm frame is a1 and a2 of 0.03), and the thickness and the outer, inner and edge surfaces of a panel class. The frames and panels of the class take the new values. Written through the class memo of the curtain wall, as the DevKit's Element_Test does, and read back; GetDetailsOfElements lists the classes of a curtain wall.",
+   "status": "open",
    "reason": "",
    "components": [],
    "parameters": null,
-   "parameterCount": 3,
+   "parameterCount": 15,
    "coveredParameters": [],
    "missingParameters": [],
-   "pullRequests": [
-    {
-     "number": 3630,
-     "title": "[4/6] Grasshopper components to recreate elements and change curtain wall panels"
-    }
-   ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "ModifyStairs",
@@ -8944,50 +8986,52 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Recreates Curtain Wall elements on a new reference line with more or fewer segments, as CreateCurtainWalls takes it, because ModifyCurtainWalls can only keep the number of segments; or with a new height or slant angle, which Archicad does not apply to an existing slanted curtain wall through ACAPI_Element_Change (seen in Archicad 29). Without coordinates the old reference line is kept. The new curtain wall is created with the old one as templateElementId, so it gets its frame and panel classes, pattern, surfaces, boundary and corner frames, height, home story and base, layer and slant angle, unless height or angle is given; it also gets its Element ID, renovation status, classifications, element categories, property values, solid element operations and trims, and the old curtain wall is then deleted. Each curtain wall is recreated in its own undo step, and when any step fails nothing is changed for that curtain wall. The result lists what could not be carried over (labels, dimensions, group). Frames and panels changed one by one on the old curtain wall are generated again from its classes and pattern, as when it is drawn again in Archicad.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 5,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3630,
-     "title": "[4/6] Grasshopper components to recreate elements and change curtain wall panels"
+     "name": "RecreateCurtainWallsComponent",
+     "path": "Components/ElementsComponents/RecreateCurtainWallsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 5,
+   "coveredParameters": [
+    "curtainWalls",
+    "curtainWalls.angle",
+    "curtainWalls.coordinates",
+    "curtainWalls.elementId",
+    "curtainWalls.height"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "RecreateRailings",
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Recreates Railing elements on a new reference line - with more or fewer nodes and segments, in 2D as CreateRailings takes it or with an elevation per node and arcs as CreateRailingsFromPolyline takes it - because the Archicad API cannot change the reference line of an existing railing. The new railing is created with the old one as templateElementId, so it gets its node and segment settings, posts, rails, handrails, toprails, panels and balusters, story visibility, pens, layer, home story and bottom offset; it also gets its Element ID, renovation status, classifications, element categories, property values, solid element operations and trims, and the old railing is deleted only once the new one is confirmed to be in the project. Each railing is recreated in two undo steps (create, then delete the old one), and when any step fails the old railing is kept as it was and no new railing is left behind. The result lists what could not be carried over (labels, dimensions, group). Settings given to single segments, nodes or posts of the old railing are not carried over: the new ones are generated from the railing's defaults, as when it is drawn again in Archicad.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 5,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3630,
-     "title": "[4/6] Grasshopper components to recreate elements and change curtain wall panels"
+     "name": "RecreateRailingsComponent",
+     "path": "Components/ElementsComponents/RecreateRailingsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 5,
+   "coveredParameters": [
+    "railings",
+    "railings.coordinates",
+    "railings.elementId",
+    "railings.polylineArcs",
+    "railings.polylineCoordinates"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "RecreateStairs",
@@ -9027,25 +9071,25 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Recreates Window elements in another wall (ownerWallId, optionally at a new centerOffset along it), because Archicad does not move a window into another wall through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29). The new window is created as CreateWindows creates one, from the Window tool defaults with the tool's marker, with the old window's settings (size, sill, anchor, reveal, sides, pens, line types, surfaces and the rest of API_WindowType), library part and GDL parameters, layer and renovation status; its marker gets the old marker's parameters when both are of the same marker library part. It also gets the old window's Element ID, classifications, element categories and property values, and the old window is then deleted. Each window is recreated in its own undo step, and when any step fails nothing is changed for that window. The new window has a new GUID: the result maps the old GUID to the new one and lists what could not be carried over (labels, dimensions of the current database that measured the old window, group).",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 4,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3630,
-     "title": "[4/6] Grasshopper components to recreate elements and change curtain wall panels"
+     "name": "RecreateWindowsComponent",
+     "path": "Components/ElementsComponents/RecreateWindowsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 4,
+   "coveredParameters": [
+    "windows",
+    "windows.centerOffset",
+    "windows.elementId",
+    "windows.ownerWallId"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "RecreateDoors",
@@ -9077,75 +9121,76 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Recreates Skylight elements on another roof or shell (ownerId, optionally at a new anchorPosition on it), because Archicad does not move a skylight onto another roof or shell through ACAPI_Element_Change: it keeps its owner (seen in Archicad 29). The new skylight is created as CreateSkylights creates one, from the Skylight tool defaults, with the old skylight's settings (size, anchor point, fix mode, azimuth, pens, line types, surfaces and the rest of API_SkylightType), library part and GDL parameters, layer and renovation status; Archicad sets its plane, level and elevation angle from the new owner. It also gets the old skylight's Element ID, classifications, element categories and property values, and the old skylight is then deleted. Each skylight is recreated in its own undo step, and when any step fails nothing is changed for that skylight. The new skylight has a new GUID: the result maps the old GUID to the new one and lists what could not be carried over (labels, dimensions of the current database that measured the old skylight, group).",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 4,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3630,
-     "title": "[4/6] Grasshopper components to recreate elements and change curtain wall panels"
+     "name": "RecreateSkylightsComponent",
+     "path": "Components/ElementsComponents/RecreateSkylightsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 4,
+   "coveredParameters": [
+    "skylights",
+    "skylights.anchorPosition",
+    "skylights.elementId",
+    "skylights.ownerId"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "RecreateZones",
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Recreates automatic Zone elements as manual zones (makeManual), because Archicad does not turn an automatic zone into a manual one through ACAPI_Element_Change (seen in Archicad 29). The new manual zone has the polygon the old zone has now (with its arcs and holes, as GetDetailsOfElements returns it), so it no longer follows its boundaries when the zones are updated; it gets the old zone's category, name, number, stamp library part, stamp position and stamp parameters, levels, contour, cover fill, surface and the rest of API_ZoneType, layer and renovation status, and its Element ID, classifications, element categories and property values. The old zone is deleted first, since a new zone with its polygon would overlap it; a new zone that would overlap another zone of the story is refused, as CreateZones refuses it, unless allowOverlap is true. Each zone is recreated in its own undo step, and when any step fails nothing is changed for that zone. The new zone has a new GUID: the result maps the old GUID to the new one and lists what could not be carried over (labels, dimensions of the current database that measured the old zone, group).",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 4,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3630,
-     "title": "[4/6] Grasshopper components to recreate elements and change curtain wall panels"
+     "name": "RecreateZonesComponent",
+     "path": "Components/ElementsComponents/RecreateZonesComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 4,
+   "coveredParameters": [
+    "zones",
+    "zones.allowOverlap",
+    "zones.elementId",
+    "zones.makeManual"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "RecreateAngleDimensions",
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Recreates Angle Dimension elements on new lines with a new arc position (firstLine, secondLine and arcPosition, as CreateAngleDimensions takes them), because Archicad does not move the lines or the arc of an angle dimension through ACAPI_Element_Change (seen in Archicad 29). The new angle dimension is static, as CreateAngleDimensions creates it, and is created in the current database, where the old one has to be. It gets the old one's settings (pen, inner or outer arc, markers, witness lines, text pen, size, font, style, position and direction, custom text and the rest of API_AngleDimensionType), layer, story and renovation status, and its classifications, element categories and property values, and its Element ID where Archicad gives angle dimensions one (Archicad 29 refuses an Element ID on them, so there is none to carry); the text goes back to its automatic place on the new arc. The old angle dimension is then deleted. Each angle dimension is recreated in its own undo step, and when any step fails nothing is changed for it. The new angle dimension has a new GUID: the result maps the old GUID to the new one and lists what could not be carried over (the group it was in).",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 5,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3630,
-     "title": "[4/6] Grasshopper components to recreate elements and change curtain wall panels"
+     "name": "RecreateAngleDimensionsComponent",
+     "path": "Components/ElementsComponents/RecreateAngleDimensionsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 5,
+   "coveredParameters": [
+    "angleDimensions",
+    "angleDimensions.arcPosition",
+    "angleDimensions.elementId",
+    "angleDimensions.firstLine",
+    "angleDimensions.secondLine"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "ChangeTextContent",
@@ -9459,25 +9504,22 @@
    "group": "Element Commands",
    "version": "2.0.1",
    "brief": "Returns the custom profiles walls, beams and columns use, with the values the element gives them: the width and height of the stretched profile and the value of each profile modifier, measured on the stretched profile of the element, or on its original profile when Archicad returns the stretched one without modifiers, or on the profile attribute when Archicad returns no profile of a beam or column segment, or one without its profile attribute and modifiers (one per Profile wall, one per Profile segment of a beam or column). Read only: the Archicad API has no function that writes an element's modifier values or stretch.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 1,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3631,
-     "title": "[5/6] Grasshopper components for profile values, typed property values, attribute duplication, 3D Documents, layout subsets and camera sets"
+     "name": "GetProfileValuesOfElementsComponent",
+     "path": "Components/ElementsComponents/GetProfileValuesOfElementsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 1,
+   "coveredParameters": [
+    "elements"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "CreateGroups",
@@ -10533,25 +10575,23 @@
    "group": "Property Commands",
    "version": "2.0.1",
    "brief": "Returns the property values of the elements in JSON's own types instead of display text: numbers, integers, booleans, strings, lists of them, and the chosen options of an option set as their identifiers (a list for a multiple choice). Each value comes with its type (number, length, area, volume, angle, integer, string, boolean, their lists, singleEnum, multiEnum), its status (normal, userUndefined or notAvailable) and isDefault, in the PropertyValueDetails shape of Graphisoft's API. Measured values are in SI units (meters, square meters, cubic meters, radians) whatever the project's working units and language, and an option is named by its nonLocalizedValue when it has one. A property that is not found, cannot be evaluated for the element or has a Guid value gets an error item.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 2,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3631,
-     "title": "[5/6] Grasshopper components for profile values, typed property values, attribute duplication, 3D Documents, layout subsets and camera sets"
+     "name": "GetTypedPropertyValuesOfElementsComponent",
+     "path": "Components/PropertiesComponents/GetTypedPropertyValuesOfElementsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 2,
+   "coveredParameters": [
+    "elements",
+    "properties"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "SetPropertyValuesOfElements",
@@ -10992,7 +11032,7 @@
   {
    "id": "DeletePropertyGroups",
    "group": "Property Commands",
-   "version": "1.0.9",
+   "version": "1.1.1",
    "brief": "Deletes the given Custom Property Groups. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each property group that exists gets wouldDelete.",
    "status": "done",
    "reason": "",
@@ -11015,7 +11055,7 @@
   {
    "id": "CreatePropertyDefinitions",
    "group": "Property Commands",
-   "version": "1.0.9",
+   "version": "1.1.1",
    "brief": "Creates Custom Property Definitions based on the given parameters.",
    "status": "done",
    "reason": "",
@@ -11041,7 +11081,7 @@
   {
    "id": "DeletePropertyDefinitions",
    "group": "Property Commands",
-   "version": "1.0.9",
+   "version": "1.1.1",
    "brief": "Deletes the given Custom Property Definitions. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each property that exists gets wouldDelete.",
    "status": "done",
    "reason": "",
@@ -12742,25 +12782,26 @@
    "group": "Attribute Commands",
    "version": "2.0.2",
    "brief": "Duplicates attributes of any type that can be created (layers, line types, fills, composites, surfaces, layer combinations, zone categories, profiles, pen tables, MEP systems, operation profiles, building materials), each given by attributeId or by attributeType and attributeIndex, under a new name. The copy gets every setting of the source with its extended definition (composite skins, profile geometry, fill pattern, layer combination and pen table items), its classification items, the values of its custom properties that are not the default, and from Archicad 26 its attribute folder. A new name that is empty or already used by an attribute of the same type is an error item, never a rename; pens and fonts cannot be created, so they are error items too. Archicad chooses the index of the copy (ReindexAttributes can move it) and gives it a new attribute id. What could not be copied (a classification item, a property value, the folder) is listed in the warnings of the copy. Returns one item per input attribute.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 5,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3631,
-     "title": "[5/6] Grasshopper components for profile values, typed property values, attribute duplication, 3D Documents, layout subsets and camera sets"
+     "name": "DuplicateAttributesComponent",
+     "path": "Components/AttributesComponents/DuplicateAttributesComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 5,
+   "coveredParameters": [
+    "attributes",
+    "attributes.attributeId",
+    "attributes.attributeIndex",
+    "attributes.attributeType",
+    "attributes.newName"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "ModifyLayers",
@@ -15641,25 +15682,24 @@
    "group": "Navigator Commands",
    "version": "2.0.1",
    "brief": "Creates 3D Documents with the given names and reference IDs, in the Project Map's 3D Documents folder. Archicad gives each its starting settings; Get3DDocumentSettings reads them and Set3DDocumentSettings changes its view, cut and filter. Returns the databaseId and the Project Map navigatorItemId of each new 3D Document.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 3,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3631,
-     "title": "[5/6] Grasshopper components for profile values, typed property values, attribute duplication, 3D Documents, layout subsets and camera sets"
+     "name": "Create3DDocumentsComponent",
+     "path": "Components/NavigatorComponents/Create3DDocumentsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 3,
+   "coveredParameters": [
+    "documentsData",
+    "documentsData.name",
+    "documentsData.referenceId"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "CreateDetailMarkers",
@@ -15859,25 +15899,22 @@
    "group": "Navigator Commands",
    "version": "2.0.1",
    "brief": "Changes the settings of existing Layout Book subsets (name, ID prefix, numbering style, start at, ...), the fields of CreateLayoutSubset; the ones not given keep their value. The Archicad API can neither change the settings of a subset nor delete one, so a new subset is created with the changed settings right after the old one, and the old one's layouts and subsets are moved into it in their order; when a move fails, the ones moved before are moved back. The old subset is left empty, and its id is returned with the new one's: delete it in Archicad. These navigator functions are not undoable.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 1,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3631,
-     "title": "[5/6] Grasshopper components for profile values, typed property values, attribute duplication, 3D Documents, layout subsets and camera sets"
+     "name": "ChangeLayoutSubsetSettingsComponent",
+     "path": "Components/NavigatorComponents/ChangeLayoutSubsetSettingsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 1,
+   "coveredParameters": [
+    "subsets"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "CreateDrawings",
@@ -16384,7 +16421,7 @@
    "id": "GetView2DTransformations",
    "group": "Navigator Commands",
    "version": "1.1.7",
-   "brief": "Get zoom and rotation of 2D views",
+   "brief": "Get the zoom and rotation of 2D windows. For a View Map view that saves its zoom (as SetViewRotation makes it do) it returns the zoom and rotation the view is saved with, like GetViewSettings; for any other navigator item, and for databases, the current zoom and rotation of the database behind it.",
    "status": "done",
    "reason": "",
    "components": [
@@ -16683,100 +16720,109 @@
    "group": "Navigator Commands",
    "version": "2.0.1",
    "brief": "Creates empty Camera Sets (camera paths) with the given names, and makes one the active Camera Set when isActive is true. Returns their element ids, which GetCameras lists as cameraSetElementId. Delete them with DeleteElements.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 3,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3631,
-     "title": "[5/6] Grasshopper components for profile values, typed property values, attribute duplication, 3D Documents, layout subsets and camera sets"
+     "name": "CreateCameraSetsComponent",
+     "path": "Components/NavigatorComponents/CreateCameraSetsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 3,
+   "coveredParameters": [
+    "cameraSets",
+    "cameraSets.isActive",
+    "cameraSets.name"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "ModifyCameraSets",
    "group": "Navigator Commands",
    "version": "2.0.1",
    "brief": "Renames Camera Sets (camera paths) and makes one of them the active Camera Set (isActive true); the set active before is then no longer active. Values not given are kept.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 4,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3631,
-     "title": "[5/6] Grasshopper components for profile values, typed property values, attribute duplication, 3D Documents, layout subsets and camera sets"
+     "name": "ModifyCameraSetsComponent",
+     "path": "Components/NavigatorComponents/ModifyCameraSetsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 4,
+   "coveredParameters": [
+    "cameraSets",
+    "cameraSets.cameraSetElementId",
+    "cameraSets.isActive",
+    "cameraSets.name"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "CreateCameras",
    "group": "Navigator Commands",
    "version": "2.0.1",
    "brief": "Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and target positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun (by angles or by date and time) and pen; the rest comes from the Camera tool defaults. Returns their element ids, which GetCameras lists. Delete them with DeleteElements.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 9,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3633,
-     "title": "[6/6] Grasshopper components for cameras, interior elevations, change markers, MEP route rebuild and trim direction"
+     "name": "CreateCamerasComponent",
+     "path": "Components/NavigatorComponents/CreateCamerasComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 9,
+   "coveredParameters": [
+    "cameras",
+    "cameras.cameraPosition",
+    "cameras.cameraSetElementId",
+    "cameras.isTwoPointPersp",
+    "cameras.pen",
+    "cameras.rollAngle",
+    "cameras.sun",
+    "cameras.targetPosition",
+    "cameras.viewCone"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "ModifyCameras",
    "group": "Navigator Commands",
    "version": "2.0.1",
    "brief": "Changes perspective cameras: the camera and target positions (with their heights), view cone, roll angle, two-point perspective, sun (by angles or by date and time) and pen. Values not given are kept; each camera keeps its element id, its Camera Set and its place in the path. View cone and roll angle are in the units GetCameras returns them.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 9,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3633,
-     "title": "[6/6] Grasshopper components for cameras, interior elevations, change markers, MEP route rebuild and trim direction"
+     "name": "ModifyCamerasComponent",
+     "path": "Components/NavigatorComponents/ModifyCamerasComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 9,
+   "coveredParameters": [
+    "cameras",
+    "cameras.cameraElementId",
+    "cameras.cameraPosition",
+    "cameras.isTwoPointPersp",
+    "cameras.pen",
+    "cameras.rollAngle",
+    "cameras.sun",
+    "cameras.targetPosition",
+    "cameras.viewCone"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "Get3DStyles",
@@ -17467,25 +17513,22 @@
    "group": "Navigator Commands",
    "version": "2.0.1",
    "brief": "Sets settings of the given Interior Elevation elements: the stories they are shown on, the common marker's visibility, pen, font and sizes, and for each segment, chosen by its index in GetDetailsOfElements' segments, its name, reference ID and the segment settings of SetSectionsAndElevationsDetails. The element keeps its GUID and its segments keep their viewpoints. A bad segment entry changes nothing on that element, a change Archicad refuses fails the item with the fields that were asked for, and a change Archicad does not keep (read back after the change) fails the item with the fields it did not apply.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 1,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3633,
-     "title": "[6/6] Grasshopper components for cameras, interior elevations, change markers, MEP route rebuild and trim direction"
+     "name": "SetInteriorElevationsDetailsComponent",
+     "path": "Components/NavigatorComponents/SetInteriorElevationsDetailsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 1,
+   "coveredParameters": [
+    "interiorElevationsWithDetails"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "MoveNavigatorItem",
@@ -18146,7 +18189,7 @@
   {
    "id": "GetRevisionIssues",
    "group": "Revision Management Commands",
-   "version": "1.1.9",
+   "version": "1.2.0",
    "brief": "Retrieves all issues.",
    "status": "done",
    "reason": "",
@@ -18192,7 +18235,7 @@
   {
    "id": "GetRevisionChanges",
    "group": "Revision Management Commands",
-   "version": "1.1.9",
+   "version": "1.2.0",
    "brief": "Retrieves all changes.",
    "status": "done",
    "reason": "",
@@ -18232,7 +18275,7 @@
   {
    "id": "GetDocumentRevisions",
    "group": "Revision Management Commands",
-   "version": "1.1.9",
+   "version": "1.2.0",
    "brief": "Retrieves all document revisions.",
    "status": "done",
    "reason": "",
@@ -18252,7 +18295,7 @@
   {
    "id": "GetCurrentRevisionChangesOfLayouts",
    "group": "Revision Management Commands",
-   "version": "1.1.9",
+   "version": "1.2.0",
    "brief": "Retrieves all changes belong to the last revision of the given layouts.",
    "status": "done",
    "reason": "",
@@ -18274,7 +18317,7 @@
   {
    "id": "GetRevisionChangesOfElements",
    "group": "Revision Management Commands",
-   "version": "1.1.9",
+   "version": "1.2.0",
    "brief": "Retrieves the changes belong to the given elements: the Changes Archicad records for an element, and for a Change Marker the Change it is linked to.",
    "status": "done",
    "reason": "",
@@ -18298,50 +18341,64 @@
    "group": "Revision Management Commands",
    "version": "2.0.1",
    "brief": "Creates Change Markers (revision clouds) in the database of the active window, each with a cloud polygon, its marker components, the position it points to and the position of its marker head. A marker can be linked to an existing Change by its ID, or create a new Change with an ID and a description (createChange): the Archicad API creates Changes only this way. The marker head uses the Change Marker tool defaults, with the angle and always-horizontal setting given (angle, horizontalMarker). ModifyChangeMarkers takes the same settings. GetDetailsOfElements reads the markers back.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 11,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3633,
-     "title": "[6/6] Grasshopper components for cameras, interior elevations, change markers, MEP route rebuild and trim direction"
+     "name": "CreateChangeMarkersComponent",
+     "path": "Components/RevisionComponents/CreateChangeMarkersComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 11,
+   "coveredParameters": [
+    "changeMarkersData",
+    "changeMarkersData.angle",
+    "changeMarkersData.changeDescription",
+    "changeMarkersData.changeId",
+    "changeMarkersData.createChange",
+    "changeMarkersData.horizontalMarker",
+    "changeMarkersData.layerIndex",
+    "changeMarkersData.markerComponent",
+    "changeMarkersData.markerPosition",
+    "changeMarkersData.polygon",
+    "changeMarkersData.position"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "ModifyChangeMarkers",
    "group": "Revision Management Commands",
    "version": "2.0.1",
    "brief": "Changes existing Change Markers (revision clouds) with the keys CreateChangeMarkers takes and GetDetailsOfElements returns: the Change the marker is linked to (an existing Change by its ID, a new Change made with createChange, or no Change with linkType Unlinked), the marker components, the angle and always-horizontal setting of the marker head, the position of the marker head (markerPosition), and the point a marker without a cloud polygon points to (position). Only the given settings are changed. The cloud polygon cannot be changed, as Archicad keeps it: delete the marker and create it again. The marker is read back, so a value Archicad did not keep is reported as a failure.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 11,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3633,
-     "title": "[6/6] Grasshopper components for cameras, interior elevations, change markers, MEP route rebuild and trim direction"
+     "name": "ModifyChangeMarkersComponent",
+     "path": "Components/RevisionComponents/ModifyChangeMarkersComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 11,
+   "coveredParameters": [
+    "changeMarkersWithDetails",
+    "changeMarkersWithDetails.angle",
+    "changeMarkersWithDetails.changeDescription",
+    "changeMarkersWithDetails.changeId",
+    "changeMarkersWithDetails.createChange",
+    "changeMarkersWithDetails.elementId",
+    "changeMarkersWithDetails.horizontalMarker",
+    "changeMarkersWithDetails.linkType",
+    "changeMarkersWithDetails.markerComponent",
+    "changeMarkersWithDetails.markerPosition",
+    "changeMarkersWithDetails.position"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "GetDesignOptions",
@@ -19625,25 +19682,22 @@
    "group": "MEP Commands",
    "version": "2.0.1",
    "brief": "Rebuilds the given MEP routing elements along new node coordinates or along their current polyline: this adds or removes nodes (bend points), leaves out with removeCollinearNodes the nodes where the route goes straight on (as Purge Unused MEP Nodes does), and with resetCustomSegments resets customized segments and nodes (as Reset Custom Segments does). Each route is deleted and placed again from its own settings, under its own guid when Archicad allows it and else under a new one, which the response gives. Every segment, node and fitting gets a new guid (see guidMap); labels, dimensions and other things attached to them are not carried over (their Solid Element Operation links are). Use ModifyMEPRoutingElements nodePositions instead when the node count stays the same: it keeps every guid. Kept: each new segment gets the size (shape, width, height, reference id) and the preference table, anchor, reference line offsets, wall thickness, connection style, flange size and rigid segment settings (insulation) of the old segment it lies along most, and each new node the transition placement and elbow and transition settings of the old node at its position (a new segment along old segments of different sizes gets those of the one it overlaps most, with a warning; a segment along no old segment, such as a new end, those of its nearest neighbour along the route); the route's layer, home story, renovation status (given to every part), element ID, classifications and the property values set on it; its connections at both ends; and the Solid Element Operation links of the route and of each rigid segment, elbow and transition the guidMap pairs with an old one, as target and as operator. Not kept: the guids of the segments, rigid segments, nodes, elbows and transitions; the element IDs, classifications, property values and own renovation status of single parts; and the route's design option, which is not set. Refused, with nothing changed: a route that ends at a tee (Branch) or has a take-off on a segment, which Archicad deletes with the route. What could not be carried over is listed in the item's warnings. Nothing is changed when the nodes make a segment without length or the route cannot be deleted. Available from Archicad 28.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 1,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3633,
-     "title": "[6/6] Grasshopper components for cameras, interior elevations, change markers, MEP route rebuild and trim direction"
+     "name": "RebuildMEPRoutingElementsComponent",
+     "path": "Components/MEPComponents/RebuildMEPRoutingElementsComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 1,
+   "coveredParameters": [
+    "routingElements"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "ModifyMEPPorts",
@@ -21440,25 +21494,22 @@
    "group": "Solid Element Operation Commands",
    "version": "2.0.1",
    "brief": "Removes one direction of a trim: the trim of an element by a roof or shell, keeping the other direction when the two trim each other (two roofs or shells). The Archicad API can only remove both directions at once, so the command reads the other direction and its trim type, removes the trim and trims the other direction again, in one undo step, and reads the result back. A pair whose element is not trimmed by its trimming element fails without changing anything; when Archicad fails to remove or trim again, the whole call is undone.",
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
-   "components": [],
-   "parameters": null,
-   "parameterCount": 1,
-   "coveredParameters": [],
-   "missingParameters": [],
-   "pullRequests": [
+   "components": [
     {
-     "number": 3633,
-     "title": "[6/6] Grasshopper components for cameras, interior elevations, change markers, MEP route rebuild and trim direction"
+     "name": "RemoveElementTrimDirectionComponent",
+     "path": "Components/SolidOperationComponents/RemoveElementTrimDirectionComponent.cs"
     }
    ],
-   "issues": [
-    {
-     "number": 3625,
-     "title": "Grasshopper components for 42 commands without one"
-    }
-   ]
+   "parameters": "all",
+   "parameterCount": 1,
+   "coveredParameters": [
+    "elementPairs"
+   ],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
   },
   {
    "id": "GetElementTrims",
@@ -21581,12 +21632,7 @@
     "zoomLevel"
    ],
    "missingParameters": [],
-   "pullRequests": [
-    {
-     "number": 3555,
-     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
-    }
-   ],
+   "pullRequests": [],
    "issues": [
     {
      "number": 3556,
@@ -21614,12 +21660,7 @@
     "uiId"
    ],
    "missingParameters": [],
-   "pullRequests": [
-    {
-     "number": 3555,
-     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -21664,12 +21705,7 @@
     "subtypeUnID"
    ],
    "missingParameters": [],
-   "pullRequests": [
-    {
-     "number": 3555,
-     "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {

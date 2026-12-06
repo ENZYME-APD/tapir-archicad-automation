@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-06 08:08 UTC",
+ "generatedAt": "2026-12-06 20:54 UTC",
  "versions": [
   25,
   26,
@@ -4030,12 +4030,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3568,
-     "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
-    }
-   ],
+   "pullRequests": [],
    "issues": [
     {
      "number": 1820,
@@ -5437,7 +5432,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3643,
+     "title": "AC29 Win: with Tapir installed, Object/Lamp settings dialogs never appear (created hidden, then destroyed)"
+    }
+   ]
   },
   {
    "id": "ACAPI_Dialog_OpenLibPartFileDialog",
@@ -5775,24 +5775,8 @@
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
     },
     {
-     "number": 3478,
-     "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
-    },
-    {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
-    },
-    {
-     "number": 3165,
-     "title": "CreateRailings: build a railing from a favorite with its parts' settings"
-    },
-    {
-     "number": 2712,
-     "title": "ModifyAssociativeDimensions: move dimension texts and set text placement"
-    },
-    {
-     "number": 2550,
-     "title": "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults"
     }
    ],
    "issues": []
@@ -6743,10 +6727,6 @@
     {
      "number": 3421,
      "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
-    },
-    {
-     "number": 2550,
-     "title": "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults"
     }
    ],
    "issues": [
@@ -6797,12 +6777,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3165,
-     "title": "CreateRailings: build a railing from a favorite with its parts' settings"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -6986,10 +6961,6 @@
     {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
-    },
-    {
-     "number": 3165,
-     "title": "CreateRailings: build a railing from a favorite with its parts' settings"
     }
    ],
    "issues": [
@@ -7017,12 +6988,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3165,
-     "title": "CreateRailings: build a railing from a favorite with its parts' settings"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7307,10 +7273,6 @@
     {
      "number": 2797,
      "title": "CreateBeams, CreateColumns: take the floor plan display settings"
-    },
-    {
-     "number": 2550,
-     "title": "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults"
     }
    ],
    "issues": []
@@ -7545,12 +7507,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3165,
-     "title": "CreateRailings: build a railing from a favorite with its parts' settings"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7853,20 +7810,8 @@
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
     },
     {
-     "number": 3478,
-     "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
-    },
-    {
      "number": 3262,
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
-    },
-    {
-     "number": 2712,
-     "title": "ModifyAssociativeDimensions: move dimension texts and set text placement"
-    },
-    {
-     "number": 2550,
-     "title": "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults"
     }
    ],
    "issues": []
@@ -9307,12 +9252,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3165,
-     "title": "CreateRailings: build a railing from a favorite with its parts' settings"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -10412,12 +10352,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3478,
-     "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -11001,7 +10936,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3520,
+     "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
+    }
+   ],
    "issues": []
   },
   {
@@ -11908,7 +11848,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -12177,7 +12122,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -14225,12 +14175,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3493,
-     "title": "GetView2DTransformations: return the saved rotation of a View Map view"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -19490,12 +19435,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3493,
-     "title": "GetView2DTransformations: return the saved rotation of a View Map view"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25319,14 +25259,6 @@
     {
      "number": 2797,
      "title": "CreateBeams, CreateColumns: take the floor plan display settings"
-    },
-    {
-     "number": 2712,
-     "title": "ModifyAssociativeDimensions: move dimension texts and set text placement"
-    },
-    {
-     "number": 2550,
-     "title": "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults"
     }
    ],
    "issues": []
@@ -26670,12 +26602,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3165,
-     "title": "CreateRailings: build a railing from a favorite with its parts' settings"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -26709,12 +26636,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3165,
-     "title": "CreateRailings: build a railing from a favorite with its parts' settings"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -27093,12 +27015,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3165,
-     "title": "CreateRailings: build a railing from a favorite with its parts' settings"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -27149,12 +27066,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3165,
-     "title": "CreateRailings: build a railing from a favorite with its parts' settings"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -27324,12 +27236,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3165,
-     "title": "CreateRailings: build a railing from a favorite with its parts' settings"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -27450,12 +27357,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3533,
-     "title": "MEP creation commands: say when the license has no MEP domain"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -30177,7 +30079,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3536,
+     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
+    }
+   ],
    "issues": []
   },
   {
@@ -31055,24 +30962,12 @@
      "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
     },
     {
-     "number": 3478,
-     "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
-    },
-    {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
     },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
-    },
-    {
-     "number": 2712,
-     "title": "ModifyAssociativeDimensions: move dimension texts and set text placement"
-    },
-    {
-     "number": 2550,
-     "title": "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults"
     }
    ],
    "issues": []
@@ -37559,10 +37454,6 @@
      "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
     },
     {
-     "number": 3165,
-     "title": "CreateRailings: build a railing from a favorite with its parts' settings"
-    },
-    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     },
@@ -37573,14 +37464,6 @@
     {
      "number": 2729,
      "title": "SetMEPRoutingParameters: set the transition angle of ducts"
-    },
-    {
-     "number": 2712,
-     "title": "ModifyAssociativeDimensions: move dimension texts and set text placement"
-    },
-    {
-     "number": 2550,
-     "title": "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults"
     }
    ],
    "issues": []
@@ -44222,24 +44105,12 @@
      "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
     },
     {
-     "number": 3478,
-     "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
-    },
-    {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
     },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
-    },
-    {
-     "number": 2712,
-     "title": "ModifyAssociativeDimensions: move dimension texts and set text placement"
-    },
-    {
-     "number": 2550,
-     "title": "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults"
     }
    ],
    "issues": []
@@ -47358,24 +47229,12 @@
      "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
     },
     {
-     "number": 3478,
-     "title": "GetConnectedElements: list the subelements of Curtain Walls, Railings, Stairs, Beams and Columns"
-    },
-    {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
     },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
-    },
-    {
-     "number": 2712,
-     "title": "ModifyAssociativeDimensions: move dimension texts and set text placement"
-    },
-    {
-     "number": 2550,
-     "title": "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults"
     }
    ],
    "issues": []
@@ -53878,12 +53737,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 2550,
-     "title": "[2/2] Add ModifyCurtainWallClasses: edit curtain wall frame and panel class defaults"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
