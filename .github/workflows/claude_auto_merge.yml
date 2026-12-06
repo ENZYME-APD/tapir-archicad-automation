@@ -46,14 +46,12 @@ run-name: "${{ inputs.pr_smasher && 'PR Smasher' || 'Auto Merge' }}"
 #     exception is archicad-addon/devkits.json on the new Archicad version
 #     pull request of archicad_devkit_update.yml, when it only appends
 #     versions (see devkits_appended).
-# The PR Smasher. "Run workflow" with pr_smasher, e.g. just before a release;
-# only people with write access can start it. Its first job lists every open
-# pull request in the run's summary (title, author, and why each one that is
-# not ready is not), with those that clear every gate but the waiting time
-# first. Its `smash` job then waits on the `pr-smasher` environment: a
-# required reviewer presses "Review deployments", types the numbers of any
-# pull requests to leave out in the comment, and approves; the job merges the
-# rest of the list, every gate checked again. With dry_run it only lists.
+# The PR Smasher. "Run workflow" with pr_smasher merges the bot pull requests
+# that clear every gate but the waiting time, e.g. just before a release; only
+# people with write access can start it. Every run's summary lists every open
+# pull request (title, author, and why each one that is not ready is not), the
+# ready ones first. So a person runs it with dry_run first to see the list,
+# then again without, typing the numbers of any to keep out in leave_out.
 # The pass itself is .github/scripts/auto_merge.sh, the summary
 # .github/scripts/auto_merge_summary.py.
 # Release fixes. A bot pull request that fixes a release-failure issue (opened
@@ -121,6 +119,10 @@ on:
         description: 'PR Smasher: merge every bot pull request that is ready, without the waiting time (every other gate still applies), e.g. before a release'
         type: boolean
         default: false
+      leave_out:
+        description: 'PR Smasher: numbers of pull requests not to merge, e.g. 3584 3552'
+        type: string
+        default: ''
 
 # No concurrency group: with one, every finished build queued a run that the
 # next one replaced, and each replaced run showed as cancelled on main. A run
@@ -151,8 +153,6 @@ jobs:
       checks: read
       statuses: read
       actions: write         # see whether a newer run is waiting; start the next split part
-    outputs:
-      ready: ${{ steps.summary.outputs.ready }}
 
     steps:
       # The pass itself is .github/scripts/auto_merge.sh, taken from the
@@ -175,15 +175,14 @@ jobs:
         run: |
           set -euo pipefail
           # A person's run without the waiting time does what a newer
-          # automatic run would not, so it never steps aside; and a PR
-          # Smasher run waiting for its approval holds no other run back.
+          # automatic run would not, so it never steps aside.
           if [ "${PR_SMASHER:-}" = "true" ]; then
             echo "The PR Smasher, started by hand: not stepping aside."
             echo "count=0" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           newer=$(gh api "repos/$REPO/actions/workflows/claude_auto_merge.yml/runs?per_page=50" \
-            --jq "[.workflow_runs[] | select(.id > $RUN_ID and .status != \"completed\" and .display_title != \"PR Smasher\")] | length")
+            --jq "[.workflow_runs[] | select(.id > $RUN_ID and .status != \"completed\")] | length")
           echo "Newer runs waiting or running: $newer"
           echo "count=$newer" >> "$GITHUB_OUTPUT"
 
@@ -195,10 +194,9 @@ jobs:
           BOT_AUTO_MERGE: ${{ vars.BOT_AUTO_MERGE }}
           BOT_DELAY_HOURS: ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }}
           RELEASE_FIX: ${{ vars.RELEASE_FIX }}
-          # The PR Smasher only lists here; its `smash` job merges what the
-          # person approves.
-          DRY_RUN: ${{ inputs.dry_run || inputs.pr_smasher }}
+          DRY_RUN: ${{ inputs.dry_run }}
           PR_SMASHER: ${{ inputs.pr_smasher }}
+          EXCLUDE: ${{ inputs.leave_out }}
           PR_LIST: ${{ runner.temp }}/open_prs.json
         run: |
           set -o pipefail
@@ -209,83 +207,8 @@ jobs:
         if: always() && steps.newer.outputs.count == '0'
         env:
           REPO: ${{ github.repository }}
-          MODE: ${{ inputs.pr_smasher && 'list' || 'auto' }}
+          MODE: ${{ inputs.pr_smasher && (inputs.dry_run && 'list' || 'smash') || 'auto' }}
         run: |
           python3 -I .github/scripts/auto_merge_summary.py "$MODE" \
             "$RUNNER_TEMP/auto_merge.log" "$RUNNER_TEMP/open_prs.json"
 
-  # The PR Smasher's second half. It waits on the `pr-smasher` environment,
-  # whose required reviewers (Settings > Environments) get GitHub's "Review
-  # deployments" button on the run: Approve merges the list of the summary
-  # above, less the pull request numbers typed in the approval's comment;
-  # Reject merges nothing. Every gate is checked again before each merge,
-  # with the waiting time left out as in the first job. Without a required
-  # reviewer GitHub would not wait, so the job then merges nothing.
-  smash:
-    needs: merge
-    if: inputs.pr_smasher && !inputs.dry_run && needs.merge.outputs.ready != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment: pr-smasher
-    permissions:
-      contents: write
-      pull-requests: write
-      issues: write
-      checks: read
-      statuses: read
-      actions: write         # read the approval; start the next split part or the release
-
-    steps:
-      - name: Check out the merge script
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-          sparse-checkout: .github/scripts
-          sparse-checkout-cone-mode: false
-
-      - name: Read the approval
-        id: approval
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-        run: |
-          set -euo pipefail
-          approvals=$(gh api "repos/$REPO/actions/runs/$RUN_ID/approvals" \
-            --jq '[.[] | select(.state == "approved" and any(.environments[]; .name == "pr-smasher"))]')
-          if [ "$(jq length <<<"$approvals")" -eq 0 ]; then
-            echo "::error::Nobody approved this run: the pr-smasher environment has no required reviewer, so GitHub did not wait. Add one in Settings > Environments > pr-smasher and run the PR Smasher again."
-            exit 1
-          fi
-          jq -r '.[] | "Approved by \(.user.login): \(.comment // "")"' <<<"$approvals"
-          # Only the digits of the comment count: "3584, #3552" leaves out both.
-          excluded=$(jq -r '[.[].comment // ""] | join(" ")' <<<"$approvals" | tr -c '0-9' ' ' | xargs -n1 2>/dev/null | sort -un | xargs || true)
-          echo "Left out: ${excluded:-none}"
-          echo "excluded=$excluded" >> "$GITHUB_OUTPUT"
-
-      - name: Merge the approved list
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          BOT_AUTO_MERGE: ${{ vars.BOT_AUTO_MERGE }}
-          BOT_DELAY_HOURS: ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }}
-          RELEASE_FIX: ${{ vars.RELEASE_FIX }}
-          DRY_RUN: 'false'
-          PR_SMASHER: 'true'
-          ONLY: ${{ needs.merge.outputs.ready }}
-          EXCLUDE: ${{ steps.approval.outputs.excluded }}
-          PR_LIST: ${{ runner.temp }}/open_prs.json
-        run: |
-          set -o pipefail
-          bash .github/scripts/auto_merge.sh | tee "$RUNNER_TEMP/auto_merge.log"
-
-      - name: Summarise the merges
-        if: always() && steps.approval.outcome == 'success'
-        env:
-          REPO: ${{ github.repository }}
-          APPROVED: ${{ needs.merge.outputs.ready }}
-          EXCLUDED: ${{ steps.approval.outputs.excluded }}
-        run: |
-          python3 -I .github/scripts/auto_merge_summary.py smash \
-            "$RUNNER_TEMP/auto_merge.log" "$RUNNER_TEMP/open_prs.json"

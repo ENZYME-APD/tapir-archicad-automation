@@ -4,11 +4,8 @@ and what the pass decided about it.
     python3 auto_merge_summary.py <mode> <log> <pr list>
 
 <log> is the output of auto_merge.sh, <pr list> the PR_LIST file it wrote.
-<mode> is
-  list   the PR Smasher's first job: every open pull request, the ones
-         ready to merge first; writes `ready=<numbers>` to GITHUB_OUTPUT
-  smash  the PR Smasher's second job: what it merged of the approved list
-  auto   an ordinary run: the same table as `list`
+<mode> is `list` for a PR Smasher dry run (the list a person then merges),
+`smash` for a PR Smasher run that merges, and `auto` for any other run.
 The markdown goes to GITHUB_STEP_SUMMARY (stdout without it). Standard
 library only.
 """
@@ -87,89 +84,60 @@ def main():
             prs = json.load(f)
     except (OSError, ValueError):
         prs = []
-    by_number = {pr["number"]: pr for pr in prs}
     outcomes = read_outcomes(log_path) if os.path.exists(log_path) else {}
 
-    out = []
-    ready_numbers = []
-    if mode in ("list", "auto"):
-        ready, merged, skipped, unseen = [], [], [], []
-        for pr in prs:
-            kind, reason = outcomes.get(pr["number"], ("unseen", "not looked at: the run stopped before it"))
-            if kind == "ready":
-                ready.append((pr, reason))
-            elif kind == "merged":
-                merged.append((pr, reason))
-            elif kind == "skip":
-                skipped.append((pr, reason))
-            else:
-                unseen.append((pr, reason))
-        ready_numbers = [pr["number"] for pr, _ in ready]
-        title = "PR Smasher: the list to approve" if mode == "list" else "Auto Merge"
-        out.append(f"## {title}\n")
-        parts = [f"**{len(prs)}** open pull requests"]
-        if mode == "list":
-            parts.append(f"**{len(ready)}** ready to merge")
+    merged, ready, left_out, skipped, unseen = [], [], [], [], []
+    for pr in prs:
+        kind, reason = outcomes.get(pr["number"], ("unseen", "not looked at: the run stopped before it"))
+        if kind == "merged":
+            merged.append((pr, reason))
+        elif kind == "ready":
+            ready.append((pr, reason))
+        elif kind == "skip" and reason.startswith("left out by"):
+            left_out.append((pr, reason))
+        elif kind == "skip":
+            skipped.append((pr, reason))
         else:
-            parts.append(f"**{len(merged)}** merged")
-            if ready:
-                parts.append(f"**{len(ready)}** would be merged (dry run)")
-        parts.append(f"**{len(skipped)}** not ready")
-        if unseen:
-            parts.append(f"**{len(unseen)}** not looked at")
-        out.append(": ".join([parts[0], ", ".join(parts[1:])]) + ".\n")
-        if mode == "list":
-            if ready:
-                out.append(
-                    "To merge them, open **Review deployments** at the top of this run, choose "
-                    "`pr-smasher`, and press **Approve and deploy**. To leave some out, type their "
-                    "numbers in the comment first (for example `3584 3552`). Every gate is checked "
-                    "again before each merge. **Reject** merges nothing.\n"
-                )
-            else:
-                out.append("Nothing is ready to merge, so there is nothing to approve.\n")
-        if merged:
-            out.append(f"### Merged ({len(merged)})\n")
-            out.append(table(merged, repo, False) + "\n")
+            unseen.append((pr, reason))
+
+    title = {"list": "PR Smasher: what it would merge", "smash": "PR Smasher"}.get(mode, "Auto Merge")
+    counts = [f"**{len(merged)}** merged"] if merged or mode == "smash" else []
+    if ready:
+        counts.append(f"**{len(ready)}** ready to merge")
+    if left_out:
+        counts.append(f"**{len(left_out)}** left out")
+    counts.append(f"**{len(skipped)}** not ready")
+    if unseen:
+        counts.append(f"**{len(unseen)}** not looked at")
+    out = [f"## {title}\n", f"**{len(prs)}** open pull requests: " + ", ".join(counts) + ".\n"]
+    if mode == "list":
         if ready:
-            heading = "Ready to merge" if mode == "list" else "Would be merged"
-            out.append(f"### {heading} ({len(ready)})\n")
-            out.append(table(ready, repo, False) + "\n")
-        if skipped:
-            skipped.sort(key=lambda row: (row[1].split(" ")[:3], -row[0]["number"]))
-            out.append(f"<details><summary><b>Not ready ({len(skipped)})</b></summary>\n")
-            out.append(table(skipped, repo, True) + "\n")
+            out.append(
+                "Nothing was merged (dry run). To merge them, run the workflow again with "
+                "**PR Smasher** ticked and **Dry run** not ticked; to keep some out, type their "
+                "numbers in **leave_out** (for example `3584 3552`). Every gate is checked again "
+                "before each merge.\n"
+            )
+        else:
+            out.append("Nothing is ready to merge.\n")
+    sections = [
+        ("Merged", merged, False, False),
+        ("Ready to merge" if mode == "list" else "Would be merged (dry run)", ready, False, False),
+        ("Left out", left_out, False, False),
+        ("Not ready", skipped, True, True),
+        ("Not looked at", unseen, True, False),
+    ]
+    for heading, rows, with_reason, folded in sections:
+        if not rows:
+            continue
+        if folded:
+            rows.sort(key=lambda row: (row[1].split(" ")[:3], -row[0]["number"]))
+            out.append(f"<details><summary><b>{heading} ({len(rows)})</b></summary>\n")
+        else:
+            out.append(f"### {heading} ({len(rows)})\n")
+        out.append(table(rows, repo, with_reason) + "\n")
+        if folded:
             out.append("</details>\n")
-        if unseen:
-            out.append(f"### Not looked at ({len(unseen)})\n")
-            out.append(table(unseen, repo, True) + "\n")
-    else:  # smash
-        approved = [int(n) for n in os.environ.get("APPROVED", "").split()]
-        excluded = {int(n) for n in os.environ.get("EXCLUDED", "").split()}
-        merged, refused, left_out = [], [], []
-        for number in approved:
-            pr = by_number.get(number, {"number": number, "title": "", "author": ""})
-            kind, reason = outcomes.get(number, ("gone", "no longer open"))
-            if number in excluded:
-                left_out.append((pr, "left out by the approver"))
-            elif kind == "merged":
-                merged.append((pr, reason))
-            else:
-                refused.append((pr, reason))
-        out.append("## PR Smasher: merged\n")
-        out.append(
-            f"**{len(approved)}** approved: **{len(merged)}** merged, "
-            f"**{len(left_out)}** left out, **{len(refused)}** not merged.\n"
-        )
-        if merged:
-            out.append(f"### Merged ({len(merged)})\n")
-            out.append(table(merged, repo, False) + "\n")
-        if refused:
-            out.append(f"### Not merged ({len(refused)})\n")
-            out.append(table(refused, repo, True) + "\n")
-        if left_out:
-            out.append(f"### Left out ({len(left_out)})\n")
-            out.append(table(left_out, repo, False) + "\n")
 
     text = "\n".join(out) + "\n"
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -178,12 +146,6 @@ def main():
             f.write(text)
     else:
         sys.stdout.write(text)
-    output = os.environ.get("GITHUB_OUTPUT")
-    if output and mode == "list":
-        with open(output, "a", encoding="utf-8") as f:
-            f.write(f"ready={' '.join(str(n) for n in ready_numbers)}\n")
-    elif mode == "list":
-        print(f"ready={' '.join(str(n) for n in ready_numbers)}")
 
 
 if __name__ == "__main__":

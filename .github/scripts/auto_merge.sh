@@ -4,9 +4,7 @@
 # commit (see the workflow for the environment it reads).
 #
 # Besides the workflow's own settings it reads:
-#   ONLY     pull request numbers, separated by spaces: look at these alone
-#            (the PR Smasher's approved list); empty looks at all of them
-#   EXCLUDE  pull request numbers to leave out (the PR Smasher's approver)
+#   EXCLUDE  pull request numbers not to merge (the PR Smasher's leave_out)
 #   PR_LIST  a file to write the open pull requests' numbers, titles,
 #            authors and branches to, for the run's summary
 # Each pull request's lines are a ::group::PR #<n> of the output; its
@@ -21,7 +19,6 @@ numberList() {
   for n in $(tr -c '0-9' ' ' <<<"${1:-}"); do out+="$n "; done
   printf '%s' "$out"
 }
-ONLY=$(numberList "${ONLY:-}")
 EXCLUDE=$(numberList "${EXCLUDE:-}")
 
 # Anything matching this runs with repository credentials or produces
@@ -125,10 +122,6 @@ echo "$(jq length <<<"$prs") open pull requests read in $(jq length <<<"$pages")
 if [ -n "${PR_LIST:-}" ]; then
   jq '[.[] | {number, title, author: (.author.login // ""), branch: .headRefName}]' <<<"$prs" > "$PR_LIST"
 fi
-if [ "$ONLY" != " " ]; then
-  prs=$(jq --arg only "$ONLY" '[.[] | (.number | tostring) as $n | select($only | contains(" \($n) "))]' <<<"$prs")
-  echo "Looking only at the approved list:$ONLY($(jq length <<<"$prs") of them still open)."
-fi
 
 if [ "$(jq length <<<"$prs")" -eq 0 ]; then
   echo "No open pull requests to consider."
@@ -141,7 +134,7 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
   passedTests=""
   pj=$(jq -c --argjson n "$pr" 'first(.[] | select(.number == $n))' <<<"$prs")
   case "$EXCLUDE" in
-    *" $pr "*) echo "skip: left out by the person who approved the run"; echo "::endgroup::"; continue ;;
+    *" $pr "*) echo "skip: left out by the person who started the run"; echo "::endgroup::"; continue ;;
   esac
 
   draft=$(jq -r '.isDraft' <<<"$pj")
