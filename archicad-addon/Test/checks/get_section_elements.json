@@ -1,0 +1,90 @@
+{
+  "title": "GetSectionElements lists the wall and the window of a section just made by CreateSections, whose window has never been opened (#3472)",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [ "CutPlane", "Wall", "Window" ],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 1150.0, "y": 1160.0 }, "endCoordinate": { "x": 1158.0, "y": 1160.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "window in the wall",
+      "command": "CreateWindows",
+      "params": {
+        "windowsData": [
+          { "ownerWallId": { "guid": "${wall}" }, "centerOffset": 4.0, "sillHeight": 0.9, "width": 1.0, "height": 1.2 }
+        ]
+      },
+      "save": { "window": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "section through the window, its window not opened",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1154.2, "y": 1155.0 }, "endCoordinate": { "x": 1154.2, "y": 1165.0 }, "depth": 3.0, "name": "TapirCheck unopened section elements", "floorIndex": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "its viewpoint",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Section" ] },
+      "save": { "sectionDb": "databases[0].databaseId.guid" },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "section elements of the never opened section",
+      "command": "GetSectionElements",
+      "creates": false,
+      "params": { "databases": [ { "databaseId": { "guid": "${sectionDb}" } } ] },
+      "expect": [
+        { "path": "executionResultForDatabases[0].success", "eq": true, "name": "no 'Failed to switch to database' (#3472)" },
+        { "path": "sectionElements[*].ownerElementId.guid", "contains": "${wall}", "name": "the wall is drawn in the section" },
+        { "path": "sectionElements[*].ownerElementId.guid", "contains": "${window}", "name": "the window is drawn in the section" }
+      ]
+    },
+    {
+      "id": "the floor plan is still the current window",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "FloorPlan", "name": "the starting window is brought back" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    }
+  ]
+}

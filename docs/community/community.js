@@ -729,12 +729,13 @@
         LOCALE = document.documentElement.lang || 'en';
         monthNames = (section.getAttribute ('data-months') || '').split (/\s+/);
         monthLabelPattern = section.getAttribute ('data-month-label') || monthLabelPattern;
-        fetch (COMMUNITY_URL, { cache: 'no-cache' }).then (function (response) {
+        // Through site.js's reader (TapirData), which turns to jsDelivr's copy when GitHub is slow.
+        (window.TapirData ? window.TapirData.read (COMMUNITY_URL, 'json') : fetch (COMMUNITY_URL, { cache: 'no-cache' }).then (function (response) {
             if (!response.ok) {
                 throw new Error (String (response.status));
             }
             return response.json ();
-        }).then (function (data) {
+        })).then (function (data) {
             try {
                 renderMomentum (data);
             } catch (e) {

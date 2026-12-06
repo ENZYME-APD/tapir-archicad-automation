@@ -1,0 +1,138 @@
+{
+  "title": "RenameNavigatorItem renames an independent detail and worksheet (no marker) through their databases",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [ "Detail", "Worksheet" ],
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "independent detail",
+      "command": "CreateDetails",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "detailsData": [
+          { "name": "TapirCheck Detail", "referenceId": "TCD-1" }
+        ]
+      },
+      "save": { "dNav": "databases[0].navigatorItemId.guid" },
+      "expect": [
+        { "path": "databases[0].navigatorItemId.guid", "exists": true, "name": "detail created with its Project Map item" }
+      ]
+    },
+    {
+      "id": "independent worksheet",
+      "command": "CreateWorksheets",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "worksheetsData": [
+          { "name": "TapirCheck Worksheet", "referenceId": "TCW-1" }
+        ]
+      },
+      "save": { "wNav": "databases[0].navigatorItemId.guid" },
+      "expect": [
+        { "path": "databases[0].navigatorItemId.guid", "exists": true, "name": "worksheet created with its Project Map item" }
+      ]
+    },
+    {
+      "id": "rename the detail and change its ID",
+      "command": "RenameNavigatorItem",
+      "creates": false,
+      "params": { "navigatorItemId": { "guid": "${dNav}" }, "newName": "TapirCheck Detail 2", "newId": "TCD-2" },
+      "expect": [
+        { "path": "success", "eq": true, "name": "the independent detail is renamed, not refused" }
+      ]
+    },
+    {
+      "id": "the detail database has the new name and ID",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Detail" ] },
+      "expect": [
+        { "path": "databases", "len": 1 },
+        { "path": "databases[0].name", "eq": "TapirCheck Detail 2" },
+        { "path": "databases[0].referenceId", "eq": "TCD-2" }
+      ]
+    },
+    {
+      "id": "change only the ID of the detail",
+      "command": "RenameNavigatorItem",
+      "creates": false,
+      "params": { "navigatorItemId": { "guid": "${dNav}" }, "newId": "TCD-3" },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "the detail keeps its name and has the new ID",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Detail" ] },
+      "expect": [
+        { "path": "databases[0].name", "eq": "TapirCheck Detail 2" },
+        { "path": "databases[0].referenceId", "eq": "TCD-3" }
+      ]
+    },
+    {
+      "id": "rename only the worksheet",
+      "command": "RenameNavigatorItem",
+      "creates": false,
+      "params": { "navigatorItemId": { "guid": "${wNav}" }, "newName": "TapirCheck Worksheet 2" },
+      "expect": [
+        { "path": "success", "eq": true, "name": "the independent worksheet is renamed, not refused" }
+      ]
+    },
+    {
+      "id": "the worksheet database has the new name and keeps its ID",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Worksheet" ] },
+      "expect": [
+        { "path": "databases", "len": 1 },
+        { "path": "databases[0].name", "eq": "TapirCheck Worksheet 2" },
+        { "path": "databases[0].referenceId", "eq": "TCW-1" }
+      ]
+    },
+    {
+      "id": "change the ID of the worksheet",
+      "command": "RenameNavigatorItem",
+      "creates": false,
+      "params": { "navigatorItemId": { "guid": "${wNav}" }, "newId": "TCW-2" },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "the worksheet database has the new ID",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Worksheet" ] },
+      "expect": [
+        { "path": "databases[0].name", "eq": "TapirCheck Worksheet 2" },
+        { "path": "databases[0].referenceId", "eq": "TCW-2" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${dNav}" } } ] }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${wNav}" } } ] }
+    }
+  ]
+}
