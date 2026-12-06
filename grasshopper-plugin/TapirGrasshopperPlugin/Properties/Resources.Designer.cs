@@ -6451,18 +6451,114 @@ namespace TapirGrasshopperPlugin.Properties
             }
         }
 
-        internal static System.Drawing.Bitmap CreatePictures
+        internal static System.Drawing.Bitmap ExecuteCommands
         {
             get {
-                object obj = ResourceManager.GetObject ("CreatePictures", resourceCulture);
+                object obj = ResourceManager.GetObject ("ExecuteCommands", resourceCulture);
                 return ((System.Drawing.Bitmap) (obj));
             }
         }
 
-        internal static System.Drawing.Bitmap ModifyHatches
+        internal static System.Drawing.Bitmap InsertStory
         {
             get {
-                object obj = ResourceManager.GetObject ("ModifyHatches", resourceCulture);
+                object obj = ResourceManager.GetObject ("InsertStory", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyStory
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyStory", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap MergeFile
+        {
+            get {
+                object obj = ResourceManager.GetObject ("MergeFile", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap SetCategoryValuesOfDefaults
+        {
+            get {
+                object obj = ResourceManager.GetObject ("SetCategoryValuesOfDefaults", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetPolygonVertexIdsOfElements
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetPolygonVertexIdsOfElements", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetRailingSegmentPatterns
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetRailingSegmentPatterns", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetElementFieldDefinitions
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetElementFieldDefinitions", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetFieldsOfElementDefaults
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetFieldsOfElementDefaults", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetZoneStampOfDefaults
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetZoneStampOfDefaults", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyPolylines
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyPolylines", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap SetElementFields
+        {
+            get {
+                object obj = ResourceManager.GetObject ("SetElementFields", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap SetFieldsOfElementDefaults
+        {
+            get {
+                object obj = ResourceManager.GetObject ("SetFieldsOfElementDefaults", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap SetZoneStampOfDefaults
+        {
+            get {
+                object obj = ResourceManager.GetObject ("SetZoneStampOfDefaults", resourceCulture);
                 return ((System.Drawing.Bitmap) (obj));
             }
         }
@@ -6475,18 +6571,18 @@ namespace TapirGrasshopperPlugin.Properties
             }
         }
 
-        internal static System.Drawing.Bitmap CreateRadialDimensions
+        internal static System.Drawing.Bitmap CreatePictures
         {
             get {
-                object obj = ResourceManager.GetObject ("CreateRadialDimensions", resourceCulture);
+                object obj = ResourceManager.GetObject ("CreatePictures", resourceCulture);
                 return ((System.Drawing.Bitmap) (obj));
             }
         }
 
-        internal static System.Drawing.Bitmap ModifyRadialDimensions
+        internal static System.Drawing.Bitmap CreateRadialDimensions
         {
             get {
-                object obj = ResourceManager.GetObject ("ModifyRadialDimensions", resourceCulture);
+                object obj = ResourceManager.GetObject ("CreateRadialDimensions", resourceCulture);
                 return ((System.Drawing.Bitmap) (obj));
             }
         }
@@ -6499,10 +6595,26 @@ namespace TapirGrasshopperPlugin.Properties
             }
         }
 
+        internal static System.Drawing.Bitmap ModifyHatches
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyHatches", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
         internal static System.Drawing.Bitmap ModifyPictures
         {
             get {
                 object obj = ResourceManager.GetObject ("ModifyPictures", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyRadialDimensions
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyRadialDimensions", resourceCulture);
                 return ((System.Drawing.Bitmap) (obj));
             }
         }

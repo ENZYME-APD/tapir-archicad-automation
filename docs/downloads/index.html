@@ -24,7 +24,7 @@
 <meta property="og:title" content="Download Tapir for Archicad | Tapir">
 <meta property="og:description" content="Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: live, and per day, per file, per Archicad version and per Tapir version.">
 <meta property="og:url" content="https://archicad-api.com/downloads/">
-<meta property="og:image" content="https://archicad-api.com/assets/share/default.png">
+<meta property="og:image" content="https://archicad-api.com/assets/share/downloads.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" data-i18n-attrs="content" content="Tapir: Automation for Archicad">
@@ -118,15 +118,16 @@
         <!-- The numbers: read from downloads.json (tools/generate_download_data.py) by downloads.js; hidden until it was read. -->
         <div id="stats-section" hidden
              data-change="{sign}{diff} in {days} days"
+             data-change-one="{sign}{diff} in 1 day"
              data-newest="A day for the newest release, {tag}"
              data-releases="Releases since {month}"
              data-chart-label="Downloads a day, Windows and Mac stacked, {first} to {last}. The table below lists every release."
              data-tip-release="Release {tag}, {from} to {to}"
              data-tip-days="{from} to {to}"
              data-total-label="Total"
-             data-read-live="Live from GitHub, read at {time}: {diff} since {since}"
+             data-read-live="Live from GitHub, read at {time}: {diff} since the hourly count at {since}"
              data-read-live-only="Live from GitHub, read at {time}"
-             data-i18n-attrs="data-change data-newest data-releases data-chart-label data-tip-release data-tip-days data-total-label data-read-live data-read-live-only">
+             data-i18n-attrs="data-change data-change-one data-newest data-releases data-chart-label data-tip-release data-tip-days data-total-label data-read-live data-read-live-only">
             <div class="dim" aria-hidden="true"><i></i><span data-i18n>Downloads in numbers</span><i></i></div>
             <section aria-labelledby="numbers">
                 <div class="sec-head">
