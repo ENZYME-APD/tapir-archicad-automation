@@ -91,6 +91,31 @@ static constexpr short NarrowWidth = 780;
 static constexpr short MinWidth = 360;
 static constexpr short MinHeight = 520;
 
+// The details column of the wide layout: 45 % of what the filters leave, at least 290 and at most 460 pixels (#3480).
+static short GetDetailsWidth (short clientWidth)
+{
+    const short width = static_cast<short> ((clientWidth - 230) * 45 / 100);
+    return width < 290 ? static_cast<short> (290) : width > 460 ? static_cast<short> (460) : width;
+}
+
+// The height What is new takes: the lines its text needs at about 6 pixels a character, at most 8, 15 pixels each.
+static short GetChangelogHeight (const GS::UniString& text, short width)
+{
+    const Int32 charsPerLine = width / 6 > 1 ? width / 6 : 1;
+    const std::string bytes (text.ToCStr (CC_UTF8).Get ());   // a character outside ASCII counts as more than one
+    Int32 lines = 0;
+    Int32 lineLength = 0;
+    for (size_t i = 0; i <= bytes.size (); ++i) {
+        if (i == bytes.size () || bytes[i] == '\n') {
+            lines += lineLength == 0 ? 1 : (lineLength + charsPerLine - 1) / charsPerLine;
+            lineLength = 0;
+        } else {
+            ++lineLength;
+        }
+    }
+    return static_cast<short> ((lines < 8 ? lines : 8) * 15 + 3);
+}
+
 // The texts of the user interface, from the localized resources (RINT/AddOn.grc, see LOCALIZATION.md)
 static GS::UniString ManagerText (Int32 index)
 {
@@ -2371,7 +2396,10 @@ void ScriptManager::RefreshGetDetails ()
     const MarketplaceInstalls::InstalledScript* installed = GetInstalled (*script);
     const ScriptVersion& newest = script->versions.front ();
     nameText.SetText (script->name);
-    if (installed != nullptr) {
+    if (installed != nullptr && installed->version == newest.version) {
+        bylineText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_BYLINE_LATEST),
+            script->authorName.ToPrintf (), installed->version.ToPrintf ()));
+    } else if (installed != nullptr) {
         bylineText.SetText (GS::UniString::Printf (ManagerText (ID_SCRIPT_MANAGER_STRINGS_BYLINE_INSTALLED),
             script->authorName.ToPrintf (), installed->version.ToPrintf (), newest.version.ToPrintf ()));
     } else {
@@ -3731,7 +3759,8 @@ void ScriptManager::LayoutItems ()
         const short categoriesHeight = onMine ? filtersHeight : static_cast<short> ((filtersHeight - 8) * 62 / 100);
         PlaceItem (categoryList, 10, 44, 200, categoriesHeight);
         PlaceItem (creatorList, 10, static_cast<short> (44 + categoriesHeight + 8), 200, static_cast<short> (filtersHeight - categoriesHeight - 8));
-        const short listWidth = static_cast<short> (width - 530);
+        const short detailsWidth = GetDetailsWidth (width);
+        const short listWidth = static_cast<short> (width - 240 - detailsWidth);
         PlaceItem (scriptList, 220, 68, listWidth, static_cast<short> (height - 118));
         // Above the list: Compatible scripts only and the order on Get scripts; Undo and Update all on My scripts.
         short sortWidth = static_cast<short> (listWidth - 150 < 190 ? listWidth - 150 : 190);
@@ -3748,20 +3777,23 @@ void ScriptManager::LayoutItems ()
         PlaceItem (undoButton, static_cast<short> (220 + undoTextWidth + 4), 42, 80, 22);
         PlaceItem (updateAllButton, static_cast<short> (220 + listWidth - 130), 42, 130, 22);
 
-        // The details' bottom rows; LayoutDetails places the rows above them.
-        const short x = static_cast<short> (width - 300);
-        PlaceItem (enabledCheckBox, x, static_cast<short> (height - 180), 290, 18);
-        PlaceItem (resultText, x, static_cast<short> (height - 158), 214, 18);
-        PlaceItem (outputButton, static_cast<short> (x + 220), static_cast<short> (height - 160), 70, 24);
+        // The details' bottom rows; LayoutDetails places the rows above them. The buttons are two to a row.
+        const short x = static_cast<short> (width - 10 - detailsWidth);
+        const short half = static_cast<short> ((detailsWidth - 4) / 2);
+        const short secondX = static_cast<short> (x + half + 4);
+        const short secondWidth = static_cast<short> (detailsWidth - half - 4);
+        PlaceItem (enabledCheckBox, x, static_cast<short> (height - 180), detailsWidth, 18);
+        PlaceItem (resultText, x, static_cast<short> (height - 158), static_cast<short> (detailsWidth - 76), 18);
+        PlaceItem (outputButton, static_cast<short> (x + detailsWidth - 70), static_cast<short> (height - 160), 70, 24);
         PlaceItem (runButton, x, static_cast<short> (height - 130), 70, 24);
-        PlaceItem (stopButton, static_cast<short> (x + 74), static_cast<short> (height - 130), 69, 24);
-        PlaceItem (updateButton, static_cast<short> (x + 147), static_cast<short> (height - 130), 143, 24);
-        PlaceItem (copyButton, x, static_cast<short> (height - 102), 143, 24);
-        PlaceItem (removeButton, static_cast<short> (x + 147), static_cast<short> (height - 102), 143, 24);
-        PlaceItem (folderButton, x, static_cast<short> (height - 74), 143, 24);
-        PlaceItem (reportButton, static_cast<short> (x + 147), static_cast<short> (height - 74), 143, 24);
-        PlaceItem (fixButton, static_cast<short> (x + 147), static_cast<short> (height - 74), 143, 24);
-        PlaceItem (installButton, x, static_cast<short> (height - 74), 143, 24);
+        PlaceItem (stopButton, static_cast<short> (x + 74), static_cast<short> (height - 130), static_cast<short> (half - 74), 24);
+        PlaceItem (updateButton, secondX, static_cast<short> (height - 130), secondWidth, 24);
+        PlaceItem (copyButton, x, static_cast<short> (height - 102), half, 24);
+        PlaceItem (removeButton, secondX, static_cast<short> (height - 102), secondWidth, 24);
+        PlaceItem (folderButton, x, static_cast<short> (height - 74), half, 24);
+        PlaceItem (reportButton, secondX, static_cast<short> (height - 74), secondWidth, 24);
+        PlaceItem (fixButton, secondX, static_cast<short> (height - 74), secondWidth, 24);
+        PlaceItem (installButton, x, static_cast<short> (height - 74), half, 24);
 
         // The bottom bar
         PlaceItem (newScriptButton, 10, static_cast<short> (height - 40), 110, 24);
@@ -3897,25 +3929,27 @@ void ScriptManager::LayoutDetails ()
         return;
     }
     const short height = GetClientHeight ();
-    const short x = static_cast<short> (GetClientWidth () - 300);
+    const short w = GetDetailsWidth (GetClientWidth ());
+    const short x = static_cast<short> (GetClientWidth () - 10 - w);
     const short valueX = static_cast<short> (x + 105);
+    const short valueWidth = static_cast<short> (w - 105);
     short y = 44;
-    PlaceItem (nameText, x, y, 290, 20);
+    PlaceItem (nameText, x, y, w, 20);
     y = static_cast<short> (y + 22);
-    PlaceItem (bylineText, x, y, static_cast<short> (followCheckBox.IsVisible () ? 290 - 80 : 290), 32);
-    PlaceItem (followCheckBox, static_cast<short> (x + 290 - 76), y, 76, 18);
+    PlaceItem (bylineText, x, y, static_cast<short> (followCheckBox.IsVisible () ? w - 80 : w), 32);
+    PlaceItem (followCheckBox, static_cast<short> (x + w - 76), y, 76, 18);
     y = static_cast<short> (y + 34);
     if (summaryText.IsVisible ()) {
-        PlaceItem (summaryText, x, y, 290, 48);
+        PlaceItem (summaryText, x, y, w, 48);
         y = static_cast<short> (y + 50);
     }
     if (versionPopUp.IsVisible ()) {
         PlaceItem (versionLabel, x, static_cast<short> (y + 2), 100, 18);
-        PlaceItem (versionPopUp, valueX, y, 185, 22);
+        PlaceItem (versionPopUp, valueX, y, valueWidth, 22);
         y = static_cast<short> (y + 26);
     }
     if (keepCheckBox.IsVisible ()) {
-        PlaceItem (keepCheckBox, x, y, 290, 18);
+        PlaceItem (keepCheckBox, x, y, w, 18);
         y = static_cast<short> (y + 22);
     }
     const std::pair<DG::Item*, DG::Item*> rows[] = {
@@ -3924,18 +3958,19 @@ void ScriptManager::LayoutDetails ()
     for (const auto& row : rows) {
         if (row.first->IsVisible ()) {
             PlaceItem (*row.first, x, y, 100, 18);
-            PlaceItem (*row.second, valueX, y, 185, 18);
+            PlaceItem (*row.second, valueX, y, valueWidth, 18);
             y = static_cast<short> (y + 20);
         }
     }
     if (whatIsNewTitle.IsVisible ()) {
         y = static_cast<short> (y + 4);
-        PlaceItem (whatIsNewTitle, x, y, 290, 18);
-        PlaceItem (changelogText, x, static_cast<short> (y + 20), 290, 48);
-        y = static_cast<short> (y + 72);
+        PlaceItem (whatIsNewTitle, x, y, w, 18);
+        const short changelogHeight = GetChangelogHeight (changelogText.GetText (), w);   // the lines it needs (#3480)
+        PlaceItem (changelogText, x, static_cast<short> (y + 20), w, changelogHeight);
+        y = static_cast<short> (y + 24 + changelogHeight);
     }
     const short readmeBottom = static_cast<short> (GetCurrentTab () == Tab::Mine ? height - 186 : height - 80);
-    PlaceItem (readmeBrowser, x, y, 290, static_cast<short> (readmeBottom - y > 20 ? readmeBottom - y : 20));
+    PlaceItem (readmeBrowser, x, y, w, static_cast<short> (readmeBottom - y > 20 ? readmeBottom - y : 20));
 }
 
 void ScriptManager::ButtonClicked (const DG::ButtonClickEvent& ev)

@@ -389,6 +389,7 @@
 /* [130] */ "The script is running: Stop stops it"
 /* [131] */ "This version is installed: choose another one above to update or go back"
 /* [132] */ "The catalogue has no download for this version"
+/* [133] */ "by %T - %T installed (latest)"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
