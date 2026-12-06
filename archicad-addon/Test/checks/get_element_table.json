@@ -91,6 +91,59 @@
       "expect": [
         {"path": "error", "exists": true, "name": "an unknown property column is an error"}
       ]
+    },
+    {
+      "id": "filter by type: no column, three walls",
+      "command": "GetElementTable",
+      "creates": false,
+      "params": {"columns": [{"field": "ElementID"}], "filter": {"types": ["Column"]}},
+      "expect": [
+        {"path": "totalRowCount", "eq": 0, "name": "no element of a type the project lacks"},
+        {"path": "rows", "len": 0}
+      ]
+    },
+    {
+      "id": "filter by type and story",
+      "command": "GetElementTable",
+      "creates": false,
+      "params": {"columns": [{"field": "ElementID"}], "filter": {"types": ["Wall"], "floorIndices": [0]}},
+      "expect": [
+        {"path": "totalRowCount", "eq": 3, "name": "the three walls of story 0"}
+      ]
+    },
+    {
+      "id": "property criteria: one Element ID, case-insensitive",
+      "command": "GetElementTable",
+      "creates": false,
+      "params": {"columns": [{"field": "ElementID"}], "propertyCriteria": [{"propertyId": {"guid": "${prop}"}, "operator": "equals", "value": "tapirtable-2"}]},
+      "expect": [
+        {"path": "totalRowCount", "eq": 1, "name": "only the matching wall"},
+        {"path": "rows[0][0]", "eq": "${w2}"},
+        {"path": "rows[0][1]", "eq": "TapirTable-2"}
+      ]
+    },
+    {
+      "id": "property criteria narrow the given elements too",
+      "command": "GetElementTable",
+      "creates": false,
+      "params": {
+        "columns": [{"field": "ElementID"}],
+        "elements": [{"elementId": {"guid": "${w1}"}}, {"elementId": {"guid": "${w2}"}}],
+        "propertyCriteria": [{"propertyId": {"guid": "${prop}"}, "operator": "notEquals", "value": "TapirTable-1"}]
+      },
+      "expect": [
+        {"path": "totalRowCount", "eq": 1},
+        {"path": "rows[0][0]", "eq": "${w2}", "name": "the given wall that does not match is left out"}
+      ]
+    },
+    {
+      "id": "a property criterion on a property that does not exist is refused",
+      "command": "GetElementTable",
+      "creates": false,
+      "params": {"columns": [{"field": "ElementID"}], "propertyCriteria": [{"propertyId": {"guid": "00000000-0000-0000-0000-000000000001"}, "operator": "hasValue"}]},
+      "expect": [
+        {"path": "error", "exists": true, "name": "an unknown property is an error, not an empty table"}
+      ]
     }
   ]
 }

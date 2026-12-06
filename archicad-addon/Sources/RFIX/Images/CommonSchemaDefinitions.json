@@ -8937,6 +8937,47 @@
             "values"
         ]
     },
+    "PropertyCriterion": {
+        "type": "object",
+        "properties": {
+            "propertyId": {
+                "$ref": "#/PropertyId"
+            },
+            "propertyName": {
+                "type": "string",
+                "description": "Case-insensitive property definition name, as shown in the project's language. An error is returned when it matches no property, or properties in more than one group and propertyGroupName is not given. Prefer propertyId in scripts that must work in any language."
+            },
+            "propertyGroupName": {
+                "type": "string",
+                "description": "Case-insensitive property group name, to choose between properties of the same name in different groups."
+            },
+            "operator": {
+                "type": "string",
+                "description": "Evaluation operator. Default is 'equals'. hasValue (alias hasAnyValue) matches a property with a value, isUserUndefined (alias isUndefined) one set to undefined by the user, isNotAvailable one that does not apply to the element. isDefault matches a property whose value comes from its default, hasCustomValue one whose value was set on the element (also to undefined). Archicad gives the default status only together with the evaluated value, so isDefault and hasCustomValue take as long as reading the value, also for expression properties.",
+                "enum": [
+                    "equals",
+                    "notEquals",
+                    "contains",
+                    "greaterThan",
+                    "lessThan",
+                    "greaterOrEqual",
+                    "lessOrEqual",
+                    "hasValue",
+                    "hasAnyValue",
+                    "isUndefined",
+                    "isUserUndefined",
+                    "isNotAvailable",
+                    "isDefault",
+                    "hasCustomValue"
+                ]
+            },
+            "value": {
+                "type": "string",
+                "description": "Expected value as a string. Required for the comparison operators. For number, integer, length, area, volume and angle properties, equals, notEquals and the range operators compare numbers in internal units (m, m², m³, rad) written with a decimal point, independent of the project's display settings; other properties compare the displayed text, case-insensitively."
+            }
+        },
+        "additionalProperties": false
+    },
     "PropertyIds": {
         "type": "array",
         "description": "A list of property identifiers.",

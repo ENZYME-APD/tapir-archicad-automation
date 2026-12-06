@@ -1890,18 +1890,67 @@ static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& paramete
     return NoError;
 }
 
+// The property criteria (#/PropertyCriterion) of GetElementsByCriteria, and of the listing GetModelSummary,
+// GetPropertyValueSummary and GetElementTable share: an element matches when it passes all of them.
+enum class PropertyCriterionOperator {
+    Equals, NotEquals, Contains,
+    GreaterThan, LessThan, GreaterOrEqual, LessOrEqual,
+    HasValue, IsUserUndefined, IsNotAvailable, IsDefault, HasCustomValue
+};
+
+struct ResolvedPropertyCriterion {
+    API_Guid propertyGuid = APINULLGuid;
+    PropertyCriterionOperator op = PropertyCriterionOperator::Equals;
+    GS::UniString expectedValueLower;
+    double numericValue = 0.0;
+    bool compareNumbers = false;
+};
+
+struct PropertyCriteria {
+    GS::Array<ResolvedPropertyCriterion> criteria;
+    GS::Array<API_Guid> propertyGuids;
+
+    GS::Optional<GS::UniString> Read (const GS::ObjectState& parameters);
+    bool Matches (const API_Guid& elemGuid) const;
+};
+
 // The listing GetModelSummary, GetPropertyValueSummary and GetElementTable share: the given "elements", or else the
-// elements of the current database, or of the given "databases", as GetAllElements lists them with the "filters".
-// perElement is called once per element (an element listed in several databases once) while its database is the
-// current one. Returns an error response when the listing could not be made; databaseResults gets one execution
-// result per given database.
+// elements of the current database, or of the given "databases", as GetAllElements lists them with the "filters";
+// of those, the ones that match the "filter" (#/ElementTypeFloorLayerFilter) and every "propertyCriteria"
+// (#/PropertyCriterion). perElement is called once per element (an element listed in several databases once) while
+// its database is the current one. Returns an error response when the input is wrong or the listing could not be
+// made; databaseResults gets one execution result per given database.
 static GS::Optional<GS::ObjectState> ForEachListedElement (const GS::ObjectState& parameters,
     const std::function<void (const API_Guid&)>& perElement, GS::Array<GS::ObjectState>& databaseResults)
 {
+    ElementTypeFloorLayerFilter elementFilter;
+    const GS::ObjectState* filter = parameters.Get ("filter");
+    if (filter != nullptr) {
+        const auto filterError = elementFilter.Read (*filter);
+        if (filterError.HasValue ()) {
+            return CreateErrorResponse (APIERR_BADPARS, "filter: " + filterError.Get ());
+        }
+    }
+    PropertyCriteria propertyCriteria;
+    const auto criteriaError = propertyCriteria.Read (parameters);
+    if (criteriaError.HasValue ()) {
+        return CreateErrorResponse (APIERR_BADPARS, criteriaError.Get ());
+    }
+
     GS::HashSet<API_Guid> visited;
     const auto visit = [&] (const API_Guid& elemGuid) {
-        if (elemGuid != APINULLGuid && !visited.Contains (elemGuid)) {
-            visited.Add (elemGuid);
+        if (elemGuid == APINULLGuid || visited.Contains (elemGuid)) {
+            return;
+        }
+        visited.Add (elemGuid);
+        if (filter != nullptr) {
+            API_Elem_Head header = {};
+            header.guid = elemGuid;
+            if (ACAPI_Element_GetHeader (&header) != NoError || !elementFilter.Matches (header)) {
+                return;
+            }
+        }
+        if (propertyCriteria.Matches (elemGuid)) {
             perElement (elemGuid);
         }
     };
@@ -2244,6 +2293,18 @@ GS::Optional<GS::UniString> GetModelSummaryCommand::GetInputParametersSchema () 
                 "$ref": "#/Databases",
                 "description": "The databases to count, together. Default: the current database (the floor plan when it is in front; in a section or elevation the model elements it shows and its own 2D elements). An element in several of them is counted once."
             },
+            "filter": {
+                "$ref": "#/ElementTypeFloorLayerFilter",
+                "description": "Count only the elements of these types, home stories and layers."
+            },
+            "propertyCriteria": {
+                "type": "array",
+                "description": "Count only the elements that match all of these conditions on property values (as GetElementsByCriteria takes them).",
+                "items": {
+                    "$ref": "#/PropertyCriterion"
+                },
+                "minItems": 1
+            },
             "includeClassifications": {
                 "type": "boolean",
                 "description": "Also count the elements per classification item (byClassification) and those with none (unclassifiedCount). Reads each element's classifications, so it takes longer on a large model. Default: false."
@@ -2479,6 +2540,18 @@ GS::Optional<GS::UniString> GetPropertyValueSummaryCommand::GetInputParametersSc
             "databases": {
                 "$ref": "#/Databases",
                 "description": "Without elements: the databases to read, together. Default: the current database. An element in several of them is read once."
+            },
+            "filter": {
+                "$ref": "#/ElementTypeFloorLayerFilter",
+                "description": "Read only the elements of these types, home stories and layers. It narrows the given elements too."
+            },
+            "propertyCriteria": {
+                "type": "array",
+                "description": "Read only the elements that match all of these conditions on property values (as GetElementsByCriteria takes them). It narrows the given elements too.",
+                "items": {
+                    "$ref": "#/PropertyCriterion"
+                },
+                "minItems": 1
             },
             "minCount": {
                 "type": "integer",
@@ -2754,6 +2827,18 @@ GS::Optional<GS::UniString> GetElementTableCommand::GetInputParametersSchema () 
             "databases": {
                 "$ref": "#/Databases",
                 "description": "Without elements: the databases to list, together. Default: the current database. An element in several of them is listed once."
+            },
+            "filter": {
+                "$ref": "#/ElementTypeFloorLayerFilter",
+                "description": "List only the elements of these types, home stories and layers. It narrows the given elements too."
+            },
+            "propertyCriteria": {
+                "type": "array",
+                "description": "List only the elements that match all of these conditions on property values (as GetElementsByCriteria takes them). It narrows the given elements too.",
+                "items": {
+                    "$ref": "#/PropertyCriterion"
+                },
+                "minItems": 1
             },
             "offset": {
                 "type": "integer",
@@ -17394,45 +17479,7 @@ GS::Optional<GS::UniString> GetElementsByCriteriaCommand::GetInputParametersSche
                 "type": "array",
                 "description": "Optional list of property evaluation criteria. All criteria must match (AND condition).",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "propertyId": {
-                            "$ref": "#/PropertyId"
-                        },
-                        "propertyName": {
-                            "type": "string",
-                            "description": "Case-insensitive property definition name, as shown in the project's language. An error is returned when it matches no property, or properties in more than one group and propertyGroupName is not given. Prefer propertyId in scripts that must work in any language."
-                        },
-                        "propertyGroupName": {
-                            "type": "string",
-                            "description": "Case-insensitive property group name, to choose between properties of the same name in different groups."
-                        },
-                        "operator": {
-                            "type": "string",
-                            "description": "Evaluation operator. Default is 'equals'. hasValue (alias hasAnyValue) matches a property with a value, isUserUndefined (alias isUndefined) one set to undefined by the user, isNotAvailable one that does not apply to the element. isDefault matches a property whose value comes from its default, hasCustomValue one whose value was set on the element (also to undefined). Archicad gives the default status only together with the evaluated value, so isDefault and hasCustomValue take as long as reading the value, also for expression properties.",
-                            "enum": [
-                                "equals",
-                                "notEquals",
-                                "contains",
-                                "greaterThan",
-                                "lessThan",
-                                "greaterOrEqual",
-                                "lessOrEqual",
-                                "hasValue",
-                                "hasAnyValue",
-                                "isUndefined",
-                                "isUserUndefined",
-                                "isNotAvailable",
-                                "isDefault",
-                                "hasCustomValue"
-                            ]
-                        },
-                        "value": {
-                            "type": "string",
-                            "description": "Expected value as a string. Required for the comparison operators. For number, integer, length, area, volume and angle properties, equals, notEquals and the range operators compare numbers in internal units (m, m², m³, rad) written with a decimal point, independent of the project's display settings; other properties compare the displayed text, case-insensitively."
-                        }
-                    },
-                    "additionalProperties": false
+                    "$ref": "#/PropertyCriterion"
                 }
             },
             "countOnly": {
@@ -17511,6 +17558,214 @@ static bool AreCriterionNumbersEqual (double a, double b)
     return std::fabs (a - b) <= 1e-9 * std::fmax (1.0, std::fmax (std::fabs (a), std::fabs (b)));
 }
 
+// Reads the "propertyCriteria" of parameters (#/PropertyCriterion items); returns the error of an unknown property or
+// operator or of a bad value.
+GS::Optional<GS::UniString> PropertyCriteria::Read (const GS::ObjectState& parameters)
+{
+    static const GS::HashTable<GS::UniString, PropertyCriterionOperator> operatorsByName = {
+        { "equals", PropertyCriterionOperator::Equals },
+        { "notEquals", PropertyCriterionOperator::NotEquals },
+        { "contains", PropertyCriterionOperator::Contains },
+        { "greaterThan", PropertyCriterionOperator::GreaterThan },
+        { "lessThan", PropertyCriterionOperator::LessThan },
+        { "greaterOrEqual", PropertyCriterionOperator::GreaterOrEqual },
+        { "lessOrEqual", PropertyCriterionOperator::LessOrEqual },
+        { "hasValue", PropertyCriterionOperator::HasValue },
+        { "hasAnyValue", PropertyCriterionOperator::HasValue },
+        { "isUndefined", PropertyCriterionOperator::IsUserUndefined },
+        { "isUserUndefined", PropertyCriterionOperator::IsUserUndefined },
+        { "isNotAvailable", PropertyCriterionOperator::IsNotAvailable },
+        { "isDefault", PropertyCriterionOperator::IsDefault },
+        { "hasCustomValue", PropertyCriterionOperator::HasCustomValue }
+    };
+
+    GS::Array<GS::ObjectState> rawCriteria;
+    if (parameters.Get ("propertyCriteria", rawCriteria) && !rawCriteria.IsEmpty ()) {
+        struct NamedDefinition {
+            API_PropertyDefinition definition;
+            GS::UniString groupName;
+            GS::UniString nameLower;
+            GS::UniString groupNameLower;
+        };
+        GS::Array<NamedDefinition> allDefinitions;
+        bool definitionsLoaded = false;
+
+        for (UInt32 i = 0; i < rawCriteria.GetSize (); ++i) {
+            const GS::ObjectState& c = rawCriteria[i];
+            const GS::UniString where = GS::UniString::Printf ("propertyCriteria[%u]: ", i);
+            ResolvedPropertyCriterion rpc;
+            API_PropertyDefinition definition;
+
+            const GS::ObjectState* propIdOs = c.Get ("propertyId");
+            GS::UniString propName;
+            if (propIdOs != nullptr) {
+                definition.guid = GetGuidFromObjectState (*propIdOs);
+                if (definition.guid == APINULLGuid || ACAPI_Property_GetPropertyDefinition (definition) != NoError) {
+                    return where + "no property with the given propertyId.";
+                }
+            } else if (c.Get ("propertyName", propName)) {
+                if (!definitionsLoaded) {
+                    GS::Array<API_PropertyGroup> groups;
+                    ACAPI_Property_GetPropertyGroups (groups);
+                    for (const API_PropertyGroup& grp : groups) {
+                        GS::Array<API_PropertyDefinition> defs;
+                        ACAPI_Property_GetPropertyDefinitions (grp.guid, defs);
+                        const GS::UniString grpNameLower = GetLowerCasedString (grp.name);
+                        for (const API_PropertyDefinition& def : defs) {
+                            allDefinitions.Push ({ def, grp.name, GetLowerCasedString (def.name), grpNameLower });
+                        }
+                    }
+                    definitionsLoaded = true;
+                }
+
+                GS::UniString groupName;
+                const bool hasGroupName = c.Get ("propertyGroupName", groupName);
+                const GS::UniString propNameLower = GetLowerCasedString (propName);
+                const GS::UniString groupNameLower = GetLowerCasedString (groupName);
+                GS::Array<const NamedDefinition*> matches;
+                for (const NamedDefinition& nd : allDefinitions) {
+                    if (nd.nameLower == propNameLower && (!hasGroupName || nd.groupNameLower == groupNameLower)) {
+                        matches.Push (&nd);
+                    }
+                }
+
+                if (matches.IsEmpty ()) {
+                    return where + "no property named '" + propName + "'" +
+                        (hasGroupName ? " in group '" + groupName + "'." : GS::UniString ("."));
+                }
+                if (matches.GetSize () > 1) {
+                    GS::UniString groupList;
+                    for (const NamedDefinition* nd : matches) {
+                        groupList += (groupList.IsEmpty () ? "'" : ", '") + nd->groupName + "'";
+                    }
+                    return where + "property name '" + propName +
+                        "' is ambiguous, it is in the groups " + groupList + ". Give propertyGroupName or propertyId.";
+                }
+                definition = matches[0]->definition;
+            } else {
+                return where + "give propertyId or propertyName.";
+            }
+            rpc.propertyGuid = definition.guid;
+
+            GS::UniString operatorStr;
+            if (!c.Get ("operator", operatorStr) || operatorStr.IsEmpty ()) {
+                operatorStr = "equals";
+            }
+            if (!operatorsByName.ContainsKey (operatorStr)) {
+                return where + "unknown operator '" + operatorStr + "'.";
+            }
+            rpc.op = operatorsByName[operatorStr];
+
+            const bool isRangeOperator = rpc.op == PropertyCriterionOperator::GreaterThan || rpc.op == PropertyCriterionOperator::LessThan ||
+                rpc.op == PropertyCriterionOperator::GreaterOrEqual || rpc.op == PropertyCriterionOperator::LessOrEqual;
+            const bool isComparison = isRangeOperator || rpc.op == PropertyCriterionOperator::Equals ||
+                rpc.op == PropertyCriterionOperator::NotEquals || rpc.op == PropertyCriterionOperator::Contains;
+
+            if (isComparison) {
+                GS::UniString expectedValue;
+                if (!c.Get ("value", expectedValue)) {
+                    return where + "operator '" + operatorStr + "' needs a value.";
+                }
+                rpc.expectedValueLower = GetLowerCasedString (expectedValue);
+
+                const bool numericProperty = IsNumericPropertyDefinition (definition);
+                if (isRangeOperator && !numericProperty) {
+                    return where + "operator '" + operatorStr +
+                        "' needs a number, integer, length, area, volume or angle property.";
+                }
+                if (numericProperty && rpc.op != PropertyCriterionOperator::Contains) {
+                    if (!ParseCriterionNumber (expectedValue, rpc.numericValue)) {
+                        return where + "value '" + expectedValue +
+                            "' is not a number. Write it in internal units (m, m², m³, rad) with a decimal point.";
+                    }
+                    rpc.compareNumbers = true;
+                }
+            }
+
+            criteria.Push (rpc);
+            if (!propertyGuids.Contains (rpc.propertyGuid)) {
+                propertyGuids.Push (rpc.propertyGuid);
+            }
+        }
+    }
+
+    return GS::NoValue;
+}
+
+// Whether the element passes every criterion (true without criteria).
+bool PropertyCriteria::Matches (const API_Guid& elemGuid) const
+{
+    if (criteria.IsEmpty ()) {
+        return true;
+    }
+    GS::Array<API_Property> fetchedProperties;
+    GSErrCode propErr = ACAPI_Element_GetPropertyValuesByGuid (elemGuid, propertyGuids, fetchedProperties);
+    if (propErr != NoError) {
+        return false;
+    }
+
+    GS::HashTable<API_Guid, const API_Property*> propMap;
+    for (const API_Property& fp : fetchedProperties) {
+        propMap.Add (fp.definition.guid, &fp);
+    }
+
+    bool allCriteriaPassed = true;
+    for (const auto& crit : criteria) {
+        const API_Property* prop = propMap.ContainsKey (crit.propertyGuid) ? propMap[crit.propertyGuid] : nullptr;
+
+        // Not available: the property does not apply to this element.
+        const bool isNotAvailable = (prop == nullptr || prop->status == API_Property_NotAvailable);
+        // Not evaluated is neither a value nor user undefined.
+        const bool isNotEvaluated = (!isNotAvailable && prop->status == API_Property_NotEvaluated);
+        const bool isUserUndefined = (!isNotAvailable && !isNotEvaluated && prop->value.variantStatus == API_VariantStatusUserUndefined);
+        const bool hasValue = (!isNotAvailable && !isNotEvaluated && !isUserUndefined);
+
+        bool passed = false;
+        switch (crit.op) {
+            case PropertyCriterionOperator::IsNotAvailable:  passed = isNotAvailable; break;
+            case PropertyCriterionOperator::IsUserUndefined: passed = isUserUndefined; break;
+            case PropertyCriterionOperator::HasValue:        passed = hasValue; break;
+            case PropertyCriterionOperator::IsDefault:       passed = !isNotAvailable && prop->isDefault; break;
+            case PropertyCriterionOperator::HasCustomValue:  passed = !isNotAvailable && !isNotEvaluated && !prop->isDefault; break;
+            default:
+                // Comparisons only match real values.
+                if (!hasValue) {
+                    break;
+                }
+                if (crit.compareNumbers) {
+                    const double actual = GetNumericPropertyValue (*prop);
+                    switch (crit.op) {
+                        case PropertyCriterionOperator::Equals:         passed = AreCriterionNumbersEqual (actual, crit.numericValue); break;
+                        case PropertyCriterionOperator::NotEquals:      passed = !AreCriterionNumbersEqual (actual, crit.numericValue); break;
+                        case PropertyCriterionOperator::GreaterThan:    passed = actual > crit.numericValue && !AreCriterionNumbersEqual (actual, crit.numericValue); break;
+                        case PropertyCriterionOperator::LessThan:       passed = actual < crit.numericValue && !AreCriterionNumbersEqual (actual, crit.numericValue); break;
+                        case PropertyCriterionOperator::GreaterOrEqual: passed = actual > crit.numericValue || AreCriterionNumbersEqual (actual, crit.numericValue); break;
+                        case PropertyCriterionOperator::LessOrEqual:    passed = actual < crit.numericValue || AreCriterionNumbersEqual (actual, crit.numericValue); break;
+                        default: break;
+                    }
+                } else {
+                    GS::UniString actualStr;
+                    GetPropertyValueString (*prop, actualStr);
+                    const GS::UniString actualLower = GetLowerCasedString (actualStr);
+                    switch (crit.op) {
+                        case PropertyCriterionOperator::Equals:    passed = actualLower == crit.expectedValueLower; break;
+                        case PropertyCriterionOperator::NotEquals: passed = actualLower != crit.expectedValueLower; break;
+                        case PropertyCriterionOperator::Contains:  passed = actualLower.Contains (crit.expectedValueLower); break;
+                        default: break;
+                    }
+                }
+                break;
+        }
+
+        if (!passed) {
+            allCriteriaPassed = false;
+            break;
+        }
+    }
+
+    return allCriteriaPassed;
+}
+
 GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     // IncludeSubElemObjects is no API filter flag: as in GetElementsByType and GetAllElements,
@@ -17542,154 +17797,15 @@ GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& pa
     Int32 limit = 0;
     const bool hasLimit = parameters.Get ("limit", limit) && limit > 0;
 
-    enum class CriterionOperator {
-        Equals, NotEquals, Contains,
-        GreaterThan, LessThan, GreaterOrEqual, LessOrEqual,
-        HasValue, IsUserUndefined, IsNotAvailable, IsDefault, HasCustomValue
-    };
-    static const GS::HashTable<GS::UniString, CriterionOperator> operatorsByName = {
-        { "equals", CriterionOperator::Equals },
-        { "notEquals", CriterionOperator::NotEquals },
-        { "contains", CriterionOperator::Contains },
-        { "greaterThan", CriterionOperator::GreaterThan },
-        { "lessThan", CriterionOperator::LessThan },
-        { "greaterOrEqual", CriterionOperator::GreaterOrEqual },
-        { "lessOrEqual", CriterionOperator::LessOrEqual },
-        { "hasValue", CriterionOperator::HasValue },
-        { "hasAnyValue", CriterionOperator::HasValue },
-        { "isUndefined", CriterionOperator::IsUserUndefined },
-        { "isUserUndefined", CriterionOperator::IsUserUndefined },
-        { "isNotAvailable", CriterionOperator::IsNotAvailable },
-        { "isDefault", CriterionOperator::IsDefault },
-        { "hasCustomValue", CriterionOperator::HasCustomValue }
-    };
-
-    struct ResolvedPropertyCriterion {
-        API_Guid propertyGuid = APINULLGuid;
-        CriterionOperator op = CriterionOperator::Equals;
-        GS::UniString expectedValueLower;
-        double numericValue = 0.0;
-        bool compareNumbers = false;
-    };
-
-    GS::Array<ResolvedPropertyCriterion> criteriaList;
-    GS::Array<GS::ObjectState> rawCriteria;
-    if (parameters.Get ("propertyCriteria", rawCriteria) && !rawCriteria.IsEmpty ()) {
-        struct NamedDefinition {
-            API_PropertyDefinition definition;
-            GS::UniString groupName;
-            GS::UniString nameLower;
-            GS::UniString groupNameLower;
-        };
-        GS::Array<NamedDefinition> allDefinitions;
-        bool definitionsLoaded = false;
-
-        for (UInt32 i = 0; i < rawCriteria.GetSize (); ++i) {
-            const GS::ObjectState& c = rawCriteria[i];
-            const GS::UniString where = GS::UniString::Printf ("propertyCriteria[%u]: ", i);
-            ResolvedPropertyCriterion rpc;
-            API_PropertyDefinition definition;
-
-            const GS::ObjectState* propIdOs = c.Get ("propertyId");
-            GS::UniString propName;
-            if (propIdOs != nullptr) {
-                definition.guid = GetGuidFromObjectState (*propIdOs);
-                if (definition.guid == APINULLGuid || ACAPI_Property_GetPropertyDefinition (definition) != NoError) {
-                    return CreateErrorResponse (APIERR_BADPARS, where + "no property with the given propertyId.");
-                }
-            } else if (c.Get ("propertyName", propName)) {
-                if (!definitionsLoaded) {
-                    GS::Array<API_PropertyGroup> groups;
-                    ACAPI_Property_GetPropertyGroups (groups);
-                    for (const API_PropertyGroup& grp : groups) {
-                        GS::Array<API_PropertyDefinition> defs;
-                        ACAPI_Property_GetPropertyDefinitions (grp.guid, defs);
-                        const GS::UniString grpNameLower = GetLowerCasedString (grp.name);
-                        for (const API_PropertyDefinition& def : defs) {
-                            allDefinitions.Push ({ def, grp.name, GetLowerCasedString (def.name), grpNameLower });
-                        }
-                    }
-                    definitionsLoaded = true;
-                }
-
-                GS::UniString groupName;
-                const bool hasGroupName = c.Get ("propertyGroupName", groupName);
-                const GS::UniString propNameLower = GetLowerCasedString (propName);
-                const GS::UniString groupNameLower = GetLowerCasedString (groupName);
-                GS::Array<const NamedDefinition*> matches;
-                for (const NamedDefinition& nd : allDefinitions) {
-                    if (nd.nameLower == propNameLower && (!hasGroupName || nd.groupNameLower == groupNameLower)) {
-                        matches.Push (&nd);
-                    }
-                }
-
-                if (matches.IsEmpty ()) {
-                    return CreateErrorResponse (APIERR_BADPARS, where + "no property named '" + propName + "'" +
-                        (hasGroupName ? " in group '" + groupName + "'." : GS::UniString (".")));
-                }
-                if (matches.GetSize () > 1) {
-                    GS::UniString groupList;
-                    for (const NamedDefinition* nd : matches) {
-                        groupList += (groupList.IsEmpty () ? "'" : ", '") + nd->groupName + "'";
-                    }
-                    return CreateErrorResponse (APIERR_BADPARS, where + "property name '" + propName +
-                        "' is ambiguous, it is in the groups " + groupList + ". Give propertyGroupName or propertyId.");
-                }
-                definition = matches[0]->definition;
-            } else {
-                return CreateErrorResponse (APIERR_BADPARS, where + "give propertyId or propertyName.");
-            }
-            rpc.propertyGuid = definition.guid;
-
-            GS::UniString operatorStr;
-            if (!c.Get ("operator", operatorStr) || operatorStr.IsEmpty ()) {
-                operatorStr = "equals";
-            }
-            if (!operatorsByName.ContainsKey (operatorStr)) {
-                return CreateErrorResponse (APIERR_BADPARS, where + "unknown operator '" + operatorStr + "'.");
-            }
-            rpc.op = operatorsByName[operatorStr];
-
-            const bool isRangeOperator = rpc.op == CriterionOperator::GreaterThan || rpc.op == CriterionOperator::LessThan ||
-                rpc.op == CriterionOperator::GreaterOrEqual || rpc.op == CriterionOperator::LessOrEqual;
-            const bool isComparison = isRangeOperator || rpc.op == CriterionOperator::Equals ||
-                rpc.op == CriterionOperator::NotEquals || rpc.op == CriterionOperator::Contains;
-
-            if (isComparison) {
-                GS::UniString expectedValue;
-                if (!c.Get ("value", expectedValue)) {
-                    return CreateErrorResponse (APIERR_BADPARS, where + "operator '" + operatorStr + "' needs a value.");
-                }
-                rpc.expectedValueLower = GetLowerCasedString (expectedValue);
-
-                const bool numericProperty = IsNumericPropertyDefinition (definition);
-                if (isRangeOperator && !numericProperty) {
-                    return CreateErrorResponse (APIERR_BADPARS, where + "operator '" + operatorStr +
-                        "' needs a number, integer, length, area, volume or angle property.");
-                }
-                if (numericProperty && rpc.op != CriterionOperator::Contains) {
-                    if (!ParseCriterionNumber (expectedValue, rpc.numericValue)) {
-                        return CreateErrorResponse (APIERR_BADPARS, where + "value '" + expectedValue +
-                            "' is not a number. Write it in internal units (m, m², m³, rad) with a decimal point.");
-                    }
-                    rpc.compareNumbers = true;
-                }
-            }
-
-            criteriaList.Push (rpc);
-        }
+    PropertyCriteria propertyCriteria;
+    const auto criteriaError = propertyCriteria.Read (parameters);
+    if (criteriaError.HasValue ()) {
+        return CreateErrorResponse (APIERR_BADPARS, criteriaError.Get ());
     }
 
     // Only a listing that can contain Objects can contain sub-element objects.
     const bool skipSubElemObjects = !includeSubElemObjects &&
         (elementFilter.types.IsEmpty () || elementFilter.types.Contains (API_ObjectID));
-
-    GS::Array<API_Guid> propGuidsToFetch;
-    for (const auto& crit : criteriaList) {
-        if (!propGuidsToFetch.Contains (crit.propertyGuid)) {
-            propGuidsToFetch.Push (crit.propertyGuid);
-        }
-    }
 
     GS::ObjectState response;
     auto elementsAdder = response.AddList<GS::ObjectState> ("elements");
@@ -17737,75 +17853,8 @@ GS::ObjectState GetElementsByCriteriaCommand::Execute (const GS::ObjectState& pa
                 continue;
             }
 
-            if (!criteriaList.IsEmpty ()) {
-                GS::Array<API_Property> fetchedProperties;
-                GSErrCode propErr = ACAPI_Element_GetPropertyValuesByGuid (elemGuid, propGuidsToFetch, fetchedProperties);
-                if (propErr != NoError) {
-                    continue;
-                }
-
-                GS::HashTable<API_Guid, const API_Property*> propMap;
-                for (const API_Property& fp : fetchedProperties) {
-                    propMap.Add (fp.definition.guid, &fp);
-                }
-
-                bool allCriteriaPassed = true;
-                for (const auto& crit : criteriaList) {
-                    const API_Property* prop = propMap.ContainsKey (crit.propertyGuid) ? propMap[crit.propertyGuid] : nullptr;
-
-                    // Not available: the property does not apply to this element.
-                    const bool isNotAvailable = (prop == nullptr || prop->status == API_Property_NotAvailable);
-                    // Not evaluated is neither a value nor user undefined.
-                    const bool isNotEvaluated = (!isNotAvailable && prop->status == API_Property_NotEvaluated);
-                    const bool isUserUndefined = (!isNotAvailable && !isNotEvaluated && prop->value.variantStatus == API_VariantStatusUserUndefined);
-                    const bool hasValue = (!isNotAvailable && !isNotEvaluated && !isUserUndefined);
-
-                    bool passed = false;
-                    switch (crit.op) {
-                        case CriterionOperator::IsNotAvailable:  passed = isNotAvailable; break;
-                        case CriterionOperator::IsUserUndefined: passed = isUserUndefined; break;
-                        case CriterionOperator::HasValue:        passed = hasValue; break;
-                        case CriterionOperator::IsDefault:       passed = !isNotAvailable && prop->isDefault; break;
-                        case CriterionOperator::HasCustomValue:  passed = !isNotAvailable && !isNotEvaluated && !prop->isDefault; break;
-                        default:
-                            // Comparisons only match real values.
-                            if (!hasValue) {
-                                break;
-                            }
-                            if (crit.compareNumbers) {
-                                const double actual = GetNumericPropertyValue (*prop);
-                                switch (crit.op) {
-                                    case CriterionOperator::Equals:         passed = AreCriterionNumbersEqual (actual, crit.numericValue); break;
-                                    case CriterionOperator::NotEquals:      passed = !AreCriterionNumbersEqual (actual, crit.numericValue); break;
-                                    case CriterionOperator::GreaterThan:    passed = actual > crit.numericValue && !AreCriterionNumbersEqual (actual, crit.numericValue); break;
-                                    case CriterionOperator::LessThan:       passed = actual < crit.numericValue && !AreCriterionNumbersEqual (actual, crit.numericValue); break;
-                                    case CriterionOperator::GreaterOrEqual: passed = actual > crit.numericValue || AreCriterionNumbersEqual (actual, crit.numericValue); break;
-                                    case CriterionOperator::LessOrEqual:    passed = actual < crit.numericValue || AreCriterionNumbersEqual (actual, crit.numericValue); break;
-                                    default: break;
-                                }
-                            } else {
-                                GS::UniString actualStr;
-                                GetPropertyValueString (*prop, actualStr);
-                                const GS::UniString actualLower = GetLowerCasedString (actualStr);
-                                switch (crit.op) {
-                                    case CriterionOperator::Equals:    passed = actualLower == crit.expectedValueLower; break;
-                                    case CriterionOperator::NotEquals: passed = actualLower != crit.expectedValueLower; break;
-                                    case CriterionOperator::Contains:  passed = actualLower.Contains (crit.expectedValueLower); break;
-                                    default: break;
-                                }
-                            }
-                            break;
-                    }
-
-                    if (!passed) {
-                        allCriteriaPassed = false;
-                        break;
-                    }
-                }
-
-                if (!allCriteriaPassed) {
-                    continue;
-                }
+            if (!propertyCriteria.Matches (elemGuid)) {
+                continue;
             }
 
             // count is the total number of matches; limit only caps the listed elements.
