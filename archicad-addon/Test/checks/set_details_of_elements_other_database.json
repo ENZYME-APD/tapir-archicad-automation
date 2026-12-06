@@ -1,0 +1,119 @@
+{
+  "title": "SetDetailsOfElements changes the display order of a hatch in a 3D Document while the floor plan is active, and of a floor plan hatch in the same call (#3549)",
+  "minTapir": "2.1.1",
+  "minArchicad": "27",
+  "requiresEmpty": [ "Hatch" ],
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "a 3D Document",
+      "command": "Create3DDocuments",
+      "creates": false,
+      "params": {
+        "documentsData": [
+          { "name": "TapirCheck 3D Document 3549", "referenceId": "TC3D-3549" }
+        ]
+      },
+      "save": {
+        "docDb": "databases[0].databaseId.guid",
+        "docNav": "databases[0].navigatorItemId.guid"
+      },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true, "name": "3D Document created" }
+      ]
+    },
+    {
+      "id": "a hatch in the 3D Document",
+      "command": "CreateHatches",
+      "creates": false,
+      "params": {
+        "hatchesData": [
+          { "coordinates": [ { "x": 1100.0, "y": 1100.0 }, { "x": 1102.0, "y": 1100.0 }, { "x": 1102.0, "y": 1102.0 }, { "x": 1100.0, "y": 1102.0 } ] }
+        ],
+        "databaseId": { "guid": "${docDb}" }
+      },
+      "save": { "docHatch": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "hatch created in the 3D Document" }
+      ]
+    },
+    {
+      "id": "a hatch on the floor plan",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          { "coordinates": [ { "x": 1110.0, "y": 1100.0 }, { "x": 1112.0, "y": 1100.0 }, { "x": 1112.0, "y": 1102.0 }, { "x": 1110.0, "y": 1102.0 } ] }
+        ]
+      },
+      "save": { "planHatch": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "hatch created on the floor plan" }
+      ]
+    },
+    {
+      "id": "the floor plan is active",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "FloorPlan" }
+      ]
+    },
+    {
+      "id": "display order 10 for the 3D Document's hatch, then 9 for the floor plan's, from the floor plan",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${docHatch}" }, "details": { "drawIndex": 10 } },
+          { "elementId": { "guid": "${planHatch}" }, "details": { "drawIndex": 9 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 2, "name": "one result per element" },
+        { "path": "executionResults[0].success", "eq": true, "name": "the 3D Document's hatch changed" },
+        { "path": "executionResults[1].success", "eq": true, "name": "the floor plan's hatch changed" }
+      ]
+    },
+    {
+      "id": "the floor plan is still active",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "FloorPlan", "name": "the front window was kept" }
+      ]
+    },
+    {
+      "id": "both hatches have the new display order",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${docHatch}" } }, { "elementId": { "guid": "${planHatch}" } } ],
+        "readFromOtherDatabases": true
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].drawIndex", "eq": 10, "name": "the 3D Document's hatch is at level 10 (it stayed at 6 before #3549)" },
+        { "path": "detailsOfElements[1].drawIndex", "eq": 9, "name": "the floor plan's hatch is at level 9" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "command": "DeleteNavigatorItems",
+      "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${docNav}" } } ] }
+    }
+  ]
+}
