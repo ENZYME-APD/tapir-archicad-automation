@@ -175,6 +175,11 @@ private:
     DG::Button           reportButton;      // Report a problem with the script
     DG::LeftText         undoText;
     DG::Button           undoButton;
+    DG::SingleSelListBox creatorList;    // Get scripts: All creators, then the followed creators, then the others (#3480)
+    DG::PopUp            creatorPopUp;   // the creators, in place of creatorList when the window is narrow
+    DG::CheckBox         followCheckBox; // Follow the creator of the selected script
+    DG::Button           applyButton;    // Get scripts: installs the ticked scripts and uninstalls the unticked ones
+    DG::Button           discardButton;  // the tick boxes back to what is installed
 
     std::vector<Script> scripts;            // the catalogue, in its order (by slug), then the installed scripts it lacks
     bool                hasCatalogue = false;
@@ -203,6 +208,14 @@ private:
     DGUserData               getFilter = 1;
     short                    selectedCategory = -1;
     std::vector<DGUserData>  shownFilters;      // the codes of the filter list's items, 0 for the gap between groups
+    // Get scripts' creator filter, combined with the category: the creator's key (AuthorKey), empty for All creators;
+    // and the key of each item of the creators list and its pop-up.
+    GS::UniString            selectedCreator;
+    std::vector<GS::UniString> shownCreators;
+    bool                     isFillingCreators = false;
+    // Get scripts' tick boxes that differ from what is installed (#3480): the slug, and true to install it, false to
+    // uninstall it. Apply changes does it; Discard empties it.
+    std::vector<std::pair<GS::UniString, bool>> pendingChanges;
     bool                     isFillingCategories = false;   // filling the filters sends no selection change here
     bool                     isFillingVersions = false;
     // The order of Get scripts' list, as the Scripts page offers them; the items of sortPopUp in this order.
@@ -210,9 +223,20 @@ private:
         Name,       // A to Z
         Category,   // by the order of the categories, then by name
         Author,     // by the author's name, then by name
-        Updated     // the newest version's day, the newest first, then by name; scripts without a day last
+        Updated,    // the newest version's day, the newest first, then by name; scripts without a day last
+        Status      // an update, New, kept, installed, then the others; then by name (#3480)
     };
     SortOrder                sortOrder = SortOrder::Name;
+    // My scripts' order, by the column header clicked last (#3480).
+    enum class MineSortOrder {
+        Name,
+        Source,
+        Status
+    };
+    MineSortOrder            mineSortOrder = MineSortOrder::Name;
+    // A second click on the same column header reverses the order, on either tab.
+    bool                     sortReversed = false;
+    bool                     mineSortReversed = false;
 
     // What Undo puts back: the script uninstalled or the file deleted last, moved to removed-scripts, until another
     // one is (the folder is emptied when the window opens in the next session).
@@ -264,10 +288,30 @@ private:
     static bool FitsThisArchicad (const Script& script, GS::UniString& reason);
     static bool FitsThisArchicad (const ScriptVersion& version, GS::UniString& reason);
     bool MatchesSearch (const Script& script, const GS::UniString& lowerCasedSearch) const;
+    // New: its first version came out in the last days, or it is a script of a followed creator the user has not
+    // selected yet (#3480).
     bool IsNew (const Script& script) const;
-    // The scripts of the current tab and search, Fits this Archicad included, before the filter: indexes into
-    // localScripts on My scripts, into scripts on Get scripts.
-    std::vector<size_t> GetScriptsOfTabAndSearch () const;
+    bool IsFollowing (const Script& script) const;
+    bool IsNewOfFollowed (const Script& script) const;
+    // Follow or unfollow the creator of the script; their scripts of now are not New.
+    void SetFollowing (const Script& script, bool follow);
+    // A script of a followed creator the user selects is not New any more.
+    void MarkSeen (const Script& script);
+    // The tick boxes of Get scripts (#3480): ticked is installed, or to be installed by Apply changes. An installed
+    // script can always be unticked; one that is not only when its newest version can be downloaded and fits.
+    bool IsTicked (const Script& script) const;
+    bool CanTick (const Script& script) const;
+    void ToggleTick (const Script& script);
+    // Asks once, listing them, then uninstalls the unticked scripts and installs the newest version of the ticked ones.
+    void ApplyPendingChanges ();
+    // Apply changes with their number, and Discard: on Get scripts, enabled when a tick box was changed.
+    void RefreshApplyButtons ();
+    // One of the Tapir palette's favourites (PaletteState): the star column and the Favourites filter (#3480).
+    bool IsFavourite (const Script& script) const;
+    void ToggleFavourite (short row);
+    // The scripts of the current tab and search, Compatible scripts only and on Get scripts the creator included (unless
+    // withCreator is false), before the filter: indexes into localScripts on My scripts, into scripts on Get scripts.
+    std::vector<size_t> GetScriptsOfTabAndSearch (bool withCreator = true) const;
     bool MatchesFilter (size_t index, DGUserData filter) const;
     DGUserData GetSelectedFilter () const;
     void SelectFilter (DGUserData filter);
@@ -275,6 +319,8 @@ private:
     void RefreshAll ();          // the tab counts, the filters and the list
     void RefreshTabTexts ();
     void RefreshFilterList ();
+    // The creators list and its pop-up, with the number of scripts of each with the search and the filter.
+    void RefreshCreatorList ();
     void RefreshScriptList ();
     // Places every item for the window's size: three columns when it is wide, one column when it is narrow (docked
     // in a side panel, say).
@@ -294,8 +340,10 @@ private:
     // Shows the README and screenshots of the script in the browser; hides it when the catalogue gives no url.
     void RefreshReadme (const Script* script);
     void SetupScriptListColumns ();
-    // Orders shownScripts by sortOrder.
+    // Orders shownScripts by sortOrder, reversed with sortReversed.
     void SortShownScripts ();
+    // The rank of the script's status in the Status order: an update, New, kept, installed, then the others.
+    int GetStatusRank (const Script& script) const;
     void LayoutScriptListColumns ();
 
     const Script* GetSelectedScript () const;
@@ -336,6 +384,8 @@ private:
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
     virtual void ListBoxSelectionChanged (const DG::ListBoxSelectionEvent& ev) override;
     virtual void ListBoxContextMenuRequested (const DG::ListBoxContextMenuEvent& ev, bool* processed) override;
+    virtual void ListBoxClicked (const DG::ListBoxClickEvent& ev) override;
+    virtual void ListBoxHeaderItemClicked (const DG::ListBoxHeaderItemClickEvent& ev) override;
     // Both overloads of ListBoxDragEntered, so that whichever DG calls accepts the files.
     virtual void ListBoxDragEntered (const DG::ListBoxDropTargetEvent& ev, DG::DragDrop::Effect* effect, bool* defBehaviour) override;
     virtual void ListBoxDragEntered (const DG::ListBoxDropTargetEvent& ev, DG::DragDrop::Effect* effect, bool* defBehaviour,
@@ -347,6 +397,8 @@ private:
     virtual void CheckItemChanged (const DG::CheckItemChangeEvent& ev) override;
     virtual void RadioItemChanged (const DG::RadioItemChangeEvent& ev) override;
     virtual void PopUpChanged (const DG::PopUpChangeEvent& ev) override;
+    // A row's whole summary, the versions Compatible scripts only checks, and why a greyed out button is (#3480).
+    virtual void ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniString* toolTipText) override;
 
     static GSErrCode PaletteControlCallBack (Int32 paletteId, API_PaletteMessageID messageID, GS::IntPtr param);
 

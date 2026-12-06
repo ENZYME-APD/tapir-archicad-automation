@@ -285,6 +285,12 @@ private:
     GS::Ref<PopUpItemData> GetSelectedScript () const;
     void SelectedScriptChanged ();   // saves the selection and updates the buttons that depend on it
     void ToggleFavourite ();         // the star
+    // The favourites of palette.json (PaletteState): a marketplace script by its slug, any other by its path.
+    static GS::UniString GetFavouriteKey (const PopUpItemData& popUpItemData);
+    bool IsFavouriteScript (const PopUpItemData& popUpItemData) const;
+    // Adds the script to the favourites or takes it out, saves them and lists the dropdown again (the star, and the
+    // Script Manager's star column).
+    void SetFavourite (const PopUpItemData& popUpItemData, bool isFavourite);
     void SetFavouriteButtonIcon ();  // StarFilled when the selected script is a favourite, else Star
     void SetEditButtonState ();      // enabled for a script of the user's own, not one from a repository
     ScriptList GetAllScripts () const;   // in the order of the dropdown

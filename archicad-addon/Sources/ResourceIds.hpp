@@ -361,6 +361,11 @@
 #define ID_SCRIPT_MANAGER_REPORT                 46   // Report a problem with the script
 #define ID_SCRIPT_MANAGER_UNDO_TEXT              47
 #define ID_SCRIPT_MANAGER_UNDO                   48
+#define ID_SCRIPT_MANAGER_CREATORS               49   // Get scripts: the creators, under the filters (#3480)
+#define ID_SCRIPT_MANAGER_CREATOR_POPUP          50   // the creators as a dropdown, for the narrow layout
+#define ID_SCRIPT_MANAGER_FOLLOW                 51   // Follow the selected script's creator
+#define ID_SCRIPT_MANAGER_APPLY                  52   // Get scripts: installs the ticked scripts, uninstalls the unticked
+#define ID_SCRIPT_MANAGER_DISCARD                53   // the tick boxes back to what is installed
 
 // The Script Manager's question for a text: the name of a new script, the address of a repository
 #define ID_SCRIPT_MANAGER_INPUT_DIALOG       32123
@@ -483,6 +488,27 @@
 #define ID_SCRIPT_MANAGER_STRINGS_MENU_HIDE_IN_PALETTE 122
 #define ID_SCRIPT_MANAGER_STRINGS_BYLINE_MINE    123
 #define ID_SCRIPT_MANAGER_STRINGS_STATUS_KEPT_BUILT_IN 124
+// The features of #3480 by @strawbale23: favourites, followed creators, sorting by header, tooltips
+#define ID_SCRIPT_MANAGER_STRINGS_FILTER_FAVOURITES 125
+#define ID_SCRIPT_MANAGER_STRINGS_ALL_CREATORS   126
+#define ID_SCRIPT_MANAGER_STRINGS_SORT_STATUS    127   // the Sort pop-up's item for SortOrder::Status
+// Tooltips: what Compatible scripts only checks, and why a button is greyed out
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_COMPATIBLE 128
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_NOT_RUNNING 129
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_RUNNING    130
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_INSTALLED  131
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_NO_DOWNLOAD 132
+#define ID_SCRIPT_MANAGER_STRINGS_BYLINE_LATEST  133   // the byline of a script whose newest version is installed
+// Get scripts' tick boxes, Apply changes and Discard (#3480)
+#define ID_SCRIPT_MANAGER_STRINGS_APPLY_BUTTON   134
+#define ID_SCRIPT_MANAGER_STRINGS_APPLY_COUNT    135
+#define ID_SCRIPT_MANAGER_STRINGS_APPLY_QUESTION 136
+#define ID_SCRIPT_MANAGER_STRINGS_APPLY_INSTALL_LINE 137
+#define ID_SCRIPT_MANAGER_STRINGS_APPLY_REMOVE_LINE 138
+#define ID_SCRIPT_MANAGER_STRINGS_APPLY          139
+#define ID_SCRIPT_MANAGER_STRINGS_STATUS_TO_INSTALL 140
+#define ID_SCRIPT_MANAGER_STRINGS_STATUS_TO_REMOVE 141
+#define ID_SCRIPT_MANAGER_STRINGS_TIP_APPLY      142
 
 #define ID_ADDON_MENU_FOR_SCRIPT_MANAGER     32122
 #define ID_ADDON_MENU_SCRIPT_MANAGER              1
