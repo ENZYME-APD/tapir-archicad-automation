@@ -1,5 +1,5 @@
 {
-  "title": "CreateCameraSets creates Camera Sets and ModifyCameraSets renames them and switches the active set (#2657)",
+  "title": "CreateCameraSets creates Camera Sets and ModifyCameraSets renames them and switches the active set (#2657, #3483)",
   "minTapir": "2.0.1",
   "steps": [
     {
@@ -68,6 +68,16 @@
       ]
     },
     {
+      "id": "GetCameras shows the new name of set B",
+      "command": "GetCameras",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "cameraSets[*].name", "contains": "Tapir check set B renamed", "name": "set B renamed" },
+        { "path": "cameraSets[*].name", "contains": "Tapir check set A", "name": "set A keeps its name" }
+      ]
+    },
+    {
       "id": "refused: isActive false, nothing to change, not a Camera Set",
       "command": "ModifyCameraSets",
       "creates": false,
@@ -105,6 +115,15 @@
       "params": {},
       "expect": [
         { "path": "activeCameraSetElementId.guid", "eq": "${setB}" }
+      ]
+    },
+    {
+      "id": "GetCameras shows the new name of set A",
+      "command": "GetCameras",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "cameraSets[*].name", "contains": "Tapir check set A renamed", "name": "set A renamed" }
       ]
     },
     {

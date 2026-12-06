@@ -1,0 +1,155 @@
+{
+  "title": "ColorRGB: values outside 0...1 are refused, and a color read and written back stays the same (#3429): CreateSurfaces, GetSurfaces",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "create a surface with a color one 16-bit step below 1",
+      "command": "CreateSurfaces",
+      "creates": false,
+      "params": {
+        "surfaceDataArray": [
+          {
+            "name": "Tapir check color round trip",
+            "materialType": "Matte",
+            "surfaceColor": { "red": 0.976455329, "green": 0.5, "blue": 0.0 },
+            "specularColor": { "red": 1.0, "green": 1.0, "blue": 1.0 },
+            "emissionColor": { "red": 0.0, "green": 0.0, "blue": 0.0 }
+          }
+        ],
+        "overwriteExisting": false
+      },
+      "save": { "surface": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "created" }
+      ]
+    },
+    {
+      "id": "first read",
+      "command": "GetSurfaces",
+      "creates": false,
+      "params": { "attributeIds": [ { "attributeId": { "guid": "${surface}" } } ] },
+      "save": {
+        "red1": "surfaces[0].surfaceColor.red",
+        "green1": "surfaces[0].surfaceColor.green",
+        "blue1": "surfaces[0].surfaceColor.blue",
+        "specRed1": "surfaces[0].specularColor.red"
+      },
+      "expect": [
+        { "path": "surfaces[0].surfaceColor.red", "approx": 0.976455329, "tol": 0.000001, "name": "red as sent, not one step lower" },
+        { "path": "surfaces[0].surfaceColor.green", "approx": 0.5, "tol": 0.00001, "name": "green 0.5" },
+        { "path": "surfaces[0].surfaceColor.blue", "approx": 0.0, "tol": 0.000001, "name": "blue 0" },
+        { "path": "surfaces[0].specularColor.red", "approx": 1.0, "tol": 0.000001, "name": "specular red 1" }
+      ]
+    },
+    {
+      "id": "write back what was read",
+      "command": "CreateSurfaces",
+      "creates": false,
+      "params": {
+        "surfaceDataArray": [
+          {
+            "attributeId": { "guid": "${surface}" },
+            "name": "Tapir check color round trip",
+            "surfaceColor": { "red": "${red1}", "green": "${green1}", "blue": "${blue1}" },
+            "specularColor": { "red": "${specRed1}", "green": 1.0, "blue": 1.0 }
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "overwritten" }
+      ]
+    },
+    {
+      "id": "second read",
+      "command": "GetSurfaces",
+      "creates": false,
+      "params": { "attributeIds": [ { "attributeId": { "guid": "${surface}" } } ] },
+      "save": { "red2": "surfaces[0].surfaceColor.red", "green2": "surfaces[0].surfaceColor.green" },
+      "expect": [
+        { "expr": "${red2} - ${red1}", "approx": 0.0, "tol": 0.000001, "name": "red unchanged by the round trip (was 1/65535 lower)" },
+        { "expr": "${green2} - ${green1}", "approx": 0.0, "tol": 0.000001, "name": "green unchanged by the round trip" },
+        { "path": "surfaces[0].specularColor.red", "approx": 1.0, "tol": 0.000001, "name": "specular red still 1" }
+      ]
+    },
+    {
+      "id": "write back a second time",
+      "command": "CreateSurfaces",
+      "creates": false,
+      "params": {
+        "surfaceDataArray": [
+          {
+            "attributeId": { "guid": "${surface}" },
+            "name": "Tapir check color round trip",
+            "surfaceColor": { "red": "${red2}", "green": "${green2}", "blue": 0.0 }
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "overwritten" }
+      ]
+    },
+    {
+      "id": "third read",
+      "command": "GetSurfaces",
+      "creates": false,
+      "params": { "attributeIds": [ { "attributeId": { "guid": "${surface}" } } ] },
+      "expect": [
+        { "path": "surfaces[0].surfaceColor.red", "approx": 0.976455329, "tol": 0.000001, "name": "red still as first sent" }
+      ]
+    },
+    {
+      "id": "[red 1.2]",
+      "command": "CreateSurfaces",
+      "creates": false,
+      "params": {
+        "surfaceDataArray": [
+          {
+            "attributeId": { "guid": "${surface}" },
+            "name": "Tapir check color round trip",
+            "surfaceColor": { "red": 1.2, "green": 0.5, "blue": 0.0 }
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "__envelopeError__", "exists": true, "name": "refused by the schema" }
+      ]
+    },
+    {
+      "id": "[red -0.2]",
+      "command": "CreateSurfaces",
+      "creates": false,
+      "params": {
+        "surfaceDataArray": [
+          {
+            "attributeId": { "guid": "${surface}" },
+            "name": "Tapir check color round trip",
+            "surfaceColor": { "red": -0.2, "green": 0.5, "blue": 0.0 }
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "__envelopeError__", "exists": true, "name": "refused by the schema" }
+      ]
+    },
+    {
+      "id": "color kept after the refused writes",
+      "command": "GetSurfaces",
+      "creates": false,
+      "params": { "attributeIds": [ { "attributeId": { "guid": "${surface}" } } ] },
+      "expect": [
+        { "path": "surfaces[0].surfaceColor.red", "approx": 0.976455329, "tol": 0.000001, "name": "red unchanged (1.2 became 0.2, -0.2 became 0.8)" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "Surface", "attributeId": { "attributeId": { "guid": "${surface}" } } } ] }
+    }
+  ]
+}

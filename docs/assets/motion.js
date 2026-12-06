@@ -141,21 +141,37 @@
         requestAnimationFrame (step);
     }
 
-    // 5b. A figure in words counts down to itself from longer spans, while the numbers count up:
-    //     data-count-from="Yearly|Monthly" (translated like any attribute) rolls Yearly, Monthly, then
-    //     the word itself. A word wider than its box is made smaller while it shows, never cut off.
+    // 5b. A figure in words counts down to itself from longer spans: data-count-from="Yearly|...|Biweekly"
+    //     (translated like any attribute) rolls through them to the word itself while the numbers next
+    //     to it count up, starting when its own figure starts to appear. Every word is drawn at one size,
+    //     the largest at which each of them fits the figure's width and the height the word itself had,
+    //     so neither the text size nor anything below the figure changes while it rolls.
     function rollWords (strong) {
         var last = strong.textContent, words = strong.dataset.countFrom.split ('|').filter (Boolean).concat ([last]);
-        var box = strong.parentElement, i = 0;
-        function next () {
-            strong.style.fontSize = '';
-            strong.textContent = words[i];
-            if (strong.scrollWidth > box.clientWidth) strong.style.fontSize = (parseFloat (getComputedStyle (strong).fontSize) * box.clientWidth / strong.scrollWidth * .95) + 'px';
-            strong.classList.remove ('m-roll'); void strong.offsetWidth; strong.classList.add ('m-roll');
-            if (++i < words.length) setTimeout (next, 1200 / words.length);
-            else strong.style.fontSize = '';
+        var box = strong.parentElement, cs = getComputedStyle (box), i = 0;
+        var room = box.clientWidth - parseFloat (cs.paddingLeft) - parseFloat (cs.paddingRight);
+        var natural = parseFloat (getComputedStyle (strong).fontSize);
+        var height = strong.getBoundingClientRect ().height;
+        strong.style.height = height + 'px';
+        strong.style.maxWidth = room + 'px';
+        // The largest size, at most the figure's own, at which a word fits the width and the height.
+        function fits (word, size) {
+            strong.textContent = word; strong.style.fontSize = size + 'px'; strong.style.height = 'auto';
+            var r = strong.getBoundingClientRect (), ok = strong.scrollWidth <= room + 0.5 && r.height <= height + 0.5;
+            strong.style.height = height + 'px';
+            return ok;
         }
-        next ();
+        var size = natural;
+        words.forEach (function (word) { while (size > 10 && !fits (word, size)) size = Math.floor (size * 0.96 * 10) / 10; });
+        strong.style.fontSize = size < natural ? size + 'px' : '';
+        strong.textContent = words[0];
+        function next () {
+            i++;
+            strong.textContent = words[i];
+            strong.classList.remove ('m-roll'); void strong.offsetWidth; strong.classList.add ('m-roll');
+            if (i < words.length - 1) setTimeout (next, 300);
+        }
+        setTimeout (next, (parseFloat (cs.transitionDelay) || 0) * 1000 + 300);
     }
 
     // 7. Terminal: wrap each code line and reveal them one by one, with a caret at the end.

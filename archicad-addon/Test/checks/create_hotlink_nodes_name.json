@@ -1,0 +1,86 @@
+{
+  "title": "CreateHotlinkNodes names the node as asked: GetHotlinks returns the given name, before and after an instance is placed, not the file name",
+  "minTapir": "2.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "floor plan of the first story",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [{ "path": "success", "eq": true, "name": "floor plan window" }]
+    },
+    {
+      "id": "the temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderTypes": ["Temporary"] },
+      "save": { "tmp": "folderPaths[0].path" },
+      "expect": [{ "path": "folderPaths[0].path", "exists": true, "name": "a temporary folder" }]
+    },
+    {
+      "id": "a wall to save as a module",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 1800, "y": 1800 },
+            "endCoordinate": { "x": 1804, "y": 1800 },
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": { "w1": "elements[0].elementId.guid" },
+      "expect": [{ "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }]
+    },
+    {
+      "id": "save the wall as a module",
+      "command": "SaveAsModuleFile",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "moduleFilePath": "${tmp}/TapirCheckHotlinkNodeName.mod",
+        "elements": [{ "elementId": { "guid": "${w1}" } }]
+      },
+      "expect": [{ "path": "success", "eq": true, "name": "module saved" }]
+    },
+    {
+      "id": "a node for the module, with a name of its own",
+      "command": "CreateHotlinkNodes",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "hotlinkNodes": [{ "sourceLocation": "${tmp}/TapirCheckHotlinkNodeName.mod", "name": "TAPIR_CHECK_NODE_NAME" }]
+      },
+      "save": { "node": "hotlinkNodes[0].hotlinkNodeId.guid" },
+      "expect": [
+        { "path": "hotlinkNodes[0].error", "exists": false, "name": "no error: Archicad took the name" },
+        { "path": "hotlinkNodes[0].hotlinkNodeId.guid", "exists": true, "name": "node created" },
+        { "path": "hotlinkNodes[0].existing", "eq": false, "name": "a new node" }
+      ]
+    },
+    {
+      "id": "place the module 20 m north",
+      "command": "CreateHotlinkInstances",
+      "creates": false,
+      "params": { "hotlinkInstances": [{ "hotlinkNodeId": { "guid": "${node}" }, "origin": { "x": 0, "y": 20 } }] },
+      "expect": [{ "path": "elements[0].elementId.guid", "exists": true, "name": "the instance is placed" }]
+    },
+    {
+      "id": "the node keeps the given name once placed",
+      "command": "GetHotlinks",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "hotlinks", "len": 1, "name": "one node" },
+        { "path": "hotlinks[0].hotlinkNodeId.guid", "eq": "${node}", "name": "the new node" },
+        { "path": "hotlinks[0].name", "eq": "TAPIR_CHECK_NODE_NAME", "name": "named as asked, not after the file" }
+      ]
+    }
+  ],
+  "teardown": [{ "command": "DeleteHotlinkNodes", "params": { "hotlinkNodes": [{ "hotlinkNodeId": { "guid": "${node}" } }] } }]
+}

@@ -26,11 +26,19 @@ over from the previous run (--previous), so a place is looked up once.
 Corrections: tools/user_map_overrides.json maps a message id (Discord: right-click the message,
 Copy Message ID) to the place it means ("Maribor, Slovenia"), or to null to leave it out.
 
+Reading only what is new: user-map-state.json (--state, --state-out) keeps, per person (by a hash
+of their Discord id keyed with the bot token, never the id), only the place that placed them (the
+phrase it was found by, as in "geocode"), and how far each channel and thread was read, so a run
+reads only the messages since the last one. Everything is read again every 28 days (an edited or
+deleted message), when the state is missing, when this script, the overrides, USER_MAP_CHANNEL or
+USER_MAP_SINCE changed, when the question is asked again, and with --full.
+
 The bot needs the Message Content Intent (Discord Developer Portal > the app > Bot) to read the
 text of messages; without it, every message reads as empty and the map stays as it was. The token
 is DISCORD_STATS_TOKEN, else DISCORD_BOT_TOKEN, as for generate_community_data.py.
 
-    python tools/generate_user_map.py --previous previous-map.json --out out/user-map.json
+    python tools/generate_user_map.py --previous previous-map.json --state previous-map-state.json \
+        --state-out out/user-map-state.json --out out/user-map.json
 
 Writes:
     {"version": 1, "generatedAt": "2026-11-11T03:17:00Z",
@@ -42,6 +50,7 @@ Writes:
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -181,27 +190,6 @@ def geocode (phrase, cache):
 
 # ---- Discord ----
 
-def channel_messages (channel_id, token, after=None):
-    """Every message of one channel or thread, oldest first; None when the bot cannot read it."""
-    messages, cursor = [], ''
-    while True:
-        query = f'after={after}' if after else ''
-        try:
-            page = community.discord_get (f'/channels/{channel_id}/messages?limit=100&{query}{cursor}', token)
-        except urllib.error.HTTPError as error:
-            if error.code in (401, 403):
-                return None
-            raise
-        messages += page
-        if len (page) < 100:
-            break
-        if after:  # with after=, Discord pages forwards: the newest of the page is the next after=
-            after = max (page, key=lambda m: int (m['id']))['id']
-        else:
-            cursor = '&before=' + page[-1]['id']
-    return sorted ((m for m in messages if not m['author'].get ('bot') or where_user (m)), key=lambda m: int (m['id']))
-
-
 def where_user (message):
     """The id of the person whose /where command a bot message answers, else None."""
     if not message['author'].get ('bot'):
@@ -225,82 +213,130 @@ def where_place (message):
     return (match.group ('town') + (match.group ('country') or '')).strip () if match else None
 
 
-def read_discord (token):
-    """(commands, answers, statements, unreadable): the /where answers anywhere, and the messages of
-    people in the welcome channel after the question and elsewhere."""
+def kept (message):
+    """What is read of a message: its id, channel or thread, author and text, and for the answer
+    to a /where command, whose it is; nothing of a bot's other messages."""
+    where = where_user (message)
+    if message['author'].get ('bot') and not where:
+        return None
+    return {'id': message['id'], 'channel': message.get ('channel_id'), 'author': message['author']['id'],
+            'where': where, 'content': message.get ('content') or ''}
+
+
+def guild_of (token):
     guild = os.environ.get ('DISCORD_GUILD_ID') or ''
     if not guild:
         guilds = community.discord_get ('/users/@me/guilds', token)
         if not guilds:
             raise RuntimeError ('the bot is in no server')
         guild = guilds[0]['id']
-    channels = [c for c in community.discord_get (f'/guilds/{guild}/channels', token) if c.get ('type') in (0, 5, 15)]
-    threads = {t['id']: t for t in community.discord_get (f'/guilds/{guild}/threads/active', token).get ('threads', [])}
-    for channel in channels:
-        for thread in community.archived_threads (channel['id'], token):
-            threads.setdefault (thread['id'], thread)
+    return guild
 
-    welcome = next ((c for c in channels if c.get ('name') == WELCOME_CHANNEL), None)
-    answers, statements, unreadable, question = [], [], 0, None
-    if welcome:
-        history = channel_messages (welcome['id'], token) or []
-        since = os.environ.get ('USER_MAP_SINCE') or ''
-        if since:
-            question = since
-        else:
-            asked = [m for m in history if QUESTION.search (m.get ('content') or '')]
-            question = asked[-1]['id'] if asked else None
-        for message in history:
-            if question and int (message['id']) > int (question):
-                answers.append (message)
-            elif int (message['id']) != int (question or 0):
-                statements.append (message)
-    else:
+
+def welcome_of (guild, token):
+    """The id of the welcome channel, where the location question is asked, or None."""
+    channels = community.discord_get (f'/guilds/{guild}/channels', token)
+    welcome = next ((c for c in channels if c.get ('type') in (0, 5) and c.get ('name') == WELCOME_CHANNEL), None)
+    if not welcome:
         print (f'No channel named {WELCOME_CHANNEL!r}: only statements in other channels count.', file=sys.stderr)
-    for channel in [c for c in channels if c is not welcome and c['type'] != 15] + list (threads.values ()):
-        history = channel_messages (channel['id'], token)
-        if history is None:
-            unreadable += 1
+    return welcome['id'] if welcome else None
+
+
+def question_of (messages, welcome):
+    """The id of the location question: USER_MAP_SINCE, else the latest message asking it in the
+    welcome channel, else None."""
+    since = os.environ.get ('USER_MAP_SINCE') or ''
+    if since:
+        return since
+    asked = [m for m in messages if m['channel'] == welcome and QUESTION.search (m['content'])]
+    return max (asked, key=lambda m: int (m['id']))['id'] if asked else None
+
+
+# ---- what each person said ----
+#
+# For each person (by a hash of their Discord id, as generate_community_data.py keeps them) the
+# state keeps what may place them, so a run needs to read only the messages since the last one:
+#   "where": the place their latest /where answer names, or "remove";
+#   "answers", "statements": per answer to the question and per statement elsewhere, newest
+#   first, up to the one that places them: the phrase that placed them, [] for an answer that
+#   could not be placed, None for a message an override leaves out. A new message comes with
+#   all its candidate places, and settle reduces it to that.
+
+def add_messages (people, messages, token, welcome, question, overrides):
+    """Adds the messages, oldest first, to what each person said."""
+    for message in sorted (messages, key=lambda m: int (m['id'])):
+        if message['where']:
+            place = where_place (message)
+            if place:
+                people.setdefault (community.author_key (token, message['where']), {})['where'] = place
+            continue
+        if question and int (message['id']) == int (question):
+            continue
+        answer = bool (question and message['channel'] == welcome and int (message['id']) > int (question))
+        if message['id'] in overrides:
+            phrases = [overrides[message['id']]] if overrides[message['id']] else None
         else:
-            statements += history
-    commands = [m for m in answers + statements if where_user (m)]
-    answers = [m for m in answers if not where_user (m)]
-    statements = [m for m in statements if not where_user (m)]
-    return commands, answers, statements, unreadable
+            phrases = candidates (message['content'], answer) or []
+            if not phrases:
+                continue
+        person = people.setdefault (community.author_key (token, message['author']), {})
+        person.setdefault ('answers' if answer else 'statements', []).insert (0, phrases)
+
+
+def settle (people, cache):
+    """(the place of each person (latest /where first, then answers to the question, then
+    statements elsewhere, each latest first), how many answers could not be placed, whether a
+    lookup failed).
+
+    Keeps of what each person said only what can still decide, and no more of their words than
+    the place: the phrase that placed them, older messages and lower groups dropped; newer
+    messages that could not be placed as [] (an answer, still counted as not placed) or dropped (a
+    statement). A message whose lookup failed keeps its phrases, but then the state is not
+    written (see main), so they never reach site-data."""
+    chosen, unplaced, failed = {}, 0, False
+    for key, person in people.items ():
+        if 'where' in person:
+            place = None if person['where'] == 'remove' else geocode (person['where'], cache)
+            if person['where'] != 'remove' and not place:
+                unplaced += 1
+            chosen[key] = place
+            person.pop ('answers', None)
+            person.pop ('statements', None)
+            continue
+        for group in ('answers', 'statements'):
+            kept = []
+            for phrases in person.get (group) or []:
+                if phrases is None:
+                    chosen[key] = None  # left out on purpose
+                    kept.append (None)
+                    break
+                found = next ((phrase for phrase in phrases if geocode (phrase, cache)), None)
+                if found:
+                    chosen[key] = geocode (found, cache)
+                    kept.append ([found])
+                    break
+                if group == 'answers':
+                    unplaced += 1
+                pending = [phrase for phrase in phrases if unicodedata.normalize ('NFKC', phrase).lower () not in cache]
+                failed = failed or bool (pending)
+                if pending or group == 'answers':
+                    kept.append (phrases if pending else [])
+            if kept:
+                person[group] = kept
+            else:
+                person.pop (group, None)
+            if key in chosen:
+                if group == 'answers':
+                    person.pop ('statements', None)
+                break
+    return chosen, unplaced, failed
 
 
 # ---- assembling ----
 
-def assemble (commands, answers, statements, overrides, cache):
-    """The place of each person, then the places and countries with their counts."""
-    chosen = {}  # author id -> place; /where first, then answers in the welcome channel, then statements
-    unplaced = 0
-    for message in sorted (commands, key=lambda m: int (m['id']), reverse=True):  # latest first
-        author, place = where_user (message), where_place (message)
-        if not author or author in chosen or not place:
-            continue
-        chosen[author] = None if place == 'remove' else geocode (place, cache)
-        if place != 'remove' and not chosen[author]:
-            unplaced += 1
-    for group, answer in ((answers, True), (statements, False)):
-        for message in sorted (group, key=lambda m: int (m['id']), reverse=True):  # latest first
-            author = message['author']['id']
-            if author in chosen:
-                continue
-            if message['id'] in overrides:
-                phrases = [overrides[message['id']]] if overrides[message['id']] else []
-                if not phrases:
-                    chosen[author] = None  # left out on purpose
-                    continue
-            else:
-                phrases = candidates (message.get ('content'), answer)
-            place = next ((p for p in (geocode (phrase, cache) for phrase in phrases) if p), None)
-            if place:
-                chosen[author] = place
-            elif answer and phrases:
-                unplaced += 1
+def assemble (chosen):
+    """The places and countries with their counts."""
     people = [p for p in chosen.values () if p]
-
     places, countries = {}, {}
     for place in people:
         key = (place['name'], place['countryCode'])
@@ -315,7 +351,7 @@ def assemble (commands, answers, statements, overrides, cache):
         'totals': {'people': len (people), 'places': len (places), 'countries': len (countries)},
         'places': sorted (places.values (), key=order),
         'countries': sorted (countries.values (), key=order),
-    }, unplaced
+    }
 
 
 def load_json (path, default):
@@ -328,9 +364,63 @@ def load_json (path, default):
     return default
 
 
+def write_json (path, data):
+    os.makedirs (os.path.dirname (os.path.abspath (path)), exist_ok=True)
+    with open (path, 'w', encoding='utf-8') as file:
+        json.dump (data, file, ensure_ascii=False, indent=1)
+        file.write ('\n')
+
+
+STATE_VERSION = 1
+
+
+def rules_key (overrides):
+    """A fingerprint of what decides how a message is read: this script, the overrides, the
+    welcome channel's name and USER_MAP_SINCE. When it changes, everything is read again."""
+    with open (os.path.abspath (__file__), 'rb') as file:
+        source = file.read ()
+    rules = json.dumps ([overrides, WELCOME_CHANNEL, os.environ.get ('USER_MAP_SINCE') or ''], sort_keys=True)
+    return hashlib.sha256 (source + rules.encode ()).hexdigest ()[:16]
+
+
+def read_people (token, state, stamp, overrides):
+    """(people, new state part, number of messages read, whether one had text, whether everything
+    was read), reading only what is new since the state's last run when it is still good, else
+    everything."""
+    guild = guild_of (token)
+    welcome = welcome_of (guild, token)
+    rules = rules_key (overrides)
+    check = lambda s: (s['guild'] == guild and s['key'] == community.token_key (token) and s['rules'] == rules  # noqa: E731
+                       and s['welcome'] == welcome and 'question' in s and isinstance (s['people'], dict)
+                       and isinstance (s['newest'], dict))
+    previous = community.part (state, 'map', stamp, check)
+    while True:
+        print (f'Discord: reading what is new since {community.since_of (previous)}' if previous else 'Discord: reading everything')
+        messages, newest = community.read_messages (
+            guild, token, previous.get ('newest'),
+            community.parse_time (community.since_of (previous)) if previous else None, kept)
+        if previous:
+            if os.environ.get ('USER_MAP_SINCE') or not question_of (messages, welcome):
+                question = previous['question']
+                break
+            previous = {}  # the question was asked again: the answers before it are statements now
+            continue
+        question = question_of (messages, welcome)
+        break
+    people = json.loads (json.dumps (previous.get ('people') or {}))
+    add_messages (people, messages, token, welcome, question, overrides)
+    values = {'guild': guild, 'key': community.token_key (token), 'rules': rules, 'welcome': welcome,
+              'question': question, 'newest': newest, 'people': people}
+    return (people, community.stamped (previous, stamp, values), len (messages), any (m['content'] for m in messages),
+            not previous)
+
+
 def main ():
     parser = argparse.ArgumentParser (description=__doc__.split ('\n')[0])
     parser.add_argument ('--previous', help='the previous user-map.json, for its places and lookups')
+    parser.add_argument ('--state', help="the previous run's user-map-state.json: only what changed since is read")
+    parser.add_argument ('--state-out', help='where to write the new user-map-state.json')
+    parser.add_argument ('--full', action='store_true', help='read everything again, whatever --state holds')
     parser.add_argument ('--out', required=True)
     args = parser.parse_args ()
 
@@ -339,33 +429,42 @@ def main ():
     if previous.get ('geocodeVersion') != GEOCODE_VERSION:
         cache = {}  # looked up by older rules: look them up again
     overrides = {str (k): v for k, v in load_json (OVERRIDES, {}).items () if not str (k).startswith ('_')}
+    state = load_json (args.state, {}) if not args.full else {}
+    state = state if isinstance (state, dict) and state.get ('version') == STATE_VERSION else {}
 
     token = community.discord_token ()
     if not token:
         print ('No Discord bot token: user-map.json not written.', file=sys.stderr)
         return
+    stamp = community.now ()
     try:
-        commands, answers, statements, unreadable = read_discord (token)
+        people, part, read, text, full = read_people (token, state, stamp, overrides)
     except (urllib.error.URLError, KeyError, ValueError, RuntimeError) as error:
         print (f'Discord not read, user-map.json not written: {error}', file=sys.stderr)
         return
-    if not any (m.get ('content') for m in commands + answers + statements):
-        # The Message Content Intent is off: every text reads as empty. Keep the previous map.
+    if not text and (read >= 10 if not full else read):
+        # The Message Content Intent is off: every text reads as empty. Keep the previous map and
+        # state. (A few new messages may all be pictures.)
         print ('Discord messages have no text: turn on the Message Content Intent of the bot. '
                'user-map.json not written.', file=sys.stderr)
         return
 
-    data, unplaced = assemble (commands, answers, statements, overrides, cache)
-    data = dict ({'version': 1, 'generatedAt': community.now ().strftime ('%Y-%m-%dT%H:%M:%SZ')}, **data,
+    chosen, unplaced, failed = settle (people, cache)
+    data = assemble (chosen)
+    data = dict ({'version': 1, 'generatedAt': stamp.strftime ('%Y-%m-%dT%H:%M:%SZ')}, **data,
                  geocodeVersion=GEOCODE_VERSION, geocode=dict (sorted (cache.items ())))
-    os.makedirs (os.path.dirname (os.path.abspath (args.out)), exist_ok=True)
-    with open (args.out, 'w', encoding='utf-8') as file:
-        json.dump (data, file, ensure_ascii=False, indent=1)
-        file.write ('\n')
+    write_json (args.out, data)
+    if failed:
+        # The state would keep the words of the messages not placed yet: leave the previous one,
+        # so the next run reads them again and tries once more.
+        print ('A place lookup failed: the state is not written, the next run reads those messages again.', file=sys.stderr)
+    elif args.state_out:
+        write_json (args.state_out, {'version': STATE_VERSION, 'map': part})
+    where = sum (1 for p in people.values () if 'where' in p)
+    answered = sum (1 for p in people.values () if p.get ('answers'))
     print (f"{data['totals']['people']} people in {data['totals']['places']} places and "
-           f"{data['totals']['countries']} countries; {len (commands)} /where commands and {len (answers)} answers to the question, "
-           f"{unplaced} of them not placed (see tools/user_map_overrides.json); "
-           f"{unreadable} channels not readable.")
+           f"{data['totals']['countries']} countries ({read} messages read); {where} people used /where and "
+           f"{answered} answered the question, {unplaced} answers not placed (see tools/user_map_overrides.json).")
 
 
 if __name__ == '__main__':
