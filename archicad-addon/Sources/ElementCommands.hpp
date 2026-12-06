@@ -19,6 +19,20 @@ public:
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
 };
 
+// One call that tells what the current database (or the given databases) holds: the number of elements per type,
+// story, layer and renovation status, and with includeClassifications per classification. It lists the elements
+// as GetAllElements does, so an assistant or a dashboard learns the model's make-up without listing every element.
+class GetModelSummaryCommand : public CommandBase
+{
+public:
+    GetModelSummaryCommand ();
+
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
 class GetElementTypeNamesCommand : public CommandBase
 {
 public:

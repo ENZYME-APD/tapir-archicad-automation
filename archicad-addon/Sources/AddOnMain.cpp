@@ -756,6 +756,10 @@ GSErrCode Initialize (void)
             elementCommands, "1.0.7",
             "Returns the identifier of all elements on the plan. Use the optional filter parameter for filtering. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless the IncludeSubElemObjects filter is given. Without databases it lists the current database: in a section or elevation window the model elements that the window shows (and its own 2D elements); pass the floor plan's database (GetDatabases) to list every model element."
         );
+        err |= RegisterCommand<GetModelSummaryCommand> (
+            elementCommands, "2.1.1",
+            "Returns in one small answer what the current database (or the given databases) holds: the number of elements per type, per home story, per layer and per renovation status, and with includeClassifications per classification item. It counts the elements GetAllElements lists, with the same filters, so a script, a dashboard or an AI assistant learns the make-up of the model without listing every element."
+        );
         err |= RegisterCommand<CaptureElementStateCommand> (
             elementCommands, "1.8.0",
             "Captures the current state of the elements of the project and returns a stateId for it, so that GetElementChangesSince can later list what was created, modified and deleted since. The optional type selects how changes are detected (modification stamps by default, or the 3D model). The state is kept in a file in the temporary folder for the Archicad session only: it is lost when the project is closed or Archicad restarts, and ReleaseElementState frees it earlier."
