@@ -21,6 +21,7 @@ From download to your first script in about ten minutes.
 - [Connect an AI assistant](https://archicad-api.com/start/#ai)
 - [Add more scripts](https://archicad-api.com/start/#marketplace)
 - [Write a script of your own](https://archicad-api.com/start/#python)
+- [Looking for macros?](https://archicad-api.com/macros-in-archicad/)
 
 One task each
 

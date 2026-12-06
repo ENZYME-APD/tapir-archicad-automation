@@ -113,5 +113,6 @@
     // What to do with each code box
     'What a script sends': 'script क्या भेजता है',
     'What Archicad answers': 'Archicad क्या जवाब देता है',
-    'Coming from Dynamo?': 'Dynamo से आ रहे हैं?'
+    'Coming from Dynamo?': 'Dynamo से आ रहे हैं?',
+    'Looking for macros?': 'Macros ढूँढ रहे हैं?'
 });
