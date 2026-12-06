@@ -1,6 +1,7 @@
 #include "ElementGDLParameterCommands.hpp"
 #include "MigrationHelper.hpp"
 #include "NotificationCommands.hpp"
+#include "LibraryCommands.hpp"
 #include "GSUnID.hpp"
 #include "BuiltInLibrary.hpp"
 
@@ -3217,6 +3218,43 @@ static GS::Optional<double> GetSizeParameter (API_AddParType** params, const cha
     return param->value.real;
 }
 
+// Whether the library part libInd can be placed as the element: the search ResolveLibraryPart
+// makes with the Object typeID also finds door, window and other parts (#3545), and Archicad then
+// takes a door part for an Object without an error. A part whose type (GetLibPartTypeId, as
+// GetLibraryPartTypeDetails reports it) is another element type is refused; a part reported as
+// a plain Object or with no known type is left to the search, which checked it already, and an
+// Object may also take a Lamp part, as it could before.
+static GSErrCode CheckLibraryPartTypeOfElement (Int32 libInd, LibPartTypeId libTypeId, API_ElemTypeID elemTypeId, GS::UniString& errMessage)
+{
+    API_LibPart libPart = {};
+    libPart.index = libInd;
+    if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
+        return NoError;
+    }
+    delete libPart.location;
+    libPart.location = nullptr;
+
+    const API_LibTypeID partTypeId = GetLibPartTypeId (libPart);
+    switch (partTypeId) {
+        case APILib_WindowID:
+        case APILib_DoorID:
+        case APILib_SkylightID:
+        case APILib_LampID:
+        case APILib_RoomID:
+        case APILib_LabelID:
+            break;
+        default:
+            return NoError;
+    }
+    if (partTypeId == libTypeId || (partTypeId == APILib_LampID && elemTypeId == API_ObjectID)) {
+        return NoError;
+    }
+
+    errMessage = GS::UniString::Printf ("The library part '%T' is a %T part, which cannot be placed as a %T: give a library part of the element's type.",
+        GS::UniString (libPart.docu_UName).ToPrintf (), LibPartTypeIdToString (partTypeId).ToPrintf (), LibPartTypeIdToString (libTypeId).ToPrintf ());
+    return APIERR_BADPARS;
+}
+
 static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithLibraryPart, LibraryPartGuidTable& guidTable, GS::UniString& errMessage)
 {
     const GS::ObjectState* elementId = elementWithLibraryPart.Get ("elementId");
@@ -3260,6 +3298,10 @@ static GSErrCode ChangeLibraryPartOfElement (const GS::ObjectState& elementWithL
 
     Int32 newLibInd = 0;
     err = ResolveLibraryPart (*libraryPart, libTypeId, parentUnID, guidTable, newLibInd, errMessage);
+    if (err != NoError) {
+        return err;
+    }
+    err = CheckLibraryPartTypeOfElement (newLibInd, libTypeId, GetElemTypeId (element.header), errMessage);
     if (err != NoError) {
         return err;
     }
