@@ -40,7 +40,9 @@ name: Claude Bot PR Steward
 #            reviews the new head.
 #
 # claude_auto_merge.yml then merges the pull request once every check is green
-# and the review's success has stood for three days (see there).
+# and the review's success has stood for BOT_AUTO_MERGE_DELAY_HOURS (default
+# 72), or at once when a trusted tester's community test of the head passed
+# (see there).
 #
 # The bot's pushes are made with GITHUB_TOKEN, which starts no push or
 # pull_request run; the workflow_dispatch this workflow sends with the same
@@ -156,8 +158,9 @@ jobs:
       (github.event_name == 'schedule' || inputs.pr_number == '')
     runs-on: ubuntu-latest
     # About half a minute per pull request it starts work on or has to wait
-    # for, so a full batch of BOT_PR_SWEEP_BATCH needs more than 15.
-    timeout-minutes: 30
+    # for, so a full batch of BOT_PR_SWEEP_BATCH needs more than 15, plus up
+    # to BOT_PR_SWEEP_SPACING minutes of waiting (first step).
+    timeout-minutes: 55
     # One sweep at a time; a burst of starts collapses into one pending sweep.
     concurrency:
       group: bot-pr-sweep
@@ -167,7 +170,7 @@ jobs:
       pull-requests: write   # the needs-maintainer label, the test build comment
       issues: write          # creating that label, and its comment
       checks: read
-      statuses: write        # end the steward-fix "waits for" status
+      statuses: write        # end the steward-fix "waits for" status; mark a head steward-test-build
       actions: write         # dispatch the builds, the review and fix runs
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -178,7 +181,36 @@ jobs:
       # to hand a pull request over.
       MAX_EMPTY: ${{ vars.BOT_PR_MAX_EMPTY_REVIEWS || '8' }}
       BATCH: ${{ vars.BOT_PR_SWEEP_BATCH || '15' }}
+      DELAY_HOURS: ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }}   # claude_auto_merge.yml's waiting time, named in the links comment
     steps:
+      # The issue bot, the review and every fix run start a sweep, so on a busy
+      # day sweeps ran every few minutes, each reading every bot pull request
+      # with several REST calls: on 5 Dec 2026 that used up the GITHUB_TOKEN
+      # limit every workflow shares. A sweep therefore starts at least
+      # BOT_PR_SWEEP_SPACING minutes (default 20) after the one before it. It
+      # waits rather than skips, so the event that started it is still acted
+      # on; starts during the wait collapse into one pending sweep (the
+      # concurrency group above).
+      - name: Keep the sweeps apart
+        env:
+          SPACING: ${{ vars.BOT_PR_SWEEP_SPACING || '20' }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          case "$SPACING" in ''|*[!0-9]*) SPACING=20 ;; esac
+          last=$(gh api "repos/$REPO/actions/workflows/claude_bot_pr_steward.yml/runs?per_page=50" \
+            --jq "[.workflow_runs[] | select(.id != $RUN_ID and .display_title == \"Bot PR sweep\" and .status == \"completed\"
+                                        and .conclusion != \"skipped\")][0].run_started_at // \"\"") || last=""
+          if [ -z "$last" ]; then
+            echo "No earlier sweep found - sweeping now."
+            exit 0
+          fi
+          wait=$(( $(date -u -d "$last" +%s) + SPACING * 60 - $(date -u +%s) ))
+          if [ "$wait" -gt 0 ]; then
+            echo "The last sweep started at $last: waiting ${wait}s, so sweeps start at least $SPACING minutes apart."
+            sleep "$wait"
+          else
+            echo "The last sweep started at $last - sweeping now."
+          fi
       - name: Sweep the bot's pull requests
         run: |
           set -euo pipefail
@@ -186,14 +218,66 @@ jobs:
           case "$MAX_EMPTY" in ''|*[!0-9]*|0) MAX_EMPTY=8 ;; esac
           case "$BATCH" in ''|*[!0-9]*) BATCH=15 ;; esac
           busy=0
+          # Heads whose test build links are checked in one sweep: each costs
+          # a few calls, and when this status was new no head had it yet.
+          linkChecks=0 maxLinkChecks=25
 
-          prs=$(gh pr list --repo "$REPO" --state open --base main --limit 1000 \
-            --json number,isDraft,headRefName,headRefOid,author,isCrossRepository,labels,mergeable,createdAt \
-            --jq '[.[] | select((.author.login == "app/github-actions" or .author.login == "github-actions[bot]" or .author.login == "github-actions")
-                               and (.headRefName | startswith("claude/"))
-                               and (.isCrossRepository | not) and (.isDraft | not)
-                               and ([.labels[].name] | index("needs-maintainer") | not)
-                               and ([.labels[].name] | index("do-not-merge") | not))]')
+          # Every open pull request with what the steps below read about it, in
+          # one GraphQL query per 100: its labels, when `needs-maintainer` was
+          # last removed, and its head's commit statuses (claude-review,
+          # steward-fix, steward-test-build), check suites with their check runs
+          # and whether they still run, in pages of 25 (see below). A few points
+          # of GraphQL's own limit.
+          # Reading each pull request with REST calls of its own cost 8-10 calls
+          # per pull request per sweep, and with about 90 bot pull requests that
+          # used up the GITHUB_TOKEN limit every workflow shares (5 Dec 2026). A
+          # pull request that is green, reviewed and has its test build links
+          # now costs no call at all; calls go to those that need something.
+          query='
+            query($owner: String!, $name: String!, $endCursor: String) {
+              rateLimit { cost remaining }
+              repository(owner: $owner, name: $name) {
+                pullRequests(states: OPEN, baseRefName: "main", first: 25, after: $endCursor) {
+                  pageInfo { hasNextPage endCursor }
+                  nodes {
+                    number isDraft headRefName headRefOid isCrossRepository mergeable createdAt body
+                    author { login }
+                    labels(first: 50) { nodes { name } }
+                    timelineItems(itemTypes: [UNLABELED_EVENT], last: 20) {
+                      nodes { ... on UnlabeledEvent { createdAt label { name } } } }
+                    commits(last: 1) { nodes { commit { oid committedDate
+                      status { contexts { context state description } }
+                      checkSuites(last: 10) { totalCount nodes {
+                        status
+                        workflowRun { workflow { name } }
+                        checkRuns(last: 50) { totalCount nodes { databaseId name status conclusion } } } } } } }
+                  }
+                }
+              }
+            }'
+          # 25 pull requests per page: with their check suites and runs, a page
+          # of 100 took GitHub too long and failed with HTTP 502. A failed read
+          # is tried again twice before the run gives up.
+          pages=""
+          for try in 1 2 3; do
+            if out=$(gh api graphql --paginate -F owner="${REPO%/*}" -F name="${REPO#*/}" -f query="$query"); then
+              pages=$(jq -s '.' <<<"$out")
+              break
+            fi
+            echo "::warning::reading the open pull requests failed (try $try of 3)"
+            [ "$try" -eq 3 ] || sleep $((try * 20))
+          done
+          if [ -z "$pages" ]; then
+            echo "::error::could not read the open pull requests"
+            exit 1
+          fi
+          echo "Read the open pull requests in $(jq length <<<"$pages") GraphQL quer$( [ "$(jq length <<<"$pages")" = 1 ] && echo y || echo ies), $(jq '[.[].data.rateLimit.cost] | add' <<<"$pages") points ($(jq '.[-1].data.rateLimit.remaining' <<<"$pages") left this hour)."
+          prs=$(jq '[.[].data.repository.pullRequests.nodes[]
+                     | select((.author.login == "app/github-actions" or .author.login == "github-actions[bot]" or .author.login == "github-actions")
+                              and (.headRefName | startswith("claude/"))
+                              and (.isCrossRepository | not) and (.isDraft | not)
+                              and ([.labels.nodes[].name] | index("needs-maintainer") | not)
+                              and ([.labels.nodes[].name] | index("do-not-merge") | not))]' <<<"$pages")
           if [ "$(jq length <<<"$prs")" -eq 0 ]; then
             echo "No bot pull requests to look after."
             exit 0
@@ -285,21 +369,39 @@ jobs:
           # every Archicad version and asks the issue's author to try it in
           # Archicad; a later green head updates the links in that comment.
           # What they report there, the review counts as blocking.
+          # Once the links of a head are posted (or found), a commit status
+          # steward-test-build on it says so, and later sweeps skip this whole
+          # step for that head without a call.
+          markTestBuild() {
+            gh api "repos/$REPO/statuses/$1" -f state=success -f context=steward-test-build \
+              -f description="${2:-The test build links are posted on the pull request}" >/dev/null \
+              || echo "::warning::could not set the steward-test-build status on ${1:0:7}"
+          }
           testBuild() {
-            local pr=$1 head=$2 branch=$3 links="" wf prefix run issue author kind body comments existing files
+            local pr=$1 head=$2 branch=$3 prBody=$4 links="" wf prefix run arts addOnRead=false issue author kind body comments existing files
             # A Markdown link per artifact of the successful run of each build
             # check on this head.
             for wf in archicad_addon_build_check.yml:Tapir_Add-On grasshopper_plugin_build_check.yml:Tapir_Grasshopper; do
               prefix=${wf#*:}; prefix=${prefix//_/ }
               run=$(gh run list --repo "$REPO" --workflow "${wf%%:*}" --commit "$head" \
-                --limit 20 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // ""')
+                --limit 20 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // ""') || run=""
               [ -n "$run" ] || continue
-              links+=$(gh api "repos/$REPO/actions/runs/$run/artifacts?per_page=100" \
+              arts=$(gh api "repos/$REPO/actions/runs/$run/artifacts?per_page=100" \
                 --jq '.artifacts[] | select((.expired | not) and (.name | startswith("'"$prefix"'")))
-                      | "- [\(.name)](https://github.com/'"$REPO"'/actions/runs/'"$run"'/artifacts/\(.id))"' | sort -V)$'\n'
+                      | "- [\(.name)](https://github.com/'"$REPO"'/actions/runs/'"$run"'/artifacts/\(.id))"') || continue
+              links+=$(sort -V <<<"$arts")$'\n'
+              [ "${wf%%:*}" != archicad_addon_build_check.yml ] || addOnRead=true
             done
             links=$(grep -v '^$' <<<"$links" || true)
             if ! grep -q 'Tapir Add-On' <<<"$links"; then
+              # The add-on build check passed on this head without building the
+              # add-on (build-gate skips it for a change to docs, tests or
+              # marketplace/ only), or its artifacts have expired: there is
+              # nothing to link, so later sweeps need not look again. A head
+              # whose runs could not be read is left for a later sweep.
+              if [ "$addOnRead" = true ]; then
+                markTestBuild "$head" "No add-on was built for this head, so there is nothing to link"
+              fi
               return 0
             fi
             comments=$(gh api --paginate "repos/$REPO/issues/$pr/comments" \
@@ -313,6 +415,7 @@ jobs:
                   "\(.[$i].id) \(.[$i].body | contains("<!-- " + $head + " -->")) \(any(.[$i + 1:][]; .kind == "User"))"
                 end' <<<"$comments")
             if [ "$(cut -d' ' -f2 <<<"$existing")" = "true" ]; then
+              markTestBuild "$head"
               return 0
             fi
             if [ "$(cut -d' ' -f3 <<<"$existing")" = "true" ]; then
@@ -336,7 +439,7 @@ jobs:
             fi
             # The issue this pull request fixes, from `Fixes #N` or
             # `Part k of N of #n`, and who opened it - tagged unless a bot did.
-            issue=$(gh pr view "$pr" --repo "$REPO" --json body --jq '.body' \
+            issue=$(printf '%s\n' "$prBody" \
               | grep -oiE '(fixes #[0-9]+|part [0-9]+ of [0-9]+ of #[0-9]+)' | head -n 1 | grep -oE '[0-9]+$' || true)
             author=""
             if [ -n "$issue" ]; then
@@ -353,7 +456,7 @@ jobs:
             fi
             body+="Test build of ${head:0:7} (downloading needs a GitHub login; each download is a zip - on macOS it holds another zip with the \`.bundle\`, and the Grasshopper \`.yak\` is a zip holding the \`.gha\`):"$'\n\n'"$links"$'\n\n'
             body+="In Archicad: *Options > Add-On Manager > Edit List of Available Add-Ons > Add*, pick the \`.apx\` (Windows) or \`.bundle\` (macOS) for your Archicad version, and remove or disable the installed Tapir Add-On meanwhile. "
-            body+="Then please say here whether it works and fixes your case - a problem reported here is fixed by the bot before merging. Without a report this pull request is merged automatically three days after its review comes back clean."$'\n'
+            body+="Then please say here whether it works and fixes your case - a problem reported here is fixed by the bot before merging. Unless a problem is reported, this pull request is merged automatically $DELAY_HOURS hours after its review comes back clean, or sooner once a trusted tester's community test of this build passes in Archicad."$'\n'
             body+="<!-- $head -->"
             if [ -n "$existing" ]; then
               # Nobody has commented since: update the links in place.
@@ -363,12 +466,24 @@ jobs:
               gh pr comment "$pr" --repo "$REPO" --body "$body" >/dev/null
               echo "posted the test build links"
             fi
+            markTestBuild "$head"
           }
 
           # Oldest first, so a backlog drains in the order it was opened.
           for row in $(jq -r 'sort_by(.number)[] | "\(.number),\(.headRefName),\(.headRefOid),\(.mergeable),\(.createdAt)"' <<<"$prs"); do
             IFS=, read -r pr branch head mergeable created <<<"$row"
             echo "::group::PR #$pr ($branch @ ${head:0:7})"
+            pj=$(jq -c --argjson n "$pr" 'first(.[] | select(.number == $n))' <<<"$prs")
+            # The head's commit statuses (the latest of each context, lower case
+            # as REST gives them) and check suites, as read above.
+            commit=$(jq -c '.commits.nodes[0].commit // {}' <<<"$pj")
+            if [ "$(jq -r '.oid // ""' <<<"$commit")" != "$head" ]; then
+              echo "could not read the head commit - left for a later sweep"
+              echo "::endgroup::"; continue
+            fi
+            statusOf() {
+              jq -r --arg c "$1" 'first(.status.contexts[]? | select(.context == $c)) | "\(.state | ascii_downcase) \(.description // "")"' <<<"$commit"
+            }
             fixTitle="Fix bot PR #$pr"
             fixActive=$(jq --arg t "$fixTitle" '[.[] | select(.displayTitle == $t and .status != "completed")] | length' <<<"$stewardRuns")
             if [ "$fixActive" -ne 0 ]; then
@@ -379,8 +494,7 @@ jobs:
             # earlier part) to be merged: leave it alone, without a label,
             # until that one is merged, then carry on. Only the steward's
             # jobs, which run no model, set the steward-fix status.
-            waitsFor=$(gh api "repos/$REPO/commits/$head/statuses?per_page=100" \
-              --jq '[.[] | select(.context == "steward-fix")][0] | select(.state == "pending") | .description // ""') || waitsFor=""
+            waitsFor=$(statusOf steward-fix | sed -n 's/^pending //p')
             waitsRe='^waits for #([0-9]+)'
             if [[ "$waitsFor" =~ $waitsRe ]]; then
               dep=${BASH_REMATCH[1]}
@@ -409,9 +523,7 @@ jobs:
             # or from when a person last removed `needs-maintainer` - that
             # hands it back with fresh counts. If the events cannot be read,
             # it counts from the opening, which at worst hands it over again.
-            handedBack=$(gh api --paginate "repos/$REPO/issues/$pr/events?per_page=100" \
-              --jq '.[] | select(.event == "unlabeled" and .label.name == "needs-maintainer") | .created_at' \
-              | sort | tail -n 1) || handedBack=""
+            handedBack=$(jq -r '[.timelineItems.nodes[]? | select(.label.name == "needs-maintainer") | .createdAt] | max // ""' <<<"$pj")
             since=$created
             if [[ "$handedBack" > "$since" ]]; then
               since=$handedBack
@@ -432,10 +544,20 @@ jobs:
             # attach check runs to the head too. Only the latest run of each
             # counts, and a cancelled one (a later start of the same build
             # replaced it) counts as not run, so it is started again.
-            checks=$(gh api --paginate "repos/$REPO/commits/$head/check-runs?per_page=100" \
-              --jq '.check_runs[] | {id, name, status, conclusion}
-                    | select(.name == "build" or (.name | test("^(generate_docs|build_win|build_mac|build_installer)")))' \
-              | jq -s 'group_by(.name) | map(max_by(.id))')
+            # From the check suites read above (they include the builds' own
+            # workflow_dispatch runs, unlike the status check rollup); a head
+            # with more suites or runs than the query reads is read over REST.
+            if jq -e '.checkSuites | .totalCount > 10 or any(.nodes[]; .checkRuns.totalCount > 50)' <<<"$commit" >/dev/null; then
+              checks=$(gh api --paginate "repos/$REPO/commits/$head/check-runs?per_page=100" \
+                --jq '.check_runs[] | {id, name, status, conclusion}
+                      | select(.name == "build" or (.name | test("^(generate_docs|build_win|build_mac|build_installer)")))' \
+                | jq -s 'group_by(.name) | map(max_by(.id))')
+            else
+              checks=$(jq '[.checkSuites.nodes[].checkRuns.nodes[]
+                            | {id: .databaseId, name, status: (.status | ascii_downcase), conclusion: (.conclusion // null | if . then ascii_downcase else . end)}
+                            | select(.name == "build" or (.name | test("^(generate_docs|build_win|build_mac|build_installer)")))]
+                           | group_by(.name) | map(max_by(.id))' <<<"$commit")
+            fi
             cancelled=$(jq '[.[] | select(.conclusion == "cancelled")]' <<<"$checks")
             checks=$(jq '[.[] | select(.conclusion != "cancelled")]' <<<"$checks")
             has() { jq -e --arg p "$1" 'any(.[]; .name | startswith($p))' <<<"$checks" >/dev/null; }
@@ -449,10 +571,19 @@ jobs:
             # A build run already queued or running on this head - also one
             # that a person's push started by itself (pull_request), whose
             # check runs may not exist yet - counts as started.
-            activeRuns=$(gh api "repos/$REPO/actions/runs?head_sha=$head&per_page=100" \
-              --jq '[.workflow_runs[] | select(.status != "completed") | .path | sub("^.*/"; "")]') || activeRuns='[]'
-            started=0 queued=0 dispatchFailed=0
+            activeRuns=$(jq '[.checkSuites.nodes[] | select(.status != "COMPLETED") | .workflowRun.workflow.name // empty
+                              | {"Archicad Add-On Build Check": "archicad_addon_build_check.yml",
+                                 "Grasshopper Plugin Build Check": "grasshopper_plugin_build_check.yml",
+                                 "Tapir Installer Build Check": "installer_build_check.yml"}[.] // empty]' <<<"$commit")
+            started=0 queued=0 dispatchFailed=0 activeRead=false
             dispatch() {
+              # Before starting a build, the head's runs over REST: one queued a
+              # moment ago may have no check suite yet.
+              if [ "$activeRead" = false ]; then
+                activeRuns=$(gh api "repos/$REPO/actions/runs?head_sha=$head&per_page=100" \
+                  --jq '[.workflow_runs[] | select(.status != "completed") | .path | sub("^.*/"; "")]') || activeRuns='[]'
+                activeRead=true
+              fi
               if jq -e --arg wf "$1" 'index($wf)' <<<"$activeRuns" >/dev/null; then
                 queued=1
               elif gh workflow run "$1" --repo "$REPO" --ref "$branch"; then
@@ -485,18 +616,22 @@ jobs:
             if jq -e 'any(.[]; .conclusion as $c | ["success","skipped","neutral"] | index($c) | not)' <<<"$checks" >/dev/null; then
               buildFailed=true
             fi
-            if [ "$buildFailed" = false ]; then
-              testBuild "$pr" "$head" "$branch" || echo "::warning::could not post the test build links on #$pr"
+            if [ "$buildFailed" = false ] && [ "$(statusOf steward-test-build | cut -d' ' -f1)" != "success" ]; then
+              if [ "$linkChecks" -lt "$maxLinkChecks" ]; then
+                linkChecks=$((linkChecks + 1))
+                testBuild "$pr" "$head" "$branch" "$(jq -r '.body // ""' <<<"$pj")" || echo "::warning::could not post the test build links on #$pr"
+              else
+                echo "the test build links are left for a later sweep ($maxLinkChecks checked in this one)"
+              fi
             fi
 
             # 2. The review's verdict on this head (newest status first).
-            review=$(gh api "repos/$REPO/commits/$head/statuses?per_page=100" \
-              --jq '[.[] | select(.context == "claude-review")][0].state // ""')
+            review=$(statusOf claude-review | cut -d' ' -f1)
             if [ -z "$review" ] && [ "$buildFailed" = false ]; then
               reviewTitle="Claude review of PR #$pr"
               active=$(jq --arg t "$reviewTitle" '[.[] | select(.displayTitle == $t and .status != "completed")] | length' <<<"$reviewRuns")
               # Reviews since this head was pushed: earlier heads got theirs.
-              headSince=$(gh api "repos/$REPO/commits/$head" --jq '.commit.committer.date') || headSince=""
+              headSince=$(jq -r '.committedDate // ""' <<<"$commit")
               if [[ "$headSince" < "$since" ]]; then headSince=$since; fi
               total=$(countRuns claude_pr_review.yml "$reviewTitle" "$headSince" success)
               failed=$(countRuns claude_pr_review.yml "$reviewTitle" "$failSince" failure)

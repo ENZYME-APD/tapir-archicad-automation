@@ -3,14 +3,14 @@
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     "Download Tapir for Archicad | Tapir":
         "Archicad 用 Tapir のダウンロード | Tapir",
-    "Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: per day, per file and per Archicad version, counted daily.":
-        "Windows または macOS 用の Tapir Installer をダウンロードし、Tapir が何回ダウンロードされているかを見られます：日別、ファイル別、Archicad のバージョン別に、毎日集計。",
+    "Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: live, and per day, per file, per Archicad version and per Tapir version.":
+        "Windows または macOS 用の Tapir Installer をダウンロードし、Tapir が何回ダウンロードされているかを見られます：リアルタイムで、そして日別、ファイル別、Archicad のバージョン別、Tapir のバージョン別に。",
     "<a href=\"../\">Tapir</a> / <a href=\"../community/\">Community</a> / Downloads":
         "<a href=\"../\">Tapir</a> / <a href=\"../community/\">コミュニティ</a> / ダウンロード",
     "Download <em>Tapir.</em>":
         "Tapir を<em>ダウンロード。</em>",
-    "The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted every day.":
-        "インストーラーがコンピューター上のすべての Archicad を見つけ、それぞれに Tapir を追加します。その下に、Tapir のダウンロード回数を毎日集計して載せています。",
+    "The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted live.":
+        "インストーラーがコンピューター上のすべての Archicad を見つけ、それぞれに Tapir を追加します。その下に、Tapir のダウンロード回数をリアルタイムで集計して載せています。",
     "Get Tapir":
         "Tapir を入手",
     "For Windows":
@@ -41,8 +41,6 @@
         "何回<em>ダウンロードされたか。</em>",
     "Every file of every release since 2022, as GitHub counts them. A download is not a person: the Add-On's update downloads each new release again, and GitHub counts how often a file was fetched, never by whom.":
         "2022 年以降のすべてのリリースのすべてのファイルを、GitHub が数えたとおりに。1 回のダウンロードは 1 人ではありません：Add-On のアップデートは新しいリリースのたびに再びダウンロードし、GitHub はファイルが取得された回数だけを数え、誰が取得したかは記録しません。",
-    "Downloads <span class=\"change\"></span>":
-        "ダウンロード数 <span class=\"change\"></span>",
     "On Windows, the rest on a Mac":
         "Windows、残りは Mac",
     "<i class=\"swatch win\"></i>Windows":
@@ -55,8 +53,8 @@
         "12 か月",
     "Since 2022":
         "2022 年以降",
-    "Downloads a day, stacked, on a square-root scale so the quiet months stay visible. GitHub keeps only a running total per file, so until the first daily count a day shows the average of the release that was newest then (its downloads over the days it was the newest); from then on, the change from one day's count to the next.":
-        "1 日あたりのダウンロード数を積み上げて、平方根スケールで表示しています（静かな月も見えるように）。GitHub はファイルごとの累計しか保持しないため、最初の日次集計までは、各日はその時点で最新だったリリースの平均値（最新だった期間のダウンロード数を日数で割ったもの）を示し、それ以降は日次集計の前日からの増加分を示します。",
+    "Downloads a day, on a square-root scale so the quiet months stay visible. GitHub keeps only totals, so before the first daily count a day shows the daily average of the release that was newest then.":
+        "1 日あたりのダウンロード数を、静かな月も見えるように平方根スケールで表示しています。GitHub は合計しか保存しないため、最初の日次カウントより前の日は、その時点で最新だったリリースの 1 日平均を示します。",
     "Show the releases as a table":
         "リリースを表で表示",
     "Release":
@@ -109,6 +107,8 @@
         "ガイドを開く",
     "{sign}{diff} in {days} days":
         "{days} 日で {sign}{diff}",
+    "{sign}{diff} in 1 day":
+        "1 日で {sign}{diff}",
     "A day for the newest release, {tag}":
         "最新リリース {tag} の 1 日あたり",
     "Releases since {month}":
@@ -126,5 +126,21 @@
     "Downloads chart. Left and Right arrow keys read the numbers one step at a time, Home and End jump to the first and last, Esc hides them.":
         "ダウンロードのグラフ。左右の矢印キーで数値を 1 ステップずつ読み上げ、Home と End で最初と最後に移動、Esc で非表示にします。",
     "Archicad {version}":
-        "Archicad {version}"
+        "Archicad {version}",
+    "Live from GitHub, read at {time}: {diff} since the hourly count at {since}":
+        "GitHub からリアルタイムで取得、{time} に読み込み：{since} の毎時集計以降 {diff}",
+    "By Tapir version":
+        "Tapir のバージョン別",
+    "The Windows and Mac files of each release, the newest first.":
+        "各リリースの Windows と Mac のファイル、新しい順。",
+    "Show all {count} releases":
+        "{count} 件のリリースをすべて表示",
+    "Show the newest {count}":
+        "新しい {count} 件を表示",
+    "Reading the download counts…":
+        "ダウンロード数を読み込んでいます…",
+    "The download counts could not be read. Reload the page in a minute.":
+        "ダウンロード数を読み込めませんでした。1 分後にページを再読み込みしてください。",
+    "Live from GitHub, read at {time}":
+        "GitHub からリアルタイムで取得、{time} に読み込み"
 });

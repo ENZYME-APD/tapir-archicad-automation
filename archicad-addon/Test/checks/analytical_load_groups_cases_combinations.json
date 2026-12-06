@@ -1,6 +1,6 @@
 {
   "title": "Analytical load groups, load cases and load combinations: create, read back by id, add load cases, delete, and fail on bad input (the template may have load groups of its own, the German one has)",
-  "minTapir": "1.8.1",
+  "minTapir": "2.1.1",
   "steps": [
     {
       "id": "every load group of the project is a list",
@@ -193,6 +193,71 @@
       ]
     },
     {
+      "id": "[add case 1 again, case 2 again] (#3459)",
+      "command": "AddLoadCasesToLoadCombination",
+      "creates": false,
+      "params": {
+        "loadCombinationId": { "guid": "${combination}" },
+        "loadFactors": [
+          { "loadCaseId": { "guid": "${case1}" }, "factor": 1.0, "multiplier": 0.5 },
+          { "loadCaseId": { "guid": "${case2}" }, "factor": 2.5, "multiplier": 1.0 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 2, "name": "one result per load factor" },
+        { "path": "executionResults[0].success", "eq": false, "name": "case 1 already in the combination: failed" },
+        { "path": "executionResults[1].success", "eq": false, "name": "case 2 already in the combination: failed" }
+      ]
+    },
+    {
+      "id": "[case 3 into the group] (#3459)",
+      "command": "CreateAnalyticalLoadCases",
+      "creates": false,
+      "params": {
+        "loadCases": [
+          { "name": "Tapir check case 3", "description": "", "actionType": "PermanentAction",
+            "loadGroupId": { "guid": "${group}" }, "loadType": "SnowLoad" }
+        ]
+      },
+      "save": {
+        "case3": "loadCaseIds[0].loadCaseId.guid"
+      },
+      "expect": [
+        { "path": "loadCaseIds[0].loadCaseId.guid", "exists": true, "name": "id of case 3" }
+      ]
+    },
+    {
+      "id": "add case 3 twice in one call: the second is an error (#3459)",
+      "command": "AddLoadCasesToLoadCombination",
+      "creates": false,
+      "params": {
+        "loadCombinationId": { "guid": "${combination}" },
+        "loadFactors": [
+          { "loadCaseId": { "guid": "${case3}" }, "factor": 1.5, "multiplier": 1.0 },
+          { "loadCaseId": { "guid": "${case3}" }, "factor": 2.5, "multiplier": 1.0 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 2, "name": "one result per load factor" },
+        { "path": "executionResults[0].success", "eq": true, "name": "first: success" },
+        { "path": "executionResults[1].success", "eq": false, "name": "second of the same case: failed" }
+      ]
+    },
+    {
+      "id": "the factors are unchanged and case 3 is in once (#3459)",
+      "command": "GetAnalyticalLoadCombinations",
+      "creates": false,
+      "params": {
+        "loadCombinationIds": [ { "loadCombinationId": { "guid": "${combination}" } } ]
+      },
+      "expect": [
+        { "path": "loadCombinations[0].loadFactors", "len": 3, "name": "case 1, case 2 and case 3, each once" },
+        { "path": "loadCombinations[0].loadFactors[*].loadCaseId.guid", "contains": "${case3}", "name": "case 3 is in" },
+        { "path": "loadCombinations[0].loadFactors[*].factor", "contains": 1.35, "name": "case 2 keeps its factor 1.35" },
+        { "path": "loadCombinations[0].loadFactors[*].multiplier", "contains": 2.0, "name": "case 1 keeps its multiplier 2.0" }
+      ]
+    },
+    {
       "id": "[delete the combination, a combination that does not exist]",
       "command": "DeleteAnalyticalLoadCombinations",
       "creates": false,
@@ -220,19 +285,21 @@
       ]
     },
     {
-      "id": "[delete case 2, a case that does not exist]",
+      "id": "[delete case 2, case 3, a case that does not exist]",
       "command": "DeleteAnalyticalLoadCases",
       "creates": false,
       "params": {
         "loadCaseIds": [
           { "loadCaseId": { "guid": "${case2}" } },
+          { "loadCaseId": { "guid": "${case3}" } },
           { "loadCaseId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
         ]
       },
       "expect": [
-        { "path": "executionResults", "len": 2, "name": "one result per case" },
-        { "path": "executionResults[0].success", "eq": true, "name": "real: success" },
-        { "path": "executionResults[1].success", "eq": false, "name": "nonexistent: failed" }
+        { "path": "executionResults", "len": 3, "name": "one result per case" },
+        { "path": "executionResults[0].success", "eq": true, "name": "case 2: success" },
+        { "path": "executionResults[1].success", "eq": true, "name": "case 3: success" },
+        { "path": "executionResults[2].success", "eq": false, "name": "nonexistent: failed" }
       ]
     },
     {
@@ -290,6 +357,7 @@
   ],
   "teardown": [
     { "command": "DeleteAnalyticalLoadCombinations", "params": { "loadCombinationIds": [ { "loadCombinationId": { "guid": "${combination}" } } ] } },
+    { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case3}" } } ] } },
     { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case2}" } } ] } },
     { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case1}" } } ] } },
     { "command": "DeleteAnalyticalLoadGroups", "params": { "loadGroupIds": [ { "loadGroupId": { "guid": "${group}" } } ] } }

@@ -24,7 +24,7 @@
 <meta property="og:title" content="What the Archicad API can't do | Tapir">
 <meta property="og:description" content="What people ask for that Graphisoft's Archicad API does not offer, such as undo or the clipboard, each with what to do instead and the DevKit evidence.">
 <meta property="og:url" content="https://archicad-api.com/limits/">
-<meta property="og:image" content="https://archicad-api.com/assets/share/default.png">
+<meta property="og:image" content="https://archicad-api.com/assets/share/limits.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" data-i18n-attrs="content" content="Tapir: Automation for Archicad">
@@ -230,6 +230,13 @@
                             <td data-label="Issue" data-i18n-attrs="data-label">&ndash;</td>
                         </tr>
                         <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>API_DimensionType</code> has <code>defStaticDim</code> and <code>compAutoThick</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30), and the <code>API_DimensionID</code> row of <code>ACAPI_Element_Change</code> (<code>ACAPinc.h</code>) says the setting parameters can be modified, but on Archicad 26, 28 and 29 both are kept as they were, also with each marked in the mask: a dimension of coordinates reads back static and one of walls not static, whatever is written, and two new dimensions created with opposite layered options read back the same ones.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3422">#3422</a></td>
+                        </tr>
+                        <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Set the position or the offset of a stair's walking line</td>
                             <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Nothing yet</td>
@@ -328,8 +335,8 @@
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Create, change or import a dimension standard (Options &gt; Project Preferences &gt; Dimensions)</td>
                             <td data-label="Status" data-i18n-attrs="data-label"><span class="pill" data-i18n>Partly possible</span></td>
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.</td>
-                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>ACAPinc.h</code> has only <code>ACAPI_Navigator_DimStand_Get</code>, <code>_GetNum</code> and <code>_Search</code> (AC27&ndash;AC30); no function creates, changes or deletes one. From AC27 they are not attributes, so <code>ACAPI_Attribute_GetAttributesFromProject</code> does not read them from another project file either (the same holds for Model View Options). In AC25&ndash;AC26 <code>API_DimStandID</code> is an attribute type, but <code>API_Attribute</code> has no member for its data.</td>
-                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3318">#3318</a></td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>ACAPinc.h</code> has only <code>ACAPI_Navigator_DimStand_Get</code>, <code>_GetNum</code> and <code>_Search</code> (AC27&ndash;AC30); no function creates, changes or deletes one. From AC27 they are not attributes, so <code>ACAPI_Attribute_GetAttributesFromProject</code> does not read them from another project file either (the same holds for Model View Options). In AC25&ndash;AC26 <code>API_DimStandID</code> is an attribute type, but <code>API_Attribute</code> has no member for its data. <code>ACAPI_ProjectSetting_SetPreferences</code> with <code>APIPrefs_DimensionsID</code> answers <code>NoError</code> in AC29 but keeps the formats of the Dimensions page (only <code>API_DimensionPrefs::index</code>, the standard, changes), so <a href="../archicad-addon/#SetProjectPreferences">SetProjectPreferences</a> fails and names the kept fields.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3318">#3318</a>, <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3428">#3428</a></td>
                         </tr>
                         <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Read or set the floor plan cut plane or the structural analytical model settings saved in a view</td>
@@ -372,6 +379,13 @@
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).</td>
                             <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>ACAPI_View_SetCurrent3DStyle</code> (<code>ACAPI_Environment.h</code>, AC29 and AC30; <code>APIEnv_SetCurrent3DStyleID</code> in AC25) stops Archicad 29 with the ODB assertion &ldquo;can't open modification scope inside transaction&rdquo; when it is called from a JSON command, inside <code>ACAPI_CallUndoableCommand</code> or from <code>ACAPI_AddOnAddOnCommunication_CallFromEventLoop</code>, and an add-on menu command hits the same assertion. <code>API_NavigatorView::d3styleName</code> holds a view&rsquo;s 3D style: on Archicad 29, a view given a style with SetViewSettings and opened with ChangeWindow makes that style the current one. Archicad 30 is untested.</td>
                             <td data-label="Issue" data-i18n-attrs="data-label">&ndash;</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Show or hide the section or elevation line at its beginning, middle or end</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Set them in the Section or Elevation Settings dialog in Archicad. <a href="../archicad-addon/#GetSectionsAndElevationsDetails">GetSectionsAndElevationsDetails</a> reads them; <a href="../archicad-addon/#SetSectionsAndElevationsDetails">SetSectionsAndElevationsDetails</a> fails the item, naming the flag, when Archicad does not keep one.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>API_SectionSegment</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30) has <code>begLine</code>, <code>middleLine</code> and <code>endLine</code>, and no other structure or function holds them. Reported on Archicad 29: <code>ACAPI_Element_Change</code> with these members and their <code>ACAPI_ELEMENT_MASK_SET</code> bits on a section or an elevation (<code>cutPlane.segment</code>, <code>elevation.segment</code>) returns <code>NoError</code>, and reading the element back gives the old values.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3484">#3484</a></td>
                         </tr>
 
                         <tr>
@@ -459,6 +473,13 @@
                             <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label">No project event (<code>APINotify_*</code>, <code>APIdefs_Callback.h</code>, AC25&ndash;AC30) fires when an element is created, changed or deleted, and the event handlers of <code>ACAPI_Notification_RegisterEventHandler</code> (AC27&ndash;AC30) cover attributes, classifications, properties, the marquee and windows, not elements. Element changes reach only the elements an observer is attached to, one at a time, with <code>ACAPI_Element_AttachObserver</code>; <code>ACAPI_Element_CatchNewElement</code> (<code>ACAPI_Notify_CatchNewElement</code> in AC25&ndash;AC26) reports only new elements.</td>
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3082">#3082</a></td>
                         </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Make a custom property read-only, so its values are filled only by scripts and not edited by hand</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Make the property expression-based with <a href="../archicad-addon/#CreatePropertyDefinitions">CreatePropertyDefinitions</a> (<code>defaultValue.expressions</code>) when its value can be calculated in Archicad, as users cannot type over an expression. Otherwise, check the values with <a href="../archicad-addon/#GetPropertyValuesOfElements">GetPropertyValuesOfElements</a> and write them again from the script.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>API_PropertyDefinition.canValueBeEditable</code> (<code>APIdefs_Properties.h</code>) is documented as &ldquo;For custom properties it is always true, for built-ins, it might be false&rdquo; (AC27&ndash;AC30; the field has no comment in AC25&ndash;AC26). Reported on Archicad 29: <code>ACAPI_Property_CreatePropertyDefinition</code> and <code>ACAPI_Property_ChangePropertyDefinition</code> answer <code>NoError</code> to false and the property reads editable again. No other field or function sets whether a property&rsquo;s value can be edited (AC25&ndash;AC30).</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3433">#3433</a></td>
+                        </tr>
 
                         <tr class="area"><th colspan="5" scope="colgroup" data-i18n>Documents and publishing</th></tr>
                         <tr>
@@ -519,6 +540,13 @@
                             <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>API_SavePars_Picture</code> (<code>APIdefs_Automate.h</code>, AC25&ndash;AC30), the settings of the picture save (<code>ACAPI_ProjectOperation_Save</code>; <code>APIDo_SaveID</code> in AC25&ndash;AC26), has only <code>colorDepth</code>, <code>dithered</code>, <code>view2D</code>, <code>crop</code> and <code>keepSelectionHighlight</code>: no resolution, DPI or line weight. The picture is drawn at the window&rsquo;s size on screen, as <em>File &gt; Save As</em> does.</td>
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2805">#2805</a></td>
                         </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Read the Drawing Manager status of a drawing placed on a master layout</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label">The only status function, <code>ACAPI_Drawing_CheckDrawingStatus</code> (<code>ACAPI_Database.h</code>, AC27&ndash;AC30), returns <code>APIERR_BADINDEX</code> when &ldquo;the drawing comes from a master layout&rdquo;. In AC25&ndash;AC26 it is <code>APIDb_CheckDrawingStatusID</code> (<code>APIdefs_Database.h</code>), whose errors those headers do not list. <code>ACAPI_Drawing_GetDrawingLink</code> gives no status.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3359">#3359</a></td>
+                        </tr>
 
                         <tr class="area"><th colspan="5" scope="colgroup" data-i18n>Library parts and GDL</th></tr>
                         <tr>
@@ -534,6 +562,13 @@
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Check whether the script runs with <a href="../archicad-addon/#InterpretGDLScript3D">InterpretGDLScript3D</a> (3D) or <a href="../archicad-addon/#GetLibraryPart2DPrimitives">GetLibraryPart2DPrimitives</a> (2D). To see the error, open the library part in Archicad’s GDL editor with <a href="../archicad-addon/#OpenLibraryPartInEditor">OpenLibraryPartInEditor</a> (from Archicad 27).</td>
                             <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>ACAPI_LibraryManagement_InterpretGDLScript3D</code> returns only <code>APIERR_GENERAL</code>, &ldquo;Failed to interpret the script&rdquo; (<code>ACAPI_Goodies.h</code>), and <code>ACAPI_LibraryPart_ShapePrims</code> only error codes (<code>ACAPinc.h</code>). <code>ACAPI::Library::GSMObject</code> (AC28&ndash;AC30) reads and writes the scripts but has no function that checks or compiles them, and no function returns a GDL error message or line number (AC25&ndash;AC30).</td>
                             <td data-label="Issue" data-i18n-attrs="data-label">&ndash;</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Store a data version with a custom section of a library part and read it back</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill chg" data-i18n>Workaround</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Put the version inside the section&rsquo;s data, for example in its first bytes, with <a href="../archicad-addon/#SetLibraryPartCustomSection">SetLibraryPartCustomSection</a>, and read it from the data <a href="../archicad-addon/#GetLibraryPartCustomSection">GetLibraryPartCustomSection</a> returns. A <code>dataVersion</code> other than 0 is refused.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>ACAPI::Library::GSMObject::Modifier::SetCustomSection</code> takes a <code>GSMSectionData</code> with an <code>int16_t dataVersion</code> (<code>ACAPI/Library/GSMObject.hpp</code>, AC28&ndash;AC30), but the version of a library part section is &ldquo;not used for custom sections&rdquo; (<code>API_LibPartSection::version</code>, <code>APIdefs_LibraryParts.h</code>, AC25&ndash;AC30): in Archicad 29 a version of 3 or 7 written to a section of an embedded library part read back as 0.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3510">#3510</a></td>
                         </tr>
                         <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Read or set the Library Localization (Library Developer &rsaquo; Library Localization Preferences), for example to move a project from a localized library to the Global Library</td>

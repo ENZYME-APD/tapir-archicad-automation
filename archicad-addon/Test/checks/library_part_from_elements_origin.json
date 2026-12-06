@@ -1,0 +1,150 @@
+{
+  "title": "CreateLibraryPartFromElements moves the 2D symbol to the elements' bounding box minimum or the given origin, so a placed object is drawn at its insertion point (#3508)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "circle far from the project origin",
+      "command": "CreateCircles",
+      "params": {
+        "circlesData": [
+          { "origin": { "x": 900.5, "y": 900.5 }, "radius": 0.3 }
+        ]
+      },
+      "save": { "circle": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "circle created" }
+      ]
+    },
+    {
+      "id": "square polyline far from the project origin",
+      "command": "CreatePolylines",
+      "params": {
+        "polylinesData": [
+          { "coordinates": [ { "x": 910.0, "y": 900.0 }, { "x": 911.0, "y": 900.0 }, { "x": 911.0, "y": 901.0 }, { "x": 910.0, "y": 901.0 }, { "x": 910.0, "y": 900.0 } ] }
+        ]
+      },
+      "save": { "square": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "polyline created" }
+      ]
+    },
+    {
+      "id": "library part of the circle, default origin",
+      "command": "CreateLibraryPartFromElements",
+      "creates": false,
+      "params": {
+        "name": "TapirCheck Circle 3508",
+        "elements": [ { "elementId": { "guid": "${circle}" } } ],
+        "parentName": "Model Element",
+        "folder": "TapirCheck3508",
+        "overwrite": true,
+        "placeable": true
+      },
+      "save": { "circlePart": "name" },
+      "expect": [
+        { "path": "error", "exists": false, "name": "no error" },
+        { "path": "a", "approx": 0.6, "tol": 0.001, "name": "A is the width of the circle" },
+        { "path": "b", "approx": 0.6, "tol": 0.001, "name": "B is the depth of the circle" },
+        { "path": "origin.x", "approx": 900.2, "tol": 0.001, "name": "origin is the bounding box minimum" },
+        { "path": "origin.y", "approx": 900.2, "tol": 0.001, "name": "origin is the bounding box minimum (y)" }
+      ]
+    },
+    {
+      "id": "symbol of the circle part",
+      "command": "GetLibraryPart2DPrimitives",
+      "creates": false,
+      "params": {
+        "name": "${circlePart}"
+      },
+      "expect": [
+        { "path": "primitives", "len": 1, "name": "only the circle" },
+        { "path": "primitives[0].type", "eq": "Arc" },
+        { "path": "primitives[0].radius", "approx": 0.3, "tol": 0.001 },
+        { "path": "primitives[0].origin.x", "approx": 0.3, "tol": 0.001, "name": "moved next to the symbol origin, not at 900.5" },
+        { "path": "primitives[0].origin.y", "approx": 0.3, "tol": 0.001, "name": "moved next to the symbol origin, not at 900.5 (y)" }
+      ]
+    },
+    {
+      "id": "library part of the square, given origin at its centre",
+      "command": "CreateLibraryPartFromElements",
+      "creates": false,
+      "params": {
+        "name": "TapirCheck Square 3508",
+        "elements": [ { "elementId": { "guid": "${square}" } } ],
+        "parentName": "Model Element",
+        "folder": "TapirCheck3508",
+        "overwrite": true,
+        "placeable": true,
+        "origin": { "x": 910.5, "y": 900.5 }
+      },
+      "save": { "squarePart": "name" },
+      "expect": [
+        { "path": "error", "exists": false, "name": "no error" },
+        { "path": "a", "approx": 1.0, "tol": 0.001, "name": "A is the width of the square" },
+        { "path": "origin.x", "approx": 910.5, "tol": 0.001, "name": "the given origin" },
+        { "path": "origin.y", "approx": 900.5, "tol": 0.001, "name": "the given origin (y)" }
+      ]
+    },
+    {
+      "id": "place both objects",
+      "command": "CreateObjects",
+      "params": {
+        "objectsData": [
+          { "libraryPartName": "${circlePart}", "coordinates": { "x": 950.0, "y": 960.0, "z": 0.0 } },
+          { "libraryPartName": "${squarePart}", "coordinates": { "x": 950.0, "y": 950.0, "z": 0.0 } }
+        ]
+      },
+      "save": { "circleObject": "elements[0].elementId.guid", "squareObject": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "circle object placed" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "square object placed" }
+      ]
+    },
+    {
+      "id": "the objects are drawn at their insertion points",
+      "command": "Get2DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${circleObject}" } },
+          { "elementId": { "guid": "${squareObject}" } }
+        ]
+      },
+      "expect": [
+        { "path": "boundingBoxes2D[0].boundingBox2D.xMin", "approx": 950.0, "tol": 0.01, "name": "circle object starts at its insertion point, not 900 m away" },
+        { "path": "boundingBoxes2D[0].boundingBox2D.xMax", "approx": 950.6, "tol": 0.01 },
+        { "path": "boundingBoxes2D[0].boundingBox2D.yMin", "approx": 960.0, "tol": 0.01 },
+        { "path": "boundingBoxes2D[0].boundingBox2D.yMax", "approx": 960.6, "tol": 0.01 },
+        { "path": "boundingBoxes2D[1].boundingBox2D.xMin", "approx": 949.5, "tol": 0.01, "name": "square object centred on its insertion point" },
+        { "path": "boundingBoxes2D[1].boundingBox2D.xMax", "approx": 950.5, "tol": 0.01 },
+        { "path": "boundingBoxes2D[1].boundingBox2D.yMin", "approx": 949.5, "tol": 0.01 },
+        { "path": "boundingBoxes2D[1].boundingBox2D.yMax", "approx": 950.5, "tol": 0.01 }
+      ]
+    },
+    {
+      "id": "the source elements are unchanged",
+      "command": "Get2DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${circle}" } },
+          { "elementId": { "guid": "${square}" } }
+        ]
+      },
+      "expect": [
+        { "path": "boundingBoxes2D[0].boundingBox2D.xMin", "approx": 900.2, "tol": 0.001, "name": "circle not moved" },
+        { "path": "boundingBoxes2D[1].boundingBox2D.xMin", "approx": 910.0, "tol": 0.001, "name": "polyline not moved" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteEmbeddedLibraryItems",
+      "params": {
+        "embeddedLibraryItems": [
+          { "path": "TapirCheck3508" }
+        ]
+      }
+    }
+  ]
+}

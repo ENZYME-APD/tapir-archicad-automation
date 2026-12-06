@@ -60,6 +60,10 @@
     'Move the lines or the arc of an angle dimension': '移动角度标注的线或弧',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         '删除它，然后用 <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> 重新创建。',
+    'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
+        '更改线性标注的“静态标注”复选框或多层构件选项（总厚度、核心、参考线）',
+    'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
+        '要得到静态标注，请在 <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> 中以坐标作为标注点；要得到关联标注，请给出构件。多层构件选项请在 Archicad 中所选标注的标注设置里更改。',
     'Set the position or the offset of a stair\'s walking line': '设置楼梯行走线的位置或偏移',
     'Anchor the sill or header of a window or door to the project zero or to a reference level': '将窗或门的窗台或过梁定位到项目零点或参考标高',
     'Anchor it to a story with <code>verticalLink</code> <code>SillToStory</code> or <code>HeaderToStory</code> in <a href="../archicad-addon/#ModifyWindows">ModifyWindows</a> or <a href="../archicad-addon/#ModifyDoors">ModifyDoors</a>, and work out the height from the story level (<a href="../archicad-addon/#GetStories">GetStories</a>).':
@@ -235,6 +239,10 @@
         '以选定的分辨率或线宽保存窗口的图片，使细的点线和虚线保持可见',
     'Zoom in first with <a href="../archicad-addon/#SetZoom">SetZoom</a> or <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, or make the Archicad window larger, then save with <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
         '先用 <a href="../archicad-addon/#SetZoom">SetZoom</a> 或 <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a> 放大，或把 Archicad 窗口调大，再用 <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> 保存；需要打印质量时，用 <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> 发布图片或 PDF。',
+    'Read the Drawing Manager status of a drawing placed on a master layout':
+        '读取放置在主布局上的图纸在 Drawing Manager 中的状态',
+    'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
+        '请在 Archicad 的 Drawing Manager 中查看。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 仍会读取图纸的来源和路径，但不返回其 <code>status</code>。',
     'Read the voltage drop of an electrical circuit in volts or percent':
         '以伏特或百分比读取电路的电压降',
     'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':

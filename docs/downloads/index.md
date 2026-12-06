@@ -4,7 +4,7 @@
 
 # Download *Tapir.*
 
-The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted every day.
+The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted live.
 
 ## Get Tapir
 

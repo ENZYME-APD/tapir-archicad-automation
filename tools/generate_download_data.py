@@ -1,10 +1,12 @@
 """Write downloads.json, the release download counts and their daily history.
 
 GitHub keeps one running download total per release file and no history of it, no visitor and no
-source: only which file was downloaded and how often. So each daily run of
-.github/workflows/site_data.yml adds the day's totals to `history`, carried over from the
-previous downloads.json (--previous) and never cut, as they are the only record of when the
-downloads happened; the change between two days is that day's downloads. A download is not a
+source: only which file was downloaded and how often. .github/workflows/site_data.yml runs this
+every hour, so `releases` and `generatedAt` are at most about an hour old, and the first run of each
+day (UTC) adds that day's totals to `history`, carried over from the previous downloads.json
+(--previous) and never cut; the later runs of the day leave its snapshot, so each step of the
+Downloads page's chart is a whole day, as they are the only record of when the
+downloads happened (a previous file that cannot be read stops the run, writing nothing); the change between two days is that day's downloads. A download is not a
 user: the add-on's auto-update downloads the installer and the add-on file on every update.
 
     {"version": 1,
@@ -70,21 +72,28 @@ def snapshot (rows, today):
 
 
 def previous_history (path):
-    """The well-formed days of the previous downloads.json, if there is one."""
+    """The well-formed days of the previous downloads.json; [] when there is none (the first run).
+    A previous file that cannot be read raises ValueError, so that its history, the only record of
+    the past downloads, is never replaced by a new one that starts today."""
     if not path or not os.path.exists (path):
         return []
     try:
         with open (path, encoding='utf-8') as file:
-            days = json.load (file).get ('history', [])
-    except (ValueError, AttributeError):
-        return []
+            days = json.load (file).get ('history')
+    except (OSError, ValueError, AttributeError) as error:
+        raise ValueError (f'the previous downloads.json cannot be read: {error}') from error
+    if not isinstance (days, list):
+        raise ValueError ('the previous downloads.json has no history')
     return [d for d in days if isinstance (d, dict) and isinstance (d.get ('date'), str)
             and isinstance (d.get ('total'), int) and isinstance (d.get ('files'), dict)]
 
 
 def add_day (history, day):
-    """history with today's snapshot in place of any earlier one of the same day, oldest first."""
-    return sorted ([d for d in history if d['date'] != day['date']] + [day], key=lambda d: d['date'])
+    """history with today's snapshot added, oldest first, unless the day has one already: the day's
+    first run sets it and the hourly runs after it leave it, so two snapshots are a whole day apart."""
+    if any (d['date'] == day['date'] for d in history):
+        return sorted (history, key=lambda d: d['date'])
+    return sorted (history + [day], key=lambda d: d['date'])
 
 
 def main ():
@@ -96,6 +105,11 @@ def main ():
 
     stamp = now ()
     try:
+        history = previous_history (args.previous)
+    except ValueError as error:
+        print (f'{error}; nothing written, so the previous downloads.json stays.', file=sys.stderr)
+        return 1
+    try:
         rows = release_rows (github_pages (args.repo, 'releases?'))
     except (urllib.error.URLError, KeyError, ValueError, TypeError) as error:
         # No file is written, so the workflow keeps the previous downloads.json.
@@ -106,7 +120,7 @@ def main ():
         'version': 1,
         'generatedAt': stamp.strftime ('%Y-%m-%dT%H:%M:%SZ'),
         'releases': rows,
-        'history': add_day (previous_history (args.previous), day),
+        'history': add_day (history, day),
     }
     os.makedirs (os.path.dirname (args.out) or '.', exist_ok=True)
     with open (args.out, 'w', encoding='utf-8') as file:

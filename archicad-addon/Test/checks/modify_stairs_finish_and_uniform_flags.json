@@ -1,0 +1,126 @@
+{
+  "title": "ModifyStairs applies finishVisible (with the treads and risers) and never answers success for a uniform* flag Archicad kept (#3408)",
+  "minTapir": "2.1.1",
+  "steps": [
+    {
+      "id": "create a straight stair",
+      "command": "CreateStairs",
+      "params": {
+        "stairsData": [
+          {
+            "baseLinePoints": [
+              { "x": 880.0, "y": 760.0 },
+              { "x": 886.0, "y": 760.0 }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "totalHeight": 2.8,
+            "flightWidth": 1.2
+          }
+        ]
+      },
+      "save": { "s": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "stair created" }
+      ]
+    },
+    {
+      "id": "switch the finishes off",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          { "elementId": { "guid": "${s}" }, "finishVisible": false }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "finishVisible false applied" }
+      ]
+    },
+    {
+      "id": "read the finishes back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.finishVisible", "eq": false, "name": "finishVisible read back false" },
+        { "path": "detailsOfElements[0].details.treads[0].visible", "eq": false, "name": "flight treads hidden" },
+        { "path": "detailsOfElements[0].details.risers[0].visible", "eq": false, "name": "flight risers hidden" },
+        { "path": "detailsOfElements[0].details.treads[1].visible", "eq": false, "name": "landing treads hidden" },
+        { "path": "detailsOfElements[0].details.risers[1].visible", "eq": false, "name": "landing risers hidden" }
+      ]
+    },
+    {
+      "id": "switch the finishes on again",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          { "elementId": { "guid": "${s}" }, "finishVisible": true }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "finishVisible true applied" }
+      ]
+    },
+    {
+      "id": "read the finishes back again",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.finishVisible", "eq": true, "name": "finishVisible read back true" },
+        { "path": "detailsOfElements[0].details.treads[0].visible", "eq": true, "name": "flight treads shown" }
+      ]
+    },
+    {
+      "id": "set uniformFinish false",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          { "elementId": { "guid": "${s}" }, "uniformFinish": false }
+        ]
+      },
+      "save": { "okFinish": "executionResults[0].success" }
+    },
+    {
+      "id": "set uniformMonolithAttributes false",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          { "elementId": { "guid": "${s}" }, "uniformMonolithAttributes": false }
+        ]
+      },
+      "save": { "okMonolith": "executionResults[0].success" }
+    },
+    {
+      "id": "set uniformDrainings true",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          { "elementId": { "guid": "${s}" }, "uniformDrainings": true }
+        ]
+      },
+      "save": { "okDrainings": "executionResults[0].success" }
+    },
+    {
+      "id": "read the uniform flags back: a success must have changed the flag",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s}" } } ] },
+      "save": {
+        "uf": "detailsOfElements[0].details.uniformFinish",
+        "um": "detailsOfElements[0].details.uniformMonolithAttributes",
+        "ud": "detailsOfElements[0].details.uniformDrainings"
+      },
+      "expect": [
+        { "expr": "${okFinish} * ${uf}", "eq": 0, "name": "uniformFinish: no success while it stayed true" },
+        { "expr": "${okMonolith} * ${um}", "eq": 0, "name": "uniformMonolithAttributes: no success while it stayed true" },
+        { "expr": "${okDrainings} * (1 - ${ud})", "eq": 0, "name": "uniformDrainings: no success while it stayed false" }
+      ]
+    }
+  ]
+}

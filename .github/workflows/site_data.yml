@@ -36,7 +36,13 @@
 # tools/generate_download_data.py writes downloads.json, the download counts of every release
 # file and their daily history (GitHub keeps only a running total per file, so the history the
 # previous downloads.json carries is the only record of when downloads happened), for the
-# website's Downloads page. Daily and by hand; when it cannot be read the previous file stays.
+# website's Downloads page. Every hour (the HOURLY schedule) and by hand, so the page's counter
+# starts at most about an hour behind GitHub's count; the first run of a day (UTC) adds the day's
+# snapshot to the history and the later ones leave it. The hourly runs count only the downloads,
+# list the marketplace scripts and pack the test runner; the community count and the map stay daily. When the releases, site-data or the previous
+# downloads.json cannot be read, nothing is written and the previous file stays, so the history
+# is never replaced by one that starts today; only without a downloads.json on site-data (or
+# without the branch) does a new history start.
 #
 # tools/generate_user_map.py writes user-map.json, the Community page's map of where people
 # use Tapir: the towns people name on Discord (answers to the question in #welcome-and-rules,
@@ -59,6 +65,9 @@ name: Site Data
 on:
   schedule:
     - cron: '17 3 * * *'
+    # HOURLY: the release downloads (and the cheap catalogue and runner); keep it equal to the
+    # schedule the steps below compare with. Off the full and half hour, which GitHub drops most.
+    - cron: '41 * * * *'
   workflow_dispatch:
     inputs:
       full:
@@ -75,7 +84,9 @@ on:
       - 'tools/package_test_runner.py'
 
 # A running run is never cancelled: a push that lists a script waits for the
-# daily count and the other way round, as both publish to site-data.
+# daily count and the other way round, as both publish to site-data. A run still waiting
+# is replaced by a newer one, which writes catalogue.json and the downloads too, as every
+# run but the daily community count's steps does.
 concurrency:
   group: site-data
   cancel-in-progress: false
@@ -99,7 +110,7 @@ jobs:
           persist-credentials: true
 
       - name: Read the previous data
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' && github.event.schedule != '41 * * * *'
         run: |
           set -eu
           if git fetch -q origin site-data; then
@@ -109,7 +120,7 @@ jobs:
 
       # Without previous-state.json (or with "Read everything again") it reads everything.
       - name: Count the community
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' && github.event.schedule != '41 * * * *'
         run: |
           python3 tools/generate_community_data.py --repo "$GITHUB_REPOSITORY" --previous previous.json \
             --state previous-state.json --state-out out/community-state.json ${FULL:+--full} --out out/community.json
@@ -125,7 +136,7 @@ jobs:
       # name or a message (see tools/generate_user_map.py; needs the bot's Message Content
       # Intent). When it cannot be written the previous user-map.json stays.
       - name: Place the community on the map
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' && github.event.schedule != '41 * * * *'
         run: |
           set -eu
           if git fetch -q origin site-data; then
@@ -147,11 +158,19 @@ jobs:
         if: github.event_name != 'push'
         run: |
           set -eu
+          keep='::warning::The release downloads were not counted, so their history on site-data stays as it is; the rest of the site data still is.'
           if git fetch -q origin site-data; then
-            git show FETCH_HEAD:downloads.json > previous-downloads.json || true
+            if git cat-file -e FETCH_HEAD:downloads.json 2>/dev/null &&
+                ! git show FETCH_HEAD:downloads.json > previous-downloads.json; then
+              echo "$keep"; exit 0
+            fi
+          else
+            # 2: there is no site-data branch yet (the first run); anything else: it was not read.
+            found=0; git ls-remote --exit-code -q origin refs/heads/site-data > /dev/null || found=$?
+            if [ "$found" -ne 2 ]; then echo "$keep"; exit 0; fi
           fi
           python3 tools/generate_download_data.py --repo "$GITHUB_REPOSITORY" --previous previous-downloads.json --out out/downloads.json ||
-            echo '::warning::The release downloads were not counted; the rest of the site data still is.'
+            echo "$keep"
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
@@ -178,6 +197,7 @@ jobs:
           fi
           # On a push only catalogue.json and TapirTestRunner.zip are written; community.json,
           # community-state.json, user-map.json, user-map-state.json and downloads.json stay.
+          # An hourly run writes downloads.json too, and leaves the community and map files.
           for file in community.json community-state.json catalogue.json user-map.json user-map-state.json downloads.json TapirTestRunner.zip; do
             if [ -f "out/$file" ]; then
               cp "out/$file" publish/

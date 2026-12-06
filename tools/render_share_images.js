@@ -25,9 +25,27 @@ const { chromium } = require ('playwright');
 const DOCS = path.join (__dirname, '..', 'docs');
 const OUT = path.join (DOCS, 'assets', 'share');
 
-// name: [page, the figure drawn]
+// name: [page, the figure drawn, options]; options: index (which of the page's matches, 0 when
+// left out), scale (the largest enlargement, 2.2 when left out) and style (CSS added to the copy,
+// e.g. to lay a figure out on one row or cut a long table after its first rows).
 const CARDS = {
     'default': ['', '#plan'],
+    'about': ['about/', 'table'],
+    'api-coverage': ['api-coverage/', '.tiles'],
+    'archicad-addon': ['archicad-addon/', 'pre'],
+    'community': ['community/', 'figure.growth'],
+    'docs': ['docs/', '.ways'],
+    'downloads': ['downloads/', 'figure.dl-chart-figure'],
+    'field-coverage': ['field-coverage/', '.tiles'],
+    'gh-coverage': ['gh-coverage/', '.tiles'],
+    'limits': ['limits/', 'table', { style: 'width:1000px;max-width:none;display:block;height:228px;overflow:hidden' }],
+    'macros': ['scripts/', 'figure.ui-ba', { index: 0, scale: 4, style: 'display:flex;align-items:center;gap:20px;width:max-content;max-width:none' }],
+    'roadmap': ['roadmap/', '.ui-frame', { index: 3 }],
+    'scripts': ['scripts/', 'figure.ui-ba', { index: 1, scale: 4, style: 'display:flex;align-items:center;gap:20px;width:max-content;max-width:none' }],
+    'share-a-script': ['scripts/share/', '.ui-frame'],
+    'start': ['start/', '.ui-frame'],
+    'test': ['test/', '.ui-frame'],
+    'tutorials': ['tutorials/', '.ui-draw', { index: 2 }],
     'ai': ['ai/', 'figure.ui-chat'],
     'grasshopper': ['grasshopper/', 'main div.ui-frame'],
     'batch-rename-views': ['tutorials/batch-rename-views/', 'figure.ui-result > .ui-frame'],
@@ -78,11 +96,11 @@ async function main () {
     await context.addInitScript (() => localStorage.setItem ('tapir-display', JSON.stringify ({ theme: 'light' })));
     const page = await context.newPage ();
     for (const name of names) {
-        const [address, selector] = CARDS[name];
+        const [address, selector, options] = CARDS[name];
         await page.goto (base + address + '?nomotion', { waitUntil: 'networkidle' });
         await page.evaluate (() => document.fonts.ready);
-        const found = await page.evaluate (([selector]) => {
-            const figure = document.querySelector (selector);
+        const found = await page.evaluate (([selector, options]) => {
+            const figure = document.querySelectorAll (selector)[options.index || 0];
             if (!figure) {
                 return false;
             }
@@ -114,16 +132,19 @@ async function main () {
             copy.style.maxWidth = width + 'px';
             copy.style.margin = '0';
             copy.style.flex = 'none';
+            if (options.style) {
+                copy.style.cssText += ';' + options.style;
+            }
             stage.append (copy);
             card.append (top, stage);
             document.body.append (card);
             const room = stage.getBoundingClientRect ();
             const box = copy.getBoundingClientRect ();
-            const scale = Math.min (2.2, room.width / box.width, room.height / box.height);
+            const scale = Math.min (options.scale || 2.2, room.width / box.width, room.height / box.height);
             copy.style.transform = 'scale(' + scale + ')';
             window.scrollTo (0, 0);
             return true;
-        }, [selector]);
+        }, [selector, options || {}]);
         if (!found) {
             throw new Error (name + ': no ' + selector + ' on /' + address);
         }

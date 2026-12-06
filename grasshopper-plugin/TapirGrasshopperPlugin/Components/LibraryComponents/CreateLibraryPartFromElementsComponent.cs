@@ -1,5 +1,6 @@
 using Grasshopper.Kernel;
 using Newtonsoft.Json.Linq;
+using Rhino.Geometry;
 using System;
 using TapirGrasshopperPlugin.Helps;
 using TapirGrasshopperPlugin.Types.Element;
@@ -42,14 +43,16 @@ namespace TapirGrasshopperPlugin.Components.LibraryComponents
         private const int FirstScriptInput = FirstTextInput + 6;
         private const int OverwriteInput = FirstScriptInput + 4;
         private const int PlaceableInput = OverwriteInput + 1;
+        private const int OriginInput = PlaceableInput + 1;
 
         public CreateLibraryPartFromElementsComponent()
             : base(
                 "CreateLibraryPartFromElements",
                 "Creates a library part whose 2D symbol is a copy of the given 2D drawing elements (lines, polylines, " +
                 "arcs, circles, splines, fills, texts and hotspots), in the embedded library or a given local library " +
-                "folder, under the given parent subtype, with optional scripts, comment and keywords. The elements keep " +
-                "their plan coordinates, so the project origin becomes the origin of the symbol; they are not changed.",
+                "folder, under the given parent subtype, with optional scripts, comment and keywords. The bottom left " +
+                "corner of the elements' bounding box, or the given Origin, becomes the origin of the symbol; the " +
+                "elements are not changed.",
                 GroupNames.Library)
         {
         }
@@ -89,7 +92,14 @@ namespace TapirGrasshopperPlugin.Components.LibraryComponents
                 "Whether the new library part can be placed.",
                 true);
 
-            var optional = new int[PlaceableInput - FirstTextInput + 1];
+            // Appended after the original inputs, so saved definitions keep their wiring.
+            InPoint(
+                "Origin",
+                "The point of the plan that becomes the origin of the 2D symbol: the insertion point of an object " +
+                "placed from it (its Z is ignored). Optional; by default the bottom left corner of the bounding box " +
+                "of the elements. Give 0,0 to keep the plan coordinates, as earlier versions did.");
+
+            var optional = new int[OriginInput - FirstTextInput + 1];
             for (var i = 0; i < optional.Length; i++)
             {
                 optional[i] = FirstTextInput + i;
@@ -122,6 +132,14 @@ namespace TapirGrasshopperPlugin.Components.LibraryComponents
             OutNumberList(
                 "AB",
                 "Default A and B (X and Y size) of the library part: the extent of its 2D symbol.");
+
+            // Appended after the original outputs, so saved definitions keep their wiring.
+            outManager.AddPointParameter(
+                "Origin",
+                "Origin",
+                "The point of the plan that became the origin of the 2D symbol: an object placed there covers the elements."
+                    .WithTypeName("pointItem"),
+                GH_ParamAccess.item);
         }
 
         protected override void Solve(
@@ -170,6 +188,16 @@ namespace TapirGrasshopperPlugin.Components.LibraryComponents
             parameters["overwrite"] = da.GetOptional(OverwriteInput, false);
             parameters["placeable"] = da.GetOptional(PlaceableInput, true);
 
+            var origin = Point3d.Unset;
+            if (da.GetData(OriginInput, ref origin) && origin.IsValid)
+            {
+                parameters["origin"] = new JObject
+                {
+                    ["x"] = origin.X,
+                    ["y"] = origin.Y
+                };
+            }
+
             if (!TryGetCadResponse(
                     CommandName,
                     parameters,
@@ -185,6 +213,10 @@ namespace TapirGrasshopperPlugin.Components.LibraryComponents
             da.SetData(3, response["unId"]?.ToString());
             da.SetData(4, (int?)response["index"]);
             da.SetDataList(5, new[] { (double?)response["a"], (double?)response["b"] });
+            if (response["origin"] is JObject origin2D)
+            {
+                da.SetData(6, ElementGeometryJsonHelp.Point2D(origin2D));
+            }
         }
 
         protected override System.Drawing.Bitmap Icon =>
