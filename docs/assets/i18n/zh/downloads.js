@@ -107,6 +107,8 @@
         "打开指南",
     "{sign}{diff} in {days} days":
         "{days} 天内 {sign}{diff}",
+    "{sign}{diff} in 1 day":
+        "1 天内 {sign}{diff}",
     "A day for the newest release, {tag}":
         "最新版本 {tag} 每天的下载次数",
     "Releases since {month}":
@@ -125,8 +127,8 @@
         "下载图表。左右方向键逐步朗读数字，Home 和 End 跳到第一个和最后一个，Esc 隐藏。",
     "Archicad {version}":
         "Archicad {version}",
-    "Live from GitHub, read at {time}: {diff} since {since}":
-        "来自 GitHub 的实时数据，读取于 {time}：自 {since} 起 {diff}",
+    "Live from GitHub, read at {time}: {diff} since the daily count at {since}":
+        "来自 GitHub 的实时数据，读取于 {time}：自 {since} 的每日统计起 {diff}",
     "By Tapir version":
         "按 Tapir 版本",
     "The Windows and Mac files of each release, the newest first.":
