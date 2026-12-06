@@ -907,6 +907,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   same pull request: a new or removed command, component or feature that a page lists, links or
   describes. `tools/check_site_lists.py` checks what a script can compare (the Grasshopper guide's
   tool components, links to commands and components); the rest is the author's and the review's.
+- A website script that reads a file of the repository (raw.githubusercontent.com: the `site-data` and
+  `api-coverage` branches, `main`, a commit) reads it with `window.TapirData.read (url, type)` of
+  `docs/assets/site.js`, which also reads jsDelivr's copy when GitHub has not answered within three
+  seconds or failed, as some visitors' networks reach GitHub's raw files very slowly; a page's inline
+  script waits for `DOMContentLoaded` first, by when the deferred `site.js` has run.
 - **Less code, no freeze (#3214).** The add-on is being made smaller while fixes keep merging:
   - New and changed code reuses what exists: the `CommandBase` helpers, the shared element loops
     (`ExecuteCreateWithElements` / `ExecuteModifyWithResults`) and one apply function per element
