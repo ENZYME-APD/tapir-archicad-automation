@@ -1,7 +1,7 @@
 // Offline tests of the /triage Worker: node --test worker.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { handleInteraction, isAllowed, parseOptions, verifyDiscordRequest } from './worker.js';
+import worker, { handleInteraction, isAllowed, parseOptions, startDownloadsCount, verifyDiscordRequest } from './worker.js';
 
 const subtle = crypto.subtle;
 const keyPair = await subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
@@ -154,4 +154,39 @@ test('repository, branch and workflow can be set by variables', async () => {
   const github = calls.find((c) => c.url.includes('github.com'));
   assert.equal(github.url, 'https://api.github.com/repos/me/fork/actions/workflows/bot.yml/dispatches');
   assert.equal(JSON.parse(github.init.body).ref, 'dev');
+});
+
+test('the hourly trigger starts Site Data with downloads_only', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => { calls.push({ url, init }); return { status: 204 }; };
+  assert.equal(await startDownloadsCount(ENV, fetchImpl), 204);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'https://api.github.com/repos/ENZYME-APD/tapir-archicad-automation/actions/workflows/site_data.yml/dispatches');
+  assert.equal(calls[0].init.headers.Authorization, 'Bearer ghp_test');
+  assert.deepEqual(JSON.parse(calls[0].init.body), { ref: 'main', inputs: { downloads_only: 'true' } });
+});
+
+test('the hourly trigger is off with SITE_DATA_WORKFLOW empty', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => { calls.push({ url, init }); return { status: 204 }; };
+  assert.equal(await startDownloadsCount({ ...ENV, SITE_DATA_WORKFLOW: '' }, fetchImpl), 0);
+  assert.equal(calls.length, 0);
+});
+
+test('scheduled() keeps the Worker alive for the dispatch and logs a refusal', async () => {
+  const realFetch = globalThis.fetch;
+  const realLog = console.log;
+  const logged = [];
+  const pending = [];
+  globalThis.fetch = async () => ({ status: 403 });
+  console.log = (text) => logged.push(text);
+  try {
+    await worker.scheduled({ cron: '41 * * * *' }, ENV, { waitUntil: (p) => pending.push(p) });
+    await Promise.all(pending);
+  } finally {
+    globalThis.fetch = realFetch;
+    console.log = realLog;
+  }
+  assert.equal(pending.length, 1);
+  assert.match(logged.join(' '), /did not start.*refused the token/);
 });
