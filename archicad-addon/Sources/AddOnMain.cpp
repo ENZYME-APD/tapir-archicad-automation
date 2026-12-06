@@ -3225,7 +3225,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetRevisionChangesOfElementsCommand> (
             issueCommands, "1.1.9",
-            "Retrieves the changes belong to the given elements."
+            "Retrieves the changes belong to the given elements: the Changes Archicad records for an element, and for a Change Marker the Change it is linked to."
         );
         err |= RegisterCommand<CreateChangeMarkersCommand> (
             issueCommands, "2.0.1",
