@@ -1,0 +1,63 @@
+{
+  "title": "cornerFrameData.d of a curtain wall is read-only (#3054): SetElementFields refuses it with the reason instead of zeroing the stored value, and the other frame fields stay writable",
+  "minTapir": "2.1.1",
+  "minArchicad": "29",
+  "requiresEmpty": [ "CurtainWall" ],
+  "steps": [
+    {
+      "id": "create a curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [ { "x": 3200.0, "y": 3200.0 }, { "x": 3206.0, "y": 3200.0 } ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0,
+            "primaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" }
+          }
+        ]
+      },
+      "save": { "c": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "read cornerFrameData.d before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c}" } } ], "fields": [ "cornerFrameData.d" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.cornerFrameData.d", "gt": 0, "name": "the field has a value" }
+      ]
+    },
+    {
+      "id": "SetElementFields: cornerFrameData.d is refused as read-only, cornerFrameData.pen is written",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": {
+        "elementsWithFields": [
+          { "elementId": { "guid": "${c}" }, "fields": { "cornerFrameData.d": 0.06 } },
+          { "elementId": { "guid": "${c}" }, "fields": { "cornerFrameData.pen": 3 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "cornerFrameData.d is refused" },
+        { "path": "executionResults[0].error.message", "contains": "read-only", "name": "as read-only" },
+        { "path": "executionResults[1].success", "eq": true, "name": "another frame field is still written" }
+      ]
+    },
+    {
+      "id": "cornerFrameData.d keeps its value and the pen changed",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c}" } } ], "fields": [ "cornerFrameData.d", "cornerFrameData.pen" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.cornerFrameData.d", "gt": 0, "name": "d is not zeroed" },
+        { "path": "elementFields[0].fields.cornerFrameData.pen", "eq": 3, "name": "pen is 3" }
+      ]
+    }
+  ]
+}
