@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-05 18:49 UTC",
+ "generatedAt": "2026-12-06 00:33 UTC",
  "versions": [
   25,
   26,
@@ -4031,22 +4031,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3572,
-     "title": "[4/4] ExecuteCommands: several commands as one undo step, rolled back as a whole when one fails"
-    },
-    {
-     "number": 3571,
-     "title": "[3/4] Property and classification commands open their undo step through the shared helper"
-    },
-    {
-     "number": 3570,
-     "title": "[2/4] Element modify commands open their undo step through the shared helper"
-    },
-    {
-     "number": 3569,
-     "title": "[1/4] Shared undo-step helper that can run inside a batch's undo step"
-    },
-    {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
     },
@@ -4781,6 +4765,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3587,
+     "title": "GetSurfaceTypesOfElements: answer for windows and doors, and with a section or elevation active"
+    },
+    {
      "number": 3583,
      "title": "SetViewSettings: rotation turns the stored zoom on instead of being dropped"
     },
@@ -4929,6 +4917,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3587,
+     "title": "GetSurfaceTypesOfElements: answer for windows and doors, and with a section or elevation active"
+    },
     {
      "number": 3583,
      "title": "SetViewSettings: rotation turns the stored zoom on instead of being dropped"
@@ -5829,10 +5821,6 @@
     {
      "number": 3584,
      "title": "Marker commands: also take skylights"
-    },
-    {
-     "number": 3572,
-     "title": "[4/4] ExecuteCommands: several commands as one undo step, rolled back as a whole when one fails"
     },
     {
      "number": 3568,
@@ -6821,6 +6809,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3593,
+     "title": "ModifyLabels: move a label by dragging it, and put it back when a point misses (#3234)"
+    },
+    {
      "number": 3492,
      "title": "SetSectionsAndElevationsDetails: fail the item when Archicad keeps the section line flags"
     },
@@ -6839,10 +6831,6 @@
     {
      "number": 3421,
      "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
-    },
-    {
-     "number": 3413,
-     "title": "ModifyZones, SetDetailsOfElements: apply the zone cover fill origin, or fail naming the origin/angle Archicad did not keep"
     },
     {
      "number": 2550,
@@ -6898,10 +6886,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3572,
-     "title": "[4/4] ExecuteCommands: several commands as one undo step, rolled back as a whole when one fails"
-    },
     {
      "number": 3165,
      "title": "CreateRailings: build a railing from a favorite with its parts' settings"
@@ -7294,6 +7278,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3593,
+     "title": "ModifyLabels: move a label by dragging it, and put it back when a point misses (#3234)"
+    },
+    {
      "number": 3553,
      "title": "MoveElements (and Rotate/Mirror/Elevate) with copy: true answer an error when Archicad made no copy"
     },
@@ -7422,6 +7410,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3593,
+     "title": "ModifyLabels: move a label by dragging it, and put it back when a point misses (#3234)"
+    },
+    {
      "number": 3584,
      "title": "Marker commands: also take skylights"
     },
@@ -7452,22 +7444,6 @@
     {
      "number": 3421,
      "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
-    },
-    {
-     "number": 3420,
-     "title": "ModifyObjects/ModifyLamps: fail a story visibility Archicad did not keep"
-    },
-    {
-     "number": 3419,
-     "title": "ModifyLabels: fail leaderLine.arrowVisible that Archicad did not apply"
-    },
-    {
-     "number": 3413,
-     "title": "ModifyZones, SetDetailsOfElements: apply the zone cover fill origin, or fail naming the origin/angle Archicad did not keep"
-    },
-    {
-     "number": 3411,
-     "title": "ModifyTexts: justification and spacing apply on their own; unapplied style fields fail"
     },
     {
      "number": 3262,
@@ -7693,12 +7669,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3572,
-     "title": "[4/4] ExecuteCommands: several commands as one undo step, rolled back as a whole when one fails"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -13571,7 +13542,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3587,
+     "title": "GetSurfaceTypesOfElements: answer for windows and doors, and with a section or elevation active"
+    }
+   ],
    "issues": []
   },
   {
@@ -13595,6 +13571,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3587,
+     "title": "GetSurfaceTypesOfElements: answer for windows and doors, and with a section or elevation active"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -15309,7 +15289,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3587,
+     "title": "GetSurfaceTypesOfElements: answer for windows and doors, and with a section or elevation active"
+    }
+   ],
    "issues": []
   },
   {
@@ -15442,7 +15427,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3589,
+     "title": "TestProgressWindow: the Archicad check #2193 waits for (process window and cancel from a JSON command)"
+    }
+   ],
    "issues": []
   },
   {
@@ -15534,7 +15524,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3589,
+     "title": "TestProgressWindow: the Archicad check #2193 waits for (process window and cancel from a JSON command)"
+    }
+   ],
    "issues": []
   },
   {
@@ -15557,7 +15552,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3589,
+     "title": "TestProgressWindow: the Archicad check #2193 waits for (process window and cancel from a JSON command)"
+    }
+   ],
    "issues": []
   },
   {
@@ -15603,7 +15603,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3589,
+     "title": "TestProgressWindow: the Archicad check #2193 waits for (process window and cancel from a JSON command)"
+    }
+   ],
    "issues": []
   },
   {
@@ -15649,7 +15654,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3589,
+     "title": "TestProgressWindow: the Archicad check #2193 waits for (process window and cancel from a JSON command)"
+    }
+   ],
    "issues": []
   },
   {
@@ -25712,10 +25722,6 @@
     {
      "number": 3437,
      "title": "SetProjectPreferences: fail the dimensions page when Archicad keeps a given format"
-    },
-    {
-     "number": 3412,
-     "title": "ModifyStairs: apply finishVisible with the treads and risers, fail on uniform* flags Archicad keeps (#3408)"
     },
     {
      "number": 3262,
@@ -38026,6 +38032,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3586,
+     "title": "CreatePolylines, ModifyPolylines: say which two points are the same"
+    },
+    {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
     },
@@ -38076,26 +38086,6 @@
     {
      "number": 3421,
      "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
-    },
-    {
-     "number": 3420,
-     "title": "ModifyObjects/ModifyLamps: fail a story visibility Archicad did not keep"
-    },
-    {
-     "number": 3419,
-     "title": "ModifyLabels: fail leaderLine.arrowVisible that Archicad did not apply"
-    },
-    {
-     "number": 3413,
-     "title": "ModifyZones, SetDetailsOfElements: apply the zone cover fill origin, or fail naming the origin/angle Archicad did not keep"
-    },
-    {
-     "number": 3412,
-     "title": "ModifyStairs: apply finishVisible with the treads and risers, fail on uniform* flags Archicad keeps (#3408)"
-    },
-    {
-     "number": 3411,
-     "title": "ModifyTexts: justification and spacing apply on their own; unapplied style fields fail"
     },
     {
      "number": 3262,

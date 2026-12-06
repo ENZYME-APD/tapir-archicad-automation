@@ -1,10 +1,10 @@
-**794 of 835** applicable Tapir commands have a Grasshopper component (95 %): ✅ 789 done, 🔀 5 merged, ⬜ 41 open, ➖ 2 not applicable.
+**794 of 836** applicable Tapir commands have a Grasshopper component (94 %): ✅ 789 done, 🔀 5 merged, ⬜ 42 open, ➖ 2 not applicable.
 
 Parameters of the 794 used commands: 🟢 720 every parameter has an input, 🟡 63 the rest through a JSON input, 🟠 11 some parameters missing.
 
 | Command group | Used | Applicable | ✅ | 🔀 | 🚧 | 🙋 | ⬜ | ⛔ | ➖ | 🟢 | 🟡 | 🟠 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Application Commands | 100 % | 42 | 42 |  |  |  |  |  |  | 42 |  |  |
+| Application Commands | 97 % | 43 | 42 |  |  |  | 1 |  |  | 42 |  |  |
 | Project Commands | 95 % | 70 | 66 | 1 |  |  | 3 |  |  | 66 |  | 1 |
 | Custom Data Commands | 100 % | 2 | 2 |  |  |  |  |  |  | 2 |  |  |
 | Element Commands | 87 % | 202 | 175 | 2 |  |  | 25 |  |  | 129 | 47 | 1 |
@@ -30,4 +30,4 @@ Parameters of the 794 used commands: 🟢 720 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  |  | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 2 |  |  |  |
 
-Updated 2026-12-05 18:49 UTC.
+Updated 2026-12-06 00:33 UTC.

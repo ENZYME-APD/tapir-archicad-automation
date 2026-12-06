@@ -1,4 +1,4 @@
-**2828 of 3704** fields of the Archicad element types that a command can write or read have a command key of their own (76 %; 3906 fields in all): ✏️ 1924 key, written, 👁️ 904 key, read, 🔧 876 generic only, ➖ 93 not needed, 🔒 109 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
+**2828 of 3704** fields of the Archicad element types that a command can write or read have a command key of their own (76 %; 3906 fields in all): ✏️ 1925 key, written, 👁️ 903 key, read, 🔧 876 generic only, ➖ 93 not needed, 🔒 109 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
 
 **Measured** on Archicad 30 3001 by `archicad-addon/Test/FieldAudit/field_round_trip_audit.py`: of the 104 fields written through their own key, 95 took effect (91 %) and 5 silently did not (success without a warning); through SetElementFields, 651 of 883 took effect (74 %).
 
@@ -36,7 +36,7 @@
 | [`API_LampType`](#api_lamptype) | 98 % | 41 | 36 | 4 | 1 |  |  |
 | [`API_ObjectType`](#api_objecttype) | 98 % | 41 | 36 | 4 | 1 |  |  |
 | [`API_SkylightType`](#api_skylighttype) | 95 % | 38 | 35 | 1 | 2 |  |  |
-| [`API_TextType`](#api_texttype) | 100 % | 32 | 18 | 13 |  |  | 1 |
+| [`API_TextType`](#api_texttype) | 100 % | 32 | 19 | 12 |  |  | 1 |
 | [`API_CameraType`](#api_cameratype) | 87 % | 30 | 16 | 10 | 4 |  |  |
 | [`API_ArcType`](#api_arctype) | 54 % | 24 | 12 | 1 | 11 |  |  |
 | [`API_CWPanelType`](#api_cwpaneltype) | 75 % | 24 | 13 | 5 | 6 |  |  |
@@ -72,4 +72,4 @@
 | [`API_RailingFinishType`](#api_railingfinishtype) | 100 % | 2 |  | 2 |  |  |  |
 | [`API_ExternalElemType`](#api_externalelemtype) | 0 % | 1 |  |  | 1 |  |  |
 
-Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-05 18:51 UTC.
+Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-06 00:34 UTC.

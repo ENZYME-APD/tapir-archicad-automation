@@ -1,10 +1,10 @@
 {
- "generatedAt": "2026-12-05 18:51 UTC",
+ "generatedAt": "2026-12-06 00:34 UTC",
  "devkit": 30,
  "counts": {
-  "key, written": 1924,
+  "key, written": 1925,
   "generic only": 876,
-  "key, read": 904,
+  "key, read": 903,
   "not needed": 93,
   "read only": 109
  },
@@ -29403,7 +29403,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read",
+     "status": "key, written",
      "measured": {
       "generic": "refused"
      }
@@ -29649,8 +29649,8 @@
     }
    ],
    "counts": {
-    "key, read": 13,
-    "key, written": 18,
+    "key, read": 12,
+    "key, written": 19,
     "read only": 1
    }
   },

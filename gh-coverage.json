@@ -1,8 +1,8 @@
 {
- "generatedAt": "2026-12-05 18:49 UTC",
+ "generatedAt": "2026-12-06 00:33 UTC",
  "counts": {
   "done": 789,
-  "open": 41,
+  "open": 42,
   "merged": 5,
   "not applicable": 2
  },
@@ -938,6 +938,21 @@
    ],
    "parameters": "all",
    "parameterCount": 0,
+   "coveredParameters": [],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
+  },
+  {
+   "id": "ExecuteCommands",
+   "group": "Application Commands",
+   "version": "2.1.1",
+   "brief": "Runs several Tapir commands, in order, as one undo step: one Undo in Archicad takes them all back. When one of them fails (an error, an item that was not created, or an execution result with success false), the batch stops and Archicad rolls back everything it did, so a failure never leaves a half-done result; the tool defaults a command changed (for a favoriteName) are put back too. Every command's parameters are checked against its own input schema before anything runs. Only the element create, modify, move and delete commands, the layer commands and the property and classification commands listed in its schema can run in a batch for now, without a databaseId. Rollback was tested in Archicad 27 and 29 for elements, layers, property groups and values, classifications and navigator items; the classification, property and category defaults a favorite sets are not put back, as when the command runs on its own. Element change notifications may also report elements a rolled-back batch created.",
+   "status": "open",
+   "reason": "",
+   "components": [],
+   "parameters": null,
+   "parameterCount": 4,
    "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
@@ -7573,7 +7588,7 @@
    "id": "ModifyLevelDimensions",
    "group": "Element Commands",
    "version": "2.0.0",
-   "brief": "Changes existing Level Dimension elements: the position of the marker and the settings CreateLevelDimensions takes (pen, text height, pen, font and style, marker type and size, plus sign, angle, origin, text content (measured or custom text with Autotext keys) and text box (textBox, secondTextBox) of both texts, and from Archicad 29 hide with associated element), with the same keys, and the static level, the Static checkbox (staticLevel) and the owner element (parentElementId, or ownerElementId as GetDetailsOfElements reads it, which does not change the Static checkbox).",
+   "brief": "Changes existing Level Dimension elements: the position of the marker and the settings CreateLevelDimensions takes (pen, text height, pen, font and style, marker type and size, plus sign, angle, origin, text content (measured or custom text with Autotext keys) and text box (textBox, secondTextBox) of both texts, and from Archicad 29 hide with associated element), with the same keys, and the static level, the Static checkbox (staticLevel) and the owner element (parentElementId, or ownerElementId as GetDetailsOfElements reads it, which does not change the Static checkbox). Archicad does not make an associative level dimension static through the API: level and staticLevel true fail for one with an owner element that is not static yet, before anything is changed; customText shows a fixed value on it instead.",
    "status": "done",
    "reason": "",
    "components": [
