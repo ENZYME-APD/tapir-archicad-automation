@@ -487,10 +487,33 @@ jobs:
 
       - name: Report the dry run
         if: steps.plan.outputs.release == 'true' && inputs.dry_run == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.plan.outputs.version }}
+          LAST_TAG: ${{ steps.plan.outputs.last_tag }}
         run: |
-          echo "DRY RUN: would release **${{ steps.plan.outputs.version }}**" \
-               "(previous tag ${{ steps.plan.outputs.last_tag }}); no tag, build," \
+          set -u
+          echo "DRY RUN: would release **$VERSION**" \
+               "(previous tag $LAST_TAG); no tag, build," \
                "publish, Discord announcement or version bump was performed." >> "$GITHUB_STEP_SUMMARY"
+          # The notes the release would publish, from the same script and the
+          # commits since the last release (the release itself adds the
+          # installer links above them and the signing line below). GitHub's
+          # generated notes, which name who made the pull requests, are
+          # written without creating anything; without them the summary
+          # leaves the thanks out.
+          GENERATED=()
+          if gh api "repos/${{ github.repository }}/releases/generate-notes" \
+               -f tag_name="$VERSION" -f target_commitish="$(git rev-parse HEAD)" \
+               -f previous_tag_name="$LAST_TAG" --jq '.body' > "$RUNNER_TEMP/generated-notes.md"; then
+            GENERATED=(--generated "$RUNNER_TEMP/generated-notes.md")
+          fi
+          if NOTES=$(python3 tools/release_notes.py --previous "$LAST_TAG" --current HEAD \
+               --version "$VERSION" "${GENERATED[@]}"); then
+            printf '\n## The release notes it would publish\n\n%s\n' "$NOTES" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::tools/release_notes.py failed; the release would list every pull request instead."
+          fi
 
       - name: Create and push the release tag
         if: steps.plan.outputs.release == 'true' && inputs.dry_run != true && steps.plan.outputs.tag_exists != 'true'
