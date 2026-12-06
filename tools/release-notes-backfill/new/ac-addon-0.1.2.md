@@ -20,6 +20,6 @@ Also: **11 new commands** (what each does is listed below).
 
 </details>
 
-Thanks to @kovacsv, @poco2018 for the 4 pull requests of this release. Welcome to our new contributor @poco2018!
+Thanks to [kovacsv](https://github.com/kovacsv), [poco2018](https://github.com/poco2018) for the 4 pull requests of this release. Welcome to our new contributor @poco2018!
 
 [Every change since ac-addon-0.1.1](https://github.com/ENZYME-APD/tapir-archicad-automation/compare/ac-addon-0.1.1...ac-addon-0.1.2)
