@@ -4,6 +4,55 @@
   "requiresEmpty": [ "Arc", "Circle" ],
   "steps": [
     {
+      "id": "an arc in the Cut line category, without arrowheads given",
+      "command": "CreateArcs",
+      "params": {
+        "arcsData": [
+          {
+            "origin": { "x": 900.0, "y": 900.0 },
+            "radius": 3.0,
+            "begAngle": 0.0,
+            "endAngle": 1.5707963267948966,
+            "lineCategory": "Cut",
+            "floorInd": 0
+          }
+        ]
+      },
+      "save": { "a0": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "arc in the Cut line category created" }
+      ]
+    },
+    {
+      "id": "read the plain arc's line category back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${a0}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.lineCategory", "eq": "Cut", "name": "Cut line category kept on create" }
+      ]
+    },
+    {
+      "id": "an arc with an arrowhead at each end, without a line category",
+      "command": "CreateArcs",
+      "params": {
+        "arcsData": [
+          {
+            "origin": { "x": 930.0, "y": 900.0 },
+            "radius": 3.0,
+            "begAngle": 0.0,
+            "endAngle": 1.5707963267948966,
+            "startArrow": { "type": "FullArrow30", "size": 3.0, "pen": 2 },
+            "endArrow": { "type": "FullArrow30", "size": 3.0, "pen": 2 },
+            "floorInd": 0
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "arc with two arrowheads created" }
+      ]
+    },
+    {
       "id": "an arc in the Cut line category with an arrowhead at each end",
       "command": "CreateArcs",
       "params": {

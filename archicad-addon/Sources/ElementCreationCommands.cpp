@@ -2567,29 +2567,59 @@ static const char* ArcLineCategorySchemaProperty = R"(,
                         "description": "Optional line category. By default the line category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
                     })";
 
-static void SetArcLineCategoryParameter (const GS::ObjectState& parameters, API_ArcType& arc)
+// Refuses an unknown lineCategory before the Arc or Circle is created. The category itself is
+// written by ApplyArcLineCategory after the create: ACAPI_Element_Create refused a new arc whose
+// determination was set (APIERR_BADINDEX in Archicad 30, #3671).
+static GS::Optional<GS::ObjectState> CheckArcLineCategoryParameter (const GS::ObjectState& parameters)
 {
     GS::UniString lineCategory;
-    if (parameters.Get ("lineCategory", lineCategory)) {
-        LineCategoryFromString (lineCategory, arc.determination);
-    }
-}
-
-// The lineCategory of a new Arc or Circle Archicad did not keep (#3671), for GetSettingsNotKept.
-static GS::UniString GetArcLineCategoryNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters)
-{
-    if (!parameters.Contains ("lineCategory")) {
-        return {};
-    }
-    API_Element created = {};
-    created.header.guid = newElementGuid;
-    if (ACAPI_Element_Get (&created) != NoError) {
-        return " lineCategory (the new element could not be read back).";
-    }
-    if (created.arc.determination != requestedElement.arc.determination) {
-        return " lineCategory (it is " + LineCategoryToString (created.arc.determination) + " instead of " + LineCategoryToString (requestedElement.arc.determination) + ").";
+    short determination = APILine_DetOrigin;
+    if (parameters.Get ("lineCategory", lineCategory) && !LineCategoryFromString (lineCategory, determination)) {
+        return CreateErrorResponse (APIERR_BADPARS, "lineCategory '" + lineCategory + "' is not Drafting, Cut or SkinSeparator.");
     }
     return {};
+}
+
+// Writes the lineCategory of a new Arc or Circle with ACAPI_Element_Change and reads it back, for
+// AfterCreateWithReason: one Archicad refuses or does not keep fails the item (#3671).
+static GSErrCode ApplyArcLineCategory (const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason)
+{
+    GS::UniString lineCategory;
+    short determination = APILine_DetOrigin;
+    if (!parameters.Get ("lineCategory", lineCategory) || !LineCategoryFromString (lineCategory, determination)) {
+        return NoError;
+    }
+    API_Element element = {};
+    element.header.guid = newElementGuid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        failureReason = "it could not be read to set its lineCategory";
+        return err;
+    }
+    if (element.arc.determination == determination) {
+        return NoError;
+    }
+    element.arc.determination = determination;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, determination);
+    err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    if (err != NoError) {
+        failureReason = "Archicad refused lineCategory " + lineCategory;
+        return err;
+    }
+    API_Element changed = {};
+    changed.header.guid = element.header.guid;
+    err = ACAPI_Element_Get (&changed);
+    if (err != NoError) {
+        failureReason = "its lineCategory could not be read back";
+        return err;
+    }
+    if (changed.arc.determination != determination) {
+        failureReason = "Archicad did not keep lineCategory: it is " + LineCategoryToString (changed.arc.determination) + " instead of " + lineCategory;
+        return APIERR_GENERAL;
+    }
+    return NoError;
 }
 
 // The arrowheads of Line/PolyLine/Arc/Spline creation (not Circle, which has no ends).
@@ -3464,14 +3494,17 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
     parameters.Get ("endAngle", element.arc.endAng);
 
     SetLineFamilySettingsParameters (parameters, element.arc.linePen, element.arc.ltypeInd, element.arc.roomSeparator);
-    SetArcLineCategoryParameter (parameters, element.arc);
+    const GS::Optional<GS::ObjectState> lineCategoryError = CheckArcLineCategoryParameter (parameters);
+    if (lineCategoryError.HasValue ()) {
+        return lineCategoryError;
+    }
 
     return SetLineArrowsParameters (parameters, GetLineArrows (element.arc));
 }
 
-GS::UniString CreateArcsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+GSErrCode CreateArcsCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
 {
-    return GetArcLineCategoryNotKept (requestedElement, newElementGuid, parameters);
+    return ApplyArcLineCategory (newElementGuid, parameters, failureReason);
 }
 
 CreateCirclesCommand::CreateCirclesCommand () :
@@ -3554,14 +3587,12 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     element.circle.ratio = 1.0;
 
     SetLineFamilySettingsParameters (parameters, element.circle.linePen, element.circle.ltypeInd, element.circle.roomSeparator);
-    SetArcLineCategoryParameter (parameters, element.circle);
-
-    return {};
+    return CheckArcLineCategoryParameter (parameters);
 }
 
-GS::UniString CreateCirclesCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+GSErrCode CreateCirclesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
 {
-    return GetArcLineCategoryNotKept (requestedElement, newElementGuid, parameters);
+    return ApplyArcLineCategory (newElementGuid, parameters, failureReason);
 }
 
 CreateHotspotsCommand::CreateHotspotsCommand () :
