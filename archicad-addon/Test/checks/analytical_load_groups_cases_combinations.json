@@ -12,7 +12,7 @@
       ]
     },
     {
-      "id": "[group, group with an empty name]",
+      "id": "[group, group with an empty name] (#3662)",
       "command": "CreateAnalyticalLoadGroups",
       "creates": false,
       "params": {
@@ -119,7 +119,7 @@
       ]
     },
     {
-      "id": "[combination with case 1, combination with a load case that does not exist]",
+      "id": "[combination with case 1, combination with a load case that does not exist] (#3662)",
       "command": "CreateAnalyticalLoadCombinations",
       "creates": false,
       "params": {
