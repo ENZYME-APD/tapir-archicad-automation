@@ -4839,6 +4839,7 @@ GS::Optional<GS::UniString> ApplySlabStructure (
 const char* ColumnSurfaceAndFillSchemaProperties = R"(
                         "cutFillPen": { "$ref": "#/OverriddenPen", "description": "Overrides the pen of the cut fill. Written from Archicad 27." },
                         "cutFillBackgroundPen": { "$ref": "#/OverriddenPen", "description": "Overrides the background pen of the cut fill. Written from Archicad 27." },
+                        "zoneRel": { "$ref": "#/WallZoneRelation", "description": "The column's Relation to Zones: Boundary (zone boundary), ReduceArea (reduces the zone area), SubtractFromZone (subtracted from the zone; Archicad 27 and later) or None (no effect). Read back; the item fails when Archicad does not keep it." },
                         "coverFill": { "$ref": "#/CoverFill", "description": "The cover fill of the column in the floor plan, as GetDetailsOfElements returns it." })";
 
 const char* BeamSurfaceAndFillSchemaProperties = R"(
@@ -4948,6 +4949,20 @@ GS::Optional<GS::UniString> ApplyColumnSurfaceAndFillSettings (API_Element& elem
     if (idError.HasValue ()) {
         return idError;
     }
+    // The Relation to Zones (#3693), here as CreateColumns and ModifyColumns both use this
+    // function; ModifyColumns reads it back with the display settings, CreateColumns in
+    // GetSettingsNotKept. A name this Archicad does not know (SubtractFromZone before Archicad 27)
+    // does not come back from ZoneRelToString.
+    GS::UniString zoneRelStr;
+    if (details.Get ("zoneRel", zoneRelStr)) {
+        const API_ZoneRelID zoneRel = ZoneRelFromString (zoneRelStr);
+        if (ZoneRelToString (zoneRel) != zoneRelStr) {
+            return GS::UniString ("'zoneRel' ") + zoneRelStr + " is not available in this Archicad version.";
+        }
+        element.column.zoneRel = zoneRel;
+        ACAPI_ELEMENT_MASK_SET (mask, API_ColumnType, zoneRel);
+        changed = true;
+    }
 #ifdef ServerMainVers_2700
     GS::ObjectState cutFillPenOs;
     if (details.Get ("cutFillPen", cutFillPenOs)) {
@@ -4998,6 +5013,14 @@ GS::Optional<GS::UniString> ApplyColumnSurfaceAndFillSettings (API_Element& elem
         changed = true;
     }
     return {};
+}
+
+GS::UniString GetColumnZoneRelNotKept (const API_ColumnType& wanted, const API_ColumnType& stored, const GS::ObjectState& details)
+{
+    if (!details.Contains ("zoneRel") || stored.zoneRel == wanted.zoneRel) {
+        return {};
+    }
+    return GS::UniString (" zoneRel is ") + ZoneRelToString (stored.zoneRel) + ".";
 }
 
 GS::Optional<GS::UniString> ApplyBeamSurfaceAndFillSettings (API_Element& element, API_Element& mask, const GS::ObjectState& details, bool& changed)
@@ -5727,6 +5750,15 @@ GS::Optional<GS::UniString> ApplyMeshFloorPlanAndSection (API_Element& element, 
     const GS::Optional<GS::UniString> idError = CheckSurfaceAndFillAttributeIds (details, {}, "floorFill");
     if (idError.HasValue ()) {
         return idError;
+    }
+    // floorFill.use3DHatching is read only (#3693): the DevKit marks API_MeshType::use3DHatching
+    // reserved for internal use, and ModifyMeshes could not change it in Archicad 27. The value the
+    // mesh (or the tool default) already has is accepted, so a floorFill read by GetDetailsOfElements
+    // can be written back; a different value is refused.
+    const GS::ObjectState* givenFloorFill = details.Get ("floorFill");
+    bool use3DHatching = false;
+    if (givenFloorFill != nullptr && givenFloorFill->Get ("use3DHatching", use3DHatching) && use3DHatching != element.mesh.use3DHatching) {
+        return GS::UniString ("'floorFill.use3DHatching' is read only: the Archicad API does not let an add-on change it.");
     }
 
     API_MeshType& mesh = element.mesh;
@@ -25548,7 +25580,7 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, displayError.Get ()));
                 continue;
             }
-            if (HasColumnDisplaySettings (item)) {
+            if (HasColumnDisplaySettings (item) || item.Contains ("zoneRel")) {
                 // This item's result is the next one pushed; it is checked after the command.
                 ColumnDisplayCheck check = {};
                 check.resultIndex = results.GetSize ();
@@ -25624,9 +25656,10 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
                 results[check.resultIndex] = CreateFailedExecutionResult (err, "Failed to read the column back after the change.");
                 continue;
             }
-            const GS::UniString notApplied = GetColumnDisplaySettingsNotApplied (check.wanted, changedElement.column, *check.item);
+            const GS::UniString notApplied = GetColumnDisplaySettingsNotApplied (check.wanted, changedElement.column, *check.item) +
+                                             GetColumnZoneRelNotKept (check.wanted, changedElement.column, *check.item);
             if (!notApplied.IsEmpty ()) {
-                results[check.resultIndex] = CreateFailedExecutionResult (APIERR_REFUSEDPAR, GS::UniString ("Archicad did not apply every given display setting to the column; the other given fields were changed.") + notApplied);
+                results[check.resultIndex] = CreateFailedExecutionResult (APIERR_REFUSEDPAR, GS::UniString ("Archicad did not apply every given display setting or zoneRel to the column; the other given fields were changed.") + notApplied);
             }
         }
         // A value Archicad left as it was keeps the item a success, with a warning naming the

@@ -723,7 +723,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   steward's `steward-fix` status "waits for #N" and says so on it (at most two issues per PR, then
   `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). Never on the issue the PR itself fixes
   (`Fixes #N`): that failure is the PR's own, so the verdict job records it as blocking, lifts such a
-  park and the steward starts a fix round. The steward merges `main` into it
+  park and the steward starts a fix round. Any other blocking review of a head parked on an issue
+  lifts the park too, as the failure it found is the change's own; a failure outside the change that
+  remains parks the fixed head again. The steward merges `main` into it
   with Update branch once #N is closed as fixed, so the testers test the fix with the change, and
   hands it over when #N is closed without one. It does so without re-posting open findings, and resolves the threads it
   opened once the change or the discussion settles them. Automatic events skip
@@ -755,8 +757,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   started by the issue bot, the review and every build check that finishes on a `claude/` branch
   (its last job, `start_steward`, dispatches the sweep, which waits for that run to end: GitHub
   starts no `workflow_run` for a run `GITHUB_TOKEN` started, and the steward starts these builds),
-  as GitHub drops most of the hourly runs (sweeps start at least `BOT_PR_SWEEP_SPACING`,
-  default 20, minutes apart: a later start waits, so the shared API limit holds; a sweep reads all
+  as GitHub drops most of the hourly runs (sweeps start at least `BOT_PR_SWEEP_MIN_SPACING`,
+  default 2, minutes apart while `BOT_PR_SWEEP_ROOM`, default 50, percent of the token's REST and
+  GraphQL limits is left, else `BOT_PR_SWEEP_SPACING`, default 20: a later start waits, so a tester's
+  result or a finished build is acted on within minutes and the shared API limit holds; a sweep reads all
   open pull requests in one GraphQL query per 25, their head's statuses and check suites included,
   so one that is green, reviewed and has its test build links (or built no add-on to link), which
   the commit status `steward-test-build` marks, costs no further call), dispatches the build checks and the
