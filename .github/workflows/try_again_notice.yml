@@ -29,6 +29,8 @@ name: Try Again Notice
 # runs. Logins, comments and commit ids read from GitHub are data: a login
 # goes into the comment only when it is a valid GitHub login, and nothing read
 # is evaluated. The token's only write is the comment (issues: write).
+# A failed GitHub call skips only that pull request; the run then ends as
+# failed, and the next run tries it again.
 # The repository variable TRY_AGAIN_NOTICE set to `false` turns this off.
 
 on:
@@ -66,18 +68,22 @@ jobs:
           set -euo pipefail
           prs=$(gh api "repos/$REPO/issues?state=open&labels=$TRY_LABEL&per_page=100" \
             --jq '.[] | select(.pull_request) | .number')
+          # One failed call skips that pull request only; the run still fails at the end, so it shows.
+          failed=0
+          skip() { echo "::warning::#$pr: $1 - skipped, the next run tries again"; failed=1; }
           for pr in $prs; do
-            pj=$(gh api "repos/$REPO/pulls/$pr")
+            pj=$(gh api "repos/$REPO/pulls/$pr") || { skip "could not read the pull request"; continue; }
             if [ "$(jq -r '.draft' <<<"$pj")" = "true" ]; then echo "#$pr: draft"; continue; fi
             head=$(jq -r '.head.sha' <<<"$pj")
             short=${head:0:7}
             comments='[]' page=1
             while :; do
-              part=$(gh api "repos/$REPO/issues/$pr/comments?per_page=100&page=$page")
+              part=$(gh api "repos/$REPO/issues/$pr/comments?per_page=100&page=$page") || { part=; break; }
               comments=$(jq -s 'add' <(echo "$comments") <(echo "$part"))
               [ "$(jq 'length' <<<"$part")" -lt 100 ] && break
               page=$((page + 1))
             done
+            if [ -z "$part" ]; then skip "could not read its comments"; continue; fi
             # The tries: the first line names the commit, "... build <sha> tapir ...".
             tries=$(jq '[.[] | select(.body | startswith("tapir-try:"))
                          | {login: .user.login, type: .user.type, created_at,
@@ -91,7 +97,8 @@ jobs:
               echo "#$pr: already asked for $short"; continue
             fi
             built=$(gh api "repos/$REPO/actions/runs?head_sha=$head&status=success&per_page=50" \
-              --jq '[.workflow_runs[] | select(.name == "Archicad Add-On Build Check")] | length')
+              --jq '[.workflow_runs[] | select(.name == "Archicad Add-On Build Check")] | length') ||
+              { skip "could not read its builds"; continue; }
             if [ "$built" -eq 0 ]; then echo "#$pr: $short has no build yet"; continue; fi
             who=$(jq -r '[sort_by(.created_at) | reverse | .[] | select(.type != "Bot") | .login
                           | select(test("^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$"))]
@@ -106,6 +113,8 @@ jobs:
               "$intro pull request has a new commit, $short, since it was last tried in Archicad (\`$last\`)." \
               "A try counts only for the commit it was made on, so the change waits for a new one before it can be merged. In the test runner, select #$pr and click *Try selected by hand*; its row says *try again*." \
               "<sub>Posted by try_again_notice.yml, once per commit.</sub>")
-            gh api -X POST "repos/$REPO/issues/$pr/comments" -f body="$body" >/dev/null
+            gh api -X POST "repos/$REPO/issues/$pr/comments" -f body="$body" >/dev/null ||
+              { skip "could not post the notice"; continue; }
             echo "#$pr: asked ${who:-nobody by name} to try $short again"
           done
+          exit "$failed"
