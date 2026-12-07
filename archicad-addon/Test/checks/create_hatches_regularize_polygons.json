@@ -1,6 +1,6 @@
 {
   "title": "RegularizePolygons feeds CreateHatches; CreateHatches keeps the outline, holes, arcs, pens, colors, story, layer and id, and refuses bad items",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.0",
   "requiresEmpty": [],
   "steps": [
     {

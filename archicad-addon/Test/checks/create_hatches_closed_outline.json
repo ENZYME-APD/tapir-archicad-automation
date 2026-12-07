@@ -1,6 +1,6 @@
 {
   "title": "CreateHatches accepts a closed outline (last point repeating the first) and a copy made from GetDetailsOfElements' own coordinates and arcs",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.0",
   "requiresEmpty": [],
   "steps": [
     {
