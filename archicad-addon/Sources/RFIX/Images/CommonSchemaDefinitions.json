@@ -34409,7 +34409,7 @@
     },
     "AnalyticalEdgeLoadCustomData": {
         "type": "object",
-        "description": "The curve of an analytical edge load. CreateAnalyticalLoads needs at least one curve.",
+        "description": "The curve of an analytical edge load. CreateAnalyticalLoads needs at least one curve, and stores it only for a load on a CustomEdge part.",
         "properties": {
             "curve": {
                 "type": "array",
@@ -34425,7 +34425,7 @@
     },
     "AnalyticalSurfaceLoadCustomData": {
         "type": "object",
-        "description": "The contour of an analytical surface load. CreateAnalyticalLoads needs at least one curve.",
+        "description": "The contour of an analytical surface load. CreateAnalyticalLoads needs at least one curve, and stores it only for a load on a CustomSurface part.",
         "properties": {
             "contour": {
                 "type": "array",

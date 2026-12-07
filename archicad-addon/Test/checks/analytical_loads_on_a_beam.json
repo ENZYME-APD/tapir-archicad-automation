@@ -1,5 +1,5 @@
 {
-  "title": "CreateAnalyticalLoads puts a point and an edge load on a beam's curve member, GetAnalyticalLoads reads them back, and both fail on bad input",
+  "title": "CreateAnalyticalLoads puts a point and an edge load on a beam's curve member without Archicad exiting (#3650), GetAnalyticalLoads reads them back, and both fail on bad input",
   "minTapir": "1.8.1",
   "minArchicad": "27",
   "requiresEmpty": ["Wall", "Slab", "Stair", "Roof", "Zone", "Beam", "Column"],
@@ -78,7 +78,7 @@
       }
     },
     {
-      "id": "[point load on the start vertex, trapezoid edge load on the edge]",
+      "id": "[point load on the start vertex]",
       "command": "CreateAnalyticalLoads",
       "params": {
         "loads": [
@@ -92,7 +92,22 @@
               },
               "loadedMemberPartRef": { "elemGuid": { "guid": "${beam}" }, "partRefType": "BegVertex" }
             }
-          },
+          }
+        ]
+      },
+      "save": {
+        "pointLoad": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one item per load" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "point load created" }
+      ]
+    },
+    {
+      "id": "[trapezoid edge load on the edge]",
+      "command": "CreateAnalyticalLoads",
+      "params": {
+        "loads": [
           {
             "edgeLoad": {
               "loadSettings": {
@@ -110,13 +125,11 @@
         ]
       },
       "save": {
-        "pointLoad": "elements[0].elementId.guid",
-        "edgeLoad": "elements[1].elementId.guid"
+        "edgeLoad": "elements[0].elementId.guid"
       },
       "expect": [
-        { "path": "elements", "len": 2, "name": "one item per load" },
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "point load created" },
-        { "path": "elements[1].elementId.guid", "exists": true, "name": "edge load created" }
+        { "path": "elements", "len": 1, "name": "one item per load" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "edge load created" }
       ]
     },
     {
@@ -154,7 +167,6 @@
         { "path": "loads[1].edgeLoad.loadSettings.endValue.z", "approx": -2000.0 },
         { "path": "loads[1].edgeLoad.loadedMemberPartRef.elemGuid.guid", "eq": "${beam}", "name": "edge load: on the beam" },
         { "path": "loads[1].edgeLoad.loadedMemberPartRef.partRefType", "eq": "Edge" },
-        { "path": "loads[1].customData.curve", "len": 1, "name": "edge load: the one curve it was given" },
         { "path": "loads[1].geometry.curve", "exists": true, "name": "edge load: its geometry" },
         { "path": "loads[2].error", "exists": true, "name": "beam: error item, not a load" }
       ]
