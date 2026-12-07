@@ -16,7 +16,7 @@
       "command": "CreateSections",
       "params": {
         "sectionsData": [
-          { "startCoordinate": { "x": 1684.0, "y": 1684.0 }, "endCoordinate": { "x": 1684.0, "y": 1692.0 }, "floorIndex": 0, "details": { "markerReference": { "referToDrawing": true } } }
+          { "startCoordinate": { "x": 1684.0, "y": 1684.0 }, "endCoordinate": { "x": 1684.0, "y": 1692.0 }, "depth": 3.0, "name": "TapirCheck marker reference s1", "floorIndex": 0, "details": { "markerReference": { "referToDrawing": true } } }
         ]
       },
       "save": { "s1": "elements[0].elementId.guid" },
@@ -29,7 +29,7 @@
       "command": "CreateElevations",
       "params": {
         "elevationsData": [
-          { "startCoordinate": { "x": 1700.0, "y": 1684.0 }, "endCoordinate": { "x": 1708.0, "y": 1684.0 }, "floorIndex": 0 }
+          { "startCoordinate": { "x": 1700.0, "y": 1684.0 }, "endCoordinate": { "x": 1708.0, "y": 1684.0 }, "depth": 3.0, "name": "TapirCheck marker reference e1", "floorIndex": 0 }
         ]
       },
       "save": { "e1": "elements[0].elementId.guid" },
@@ -94,7 +94,7 @@
       "command": "CreateSections",
       "params": {
         "sectionsData": [
-          { "startCoordinate": { "x": 1740.0, "y": 1684.0 }, "endCoordinate": { "x": 1740.0, "y": 1692.0 }, "floorIndex": 0, "details": { "markerReference": { "markerType": "Source", "referToDrawing": false, "referringLevel": "NotReferred" } } }
+          { "startCoordinate": { "x": 1740.0, "y": 1684.0 }, "endCoordinate": { "x": 1740.0, "y": 1692.0 }, "depth": 3.0, "name": "TapirCheck marker reference round trip", "floorIndex": 0, "details": { "markerReference": { "markerType": "Source", "referToDrawing": false, "referringLevel": "NotReferred" } } }
         ]
       },
       "expect": [
@@ -124,7 +124,7 @@
       "creates": false,
       "params": {
         "sectionsData": [
-          { "startCoordinate": { "x": 1716.0, "y": 1684.0 }, "endCoordinate": { "x": 1716.0, "y": 1692.0 }, "floorIndex": 0, "details": { "markerReference": { "markerType": "Unlinked" } } }
+          { "startCoordinate": { "x": 1716.0, "y": 1684.0 }, "endCoordinate": { "x": 1716.0, "y": 1692.0 }, "depth": 3.0, "name": "TapirCheck marker reference refused", "floorIndex": 0, "details": { "markerReference": { "markerType": "Unlinked" } } }
         ]
       },
       "expect": [
@@ -136,7 +136,7 @@
       "command": "CreateSections",
       "params": {
         "sectionsData": [
-          { "startCoordinate": { "x": 1724.0, "y": 1684.0 }, "endCoordinate": { "x": 1724.0, "y": 1692.0 }, "floorIndex": 0 }
+          { "startCoordinate": { "x": 1724.0, "y": 1684.0 }, "endCoordinate": { "x": 1724.0, "y": 1692.0 }, "depth": 3.0, "name": "TapirCheck marker reference s2", "floorIndex": 0 }
         ]
       },
       "save": { "s2": "elements[0].elementId.guid" },
@@ -201,10 +201,10 @@
       "stopOnFail": true,
       "params": { "navigatorMapId": "ProjectMap" },
       "save": {
-        "story": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+        "story": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
       },
       "expect": [
-        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.type", "eq": "StoryItem", "name": "first item of the first Project Map group is a story" }
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.type", "eq": "StoryItem", "name": "first item of the first group of the project is a story" }
       ]
     },
     {
@@ -234,7 +234,7 @@
       "command": "CreateSections",
       "params": {
         "sectionsData": [
-          { "startCoordinate": { "x": 1732.0, "y": 1684.0 }, "endCoordinate": { "x": 1732.0, "y": 1692.0 }, "floorIndex": 0 }
+          { "startCoordinate": { "x": 1732.0, "y": 1684.0 }, "endCoordinate": { "x": 1732.0, "y": 1692.0 }, "depth": 3.0, "name": "TapirCheck marker reference s3", "floorIndex": 0 }
         ]
       },
       "save": { "s3": "elements[0].elementId.guid" },

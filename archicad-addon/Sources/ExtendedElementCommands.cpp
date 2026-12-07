@@ -26527,10 +26527,22 @@ static const char* SectionMarkerTypeToString (const API_CutPlaneType& cutPlane)
     return "Linked";
 }
 
+// What a marker refers to, the referringLevel of markerReference: only a linked marker refers to
+// something. Archicad keeps a referringLevel for a source marker (Viewpoint, its own) and an
+// unlinked one (Drawing in Archicad 27), which is NotReferred here, so a markerReference read back
+// can be sent back unchanged.
+static API_ReferringLevel GetSectionMarkerReferringLevel (const API_CutPlaneType& cutPlane)
+{
+    if (cutPlane.linkData.sourceMarker || cutPlane.linkData.customMarker) {
+        return API_ReferringLevel::NotReferred;
+    }
+    return cutPlane.linkData.referringLevel;
+}
+
 // The guid of linkData that referringLevel names; the other two carry nothing (DevKit).
 static API_Guid GetSectionMarkerReferredGuid (const API_CutPlaneType& cutPlane)
 {
-    switch (cutPlane.linkData.referringLevel) {
+    switch (GetSectionMarkerReferringLevel (cutPlane)) {
         case API_ReferringLevel::ReferredToViewPoint:   return cutPlane.linkData.referredPMViewPoint;
         case API_ReferringLevel::ReferredToView:        return cutPlane.linkData.referredView;
         case API_ReferringLevel::ReferredToDrawing:     return cutPlane.linkData.referredDrawing;
@@ -26545,8 +26557,9 @@ static GS::ObjectState CreateSectionMarkerReference (const API_CutPlaneType& cut
     GS::ObjectState os;
     os.Add ("markerType", GS::UniString (SectionMarkerTypeToString (cutPlane)));
     os.Add ("referToDrawing", cutPlane.linkData.referToDrawing);
-    os.Add ("referringLevel", GS::UniString (ReferringLevelToString (cutPlane.linkData.referringLevel)));
-    if (cutPlane.linkData.referringLevel != API_ReferringLevel::NotReferred) {
+    const API_ReferringLevel level = GetSectionMarkerReferringLevel (cutPlane);
+    os.Add ("referringLevel", GS::UniString (ReferringLevelToString (level)));
+    if (level != API_ReferringLevel::NotReferred) {
         os.Add ("referredId", CreateGuidObjectState (GetSectionMarkerReferredGuid (cutPlane)));
     }
     return os;
@@ -26672,8 +26685,8 @@ static GS::UniString GetSectionMarkerReferenceNotKept (const GS::ObjectState& de
         add ("markerReference.markerType (stored " + GS::UniString (SectionMarkerTypeToString (stored)) + ")");
     }
     GS::UniString levelStr;
-    if (reference->Get ("referringLevel", levelStr) && levelStr != ReferringLevelToString (stored.linkData.referringLevel)) {
-        add ("markerReference.referringLevel (stored " + GS::UniString (ReferringLevelToString (stored.linkData.referringLevel)) + ")");
+    if (reference->Get ("referringLevel", levelStr) && levelStr != ReferringLevelToString (GetSectionMarkerReferringLevel (stored))) {
+        add ("markerReference.referringLevel (stored " + GS::UniString (ReferringLevelToString (GetSectionMarkerReferringLevel (stored))) + ")");
     }
     const GS::ObjectState* referredId = reference->Get ("referredId");
     if (referredId != nullptr && GetGuidFromObjectState (*referredId) != GetSectionMarkerReferredGuid (stored)) {
