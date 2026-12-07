@@ -291,32 +291,53 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
   if [ "$isBot" = "true" ]; then
     # Only tested changes go out: a bot pull request is merged once a
     # trusted tester tried its head in Archicad, never because time
-    # passed. What counts as tried, in order:
-    #   - a release fix (see the header): its build failed the release,
-    #     the green build is its test, and the release waits on it;
+    # passed - except a change to the website and docs alone, which
+    # nothing runs in Archicad. What it needs:
+    #   - a release fix (see the header): nothing more. Its build failed
+    #     the release, the green build is its test, and the release
+    #     waits on it;
     #   - the PR Smasher, started by hand by a person with write access
-    #     (only they can start a workflow): their decision to ship what
-    #     is ready, tested or not. Every other gate still applies - the
-    #     labels, drafts, builds, a passing review, no failed Archicad
-    #     test, no open thread or change request by a person, and the
-    #     release critical paths;
-    #   - a pull request that adds or changes a check in
-    #     archicad-addon/Test/checks/ (the steward labels only those
-    #     needs-test, so only those reach the testers' runners): a
-    #     trusted tester's community test of the head passed;
-    #   - one labelled needs-try (a dialog, the palette, a menu - what no
-    #     check reaches): a trusted tester tried its head by hand and
-    #     found it works (a `tapir-try: ... WORKS` comment), and nobody
-    #     found a problem with that head.
-    # Anything else - a Grasshopper component, the website, a new
-    # Archicad version - no tester can run, so it waits for a person.
+    #     (only they can start a workflow): nothing more either, their
+    #     decision to ship what is ready, tested or not. Every other gate
+    #     still applies - the labels, drafts, builds, a passing review,
+    #     no failed Archicad test or problem found by hand, no open
+    #     thread or change request by a person, and the release critical
+    #     paths;
+    #   - a change to the add-on's code (archicad-addon/Sources/) or to a
+    #     check in archicad-addon/Test/checks/: a trusted tester's
+    #     community test of the head passed. The steward labels both
+    #     needs-test; the runners run the pull request's own checks, or
+    #     every check when it has none, so a change no check names is
+    #     still run against all of them;
+    #   - one labelled needs-try (a dialog, the palette, a menu, which no
+    #     check reaches; the steward labels a change to builtin-scripts/
+    #     and a pull request with a "## Try it in Archicad" section): a
+    #     trusted tester tried its head by hand and found it works (a
+    #     `tapir-try: ... WORKS` comment), and nobody found a problem with
+    #     that head. A pull request can need both;
+    #   - a change to the website and docs alone (docs/, branding/,
+    #     Markdown, archicad-addon/Examples/): its review has passed for
+    #     BOT_DELAY_HOURS (default 72), the time people get to look.
+    # Anything else - a Grasshopper component, a marketplace script (no
+    # add-on is built for it, so the runner has nothing to try it with) -
+    # no tester can run, so a person merges it.
     if ! testedFiles=$(gh pr diff "$pr" --repo "$REPO" --name-only); then
       echo "skip: could not read the diff"
       echo "::endgroup::"; continue
     fi
-    hasCheck=false
+    hasCheck=false changesAddOn=false docsOnly=true needsTry=false
     if grep -qE '^archicad-addon/Test/checks/[^/]+\.json$' <<<"$testedFiles"; then
       hasCheck=true
+    fi
+    if grep -qE '^archicad-addon/Sources/' <<<"$testedFiles"; then
+      changesAddOn=true
+    fi
+    if grep -qvE '^docs/|^branding/|\.md$|^archicad-addon/Examples/' <<<"$testedFiles"; then
+      docsOnly=false
+    fi
+    if jq -e '[.labels.nodes[].name] | index("needs-try")' <<<"$pj" >/dev/null \
+       || grep -qE '^builtin-scripts/' <<<"$testedFiles"; then
+      needsTry=true
     fi
     if [ "${RELEASE_FIX:-}" != "false" ]; then
       fixes=$(printf '%s\n' "$body" \
@@ -367,7 +388,7 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     # Archicad test does (the PR Smasher too); only a trusted tester's
     # "works" counts as tried (see archicad_test_status.yml for who).
     worksBy="" problemBy=""
-    if jq -e '[.labels.nodes[].name] | index("needs-try")' <<<"$pj" >/dev/null; then
+    if [ "$needsTry" = "true" ]; then
       if ! tries=$(gh api --paginate "repos/$REPO/issues/$pr/comments?per_page=100" \
            --jq '.[] | select(.user.type != "Bot") | {login: .user.login, association: .author_association,
                   line: (.body | split("\n")[0] | rtrimstr("\r"))} | select(.line | startswith("tapir-try: "))' \
@@ -401,20 +422,44 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     elif [ "${PR_SMASHER:-}" = "true" ]; then
       tested="the PR Smasher, started by a person"
       echo "the PR Smasher: merged without a test in Archicad if it is otherwise ready"
-    elif [ "$hasCheck" = "true" ]; then
-      if [ -z "$passedTests" ]; then
-        echo "skip: waiting for a trusted tester's community test of $headOid (it adds or changes a check in archicad-addon/Test/checks/)"
+    elif [ "$hasCheck" = "true" ] || [ "$changesAddOn" = "true" ] || [ "$needsTry" = "true" ]; then
+      if { [ "$hasCheck" = "true" ] || [ "$changesAddOn" = "true" ]; } && [ -z "$passedTests" ]; then
+        echo "skip: waiting for a trusted tester's community test of $headOid (it changes the add-on or a check)"
         echo "::endgroup::"; continue
       fi
-      tested="a trusted tester passed its checks ($passedTests)"
-    elif jq -e '[.labels.nodes[].name] | index("needs-try")' <<<"$pj" >/dev/null; then
-      if [ -z "$worksBy" ]; then
+      if [ "$needsTry" = "true" ] && [ -z "$worksBy" ]; then
         echo "skip: waiting for a trusted tester to try $headOid by hand (needs-try)"
         echo "::endgroup::"; continue
       fi
-      tested="a trusted tester tried it by hand (by$worksBy)"
+      [ -z "$passedTests" ] || tested="a trusted tester passed its checks ($passedTests)"
+      if [ -n "$worksBy" ]; then
+        tested="${tested:+$tested; }a trusted tester tried it by hand (by$worksBy)"
+      fi
+    elif [ "$docsOnly" = "true" ]; then
+      # Nothing here runs in Archicad: its review must have passed at
+      # least delayHours ago (the start of the newest run of successes;
+      # statuses come newest first), the time people get to look.
+      delayHours=${BOT_DELAY_HOURS:-72}
+      case "$delayHours" in ''|*[!0-9]*) delayHours=72 ;; esac
+      if ! reviews=$(gh api "repos/$REPO/commits/$headOid/statuses?per_page=100" \
+           --jq '[.[] | select(.context == "claude-review") | {state, created_at}]'); then
+        echo "skip: could not read the commit statuses"
+        echo "::endgroup::"; continue
+      fi
+      since=$(jq -r 'reduce .[] as $s ({stop: false, t: null};
+                       if .stop then . elif $s.state == "success" then .t = $s.created_at else .stop = true end) | .t' <<<"$reviews")
+      if [ "$since" = "null" ] || [ -z "$since" ]; then
+        echo "skip: claude-review is not a success on $headOid"
+        echo "::endgroup::"; continue
+      fi
+      age=$(( $(date -u +%s) - $(date -u -d "$since" +%s) ))
+      if [ "$age" -lt $(( delayHours * 3600 )) ]; then
+        echo "skip: it changes only the website and docs; the review passed $((age / 3600))h ago, waiting until ${delayHours}h"
+        echo "::endgroup::"; continue
+      fi
+      tested="only the website and docs, review passed $((age / 3600))h ago"
     else
-      echo "skip: nothing a tester can run - no check in archicad-addon/Test/checks/ and not needs-try - so a person merges it"
+      echo "skip: nothing a tester can run (a Grasshopper component, a marketplace script, ...) - a person merges it"
       echo "::endgroup::"; continue
     fi
 

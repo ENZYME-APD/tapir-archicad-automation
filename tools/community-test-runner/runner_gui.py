@@ -57,14 +57,15 @@ def tapir_line(info: dict, busy: bool, number: int | None = None) -> str:
 
 def shown(row: dict, every: bool) -> bool:
     """A row is listed unless its details say it has no checks of its own and every check is not run;
-    one labelled to try by hand is always listed."""
-    return every or bool(row.get("try")) or row.get("checks") != 0
+    one labelled to try by hand is always listed, and so is one labelled to test, which then runs every check."""
+    return every or bool(row.get("try")) or bool(row.get("every")) or row.get("checks") != 0
 
 
 def checks_text(row: dict) -> str:
     """The Checks column: how many checks, and 'try' when the change is to be tried by hand."""
-    return ", ".join(x for x in (str(row["checks"]) if row.get("checks") or not row.get("try") else "",
-                                 "try" if row.get("try") else "") if x)
+    own = row.get("checks")
+    count = "all" if own == 0 and row.get("every") else str(own) if own or not row.get("try") else ""
+    return ", ".join(x for x in (count, "try" if row.get("try") else "") if x)
 
 
 class RunnerWindow:

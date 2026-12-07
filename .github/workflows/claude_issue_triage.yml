@@ -454,14 +454,24 @@ jobs:
             it fixes their case. A problem they report there is fixed by the
             bot before the pull request is merged.
 
+            A change no check can test - a dialog, the palette, the Script
+            Manager, a menu, a message Archicad shows, or a script in
+            builtin-scripts/ - also gets a "## Try it in Archicad" section in
+            the pull request body: numbered steps a tester follows in an empty,
+            untitled project, and what they should see. The steward then labels
+            it needs-try, and a tester tries it by hand before it is merged.
+
             What happens next, which the pull request body should say in its
             first paragraph: the build checks and the review start
             automatically; failures and blocking findings are fixed by the
             bot; and once every build is green and the review finds nothing
             blocking, it is merged automatically once a trusted tester has tried its build
-            in Archicad and it works (the community test runner runs its check,
-            or a tester tries it by hand when it is labelled needs-try; a change
-            no tester can run waits for a maintainer to merge it), unless a
+            in Archicad and it works (the community test runner runs its checks,
+            or every check when it has none, and a tester tries it by hand when
+            it is labelled needs-try; a change to the website and docs alone is
+            merged ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }} hours after a clean review,
+            and a Grasshopper component or a marketplace script waits for a
+            maintainer), unless a
             maintainer adds the `do-not-merge` label, requests changes or
             converts it to a draft. Nobody may read it before it is merged,
             so get it right. The body must also contain the line
@@ -1025,14 +1035,25 @@ jobs:
                build is green, it loads through Options > Add-On Manager, and
                they should say on the pull request whether it fixes their case.
 
+               A change no check can test - a dialog, the palette, the Script
+               Manager, a menu, a message Archicad shows, or a script in
+               builtin-scripts/ - also gets a "## Try it in Archicad" section
+               in the pull request body: numbered steps a tester follows in an
+               empty, untitled project, and what they should see. The steward
+               then labels it needs-try, and a tester tries it by hand before
+               it is merged.
+
                What happens next, which the pull request body should say in
                its first paragraph: the build checks and the review start
                automatically; failures and blocking findings are fixed by the
                bot; and once every build is green and the review finds nothing
                blocking, it is merged automatically once a trusted tester has tried its build
-               in Archicad and it works (the community test runner runs its check,
-               or a tester tries it by hand when it is labelled needs-try; a change
-               no tester can run waits for a maintainer to merge it), unless a
+               in Archicad and it works (the community test runner runs its checks,
+               or every check when it has none, and a tester tries it by hand when
+               it is labelled needs-try; a change to the website and docs alone is
+               merged ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }} hours after a clean review,
+               and a Grasshopper component or a marketplace script waits for a
+               maintainer), unless a
                maintainer adds the `do-not-merge` label, requests changes or
                converts it to a draft. Nobody may read it before it is merged,
                so get it right. The body must also contain the line

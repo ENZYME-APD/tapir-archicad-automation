@@ -16,7 +16,8 @@ name: Archicad Test Status
 # failure; a head nobody tested has none, which does not block. A new push
 # makes a new head without the status, so the test is repeated for it.
 #
-# A pass by a trusted tester is what a bot pull request with a check waits
+# A pass by a trusted tester is what a bot pull request with a check or a
+# change to archicad-addon/Sources/ waits
 # for before claude_auto_merge.yml merges it (nothing merges it untested), so
 # this starts claude_auto_merge.yml after setting one. Trusted: the repository's owner, members and collaborators
 # (the comment's author_association) and the logins in the TRUSTED_TESTERS

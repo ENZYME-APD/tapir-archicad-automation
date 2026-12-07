@@ -15,7 +15,11 @@ name: Claude Bot PR Steward
 #            them again when someone commented since); the review counts a
 #            reported problem as blocking. With those links (once per green
 #            head) it also labels the pull request `needs-test` when the pull
-#            request adds or changes a check in archicad-addon/Test/checks/.
+#            request adds or changes a check in archicad-addon/Test/checks/
+#            or changes the add-on's code (archicad-addon/Sources/; the runners
+#            run every check on one with no check of its own), and
+#            `needs-try` when it changes builtin-scripts/ or its body has a
+#            "## Try it in Archicad" section.
 #            Testers' community test runners (tools/community-test-runner)
 #            poll that label and install the pull request's built add-on in
 #            their Archicad, so a bot pull request's native code, written by a
@@ -41,8 +45,9 @@ name: Claude Bot PR Steward
 #
 # claude_auto_merge.yml then merges the pull request once every check is green,
 # the review passed and a trusted tester has tried the head in Archicad (its
-# community test, or a try by hand of a needs-try pull request); a person
-# merges what no tester can run (see there).
+# community test, or a try by hand of a needs-try pull request); a change to
+# the website and docs alone merges BOT_AUTO_MERGE_DELAY_HOURS after its review,
+# and a person merges anything else no tester can run (see there).
 #
 # The bot's pushes are made with GITHUB_TOKEN, which starts no push or
 # pull_request run; the workflow_dispatch this workflow sends with the same
@@ -420,20 +425,32 @@ jobs:
             if [ "$(cut -d' ' -f3 <<<"$existing")" = "true" ]; then
               existing=""
             fi
-            # A new green head: built, and with a check file of its own, it goes
-            # to the community test runner (tools/community-test-runner), which
-            # tests what is labelled needs-test on testers' Archicads and
-            # comments the result. Once per head, here, so a person who removes
-            # the label is not overruled by the next sweep. Only a claude/ branch
+            # A new green head: built, and with a check file of its own or a
+            # change to the add-on's code, it goes to the community test runner
+            # (tools/community-test-runner), which tests what is labelled
+            # needs-test on testers' Archicads - the pull request's own checks,
+            # or every check when it has none - and comments the result. A
+            # change to builtin-scripts/, or one whose body has a "## Try it in
+            # Archicad" section (a dialog, the palette, a menu), is labelled
+            # needs-try, for a tester to try by hand. claude_auto_merge.yml
+            # merges a bot pull request only once a trusted tester's result
+            # says it works. Once per head, here, so a person who removes a
+            # label is not overruled by the next sweep. Only a claude/ branch
             # (the sweep only looks at those; this is a second guard).
             if [[ "$branch" == claude/* ]]; then
               files=$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" \
                 --jq '.[] | select(.status != "removed") | .filename' || true)
-              if grep -qE '^archicad-addon/Test/checks/[^/]+\.json$' <<<"$files"; then
+              if grep -qE '^archicad-addon/Test/checks/[^/]+\.json$|^archicad-addon/Sources/' <<<"$files"; then
                 gh label create needs-test --repo "$REPO" --color 0E8A16 \
                   --description "Built, with checks: the community test runner tests it in Archicad" 2>/dev/null || true
                 gh pr edit "$pr" --repo "$REPO" --add-label needs-test >/dev/null \
                   || echo "::warning::could not label #$pr needs-test"
+              fi
+              if grep -qE '^builtin-scripts/' <<<"$files" || grep -qE '^#+ *Try it in Archicad' <<<"$prBody"; then
+                gh label create needs-try --repo "$REPO" --color 1D76DB \
+                  --description "Built: a tester tries it by hand in Archicad (the runner's try)" 2>/dev/null || true
+                gh pr edit "$pr" --repo "$REPO" --add-label needs-try >/dev/null \
+                  || echo "::warning::could not label #$pr needs-try"
               fi
             fi
             # The issue this pull request fixes, from `Fixes #N` or

@@ -10,9 +10,9 @@ name: Archicad DevKit Update
 # here) builds it for every version, including the new one, has it reviewed, and
 # starts fix rounds on whatever the new DevKit breaks; those fix runs and the
 # review have the new version's headers (download-devkits reads the pull
-# request's devkits.json). It changes no check, so no tester's runner tries
-# it and claude_auto_merge.yml leaves it to a person (only tested bot pull
-# requests merge by themselves); once merged, the weekly release then
+# request's devkits.json). Unless a fix round changes the add-on's code, which
+# a tester's runner then tests, no tester can run it and claude_auto_merge.yml
+# leaves it to a person (only tested bot pull requests merge by themselves); once merged, the weekly release then
 # ships the new version's add-on with the others: archicad_addon.yml builds
 # every version in devkits.json, weekly_release.yml expects their assets, and
 # the Tapir Installer finds any Archicad version up to 39.
