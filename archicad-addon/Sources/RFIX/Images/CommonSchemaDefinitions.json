@@ -17988,7 +17988,7 @@
             },
             "boundaryFramePosition": {
                 "$ref": "#/CurtainWallBoundaryFramePosition",
-                "description": "Where the boundary frames sit on the edge of the grid (API_CurtainWallType::boundaryFramePosition), as ModifyCurtainWalls takes it. Omitted when Archicad reports it as unknown."
+                "description": "Where the boundary frames sit on the edge of the grid (API_CurtainWallType::boundaryFramePosition). Read only: ModifyCurtainWalls does not set it, as Archicad kept its value when a test changed it through the API. Omitted when Archicad reports it as unknown."
             },
             "linkToSettings": {
                 "$ref": "#/LinkToSettings",

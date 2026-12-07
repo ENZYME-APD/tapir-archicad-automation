@@ -21298,7 +21298,7 @@ GS::Optional<GS::UniString> ModifyCurtainWallsCommand::GetInputParametersSchema 
         "properties": {
             "curtainWallsWithDetails": {
                 "type": "array",
-                "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth, zoneRel, distanceInside, distanceOutside and boundaryFramePosition, so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
+                "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth, zoneRel, distanceInside and distanceOutside, so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
                 "items": {
                     "type": "object",
                     "properties": {
@@ -21348,10 +21348,6 @@ GS::Optional<GS::UniString> ModifyCurtainWallsCommand::GetInputParametersSchema 
                         "distanceOutside": {
                             "type": "number",
                             "description": "The new distance of the theoretical outside border of the curtain wall from its reference line, in meters (API_CurtainWallType::distanceOutside, the distanceOutside value GetDetailsOfElements returns)."
-                        },
-                        "boundaryFramePosition": {
-                            "$ref": "#/CurtainWallBoundaryFramePosition",
-                            "description": "The new position of the boundary frames on the edge of the grid (API_CurtainWallType::boundaryFramePosition, the boundaryFramePosition value GetDetailsOfElements returns)."
                         },
                         "primaryPattern": {
                             "$ref": "#/CurtainWallPattern",
@@ -21827,8 +21823,9 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
         ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, nominalWidth);
         changed = true;
     }
-    // The zone relation, the theoretical borders and the boundary frame position (#3671): plain
-    // fields of the curtain wall, read back with the others below.
+    // The zone relation and the theoretical borders (#3671): plain fields of the curtain wall, read
+    // back with the others below. The boundary frame position is only read (GetDetailsOfElements):
+    // Archicad kept Inside when a test changed it to Outside through its mask (#3673).
     GS::UniString zoneRel;
     const bool hasZoneRel = item.Get ("zoneRel", zoneRel);
     if (hasZoneRel) {
@@ -21851,15 +21848,6 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
     if (hasDistanceOutside) {
         element.curtainWall.distanceOutside = distanceOutside;
         ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, distanceOutside);
-        changed = true;
-    }
-    GS::UniString boundaryFramePositionStr;
-    const bool hasBoundaryFramePosition = item.Get ("boundaryFramePosition", boundaryFramePositionStr);
-    if (hasBoundaryFramePosition) {
-        if (!CWBoundaryFramePositionFromString (boundaryFramePositionStr, element.curtainWall.boundaryFramePosition)) {
-            return CreateFailedExecutionResult (APIERR_BADPARS, "Invalid 'boundaryFramePosition': use Outside, Center or Inside.");
-        }
-        ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, boundaryFramePosition);
         changed = true;
     }
     const auto displayError = ApplyCurtainWallDisplay (item, element, mask, changed);
@@ -22036,10 +22024,6 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
         }
         if (hasDistanceOutside && std::fabs (readBack.curtainWall.distanceOutside - distanceOutside) > 1e-6) {
             return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Archicad did not apply distanceOutside to the curtain wall; it is %.4f.", readBack.curtainWall.distanceOutside));
-        }
-        if (hasBoundaryFramePosition && readBack.curtainWall.boundaryFramePosition != element.curtainWall.boundaryFramePosition) {
-            const GS::Optional<GS::UniString> gotPosition = CWBoundaryFramePositionToString (readBack.curtainWall.boundaryFramePosition);
-            return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply boundaryFramePosition to the curtain wall; it is " + (gotPosition.HasValue () ? gotPosition.Get () : GS::UniString ("Unknown")) + ".");
         }
         if (!coordinates.IsEmpty ()) {
             // The reference line is read back too: a polygon change Archicad accepted but

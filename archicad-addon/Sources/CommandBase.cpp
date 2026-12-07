@@ -696,14 +696,6 @@ GS::Optional<GS::UniString> CWBoundaryFramePositionToString (API_CWBoundaryFrame
     }
 }
 
-bool CWBoundaryFramePositionFromString (const GS::UniString& str, API_CWBoundaryFramePosID& position)
-{
-    if (str == "Outside") { position = APICW_Boundary_OutSide; return true; }
-    if (str == "Center")  { position = APICW_Boundary_Center;  return true; }
-    if (str == "Inside")  { position = APICW_Boundary_Inside;  return true; }
-    return false;
-}
-
 GS::ObjectState CreateStoryVisibilityObjectState (const API_StoryVisibility& visibility)
 {
     return GS::ObjectState (
