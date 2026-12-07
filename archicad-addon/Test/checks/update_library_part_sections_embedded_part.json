@@ -25,7 +25,7 @@
       "params": {
         "name": "TapirCheck Sections 3509",
         "elements": [ { "elementId": { "guid": "${circle}" } } ],
-        "parentName": "Model Element",
+        "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
         "folder": "TapirCheck3509",
         "overwrite": true,
         "scripts": { "3D": "BLOCK 0.1, 0.1, 0.1" },
