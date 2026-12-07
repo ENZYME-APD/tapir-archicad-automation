@@ -303,7 +303,7 @@ void ApplyHatchFillOrientation (const GS::ObjectState& os, API_HatchOrientation&
 GS::UniString HatchFillCategoryToString (short determination);
 bool HatchFillCategoryFromString (const GS::UniString& str, short& determination);
 // The line category of an Arc or Circle (API_ArcType::determination, Line Category in the
-// settings dialog): Drafting, SkinSeparator or Cut.
+// settings dialog): Drafting, SkinSeparator or Cut. A Circle only takes Drafting (#3671).
 GS::UniString LineCategoryToString (short determination);
 bool LineCategoryFromString (const GS::UniString& str, short& determination);
 

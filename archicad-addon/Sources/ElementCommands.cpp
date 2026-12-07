@@ -7056,7 +7056,20 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         if (ltypeChanged) ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, ltypeInd);
                         if (roomSepChanged) ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, roomSeparator);
                         GS::UniString lineCategory;
-                        if (typeSpecificDetails->Get ("lineCategory", lineCategory) && LineCategoryFromString (lineCategory, elem.arc.determination)) {
+                        if (typeSpecificDetails->Get ("lineCategory", lineCategory)) {
+                            short determination = APILine_DetOrigin;
+                            if (!LineCategoryFromString (lineCategory, determination)) {
+                                ACAPI_DisposeElemMemoHdls (&clipMemo);
+                                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "lineCategory '" + lineCategory + "' is not Drafting, Cut or SkinSeparator."));
+                                continue;
+                            }
+                            // Archicad turns a Circle given another line category into an Arc (Archicad 27, #3671).
+                            if (GetElemTypeId (elem.header) == API_CircleID && determination != APILine_DetOrigin) {
+                                ACAPI_DisposeElemMemoHdls (&clipMemo);
+                                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "A Circle only takes the Drafting lineCategory: Archicad turns a Circle in the Cut or SkinSeparator line category into an Arc."));
+                                continue;
+                            }
+                            elem.arc.determination = determination;
                             ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, determination);
                         }
                         if (GetElemTypeId (elem.header) == API_CircleID &&
