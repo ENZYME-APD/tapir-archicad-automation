@@ -7,6 +7,9 @@
 #include "File.hpp"
 #include "JSON/SchemaDocument.hpp"
 #include "GSProcessControl.hpp"
+#if defined (WINDOWS)
+#include "Win32Interface.hpp"
+#endif
 
 #include <algorithm>
 #include <thread>
@@ -838,6 +841,91 @@ GS::ObjectState GetAddOnStartupStatisticsCommand::Execute (const GS::ObjectState
     return response;
 }
 
+#if defined (WINDOWS)
+namespace {
+
+// What TestProgressWindow sees of the process window on Windows: a window of this Archicad process that is visible,
+// found while the command counts. The command runs on Archicad's main thread, as a person's Cancel click would be
+// handled there, so the window and its Cancel button are looked for and pressed from here.
+struct VisibleWindows {
+    DWORD               processId;
+    std::vector<HWND>   windows;
+};
+
+static BOOL CALLBACK CollectVisibleWindow (HWND window, LPARAM data)
+{
+    VisibleWindows* collected = reinterpret_cast<VisibleWindows*> (data);
+    DWORD processId = 0;
+    GetWindowThreadProcessId (window, &processId);
+    if (processId == collected->processId && IsWindowVisible (window)) {
+        collected->windows.push_back (window);
+    }
+    return TRUE;
+}
+
+// The visible top-level windows of this process (owned pop-ups included).
+static std::vector<HWND> VisibleTopLevelWindows ()
+{
+    VisibleWindows collected { GetCurrentProcessId (), {} };
+    EnumWindows (CollectVisibleWindow, reinterpret_cast<LPARAM> (&collected));
+    return collected.windows;
+}
+
+static GS::UniString WindowText (HWND window)
+{
+    wchar_t text[256] = {};
+    GetWindowTextW (window, text, 255);
+    return GS::UniString (reinterpret_cast<const GS::UniChar::Layout*> (text));
+}
+
+static GS::UniString WindowClass (HWND window)
+{
+    wchar_t name[128] = {};
+    GetClassNameW (window, name, 127);
+    return GS::UniString (reinterpret_cast<const GS::UniChar::Layout*> (name));
+}
+
+struct WindowWithText {
+    GS::UniString   text;
+    HWND            found;
+};
+
+static BOOL CALLBACK FindVisibleWindowWithText (HWND window, LPARAM data)
+{
+    WindowWithText* search = reinterpret_cast<WindowWithText*> (data);
+    if (IsWindowVisible (window) && WindowText (window) == search->text) {
+        search->found = window;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+// The visible controls of a window, every level down.
+static BOOL CALLBACK CollectVisibleChild (HWND window, LPARAM data)
+{
+    if (IsWindowVisible (window)) {
+        reinterpret_cast<std::vector<HWND>*> (data)->push_back (window);
+    }
+    return TRUE;
+}
+
+static std::vector<HWND> VisibleControls (HWND window)
+{
+    std::vector<HWND> controls;
+    EnumChildWindows (window, CollectVisibleChild, reinterpret_cast<LPARAM> (&controls));
+    return controls;
+}
+
+static bool IsButton (HWND control)
+{
+    GS::UniString className = WindowClass (control);
+    className.SetToLowerCase ();
+    return className.Contains ("button");
+}
+
+}
+#endif
+
 TestProgressWindowCommand::TestProgressWindowCommand () :
     CommandBase (CommonSchema::NotUsed)
 {
@@ -864,6 +952,12 @@ GS::Optional<GS::UniString> TestProgressWindowCommand::GetInputParametersSchema 
                 "description": "The pause after each step, in milliseconds, so that a person can see the window and press Cancel. Default: 50 (5 seconds for 100 steps).",
                 "minimum": 0,
                 "maximum": 1000
+            },
+            "pressCancelAfterSteps": {
+                "type": "integer",
+                "description": "After this many steps the command presses the Cancel button of the window it found itself, as a person's click would (Windows: a mouse button down and up posted to the button, which Archicad handles only if it processes the window's messages while the command runs), and counts on, to see whether the cancel reaches it. Without it nothing is pressed. On macOS nothing is pressed (cancelPress NotTried).",
+                "minimum": 1,
+                "maximum": 10000
             }
         },
         "additionalProperties": false
@@ -881,7 +975,7 @@ GS::Optional<GS::UniString> TestProgressWindowCommand::GetRawResponseSchema () c
             },
             "openError": {
                 "type": "integer",
-                "description": "What opening the process window (ACAPI_ProcessWindow_InitProcessWindow) returned: 0 when Archicad accepted it. Whether the window could be seen only a person can tell."
+                "description": "What opening the process window (ACAPI_ProcessWindow_InitProcessWindow) returned: 0 when Archicad accepted it. Whether the window could be seen is windowCheck."
             },
             "phaseError": {
                 "type": "integer",
@@ -906,6 +1000,40 @@ GS::Optional<GS::UniString> TestProgressWindowCommand::GetRawResponseSchema () c
             "elapsedMilliseconds": {
                 "type": "integer",
                 "description": "How long the count took."
+            },
+            "windowCheck": {
+                "type": "string",
+                "enum": ["Seen", "NotSeen", "NotChecked"],
+                "description": "Whether a window of Archicad became visible while the command counted (looked for after every step): a top-level window that was not there before the process window was opened, or any window titled as the process window. Seen or NotSeen on Windows; NotChecked on macOS, where the command does not look. A visible window is one Windows shows; whether Archicad also drew its content only a person can tell."
+            },
+            "windowSeenAfterMilliseconds": {
+                "type": "integer",
+                "description": "When windowCheck is Seen: how long after the start of the command the window was first found."
+            },
+            "windowTitle": {
+                "type": "string",
+                "description": "When windowCheck is Seen: the title of the window found, to tell the add-on's process window from one Archicad shows itself."
+            },
+            "windowKind": {
+                "type": "string",
+                "enum": ["TopLevel", "Child"],
+                "description": "When windowCheck is Seen: whether the window found is a top-level window, or a window inside another one, found by its title."
+            },
+            "windowControls": {
+                "type": "array",
+                "description": "When windowCheck is Seen: the visible controls of the window found, at most 20, each as its window class and text, e.g. 'Button: Cancel'.",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "cancelPress": {
+                "type": "string",
+                "enum": ["Reached", "NotReached", "NoWindow", "NoCancelButton", "NotTried"],
+                "description": "What came of pressCancelAfterSteps. Reached: the Cancel button was pressed and the command saw a cancel (cancelledByProcessWindow or cancelledByProcessControl) before the end. NotReached: it was pressed, and the count still ran to the end. NoWindow: no window was seen by then. NoCancelButton: the window has no single button to press (windowControls lists what it has). NotTried: pressCancelAfterSteps was not given, the count ended first, or macOS."
+            },
+            "cancelButtonText": {
+                "type": "string",
+                "description": "The text of the button pressed."
             }
         },
         "additionalProperties": false,
@@ -917,7 +1045,9 @@ GS::Optional<GS::UniString> TestProgressWindowCommand::GetRawResponseSchema () c
             "stepsCompleted",
             "cancelledByProcessWindow",
             "cancelledByProcessControl",
-            "elapsedMilliseconds"
+            "elapsedMilliseconds",
+            "windowCheck",
+            "cancelPress"
         ]
     })";
 }
@@ -928,10 +1058,96 @@ GS::ObjectState TestProgressWindowCommand::Execute (const GS::ObjectState& param
     parameters.Get ("steps", steps);
     Int32 stepMilliseconds = 50;
     parameters.Get ("stepMilliseconds", stepMilliseconds);
+    Int32 pressCancelAfterSteps = 0;
+    parameters.Get ("pressCancelAfterSteps", pressCancelAfterSteps);
 
     const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now ();
+    const auto millisecondsSinceStart = [&start] () {
+        return static_cast<Int32> (std::chrono::duration_cast<std::chrono::milliseconds> (std::chrono::steady_clock::now () - start).count ());
+    };
 
     const GS::UniString title ("Tapir: progress window test (#2193)");
+    GS::UniString windowCheck = "NotChecked";
+    GS::UniString cancelPress = "NotTried";
+    Int32 windowSeenAfterMilliseconds = -1;
+    GS::UniString windowTitle;
+    GS::UniString windowKind;
+    GS::Array<GS::UniString> windowControls;
+    GS::UniString cancelButtonText;
+    bool cancelPressed = false;
+#if defined (WINDOWS)
+    windowCheck = "NotSeen";
+    const std::vector<HWND> windowsBefore = VisibleTopLevelWindows ();
+    HWND windowSeen = nullptr;
+    // Looks for the window: a top-level window that was not there before, else any window titled as the process window.
+    const auto lookForWindow = [&] () {
+        if (windowSeen != nullptr) {
+            return;
+        }
+        for (HWND window : VisibleTopLevelWindows ()) {
+            if (std::find (windowsBefore.begin (), windowsBefore.end (), window) == windowsBefore.end ()) {
+                windowSeen = window;
+                windowKind = "TopLevel";
+                break;
+            }
+        }
+        if (windowSeen == nullptr) {
+            for (HWND window : VisibleTopLevelWindows ()) {
+                WindowWithText search { title, nullptr };
+                EnumChildWindows (window, FindVisibleWindowWithText, reinterpret_cast<LPARAM> (&search));
+                if (search.found != nullptr) {
+                    windowSeen = search.found;
+                    windowKind = "Child";
+                    break;
+                }
+            }
+        }
+        if (windowSeen != nullptr) {
+            windowCheck = "Seen";
+            windowSeenAfterMilliseconds = millisecondsSinceStart ();
+            windowTitle = WindowText (windowSeen);
+            for (HWND control : VisibleControls (windowSeen)) {
+                if (windowControls.GetSize () >= 20) {
+                    break;
+                }
+                windowControls.Push (WindowClass (control) + ": " + WindowText (control));
+            }
+        }
+    };
+    // Presses the window's Cancel button as a click would: the button down and up posted to it, handled when Archicad
+    // processes the window's messages. The button is the window's only one, or the one with the IDCANCEL id.
+    const auto pressCancel = [&] () {
+        if (windowSeen == nullptr) {
+            cancelPress = "NoWindow";
+            return;
+        }
+        std::vector<HWND> buttons;
+        for (HWND control : VisibleControls (windowSeen)) {
+            if (IsButton (control)) {
+                buttons.push_back (control);
+            }
+        }
+        HWND button = buttons.size () == 1 ? buttons[0] : nullptr;
+        for (HWND candidate : buttons) {
+            if (GetDlgCtrlID (candidate) == IDCANCEL) {
+                button = candidate;
+            }
+        }
+        if (button == nullptr) {
+            cancelPress = "NoCancelButton";
+            return;
+        }
+        cancelButtonText = WindowText (button);
+        RECT rect = {};
+        GetClientRect (button, &rect);
+        const LPARAM middle = MAKELPARAM ((rect.right - rect.left) / 2, (rect.bottom - rect.top) / 2);
+        PostMessageW (button, WM_LBUTTONDOWN, MK_LBUTTON, middle);
+        PostMessageW (button, WM_LBUTTONUP, 0, middle);
+        cancelPressed = true;
+        cancelPress = "NotReached";
+    };
+#endif
+
     Int32 phaseCount = 1;
     API_ProcessControlTypeID controlType = API_MenuCommandDisabled;
     const GSErrCode openError = ACAPI_ProcessWindow_InitProcessWindow (&title, &phaseCount, &controlType);
@@ -956,18 +1172,26 @@ GS::ObjectState TestProgressWindowCommand::Execute (const GS::ObjectState& param
             Int32 value = stepsCompleted;
             ACAPI_ProcessWindow_SetProcessValue (&value);
         }
+#if defined (WINDOWS)
+        lookForWindow ();
+        if (stepsCompleted == pressCancelAfterSteps) {
+            pressCancel ();
+        }
+#endif
         cancelledByProcessWindow = ACAPI_ProcessWindow_IsProcessCanceled () == APIERR_CANCEL;
         cancelledByProcessControl = processControl.TestBreak ();
         if (cancelledByProcessWindow || cancelledByProcessControl) {
             break;
         }
     }
+    if (cancelPressed && (cancelledByProcessWindow || cancelledByProcessControl)) {
+        cancelPress = "Reached";
+    }
 
     if (openError == NoError) {
         ACAPI_ProcessWindow_CloseProcessWindow ();
     }
 
-    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds> (std::chrono::steady_clock::now () - start);
     GS::ObjectState response;
     // Archicad 25 has no IsProcessWindowVisible: its own window is never asked for there
     bool archicadProcessWindowAllowed = false;
@@ -981,7 +1205,18 @@ GS::ObjectState TestProgressWindowCommand::Execute (const GS::ObjectState& param
     response.Add ("stepsCompleted", stepsCompleted);
     response.Add ("cancelledByProcessWindow", cancelledByProcessWindow);
     response.Add ("cancelledByProcessControl", cancelledByProcessControl);
-    response.Add ("elapsedMilliseconds", static_cast<Int32> (elapsed.count ()));
+    response.Add ("elapsedMilliseconds", millisecondsSinceStart ());
+    response.Add ("windowCheck", windowCheck);
+    if (windowSeenAfterMilliseconds >= 0) {
+        response.Add ("windowSeenAfterMilliseconds", windowSeenAfterMilliseconds);
+        response.Add ("windowTitle", windowTitle);
+        response.Add ("windowKind", windowKind);
+        response.Add ("windowControls", windowControls);
+    }
+    response.Add ("cancelPress", cancelPress);
+    if (!cancelButtonText.IsEmpty ()) {
+        response.Add ("cancelButtonText", cancelButtonText);
+    }
     return response;
 }
 

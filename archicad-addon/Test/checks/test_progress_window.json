@@ -1,33 +1,222 @@
 {
-  "title": "TestProgressWindow: a process window the add-on opens from a JSON command, and its cancel (#2193)",
+  "title": "TestProgressWindow: does a process window the add-on opens from a JSON command appear, and does its Cancel button reach the command (#2193); answered on Windows, where the command looks for the window and clicks Cancel itself",
   "minTapir": "2.1.1",
   "requiresEmpty": [],
   "steps": [
     {
-      "id": "the add-on's process window, Archicad's own hidden (as for every command)",
+      "id": "the add-on's process window, Archicad's own hidden (as for every command): does it appear",
       "command": "TestProgressWindow",
       "creates": false,
-      "params": { "steps": 20, "stepMilliseconds": 10 },
+      "params": {
+        "steps": 30,
+        "stepMilliseconds": 100
+      },
       "expect": [
-        { "path": "openError", "eq": 0, "name": "Archicad opened the process window from inside a JSON command (0 = no error)" },
-        { "path": "phaseError", "eq": 0, "name": "Archicad started its progress bar" },
-        { "path": "stepsCompleted", "eq": 20, "name": "counted every step: nothing reported a cancel by itself" },
-        { "path": "cancelledByProcessWindow", "eq": false },
-        { "path": "cancelledByProcessControl", "eq": false },
-        { "path": "archicadProcessWindowAllowed", "eq": false }
+        {
+          "path": "openError",
+          "eq": 0,
+          "name": "Archicad opened the process window from inside a JSON command (0 = no error)"
+        },
+        {
+          "path": "phaseError",
+          "eq": 0,
+          "name": "Archicad started its progress bar"
+        },
+        {
+          "path": "windowCheck",
+          "ne": "NotSeen",
+          "name": "a window appeared while the command counted (Windows; macOS answers NotChecked)"
+        },
+        {
+          "path": "windowTitle",
+          "ne": "(none)",
+          "name": "the title of the window that appeared (informational)"
+        },
+        {
+          "path": "windowSeenAfterMilliseconds",
+          "ne": "(none)",
+          "name": "when it appeared (informational)"
+        },
+        {
+          "path": "windowControls",
+          "ne": "(none)",
+          "name": "its controls (informational)"
+        },
+        {
+          "path": "stepsCompleted",
+          "eq": 30,
+          "name": "counted every step: nothing reported a cancel by itself"
+        },
+        {
+          "path": "cancelledByProcessWindow",
+          "eq": false
+        },
+        {
+          "path": "cancelledByProcessControl",
+          "eq": false
+        },
+        {
+          "path": "cancelPress",
+          "eq": "NotTried",
+          "name": "nothing was pressed"
+        },
+        {
+          "path": "archicadProcessWindowAllowed",
+          "eq": false
+        }
       ]
     },
     {
-      "id": "the same with Archicad's own process window allowed",
+      "id": "the add-on's process window, Archicad's own hidden (as for every command): does its Cancel button reach the command",
+      "command": "TestProgressWindow",
+      "creates": false,
+      "params": {
+        "steps": 40,
+        "stepMilliseconds": 100,
+        "pressCancelAfterSteps": 10
+      },
+      "expect": [
+        {
+          "path": "cancelPress",
+          "ne": "NoWindow",
+          "name": "a window to press Cancel in was there (Windows; macOS answers NotTried)"
+        },
+        {
+          "path": "cancelPress",
+          "ne": "NoCancelButton",
+          "name": "the window has a Cancel button"
+        },
+        {
+          "path": "cancelPress",
+          "ne": "NotReached",
+          "name": "the Cancel click reached the command before the count ended"
+        },
+        {
+          "path": "cancelButtonText",
+          "ne": "(none)",
+          "name": "the button pressed (informational)"
+        },
+        {
+          "path": "stepsCompleted",
+          "ne": "(none)",
+          "name": "steps counted of 40 (the click came after 10) (informational)"
+        },
+        {
+          "path": "cancelledByProcessWindow",
+          "ne": "(none)",
+          "name": "IsProcessCanceled reported it (informational)"
+        },
+        {
+          "path": "cancelledByProcessControl",
+          "ne": "(none)",
+          "name": "the process control reported it (informational)"
+        }
+      ]
+    },
+    {
+      "id": "the same with Archicad's own process window allowed: does it appear",
       "command": "TestProgressWindowWithArchicadWindow",
       "creates": false,
-      "params": { "steps": 20, "stepMilliseconds": 10 },
+      "params": {
+        "steps": 30,
+        "stepMilliseconds": 100
+      },
       "expect": [
-        { "path": "openError", "eq": 0, "name": "Archicad opened the process window from inside a JSON command (0 = no error)" },
-        { "path": "phaseError", "eq": 0, "name": "Archicad started its progress bar" },
-        { "path": "stepsCompleted", "eq": 20, "name": "counted every step: nothing reported a cancel by itself" },
-        { "path": "cancelledByProcessWindow", "eq": false },
-        { "path": "cancelledByProcessControl", "eq": false }
+        {
+          "path": "openError",
+          "eq": 0,
+          "name": "Archicad opened the process window from inside a JSON command (0 = no error)"
+        },
+        {
+          "path": "phaseError",
+          "eq": 0,
+          "name": "Archicad started its progress bar"
+        },
+        {
+          "path": "windowCheck",
+          "ne": "NotSeen",
+          "name": "a window appeared while the command counted (Windows; macOS answers NotChecked)"
+        },
+        {
+          "path": "windowTitle",
+          "ne": "(none)",
+          "name": "the title of the window that appeared (informational)"
+        },
+        {
+          "path": "windowSeenAfterMilliseconds",
+          "ne": "(none)",
+          "name": "when it appeared (informational)"
+        },
+        {
+          "path": "windowControls",
+          "ne": "(none)",
+          "name": "its controls (informational)"
+        },
+        {
+          "path": "stepsCompleted",
+          "eq": 30,
+          "name": "counted every step: nothing reported a cancel by itself"
+        },
+        {
+          "path": "cancelledByProcessWindow",
+          "eq": false
+        },
+        {
+          "path": "cancelledByProcessControl",
+          "eq": false
+        },
+        {
+          "path": "cancelPress",
+          "eq": "NotTried",
+          "name": "nothing was pressed"
+        }
+      ]
+    },
+    {
+      "id": "the same with Archicad's own process window allowed: does its Cancel button reach the command",
+      "command": "TestProgressWindowWithArchicadWindow",
+      "creates": false,
+      "params": {
+        "steps": 40,
+        "stepMilliseconds": 100,
+        "pressCancelAfterSteps": 10
+      },
+      "expect": [
+        {
+          "path": "cancelPress",
+          "ne": "NoWindow",
+          "name": "a window to press Cancel in was there (Windows; macOS answers NotTried)"
+        },
+        {
+          "path": "cancelPress",
+          "ne": "NoCancelButton",
+          "name": "the window has a Cancel button"
+        },
+        {
+          "path": "cancelPress",
+          "ne": "NotReached",
+          "name": "the Cancel click reached the command before the count ended"
+        },
+        {
+          "path": "cancelButtonText",
+          "ne": "(none)",
+          "name": "the button pressed (informational)"
+        },
+        {
+          "path": "stepsCompleted",
+          "ne": "(none)",
+          "name": "steps counted of 40 (the click came after 10) (informational)"
+        },
+        {
+          "path": "cancelledByProcessWindow",
+          "ne": "(none)",
+          "name": "IsProcessCanceled reported it (informational)"
+        },
+        {
+          "path": "cancelledByProcessControl",
+          "ne": "(none)",
+          "name": "the process control reported it (informational)"
+        }
       ]
     }
   ]
