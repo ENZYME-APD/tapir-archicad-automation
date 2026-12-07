@@ -7985,7 +7985,7 @@ GS::Optional<GS::UniString> CreateLabelsCommand::GetInputParametersSchema () con
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad Layer (index 1) when that layer is not a layer of the project."
                     },
                     "parentElementId": {
                         "$ref": "#/ElementId",
@@ -9482,6 +9482,17 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
     const GS::Optional<GS::ObjectState> layerError = ApplyLayerIndexFromParameters (parameters, element);
     if (layerError.HasValue ()) {
         return layerError;
+    }
+    if (!parameters.Contains ("layerIndex")) {
+        // The Label tool defaults can name a layer the project does not have (an Archicad 30 German
+        // template, #3719): Archicad then refuses every label without layerIndex with APIERR_BADINDEX.
+        // Use the built-in Archicad Layer instead, which cannot be deleted, as CreateHotlinks does.
+        API_Attribute defaultLayer = {};
+        defaultLayer.header.typeID = API_LayerID;
+        defaultLayer.header.index = element.header.layer;
+        if (ACAPI_Attribute_Get (&defaultLayer) != NoError) {
+            element.header.layer = ACAPI_CreateAttributeIndex (1);
+        }
     }
 
     parameters.Get ("floorInd", element.header.floorInd);

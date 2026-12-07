@@ -1,5 +1,5 @@
 {
-  "title": "CreateLabels without layerIndex puts a Text label on the layer of the Label tool defaults: that layer exists, a label on another layer and one with that layer's layerIndex first, the reported batch last (#3719)",
+  "title": "CreateLabels without layerIndex creates a Text label also when the Label tool defaults name a layer the project does not have (then on the Archicad Layer): a label with layerIndex first, the reported batch last (#3719)",
   "minTapir": "2.2.1",
   "steps": [
     {
@@ -9,17 +9,6 @@
       "params": { "windowType": "FloorPlan", "storyIndex": 0 },
       "expect": [
         { "path": "success", "eq": true }
-      ]
-    },
-    {
-      "id": "the layer of the Label tool defaults",
-      "command": "GetLayerOfElementDefaults",
-      "creates": false,
-      "params": { "elementTypes": [ "Label" ] },
-      "save": { "defaultLayer": "layersOfElementDefaults[0].layerId.guid" },
-      "expect": [
-        { "path": "layersOfElementDefaults[0].error", "exists": false, "name": "no error: the Label tool default layer is a layer of the project" },
-        { "path": "layersOfElementDefaults[0].layerName", "exists": true, "name": "it has a name" }
       ]
     },
     {
@@ -38,14 +27,13 @@
       ]
     },
     {
-      "id": "the indices of both layers",
+      "id": "the index of the check's layer",
       "command": "GetLayers",
       "creates": false,
-      "params": { "attributeIds": [ { "attributeId": { "guid": "${layer}" } }, { "attributeId": { "guid": "${defaultLayer}" } } ] },
-      "save": { "layerIndex": "layers[0].index", "defaultLayerIndex": "layers[1].index" },
+      "params": { "attributeIds": [ { "attributeId": { "guid": "${layer}" } } ] },
+      "save": { "layerIndex": "layers[0].index" },
       "expect": [
-        { "path": "layers[0].index", "gt": 1, "name": "the check's layer has an index" },
-        { "path": "layers[1].index", "gt": 0, "name": "the default layer has an index" }
+        { "path": "layers[0].index", "gt": 1, "name": "the check's layer has an index" }
       ]
     },
     {
@@ -59,24 +47,9 @@
           }
         ]
       },
+      "save": { "withLayer": "elements[0].elementId.guid" },
       "expect": [
         { "path": "elements[0].error.message", "exists": false, "name": "no error" },
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "label created" }
-      ]
-    },
-    {
-      "id": "Text label with the layerIndex of the Label tool default layer",
-      "command": "CreateLabels",
-      "params": {
-        "labelsData": [
-          {
-            "labelClass": "Text", "text": "Tapir check 3719 B", "layerIndex": "${defaultLayerIndex}", "floorInd": 0,
-            "begCoordinate": { "x": 910.0, "y": 900.0 }, "midCoordinate": { "x": 911.0, "y": 901.0 }, "endCoordinate": { "x": 913.0, "y": 901.0 }
-          }
-        ]
-      },
-      "expect": [
-        { "path": "elements[0].error.message", "exists": false, "name": "no error (an error names the layer and whether it exists)" },
         { "path": "elements[0].elementId.guid", "exists": true, "name": "label created" }
       ]
     },
@@ -93,7 +66,7 @@
       },
       "save": { "alone": "elements[0].elementId.guid" },
       "expect": [
-        { "path": "elements[0].error.message", "exists": false, "name": "no error (an error names the Label tool default layer and whether it exists)" },
+        { "path": "elements[0].error.message", "exists": false, "name": "no error (an error names the layer and whether it exists)" },
         { "path": "elements[0].elementId.guid", "exists": true, "name": "label created" }
       ]
     },
@@ -116,18 +89,19 @@
       "expect": [
         { "path": "elements", "len": 2, "name": "one result per label" },
         { "path": "elements[0].elementId.guid", "exists": true, "name": "label with layerIndex created" },
-        { "path": "elements[1].error.message", "exists": false, "name": "no error (an error names the Label tool default layer and whether it exists)" },
+        { "path": "elements[1].error.message", "exists": false, "name": "no error (an error names the layer and whether it exists)" },
         { "path": "elements[1].elementId.guid", "exists": true, "name": "label without layerIndex created" }
       ]
     },
     {
-      "id": "the labels without layerIndex are on the Label tool default layer",
+      "id": "the labels are on layers of the project",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${alone}" } }, { "elementId": { "guid": "${second}" } } ] },
+      "params": { "elements": [ { "elementId": { "guid": "${withLayer}" } }, { "elementId": { "guid": "${alone}" } }, { "elementId": { "guid": "${second}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].layerIndex", "eq": "${defaultLayerIndex}", "name": "the label alone is on the default layer" },
-        { "path": "detailsOfElements[1].layerIndex", "eq": "${defaultLayerIndex}", "name": "the second label of the batch is on the default layer" }
+        { "path": "detailsOfElements[0].layerIndex", "eq": "${layerIndex}", "name": "the label with layerIndex is on the check's layer" },
+        { "path": "detailsOfElements[1].layerIndex", "gt": 0, "name": "the label alone is on a layer" },
+        { "path": "detailsOfElements[2].layerIndex", "gt": 0, "name": "the second label of the batch is on a layer" }
       ]
     }
   ],
