@@ -12,6 +12,18 @@
       ]
     },
     {
+      "id": "a plain section without details, as main makes it: if this fails, Archicad refuses any new section here, not the marker reference",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1670.0, "y": 1684.0 }, "endCoordinate": { "x": 1670.0, "y": 1692.0 }, "floorIndex": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "plain section created" }
+      ]
+    },
+    {
       "id": "a section referring to its drawing",
       "command": "CreateSections",
       "params": {
