@@ -35,15 +35,18 @@
         "curtainWallsData": [
           {
             "coordinates": [
-              { "x": 970.0, "y": 970.0 },
-              { "x": 976.0, "y": 970.0 },
-              { "x": 976.0, "y": 975.0 }
+              { "x": 900.0, "y": 900.0 },
+              { "x": 906.0, "y": 900.0 },
+              { "x": 906.0, "y": 903.0 }
             ],
             "zCoordinate": 0.0,
             "floorIndex": 0,
             "height": 3.0,
             "primaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
-            "secondaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" }
+            "secondaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "cells": [
+              { "columnIndex": 0, "rowIndex": 0, "panelClassIndex": 1, "leftFrameClassIndex": 1, "bottomFrameClassIndex": 1, "crossingFrameType": "None" }
+            ]
           }
         ]
       },
