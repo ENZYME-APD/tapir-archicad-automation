@@ -9,6 +9,7 @@
 #include "ElementGDLParameterCommands.hpp"
 
 #include "MigrationHelper.hpp"
+#include "MissingIndices.hpp"
 #include "NotificationCommands.hpp"
 
 #ifdef ServerMainVers_2900
@@ -10471,13 +10472,14 @@ GS::Optional<GS::ObjectState> CreateWallsCommand::CreateElement (API_Element& el
         return CreateElementsCommandBase::CreateElement (element, memo, parameters);
     }
 
+    const API_Element requestedElement = element;
     GSErrCode err = NoError;
     {
         const WallDefaultBasicStructureScope basicStructureDefault;
         err = ACAPI_Element_Create (&element, &memo);
     }
     if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to create the polygonal Wall.");
+        return CreateErrorResponse (err, "Failed to create the polygonal Wall." + GetMissingIndicesOfNewElement (err, requestedElement, &memo, nullptr, &parameters));
     }
 
     API_Element created = {};
@@ -27281,7 +27283,7 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
 
             err = ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker);
             if (err != NoError) {
-                elements.Push (CreateErrorResponse (err, "Failed to create section."));
+                elements.Push (CreateErrorResponse (err, "Failed to create section." + GetMissingIndicesOfNewElement (err, element, &memo, &marker, &data)));
                 continue;
             }
             const GS::Optional<GS::UniString> notKept = KeepCreatedSectionNameIdAndDepth (element.header.guid, requestedName, requestedId, requestedDepth, err);
@@ -28006,7 +28008,7 @@ GS::ObjectState CreateElevationsCommand::Execute (const GS::ObjectState& paramet
 
             err = ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker);
             if (err != NoError) {
-                elements.Push (CreateErrorResponse (err, "Failed to create elevation."));
+                elements.Push (CreateErrorResponse (err, "Failed to create elevation." + GetMissingIndicesOfNewElement (err, element, &memo, &marker, &data)));
                 continue;
             }
             const GS::Optional<GS::UniString> notKept = KeepCreatedSectionNameIdAndDepth (element.header.guid, requestedName, requestedId, requestedDepth, err);
@@ -28685,7 +28687,7 @@ static GS::ObjectState CreateInteriorElevationsOnActiveStory (const GS::Array<GS
             marker.subType = APISubElement_MainMarker;
             err = ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker);
             if (err != NoError) {
-                elements.Push (CreateErrorResponse (err, "Failed to create interior elevation."));
+                elements.Push (CreateErrorResponse (err, "Failed to create interior elevation." + GetMissingIndicesOfNewElement (err, element, &memo, &marker, &data)));
                 continue;
             }
             elements.Push (CreateElementIdObjectState (element.header.guid));
@@ -30686,7 +30688,7 @@ static GS::ObjectState ExecuteCreateDetailMarkers (const GS::ObjectState& parame
             element.detail.linkData.sourceMarker = true;
             err = ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker);
             if (err != NoError) {
-                elements.Push (CreateErrorResponse (err, "Failed to create the marker."));
+                elements.Push (CreateErrorResponse (err, "Failed to create the marker." + GetMissingIndicesOfNewElement (err, element, &memo, &marker, &data)));
                 continue;
             }
             elements.Push (CreateElementIdObjectState (element.header.guid));
