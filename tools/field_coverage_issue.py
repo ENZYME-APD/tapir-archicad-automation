@@ -9,8 +9,8 @@ bot one issue at a time, and this script decides which fields an issue takes and
         The body of the next issue, or nothing when no field is left to hand out. COVERAGE is
         field-coverage.json, CLOSED and OPEN JSON lists of the bodies of the workflow's closed
         and open issues: the fields a closed issue left without a key are skipped (a person
-        looks at those), and so is every element type an open issue works on, so that two
-        issues' pull requests never change the same type's commands at once.
+        looks at those), and so is every element type of a family an open issue works on
+        (FAMILIES), so that two issues' pull requests never change the same commands at once.
 
     python3 tools/field_coverage_issue.py left COVERAGE BODY
         The fields an issue named (BODY is the file with its body) that are still generic only,
@@ -62,13 +62,40 @@ def Refused (field):
     return (field.get ('measured') or {}).get ('generic') == 'refused'
 
 
+# Element types whose settings are made of the same shapes, or written by the same code: the
+# railing's default node and segment are a railing node and segment, a curtain wall holds the
+# settings of its frames and panels, a stair those of its structures, treads and risers, a door is
+# a window (API_DoorType is API_WindowType), and the section-like views share their marker and
+# story settings. Two open issues never work on one family, so their pull requests never write the
+# same shared schema definition or apply function at once.
+FAMILIES = [
+    ('API_Railing',),
+    ('API_Stair',),
+    ('API_CurtainWall', 'API_CW'),
+    ('API_Beam',),
+    ('API_Column',),
+    ('API_DoorType', 'API_WindowType', 'API_SkylightType'),
+    ('API_CutPlaneType', 'API_ElevationType', 'API_InteriorElevationType', 'API_SectElemType'),
+    ('API_DimensionType', 'API_AngleDimensionType', 'API_RadialDimensionType', 'API_LevelDimensionType'),
+    ('API_ArcType', 'API_CircleType'),
+]
+
+
+def Family (struct):
+    for prefixes in FAMILIES:
+        if struct.startswith (prefixes):
+            return prefixes[0]
+    return struct
+
+
 def TypesOfOpenIssues (openBodies):
-    types = set ()
+    """The families of the element types the open issues work on."""
+    families = set ()
     for body in openBodies:
         match = MARKER.search (body or '')
         if match:
-            types.update (fieldId.split (':', 1)[0] for fieldId in match.group (1).split ())
-    return types
+            families.update (Family (fieldId.split (':', 1)[0]) for fieldId in match.group (1).split ())
+    return families
 
 
 def Choose (coverage, skip, batch, busyTypes=frozenset ()):
@@ -76,7 +103,7 @@ def Choose (coverage, skip, batch, busyTypes=frozenset ()):
     cap = MAX_PARTS * batch
     byType = []
     for elementType in coverage['types']:
-        if elementType['struct'] in busyTypes:
+        if Family (elementType['struct']) in busyTypes:
             continue
         fields = [field for field in elementType['fields']
                   if field['status'] == 'generic only' and not Refused (field)
@@ -166,7 +193,7 @@ def Next (coverage, closedBodies, batch, openBodies=()):
     busyTypes = TypesOfOpenIssues (openBodies)
     available = len ([1 for elementType, field in GenericOnly (coverage).values ()
                       if not Refused (field) and FieldId (elementType['struct'], field['path']) not in skip
-                      and elementType['struct'] not in busyTypes])
+                      and Family (elementType['struct']) not in busyTypes])
     chosen = Choose (coverage, skip, batch, busyTypes)
     if not chosen:
         return ''

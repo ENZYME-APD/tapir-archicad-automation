@@ -88,6 +88,19 @@ class TestBodyAndLeft (unittest.TestCase):
         self.assertTrue (second.startswith ('<!-- field-coverage: API_Small:s -->'))
         self.assertEqual (fci.Next (coverage2, [], 2, [openBody, second]), '')
 
+    def test_a_family_of_an_open_issue_is_left_to_it (self):
+        coverage = Coverage (('API_RailingType', [Field ('defNode.a'), Field ('defNode.b')]),
+                             ('API_RailingNodeType', [Field ('a')]), ('API_WallType', [Field ('w')]))
+        openBody = fci.Next (coverage, [], 15)
+        self.assertIn ('API_RailingNodeType:a', openBody)
+        coverage = Coverage (('API_RailingType', [Field (f'f{i}') for i in range (20)]),
+                             ('API_RailingNodeType', [Field ('a')]), ('API_WallType', [Field ('w')]))
+        openBody = fci.Next (coverage, [], 2)
+        self.assertEqual (openBody.count ('API_RailingType:'), 12)
+        self.assertTrue (fci.Next (coverage, [], 2, [openBody]).startswith ('<!-- field-coverage: API_WallType:w -->'))
+        self.assertEqual (fci.Family ('API_CWFrameType'), fci.Family ('API_CurtainWallType'))
+        self.assertEqual (fci.Family ('API_LineType'), 'API_LineType')
+
     def test_nothing_left_gives_no_body (self):
         self.assertEqual (fci.Next (Coverage (('API_T', [Field ('a', status='key, read')])), [], 15), '')
 
