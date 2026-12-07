@@ -666,3 +666,36 @@ GSErrCode ChangeElementId (const API_Guid& elementGuid, const GS::UniString& id)
 // so the caller is never told that an existing element does not exist (#2632). Must be called
 // inside an undoable command. Defined in CommandBase.cpp.
 GS::UniString DeleteUnfinishedElement (const API_Guid& elementGuid);
+
+// The 3D model is only generated and read from the floor plan and the 3D window: with a section,
+// elevation, worksheet or layout active, ACAPI_ModelAccess_GenerateModelWithSeparateComponents
+// and ACAPI_ModelAccess_Get3DInfo fail with APIERR_BADDATABASE (#3573). So the current database
+// (not the visible window) is the floor plan while the guard lives, unless the floor plan or the
+// 3D window is current already, and the previous one is put back on every exit path.
+class FloorPlanDatabaseFor3DModel
+{
+public:
+    FloorPlanDatabaseFor3DModel ()
+    {
+        API_DatabaseInfo currentDatabase = {};
+        if (ACAPI_Database_GetCurrentDatabase (&currentDatabase) == NoError &&
+            currentDatabase.typeID != APIWind_3DModelID)
+        {
+            SwitchCurrentDatabaseToFloorPlan (previousDatabase, switched);
+        }
+    }
+
+    ~FloorPlanDatabaseFor3DModel ()
+    {
+        if (switched) {
+            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+        }
+    }
+
+    FloorPlanDatabaseFor3DModel (const FloorPlanDatabaseFor3DModel&) = delete;
+    FloorPlanDatabaseFor3DModel& operator= (const FloorPlanDatabaseFor3DModel&) = delete;
+
+private:
+    API_DatabaseInfo    previousDatabase = {};
+    bool                switched = false;
+};
