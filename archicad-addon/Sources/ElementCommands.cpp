@@ -4331,6 +4331,26 @@ static void AddCurtainWallPatternCells (const API_Element& elem, const API_Eleme
     }
 }
 
+// The default junction or accessory of a curtain wall (junctionData, accessoryData, #3671): its
+// setting under the names of the CurtainWallMemberSettings definition, and what Archicad keeps of it
+// besides under those of CurtainWallMemberInfo. Both are read only: ModifyCurtainWalls does not take
+// them, as Archicad 27 kept junctionData.flipped and accessoryData.flipped as they were when
+// ACAPI_Element_Change set them with their mask (tested on PR #3682).
+// API_CWJunctionType and API_CWAccessoryType have these members under the same names.
+template <typename MemberType>
+static void AddCurtainWallDefaultMember (const MemberType& member, bool customCategory, const char* settingsKey, const char* infoKey, GS::ObjectState& typeSpecificDetails)
+{
+    typeSpecificDetails.Add (settingsKey, GS::ObjectState ("flipped", member.flipped));
+
+    GS::ObjectState info;
+    info.Add ("pen", (Int32) member.pen);
+    info.Add ("category", GS::UniString (customCategory ? "Custom" : "System"));
+    info.Add ("hasLibraryPart", member.hasSymbol);
+    info.Add ("libraryPartGuid", APIGuidToString (member.symbolID));
+    info.Add ("libraryPartIndex", (Int32) member.libInd);
+    typeSpecificDetails.Add (infoKey, info);
+}
+
 // The column and row patterns and the cells of a curtain wall, as CreateCurtainWalls and
 // ModifyCurtainWalls take them in primaryPattern, secondaryPattern and cells. Those commands write the
 // curtain wall's own cWSeg* memo, from which Archicad builds every segment (as the DevKit's
@@ -5910,6 +5930,8 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     typeSpecificDetails.Add ("segmentDefaults", segmentOS);
                 }
                 AddCurtainWallPatterns (elem, typeSpecificDetails);
+                AddCurtainWallDefaultMember (elem.curtainWall.junctionData, elem.curtainWall.junctionData.category == APICWJunC_Custom, "junction", "junctionInfo", typeSpecificDetails);
+                AddCurtainWallDefaultMember (elem.curtainWall.accessoryData, elem.curtainWall.accessoryData.category == APICWAccC_Custom, "accessory", "accessoryInfo", typeSpecificDetails);
                 typeSpecificDetails.Add ("displayOption", ElemDisplayOptionToString (elem.curtainWall.displayOption));
                 typeSpecificDetails.Add ("viewDepthLimitation", ViewDepthLimitationToString (elem.curtainWall.viewDepthLimitation));
                 typeSpecificDetails.Add ("visibility", CreateStoryVisibilityObjectState (elem.curtainWall.visibility));

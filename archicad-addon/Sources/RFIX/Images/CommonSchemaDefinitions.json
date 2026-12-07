@@ -18341,6 +18341,22 @@
                     "$ref": "#/CurtainWallPatternCell"
                 }
             },
+            "junction": {
+                "$ref": "#/CurtainWallMemberSettings",
+                "description": "The setting of the curtain wall's default junction, the one its junctions are made from (API_CurtainWallType::junctionData). Read only: ModifyCurtainWalls does not take it, as Archicad keeps the flipped value as it was when it is set through the API."
+            },
+            "junctionInfo": {
+                "$ref": "#/CurtainWallMemberInfo",
+                "description": "What Archicad keeps of the curtain wall's default junction besides its setting (API_CurtainWallType::junctionData). Read only."
+            },
+            "accessory": {
+                "$ref": "#/CurtainWallMemberSettings",
+                "description": "The setting of the curtain wall's default accessory, the one its accessories are made from (API_CurtainWallType::accessoryData). Read only: ModifyCurtainWalls does not take it, as Archicad keeps the flipped value as it was when it is set through the API."
+            },
+            "accessoryInfo": {
+                "$ref": "#/CurtainWallMemberInfo",
+                "description": "What Archicad keeps of the curtain wall's default accessory besides its setting (API_CurtainWallType::accessoryData). Read only."
+            },
             "angle": {
                 "type": "number",
                 "description": "The slant angle of the curtain wall plane in degrees, measured from the horizontal (API_CurtainWallType::angle): 90 is vertical, less than 90 leans to the left of the reference line, more than 90 to the right, as CreateCurtainWalls takes it."
@@ -18712,6 +18728,52 @@
             "Corner",
             "Boundary",
             "Custom"
+        ]
+    },
+    "CurtainWallMemberSettings": {
+        "type": "object",
+        "description": "The setting of the default junction or accessory of a curtain wall (API_CurtainWallType::junctionData or accessoryData, an API_CWJunctionType or API_CWAccessoryType), which GetDetailsOfElements reads. Read only. The junctions and accessories Archicad makes from the curtain wall's settings (category System) follow it.",
+        "properties": {
+            "flipped": {
+                "type": "boolean",
+                "description": "True when the junctions or accessories are flipped (API_CWJunctionType::flipped, API_CWAccessoryType::flipped)."
+            }
+        },
+        "additionalProperties": false
+    },
+    "CurtainWallMemberInfo": {
+        "type": "object",
+        "description": "What Archicad keeps in the default junction or accessory of a curtain wall (API_CurtainWallType::junctionData or accessoryData) besides its setting: its category and library part. Read only: ModifyCurtainWalls does not take them.",
+        "properties": {
+            "pen": {
+                "type": "integer",
+                "description": "The pen of the junction or accessory (pen), which the DevKit marks for internal use."
+            },
+            "category": {
+                "type": "string",
+                "enum": [ "System", "Custom" ],
+                "description": "System when the junctions or accessories are made from the curtain wall's settings, Custom when they have settings of their own (API_CWJunctionCategoryID, API_CWAccessoryCategoryID)."
+            },
+            "hasLibraryPart": {
+                "type": "boolean",
+                "description": "True when it is a GDL object, which it normally is (hasSymbol)."
+            },
+            "libraryPartGuid": {
+                "$ref": "#/Guid",
+                "description": "The object identifier of its library part (symbolID); a null GUID when it has none."
+            },
+            "libraryPartIndex": {
+                "type": "integer",
+                "description": "The index of its library part in the loaded libraries (libInd)."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "pen",
+            "category",
+            "hasLibraryPart",
+            "libraryPartGuid",
+            "libraryPartIndex"
         ]
     },
     "CurtainWallFrameObjectType": {
