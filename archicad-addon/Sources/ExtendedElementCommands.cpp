@@ -30723,7 +30723,9 @@ static GS::ObjectState ExecuteCreateDetailMarkers (const GS::ObjectState& parame
             element.detail.linkData.sourceMarker = true;
             err = ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker);
             if (err != NoError) {
-                elements.Push (CreateErrorResponse (err, "Failed to create the marker."));
+                // A detail or worksheet marker takes the same indices from its tool defaults as a section:
+                // its layer and its marker's library part (APIERR_BADINDEX in an AC30 German project, #3718).
+                elements.Push (CreateErrorResponse (err, "Failed to create the marker." + GetSectionCreateContext (element, marker)));
                 continue;
             }
             elements.Push (CreateElementIdObjectState (element.header.guid));
