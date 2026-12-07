@@ -83,7 +83,7 @@
       ]
     },
     {
-      "id": "second values: the opposite flags and other rail end settings",
+      "id": "second values: the opposite visible and unifyPatterns flags and other rail end settings",
       "command": "ModifyRailings",
       "creates": false,
       "params": {
