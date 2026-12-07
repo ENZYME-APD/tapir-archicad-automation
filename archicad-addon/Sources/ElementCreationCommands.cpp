@@ -6358,6 +6358,7 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
             API_ElementMemo memo = {};
             const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
             bool contentChanged = false;
+            const GS::ObjectState* symbolStyleOS = nullptr;
 
             if (element.label.labelClass == APILblClass_Text) {
                 const GS::ObjectState* styleOS = item.Get ("style");
@@ -6404,7 +6405,7 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
 #endif
                 }
             } else {
-                const GS::ObjectState* symbolStyleOS = item.Get ("symbolStyle");
+                symbolStyleOS = item.Get ("symbolStyle");
                 if (symbolStyleOS != nullptr) {
                     auto symbolStyleErr = TextLabelDetails::ApplyLabelSymbolStyleSettableDetails (*symbolStyleOS, element.label, &mask);
                     if (symbolStyleErr.HasValue ()) {
@@ -6431,6 +6432,18 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
                 if (arrowErr.HasValue ()) {
                     executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *arrowErr));
                     continue;
+                }
+            }
+            if (err == NoError && symbolStyleOS != nullptr) {
+                // No success when Archicad kept a given symbol placement or size field as it was.
+                API_Element readBack = {};
+                readBack.header.guid = element.header.guid;
+                if (ACAPI_Element_Get (&readBack) == NoError) {
+                    const GS::UniString notApplied = TextLabelDetails::LabelSymbolStyleFieldsNotApplied (*symbolStyleOS, element.label, readBack.label);
+                    if (!notApplied.IsEmpty ()) {
+                        executionResults (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not apply these symbolStyle fields of the Label, they read back unchanged or different: " + notApplied + ". The other given fields were applied."));
+                        continue;
+                    }
                 }
             }
             if (err == NoError && begCOS != nullptr) {
@@ -9226,6 +9239,18 @@ void AddLabelSymbolStyleDetails (GS::ObjectState& os, const API_LabelType& label
     os.Add ("effectSuperscript", (label.effectsBits & APIEffect_SuperScript) != 0);
     os.Add ("effectSubscript", (label.effectsBits & APIEffect_SubScript) != 0);
     os.Add ("effectProtected", (label.effectsBits & APIEffect_Protected) != 0);
+
+    // The placement and size of the symbol itself (API_ObjectType, "a symbol label" in its DevKit
+    // comment), with the keys an Object has for the same fields where it has them.
+    os.Add ("reflected", label.u.symbol.reflected);
+    os.Add ("useFixSize", label.u.symbol.useXYFixSize);
+    os.Add ("fixPoint", (Int32) label.u.symbol.fixPoint);
+    os.Add ("angle", label.u.symbol.angle);
+    os.Add ("level", label.u.symbol.level);
+    os.Add ("xRatio", label.u.symbol.xRatio);
+    os.Add ("yRatio", label.u.symbol.yRatio);
+    os.Add ("offset", Create2DCoordinateObjectState (label.u.symbol.offset));
+    os.Add ("useFixedAngle", label.u.symbol.fixedAngle != 0);
 }
 
 GS::Optional<GS::ObjectState> ApplyLabelSymbolStyleSettableDetails (const GS::ObjectState& details, API_LabelType& label, API_Element* mask)
@@ -9286,7 +9311,66 @@ GS::Optional<GS::ObjectState> ApplyLabelSymbolStyleSettableDetails (const GS::Ob
         if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, effectsBits);
     }
 
+    // The placement and size of the symbol, as CreateObjects / ModifyObjects write them on an Object.
+    if (details.Get ("reflected", label.u.symbol.reflected)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.reflected);
+    }
+    if (details.Get ("useFixSize", label.u.symbol.useXYFixSize)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.useXYFixSize);
+    }
+    Int32 fixPointValue = 0;
+    if (details.Get ("fixPoint", fixPointValue)) {
+        label.u.symbol.fixPoint = (short) fixPointValue;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.fixPoint);
+    }
+    if (details.Get ("angle", label.u.symbol.angle)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.angle);
+    }
+    if (details.Get ("level", label.u.symbol.level)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.level);
+    }
+    if (details.Get ("xRatio", label.u.symbol.xRatio)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.xRatio);
+    }
+    if (details.Get ("yRatio", label.u.symbol.yRatio)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.yRatio);
+    }
+    const GS::ObjectState* offsetOS = details.Get ("offset");
+    if (offsetOS != nullptr) {
+        label.u.symbol.offset = Get2DCoordinateFromObjectState (*offsetOS);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.offset);
+    }
+    bool useFixedAngle = false;
+    if (details.Get ("useFixedAngle", useFixedAngle)) {
+        label.u.symbol.fixedAngle = useFixedAngle ? 1 : 0;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.fixedAngle);
+    }
+
     return {};
+}
+
+GS::UniString LabelSymbolStyleFieldsNotApplied (const GS::ObjectState& symbolStyle, const API_LabelType& wanted, const API_LabelType& got)
+{
+    GS::UniString notApplied;
+    const auto check = [&] (const char* key, bool differs) {
+        if (symbolStyle.Contains (GS::String (key)) && differs) {
+            if (!notApplied.IsEmpty ()) {
+                notApplied += " ";
+            }
+            notApplied += GS::UniString (key);
+        }
+    };
+    const auto differ = [] (double a, double b) { return std::abs (a - b) > 1e-6; };
+    check ("reflected", got.u.symbol.reflected != wanted.u.symbol.reflected);
+    check ("useFixSize", got.u.symbol.useXYFixSize != wanted.u.symbol.useXYFixSize);
+    check ("fixPoint", got.u.symbol.fixPoint != wanted.u.symbol.fixPoint);
+    check ("angle", differ (got.u.symbol.angle, wanted.u.symbol.angle));
+    check ("level", differ (got.u.symbol.level, wanted.u.symbol.level));
+    check ("xRatio", differ (got.u.symbol.xRatio, wanted.u.symbol.xRatio));
+    check ("yRatio", differ (got.u.symbol.yRatio, wanted.u.symbol.yRatio));
+    check ("offset", differ (got.u.symbol.offset.x, wanted.u.symbol.offset.x) || differ (got.u.symbol.offset.y, wanted.u.symbol.offset.y));
+    check ("useFixedAngle", (got.u.symbol.fixedAngle != 0) != (wanted.u.symbol.fixedAngle != 0));
+    return notApplied;
 }
 
 // API_LabelType::textWay is one field of the label, documented "for textual labels", and the
