@@ -33102,7 +33102,6 @@ void AppendRailingRailNotApplied (GS::UniString& notApplied, const char* kindNam
     }
 }
 
-// What ModifyRailings asked a railing for, read back once the undoable command has ended.
 // The names of the settings of a rail end, as GetDetailsOfElements gives them (AddRailingRailEndSettings).
 template <typename T>
 struct RailingEnumName {
@@ -33393,6 +33392,9 @@ void AppendRailingDefaultNodeNotApplied (GS::UniString& notApplied, const Railin
     checkFlag ("visible", change.visible, got.defNode.visible);
     checkFlag ("unifyPatterns", change.unifyPatterns, got.defNode.unifyPatterns);
     checkFlag ("isStatic", change.isStatic, got.defNode.isStatic);
+    if (change.isStatic.HasValue () && !change.isStatic.Get () && got.defNode.isStatic) {
+        notApplied += " Archicad keeps the nodes of a railing that is not placed on an element static.";
+    }
     if (change.postBottomRailIndex.HasValue () && got.defNode.defPost.verticalPosition.bottomRailIndex != change.postBottomRailIndex.Get ()) {
         notApplied += GS::UniString::Printf (" bottomRailIndex of the post model of the default node is %u.", static_cast<unsigned> (got.defNode.defPost.verticalPosition.bottomRailIndex));
     }
@@ -33404,6 +33406,7 @@ void AppendRailingDefaultNodeNotApplied (GS::UniString& notApplied, const Railin
     }
 }
 
+// What ModifyRailings asked a railing for, read back once the undoable command has ended.
 struct RailingCheck {
     UIndex      resultIndex = 0;
     API_Element wanted = {};

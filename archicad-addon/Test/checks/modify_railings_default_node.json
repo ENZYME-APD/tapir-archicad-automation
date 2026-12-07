@@ -93,7 +93,6 @@
             "defaultNode": {
               "visible": true,
               "unifyPatterns": true,
-              "isStatic": false,
               "railEnd": {
                 "endType": "FullReturn",
                 "baseConnection": "Horizontal",
@@ -122,7 +121,7 @@
       "expect": [
         { "path": "detailsOfElements[0].details.defaultNode.visible", "eq": true, "name": "default node shown" },
         { "path": "detailsOfElements[0].details.defaultNode.unifyPatterns", "eq": true, "name": "default node continues the pattern" },
-        { "path": "detailsOfElements[0].details.defaultNode.isStatic", "eq": false, "name": "default node not static" },
+        { "path": "detailsOfElements[0].details.defaultNode.isStatic", "eq": true, "name": "default node still static, as it was not given" },
         { "path": "detailsOfElements[0].details.defaultNode.post.verticalPosition.topRailIndex", "eq": 1, "name": "post model kept, as it was not given" },
         { "path": "detailsOfElements[0].details.defaultNode.railEnd.endType", "eq": "FullReturn", "name": "rail end type FullReturn" },
         { "path": "detailsOfElements[0].details.defaultNode.railEnd.baseConnection", "eq": "Horizontal", "name": "rail end base connection Horizontal" },
