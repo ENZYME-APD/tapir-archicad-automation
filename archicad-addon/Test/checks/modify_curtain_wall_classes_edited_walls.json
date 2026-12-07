@@ -1,0 +1,183 @@
+{
+  "title": "ModifyCurtainWallClasses on a new, a long and an edited curtain wall, and with the value it has already (#3743)",
+  "minTapir": "2.0.1",
+  "steps": [
+    {
+      "id": "new: create a 6 m curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [ { "x": 1200.0, "y": 1200.0 }, { "x": 1206.0, "y": 1200.0 } ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0,
+            "primaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" }
+          }
+        ]
+      },
+      "save": { "cwNew": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "new: panel class 1 to 20 mm",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": { "curtainWallsWithClasses": [ { "elementId": { "guid": "${cwNew}" }, "panelClasses": [ { "classIndex": 1, "thickness": 0.02 } ] } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the panel class of a new curtain wall is changed" }
+      ]
+    },
+    {
+      "id": "new: panel class 1 to 20 mm again, the value it has already",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": { "curtainWallsWithClasses": [ { "elementId": { "guid": "${cwNew}" }, "panelClasses": [ { "classIndex": 1, "thickness": 0.02 } ] } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "writing the unchanged value succeeds" }
+      ]
+    },
+    {
+      "id": "new: the panel class read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cwNew}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.02, "name": "panel class is 20 mm thick" }
+      ]
+    },
+    {
+      "id": "long: create a 24 m curtain wall of 0.9 m cells",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [ { "x": 1200.0, "y": 1210.0 }, { "x": 1224.0, "y": 1210.0 } ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0,
+            "primaryPattern": { "sizes": [ 0.9 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [ 0.9 ], "logic": "FixedSizes", "origin": "StartWithPattern" }
+          }
+        ]
+      },
+      "save": { "cwLong": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "long: panel class 1 to 25 mm",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": { "curtainWallsWithClasses": [ { "elementId": { "guid": "${cwLong}" }, "panelClasses": [ { "classIndex": 1, "thickness": 0.025 } ] } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the panel class of a curtain wall with many panels is changed" }
+      ]
+    },
+    {
+      "id": "long: the panel class read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cwLong}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.025, "name": "panel class is 25 mm thick" }
+      ]
+    },
+    {
+      "id": "edited: create a 6 m curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [ { "x": 1200.0, "y": 1220.0 }, { "x": 1206.0, "y": 1220.0 } ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0,
+            "primaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" }
+          }
+        ]
+      },
+      "save": { "cwEdited": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "edited: shorten it to 4 m and 2 m high, so it loses frames and panels",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cwEdited}" }, "coordinates": [ { "x": 1200.0, "y": 1220.0 }, { "x": 1204.0, "y": 1220.0 } ] },
+          { "elementId": { "guid": "${cwEdited}" }, "height": 2.0 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "shortened" },
+        { "path": "executionResults[1].success", "eq": true, "name": "made lower" }
+      ]
+    },
+    {
+      "id": "edited: its frames",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cwEdited}" } } ] },
+      "save": { "fEdited": "subelements[0].cWallFrames[0].elementId.guid" },
+      "expect": [
+        { "path": "subelements[0].cWallFrames[0].elementId.guid", "exists": true, "name": "the edited curtain wall has frames" }
+      ]
+    },
+    {
+      "id": "edited: put a frame in frame class 4",
+      "command": "ModifyCurtainWallFrames",
+      "creates": false,
+      "params": { "framesWithDetails": [ { "frameId": { "guid": "${fEdited}" }, "classIndex": 4 } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "frame moved to class 4" }
+      ]
+    },
+    {
+      "id": "edited: panel class 1 to 20 mm (the reported case)",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": { "curtainWallsWithClasses": [ { "elementId": { "guid": "${cwEdited}" }, "panelClasses": [ { "classIndex": 1, "thickness": 0.02 } ] } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the panel class of an edited curtain wall is changed" }
+      ]
+    },
+    {
+      "id": "edited: frame class 4 to 60 mm (the reported case)",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": { "curtainWallsWithClasses": [ { "elementId": { "guid": "${cwEdited}" }, "frameClasses": [ { "classIndex": 4, "frameContour": { "a1": 0.03, "a2": 0.03 } } ] } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the frame class of an edited curtain wall is changed" }
+      ]
+    },
+    {
+      "id": "edited: the classes read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cwEdited}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.02, "name": "panel class is 20 mm thick" },
+        { "path": "detailsOfElements[0].details.frameClasses[0].frameContour.a1", "approx": 0.03, "name": "frame class a1 is 30 mm" }
+      ]
+    },
+    {
+      "id": "edited: the class-4 frame read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${fEdited}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.frameContour.a1", "approx": 0.03, "name": "the frame of the class takes a1 of 30 mm" },
+        { "path": "detailsOfElements[0].details.frameContour.a2", "approx": 0.03, "name": "the frame of the class takes a2 of 30 mm" }
+      ]
+    }
+  ]
+}
