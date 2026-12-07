@@ -1,5 +1,5 @@
-"""Creates a column, then moves it, rotates it by 45 degrees and makes it 0.5 m x 0.3 m with ModifyColumns,
-gives its segment its own side and end surfaces, tapers that segment to 0.3 m x 0.2 m at its top,
+"""Creates a column, then moves it, rotates it by 45 degrees, makes it 0.5 m x 0.3 m and sets its
+Relation to Zones to no effect (zoneRel None) with ModifyColumns, gives its segment its own side and end surfaces, tapers that segment to 0.3 m x 0.2 m at its top,
 and changes its floor plan display: home story only, contour pen 21 and dashed hidden lines.
 
 Only the given fields change. Angles are in radians. segments writes the segment given by
@@ -24,7 +24,8 @@ aclib.PrintJson (aclib.RunTapirCommand ('ModifyColumns', {'columnsWithDetails': 
     'circleBased': False,
     'isWidthAndHeightLinked': False,
     'width': 0.5,
-    'depth': 0.3
+    'depth': 0.3,
+    'zoneRel': 'None'
 }]}))
 
 aclib.PrintJson (aclib.RunTapirCommand ('ModifyColumns', {'columnsWithDetails': [{
