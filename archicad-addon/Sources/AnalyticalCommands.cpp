@@ -5201,6 +5201,10 @@ GS::Optional<GS::UniString> CreateAnalyticalSupportsCommand::GetInputParametersS
     return R"({
         "type": "object",
         "properties": {
+            "analyticalModelId": {
+                "$ref": "#/GuidId",
+                "description": "The identifier of the Structural Analytical Model whose members the supports may be put on; a support on an element that is not one of its members is refused. The model of the current view is used when it is omitted. Ignored in Archicad 26, where any existing element is accepted."
+            },
             "supports": {
                 "type": "array",
                 "description": "The supports to create, as GetAnalyticalSupports returns them. Each is created from the defaults of the Analytical Support tool.",
@@ -5293,6 +5297,10 @@ GS::Optional<GS::UniString> CreateAnalyticalLinksCommand::GetInputParametersSche
     return R"({
         "type": "object",
         "properties": {
+            "analyticalModelId": {
+                "$ref": "#/GuidId",
+                "description": "The identifier of the Structural Analytical Model whose members the links may join; a link to an element that is not one of its members is refused. The model of the current view is used when it is omitted. Ignored in Archicad 26, where any existing element is accepted."
+            },
             "links": {
                 "type": "array",
                 "description": "The links to create, as GetAnalyticalLinks returns them. Each is created from the defaults of the Analytical Link tool.",
