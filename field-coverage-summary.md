@@ -1,10 +1,10 @@
-**2860 of 3704** fields of the Archicad element types that a command can write or read have a command key of their own (77 %; 3906 fields in all): ✏️ 1925 key, written, 👁️ 935 key, read, 🔧 844 generic only, ➖ 93 not needed, 🔒 109 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
+**2900 of 3662** fields of the Archicad element types that a command can write or read have a command key of their own (79 %; 3906 fields in all): ✏️ 1935 key, written, 👁️ 965 key, read, 🔧 762 generic only, ➖ 135 not needed, 🔒 109 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
 
 **Measured** on Archicad 30 3001 by `archicad-addon/Test/FieldAudit/field_round_trip_audit.py`: of the 104 fields written through their own key, 95 took effect (91 %) and 5 silently did not (success without a warning); through SetElementFields, 651 of 883 took effect (74 %).
 
 | Element type | With a key | Fields | ✏️ | 👁️ | 🔧 | ➖ | 🔒 |
 |---|---|---|---|---|---|---|---|
-| [`API_StairType`](#api_stairtype) | 88 % | 833 | 341 | 386 | 96 |  | 10 |
+| [`API_StairType`](#api_stairtype) | 98 % | 833 | 341 | 426 | 14 | 42 | 10 |
 | [`API_RailingType`](#api_railingtype) | 9 % | 228 | 13 | 4 | 180 |  | 31 |
 | [`API_ShellType`](#api_shelltype) | 94 % | 189 | 108 | 70 | 11 |  |  |
 | [`API_CurtainWallType`](#api_curtainwalltype) | 37 % | 187 | 42 | 6 | 81 | 48 | 10 |
@@ -54,11 +54,11 @@
 | [`API_SplineType`](#api_splinetype) | 35 % | 17 | 5 | 1 | 11 |  |  |
 | [`API_RailingRailEndType`](#api_railingrailendtype) | 93 % | 16 |  | 14 | 1 |  | 1 |
 | [`API_RailingRailConnectionType`](#api_railingrailconnectiontype) | 100 % | 13 |  | 13 |  |  |  |
-| [`API_StairTreadType`](#api_stairtreadtype) | 77 % | 13 |  | 10 | 3 |  |  |
+| [`API_StairTreadType`](#api_stairtreadtype) | 77 % | 13 | 5 | 5 | 3 |  |  |
 | [`API_ChangeMarkerType`](#api_changemarkertype) | 100 % | 12 | 11 | 1 |  |  |  |
 | [`API_CamSetType`](#api_camsettype) | 82 % | 11 | 9 |  | 2 |  |  |
 | [`API_RailingPanelType`](#api_railingpaneltype) | 100 % | 11 | 10 | 1 |  |  |  |
-| [`API_StairRiserType`](#api_stairrisertype) | 73 % | 11 |  | 8 | 3 |  |  |
+| [`API_StairRiserType`](#api_stairrisertype) | 73 % | 11 | 5 | 3 | 3 |  |  |
 | [`API_CWJunctionType`](#api_cwjunctiontype) | 60 % | 10 |  | 6 | 4 |  |  |
 | [`API_CWAccessoryType`](#api_cwaccessorytype) | 62 % | 8 |  | 5 | 3 |  |  |
 | [`API_RailingInnerPostType`](#api_railinginnerposttype) | 100 % | 8 | 6 | 2 |  |  |  |
@@ -72,4 +72,4 @@
 | [`API_RailingFinishType`](#api_railingfinishtype) | 100 % | 2 |  | 2 |  |  |  |
 | [`API_ExternalElemType`](#api_externalelemtype) | 0 % | 1 |  |  | 1 |  |  |
 
-Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-07 08:55 UTC.
+Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-07 11:01 UTC.

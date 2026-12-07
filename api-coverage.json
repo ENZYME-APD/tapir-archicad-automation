@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-07 08:54 UTC",
+ "generatedAt": "2026-12-07 11:00 UTC",
  "versions": [
   25,
   26,
@@ -6721,6 +6721,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3683,
+     "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
+    },
+    {
      "number": 3593,
      "title": "ModifyLabels: move a label by dragging it, and put it back when a point misses (#3234)"
     },
@@ -7250,6 +7254,18 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3685,
+     "title": "[5/5] Arcs and circles: lineCategory read and written by name"
+    },
+    {
+     "number": 3676,
+     "title": "[2/5] Labels: symbolStyle keys for a Symbol label's placement and size"
+    },
+    {
+     "number": 3674,
+     "title": "[1/5] Labels: symbolStyle keys for the pens and attributes of a Symbol label"
+    },
     {
      "number": 3593,
      "title": "ModifyLabels: move a label by dragging it, and put it back when a point misses (#3234)"
@@ -25170,6 +25186,54 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3688,
+     "title": "[5/6] Railing default node: handrail connection models"
+    },
+    {
+     "number": 3685,
+     "title": "[5/5] Arcs and circles: lineCategory read and written by name"
+    },
+    {
+     "number": 3684,
+     "title": "[4/6] Railing default node: rail connection model"
+    },
+    {
+     "number": 3683,
+     "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
+    },
+    {
+     "number": 3682,
+     "title": "[4/5] Curtain walls: default junction and accessory in ModifyCurtainWalls and GetDetailsOfElements"
+    },
+    {
+     "number": 3681,
+     "title": "[3/6] Railing default node: the top rail end model"
+    },
+    {
+     "number": 3680,
+     "title": "[3/5] Curtain walls: boundary frame settings in ModifyCurtainWalls and GetDetailsOfElements"
+    },
+    {
+     "number": 3679,
+     "title": "[3/5] Section and Interior Elevation segment settings: line length, story handle marker style, IE switches"
+    },
+    {
+     "number": 3678,
+     "title": "[2/6] Railing default node: the two handrail end models"
+    },
+    {
+     "number": 3677,
+     "title": "[2/5] Curtain walls: corner frame settings in ModifyCurtainWalls and GetDetailsOfElements"
+    },
+    {
+     "number": 3675,
+     "title": "[1/6] Railing default node: flags, post model and rail end model"
+    },
+    {
+     "number": 3673,
+     "title": "[1/5] Curtain walls: zoneRel, theoretical borders and boundary frame position by name"
+    },
+    {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
     },
@@ -30882,6 +30946,54 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3688,
+     "title": "[5/6] Railing default node: handrail connection models"
+    },
+    {
+     "number": 3685,
+     "title": "[5/5] Arcs and circles: lineCategory read and written by name"
+    },
+    {
+     "number": 3684,
+     "title": "[4/6] Railing default node: rail connection model"
+    },
+    {
+     "number": 3683,
+     "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
+    },
+    {
+     "number": 3682,
+     "title": "[4/5] Curtain walls: default junction and accessory in ModifyCurtainWalls and GetDetailsOfElements"
+    },
+    {
+     "number": 3681,
+     "title": "[3/6] Railing default node: the top rail end model"
+    },
+    {
+     "number": 3680,
+     "title": "[3/5] Curtain walls: boundary frame settings in ModifyCurtainWalls and GetDetailsOfElements"
+    },
+    {
+     "number": 3679,
+     "title": "[3/5] Section and Interior Elevation segment settings: line length, story handle marker style, IE switches"
+    },
+    {
+     "number": 3678,
+     "title": "[2/6] Railing default node: the two handrail end models"
+    },
+    {
+     "number": 3677,
+     "title": "[2/5] Curtain walls: corner frame settings in ModifyCurtainWalls and GetDetailsOfElements"
+    },
+    {
+     "number": 3675,
+     "title": "[1/6] Railing default node: flags, post model and rail end model"
+    },
+    {
+     "number": 3673,
+     "title": "[1/5] Curtain walls: zoneRel, theoretical borders and boundary frame position by name"
+    },
     {
      "number": 3536,
      "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
@@ -37362,6 +37474,66 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3688,
+     "title": "[5/6] Railing default node: handrail connection models"
+    },
+    {
+     "number": 3686,
+     "title": "[5/5] Angle dimensions: 3D locations of the measured points and the text layer"
+    },
+    {
+     "number": 3685,
+     "title": "[5/5] Arcs and circles: lineCategory read and written by name"
+    },
+    {
+     "number": 3684,
+     "title": "[4/6] Railing default node: rail connection model"
+    },
+    {
+     "number": 3683,
+     "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
+    },
+    {
+     "number": 3682,
+     "title": "[4/5] Curtain walls: default junction and accessory in ModifyCurtainWalls and GetDetailsOfElements"
+    },
+    {
+     "number": 3681,
+     "title": "[3/6] Railing default node: the top rail end model"
+    },
+    {
+     "number": 3680,
+     "title": "[3/5] Curtain walls: boundary frame settings in ModifyCurtainWalls and GetDetailsOfElements"
+    },
+    {
+     "number": 3679,
+     "title": "[3/5] Section and Interior Elevation segment settings: line length, story handle marker style, IE switches"
+    },
+    {
+     "number": 3678,
+     "title": "[2/6] Railing default node: the two handrail end models"
+    },
+    {
+     "number": 3677,
+     "title": "[2/5] Curtain walls: corner frame settings in ModifyCurtainWalls and GetDetailsOfElements"
+    },
+    {
+     "number": 3676,
+     "title": "[2/5] Labels: symbolStyle keys for a Symbol label's placement and size"
+    },
+    {
+     "number": 3675,
+     "title": "[1/6] Railing default node: flags, post model and rail end model"
+    },
+    {
+     "number": 3674,
+     "title": "[1/5] Labels: symbolStyle keys for the pens and attributes of a Symbol label"
+    },
+    {
+     "number": 3673,
+     "title": "[1/5] Curtain walls: zoneRel, theoretical borders and boundary frame position by name"
+    },
     {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
@@ -44022,6 +44194,54 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3688,
+     "title": "[5/6] Railing default node: handrail connection models"
+    },
+    {
+     "number": 3685,
+     "title": "[5/5] Arcs and circles: lineCategory read and written by name"
+    },
+    {
+     "number": 3684,
+     "title": "[4/6] Railing default node: rail connection model"
+    },
+    {
+     "number": 3683,
+     "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
+    },
+    {
+     "number": 3682,
+     "title": "[4/5] Curtain walls: default junction and accessory in ModifyCurtainWalls and GetDetailsOfElements"
+    },
+    {
+     "number": 3681,
+     "title": "[3/6] Railing default node: the top rail end model"
+    },
+    {
+     "number": 3680,
+     "title": "[3/5] Curtain walls: boundary frame settings in ModifyCurtainWalls and GetDetailsOfElements"
+    },
+    {
+     "number": 3679,
+     "title": "[3/5] Section and Interior Elevation segment settings: line length, story handle marker style, IE switches"
+    },
+    {
+     "number": 3678,
+     "title": "[2/6] Railing default node: the two handrail end models"
+    },
+    {
+     "number": 3677,
+     "title": "[2/5] Curtain walls: corner frame settings in ModifyCurtainWalls and GetDetailsOfElements"
+    },
+    {
+     "number": 3675,
+     "title": "[1/6] Railing default node: flags, post model and rail end model"
+    },
+    {
+     "number": 3673,
+     "title": "[1/5] Curtain walls: zoneRel, theoretical borders and boundary frame position by name"
+    },
+    {
      "number": 3536,
      "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
     },
@@ -47145,6 +47365,54 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3688,
+     "title": "[5/6] Railing default node: handrail connection models"
+    },
+    {
+     "number": 3685,
+     "title": "[5/5] Arcs and circles: lineCategory read and written by name"
+    },
+    {
+     "number": 3684,
+     "title": "[4/6] Railing default node: rail connection model"
+    },
+    {
+     "number": 3683,
+     "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
+    },
+    {
+     "number": 3682,
+     "title": "[4/5] Curtain walls: default junction and accessory in ModifyCurtainWalls and GetDetailsOfElements"
+    },
+    {
+     "number": 3681,
+     "title": "[3/6] Railing default node: the top rail end model"
+    },
+    {
+     "number": 3680,
+     "title": "[3/5] Curtain walls: boundary frame settings in ModifyCurtainWalls and GetDetailsOfElements"
+    },
+    {
+     "number": 3679,
+     "title": "[3/5] Section and Interior Elevation segment settings: line length, story handle marker style, IE switches"
+    },
+    {
+     "number": 3678,
+     "title": "[2/6] Railing default node: the two handrail end models"
+    },
+    {
+     "number": 3677,
+     "title": "[2/5] Curtain walls: corner frame settings in ModifyCurtainWalls and GetDetailsOfElements"
+    },
+    {
+     "number": 3675,
+     "title": "[1/6] Railing default node: flags, post model and rail end model"
+    },
+    {
+     "number": 3673,
+     "title": "[1/5] Curtain walls: zoneRel, theoretical borders and boundary frame position by name"
+    },
     {
      "number": 3536,
      "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"

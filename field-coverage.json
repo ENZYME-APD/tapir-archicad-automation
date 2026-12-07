@@ -1,11 +1,11 @@
 {
- "generatedAt": "2026-12-07 08:55 UTC",
+ "generatedAt": "2026-12-07 11:01 UTC",
  "devkit": 30,
  "counts": {
-  "key, written": 1925,
-  "generic only": 844,
-  "key, read": 935,
-  "not needed": 93,
+  "key, written": 1935,
+  "generic only": 762,
+  "key, read": 965,
+  "not needed": 135,
   "read only": 109
  },
  "types": [
@@ -22954,35 +22954,35 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "crossSect",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "angle",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "offset",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "thickness",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "owner",
@@ -23028,7 +23028,8 @@
     }
    ],
    "counts": {
-    "key, read": 8,
+    "key, written": 5,
+    "key, read": 3,
     "generic only": 3
    }
   },
@@ -23400,35 +23401,35 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "nosingValue",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "nosingSlant",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "offset",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "thickness",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "owner",
@@ -23474,7 +23475,8 @@
     }
    ],
    "counts": {
-    "key, read": 10,
+    "key, read": 5,
+    "key, written": 5,
     "generic only": 3
    }
   },
@@ -23909,14 +23911,16 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "tread[0].subElemId",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "tread[0].zOffset",
@@ -23930,7 +23934,8 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "tread[1].isCustom",
@@ -24000,14 +24005,16 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "tread[1].subElemId",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "tread[1].zOffset",
@@ -24021,7 +24028,8 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "riser[0].riserPosition",
@@ -24077,14 +24085,16 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "riser[0].subElemId",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "riser[0].visible",
@@ -24098,7 +24108,8 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "riser[1].riserPosition",
@@ -24154,14 +24165,16 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "riser[1].subElemId",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "riser[1].visible",
@@ -24175,7 +24188,8 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[0][0].owner",
@@ -24196,14 +24210,16 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[0][0].subElemId",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[0][0].visible",
@@ -24217,7 +24233,8 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[0][0].structType",
@@ -24497,14 +24514,16 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[0][0].side",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[0][1].owner",
@@ -24525,14 +24544,16 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[0][1].subElemId",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[0][1].visible",
@@ -24546,7 +24567,8 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[0][1].structType",
@@ -24826,14 +24848,16 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[0][1].side",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[0][2].owner",
@@ -24854,14 +24878,16 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[0][2].subElemId",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[0][2].visible",
@@ -24875,7 +24901,8 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[0][2].structType",
@@ -25155,14 +25182,16 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[0][2].side",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[1][0].owner",
@@ -25183,14 +25212,16 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[1][0].subElemId",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[1][0].visible",
@@ -25204,7 +25235,8 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[1][0].structType",
@@ -25484,14 +25516,16 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[1][0].side",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[1][1].owner",
@@ -25512,14 +25546,16 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[1][1].subElemId",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[1][1].visible",
@@ -25533,7 +25569,8 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[1][1].structType",
@@ -25813,14 +25850,16 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[1][1].side",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[1][2].owner",
@@ -25841,14 +25880,16 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[1][2].subElemId",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[1][2].visible",
@@ -25862,7 +25903,8 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[1][2].structType",
@@ -26142,14 +26184,16 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "structure[1][2].side",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "not needed",
+     "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element"
     },
     {
      "path": "stairDisplayType",
@@ -26779,280 +26823,280 @@
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][0].visibleLinePen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][0].hiddenLinePen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][0].hiddenLineType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][0].visibleFillType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][0].visibleFillPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][0].visibleFillBackgroundPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][0].hiddenFillType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][0].hiddenFillPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][0].hiddenFillBackgroundPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][1].visibleLineType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][1].visibleLinePen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][1].hiddenLinePen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][1].hiddenLineType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][1].visibleFillType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][1].visibleFillPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][1].visibleFillBackgroundPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][1].hiddenFillType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][1].hiddenFillPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[0][1].hiddenFillBackgroundPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][0].visibleLineType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][0].visibleLinePen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][0].hiddenLinePen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][0].hiddenLineType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][0].visibleFillType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][0].visibleFillPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][0].visibleFillBackgroundPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][0].hiddenFillType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][0].hiddenFillPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][0].hiddenFillBackgroundPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][1].visibleLineType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][1].visibleLinePen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][1].hiddenLinePen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][1].hiddenLineType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][1].visibleFillType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][1].visibleFillPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][1].visibleFillBackgroundPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][1].hiddenFillType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][1].hiddenFillPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structSymbData[1][1].hiddenFillBackgroundPen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "monolithStructureSymbolData[0][0].goingLineType",
@@ -29318,9 +29362,10 @@
    ],
    "counts": {
     "key, written": 341,
-    "key, read": 386,
-    "generic only": 96,
-    "read only": 10
+    "key, read": 426,
+    "generic only": 14,
+    "read only": 10,
+    "not needed": 42
    }
   },
   {
