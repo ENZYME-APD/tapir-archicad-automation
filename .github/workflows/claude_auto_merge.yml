@@ -13,45 +13,65 @@ run-name: "${{ inputs.pr_smasher && 'PR Smasher' || 'Auto Merge' }}"
 #
 # Bot pull requests. The maintainer's decision: a pull request the issue bot
 # (claude_issue_triage.yml) opened from anyone's issue is merged without a
-# person, once
+# person once it has been tried in Archicad - never because time passed, except
+# a change to the website and docs alone, which nothing runs in Archicad. Once
 #   - it is the Actions bot's, from a claude/ branch of this repository, and
 #     not held (see above);
 #   - the Archicad, Grasshopper and installer build checks ran on its head
 #     commit and passed (claude_bot_pr_steward.yml starts them);
-#   - the commit status `claude-review` on that head is a success, and has been
-#     for BOT_AUTO_MERGE_DELAY_HOURS (repository variable, default 72) - the
-#     time people get to look - or a trusted tester's community test of that
-#     head passed in Archicad (an `archicad-test/AC<version>` success whose
-#     description archicad_test_status.yml ended in ", trusted tester": the
-#     repository's owner, members, collaborators and TRUSTED_TESTERS), which
-#     ends the wait at once when the pull request adds or changes a check
-#     in archicad-addon/Test/checks/: the change has been tried where it
-#     runs, by checks written for it.
-#     Anyone can post a result, including whoever opened the issue, so
-#     anyone else's pass ends nothing; claude_pr_review.yml sets it from its verdict,
-#     in a job that runs no model; only jobs that run no model hold
-#     statuses: write (claude_bot_pr_steward.yml's sweep and restart, which
-#     set their own `steward-fix` status - pending while a pull request
-#     waits for an earlier one, which holds the merge back like any check);
-#   - no review thread a person opened is unresolved, and no reviewer's latest
-#     review requests changes;
+#   - the commit status `claude-review` on that head is a success:
+#     claude_pr_review.yml sets it from its verdict, in a job that runs no
+#     model; only jobs that run no model hold statuses: write
+#     (claude_bot_pr_steward.yml's sweep and restart, which set their own
+#     `steward-fix` status - pending while a pull request waits for an
+#     earlier one, which holds the merge back like any check);
 #   - no Archicad test failed on that head: the newest status of each
 #     `archicad-test/AC<version>` context, which archicad_test_status.yml sets
-#     from a community test result (#1577), is not a failure. A head nobody
-#     tested has none, which does not block; a head with a trusted pass needs
-#     no waiting time (archicad_test_status.yml starts this workflow when it
-#     records one);
+#     from a community test result (#1577), is not a failure, and nobody's
+#     try by hand of that head (a `tapir-try:` comment) found a problem;
+#   - a trusted tester tried that head in Archicad. Trusted: the
+#     repository's owner, members, collaborators and the logins in the
+#     TRUSTED_TESTERS repository variable; anyone can post a result,
+#     including whoever opened the issue, so anyone else's pass counts for
+#     nothing. What it needs depends on what it changes (a pull request
+#     can need both of the first two):
+#       - the add-on's code (archicad-addon/Sources/) or a check in
+#         archicad-addon/Test/checks/: an `archicad-test/AC<version>`
+#         success whose description archicad_test_status.yml ended in
+#         ", trusted tester" (it starts this workflow when it records one).
+#         The steward labels both needs-test, and the runners run the pull
+#         request's own checks, or every check when it has none;
+#       - labelled needs-try (a dialog, the palette, a menu: what no check
+#         reaches; the steward labels a change to builtin-scripts/ and a
+#         pull request whose body has a "## Try it in Archicad" section, and
+#         a change to builtin-scripts/ needs it without the label too): a
+#         trusted tester's `tapir-try: ... WORKS` comment for that head
+#         (picked up by the next run; a try starts none);
+#       - the website and docs alone (docs/, branding/, Markdown,
+#         archicad-addon/Examples/): no test, as nothing of it runs in
+#         Archicad, but its review has been a success for
+#         BOT_AUTO_MERGE_DELAY_HOURS (repository variable, default 72), the
+#         time people get to look.
+#     Anything else - a Grasshopper component, a marketplace script (no
+#     add-on is built for it, so a runner has nothing to try it with), a
+#     new Archicad version - no tester can run, so a person merges it (or
+#     the PR Smasher);
+#   - no review thread a person opened is unresolved, and no reviewer's latest
+#     review requests changes;
 #   - gates 2 and 3 hold, as for everyone: the release critical paths below
 #     are never merged without a person, whoever wrote the change. The one
 #     exception is archicad-addon/devkits.json on the new Archicad version
 #     pull request of archicad_devkit_update.yml, when it only appends
 #     versions (see devkits_appended).
 # The PR Smasher. "Run workflow" with pr_smasher merges the bot pull requests
-# that clear every gate but the waiting time, e.g. just before a release; only
-# people with write access can start it. Every run's summary lists every open
-# pull request (title, author, and why each one that is not ready is not), the
-# ready ones first. So a person runs it with dry_run first to see the list,
-# then again without, typing the numbers of any to keep out in leave_out.
+# that clear every gate but the test in Archicad, e.g. just before a release:
+# the person who starts it (only people with write access can) decides that
+# what is ready ships, tested or not. A failed test or a problem found by
+# hand still stops a pull request. Every run's summary lists every open
+# pull request (title, author, and why each one that is not ready is not),
+# the ready ones first. So a person runs it with dry_run first to see the
+# list, then again without, typing the numbers of any to keep out in
+# leave_out.
 # The pass itself is .github/scripts/auto_merge.sh, the summary
 # .github/scripts/auto_merge_summary.py.
 # Release fixes. A bot pull request that fixes a release-failure issue (opened
@@ -62,8 +82,9 @@ run-name: "${{ inputs.pr_smasher && 'PR Smasher' || 'Auto Merge' }}"
 # branch and
 # saying `Fixes #<n>`; the marker opens the body, names a weekly release run
 # that failed while the issue was opened, and the version main still carries)
-# clears every gate above except the waiting time: it is
-# merged as soon as its review passes, because the release waits on it. After
+# clears every gate above except the test in Archicad: its green build is
+# what the release needed, so it is merged as soon as its review passes,
+# because the release waits on it. After
 # the merge this workflow starts weekly_release.yml, which re-tags the
 # unpublished version on the fixed main. claude_pr_review.yml starts this
 # workflow when it records a passing verdict, so the merge does not wait for
@@ -74,8 +95,8 @@ run-name: "${{ inputs.pr_smasher && 'PR Smasher' || 'Auto Merge' }}"
 #
 # The accepted risk: the issue text is written by anyone, and the review is a
 # model reading what another model wrote from it, so nothing but that review
-# and the waiting time stands between a crafted issue and the next weekly
-# release. Setting the repository variable BOT_AUTO_MERGE to `false` stops
+# and a trusted tester's run of it in Archicad stands between a crafted issue
+# and the next weekly release. Setting the repository variable BOT_AUTO_MERGE to `false` stops
 # these merges; a person stops one by adding `do-not-merge`, requesting
 # changes, or converting it to a draft.
 #
@@ -116,7 +137,7 @@ on:
         type: boolean
         default: false
       pr_smasher:
-        description: 'PR Smasher: merge every bot pull request that is ready, without the waiting time (every other gate still applies), e.g. before a release'
+        description: 'PR Smasher: merge every bot pull request that is ready, also untested in Archicad (every other gate still applies), e.g. before a release'
         type: boolean
         default: false
       leave_out:
@@ -174,8 +195,8 @@ jobs:
           PR_SMASHER: ${{ inputs.pr_smasher }}
         run: |
           set -euo pipefail
-          # A person's run without the waiting time does what a newer
-          # automatic run would not, so it never steps aside.
+          # A person's run that merges untested pull requests does what a
+          # newer automatic run would not, so it never steps aside.
           if [ "${PR_SMASHER:-}" = "true" ]; then
             echo "The PR Smasher, started by hand: not stepping aside."
             echo "count=0" >> "$GITHUB_OUTPUT"
@@ -192,6 +213,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           BOT_AUTO_MERGE: ${{ vars.BOT_AUTO_MERGE }}
+          TRUSTED_TESTERS: ${{ vars.TRUSTED_TESTERS }}
           BOT_DELAY_HOURS: ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }}
           RELEASE_FIX: ${{ vars.RELEASE_FIX }}
           DRY_RUN: ${{ inputs.dry_run }}

@@ -127,6 +127,27 @@ namespace TapirGrasshopperPlugin.Components
             _outputs = outputs ?? new SchemaParameter[0];
         }
 
+        // Turns a Guid list input ([{"guid"}, ...]) into the array of
+        // identifier objects a command takes ([{idKey: {"guid"}}, ...]),
+        // e.g. "elements" with "elementId" or "databases" with "databaseId".
+        public static void WrapIds(
+            JObject parameters,
+            string key,
+            string idKey)
+        {
+            if (!(parameters[key] is JArray ids))
+            {
+                return;
+            }
+
+            var wrapped = new JArray();
+            foreach (var id in ids)
+            {
+                wrapped.Add(new JObject { [idKey] = id.DeepClone() });
+            }
+            parameters[key] = wrapped;
+        }
+
         public void AddInputs(
             Component component)
         {

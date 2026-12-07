@@ -1,0 +1,327 @@
+name: Field Coverage Issues
+
+# Works through the element fields that no command has a key for, without a
+# person. The field coverage (api_coverage.yml, tools/generate_field_coverage.py,
+# https://archicad-api.com/field-coverage/) counts them as "generic only": a
+# script reaches them only through GetElementFields / SetElementFields. This
+# hands them to the issue bot, a few issues at a time, as
+# grasshopper_coverage_issues.yml does for commands without a component:
+#
+#   - While fewer than FIELD_COVERAGE_PARALLEL issues labelled field-coverage
+#     are open (repository variable, default 4), it opens one for the next
+#     fields (tools/field_coverage_issue.py chooses them: the element type with
+#     the most generic-only fields first, whole types, at most six parts split
+#     by element type: one type per part, a type of more than FIELD_COVERAGE_BATCH
+#     fields (repository variable, default 15) in several; never a
+#     type of a family an open issue works on - railings, stairs and curtain
+#     walls with their parts, and the other FAMILIES of the script - so two
+#     issues' pull requests never change the same commands at once) and starts the issue bot (claude_issue_triage.yml)
+#     on it.
+#   - The issue bot gives each field a key in its element type's commands and
+#     a check that writes and reads it back, in one pull request or one per
+#     part as the issue's Part column says. The steward, the review, the testers' community test runners
+#     (the pull requests change archicad-addon/Sources/ and add checks, so
+#     they get needs-test) and auto-merge carry them like any bot pull request.
+#   - It closes an issue once none of its fields is generic only on main any
+#     more, or once all its pull requests are merged or closed (each part of a
+#     split counted once) and the coverage was made from a main that has every
+#     merge (the head of the latest successful API coverage run), or when its
+#     split opened nothing for two days. The fields still without a key are
+#     then written into its body (<!-- field-coverage-left: ... -->) and listed
+#     in a comment for a person; later issues skip them, so the loop never hands
+#     out the same field twice. An issue its pull request closed (Fixes #n, or
+#     auto-merge after the last part) gets the same list. Then the next issue
+#     opens.
+#
+# When it runs, so that the next issue follows a merge within minutes:
+#   - after a merge of a pull request on a claude/issue- branch: a person's
+#     merge through pull_request_target (the copy on main runs, and nothing of
+#     the pull request is checked out), auto-merge's (whose GITHUB_TOKEN merges
+#     start no run) through the dispatch .github/scripts/auto_merge.sh sends;
+#   - when an issue is done except that the coverage predates its merges, it
+#     starts the API coverage run itself (job `coverage`; not while one is
+#     queued or running), and
+#   - after every API coverage run: the scheduled ones and a person's by
+#     workflow_run, which also catch a merge whose run was missed; its own
+#     through a dispatch from api_coverage.yml's `follow` job, as GitHub starts
+#     no workflow_run for a run GITHUB_TOKEN started; and by hand.
+#
+# How many at once. Not the testers: their runners test every needs-test pull
+# request by themselves, tens a day. What limits it is the model: at most
+# CLAUDE_MAX_RUNS (default 8) Claude runs at a time, shared with the issue
+# bot's other issues, the reviews and the steward's fix rounds, and each field
+# pull request takes a fix run, a review and often a fix round. Four issues,
+# up to 24 pull requests, leave room for the rest. The parts of one issue are
+# opened one after another, so the issues side by side are what runs in
+# parallel. Every field pull request also adds to CommonSchemaDefinitions.json,
+# so a merge can leave the others a conflict, which the steward's fix round
+# merges.
+#
+# Fields the field round trip audit measured as refused by SetElementFields
+# are left out (Archicad did not keep the value, so a key of their own would
+# most likely fail the same way).
+#
+# Checks out only tools/field_coverage_issue.py of main, runs no model and no
+# code of a pull request. FIELD_COVERAGE_ISSUES=false turns it off.
+
+on:
+  workflow_run:
+    workflows: [API Coverage]
+    types: [completed]
+  pull_request_target:
+    types: [closed]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: field-coverage-issues
+  cancel-in-progress: false
+
+jobs:
+  open:
+    if: >-
+      ${{ vars.FIELD_COVERAGE_ISSUES != 'false' &&
+          (github.event_name == 'workflow_dispatch' ||
+           (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+           (github.event_name == 'pull_request_target' && github.event.pull_request.merged == true &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            startsWith(github.event.pull_request.head.ref, 'claude/issue-'))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      actions: read          # the commit the latest API coverage run was made from
+    outputs:
+      issues: ${{ steps.open.outputs.issues }}
+      coverage: ${{ steps.open.outputs.coverage }}
+    steps:
+      - name: Checkout the script
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: tools/field_coverage_issue.py
+          sparse-checkout-cone-mode: false
+
+      - name: Close the finished issues and open the next ones
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BATCH: ${{ vars.FIELD_COVERAGE_BATCH || '15' }}
+          PARALLEL: ${{ vars.FIELD_COVERAGE_PARALLEL || '4' }}
+          LABEL: field-coverage
+        run: |
+          set -euo pipefail
+          case "$BATCH" in ''|*[!0-9]*|0) BATCH=15 ;; esac
+          case "$PARALLEL" in ''|*[!0-9]*|0) PARALLEL=4 ;; esac
+          script=tools/field_coverage_issue.py
+
+          gh api "repos/$REPO/contents/field-coverage.json?ref=api-coverage" \
+            -H "Accept: application/vnd.github.raw" > coverage.json
+          # The commit of main the published coverage was made from: the head of the
+          # latest successful API coverage run (its generatedAt is when it was written,
+          # so a merge during that run would look covered by it).
+          read -r covered_sha covered_at < <(gh api "repos/$REPO/actions/workflows/api_coverage.yml/runs?status=success&branch=main&per_page=1" \
+            --jq '.workflow_runs[0] // empty | "\(.head_sha) \(.created_at)"') || true
+          if [ -z "${covered_sha:-}" ]; then echo "::warning::No successful API coverage run found."; exit 0; fi
+          epoch() { date -u -d "$1" +%s; }
+          covered_at=$(epoch "$covered_at")
+          needCoverage=false   # an issue waits only for a coverage run that starts after its merges
+          now=$(date -u +%s)
+
+          # The pull requests of issue $1: on its claude/issue-<n>- branches.
+          prsOf() {
+            local prs='[]' part page
+            for page in 1 2 3 4 5; do
+              part=$(gh api "repos/$REPO/pulls?state=all&sort=created&direction=desc&per_page=100&page=$page")
+              prs=$(jq -s --arg p "claude/issue-$1-" '.[0] + [.[1][] | select(.head.ref | startswith($p))
+                      | {state, merged_at, closed_at, merge_commit_sha, ref: .head.ref}]' <(echo "$prs") <(echo "$part"))
+              [ "$(jq length <<<"$part")" -lt 100 ] && break
+            done
+            echo "$prs"
+          }
+          # Whether the coverage was made from a main that has every merge of these pull
+          # requests. When not, a new coverage run is asked for only if the last one
+          # started before a merge: a merge the comparison cannot place (an API error)
+          # must not start one coverage run after the other.
+          mergesCovered() {
+            local sha status merged
+            for sha in $(jq -r '.[] | select(.merged_at) | .merge_commit_sha' <<<"$1"); do
+              status=$(gh api "repos/$REPO/compare/$sha...$covered_sha" --jq .status) || status=unknown
+              case "$status" in ahead|identical) ;; *)
+                merged=$(jq -r --arg s "$sha" '.[] | select(.merge_commit_sha == $s) | .merged_at' <<<"$1")
+                if [ "$covered_at" -lt "$(epoch "$merged")" ]; then needCoverage=true
+                else echo "::warning::$sha (merged $merged) is not in the coverage's commit $covered_sha, made after it ($status)."; fi
+                return 1 ;;
+              esac
+            done
+          }
+
+          # Lists the fields of an issue still without a key into its body and a comment.
+          # $1 number, $2 file with its body; leaves the new body in newbody.md.
+          recordLeft() {
+            local left
+            left=$(python3 -I "$script" left coverage.json "$2")
+            { cat "$2"; printf '\n<!-- field-coverage-left: %s -->\n' "$left"; } > newbody.md
+            gh api -X PATCH "repos/$REPO/issues/$1" -F body=@newbody.md >/dev/null
+            if [ -n "$left" ]; then
+              { echo "These fields of this issue still have no key of their own on \`main\`, so a person has to look at them (the pull requests above say why); the next issues leave them out:"
+                echo
+                for f in $left; do echo "- \`$f\`"; done; } > comment.md
+            else
+              echo "Every field of this issue now has a key of its own on \`main\` (see the [field coverage](https://archicad-api.com/field-coverage/))." > comment.md
+            fi
+            gh api "repos/$REPO/issues/$1/comments" -F body=@comment.md >/dev/null
+          }
+
+          stillOpen='[]'       # bodies of the issues that stay open
+          justClosed='[]'      # bodies of the issues closed or listed in this run
+          hold=false           # a closed issue's list is not written yet: open nothing
+
+          # 1. Every open issue: still on its way, or done.
+          gh api "repos/$REPO/issues?state=open&labels=$LABEL&per_page=100" \
+            --jq '[.[] | select(.pull_request | not) | {number, body: (.body // ""), created_at}]' > open.json
+          for n in $(jq -r '.[].number' open.json); do
+            jq -r --argjson n "$n" '.[] | select(.number == $n) | .body' open.json > body.txt
+            created=$(jq -r --argjson n "$n" '.[] | select(.number == $n) | .created_at' open.json)
+            keep() { stillOpen=$(jq --rawfile b body.txt '. + [$b]' <<<"$stillOpen"); }
+            left=$(python3 -I "$script" left coverage.json body.txt)
+            if [ "$left" = "?" ]; then
+              echo "#$n has no list of fields: not this workflow's to judge; it counts as open."; keep; continue
+            fi
+            if [ -n "$left" ]; then
+              prs=$(prsOf "$n")
+              if [ "$(jq '[.[] | select(.state == "open")] | length' <<<"$prs")" -gt 0 ]; then
+                echo "#$n: its pull requests are still open."; keep; continue
+              fi
+              # Still on its way: a split whose parts are not all opened (counted once
+              # each, as the issue bot does, so a closed retry of a part is not another
+              # part), or no pull request at all - unless nothing happened for two days:
+              # then the chain stopped, and what is left goes to a person.
+              planned=$(gh api "repos/$REPO/issues/$n/comments?per_page=100" \
+                --jq '.[] | select(.user.login == "github-actions[bot]") | .body' |
+                grep -oE 'claude-split-plan: parts=[0-9]+' | tail -n 1 | grep -oE '[0-9]+$' || true)
+              parts=$(jq "[.[].ref | capture(\"^claude/issue-$n-part(?<k>[0-9]+)-\") | .k] | unique | length" <<<"$prs")
+              if [ "$(jq length <<<"$prs")" -eq 0 ] || { [ -n "$planned" ] && [ "$parts" -lt "$planned" ] && [ "$parts" -lt 6 ]; }; then
+                last=$(jq -r --arg c "$created" '[$c] + [.[].closed_at // empty] | max' <<<"$prs")
+                if [ $(( now - $(epoch "$last") )) -lt 172800 ]; then
+                  echo "#$n: its pull requests are not all opened yet."; keep; continue
+                fi
+                echo "#$n: no new pull request for two days - closing it with what is left."
+              fi
+              if ! mergesCovered "$prs"; then
+                echo "#$n: done, but the coverage does not have its last merge yet."
+                keep; continue
+              fi
+            fi
+            recordLeft "$n" body.txt
+            gh api -X PATCH "repos/$REPO/issues/$n" -f state=closed -f state_reason=completed >/dev/null
+            justClosed=$(jq --rawfile b newbody.md '. + [$b]' <<<"$justClosed")
+            echo "Closed #$n (still without a key: ${left:-none})."
+          done
+
+          # 2. The issues a pull request closed (Fixes #n, or auto-merge after the last
+          # part) get their list too, once the coverage has their merges; until then
+          # their fields are not known to be done, so no new issue opens.
+          closed='[]'
+          for page in 1 2 3; do
+            part=$(gh api "repos/$REPO/issues?state=closed&labels=$LABEL&per_page=100&page=$page")
+            closed=$(jq -s '.[0] + [.[1][] | select(.pull_request | not) | {number, body: (.body // "")}]' <(echo "$closed") <(echo "$part"))
+            [ "$(jq length <<<"$part")" -lt 100 ] && break
+          done
+          for n in $(jq -r '.[] | select((.body | contains("<!-- field-coverage: ")) and (.body | contains("<!-- field-coverage-left:") | not)) | .number' <<<"$closed"); do
+            if ! mergesCovered "$(prsOf "$n")"; then
+              echo "#$n was closed by its merge; the coverage does not have it yet."
+              hold=true; continue
+            fi
+            jq -r --argjson n "$n" '.[] | select(.number == $n) | .body' <<<"$closed" > body.txt
+            recordLeft "$n" body.txt
+            closed=$(jq --argjson n "$n" --rawfile b newbody.md 'map(if .number == $n then .body = $b else . end)' <<<"$closed")
+            echo "Listed what #$n left."
+          done
+          echo "coverage=$needCoverage" >> "$GITHUB_OUTPUT"
+          if [ "$hold" = true ]; then
+            echo "No new issue until the coverage has the merges that closed an issue."; exit 0
+          fi
+
+          # 3. The next issues, up to PARALLEL open at once.
+          jq '[.[].body]' <<<"$closed" | jq --argjson j "$justClosed" '. + $j' > closed.json
+          gh api "repos/$REPO/labels" -f name="$LABEL" -f color=0e8a16 \
+            -f description="Command keys for element fields, opened by field_coverage_issues.yml" >/dev/null 2>&1 || true
+          opened=""
+          while [ "$(jq length <<<"$stillOpen")" -lt "$PARALLEL" ]; do
+            echo "$stillOpen" > open-bodies.json
+            python3 -I "$script" next coverage.json closed.json open-bodies.json "$BATCH" > body.md
+            if [ ! -s body.md ]; then
+              echo "No more fields to hand out now (the rest have a key, are left for a person or are an open issue's)."; break
+            fi
+            count=$(grep -c '^| `API_' body.md)
+            types=$(grep -oE '^\| `API_[A-Za-z0-9]+Type`' body.md | sed -E 's/^\| `API_(.*)Type`/\1/' | uniq | paste -sd, - | sed 's/,/, /g')
+            noun=fields; [ "$count" -eq 1 ] && noun=field
+            number=$(gh api "repos/$REPO/issues" -f title="Command keys for $count element $noun: $types" \
+              -F body=@body.md -f "labels[]=$LABEL" --jq .number)
+            echo "Opened #$number ($count fields of $types)."
+            opened="$opened $number"
+            stillOpen=$(jq --rawfile b body.md '. + [$b]' <<<"$stillOpen")
+          done
+          echo "issues=${opened# }" >> "$GITHUB_OUTPUT"
+
+  triage:
+    # An issue opened with GITHUB_TOKEN starts no workflow run, so start the
+    # issue bot's fix job on each (workflow_dispatch is exempt from that rule).
+    # A job of its own, so the one above never holds the actions permission.
+    needs: open
+    if: ${{ needs.open.outputs.issues != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    steps:
+      - name: Start the Claude issue triage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBERS: ${{ needs.open.outputs.issues }}
+        run: |
+          set -u
+          for number in $NUMBERS; do
+            case "$number" in ''|*[!0-9]*) echo "::error::Unexpected issue number '$number'."; exit 1 ;; esac
+            # A failed dispatch only loses the automatic start: the claude-fix label still starts it.
+            if ! gh workflow run claude_issue_triage.yml --ref main -f issue_number="$number"; then
+              echo "::warning::Could not start the issue triage for #$number - apply the claude-fix label to run it."
+            fi
+          done
+
+  coverage:
+    # An issue is done but the published coverage predates its merges: start the
+    # API coverage run now instead of waiting up to six hours (more when GitHub
+    # drops the schedule); its `follow` job runs this workflow again. Not while
+    # one is queued or running, which brings the same.
+    needs: open
+    if: ${{ needs.open.outputs.coverage == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the API coverage run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          busy=0
+          for status in queued in_progress waiting pending requested; do
+            n=$(gh api "repos/$GH_REPO/actions/workflows/api_coverage.yml/runs?status=$status&per_page=10" --jq '.total_count')
+            busy=$((busy + n))
+          done
+          if [ "$busy" -gt 0 ]; then
+            echo "An API coverage run is already on its way."
+          else
+            gh workflow run api_coverage.yml --ref main
+            echo "Started the API coverage run."
+          fi

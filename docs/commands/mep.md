@@ -148,6 +148,8 @@ Returns:
 
 - `elements` (array of RebuiltMEPRoutingElement or ErrorItem, required): One item for each given routing element, in order.
 
+Grasshopper: `RebuildMEPRoutingElementsComponent`
+
 Example: [archicad-addon/Examples/MEP/RebuildMEPRoutingElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/MEP/RebuildMEPRoutingElements.py): Adds a node to a pipe route, then leaves out a node where it goes straight on, with RebuildMEPRoutingElements. Creates a temporary pipe route, rebuilds it twice, reads it back and deletes it. Requires Archicad 28 or later. Every segment, node and fitting gets a new guid (see guidMap in the response); labels, dimensions and other things attached to them are not carried over. Use ModifyMEPRoutingElements nodePositions instead when the node count stays the same: it keeps every guid. The route keeps its guid when Archicad allows it (else the response gives the new one), and each new segment keeps the size and settings of the old segment it lies along. Not kept: the element IDs, classifications, property values and own renovation status of single parts, and the route's design option; the item's warnings list anything else not carried over. A route that ends at a tee or has a take-off is refused, since Archicad deletes those with the route.
 
 ### ModifyMEPPorts
@@ -1353,8 +1355,8 @@ object: The details of an electrical circuit.
 - `wiringTypeName` (string, required): The name of the wiring type, as defined in the electrical project settings.
 - `connectedLoad` (ElectricalLoads, required)
 - `demandLoad` (ElectricalLoads, required)
-- `voltageDrop` (number, required)
-- `estimatedCableLength` (number, required)
+- `voltageDrop` (number, required): The voltage drop as Archicad's API reports it (ElectricalCircuit::GetVoltageDrop), passed on unchanged. Not a voltage drop in volts or percent: in Archicad 30 build 3001 it equals the wiring type's cross-sectional area (mm2) times estimatedCableLength (m), and the load has no effect on it (#3451). To estimate the drop, use the circuit's demandLoad, voltage and estimatedCableLength with the crossSectionalArea of its wiring type from GetElectricalProjectSettings.
+- `estimatedCableLength` (number, required): The estimated cable length of the circuit, in meters.
 
 ### ElectricalCircuitDetailsOrError
 

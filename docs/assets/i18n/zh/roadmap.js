@@ -45,6 +45,23 @@
         '每个版本及其说明和下载。<span class="nowrap">命令参考</span>标明了每个命令是在哪个版本中加入的。',
     'See the releases': '查看版本',
 
+    // Coming next (next-release.js)
+    'Coming next': '即将推出',
+    'Coming <em>on Monday.</em>': '<em>周一</em>发布。',
+    'Merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': '自 {version} 版本以来已合并，将在 {date} 的版本中发布。每一行都是版本说明中的原文，为英文。',
+    'Nothing merged since version {version} is listed for the release on {date} yet. A change shows here within an hour of being merged, with the line the release notes will carry.': '自 {version} 版本以来，{date} 的版本暂时还没有列出任何内容。更改合并后一小时内会显示在这里，并附上版本说明中的那一行。',
+    'For scripts and AI assistants': '面向脚本和 AI 助手',
+    'Fixed': '已修复',
+    'What changes': '变化内容',
+    '1 new script': '1 个新脚本',
+    '{count} new scripts': '{count} 个新脚本',
+    '1 new component': '1 个新组件',
+    '{count} new components': '{count} 个新组件',
+    '1 new command': '1 个新命令',
+    '{count} new commands': '{count} 个新命令',
+    '1 fix': '1 项修复',
+    '{count} fixes': '{count} 项修复',
+    'The new commands': '新命令',
     // Recently shipped
     'Recently shipped': '最近发布',
     'Already <em>here.</em>': '已经<em>实现。</em>',

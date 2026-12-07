@@ -5,6 +5,7 @@
     'Get started': 'Démarrer',
     'Docs': 'Docs',
     'Scripts': 'Scripts',
+    'In Archicad': 'Dans Archicad',
     'Share': 'Partager',
     'Community': 'Communauté',
     'About': 'À propos',

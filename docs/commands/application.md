@@ -2,7 +2,7 @@
 
 # Tapir commands: Application Commands
 
-The 42 commands of this group, with their parameters, results and examples. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+The 43 commands of this group, with their parameters, results and examples. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Application Commands
 
@@ -794,6 +794,37 @@ Grasshopper: `GetDialogAutoCloseComponent`
 
 Example: [archicad-addon/Examples/Application/GetDialogAutoClose.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Application/GetDialogAutoClose.py): Prints whether the dialog auto close is on with GetDialogAutoClose.
 
+### ExecuteCommands
+
+Runs several Tapir commands, in order, as one undo step: one Undo in Archicad takes them all back. When one of them fails (an error, an item that was not created, or an execution result with success false), the batch stops and Archicad rolls back everything it did, so a failure never leaves a half-done result; the tool defaults a command changed (for a favoriteName) are put back too. Every command's parameters are checked against its own input schema before anything runs. With dryRun the batch runs and answers as a real run does and is then rolled back the same way, so a script or an AI assistant can show what it would change before it changes anything. Only the element create, modify, move and delete commands, the layer commands and the property and classification commands listed in its schema can run in a batch for now, without a databaseId. Rollback was tested in Archicad 27 and 29 for elements, layers, property groups and values, classifications and navigator items; the classification, property and category defaults a favorite sets are not put back, as when the command runs on its own. Element change notifications may also report elements a rolled-back batch created.
+
+Group: Application Commands. Added in Tapir 2.2.0. Docs: https://archicad-api.com/archicad-addon/#ExecuteCommands
+
+Parameters:
+
+- `commands` (array of object, required): The commands to run, in this order, in one undo step. The batch stops at the first one that fails, and Archicad then rolls back everything the batch did.
+  - `command` (string ("CreateArcs", "CreateBeams", "CreateCircles", "CreateClassificationItems", "CreateClassificationSystems", "CreateColumns", "CreateHatches", "CreateHotspots", "CreateLamps", "CreateLayers", "CreateLineElements", "CreateMeshes", ...), required): The name of the Tapir command. Only these commands can run in a batch for now; others are refused before anything runs.
+  - `parameters` (object): The parameters of the command, as it takes them on its own. They are checked against the command's input schema before anything runs. A top-level databaseId is not accepted in a batch.
+- `undoName` (string): The name of the undo step in Archicad's Edit menu. Default: Execute Commands.
+- `dryRun` (DryRun): If true, the batch runs every command as a real run does, returns their answers, and then Archicad rolls back everything it did, as after a failed command, and puts the tool defaults back: the answers show what the batch would do, and the project is left unchanged, with no undo step. The elements and attributes the answers name no longer exist afterwards. Default is false.
+
+Returns:
+
+- `success` (boolean, required): True when every command ran without an error: their changes are kept, as one undo step (on a dry run: every command would succeed, and the changes were rolled back). False when the batch was refused before anything ran, or a command failed and Archicad rolled back everything the batch did.
+- `results` (array of object, required): One item per command that ran, in order, up to and including the one that failed. After a rollback the elements and attributes these answers name no longer exist.
+  - `command` (string, required): The name of the command.
+  - `response` (object, required): The command's answer, as it gives it on its own.
+- `failure` (object): Only when success is false: which command failed or was refused, and why.
+  - `commandIndex` (integer, required): The index of the command in commands, from 0.
+  - `command` (string): The name of the command.
+  - `message` (string, required): Why it failed.
+- `rolledBack` (boolean): When success is false, or on a dry run: true when commands had run and Archicad rolled back everything they did (and the tool defaults were put back), false when nothing ran.
+- `dryRun` (DryRunFlag)
+
+Grasshopper: `ExecuteCommandsComponent`
+
+Example: [archicad-addon/Examples/Application/ExecuteCommands.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Application/ExecuteCommands.py): Runs commands as one undo step with ExecuteCommands: first as a dry run that shows what the batch would do and changes nothing, then for real: creates two polylines in one batch, then moves the first one in a second batch. Each batch is one Undo in Archicad. When a command of a batch fails, Archicad rolls back everything the batch did, and the answer says which command failed in "failure". With "dryRun": true every command runs and answers, and then the whole batch is rolled back.
+
 ## Shared schema definitions
 
 Types that parameters and results refer to by name.
@@ -973,6 +1004,14 @@ SuccessfulExecutionResult or FailedExecutionResult: The result of the execution.
 ### ExecutionResults
 
 array of ExecutionResult: A list of execution results.
+
+### DryRun
+
+boolean: If true, the command makes all the checks of a real run and resolves the same targets, with the same errors, but changes nothing in the project and creates no undo step. The response is that of a real run with "dryRun": true added, and says for each target what the real run would do. Default is false.
+
+### DryRunFlag
+
+boolean (true): Present, and true, only in the response of a dry run (the dryRun input was true): nothing was changed in the project.
 
 ### ElementType
 

@@ -784,24 +784,57 @@ namespace TapirGrasshopperPlugin.Components
                 GH_ParamAccess.tree);
         }
 
+        // The commands this component sent in its last solution that sent
+        // any, for the Export Python Script component.
+        public CommandLog CommandLog { get; } = new CommandLog();
+
+        protected override void BeforeSolveInstance()
+        {
+            base.BeforeSolveInstance();
+            CommandLog.StartSolution();
+        }
+
+        public override void RemovedFromDocument(
+            GH_Document document)
+        {
+            CommandLog.Clear();
+            base.RemovedFromDocument(document);
+        }
+
         protected CommandResponse ToArchicad(
             string commandName,
             JObject commandParameters)
         {
-            return new ArchicadConnection(ConnectionSettings.Port).SendCommand(
+            var response = new ArchicadConnection(ConnectionSettings.Port)
+                .SendCommand(
+                    commandName,
+                    commandParameters);
+            CommandLog.Add(
+                false,
                 commandName,
-                commandParameters);
+                commandParameters,
+                response);
+            return response;
         }
 
         protected CommandResponse ToAddOn(
             string commandName,
             JObject commandParameters)
         {
-            return new ArchicadConnection(ConnectionSettings.Port)
+            var response = new ArchicadConnection(ConnectionSettings.Port)
                 .SendAddOnCommand(
                     "TapirCommand",
                     commandName,
                     commandParameters);
+
+            // Recorded after sending, so without the null fields that
+            // SendAddOnCommand leaves out.
+            CommandLog.Add(
+                true,
+                commandName,
+                commandParameters,
+                response);
+            return response;
         }
 
         protected bool TryGetCadResponse(

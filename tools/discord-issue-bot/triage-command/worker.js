@@ -6,15 +6,22 @@
 // Bot" workflow with workflow_dispatch - nothing else. It never reads
 // messages, never creates issues and never sees the Discord bot token.
 //
+// Its Cron Trigger (wrangler.toml) also starts the hourly count of the release
+// downloads, Site Data's run with downloads_only, every hour: GitHub's own
+// schedules are dropped or hours late when it is busy, and the Downloads page
+// starts from that count (scheduled, startDownloadsCount).
+//
 // Secrets: DISCORD_PUBLIC_KEY (the application's public key), GITHUB_TOKEN (a
 // fine-grained token with "Actions: read and write" on this one repository).
 // Variables: ALLOWED_ROLE_IDS and/or ALLOWED_USER_IDS (comma separated; with
 // neither set nobody is allowed), DISCORD_GUILD_ID (optional), and optionally
-// GITHUB_REPOSITORY, GITHUB_REF, WORKFLOW_FILE. Setup: README.md.
+// GITHUB_REPOSITORY, GITHUB_REF, WORKFLOW_FILE, SITE_DATA_WORKFLOW (empty: no
+// hourly count is started). Setup: README.md.
 
 const DEFAULT_REPOSITORY = 'ENZYME-APD/tapir-archicad-automation';
 const DEFAULT_REF = 'main';
 const DEFAULT_WORKFLOW = 'discord_issue_bot.yml';
+const DEFAULT_SITE_DATA_WORKFLOW = 'site_data.yml';
 const MAX_LOOKBACK_MINUTES = 10080; // one week
 const MAX_SIGNATURE_AGE_SECONDS = 300;
 const EPHEMERAL = 64; // only the person who ran the command sees the reply
@@ -103,10 +110,22 @@ function reply(content, type = CHANNEL_MESSAGE) {
 }
 
 export async function dispatchWorkflow(env, { dryRun, lookback }, fetchImpl = fetch) {
-  const repository = env.GITHUB_REPOSITORY || DEFAULT_REPOSITORY;
-  const workflow = env.WORKFLOW_FILE || DEFAULT_WORKFLOW;
   const inputs = { dry_run: dryRun ? 'true' : 'false' };
   if (lookback !== null) inputs.lookback_minutes = String(lookback);
+  return dispatch(env, env.WORKFLOW_FILE || DEFAULT_WORKFLOW, inputs, fetchImpl);
+}
+
+// Starts Site Data with downloads_only: the release downloads, the marketplace list and
+// the test runner, not the daily community count. Returns GitHub's status, or 0 when
+// SITE_DATA_WORKFLOW is set empty (turned off).
+export async function startDownloadsCount(env, fetchImpl = fetch) {
+  const workflow = env.SITE_DATA_WORKFLOW ?? DEFAULT_SITE_DATA_WORKFLOW;
+  if (!workflow) return 0;
+  return dispatch(env, workflow, { downloads_only: 'true' }, fetchImpl);
+}
+
+async function dispatch(env, workflow, inputs, fetchImpl) {
+  const repository = env.GITHUB_REPOSITORY || DEFAULT_REPOSITORY;
   const response = await fetchImpl(
     `https://api.github.com/repos/${repository}/actions/workflows/${workflow}/dispatches`,
     {
@@ -193,5 +212,12 @@ export default {
       return new Response('Bad JSON', { status: 400 });
     }
     return handleInteraction(interaction, env, { defer: (promise) => ctx.waitUntil(promise) });
+  },
+  // The Cron Trigger: a failure is only logged (wrangler tail, the dashboard's logs);
+  // the next hour tries again.
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(startDownloadsCount(env).then((status) => {
+      if (status !== 204 && status !== 0) console.log(`The downloads count did not start. ${describeFailure(status)}`);
+    }, () => console.log('The downloads count did not start: GitHub could not be reached.')));
   },
 };

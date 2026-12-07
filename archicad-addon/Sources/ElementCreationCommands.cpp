@@ -7,6 +7,12 @@
 #include "Base64Converter.hpp"
 #include "File.hpp"
 #include "Location.hpp"
+#include "MissingIndices.hpp"
+#ifdef ServerMainVers_2900
+#include "ACAPI/Favorite.hpp"
+#include "FileSystem.hpp"
+#include "Folder.hpp"
+#endif
 
 #include <algorithm>
 #include <cctype>
@@ -50,10 +56,15 @@ GS::Optional<GS::ObjectState> CreateElementsCommandBase::CreateElement (API_Elem
     const API_Element requestedElement = element;
     const GSErrCode err = ACAPI_Element_Create (&element, &memo);
     if (err != NoError) {
-        const GS::UniString context = GetCreateFailureContext (requestedElement, parameters);
-        return CreateErrorResponse (err, "Failed to create new " + GetElementTypeNonLocalizedName (elemTypeID) + (context.IsEmpty () ? GS::UniString () : GS::UniString (".") + context));
+        return CreateFailureResponse (err, requestedElement, memo, parameters);
     }
     return {};
+}
+
+GS::ObjectState CreateElementsCommandBase::CreateFailureResponse (GSErrCode err, const API_Element& requestedElement, const API_ElementMemo& memo, const GS::ObjectState& parameters) const
+{
+    const GS::UniString context = GetCreateFailureContext (requestedElement, parameters) + GetMissingIndicesOfNewElement (err, requestedElement, &memo, nullptr, &parameters);
+    return CreateErrorResponse (err, "Failed to create new " + GetElementTypeNonLocalizedName (elemTypeID) + (context.IsEmpty () ? GS::UniString () : GS::UniString (".") + context));
 }
 
 // The element types of these Create* commands that exist only in the model (floor plan and 3D),
@@ -78,6 +89,187 @@ static bool IsFloorPlanOnlyModelElementType (API_ElemTypeID elemTypeID)
             return false;
     }
 }
+
+#ifdef ServerMainVers_2900
+
+// A Railing favorite through the Archicad 29 favorite API. ACAPI_Favorite_Get gives out a railing favorite without
+// its parts: no subelements and no GDL parameters of its posts, rails, panels and balusters, so applied through
+// ACAPI_Element_ChangeDefaults a glass railing favorite became a post-and-rail railing without panels, and the
+// railings created from the metal railing favorites were gone after the command (confirmed live on Archicad 29).
+// ElementDefault::SetAsArchicadDefault makes the whole favorite the Railing tool default, as choosing it in the
+// Favorites palette does. The classifications, categories and properties of the favorite are applied as for the
+// other element types.
+static GSErrCode ApplyRailingFavoriteToDefaults (const GS::UniString& favoriteName)
+{
+    const ACAPI::Favorite::FavoriteManager manager = ACAPI::Favorite::GetFavoriteManager ();
+    const auto favorite = manager.GetFavoriteByName (favoriteName);
+    if (favorite.IsErr ()) {
+        return favorite.UnwrapErr ().kind;
+    }
+    const auto elementType = favorite.Unwrap ().GetElementType ();
+    if (elementType.IsErr () || GetElemTypeId (elementType.Unwrap ()) != API_RailingID) {
+        return APIERR_REFUSEDPAR;
+    }
+    const auto elementDefault = favorite.Unwrap ().GetElementDefault ();
+    if (elementDefault.IsErr ()) {
+        return elementDefault.UnwrapErr ().kind;
+    }
+    const auto setResult = elementDefault.Unwrap ().SetAsArchicadDefault ();
+    if (setResult.IsErr ()) {
+        return setResult.UnwrapErr ().kind;
+    }
+
+    API_Favorite oldFavorite (favoriteName);
+    oldFavorite.properties.New ();
+    oldFavorite.classifications.New ();
+    oldFavorite.elemCategoryValues.New ();
+    if (ACAPI_Favorite_Get (&oldFavorite) == NoError) {
+        for (const GS::Pair<API_Guid, API_Guid>& pair : *oldFavorite.classifications) {
+            TAPIR_Element_AddClassificationItemDefault (oldFavorite.element.header, pair.second);
+        }
+        for (const API_ElemCategoryValue& categoryValue : *oldFavorite.elemCategoryValues) {
+            TAPIR_Element_SetCategoryValueDefault (oldFavorite.element.header, categoryValue);
+        }
+        TAPIR_Element_SetPropertiesOfDefaultElem (oldFavorite.element.header, *oldFavorite.properties);
+    }
+    return NoError;
+}
+
+// The numbers of rails and handrails of a railing favorite. The Archicad API gives them out nowhere: the favorite
+// is exported as XML into a temporary folder and its XMLTag_NRails and XMLTag_NHandrails are read.
+static bool GetRailingFavoriteRailCounts (const GS::UniString& favoriteName, int& nRails, int& nHandrails)
+{
+    nRails = -1;
+    nHandrails = -1;
+    const ACAPI::Favorite::FavoriteManager manager = ACAPI::Favorite::GetFavoriteManager ();
+    const auto favorite = manager.GetFavoriteByName (favoriteName);
+    if (favorite.IsErr ()) {
+        return false;
+    }
+    IO::Location folder;
+    if (IO::fileSystem.GetSpecialLocation (IO::FileSystem::TemporaryFolder, &folder) != NoError) {
+        return false;
+    }
+    folder.AppendToLocal (IO::Name ("Tapir"));
+    folder.AppendToLocal (IO::Name ("RailingFavorite"));
+    // IO::Location, IO::Folder and IO::File throughout, so a temporary folder with non-ASCII characters works on
+    // every platform (a UTF-8 std::filesystem::path is read in the ANSI code page on Windows).
+    IO::fileSystem.Delete (folder);
+    if (IO::fileSystem.CreateFolderTree (folder) != NoError) {
+        return false;
+    }
+    if (!manager.ExportFavorites ({ favorite.Unwrap () }, folder).IsErr ()) {
+        const IO::Folder exportFolder (folder);
+        exportFolder.Enumerate ([&] (const IO::Name& name, bool isFolder) {
+            if (isFolder || !name.GetExtension ().IsEqual ("xml", CaseInsensitive)) {
+                return;
+            }
+            IO::File file (IO::Location (folder, name), IO::File::OnNotFound::Fail);
+            USize length = 0;
+            if (file.GetStatus () != NoError || file.Open (IO::File::OpenMode::ReadMode) != NoError) {
+                return;
+            }
+            std::string text;
+            if (file.GetDataLength (&length) == NoError && length > 0) {
+                text.resize (length);
+                if (file.ReadBin (&text[0], length) != NoError) {
+                    text.clear ();
+                }
+            }
+            file.Close ();
+            const auto readCount = [&text] (const char* tag) {
+                const std::string open = std::string ("<") + tag + ">";
+                const size_t pos = text.find (open);
+                return pos == std::string::npos ? -1 : std::atoi (text.c_str () + pos + open.size ());
+            };
+            nRails = readCount ("XMLTag_NRails");
+            nHandrails = readCount ("XMLTag_NHandrails");
+        });
+    }
+    IO::fileSystem.Delete (folder);
+    return nRails >= 0 && nHandrails >= 0;
+}
+
+template <typename T>
+static GSSize GetRailingMemoArraySize (const T* ptr)
+{
+    return ptr == nullptr ? 0 : BMGetPtrSize (reinterpret_cast<GSConstPtr> (ptr)) / static_cast<GSSize> (sizeof (T));
+}
+
+// The GDL parameters of the parts of the Railing tool default, for ACAPI_Element_CreateExt. ACAPI_Element_Create
+// takes only the structure of the parts from the tool default and gives every part the parameters of its library
+// part (confirmed live: the glass panels of a favorite came with the fixings of Railing Panel.gsm). Archicad gives
+// the parameters of each kind of part through ACAPI_Element_GetDefaultsExt, but it crashes when it is asked for a
+// kind the default has none of (confirmed live: an inner post of a glass railing, a handrail of a metal one), so
+// only the kinds the favorite has are asked for: posts when the default post has a library part, the top rail when
+// it is visible, rails and handrails by the numbers of the favorite, and inner posts, panels and balusters by the
+// subelement arrays of the defaults memo. A part kind that answers no parameters is left out. The caller disposes
+// the memos of the returned subelements.
+static GS::Array<API_SubElement> GetRailingPartDefaults (const API_Element& element, const API_ElementMemo& memo, int nRails, int nHandrails)
+{
+    const API_RailingType& railing = element.railing;
+    struct PartKind { API_SubElementType subType; API_ElemTypeID typeId; GSSize count; };
+    const PartKind kinds[] = {
+        { APISubElement_RailingPost,      API_RailingPostID,      railing.defNode.defPost.symbID != APINULLGuid ? 1 : 0 },
+        { APISubElement_RailingToprail,   API_RailingToprailID,   railing.defSegment.defToprail.visible ? 1 : 0 },
+        { APISubElement_RailingHandrail,  API_RailingHandrailID,  nHandrails > 0 ? 1 : 0 },
+        { APISubElement_RailingRail,      API_RailingRailID,      nRails > 0 ? 1 : 0 },
+        { APISubElement_RailingInnerPost, API_RailingInnerPostID, GetRailingMemoArraySize (memo.railingInnerPosts) },
+        { APISubElement_RailingPanel,     API_RailingPanelID,     GetRailingMemoArraySize (memo.railingPanels) },
+        { APISubElement_RailingBaluster,  API_RailingBalusterID,  GetRailingMemoArraySize (memo.railingBalusters) },
+    };
+    GS::Array<API_SubElement> partDefaults;
+    for (const PartKind& kind : kinds) {
+        for (GSSize i = 0; i < kind.count; ++i) {
+            API_Element defaults = {};
+            defaults.header.type = API_RailingID;
+            API_ElementMemo defaultsMemo = {};
+            API_SubElement part = {};
+            part.subType = kind.subType;
+            part.subIndex = static_cast<Int32> (i);
+            part.subElem.header.type = kind.typeId;
+            const GSErrCode err = ACAPI_Element_GetDefaultsExt (&defaults, &defaultsMemo, 1, &part);
+            ACAPI_DisposeElemMemoHdls (&defaultsMemo);
+            if (err == NoError && part.memo.params != nullptr) {
+                ACAPI_ELEMENT_MASK_SETFULL (part.mask);
+                partDefaults.Push (part);
+            } else {
+                ACAPI_DisposeElemMemoHdls (&part.memo);
+            }
+        }
+    }
+    return partDefaults;
+}
+
+// Creates a railing from the Railing tool default that favoriteName was made (ApplyRailingFavoriteToDefaults), with
+// the GDL parameters of its parts. Without the numbers of rails and handrails of the favorite, or when Archicad
+// refuses the parameters, it is created as ACAPI_Element_Create creates it.
+static GSErrCode CreateRailingFromFavoriteDefaults (const GS::UniString& favoriteName, API_Element& element, API_ElementMemo& memo)
+{
+    int nRails = 0;
+    int nHandrails = 0;
+    if (!GetRailingFavoriteRailCounts (favoriteName, nRails, nHandrails)) {
+        return ACAPI_Element_Create (&element, &memo);
+    }
+    GS::Array<API_SubElement> partDefaults = GetRailingPartDefaults (element, memo, nRails, nHandrails);
+    const GS::OnExit disposePartDefaults ([&partDefaults] () {
+        for (API_SubElement& part : partDefaults) {
+            ACAPI_DisposeElemMemoHdls (&part.memo);
+        }
+    });
+    if (partDefaults.IsEmpty ()) {
+        return ACAPI_Element_Create (&element, &memo);
+    }
+    const API_Element requested = element;
+    const GSErrCode err = ACAPI_Element_CreateExt (&element, &memo, partDefaults.GetSize (), partDefaults.GetContent ());
+    if (err == NoError) {
+        return NoError;
+    }
+    element = requested;
+    return ACAPI_Element_Create (&element, &memo);
+}
+
+#endif
 
 GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
@@ -233,7 +425,13 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
                 GS::UniString favoriteName;
                 const bool hasFavoriteName = data.Get ("favoriteName", favoriteName) && !favoriteName.IsEmpty ();
                 if (hasFavoriteName) {
+#ifdef ServerMainVers_2900
+                    const GSErrCode favoriteErr = elemTypeID == API_RailingID
+                        ? ApplyRailingFavoriteToDefaults (favoriteName)
+                        : ApplyFavoriteToElementDefaults (favoriteName, elemTypeID);
+#else
                     const GSErrCode favoriteErr = ApplyFavoriteToElementDefaults (favoriteName, elemTypeID);
+#endif
                     if (favoriteErr != NoError) {
                         // Say which of the two usual causes it was: ApplyFavoriteToElementDefaults
                         // answers APIERR_REFUSEDPAR for a favorite of another element type, and
@@ -2556,18 +2754,6 @@ static GS::Optional<GS::UniString> CheckPolylineRepeatedPoints (const GS::Array<
 
 // Defined with the object commands below.
 static bool ResolveAttributeIndex (const GS::ObjectState& attributeId, API_AttrTypeID attributeType, API_AttributeIndex& attributeIndex);
-
-static bool AttributeIndexExists (API_AttrTypeID attributeType, Int32 index)
-{
-    API_Attribute attribute = {};
-    attribute.header.typeID = attributeType;
-    attribute.header.index = ACAPI_CreateAttributeIndex (index);
-    if (ACAPI_Attribute_Get (&attribute) != NoError) {
-        return false;
-    }
-    DisposeAttribute (attribute);
-    return true;
-}
 
 // ACAPI_ELEMENT_MASK_SET marks a member by its first byte, so both members of an
 // API_ExtendedPenType are marked, the color override too.
@@ -5289,7 +5475,7 @@ static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& paramet
 
             err = ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_AddPars, true);
             if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, "Failed to modify element."));
+                executionResults (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify element.", err, element.header)));
                 continue;
             }
             changeReporter.MarkChanged (element.header.guid);
@@ -5642,7 +5828,7 @@ GS::ObjectState ModifyTextsCommand::Execute (const GS::ObjectState& parameters, 
                     }
                 }
             }
-            executionResults (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, "Failed to modify the Text."));
+            executionResults (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify the Text.", err, element.header)));
         }
         return NoError;
     });
@@ -6248,7 +6434,7 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
                     continue;
                 }
             }
-            executionResults (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, "Failed to modify the Label."));
+            executionResults (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify the Label.", err, element.header)));
         }
         return NoError;
     });
@@ -6933,6 +7119,25 @@ static GS::Optional<GS::ObjectState> ApplyRailingTemplate (const GS::ObjectState
         element.header.renovationFilterGuid = templ.header.renovationFilterGuid;
     }
     return {};
+}
+
+// A railing made from a favorite on Archicad 29 and later is created with the GDL parameters of its
+// posts, rails, panels and balusters (CreateRailingFromFavoriteDefaults); every other railing as the
+// other Create commands make their elements.
+GS::Optional<GS::ObjectState> CreateRailingsCommand::CreateElement (API_Element& element, API_ElementMemo& memo, const GS::ObjectState& parameters) const
+{
+#ifdef ServerMainVers_2900
+    GS::UniString railingFavoriteName;
+    if (parameters.Get ("favoriteName", railingFavoriteName) && !railingFavoriteName.IsEmpty () && parameters.Get ("templateElementId") == nullptr) {
+        const API_Element requestedElement = element;
+        const GSErrCode err = CreateRailingFromFavoriteDefaults (railingFavoriteName, element, memo);
+        if (err != NoError) {
+            return CreateFailureResponse (err, requestedElement, memo, parameters);
+        }
+        return {};
+    }
+#endif
+    return CreateElementsCommandBase::CreateElement (element, memo, parameters);
 }
 
 // ApplyRailingTemplate copies the template's renovation status into the header, but ACAPI_Element_Create
@@ -11141,7 +11346,7 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
 
             err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
             if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, "Failed to modify the angle dimension."));
+                executionResults (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify the angle dimension.", err, element.header)));
                 continue;
             }
 
@@ -11383,7 +11588,7 @@ GS::ObjectState ModifyLevelDimensionsCommand::Execute (const GS::ObjectState& pa
 
             err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
             if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, "Failed to modify the level dimension."));
+                executionResults (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify the level dimension.", err, element.header)));
                 continue;
             }
 

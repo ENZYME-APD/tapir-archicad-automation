@@ -195,3 +195,23 @@ jobs:
           gh issue edit "${{ vars.API_COVERAGE_ISSUE }}" --body-file issue-body.md
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # field_coverage_issues.yml follows every API coverage run (workflow_run), but GitHub starts no
+  # workflow_run for a run that GITHUB_TOKEN started: the run field_coverage_issues.yml itself starts
+  # when an issue only waits for a coverage of its merges. So such a run starts that workflow here,
+  # once the coverage is published. Runs on the schedule or by a person reach it by workflow_run.
+  follow:
+    needs: update
+    if: success() && github.triggering_actor == 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write   # dispatch field_coverage_issues.yml
+    steps:
+      - name: Start the field coverage issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh workflow run field_coverage_issues.yml --repo "$REPO" --ref main \
+            || echo "::warning::could not start field_coverage_issues.yml"
