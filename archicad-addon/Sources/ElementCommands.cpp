@@ -10716,14 +10716,15 @@ GS::Optional<GS::UniString> GetCollisionsCommand::GetRawResponseSchema () const
 static API_Guid ShowByRenovationFilter (const GS::Array<API_Guid>& guids, const API_Guid& ownFilter);
 
 // ACAPI_Element_GetCollisions answers from the model as the current window shows it. With a Layout
-// current it leaves out wall joins (two joined walls collide), and on a floor plan whose renovation
-// filter hides one of the elements it leaves out that element's joins (Archicad 29 and 30). So the
-// command computes in the database that contains the elements (the floor plan), with a renovation
-// filter that shows them all when the plan's own hides one (as DeleteElements does), and puts the
-// plan's filter, the starting database and the front window's own filter back afterwards: setting
-// the plan's filter with the 3D window in front changes the 3D window's filter too. In front of a
-// viewpoint that is not Auto-rebuild Model the filter is left alone: changing it there opens a
-// modal warning (#3107).
+// current it leaves out wall joins (two joined walls collide), and under a renovation filter that
+// hides one of the elements it leaves out that element's joins; so does one that shows both an
+// Existing and a New wall ("05 New Construction" of the INT template), so showing them is not
+// enough (Archicad 29 and 30). So the command computes in the database that contains the elements
+// (the floor plan), under the first renovation filter of the project that shows them all (the same
+// for every window), and puts the plan's filter, the starting database and the front window's own
+// filter back afterwards: setting the plan's filter with the 3D window in front changes the 3D
+// window's filter too. In front of a viewpoint that is not Auto-rebuild Model the filter is left
+// alone: changing it there opens a modal warning (#3107).
 GS::ObjectState GetCollisionsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elementsGroup1;
@@ -10758,11 +10759,9 @@ GS::ObjectState GetCollisionsCommand::Execute (const GS::ObjectState& parameters
     if (hasStartingDatabase && !allIds.IsEmpty ()) {
         ChangeToContainingDatabase (allIds.GetFirst (), currentDatabase);
         if (mayChangeRenovationFilter && ACAPI_Renovation_GetActualRenovationFilter (&planFilter) == NoError) {
-            bool allShown = true;
-            for (const API_Guid& guid : allIds) {
-                allShown = allShown && ACAPI_Element_Filter (guid, APIFilt_IsVisibleByRenovation);
-            }
-            renovationFilterChanged = !allShown && ShowByRenovationFilter (allIds, planFilter) != APINULLGuid;
+            ShowByRenovationFilter (allIds, APINULLGuid);
+            API_Guid filterNow = APINULLGuid;
+            renovationFilterChanged = ACAPI_Renovation_GetActualRenovationFilter (&filterNow) != NoError || filterNow != planFilter;
         }
     }
 
@@ -15695,7 +15694,9 @@ GS::Optional<GS::UniString> DeleteElementsCommand::GetRawResponseSchema () const
 // set as its filter; APINULLGuid when no filter shows them all, and the window keeps its own.
 // ACAPI_Element_Delete skips an element the window's renovation filter hides, with NoError (a New
 // element on a Current State plan), so DeleteElements shows them first (#3310). Each filter is tried
-// in turn, starting from the window's own; the caller puts the window's own filter back.
+// in turn, starting from the window's own; the caller puts the window's own filter back. With ownFilter
+// APINULLGuid every filter is tried in the project's order, and when none shows them all the last one
+// tried stays set for the caller to put its own back.
 static API_Guid ShowByRenovationFilter (const GS::Array<API_Guid>& guids, const API_Guid& ownFilter)
 {
     const auto allShown = [&] () {
@@ -15719,8 +15720,10 @@ static API_Guid ShowByRenovationFilter (const GS::Array<API_Guid>& guids, const 
             return filter;
         }
     }
-    API_Guid own = ownFilter;
-    ACAPI_Renovation_SetActualRenovationFilter (&own);
+    if (ownFilter != APINULLGuid) {
+        API_Guid own = ownFilter;
+        ACAPI_Renovation_SetActualRenovationFilter (&own);
+    }
     return APINULLGuid;
 }
 

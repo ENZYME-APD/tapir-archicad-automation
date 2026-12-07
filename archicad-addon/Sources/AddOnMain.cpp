@@ -1050,7 +1050,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetCollisionsCommand> (
             elementCommands, "1.2.2",
-            "Detect collisions between the given two groups of elements. The answer is the same from any window: it is computed in the floor plan with every given element shown by the renovation filter (wall joins and priority-based cuts included), and the windows keep their renovation filters. In front of a section, elevation or 3D document that is not Auto-rebuild Model the filter is not changed, so an element that filter hides is checked without its joins."
+            "Detect collisions between the given two groups of elements. The answer is the same from any window: it is computed in the floor plan under the first renovation filter of the project that shows every given element (with wall joins and priority-based cuts, which Archicad leaves out on a Layout and under a filter that hides one of the elements), and every window keeps its renovation filter. In front of a section, elevation or 3D document that is not Auto-rebuild Model the plan's filter is not changed, so the answer is the plan's under its own filter."
         );
         err |= RegisterCommand<HighlightElementsCommand> (
             elementCommands, "1.0.3",
