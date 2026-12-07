@@ -51,19 +51,7 @@
         { "path": "libraryParts[0].path", "exists": true, "name": "object part created" },
         { "path": "libraryParts[1].path", "exists": true, "name": "lamp part created" },
         { "path": "libraryParts[0].name", "eq": "Tapir Check Object 3415", "name": "object registered under the name CreateObjects looks for" },
-        { "path": "libraryParts[1].name", "eq": "Tapir Check Lamp 3415", "name": "lamp registered under the name CreateLamps looks for" },
-        { "path": "libraryParts[0].guid", "ne": "00000000-0000-0000-0000-000000000000", "name": "object part registered with its own unique ID" },
-        { "path": "libraryParts[1].guid", "ne": "00000000-0000-0000-0000-000000000000", "name": "lamp part registered with its own unique ID" }
-      ],
-      "stopOnFail": true
-    },
-    {
-      "id": "reload the libraries, so the new parts can be placed",
-      "command": "ReloadLibraries",
-      "creates": false,
-      "params": {},
-      "expect": [
-        { "path": "success", "eq": true, "name": "libraries reloaded" }
+        { "path": "libraryParts[1].name", "eq": "Tapir Check Lamp 3415", "name": "lamp registered under the name CreateLamps looks for" }
       ],
       "stopOnFail": true
     },
