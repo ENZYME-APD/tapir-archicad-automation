@@ -9,6 +9,7 @@
 #include "ElementGDLParameterCommands.hpp"
 
 #include "MigrationHelper.hpp"
+#include "MissingIndices.hpp"
 #include "NotificationCommands.hpp"
 
 #ifdef ServerMainVers_2900
@@ -4722,6 +4723,29 @@ GS::Optional<GS::UniString> ApplyShellStructure (
         ACAPI_ELEMENT_MASK_SET ((*mask), API_ShellType, shellBase.modelElemStructureType);
         ACAPI_ELEMENT_MASK_SET ((*mask), API_ShellType, shellBase.buildingMaterial);
         ACAPI_ELEMENT_MASK_SET ((*mask), API_ShellType, shellBase.composite);
+    }
+    changed = true;
+    return {};
+}
+
+// The Junction Order of a shell (API_ShellBaseType::compositionPriority, #3693), which
+// CreateShells and ModifyShells take and GetDetailsOfElements reads as junctionOrder.
+static GS::Optional<GS::UniString> ApplyShellJunctionOrder (
+    API_Element& element,
+    API_Element* mask,
+    const GS::ObjectState& details,
+    bool& changed)
+{
+    if (!details.Contains ("junctionOrder")) {
+        return {};
+    }
+    Int32 junctionOrder = 0;
+    if (!details.Get ("junctionOrder", junctionOrder)) {
+        return GS::UniString ("'junctionOrder' must be an integer.");
+    }
+    element.shell.shellBase.compositionPriority = junctionOrder;
+    if (mask != nullptr) {
+        ACAPI_ELEMENT_MASK_SET ((*mask), API_ShellType, shellBase.compositionPriority);
     }
     changed = true;
     return {};
@@ -10471,13 +10495,14 @@ GS::Optional<GS::ObjectState> CreateWallsCommand::CreateElement (API_Element& el
         return CreateElementsCommandBase::CreateElement (element, memo, parameters);
     }
 
+    const API_Element requestedElement = element;
     GSErrCode err = NoError;
     {
         const WallDefaultBasicStructureScope basicStructureDefault;
         err = ACAPI_Element_Create (&element, &memo);
     }
     if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to create the polygonal Wall.");
+        return CreateErrorResponse (err, "Failed to create the polygonal Wall." + GetMissingIndicesOfNewElement (err, requestedElement, &memo, nullptr, &parameters));
     }
 
     API_Element created = {};
@@ -12438,6 +12463,10 @@ GS::Optional<GS::UniString> CreateShellsCommand::GetInputParametersSchema () con
                     "endSideEdgeTrim": {
                         "$ref": "#/ShellEdgeTrim",
                         "description": "Optional trim of the edge that the profile's last point sweeps. Perpendicular at pi/2 by default."
+                    },
+                    "junctionOrder": {
+                        "type": "integer",
+                        "description": "Optional Junction Order of the shell: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. The value Archicad keeps (API_ShellBaseType::compositionPriority), as GetDetailsOfElements reads it with the same key, not the number the dialog shows: a shell of the default settings reads 5200. From the Shell tool defaults (or favoriteName) by default."
                     }
                 },
                 "additionalProperties": false,
@@ -12495,6 +12524,11 @@ GS::Optional<GS::ObjectState> CreateShellsCommand::SetTypeSpecificParameters (AP
     }
     parameters.Get ("thickness", element.shell.shellBase.thickness);
     parameters.Get ("isFlipped", element.shell.isFlipped);
+    bool junctionOrderApplied = false;
+    error = ApplyShellJunctionOrder (element, nullptr, parameters, junctionOrderApplied);
+    if (error.HasValue ()) {
+        return CreateErrorResponse (APIERR_BADPARS, error.Get ());
+    }
 
     error = ApplyShellClassParameters (element, memo, parameters);
     if (!error.HasValue ()) {
@@ -24811,6 +24845,10 @@ GS::Optional<GS::UniString> ModifyShellsCommand::GetInputParametersSchema () con
                         },
                         "cutBodyType": {
                             "$ref": "#/ShellCutBodyTypeUpdate"
+                        },
+                        "junctionOrder": {
+                            "type": "integer",
+                            "description": "The new Junction Order of the shell: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. The value Archicad keeps (API_ShellBaseType::compositionPriority), as GetDetailsOfElements returns it, not the number the dialog shows: a shell of the default settings reads 5200. The item fails when Archicad does not keep it."
                         },)") + ShellBaseFloorPlanAndSectionSchemaProperties + R"(
                     },
                     "additionalProperties": false,
@@ -24933,6 +24971,12 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                 changed = true;
             }
 
+            error = ApplyShellJunctionOrder (element, &mask, item, changed);
+            if (error.HasValue ()) {
+                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, error.Get ()));
+                continue;
+            }
+
             if (!changed && !edgeMaterials.any) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "No shell fields to modify."));
                 continue;
@@ -24954,6 +24998,15 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                 err = WriteShellEdgeMaterials (element.header.guid, edgeMaterials);
                 if (err != NoError) {
                     results.Push (CreateFailedExecutionResult (err, changed ? "Modified the shell, but failed to write its edge surfaces." : "Failed to write the shell's edge surfaces."));
+                    continue;
+                }
+            }
+            // The Junction Order, read back (#3693): a value Archicad does not keep is not reported as done.
+            if (item.Contains ("junctionOrder")) {
+                API_Element stored = {};
+                stored.header.guid = element.header.guid;
+                if (ACAPI_Element_Get (&stored) != NoError || stored.shell.shellBase.compositionPriority != element.shell.shellBase.compositionPriority) {
+                    results.Push (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not keep the shell's junctionOrder."));
                     continue;
                 }
             }
@@ -27281,7 +27334,7 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
 
             err = ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker);
             if (err != NoError) {
-                elements.Push (CreateErrorResponse (err, "Failed to create section."));
+                elements.Push (CreateErrorResponse (err, "Failed to create section." + GetMissingIndicesOfNewElement (err, element, &memo, &marker, &data)));
                 continue;
             }
             const GS::Optional<GS::UniString> notKept = KeepCreatedSectionNameIdAndDepth (element.header.guid, requestedName, requestedId, requestedDepth, err);
@@ -28006,7 +28059,7 @@ GS::ObjectState CreateElevationsCommand::Execute (const GS::ObjectState& paramet
 
             err = ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker);
             if (err != NoError) {
-                elements.Push (CreateErrorResponse (err, "Failed to create elevation."));
+                elements.Push (CreateErrorResponse (err, "Failed to create elevation." + GetMissingIndicesOfNewElement (err, element, &memo, &marker, &data)));
                 continue;
             }
             const GS::Optional<GS::UniString> notKept = KeepCreatedSectionNameIdAndDepth (element.header.guid, requestedName, requestedId, requestedDepth, err);
@@ -28685,7 +28738,7 @@ static GS::ObjectState CreateInteriorElevationsOnActiveStory (const GS::Array<GS
             marker.subType = APISubElement_MainMarker;
             err = ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker);
             if (err != NoError) {
-                elements.Push (CreateErrorResponse (err, "Failed to create interior elevation."));
+                elements.Push (CreateErrorResponse (err, "Failed to create interior elevation." + GetMissingIndicesOfNewElement (err, element, &memo, &marker, &data)));
                 continue;
             }
             elements.Push (CreateElementIdObjectState (element.header.guid));
@@ -30686,7 +30739,7 @@ static GS::ObjectState ExecuteCreateDetailMarkers (const GS::ObjectState& parame
             element.detail.linkData.sourceMarker = true;
             err = ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker);
             if (err != NoError) {
-                elements.Push (CreateErrorResponse (err, "Failed to create the marker."));
+                elements.Push (CreateErrorResponse (err, "Failed to create the marker." + GetMissingIndicesOfNewElement (err, element, &memo, &marker, &data)));
                 continue;
             }
             elements.Push (CreateElementIdObjectState (element.header.guid));
@@ -33102,7 +33155,6 @@ void AppendRailingRailNotApplied (GS::UniString& notApplied, const char* kindNam
     }
 }
 
-// What ModifyRailings asked a railing for, read back once the undoable command has ended.
 // The names of the settings of a rail end, as GetDetailsOfElements gives them (AddRailingRailEndSettings).
 template <typename T>
 struct RailingEnumName {
@@ -33688,6 +33740,7 @@ void AppendRailingDefaultNodeNotApplied (GS::UniString& notApplied, const Railin
     }
 }
 
+// What ModifyRailings asked a railing for, read back once the undoable command has ended.
 struct RailingCheck {
     UIndex      resultIndex = 0;
     API_Element wanted = {};
