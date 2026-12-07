@@ -1,0 +1,101 @@
+{
+  "title": "CreateCameras and ModifyCameras write, and GetCameras reads, the frames a camera waits; GetCameras also reads the Bezier direction of the path and the cameras the animation shows (#3693)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "create a Camera Set",
+      "command": "CreateCameraSets",
+      "params": {
+        "cameraSets": [
+          { "name": "Tapir check camera animation" }
+        ]
+      },
+      "save": {
+        "set": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "set created" }
+      ]
+    },
+    {
+      "id": "create four cameras, the first with its wait frames",
+      "command": "CreateCameras",
+      "params": {
+        "cameras": [
+          {
+            "cameraSetElementId": { "guid": "${set}" },
+            "cameraPosition": { "x": 831.25, "y": 832.5, "z": 1.75 },
+            "targetPosition": { "x": 841.25, "y": 832.5, "z": 1.25 },
+            "waitFrames": 17
+          },
+          {
+            "cameraSetElementId": { "guid": "${set}" },
+            "cameraPosition": { "x": 851.5, "y": 833.75, "z": 2.25 },
+            "targetPosition": { "x": 851.5, "y": 843.75, "z": 1.5 }
+          },
+          {
+            "cameraSetElementId": { "guid": "${set}" },
+            "cameraPosition": { "x": 861.5, "y": 834.75, "z": 2.25 },
+            "targetPosition": { "x": 861.5, "y": 844.75, "z": 1.5 }
+          },
+          {
+            "cameraSetElementId": { "guid": "${set}" },
+            "cameraPosition": { "x": 871.5, "y": 835.75, "z": 2.25 },
+            "targetPosition": { "x": 871.5, "y": 845.75, "z": 1.5 }
+          }
+        ]
+      },
+      "save": {
+        "cam1": "elements[0].elementId.guid",
+        "cam2": "elements[1].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 4 },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "camera 1 created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "camera 2 created" },
+        { "path": "elements[2].elementId.guid", "exists": true, "name": "camera 3 created" },
+        { "path": "elements[3].elementId.guid", "exists": true, "name": "camera 4 created" }
+      ]
+    },
+    {
+      "id": "GetCameras reads what CreateCameras wrote",
+      "command": "GetCameras",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "cameraSets[*].cameras[*].waitFrames", "contains": 17, "name": "camera 1 waits 17 frames" },
+        { "path": "cameraSets[*].cameras[*].bezierDirectionAngle", "exists": true, "name": "the Bezier direction Archicad computed read" },
+        { "path": "cameraSets[*].showFrom", "exists": true, "name": "the set's showFrom read" },
+        { "path": "cameraSets[*].showTo", "exists": true, "name": "the set's showTo read" }
+      ]
+    },
+    {
+      "id": "ModifyCameras changes camera 2's wait frames",
+      "command": "ModifyCameras",
+      "creates": false,
+      "params": {
+        "cameras": [
+          {
+            "cameraElementId": { "guid": "${cam2}" },
+            "waitFrames": 13
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1 },
+        { "path": "executionResults[0].success", "eq": true, "name": "camera 2 changed" }
+      ]
+    },
+    {
+      "id": "GetCameras reads camera 2's new wait frames, and camera 1 keeps its own",
+      "command": "GetCameras",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "cameraSets[*].cameras[*].waitFrames", "contains": 13, "name": "camera 2 waits 13 frames" },
+        { "path": "cameraSets[*].cameras[*].waitFrames", "contains": 17, "name": "camera 1 still waits 17 frames" },
+        { "path": "cameraSets[*].cameraSetElementId.guid", "contains": "${set}", "name": "the set is listed" }
+      ]
+    }
+  ]
+}

@@ -89,6 +89,18 @@ member the combined result does not pass (a failure of its own, its checks did n
 stopped, or a failure that belongs to no check, such as Archicad not quitting). Turned off with the repository
 variable `TEST_BUNDLE=false`, everything is tested alone again.
 
+**Main itself (the baseline).** After the pull requests, a pass also tests the newest build of `main`
+with every check, at most once per build of `main` and once every 20 hours per Archicad version, and
+posts the result on the issue `test_bundle.yml` keeps open for it (labelled `test-baseline`, opened by
+github-actions[bot]; nothing else is used). It sets no status: it says which checks fail on `main` in
+your Archicad and language, so the review does not blame a pull request for a failure `main` has too,
+and so what is broken in what was already merged shows up on its own. Not when you name pull requests
+(`test 3673`) or test every open one.
+
+**Blocker fixes first.** A pull request whose body says it fixes (`Fixes #n`) an open issue labelled
+`test-blocker` is tested before the others, right after the combined build: the pull requests that issue
+parked wait for it.
+
 **How your Tapir is left alone.** Archicad keeps the list of add-ons from *Add-On Manager* in the
 registry (`HKCU\Software\GRAPHISOFT\Archicad\Archicad <version> …\Add-On Manager\Include` and
 `…\Disable`). For a test the runner copies the build to `%LOCALAPPDATA%\TapirRunner\builds`,
@@ -137,7 +149,11 @@ waits). The runner writes what the dialog says and which template it opened into
 that Archicad by force (its untitled project is never saved) and puts your add-on back, as it does
 after `startTimeout`: a dialog on the runner's hidden desktop could not be answered anyway. To see
 it, start that Archicad yourself by double-clicking the template the log names; a wrong template is
-changed with `blankTemplate` in the configuration. An Archicad that answers on its port but not with Tapir
+changed with `blankTemplate` in the configuration. Setup picks the stock template in the Archicad's
+defaults folder in any language (a name with the word template, "Vorlage", "Modèle", ...; then Graphisoft's
+numbering), not a special one (MEP, landscape) whose defaults may lack what the checks place, as a German
+Archicad 30 got (#3709, #3718); a template the older rule had picked is replaced by that rule when the runner
+starts; one you chose, from that folder or anywhere else, stays. Every posted result names the template under its table. An Archicad that answers on its port but not with Tapir
 (the test build did not load) stops the start after a minute, on both systems: the log then says
 what Archicad answered and that its Add-On Manager shows whether TapirAddOn is listed and loaded,
 not that a dialog waits.

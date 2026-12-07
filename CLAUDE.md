@@ -721,7 +721,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (it searches the `test-blocker` label), or a new one it writes, which its `verdict` job (no
   model) opens with that label and hands to the issue bot. That job then parks the PR with the
   steward's `steward-fix` status "waits for #N" and says so on it (at most two issues per PR, then
-  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). The steward merges `main` into it
+  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). Never on the issue the PR itself fixes
+  (`Fixes #N`): that failure is the PR's own, so the verdict job records it as blocking, lifts such a
+  park and the steward starts a fix round. The steward merges `main` into it
   with Update branch once #N is closed as fixed, so the testers test the fix with the change, and
   hands it over when #N is closed without one. It does so without re-posting open findings, and resolves the threads it
   opened once the change or the discussion settles them. Automatic events skip
@@ -769,13 +771,23 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   it labels the PR `needs-maintainer` and stops; removing the label hands the PR
   back with its fix round and review counts reset. `BOT_PR_STEWARD=false` turns it
   off; `needs-maintainer`, `do-not-merge` or draft takes a PR out of its hands.
-  `main` is merged in by the model and pushed with `GITHUB_TOKEN`; there is no
-  GitHub App for it (#1623). A step without a model checks the merge first and
-  hands the PR over at once (`needs-maintainer`, asking a person to merge `main`
-  in with "Update branch" or by hand and then remove the label) when `main`
-  brings changes under `.github/`, which `GITHUB_TOKEN` may not push, or the
-  merge conflicts under `.github/`, `tools/`, `archicad-addon/Tools/` or
-  `archicad-addon/Installer/`, which never go to the model. A person's push
+  `main` is merged in by the model and pushed with `GITHUB_TOKEN`. When `main`
+  brings changes under `.github/`, which `GITHUB_TOKEN` may not push, the model
+  only commits the merge and the `relay` job (no model, a checkout of `main`
+  without credentials, the commits as a git bundle) pushes it with the
+  `STEWARD_MERGE_TOKEN` secret, a fine-grained token of this repository only
+  (Contents, Workflows and Pull requests read and write), after checking that
+  the old head and the merged `main` are ancestors of the new head and that every
+  file under `.github/`, `tools/`, `archicad-addon/Tools/` and
+  `archicad-addon/Installer/` is `main`'s where `main` changed it since the merge
+  base, else the old head's; the sweep's Update
+  branch (a fixed test blocker, a branch older than its builds' dispatch trigger)
+  uses the same token. A step without a model checks the merge first and hands
+  the PR over at once (`needs-maintainer`, asking a person to merge `main` in
+  with "Update branch" or by hand and then remove the label) when the merge
+  conflicts under `.github/`, `tools/`, `archicad-addon/Tools/` or
+  `archicad-addon/Installer/`, which never go to the model, or when `main` brings
+  changes under `.github/` and the secret is not set. A person's push
   starts the build checks itself, so the sweep counts runs queued on a head as
   started. A fix run that pushes nothing ends its comment with
   `<!-- steward-fix-outcome: <outcome> <nonce> -->`: `transient-ci` re-runs the
@@ -872,7 +884,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   all passed those rows as a result for its head (`test_bundle` in the runner), so
   `archicad_test_status.yml` and auto-merge work as for a test of its own; members wait for it, and what it
   left out or did not pass is tested alone, so a failure is always one of the member's own build. The
-  review skips it. No model; `TEST_BUNDLE=false` turns it off.
+  review skips it. It also keeps one issue open, labelled `test-baseline`, on which the runners post
+  their results of `main` itself (`test_baseline` in the runner: the newest build of `main` with every
+  check, after the pull requests, at most once per build and per 20 hours and Archicad version); the
+  review reads it to tell a failure `main` has too from one of the change, and the issue bot's `reply`
+  job ignores `tapir-test:` comments. The runner tests a pull request that fixes an open `test-blocker`
+  issue before the others. No model; `TEST_BUNDLE=false` turns it off.
 - `try_again_notice.yml` — after the add-on build check of a new head succeeds (`workflow_run`), hourly
   and by hand: on every open, non-draft pull request labelled `needs-try` that someone tried, when no
   `tapir-try:` result names its head and that head has a successful build, posts one comment per
