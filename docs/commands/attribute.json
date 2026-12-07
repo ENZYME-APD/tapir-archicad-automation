@@ -655,7 +655,7 @@
           },
           "warnings": {
            "type": "array",
-           "description": "What did not work after the layer was moved: its name and flags, or the move into its attribute folder.",
+           "description": "What did not work after the layer was moved: its name and flags, or the move into its attribute folder. With dryRun, also the view and layout databases that were not read, by name: one Archicad reports as not existing yet (a view never opened or generated, such as in a new project) holds no element and is skipped, also without dryRun; one that could not be read for another reason is listed with its error, and its elements are missing from elements. Without dryRun such a database stops the move with an error that names it, since deleting the old layer would delete its elements there.",
            "items": {
             "type": "string"
            }
@@ -1083,6 +1083,10 @@
          "type": "string",
          "description": "Index of the existing Layer Combination to overwrite, ignored if overwriteExisting is false."
         },
+        "attributeIndex": {
+         "type": "integer",
+         "description": "Accepted and ignored, so that a layerCombination item returned by GetLayerCombinations can be sent back as it is. The Layer Combination to overwrite is found by attributeId, index or name; an index read in one project names a different Layer Combination in another."
+        },
         "name": {
          "type": "string",
          "description": "Name. If overwriteExisting is true, then the existing Layer Combination with the given name will be overwritten. It must not be empty.",
@@ -1169,7 +1173,7 @@
          "description": "The floor plan scale the line type is defined with. Only used if scaleWithPlan is true."
         },
         "lineType": {
-         "type": "string",
+         "$ref": "#/LineTypeKind",
          "description": "Solid, Dashed, or Symbol. Defaults to Solid."
         },
         "period": {
@@ -1263,7 +1267,7 @@
          "minLength": 1
         },
         "subType": {
-         "type": "string",
+         "$ref": "#/FillSubType",
          "description": "Vector, Solid, Empty, Symbol, LinearGradient, RadialGradient, or Image. Defaults to Vector. Only one Solid and one Empty fill may exist. Image fills use the texture field's name to reference the image library part."
         },
         "scaleWithPlan": {
@@ -2050,7 +2054,7 @@
          "description": "Whether the Building Material participates in collision detection."
         },
         "cutFillOrientation": {
-         "type": "string",
+         "$ref": "#/CutFillOrientation",
          "description": "ProjectOrigin, ElementOrigin, or FitToSkin. Orientation of the cut fill."
         }
        },
@@ -2747,7 +2751,9 @@
      "attributeIds"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "DuplicateAttributesComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Attribute/DuplicateAttributes.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/DuplicateAttributes.py",
@@ -2821,7 +2827,9 @@
      "executionResults"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "ModifyLayersComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Attribute/ModifyLayers.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/ModifyLayers.py",
@@ -3544,7 +3552,7 @@
    "name": "GetGraphicOverrideRules",
    "group": "Attribute Commands",
    "version": "1.7.2",
-   "description": "Gets all graphic override rules of the project, with their rule group, criterion and style. With includeCriterion the criterion also comes as structured conditions, which CreateGraphicOverrideRules and ModifyGraphicOverrideRules take back. Available from Archicad 27.",
+   "description": "Gets all graphic override rules of the project, with their rule group, criterion and style. With includeCriterion the criterion also comes as structured conditions, which CreateGraphicOverrideRules and ModifyGraphicOverrideRules take back. On Archicad 25 and 26 the rules have no rule group (those versions have none) and includeCriterion has no effect.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3577,8 +3585,8 @@
    "example": {
     "path": "archicad-addon/Examples/Attribute/GetGraphicOverrideRules.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetGraphicOverrideRules.py",
-    "description": "Lists every graphic override rule of the project, with its rule group, criterion and style, with GetGraphicOverrideRules. With includeCriterion each rule also carries its criterion as structured conditions ('criterion'), which CreateGraphicOverrideRules and ModifyGraphicOverrideRules take back as they are. Conditions that are not decoded yet come as {'criterionXML': ...} leaves. Requires Archicad 27 or later.",
-    "code": "\"\"\"Lists every graphic override rule of the project, with its rule group, criterion and style, with GetGraphicOverrideRules.\n\nWith includeCriterion each rule also carries its criterion as structured conditions ('criterion'),\nwhich CreateGraphicOverrideRules and ModifyGraphicOverrideRules take back as they are. Conditions\nthat are not decoded yet come as {'criterionXML': ...} leaves.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\nrules = aclib.RunTapirCommand ('GetGraphicOverrideRules', {'includeCriterion': True})['graphicOverrideRules']\n\nfor rule in rules:\n    print (rule.get ('ruleGroupName', ''), '/', rule['name'])\n    if 'criterion' in rule:\n        aclib.PrintJson (rule['criterion'])\n"
+    "description": "Lists every graphic override rule of the project, with its rule group, criterion and style, with GetGraphicOverrideRules. With includeCriterion each rule also carries its criterion as structured conditions ('criterion'), which CreateGraphicOverrideRules and ModifyGraphicOverrideRules take back as they are. Conditions that are not decoded yet come as {'criterionXML': ...} leaves. On Archicad 25 and 26 the rules have no rule group, and includeCriterion has no effect.",
+    "code": "\"\"\"Lists every graphic override rule of the project, with its rule group, criterion and style, with GetGraphicOverrideRules.\n\nWith includeCriterion each rule also carries its criterion as structured conditions ('criterion'),\nwhich CreateGraphicOverrideRules and ModifyGraphicOverrideRules take back as they are. Conditions\nthat are not decoded yet come as {'criterionXML': ...} leaves.\n\nOn Archicad 25 and 26 the rules have no rule group, and includeCriterion has no effect.\n\"\"\"\nimport aclib\n\nrules = aclib.RunTapirCommand ('GetGraphicOverrideRules', {'includeCriterion': True})['graphicOverrideRules']\n\nfor rule in rules:\n    print (rule.get ('ruleGroupName', ''), '/', rule['name'])\n    if 'criterion' in rule:\n        aclib.PrintJson (rule['criterion'])\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetGraphicOverrideRules"
   },
@@ -3824,7 +3832,7 @@
    "name": "GetGraphicOverrideCombinations",
    "group": "Attribute Commands",
    "version": "1.7.2",
-   "description": "Gets all graphic override combinations of the project with the rules they contain. Available from Archicad 27.",
+   "description": "Gets all graphic override combinations of the project with the rules they contain.",
    "inputSchema": null,
    "outputSchema": {
     "type": "object",
@@ -3869,8 +3877,8 @@
    "example": {
     "path": "archicad-addon/Examples/Attribute/GetGraphicOverrideCombinations.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetGraphicOverrideCombinations.py",
-    "description": "Lists every graphic override combination of the project with the rules it contains with GetGraphicOverrideCombinations. Requires Archicad 27 or later.",
-    "code": "\"\"\"Lists every graphic override combination of the project with the rules it contains with GetGraphicOverrideCombinations.\n\nRequires Archicad 27 or later.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetGraphicOverrideCombinations'))\n"
+    "description": "Lists every graphic override combination of the project with the rules it contains with GetGraphicOverrideCombinations.",
+    "code": "\"\"\"Lists every graphic override combination of the project with the rules it contains with GetGraphicOverrideCombinations.\n\"\"\"\nimport aclib\n\naclib.PrintJson (aclib.RunTapirCommand ('GetGraphicOverrideCombinations'))\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetGraphicOverrideCombinations"
   },
@@ -4748,7 +4756,7 @@
     },
     "warnings": {
      "type": "array",
-     "description": "What still refers to the deleted attribute: elements from hotlinked modules, a tool default, Favorite, attribute or rule that could not be written. What could not be rewritten to the replacement keeps a copy of the deleted attribute, whose attribute id the last warning names. For Layer: a tool default or Favorite that is still on the deleted layer.",
+     "description": "What still refers to the deleted attribute: elements from hotlinked modules, a tool default, Favorite, attribute or rule that could not be written. What could not be rewritten to the replacement keeps a copy of the deleted attribute, whose attribute id the last warning names. For Layer: a tool default or Favorite that is still on the deleted layer, and, with dryRun, the view and layout databases that were not read, by name (one Archicad reports as not existing yet, such as a view of a new project never opened, holds no element and is skipped, also without dryRun; one that could not be read for another reason is listed with its error, while without dryRun it stops the deletion with an error that names it).",
      "items": {
       "type": "string"
      }
@@ -5481,12 +5489,7 @@
      "type": "number"
     },
     "lineType": {
-     "type": "string",
-     "enum": [
-      "Solid",
-      "Dashed",
-      "Symbol"
-     ]
+     "$ref": "#/LineTypeKind"
     },
     "period": {
      "type": "number"
@@ -6648,12 +6651,7 @@
      "type": "integer"
     },
     "cutFillOrientation": {
-     "type": "string",
-     "enum": [
-      "ProjectOrigin",
-      "ElementOrigin",
-      "FitToSkin"
-     ]
+     "$ref": "#/CutFillOrientation"
     },
     "thermalConductivity": {
      "type": "number"
@@ -6939,15 +6937,21 @@
    "properties": {
     "red": {
      "type": "number",
-     "description": "Red value between 0.0 and 1.0"
+     "description": "Red value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
     },
     "green": {
      "type": "number",
-     "description": "Green value between 0.0 and 1.0"
+     "description": "Green value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
     },
     "blue": {
      "type": "number",
-     "description": "Blue value between 0.0 and 1.0"
+     "description": "Blue value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
     }
    },
    "additionalProperties": false,
@@ -7410,7 +7414,26 @@
     "Empty",
     "Symbol",
     "LinearGradient",
-    "RadialGradient"
+    "RadialGradient",
+    "Image"
+   ]
+  },
+  "LineTypeKind": {
+   "type": "string",
+   "description": "The kind of a Line attribute (line type): a solid, a dashed or a symbol line.",
+   "enum": [
+    "Solid",
+    "Dashed",
+    "Symbol"
+   ]
+  },
+  "CutFillOrientation": {
+   "type": "string",
+   "description": "The orientation of a Building Material's cut fill.",
+   "enum": [
+    "ProjectOrigin",
+    "ElementOrigin",
+    "FitToSkin"
    ]
   },
   "ProfileUseWith": {

@@ -369,6 +369,7 @@ Parameters:
 - `layerCombinationDataArray` (array of object, required): Array of data to create new Layer Combinations.
   - `attributeId` (AttributeId): Indentifier of the existing Layer Combination to overwrite, ignored if overwriteExisting is false.
   - `index` (string): Index of the existing Layer Combination to overwrite, ignored if overwriteExisting is false.
+  - `attributeIndex` (integer): Accepted and ignored, so that a layerCombination item returned by GetLayerCombinations can be sent back as it is. The Layer Combination to overwrite is found by attributeId, index or name; an index read in one project names a different Layer Combination in another.
   - `name` (string, required): Name. If overwriteExisting is true, then the existing Layer Combination with the given name will be overwritten. It must not be empty.
   - `layers` (LayersOfLayerCombination): Layer states to set. Layers not listed keep their current state when overwriting an existing Layer Combination (or get the default visible/unlocked state for a new one), so this can be omitted to e.g. only rename an existing Layer Combination.
 - `overwriteExisting` (boolean): Overwrite the Layer Combination if exists with the same guid/index/name. The default is false.
@@ -395,7 +396,7 @@ Parameters:
   - `name` (string, required): Name. If overwriteExisting is true, then the existing Line with the given name will be overwritten. It must not be empty.
   - `scaleWithPlan` (boolean): If true, the line type parameters are defined in meters at the given defineScale and scale on printout with the actual plan scale. If false (default), the parameters are fixed values in millimeters as the line will appear on the printout.
   - `defineScale` (number): The floor plan scale the line type is defined with. Only used if scaleWithPlan is true.
-  - `lineType` (string): Solid, Dashed, or Symbol. Defaults to Solid.
+  - `lineType` (LineTypeKind): Solid, Dashed, or Symbol. Defaults to Solid.
   - `period` (number): The length of one period (Dashed and Symbol line types).
   - `height` (number): The height of the symbol line (Symbol line type only).
   - `dashItems` (array of LineDashItem): Dash-gap pairs describing one period (Dashed line type only).
@@ -422,7 +423,7 @@ Parameters:
   - `attributeId` (AttributeId): Indentifier of the existing Fill to overwrite, ignored if overwriteExisting is false.
   - `index` (string): Index of the existing Fill to overwrite, ignored if overwriteExisting is false.
   - `name` (string, required): Name. If overwriteExisting is true, then the existing Fill with the given name will be overwritten. It must not be empty.
-  - `subType` (string): Vector, Solid, Empty, Symbol, LinearGradient, RadialGradient, or Image. Defaults to Vector. Only one Solid and one Empty fill may exist. Image fills use the texture field's name to reference the image library part.
+  - `subType` (FillSubType): Vector, Solid, Empty, Symbol, LinearGradient, RadialGradient, or Image. Defaults to Vector. Only one Solid and one Empty fill may exist. Image fills use the texture field's name to reference the image library part.
   - `scaleWithPlan` (boolean): The fill is scale dependent.
   - `useForWalls` (boolean): This fill can be used for cut fills.
   - `useForDraft` (boolean): This fill can be used for drafting fills.
@@ -620,7 +621,7 @@ Parameters:
   - `embodiedCarbon` (number): Embodied Carbon.
   - `showUncutLines` (boolean): Show Contours in Model Views.
   - `collisionDetection` (boolean): Whether the Building Material participates in collision detection.
-  - `cutFillOrientation` (string): ProjectOrigin, ElementOrigin, or FitToSkin. Orientation of the cut fill.
+  - `cutFillOrientation` (CutFillOrientation): ProjectOrigin, ElementOrigin, or FitToSkin. Orientation of the cut fill.
 - `overwriteExisting` (boolean): Overwrite the Building Material if exists with the same name, or if index is given with the same index. The default is false.
 
 Returns:
@@ -833,6 +834,8 @@ Returns:
 
 - `attributeIds` (array of object or ErrorItem, required): One item per input attribute, in the input order: the copy, or an error when no copy was made.
 
+Grasshopper: `DuplicateAttributesComponent`
+
 Example: [archicad-addon/Examples/Attribute/DuplicateAttributes.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/DuplicateAttributes.py): Duplicates the first Fill of the project with DuplicateAttributes, then deletes the copy again. The copy gets every setting of the source (its pattern, its classification, its custom property values and its attribute folder) under the new name; a name that is already used gives an error item.
 
 ### ModifyLayers
@@ -854,6 +857,8 @@ Parameters:
 Returns:
 
 - `executionResults` (ExecutionResults, required): One result per layer, in the input order.
+
+Grasshopper: `ModifyLayersComponent`
 
 Example: [archicad-addon/Examples/Attribute/ModifyLayers.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/ModifyLayers.py): Locks the last Layer of the project with ModifyLayers and puts it in wireframe, then sets both back. Only the given fields are changed: the Layer keeps its name, its shown state and its intersection group.
 
@@ -1123,7 +1128,7 @@ Example: [archicad-addon/Examples/Attribute/GetFontsByName.py](https://github.co
 
 ### GetGraphicOverrideRules
 
-Gets all graphic override rules of the project, with their rule group, criterion and style. With includeCriterion the criterion also comes as structured conditions, which CreateGraphicOverrideRules and ModifyGraphicOverrideRules take back. Available from Archicad 27.
+Gets all graphic override rules of the project, with their rule group, criterion and style. With includeCriterion the criterion also comes as structured conditions, which CreateGraphicOverrideRules and ModifyGraphicOverrideRules take back. On Archicad 25 and 26 the rules have no rule group (those versions have none) and includeCriterion has no effect.
 
 Group: Attribute Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/archicad-addon/#GetGraphicOverrideRules
 
@@ -1137,7 +1142,7 @@ Returns:
 
 Grasshopper: `GetGraphicOverrideRulesComponent`
 
-Example: [archicad-addon/Examples/Attribute/GetGraphicOverrideRules.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetGraphicOverrideRules.py): Lists every graphic override rule of the project, with its rule group, criterion and style, with GetGraphicOverrideRules. With includeCriterion each rule also carries its criterion as structured conditions ('criterion'), which CreateGraphicOverrideRules and ModifyGraphicOverrideRules take back as they are. Conditions that are not decoded yet come as {'criterionXML': ...} leaves. Requires Archicad 27 or later.
+Example: [archicad-addon/Examples/Attribute/GetGraphicOverrideRules.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetGraphicOverrideRules.py): Lists every graphic override rule of the project, with its rule group, criterion and style, with GetGraphicOverrideRules. With includeCriterion each rule also carries its criterion as structured conditions ('criterion'), which CreateGraphicOverrideRules and ModifyGraphicOverrideRules take back as they are. Conditions that are not decoded yet come as {'criterionXML': ...} leaves. On Archicad 25 and 26 the rules have no rule group, and includeCriterion has no effect.
 
 ### GetGraphicOverrideRulesByName
 
@@ -1224,7 +1229,7 @@ Example: [archicad-addon/Examples/Attribute/DeleteGraphicOverrideRules.py](https
 
 ### GetGraphicOverrideCombinations
 
-Gets all graphic override combinations of the project with the rules they contain. Available from Archicad 27.
+Gets all graphic override combinations of the project with the rules they contain.
 
 Group: Attribute Commands. Added in Tapir 1.7.2. Docs: https://archicad-api.com/archicad-addon/#GetGraphicOverrideCombinations
 
@@ -1239,7 +1244,7 @@ Returns:
 
 Grasshopper: `GetGraphicOverrideCombinationsComponent`
 
-Example: [archicad-addon/Examples/Attribute/GetGraphicOverrideCombinations.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetGraphicOverrideCombinations.py): Lists every graphic override combination of the project with the rules it contains with GetGraphicOverrideCombinations. Requires Archicad 27 or later.
+Example: [archicad-addon/Examples/Attribute/GetGraphicOverrideCombinations.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Attribute/GetGraphicOverrideCombinations.py): Lists every graphic override combination of the project with the rules it contains with GetGraphicOverrideCombinations.
 
 ### CreateGraphicOverrideCombinations
 
@@ -1560,7 +1565,7 @@ object: The result of replacing one attribute and its references.
 - `overrideRules` (array of string, required): The names of the graphic override rules that referred to the deleted attribute. Rewritten unless dryRun is true.
 - `layersShown` (array of AttributeIdArrayItem): The hidden or locked layers of the elements that were shown and unlocked for the change and put back afterwards. Not present with dryRun, nor for Layer.
 - `viewsToRebuild` (Databases): Only for Layer: the sections, elevations, interior elevations and 3D documents that show elements of the deleted layer. The model elements they show are deleted with the layer and come back on the replacement layer when the view is rebuilt: Archicad does that when the view is opened, unless it is set to be rebuilt manually. To rebuild one at once, call ChangeWindow with its databaseId and then RebuildCurrentDatabase.
-- `warnings` (array of string): What still refers to the deleted attribute: elements from hotlinked modules, a tool default, Favorite, attribute or rule that could not be written. What could not be rewritten to the replacement keeps a copy of the deleted attribute, whose attribute id the last warning names. For Layer: a tool default or Favorite that is still on the deleted layer.
+- `warnings` (array of string): What still refers to the deleted attribute: elements from hotlinked modules, a tool default, Favorite, attribute or rule that could not be written. What could not be rewritten to the replacement keeps a copy of the deleted attribute, whose attribute id the last warning names. For Layer: a tool default or Favorite that is still on the deleted layer, and, with dryRun, the view and layout databases that were not read, by name (one Archicad reports as not existing yet, such as a view of a new project never opened, holds no element and is skipped, also without dryRun; one that could not be read for another reason is listed with its error, while without dryRun it stops the deletion with an error that names it).
 
 ### AffectedAttribute
 
@@ -1745,7 +1750,7 @@ object: A line attribute.
 - `name` (string, required)
 - `scaleWithPlan` (boolean)
 - `defineScale` (number)
-- `lineType` (string ("Solid", "Dashed", "Symbol"))
+- `lineType` (LineTypeKind)
 - `period` (number)
 - `height` (number)
 - `dashItems` (array of LineDashItem)
@@ -2099,7 +2104,7 @@ object: A building material attribute.
 - `cutFillPen` (integer)
 - `cutFillBackgroundPen` (integer)
 - `cutSurfaceIndex` (integer)
-- `cutFillOrientation` (string ("ProjectOrigin", "ElementOrigin", "FitToSkin"))
+- `cutFillOrientation` (CutFillOrientation)
 - `thermalConductivity` (number)
 - `density` (number)
 - `heatCapacity` (number)
@@ -2312,7 +2317,15 @@ string ("scaleWithPlan", "defineScale", "lineType", "period", "height", "dashIte
 
 ### FillSubType
 
-string ("Vector", "Solid", "Empty", "Symbol", "LinearGradient", "RadialGradient")
+string ("Vector", "Solid", "Empty", "Symbol", "LinearGradient", "RadialGradient", "Image")
+
+### LineTypeKind
+
+string ("Solid", "Dashed", "Symbol"): The kind of a Line attribute (line type): a solid, a dashed or a symbol line.
+
+### CutFillOrientation
+
+string ("ProjectOrigin", "ElementOrigin", "FitToSkin"): The orientation of a Building Material's cut fill.
 
 ### ProfileUseWith
 

@@ -543,7 +543,8 @@ object
 
 object
 - `elementId` (ElementId, required)
-- `storyIndex` (integer, required): The index of the story the element is assigned to in the IFC model.
+- `storyIndex` (integer, required): The index of the story the element is assigned to in the IFC model: its home story, whose IfcBuildingStorey contains it.
+- `story` (IFCObject): The IfcBuildingStorey that contains the element in the IFC model.
 
 ### IFCObjectWithParents
 

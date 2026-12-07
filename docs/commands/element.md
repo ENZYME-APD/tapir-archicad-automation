@@ -2,7 +2,7 @@
 
 # Tapir commands: Element Commands
 
-The 202 commands of this group, with their parameters, results and examples. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+The 206 commands of this group, with their parameters, results and examples. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Element Commands
 
@@ -55,9 +55,108 @@ Grasshopper: `ElementMetadata`, `GetAllElementsComponent`
 
 Example: [archicad-addon/Examples/Element/GetAllElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetAllElements.py): Lists every element of the project with GetAllElements, then only the ones visible in 3D.
 
+### GetModelSummary
+
+Returns in one small answer what the current database (or the given databases) holds: the number of elements per type, per home story, per layer and per renovation status, with includeClassifications per classification item, and with groupByProperties per value of the given properties. It counts the elements GetAllElements lists, with the same filters (and, like GetElementsByCriteria, by type, story, layer and property value), so a script, a dashboard or an AI assistant learns the make-up of the model without listing every element.
+
+Group: Element Commands. Added in Tapir 2.2.0. Docs: https://archicad-api.com/archicad-addon/#GetModelSummary
+
+Parameters:
+
+- `filters` (array of ElementFilter): Count only the elements that pass every filter, as GetAllElements lists them. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless IncludeSubElemObjects is given.
+- `databases` (Databases): The databases to count, together. Default: the current database (the floor plan when it is in front; in a section or elevation the model elements it shows and its own 2D elements). An element in several of them is counted once.
+- `filter` (ElementTypeFloorLayerFilter): Count only the elements of these types, home stories and layers.
+- `propertyCriteria` (array of PropertyCriterion): Count only the elements that match all of these conditions on property values (as GetElementsByCriteria takes them).
+- `includeClassifications` (boolean): Also count the elements per classification item (byClassification) and those with none (unclassifiedCount). Reads each element's classifications, so it takes longer on a large model. Default: false.
+- `groupByProperties` (array of PropertyIdArrayItem): Also count the elements per value of these properties, at most 10 (byProperty): the 50 most frequent values of each, the empty values and the elements the property is not available for. Reads each element's values, so it takes longer on a large model. GetPropertyValueSummary gives more values and sample elements.
+
+Returns:
+
+- `elementCount` (integer, required): The number of elements counted.
+- `byType` (array of object, required): The number of elements of each type, the most frequent first.
+  - `elementType` (string, required): The element type, as GetElementsByType takes it.
+  - `count` (integer, required)
+- `byStory` (array of object, required): The number of elements per home story, by floor index from the lowest.
+  - `floorIndex` (integer, required): The floor index of the elements' home story.
+  - `storyName` (string): The story's name; absent when no story has this index (elements of a layout or worksheet).
+  - `count` (integer, required)
+- `byLayer` (array of object, required): The number of elements on each layer, the most used first.
+  - `attributeId` (AttributeId, required)
+  - `name` (string): The layer's name.
+  - `count` (integer, required)
+- `byRenovationStatus` (array of object, required): The number of elements per renovation status.
+  - `renovationStatus` (RenovationStatus, required)
+  - `count` (integer, required)
+- `byClassification` (array of object): Only with includeClassifications: the number of elements classified as each item, the most used first. An element classified in several systems counts once in each.
+  - `classificationId` (ClassificationId, required)
+  - `count` (integer, required)
+- `unclassifiedCount` (integer): Only with includeClassifications: the number of elements classified in no system.
+- `byProperty` (array of PropertyValueSummary or ErrorItem): Only with groupByProperties: the counts per value of each given property, in the order given, or an error when the property does not exist.
+- `executionResultForDatabases` (array of ExecutionResult): Only with databases: whether each database could be counted, in the order given.
+
+Grasshopper: `GetModelSummaryComponent`
+
+Example: [archicad-addon/Examples/Element/GetModelSummary.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetModelSummary.py): Shows what the project holds: the number of elements per type, story, layer and renovation status, then the classifications of the elements visible in 3D, and how many distinct Element IDs there are.
+
+### GetPropertyValueSummary
+
+Returns, per given property, the distinct values of the elements with the number of elements that have each, the number with an empty value and the number for which the property is not available, plus a few sample elements per value. It reads the given elements, or the elements GetAllElements lists with the same filters, narrowed by type, story, layer and property value like GetElementsByCriteria, so finding duplicate IDs (minCount 2), checking a naming scheme or spotting missing values needs one small answer instead of every element's value.
+
+Group: Element Commands. Added in Tapir 2.2.0. Docs: https://archicad-api.com/archicad-addon/#GetPropertyValueSummary
+
+Parameters:
+
+- `properties` (array of PropertyIdArrayItem, required): The properties to summarize, at most 20.
+- `elements` (Elements): The elements to read, for example the selection. Without it the elements of the current database, or of the given databases, are read as GetAllElements lists them, with the filters.
+- `filters` (array of ElementFilter): Without elements: read only the elements that pass every filter, as GetAllElements lists them.
+- `databases` (Databases): Without elements: the databases to read, together. Default: the current database. An element in several of them is read once.
+- `filter` (ElementTypeFloorLayerFilter): Read only the elements of these types, home stories and layers. It narrows the given elements too.
+- `propertyCriteria` (array of PropertyCriterion): Read only the elements that match all of these conditions on property values (as GetElementsByCriteria takes them). It narrows the given elements too.
+- `minCount` (integer): List only the values that at least this many elements have: 2 lists only the repeated values, such as duplicate Element IDs. Default: 1.
+- `maxValues` (integer): List at most this many values per property, the most frequent first (valuesTruncated tells when there were more). Default: 50.
+- `samplesPerValue` (integer): The number of elements named for each value and for the blanks, so that a few of them can be shown or selected. Default: 3.
+
+Returns:
+
+- `propertyValueSummaries` (array of PropertyValueSummary or ErrorItem, required): One summary per given property, in the order given, or an error when the property does not exist.
+- `executionResultForDatabases` (array of ExecutionResult): Only with databases: whether each database could be read, in the order given.
+
+Grasshopper: `GetPropertyValueSummaryComponent`
+
+Example: [archicad-addon/Examples/Element/GetPropertyValueSummary.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetPropertyValueSummary.py): Lists the Element IDs used by more than one element (duplicates), with a few of the elements that share each, and how many elements have no ID at all.
+
+### GetElementTable
+
+Returns chosen columns of elements as a compact table: a header, then one row of strings per element (its guid, then each column: Element ID, type, layer, story, renovation status or any property). It reads the given elements, or the elements GetAllElements lists with the same filters, narrowed by type, story, layer and property value like GetElementsByCriteria, a page at a time (offset, limit, nextOffset), so a schedule, an export or an AI assistant gets many elements' data without the per-element objects of GetPropertyValuesOfElements.
+
+Group: Element Commands. Added in Tapir 2.2.0. Docs: https://archicad-api.com/archicad-addon/#GetElementTable
+
+Parameters:
+
+- `columns` (array of object or object, required): The columns of the table after the element's guid, in this order, at most 50: a field of every element, or a property.
+- `elements` (Elements): The elements to list, for example the selection, in this order. Without it the elements of the current database, or of the given databases, are listed as GetAllElements lists them, with the filters.
+- `filters` (array of ElementFilter): Without elements: list only the elements that pass every filter, as GetAllElements lists them.
+- `databases` (Databases): Without elements: the databases to list, together. Default: the current database. An element in several of them is listed once.
+- `filter` (ElementTypeFloorLayerFilter): List only the elements of these types, home stories and layers. It narrows the given elements too.
+- `propertyCriteria` (array of PropertyCriterion): List only the elements that match all of these conditions on property values (as GetElementsByCriteria takes them). It narrows the given elements too.
+- `offset` (integer): Skip this many rows: the nextOffset of the previous page. Default: 0.
+- `limit` (integer): Return at most this many rows. Default: 500.
+
+Returns:
+
+- `columns` (array of string, required): The header of the table: guid, then the field name or the property's name of each given column.
+- `rows` (array of array of string, required): One row per element of this page: its guid, then the value of each column as a string, in the order of columns. A value is empty when the element has none or the property is not available for it.
+- `totalRowCount` (integer, required): The number of listed elements, on every page.
+- `nextOffset` (integer): Only when more rows follow: the offset of the next page.
+- `executionResultForDatabases` (array of ExecutionResult): Only with databases: whether each database could be read, in the order given.
+
+Grasshopper: `GetElementTableComponent`
+
+Example: [archicad-addon/Examples/Element/GetElementTable.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementTable.py): Prints the Element ID, layer and story of the walls of the project as a table, 100 rows at a time, then the walls whose Element ID is empty.
+
 ### CaptureElementState
 
-Captures the current state of the elements of the project and returns a stateId for it, so that GetElementChangesSince can later list what was created, modified and deleted since. The optional type selects how changes are detected (modification stamps by default, or the 3D model). The state is kept in a file in the temporary folder for the Archicad session only: it is lost when the project is closed or Archicad restarts, and ReleaseElementState frees it earlier.
+Captures the current state of the elements of the project and returns a stateId for it, so that GetElementChangesSince can later list what was created, modified and deleted since. The optional type selects how changes are detected (modification stamps by default, or the 3D model, which works only while the 3D window is the current window). The state is kept in a file in the temporary folder for the Archicad session only: it is lost when the project is closed or Archicad restarts, and ReleaseElementState frees it earlier.
 
 Group: Element Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#CaptureElementState
 
@@ -250,12 +349,7 @@ Parameters:
 - `floorIndices` (array of integer): Optional filter for story/floor indices (e.g. [0, 1]).
 - `layerIndices` (array of integer): Optional filter for layer attribute indices.
 - `filters` (array of ElementFilter): Optional Archicad API element filter flags. Objects that belong to another element (zone stamps, the parts of stairs, railings and curtain walls) are left out unless IncludeSubElemObjects is given, as in GetElementsByType and GetAllElements.
-- `propertyCriteria` (array of object): Optional list of property evaluation criteria. All criteria must match (AND condition).
-  - `propertyId` (PropertyId)
-  - `propertyName` (string): Case-insensitive property definition name, as shown in the project's language. An error is returned when it matches no property, or properties in more than one group and propertyGroupName is not given. Prefer propertyId in scripts that must work in any language.
-  - `propertyGroupName` (string): Case-insensitive property group name, to choose between properties of the same name in different groups.
-  - `operator` (string ("equals", "notEquals", "contains", "greaterThan", "lessThan", "greaterOrEqual", "lessOrEqual", "hasValue", "hasAnyValue", "isUndefined", "isUserUndefined", "isNotAvailable", ...)): Evaluation operator. Default is 'equals'. hasValue (alias hasAnyValue) matches a property with a value, isUserUndefined (alias isUndefined) one set to undefined by the user, isNotAvailable one that does not apply to the element. isDefault matches a property whose value comes from its default, hasCustomValue one whose value was set on the element (also to undefined). Archicad gives the default status only together with the evaluated value, so isDefault and hasCustomValue take as long as reading the value, also for expression properties.
-  - `value` (string): Expected value as a string. Required for the comparison operators. For number, integer, length, area, volume and angle properties, equals, notEquals and the range operators compare numbers in internal units (m, m², m³, rad) written with a decimal point, independent of the project's display settings; other properties compare the displayed text, case-insensitively.
+- `propertyCriteria` (array of PropertyCriterion): Optional list of property evaluation criteria. All criteria must match (AND condition).
 - `countOnly` (boolean): If true, only returns the count of matching elements without listing their GUIDs. Minimizes token usage.
 - `limit` (integer): Maximum number of matching elements to list. The count is still the total number of matches.
 - `databases` (Databases): Optional. The databases to search, as GetDatabases lists them; an element found in more than one is counted once. If omitted, the current database is searched: the floor plan, or in a section or elevation window the model elements it shows.
@@ -294,7 +388,7 @@ Example: [archicad-addon/Examples/Element/GetDetailsOfElements.py](https://githu
 
 ### SetDetailsOfElements
 
-Sets the details of the given elements. Every element type: Element ID (id), story (floorIndex), layer (layerIndex) and display order (drawIndex). In typeSpecificDetails: Wall - start and end point, height, base offset, and the start and end thickness of a trapezoid wall; Zone - the ZoneSettings fields (the same as ModifyZones); Line - start and end point, pen, line type, room separator; Arc and Circle - origin, radius, angle, ratio, start and end angle (arcs only), reflected, pen, line type, room separator; Polyline - points and arcs, pen, line type, room separator; Spline - pen, line type, room separator; Hatch - outline, holes, contour pen, fill pen and background pen or colors, fill or building material, area display, room special, fill orientation, fill category and contour line type; Hotspot - position, height, pen; Text - text, position, angle, height, justification; Label - the text of a text label; Drawing - position, angle, ratio, model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale in Autotext, border, title library part, pen table (penTableUsageMode, penTableIndex), colorMode, isTransparentBackground, rasterizeDPI, the anchor (anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's update type (manualUpdate). Not written, because the Archicad API does not take them: the geometry of a Spline, the source of a Drawing (use ChangeDrawingLink), the Drawing Manager's stored in project, and often a placed Drawing's drawingScale, which comes from its source view (the element's result then names the kept value). Other wall, slab, column, beam, stair and object settings are written by their Modify commands, and the name, ID and clip polygon of Detail and Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail the item, and nothing of it is changed. An element Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason; a Drawing setting Archicad kept unchanged is named in a failed execution result too.
+Sets the details of the given elements. Every element type: Element ID (id), story (floorIndex), layer (layerIndex) and display order (drawIndex). In typeSpecificDetails: Wall - start and end point, height, base offset, and the start and end thickness of a trapezoid wall; Zone - the ZoneSettings fields (the same as ModifyZones); Line - start and end point, pen, line type, room separator; Arc and Circle - origin, radius, angle, ratio, start and end angle (arcs only), reflected, pen, line type, room separator; Polyline - points and arcs, pen, line type, room separator; Spline - pen, line type, room separator; Hatch - outline, holes, contour pen, fill pen and background pen or colors, fill or building material, area display, room special, fill orientation, fill category and contour line type; Hotspot - position, height, pen; Text - text, position, angle, height, justification; Label - the text of a text label; Drawing - position, angle, ratio, model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale in Autotext, border, title library part, pen table (penTableUsageMode, penTableIndex), colorMode, isTransparentBackground, rasterizeDPI, the anchor (anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's update type (manualUpdate). Not written, because the Archicad API does not take them: the geometry of a Spline, the source of a Drawing (use ChangeDrawingLink), the Drawing Manager's stored in project, and often a placed Drawing's drawingScale, which comes from its source view (the element's result then names the kept value). Other wall, slab, column, beam, stair and object settings are written by their Modify commands, and the name, ID and clip polygon of Detail and Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail the item, and nothing of it is changed. An element of another database than the current one (a 3D Document, a worksheet, a detail, a layout ...) is changed in its own database, and the front window stays as it is; when Archicad cannot switch to that database, the item fails and nothing of it is changed. An element Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason; a Drawing setting Archicad kept unchanged is named in a failed execution result too.
 
 Group: Element Commands. Added in Tapir 1.0.7. Docs: https://archicad-api.com/archicad-addon/#SetDetailsOfElements
 
@@ -308,7 +402,7 @@ Returns:
 
 - `executionResults` (ExecutionResults, required)
 
-Grasshopper: `ArcsComponent`, `BeamsComponent`, `CirclesComponent`, `ColumnsComponent`, `CurtainWallsComponent`, `DoorsComponent`, `DrawingsComponent`, `FillsComponent`, `HotspotsComponent`, `LabelsComponent`, `LampsComponent`, `LevelDimensionsComponent`, `LinesComponent`, `MeshesComponent`, `MorphsComponent`, `ObjectsComponent`, `PolylinesComponent`, `RailingsComponent`, `RoofsComponent`, `SetDetailsOfTextsComponent`, `SetDetailsOfWallsComponent`, `SlabsComponent`, `SplinesComponent`, `TextsComponent`, `WallsApiComponent`, `WallsComponent`, `WindowsComponent`, `ZonesComponent`
+Grasshopper: `ArcsComponent`, `BeamsComponent`, `CirclesComponent`, `ColumnsComponent`, `CurtainWallsComponent`, `DoorsComponent`, `DrawingsComponent`, `FillsComponent`, `HotspotsComponent`, `LabelsComponent`, `LampsComponent`, `LevelDimensionsComponent`, `LinesComponent`, `MeshesComponent`, `MorphsComponent`, `ObjectsComponent`, `PolylinesComponent`, `RailingsComponent`, `RoofsComponent`, `SetDetailsOfTextsComponent`, `SetDetailsOfWallsComponent`, `SetDrawOrderComponent`, `SlabsComponent`, `SplinesComponent`, `TextsComponent`, `WallsApiComponent`, `WallsComponent`, `WindowsComponent`, `ZonesComponent`
 
 Example: [archicad-addon/Examples/Element/SetDetailsOfElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetDetailsOfElements.py): Raises the height of a wall by 0.5 m with SetDetailsOfElements, reads it back, then restores it. Needs at least one editable Wall. The keys of typeSpecificDetails depend on the element type, for example a Drawing takes {'penTableUsageMode': 'ModelPenTable', 'colorMode': 'Grayscale', 'isTransparentBackground': True, 'anchorPoint': 'BottomLeft'}; the command's description lists them for every type. GetDetailsOfElements returns the same keys.
 
@@ -400,6 +494,8 @@ Returns:
 
 - `dryRun` (DryRunFlag)
 - `executionResults` (ChangeExecutionResults, required): One result per element type and category value: for each element type, in the order of the input, one result per item of categoryValues, in their order. A real run reads each value back after setting it, and a value Archicad did not keep gets a failed execution result. On a dry run an item that passes every check made before writing (the element type is valid, the category and the value exist, and the tool defaults of the type have the category) gets wouldChange: oldValue is the default's value in the category now and newValue the value a real run would set, both as GetCategoryValuesOfDefaults gives them (type, categoryId, categoryValueId and name; oldValue has only type and categoryId when the default has no value in the category). Archicad can still refuse an item that passes them.
+
+Grasshopper: `SetCategoryValuesOfDefaultsComponent`
 
 Example: [archicad-addon/Examples/Element/SetCategoryValuesOfDefaults.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetCategoryValuesOfDefaults.py): Sets the Renovation Status new walls, slabs and windows get, like the Renovation palette, with SetCategoryValuesOfDefaults, reads it back, then restores it. A dry run first shows what would change. The values are identified by their categoryValueId, never by their localized names.
 
@@ -508,6 +604,8 @@ Parameters:
 Returns:
 
 - `polygonVertexIdsOfElements` (array of object or ErrorItem, required): The polygon vertices of each element, aligned with the input array of elements, or an error for an element without a polygon that has vertex IDs.
+
+Grasshopper: `GetPolygonVertexIdsOfElementsComponent`
 
 Example: [archicad-addon/Examples/Element/GetPolygonVertexIdsOfElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetPolygonVertexIdsOfElements.py): Reads the polygon vertex IDs of a slab with GetPolygonVertexIdsOfElements and dimensions its first edge. The inIndex and vertexId of each point are what a witness point of CreateAssociativeDimensions needs (as inIndex and nodeId) to attach to a vertex of the slab; a point on the edge that starts at the point (line true) takes the same inIndex and vertexId. Needs at least one Slab.
 
@@ -757,7 +855,7 @@ Example: [archicad-addon/Examples/Element/GetTextureCoordinates.py](https://gith
 
 ### GetSurfaceTypesOfElements
 
-Gets the surface type of every polygon of the 3D model of the given elements, as ACAPI_Polygon_PolygonId2SurfaceType returns it: for each element its polygons with their body index, polygon index, polygon id and the numeric API_SurfaceTypeID value. The model is generated with separate components in a temporary sight, so the 3D window is not changed. The output is aligned with the input array of elements. Available from Archicad 28.
+Gets the surface type of every polygon of the 3D model of the given elements, as ACAPI_Polygon_PolygonId2SurfaceType returns it: for each element its polygons with their body index, polygon index, polygon id and the numeric API_SurfaceTypeID value; 0 (not specified) for the polygons of a window, door or other GDL-based element, which have no surface type. The model is generated with separate components in a temporary sight, so the 3D window is not changed, and from the floor plan when a section, elevation or other 2D window is active. The output is aligned with the input array of elements. Available from Archicad 28.
 
 Group: Element Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#GetSurfaceTypesOfElements
 
@@ -888,6 +986,8 @@ Returns:
 
 - `railings` (array of object or ErrorItem, required): One item per given element, in the order of the input. An element that is not a railing, or whose segments cannot be read, is represented by an error object.
 
+Grasshopper: `GetRailingSegmentPatternsComponent`
+
 Example: [archicad-addon/Examples/Element/GetRailingSegmentPatterns.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetRailingSegmentPatterns.py): Prints the pattern entry of each segment of the first railing of the project with GetRailingSegmentPatterns, and the pattern instances Archicad generated for it. The entry is the segment's pattern settings (its distribution and its panel, baluster set and inner post settings); the instances are subelements, whose own settings GetDetailsOfElements reads. Needs a railing.
 
 ### GetHierarchicalElementOwners
@@ -924,6 +1024,8 @@ Returns:
 - `structName` (string, required): The C++ struct of the element type in the Archicad API, e.g. API_AngleDimensionType.
 - `fields` (array of ElementFieldDefinition, required): Every field GetElementFields reads and SetElementFields writes for this element type.
 
+Grasshopper: `GetElementFieldDefinitionsComponent`
+
 Example: [archicad-addon/Examples/Element/GetElementFieldDefinitions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementFieldDefinitions.py): Lists the fields GetElementFields and SetElementFields know for angle dimensions, with their types. Needs nothing in the project.
 
 ### GetElementFields
@@ -940,6 +1042,8 @@ Parameters:
 Returns:
 
 - `elementFields` (array of ElementFieldValues or ErrorItem, required): The fields of each element, aligned with the input.
+
+Grasshopper: `GetElementFieldsComponent`
 
 Example: [archicad-addon/Examples/Element/GetElementFields.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementFields.py): Reads the text settings of the first angle dimension with GetElementFields. Needs at least one Angle Dimension.
 
@@ -959,6 +1063,8 @@ Returns:
 - `executionResults` (ExecutionResults, required): One result per element, aligned with the input. An element whose fields Archicad did not all keep fails with the fields and the values Archicad kept; the other fields of that element are changed. On a dry run, a successful result has wouldChange with the oldValue and newValue of the given fields.
 - `dryRun` (DryRunFlag)
 
+Grasshopper: `SetElementFieldsComponent`
+
 Example: [archicad-addon/Examples/Element/SetElementFields.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetElementFields.py): Frames the text of the first angle dimension and gives it an opaque background with SetElementFields. Needs at least one Angle Dimension.
 
 ### GetFieldsOfElementDefaults
@@ -975,6 +1081,8 @@ Parameters:
 Returns:
 
 - `fieldsOfElementDefaults` (array of ToolDefaultFieldValues or ErrorItem, required): The fields of the tool defaults of each element type, in the input order, or an error when the type has no fields in the table or no tool defaults.
+
+Grasshopper: `GetFieldsOfElementDefaultsComponent`
 
 Example: [archicad-addon/Examples/Element/GetFieldsOfElementDefaults.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetFieldsOfElementDefaults.py): Reads the thickness, height and pen of the Wall and Slab tool defaults with GetFieldsOfElementDefaults.
 
@@ -993,6 +1101,8 @@ Returns:
 
 - `executionResults` (ExecutionResults, required): One result per item, in the input order. Tool defaults whose fields Archicad did not all keep fail with the fields and the values Archicad kept; the other fields are changed. On a dry run, a successful result has wouldChange with the oldValue and newValue of the given fields.
 - `dryRun` (DryRunFlag)
+
+Grasshopper: `SetFieldsOfElementDefaultsComponent`
 
 Example: [archicad-addon/Examples/Element/SetFieldsOfElementDefaults.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetFieldsOfElementDefaults.py): Gives the Wall tool defaults pen 5 for the contour with SetFieldsOfElementDefaults, then puts the old pen back. The walls created in between get pen 5.
 
@@ -1028,7 +1138,7 @@ Example: [archicad-addon/Examples/Element/FinishHierarchicalEditing.py](https://
 
 ### GetConnectedElements
 
-Gets the elements hosted by (connected to) the given owner elements, filtered to the given element type: for example the Windows or Doors of a Wall, the frames, panels, junctions and accessories of a Curtain Wall, the risers, treads and structures of a Stair, or the posts, rails and panels of a Railing.
+Gets the elements hosted by (connected to) the given owner elements, filtered to the given element type: for example the Windows or Doors of a Wall, the frames, panels, junctions and accessories of a Curtain Wall, the risers, treads and structures of a Stair, or the posts, rails and panels of a Railing, or the segments of a Beam or Column. The subelements of a Curtain Wall, Stair, Railing, Beam or Column are the ones GetSubelementsOfHierarchicalElements lists, of the given type.
 
 Group: Element Commands. Added in Tapir 1.1.4. Docs: https://archicad-api.com/archicad-addon/#GetConnectedElements
 
@@ -1410,7 +1520,7 @@ Example: [archicad-addon/Examples/Element/HighlightElements.py](https://github.c
 
 ### MoveElements
 
-Moves elements with a given vector. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently.
+Moves elements with a given vector. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently. A hotlink instance is refused with a failed execution result: move, rotate or mirror it with ChangeHotlinkInstances.
 
 Group: Element Commands. Added in Tapir 1.0.2. Docs: https://archicad-api.com/archicad-addon/#MoveElements
 
@@ -1513,7 +1623,7 @@ Example: [archicad-addon/Examples/Element/CopyElementsToDatabase.py](https://git
 
 ### ElevateElements
 
-Moves elements vertically by a given offset in meters, like Edit > Move > Elevate. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently.
+Moves elements vertically by a given offset in meters, like Edit > Move > Elevate. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently. A hotlink instance is refused with a failed execution result: move, rotate or mirror it with ChangeHotlinkInstances.
 
 Group: Element Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#ElevateElements
 
@@ -1534,7 +1644,7 @@ Example: [archicad-addon/Examples/Element/ElevateElements.py](https://github.com
 
 ### RotateElements
 
-Rotates elements around a reference point. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently.
+Rotates elements around a reference point. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently. A hotlink instance is refused with a failed execution result: move, rotate or mirror it with ChangeHotlinkInstances.
 
 Group: Element Commands. Added in Tapir 1.5.3. Docs: https://archicad-api.com/archicad-addon/#RotateElements
 
@@ -1555,7 +1665,7 @@ Example: [archicad-addon/Examples/Element/RotateElements.py](https://github.com/
 
 ### MirrorElements
 
-Mirrors elements across an axis given by two points on the floor plan, optionally as a copy. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently.
+Mirrors elements across an axis given by two points on the floor plan, optionally as a copy. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently. A hotlink instance is refused with a failed execution result: move, rotate or mirror it with ChangeHotlinkInstances.
 
 Group: Element Commands. Added in Tapir 1.7.3. Docs: https://archicad-api.com/archicad-addon/#MirrorElements
 
@@ -1645,7 +1755,7 @@ Group: Element Commands. Added in Tapir 1.2.1. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `elements` (Elements, required): The elements to delete, of any database (the floor plan, a section, a worksheet, a layout, ...): each is deleted in the database that contains it, whichever window is the current one, and the current window stays. The zones among them are deleted before all the others, so an automatic zone deleted together with its bounding elements is gone before its boundary is. Deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found around the clicked point' dialog, which blocks the command until someone clicks it in Archicad.
+- `elements` (Elements, required): The elements to delete, of any database (the floor plan, a section, a worksheet, a layout, ...): each is deleted in the database that contains it, whichever window is the current one, and the current window stays. The zones among them are deleted before all the others, so an automatic zone deleted together with its bounding elements is gone before its boundary is; likewise the cameras are deleted before the other elements, so a Camera Set can be deleted together with its cameras. Deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found around the clicked point' dialog, which blocks the command until someone clicks it in Archicad.
 - `dryRun` (DryRun)
 
 Returns:
@@ -1773,7 +1883,7 @@ Example: [archicad-addon/Examples/Element/SetGDLParametersOfElements.py](https:/
 
 ### GetMarkerParametersOfElements
 
-Gets the marker library part and the marker's GDL parameters (name, type, value) of the given Window, Door and Change Marker elements. The marker of an opening is the stamp drawn next to it on the floor plan; its parameters are separate from the opening's own GDL parameters, which GetGDLParametersOfElements returns. The marker of a Change Marker is its marker head, e.g. with the texts typed into it; a Change Marker with only a cloud has no marker and gets an error. GetDetailsOfElements gives the Change a Change Marker is linked to.
+Gets the marker library part and the marker's GDL parameters (name, type, value) of the given Window, Door, Skylight and Change Marker elements. The marker of an opening is the stamp drawn next to it on the floor plan; its parameters are separate from the opening's own GDL parameters, which GetGDLParametersOfElements returns. The marker of a Change Marker is its marker head, e.g. with the texts typed into it; a Change Marker with only a cloud has no marker and gets an error. GetDetailsOfElements gives the Change a Change Marker is linked to.
 
 Group: Element Commands. Added in Tapir 1.7.1. Docs: https://archicad-api.com/archicad-addon/#GetMarkerParametersOfElements
 
@@ -1783,7 +1893,7 @@ Parameters:
 
 Returns:
 
-- `markerParametersOfElements` (array of object or ErrorItem, required): The marker of each given element, in the order of the input, or an error for an element that is not a window, a door or a change marker, or has no marker (a change marker with only a cloud).
+- `markerParametersOfElements` (array of object or ErrorItem, required): The marker of each given element, in the order of the input, or an error for an element that is not a window, a door, a skylight or a change marker, or has no marker (a change marker with only a cloud).
 
 Grasshopper: `GetMarkerParametersComponent`
 
@@ -1791,7 +1901,7 @@ Example: [archicad-addon/Examples/Element/GetMarkerParametersOfElements.py](http
 
 ### SetMarkerParametersOfElements
 
-Sets the given GDL parameters of the marker of the given Window, Door and Change Marker elements (the marker head of a Change Marker). The element's own settings and the other marker parameters are left as they are. An element from a hotlinked module is refused: its marker can only be changed in the module's source file.
+Sets the given GDL parameters of the marker of the given Window, Door, Skylight and Change Marker elements (the marker head of a Change Marker). The element's own settings and the other marker parameters are left as they are. The marker of a Skylight is read back, and a value Archicad does not keep gives a failed execution result naming it. An element from a hotlinked module is refused: its marker can only be changed in the module's source file.
 
 Group: Element Commands. Added in Tapir 1.7.1. Docs: https://archicad-api.com/archicad-addon/#SetMarkerParametersOfElements
 
@@ -1882,6 +1992,8 @@ Returns:
   - `stampMainGuid` (string, required): The main guid of the zone stamp of the Zone Category.
   - `stampIndex` (integer): The index of the Zone Category's zone stamp in the loaded libraries. Absent when it is not loaded; then useStampOfCategory of SetZoneStampOfDefaults cannot be used with this category.
 
+Grasshopper: `GetZoneStampOfDefaultsComponent`
+
 Example: [archicad-addon/Examples/Element/GetZoneStampOfDefaults.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetZoneStampOfDefaults.py): Prints the zone stamp of the Zone tool defaults with GetZoneStampOfDefaults. Shows whether the default zone stamp is missing from the loaded libraries (then CreateZones fails), and the Zone Category of the defaults with its own zone stamp.
 
 ### SetZoneStampOfDefaults
@@ -1900,6 +2012,8 @@ Returns:
 
 - `executionResult` (ExecutionResult, required)
 - `stamp` (ZoneStampOfDefaults): The zone stamp of the Zone tool defaults, read back after the change. Present when the change succeeded.
+
+Grasshopper: `SetZoneStampOfDefaultsComponent`
 
 Example: [archicad-addon/Examples/Element/SetZoneStampOfDefaults.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetZoneStampOfDefaults.py): Gives the Zone tool defaults the zone stamp of their Zone Category with SetZoneStampOfDefaults. Use it when GetZoneStampOfDefaults reports the default zone stamp as missing and CreateZones fails. Give libraryPart (name, index or guid) instead of useStampOfCategory to choose another loaded stamp.
 
@@ -1941,15 +2055,15 @@ Example: [archicad-addon/Examples/Element/GetHotspotsOfElements.py](https://gith
 
 ### SetMarkerLibraryPartOfElements
 
-Changes which library part the marker of the given Window and Door elements uses, given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted. A Window or Door without a marker gets one, with this library part and the other marker settings of the tool's defaults; an error is returned when Archicad does not add it. The marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change afterwards; the opening's own settings are left as they are. An element from a hotlinked module is refused: its marker can only be changed in the module's source file.
+Changes which library part the marker of the given Window, Door and Skylight elements uses, given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted. A Window, Door or Skylight without a marker gets one, with this library part and the other marker settings of the tool's defaults; an error is returned when Archicad does not add it or the marker read back does not use the library part. The marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change afterwards; the opening's own settings are left as they are. An element from a hotlinked module is refused: its marker can only be changed in the module's source file.
 
 Group: Element Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#SetMarkerLibraryPartOfElements
 
 Parameters:
 
-- `elementsWithMarkerLibraryPart` (array of object, required): The elements with the library part their marker should use. A Window or Door without a marker gets one with this library part.
+- `elementsWithMarkerLibraryPart` (array of object, required): The elements with the library part their marker should use. A Window, Door or Skylight without a marker gets one with this library part.
   - `elementId` (ElementId, required)
-  - `libraryPartName` (string, required): The name of the library part the marker should use, as GetMarkerParametersOfElements and GetAvailableLibraryParts report it. It has to be a marker library part: Archicad's marker parent for windows or doors, or a library part derived from it. Any other library part is refused.
+  - `libraryPartName` (string, required): The name of the library part the marker should use, as GetMarkerParametersOfElements and GetAvailableLibraryParts report it. It has to be a marker library part: Archicad's marker parent for the element's type (window, door or skylight), or a library part derived from it. Any other library part is refused.
 
 Returns:
 
@@ -1988,6 +2102,7 @@ Parameters:
 - `columnsData` (array of object, required): Array of data to create Columns.
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults.
   - `coordinates` (object, required): 3D coordinate.
   - `height` (number): Optional explicit column height. Sets relativeTopStory to 0, so it replaces the top link of the favorite or of the tool defaults. Cannot be combined with a non-zero relativeTopStory.
@@ -2031,6 +2146,7 @@ Parameters:
 - `wallsData` (array of object, required)
   - `favoriteName` (string): Optional name of a Wall favorite to base the new element on. Its settings (structure, reference line location, top link, offsets, ...) are applied first, then the explicitly given fields override them. With a favorite only begCoordinate and endCoordinate are needed.
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults.
   - `begCoordinate` (Coordinate2D, required)
   - `endCoordinate` (Coordinate2D, required)
@@ -2042,7 +2158,9 @@ Parameters:
   - `arcAngle` (number): Arc angle in radians; non-zero creates a curved wall (begCoordinate/endCoordinate are the chord endpoints).
   - `referenceLineLocation` (WallReferenceLineLocation): Optional. When omitted, the favorite's or the Wall tool default's reference line location is kept. The Core* values only have an effect on a Composite or Profile wall.
   - `flipped` (boolean): Optional. True mirrors the wall to its reference line (the side GetDetailsOfElements reports as flipped). When omitted, the favorite's or the Wall tool default's side is kept, which for a Profile wall mirrors its whole cross section.
-  - `geometryType` (WallModificationGeometryType): Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal is not settable here; it is read-only via GetDetailsOfElements. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on.
+  - `geometryType` (WallModificationGeometryType): Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. A wall with windows or doors cannot become polygonal. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again). ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted; send Straight or Trapezoid to change its outline to one of those. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on.
+  - `polygonOutline` (array of Coordinate2D): The outline of a Polygonal wall (geometryType), at least 3 points, as GetDetailsOfElements returns it: a closing point that repeats the first one is dropped. Replaces the outline of a polygonal wall in ModifyWalls; its begCoordinate and endCoordinate (the item's, or else the wall's own) must be the two ends of one of its straight edges, in its order.
+  - `polygonArcs` (array of PolyArc): The curved edges of polygonOutline, 0-based as GetDetailsOfElements returns them: an arc goes from point begIndex to point begIndex + 1, and on the closing edge of n points from n - 1 to n. Only with polygonOutline; the edge that carries the reference line must be straight.
   - `begThickness` (number): Thickness at begCoordinate, the same value as thickness (applied after it, so it wins when both are given). Together with endThickness it shapes a Trapezoid wall (geometryType). Like thickness, it only takes effect on a Basic wall.
   - `endThickness` (number): Thickness at endCoordinate. Only takes effect on a Trapezoid wall (geometryType); a Straight wall has one thickness. Like thickness, it only takes effect on a Basic wall.
   - `profileType` (WallModificationProfileType): Cross section shape of the wall. slantAlpha needs Slanted or Trapez, slantBeta needs Trapez. When omitted, CreateWalls keeps the favorite's or the Wall tool default's and ModifyWalls the wall's own.
@@ -2098,6 +2216,7 @@ Parameters:
 - `beamsData` (array of object, required)
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults.
   - `begCoordinate` (Coordinate2D, required)
   - `endCoordinate` (Coordinate2D, required)
@@ -2144,6 +2263,7 @@ Parameters:
 - `stairsData` (array of object, required): Array of data to create Stair elements.
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults.
   - `baseLinePoints` (array of Coordinate2D, required): 2D coordinates of the stair baseline polyline. Whether the baseline runs along the left edge, the right edge or the center of the flight is the Stair tool's baseline position, taken from baselinePosition, or else from the tool defaults or favoriteName: with the baseline on the left edge, the flight lies to the right of it, looking from the first point to the last. The first point is kept; the length of the flight comes from the riser count and going, so the flight does not necessarily end at the last point given. Minimum 2 points for a straight stair, 3+ for L-shaped or U-shaped stairs.
   - `baselinePosition` (string ("Left", "Right", "Center")): Optional. Where the baseline runs on the flight, looking from the first point to the last. Left: along the left edge, the flight lies to the right of the baseline. Right: along the right edge, the flight lies to the left of it. Center: along the middle of the flight. Without it the baseline position of the Stair tool defaults (or of favoriteName) is used.
@@ -2228,6 +2348,7 @@ Parameters:
 - `slabsData` (array of object, required): Array of data to create Slabs.
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults.
   - `level` (number, required): The Z coordinate value of the reference line of the slab.
   - `thickness` (number): Optional slab thickness. Only takes effect on a Basic (homogeneous) slab - a Composite slab takes its thickness from the composite attribute. Without structureType, buildingMaterialId or compositeId the new slab keeps the structure of the slab tool default (or the favorite), which may be a composite; send structureType 'Basic' for the thickness to apply.
@@ -2464,7 +2585,7 @@ Parameters:
 - `extrusionParameters` (object): The size and extrusion settings to change, with the names GetOpeningDetails returns. The ones left out are not changed.
   - `constraint` (string ("ForcedVertical", "ForcedHorizontal", "Aligned", "Free")): How the opening's orientation is constrained.
   - `limitType` (string ("Infinite", "Finite", "HalfInfinite")): How far the opening's extrusion reaches.
-  - `linkedStatus` (string ("Linked", "NotLinked")): Whether the opening's width and height are linked. While they are linked, giving both width and height makes a square of the height; give NotLinked with them to get a different width and height.
+  - `linkedStatus` (string ("Linked", "NotLinked")): Whether the opening's width and height are linked. While they are linked, setting one sets the other to the same size, and a width and a height that differ are refused with an error item (or error) that changes nothing; give NotLinked with them to get a different width and height. The given linkedStatus counts, else the opening's (for PlaceOpenings, the Opening tool's).
   - `shapeType` (string ("Rectangular", "Circular", "Polygonal")): The shape of the opening's polygon.
   - `width` (number): The opening's width. See linkedStatus.
   - `height` (number): The opening's height. See linkedStatus.
@@ -2759,6 +2880,7 @@ Parameters:
 - `shellsData` (array of object, required): Array of data to create Shells.
   - `favoriteName` (string): Optional name of a Shell favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new element. When omitted the element gets the next automatic ID of its tool.
+  - `drawIndex` (NewElementDrawIndex)
   - `shellClass` (ShellClass, required): Extruded: 'profile' swept along 'extrusionVector'. Revolved: 'profile' turned around 'axis'. Ruled: a surface ruled between 'profile' and 'secondProfile'.
   - `floorIndex` (integer): Optional story index of the shell. Without it the shell is placed on the story of the Shell tool defaults.
   - `basePlane` (CoordinateSystem3D): Base plane of the shell, in project coordinates; the profiles, the extrusion, the axis and the contour and hole polygons are given in it. The project axes by default, except for a Revolved shell, whose default base plane stands upright (its Y axis is the project Z axis), so the profile's x is the radius and its y the height.
@@ -2900,6 +3022,7 @@ Parameters:
 - `railingsData` (array of object, required): Array of data to create Railings.
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
+  - `drawIndex` (NewElementDrawIndex)
   - `templateElementId` (ElementId): Optional existing Railing whose settings the new railing takes instead of the tool defaults (or the favorite): its node and segment settings, from which the posts, rails, handrails, toprails, panels and balusters are generated, its story visibility, pens, bottom offset, layer, home story and renovation status. floorIndex, bottomOffset and height given here override them. The reference line of a railing cannot be changed through the Archicad API, so a railing is given a new reference line by creating it again with itself as templateElementId and deleting the old one.
   - `coordinates` (array of Coordinate2D, required): The 2D coordinates of the reference line of the railing on the floor plan. Each pair of consecutive coordinates becomes one straight segment.
   - `floorIndex` (integer): Optional floor index (home story) of the railing. The story is made active in the floor plan while the railing is created and the previously active story is restored afterwards. When omitted, the current story.
@@ -2951,6 +3074,7 @@ Parameters:
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `templateElementId` (ElementId): Optional existing Curtain Wall whose settings the new curtain wall takes instead of the tool defaults (or the favorite): its frame and panel classes, pattern, surfaces, boundary and corner frames, height, home story and base, layer, renovation status and slant angle. The fields given here override them. With itself as template, a curtain wall is given a reference line with more or fewer segments by creating it again and deleting the old one (see RecreateCurtainWalls).
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
+  - `drawIndex` (NewElementDrawIndex)
   - `coordinates` (array of Coordinate2D, required): The 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates becomes one straight segment, so two coordinates give a single-segment curtain wall.
   - `zCoordinate` (number): Optional Z coordinate (absolute elevation) of the bottom of the curtain wall. When omitted, the base level of the favorite (or of the Curtain Wall tool defaults) relative to the floor is kept.
   - `floorIndex` (integer): Optional floor index. When omitted, derived from zCoordinate if that is given, otherwise the current story.
@@ -2988,15 +3112,15 @@ Parameters:
   - `elevationMarker` (DimensionElevationMarker): Optional marker of an Elevation dimension (Elevation dimension in the Dimension Settings); give any of its form, arrowAngle, arrowFilled, arrowUp and plusSign. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).
   - `linePen` (integer): Optional pen of the dimension and witness lines.
   - `marker` (DimensionMarker): Optional marker at the witness points; give any of its type, pen and size. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).
-  - `textPlacement` (DimensionTextPlacement): Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).
+  - `textPlacement` (DimensionTextPlacement): Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422).
   - `defaultWitnessForm` (string ("None", "Small", "Large", "Fix")): Optional witness line form, as in the Dimension Settings, applied to every witness point.
   - `defaultWitnessVal` (number): Optional value that goes with the witness line form, in meters (for Fix the length of the witness lines), applied to every witness point.
-  - `staticDimension` (boolean): Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). A new dimension is not static without it, whatever favoriteName or the Dimension tool defaults say. The witness points are written as given either way (by elementId or by coordinate).
+  - `staticDimension` (boolean): Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one.
   - `onlyDimensionText` (boolean): Optional: show only the dimension texts, without the dimension and witness lines (API onlyDimensionText). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
   - `openingHeightsInChain` (boolean): Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
   - `openingHeightsNominal` (boolean): Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
-  - `layeredElementDimensions` (LayeredElementDimensions): Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
-  - `textBox` (DimensionNote): Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item.
+  - `layeredElementDimensions` (LayeredElementDimensions): Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings.
+  - `textBox` (DimensionNote): Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422).
   - `textFillOrder` (string ("UnderDimensionLine", "AboveDimensionLine")): Optional drawing order of the texts' fill and contour: under or above the dimension line (API textFillOrder). Available from Archicad 27; older versions refuse it.
   - `clipDimensionLine` (boolean): Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it.
   - `clipWitnessLine` (boolean): Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it.
@@ -3004,7 +3128,7 @@ Parameters:
   - `referencePoint` (Coordinate2D, required)
   - `direction` (Coordinate2D, required)
   - `floorIndex` (number)
-  - `witnessPoints` (array of AssociativeWitnessPoint, required)
+  - `witnessPoints` (array of AssociativeWitnessPoint, required): The witness points: at least 2, or 1 for an Elevation dimension (appearance Elevation), a single level mark as Archicad places one by hand (#3551).
 
 Returns:
 
@@ -3034,15 +3158,15 @@ Parameters:
   - `elevationMarker` (DimensionElevationMarker): Optional marker of an Elevation dimension (Elevation dimension in the Dimension Settings); give any of its form, arrowAngle, arrowFilled, arrowUp and plusSign. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).
   - `linePen` (integer): Optional pen of the dimension and witness lines.
   - `marker` (DimensionMarker): Optional marker at the witness points; give any of its type, pen and size. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).
-  - `textPlacement` (DimensionTextPlacement): Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).
+  - `textPlacement` (DimensionTextPlacement): Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422).
   - `defaultWitnessForm` (string ("None", "Small", "Large", "Fix")): Optional witness line form, as in the Dimension Settings, applied to every witness point.
   - `defaultWitnessVal` (number): Optional value that goes with the witness line form, in meters (for Fix the length of the witness lines), applied to every witness point.
-  - `staticDimension` (boolean): Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). A new dimension is not static without it, whatever favoriteName or the Dimension tool defaults say. The witness points are written as given either way (by elementId or by coordinate).
+  - `staticDimension` (boolean): Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one.
   - `onlyDimensionText` (boolean): Optional: show only the dimension texts, without the dimension and witness lines (API onlyDimensionText). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
   - `openingHeightsInChain` (boolean): Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
   - `openingHeightsNominal` (boolean): Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
-  - `layeredElementDimensions` (LayeredElementDimensions): Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
-  - `textBox` (DimensionNote): Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item.
+  - `layeredElementDimensions` (LayeredElementDimensions): Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings.
+  - `textBox` (DimensionNote): Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422).
   - `textFillOrder` (string ("UnderDimensionLine", "AboveDimensionLine")): Optional drawing order of the texts' fill and contour: under or above the dimension line (API textFillOrder). Available from Archicad 27; older versions refuse it.
   - `clipDimensionLine` (boolean): Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it.
   - `clipWitnessLine` (boolean): Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it.
@@ -3085,15 +3209,15 @@ Parameters:
   - `elevationMarker` (DimensionElevationMarker): Optional marker of an Elevation dimension (Elevation dimension in the Dimension Settings); give any of its form, arrowAngle, arrowFilled, arrowUp and plusSign. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).
   - `linePen` (integer): Optional pen of the dimension and witness lines.
   - `marker` (DimensionMarker): Optional marker at the witness points; give any of its type, pen and size. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).
-  - `textPlacement` (DimensionTextPlacement): Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).
+  - `textPlacement` (DimensionTextPlacement): Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422).
   - `defaultWitnessForm` (string ("None", "Small", "Large", "Fix")): Optional witness line form, as in the Dimension Settings, applied to every witness point.
   - `defaultWitnessVal` (number): Optional value that goes with the witness line form, in meters (for Fix the length of the witness lines), applied to every witness point.
-  - `staticDimension` (boolean): Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). A new dimension is not static without it, whatever favoriteName or the Dimension tool defaults say. The witness points are written as given either way (by elementId or by coordinate).
+  - `staticDimension` (boolean): Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one.
   - `onlyDimensionText` (boolean): Optional: show only the dimension texts, without the dimension and witness lines (API onlyDimensionText). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
   - `openingHeightsInChain` (boolean): Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
   - `openingHeightsNominal` (boolean): Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
-  - `layeredElementDimensions` (LayeredElementDimensions): Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
-  - `textBox` (DimensionNote): Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item.
+  - `layeredElementDimensions` (LayeredElementDimensions): Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings.
+  - `textBox` (DimensionNote): Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422).
   - `textFillOrder` (string ("UnderDimensionLine", "AboveDimensionLine")): Optional drawing order of the texts' fill and contour: under or above the dimension line (API textFillOrder). Available from Archicad 27; older versions refuse it.
   - `clipDimensionLine` (boolean): Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it.
   - `clipWitnessLine` (boolean): Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it.
@@ -3112,7 +3236,7 @@ Example: [archicad-addon/Examples/Element/CreateWallThicknessDimensions.py](http
 
 ### ModifyAssociativeDimensions
 
-Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the opening heights and the layered element dimensioning, with the same keys as the dimension creation commands. The text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which can contain the measured value), superscript, the text position and the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys. witnessPointCoordinates moves single static witness points (not attached to an element), while the other points of the chain stay. The dimension is read back, and a setting Archicad did not keep fails the item. Not written: the witness points attached to elements, the dimension line position and direction (use MoveElements).
+Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the opening heights and the layered element dimensioning, with the same keys as the dimension creation commands. The text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which can contain the measured value), superscript, the text position and the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys. witnessPointCoordinates moves single static witness points (not attached to an element), while the other points of the chain stay. The dimension is read back, and a setting Archicad did not keep fails the item. Archicad does not keep (#3422): staticDimension, which follows the witness points (static when they are all coordinates); layeredElementDimensions; textPlacement.advanced without the Centered method; and textBox.textAngle, arrowVisible and anchorAtTextEnd on the texts Archicad places itself. Not written: the witness points attached to elements, the dimension line position and direction (use MoveElements).
 
 Group: Element Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#ModifyAssociativeDimensions
 
@@ -3131,15 +3255,15 @@ Parameters:
   - `elevationMarker` (DimensionElevationMarker): Optional marker of an Elevation dimension (Elevation dimension in the Dimension Settings); give any of its form, arrowAngle, arrowFilled, arrowUp and plusSign. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).
   - `linePen` (integer): Optional pen of the dimension and witness lines.
   - `marker` (DimensionMarker): Optional marker at the witness points; give any of its type, pen and size. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).
-  - `textPlacement` (DimensionTextPlacement): Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them).
+  - `textPlacement` (DimensionTextPlacement): Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422).
   - `defaultWitnessForm` (string ("None", "Small", "Large", "Fix")): Optional witness line form, as in the Dimension Settings, applied to every witness point.
   - `defaultWitnessVal` (number): Optional value that goes with the witness line form, in meters (for Fix the length of the witness lines), applied to every witness point.
-  - `staticDimension` (boolean): Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). A new dimension is not static without it, whatever favoriteName or the Dimension tool defaults say. The witness points are written as given either way (by elementId or by coordinate).
+  - `staticDimension` (boolean): Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one.
   - `onlyDimensionText` (boolean): Optional: show only the dimension texts, without the dimension and witness lines (API onlyDimensionText). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
   - `openingHeightsInChain` (boolean): Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
   - `openingHeightsNominal` (boolean): Optional: the opening heights are the nominal heights, without the oversize (API nominalHoleDim; false: with the oversize). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
-  - `layeredElementDimensions` (LayeredElementDimensions): Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults.
-  - `textBox` (DimensionNote): Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item.
+  - `layeredElementDimensions` (LayeredElementDimensions): Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings.
+  - `textBox` (DimensionNote): Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422).
   - `textFillOrder` (string ("UnderDimensionLine", "AboveDimensionLine")): Optional drawing order of the texts' fill and contour: under or above the dimension line (API textFillOrder). Available from Archicad 27; older versions refuse it.
   - `clipDimensionLine` (boolean): Optional: no dimension line part on the other side, opposite to the base point (API clipDimensionLine). Available from Archicad 30; older versions refuse it.
   - `clipWitnessLine` (boolean): Optional: no witness line part on the other side (API clipWitnessLine). Available from Archicad 30; older versions refuse it.
@@ -3202,6 +3326,7 @@ Parameters:
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
   - `floorIndex` (number): Optional story index of the new zone. An automatic zone (geometry.referencePosition) is found around its reference point on this story, which is made active in the floor plan while the zone is created; the previously active story is restored afterwards.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults.
   - `name` (string, required): Name of the zone.
   - `numberStr` (string, required): Zone number.
@@ -3244,6 +3369,7 @@ Parameters:
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new polyline. Polylines have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no polyline. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id).
   - `floorInd` (number): The identifier of the floor. Optional parameter, by default the current floor is used.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used.
   - `linePenIndex` (integer): Pen index of the polyline contour. Optional parameter.
   - `lineTypeIndex` (integer): Line type attribute index of the polyline contour. Optional parameter, ignored when lineTypeId is given.
@@ -3254,7 +3380,7 @@ Parameters:
   - `endArrow` (LineArrowhead): Optional arrowhead at the end. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept.
   - `linkedArrowAttributes` (LinkedArrowAttributes): Optional: link (true) or unlink (false) the size and pen of the two arrowheads. By default the tool's (or the favorite's) setting is kept, and ends given a different size or pen are unlinked.
   - `penWeightMm` (number): Optional pen weight override in mm, greater than 0; -1 uses the weight of the pen.
-  - `coordinates` (array of Coordinate2D, required): The 2D coordinates of the polyline.
+  - `coordinates` (array of Coordinate2D, required): The 2D coordinates of the polyline. Two consecutive points must not be the same point: such a polyline is refused with an error naming them (RegularizePolylines removes them).
   - `arcs` (array of PolyArc): The arcs of the polyline.
 - `databaseId` (DatabaseId): Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.
 
@@ -3283,13 +3409,15 @@ Parameters:
   - `drawSegmentMode` (PolylineDrawSegmentMode)
   - `startArrow` (LineArrowhead): Optional new arrowhead at the start. Given, it is shown unless its visible is false; the type, size and pen left out are kept.
   - `endArrow` (LineArrowhead): Optional new arrowhead at the end. Given, it is shown unless its visible is false; the type, size and pen left out are kept.
-  - `coordinates` (array of Coordinate2D): The new points of the polyline, replacing all of its points, as CreatePolylines takes them and GetDetailsOfElements returns them. Optional parameter.
+  - `coordinates` (array of Coordinate2D): The new points of the polyline, replacing all of its points, as CreatePolylines takes them and GetDetailsOfElements returns them; two consecutive points must not be the same point. Optional parameter.
   - `arcs` (array of PolyArc): The arcs of the new polygon, with indices into coordinates (endIndex is begIndex + 1). Only taken with coordinates; without it the new polygon has straight segments only.
 - `databaseId` (DatabaseId): Optional database the polylines are in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), as CreatePolylines takes it. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the polylines are looked for in the current database. If Archicad cannot switch to it, nothing is changed and the call fails.
 
 Returns:
 
 - `executionResults` (ExecutionResults, required)
+
+Grasshopper: `ModifyPolylinesComponent`
 
 Example: [archicad-addon/Examples/Element/ModifyPolylines.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyPolylines.py): Creates a polyline, then changes its pen, dash mode, end arrowhead and points with ModifyPolylines. The settings have the keys CreatePolylines takes and GetDetailsOfElements returns; only the given ones are changed. coordinates replaces all the points of the polyline (arcs only come with it); the polyline keeps its GUID.
 
@@ -3305,15 +3433,16 @@ Parameters:
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new line. Lines have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no line. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id).
   - `floorInd` (number): The identifier of the floor. Optional parameter, by default the current floor is used.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Layer attribute index to place the line on. Optional parameter, by default the current layer is used.
   - `begCoordinate` (Coordinate2D, required)
   - `endCoordinate` (Coordinate2D, required)
   - `startArrow` (LineArrowhead): Optional arrowhead at the start. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept.
   - `endArrow` (LineArrowhead): Optional arrowhead at the end. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept.
   - `linkedArrowAttributes` (LinkedArrowAttributes): Optional: link (true) or unlink (false) the size and pen of the two arrowheads. By default the tool's (or the favorite's) setting is kept, and ends given a different size or pen are unlinked.
-  - `roomSeparator` (boolean): Is this a zone boundary line? Optional, defaults to false.
-  - `linePenIndex` (integer): Optional pen index. By default the current pen is used.
-  - `lineTypeId` (AttributeId): Optional line type attribute. By default the current line type is used.
+  - `roomSeparator` (boolean): Is this a zone boundary line (the Zone Boundary setting of the tool)? Optional; when omitted, the setting of the favorite given by favoriteName, or else of the tool defaults, is kept, so the new element may be a zone boundary. Give false to make sure it is not.
+  - `linePenIndex` (integer): Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used.
+  - `lineTypeId` (AttributeId): Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used.
 - `databaseId` (DatabaseId): Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.
 
 Returns:
@@ -3336,6 +3465,7 @@ Parameters:
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new arc. Arcs have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no arc. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id).
   - `floorInd` (number): The identifier of the floor. Optional parameter, by default the current floor is used.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Layer attribute index to place the arc on. Optional parameter, by default the current layer is used.
   - `origin` (Coordinate2D, required)
   - `radius` (number, required)
@@ -3347,9 +3477,9 @@ Parameters:
   - `startArrow` (LineArrowhead): Optional arrowhead at the start. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept.
   - `endArrow` (LineArrowhead): Optional arrowhead at the end. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept.
   - `linkedArrowAttributes` (LinkedArrowAttributes): Optional: link (true) or unlink (false) the size and pen of the two arrowheads. By default the tool's (or the favorite's) setting is kept, and ends given a different size or pen are unlinked.
-  - `roomSeparator` (boolean): Is this a zone boundary line? Optional, defaults to false.
-  - `linePenIndex` (integer): Optional pen index. By default the current pen is used.
-  - `lineTypeId` (AttributeId): Optional line type attribute. By default the current line type is used.
+  - `roomSeparator` (boolean): Is this a zone boundary line (the Zone Boundary setting of the tool)? Optional; when omitted, the setting of the favorite given by favoriteName, or else of the tool defaults, is kept, so the new element may be a zone boundary. Give false to make sure it is not.
+  - `linePenIndex` (integer): Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used.
+  - `lineTypeId` (AttributeId): Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used.
 - `databaseId` (DatabaseId): Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.
 
 Returns:
@@ -3372,12 +3502,13 @@ Parameters:
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new circle. Circles have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no circle. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id).
   - `floorInd` (number): The identifier of the floor. Optional parameter, by default the current floor is used.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Layer attribute index to place the circle on. Optional parameter, by default the current layer is used.
   - `origin` (Coordinate2D, required)
   - `radius` (number, required)
-  - `roomSeparator` (boolean): Is this a zone boundary line? Optional, defaults to false.
-  - `linePenIndex` (integer): Optional pen index. By default the current pen is used.
-  - `lineTypeId` (AttributeId): Optional line type attribute. By default the current line type is used.
+  - `roomSeparator` (boolean): Is this a zone boundary line (the Zone Boundary setting of the tool)? Optional; when omitted, the setting of the favorite given by favoriteName, or else of the tool defaults, is kept, so the new element may be a zone boundary. Give false to make sure it is not.
+  - `linePenIndex` (integer): Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used.
+  - `lineTypeId` (AttributeId): Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used.
 - `databaseId` (DatabaseId): Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.
 
 Returns:
@@ -3400,6 +3531,7 @@ Parameters:
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new hotspot. Hotspots have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no hotspot. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id).
   - `floorInd` (number): The identifier of the floor. Optional parameter, by default the current floor is used.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Layer attribute index to place the hotspot on. Optional parameter, by default the current layer is used.
   - `position` (Coordinate2D, required)
   - `height` (number)
@@ -3434,12 +3566,15 @@ Parameters:
   - `mirrored` (boolean): Mirror the picture to its local vertical axis. false by default.
   - `transparent` (boolean): Draw the white pixels of the picture transparent. false by default.
   - `floorInd` (number): The identifier of the floor. Optional parameter, by default the current floor is used.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Layer attribute index to place the picture on. Optional parameter, by default the layer of the Picture tool defaults is used.
 - `databaseId` (DatabaseId): Optional database to create the pictures in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the pictures are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.
 
 Returns:
 
 - `elements` (ElementIdsOrErrors, required)
+
+Grasshopper: `CreatePicturesComponent`
 
 Example: [archicad-addon/Examples/Element/CreatePictures.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreatePictures.py): Places a picture 4 m wide with CreatePictures (the height keeps the image's proportions) and reads its settings back with GetDetailsOfElements. A scanned plan is placed the same way from its file: {'path': 'C:/Scans/site_plan.png', ...}.
 
@@ -3455,6 +3590,7 @@ Parameters:
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
   - `floorInd` (number): The identifier of the floor. Optional parameter, by default the current floor is used.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used.
   - `coordinates` (array of Coordinate2D, required): The 2D coordinates of the hatch outline. The first point may be repeated at the end, as in the closed outline GetDetailsOfElements returns; that last point is then ignored.
   - `arcs` (array of PolyArc): The arcs of the hatch outline.
@@ -3512,6 +3648,8 @@ Returns:
 
 - `executionResults` (ExecutionResults, required)
 
+Grasshopper: `ModifyHatchesComponent`
+
 Example: [archicad-addon/Examples/Element/ModifyHatches.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyHatches.py): Creates a 4 m x 4 m hatch, then gives it a hole, a red background and a cut fill category with ModifyHatches. The settings have the keys CreateHatches takes and GetDetailsOfElements returns; only the given ones are changed. coordinates replaces the whole polygon (arcs and holes only come with it); the hatch keeps its GUID. Colors are RGB values between 0 and 1.
 
 ### CreateSplines
@@ -3526,15 +3664,16 @@ Parameters:
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new spline. Splines have no Element ID in Archicad 29: Archicad refuses it with error -2130313103 (APIERR_BADELEMENTTYPE, element has no info string), and the item then answers with that error and creates no spline. Leave it out unless your Archicad version keeps it (GetDetailsOfElements returns it as id).
   - `floorInd` (number): The identifier of the floor. Optional parameter, by default the current floor is used.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Layer attribute index to place the spline on. Optional parameter, by default the current layer is used.
   - `coordinates` (array of Coordinate2D, required): The 2D coordinates of the spline points. Do not repeat the first point at the end even for a closed spline.
   - `closed` (boolean): Is this a closed curve? Optional, defaults to false.
   - `startArrow` (LineArrowhead): Optional arrowhead at the start. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept.
   - `endArrow` (LineArrowhead): Optional arrowhead at the end. Given, it is shown unless its visible is false; by default the tool's (or the favorite's) arrowhead is kept.
   - `linkedArrowAttributes` (LinkedArrowAttributes): Optional: link (true) or unlink (false) the size and pen of the two arrowheads. By default the tool's (or the favorite's) setting is kept, and ends given a different size or pen are unlinked.
-  - `roomSeparator` (boolean): Is this a zone boundary line? Optional, defaults to false.
-  - `linePenIndex` (integer): Optional pen index. By default the current pen is used.
-  - `lineTypeId` (AttributeId): Optional line type attribute. By default the current line type is used.
+  - `roomSeparator` (boolean): Is this a zone boundary line (the Zone Boundary setting of the tool)? Optional; when omitted, the setting of the favorite given by favoriteName, or else of the tool defaults, is kept, so the new element may be a zone boundary. Give false to make sure it is not.
+  - `linePenIndex` (integer): Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used.
+  - `lineTypeId` (AttributeId): Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used.
 - `databaseId` (DatabaseId): Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.
 
 Returns:
@@ -3581,6 +3720,7 @@ Parameters:
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
   - `parameters` (array of ElementGDLParameterData): Optional GDL parameters to set by name, after dimensions. The value is a number, a boolean or a string; array parameters are not supported. A or B also set the size. An unknown name or a value of the wrong type fails the item, and nothing is created for it.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults.
 - `databaseId` (DatabaseId): Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database. If Archicad cannot switch to it, nothing is created and the call fails.
 
@@ -3630,6 +3770,7 @@ Parameters:
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
   - `parameters` (array of ElementGDLParameterData): Optional GDL parameters to set by name, after dimensions. The value is a number, a boolean or a string; array parameters are not supported. A or B also set the size. An unknown name or a value of the wrong type fails the item, and nothing is created for it.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults.
 - `databaseId` (DatabaseId): Optional database to place the elements in, e.g. a worksheet or a detail (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return), for a legend of symbols. The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are placed in the current database. If Archicad cannot switch to it, nothing is created and the call fails.
 
@@ -3737,13 +3878,14 @@ Example: [archicad-addon/Examples/Element/CreateGridElements.py](https://github.
 
 Creates Mesh elements based on the given parameters.
 
-Group: Element Commands. Added in Tapir 1.1.9. Docs: https://archicad-api.com/archicad-addon/#CreateMeshes
+Group: Element Commands. Added in Tapir 1.2.0. Docs: https://archicad-api.com/archicad-addon/#CreateMeshes
 
 Parameters:
 
 - `meshesData` (array of object, required): Array of data to create Meshes.
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults.
   - `floorIndex` (integer)
   - `level` (number): The Z reference level of coordinates.
@@ -3789,6 +3931,7 @@ Parameters:
 - `labelsData` (array of object, required): Array of data to create Labels.
   - `favoriteName` (string): Optional name of a favorite to base the new element on. Its settings are applied first, then the explicitly given fields override them.
   - `id` (string): Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults.
   - `parentElementId` (ElementId): The parent element if the label is an associative label. In a section, elevation, interior elevation or 3D document (the current window, or databaseId) give the model element: the label is attached to the section element that shows it there, which GetDetailsOfElements reports as the model element in ownerElementId. A section element of GetSectionElements is taken as it is. There, the label is placed at its default position unless begCoordinate, midCoordinate and endCoordinate are all given.
   - `labelClass` (LabelClass): Optional; if omitted, inherits the current Label tool default (which may silently resolve to either class - explicitly setting this avoids ambiguity), or is 'Symbol' when libraryPartName is given. 'Symbol' starts from the Symbol label settings of the Label tool default or of the favorite given in favoriteName: when those are a Text label, the item fails instead of placing a label without content.
@@ -3834,6 +3977,7 @@ Parameters:
   - `style` (TextStyleSettableDetails): height/pen/angle/justification above take precedence over the same fields here if both are given.
   - `width` (number): Optional box width in mm (paper size, like height). Turns word wrap on: the text wraps within this width ('Wrap Text' in the Text settings, nonBreaking false). When omitted the text is auto-width (word wrap off) and grows with its content. Read back by GetDetailsOfElements with the same key (width), and as style.boxWidth with style.nonBreaking false.
   - `floorIndex` (integer): Optional floor index. If omitted, derived from the coordinate's z value.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Optional layer attribute index. If omitted, the Text tool default layer is used.
 - `databaseId` (DatabaseId): Optional database to create the elements in, e.g. a worksheet, a detail or a layout (see GetDatabases, or the databaseId CreateWorksheets and CreateDetails return). The front window stays as it is: a worksheet or detail whose window was never opened is opened once on Archicad 27 and later, and the front window is brought back. Without it the elements are created in the current database. If Archicad cannot switch to it, nothing is created and the call fails.
 
@@ -3860,6 +4004,7 @@ Parameters:
   - `parentElementId` (ElementId): Optional element the level dimension is associated with (Mesh, Slab, Roof, Shell, Morph, Beam, Column, Wall, Object, Stair ...). The dimension then shows the element's height at the position and follows the element when it changes. Without it the dimension measures the floor level, or the given static level.
   - `level` (number): Optional fixed level value in meters (absolute, from the project zero). Only used without parentElementId; the dimension then shows this value instead of the floor level.
   - `floorIndex` (integer): The index of the floor to place the dimension on. Optional parameter, by default the floor of the parent element, otherwise the current floor is used.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Level Dimension tool default is used.
   - `pen` (integer): Pen index of the marker. Optional parameter.
   - `textHeight` (number): Height of the dimension text in millimeters (paper size), applied to both texts of the marker. Optional parameter.
@@ -3907,6 +4052,7 @@ Parameters:
   - `arcPosition` (Coordinate2D, required): A point the dimension arc passes through. Its distance from the intersection of the two lines is the radius of the arc, and the side it lies on chooses which of the angles between the lines is measured, as clicking the arc's position does with the Angle Dimension tool.
   - `smallArc` (boolean): Measure the smaller angle between the lines (inner dimension) rather than the larger one (outer dimension). Optional parameter, by default the favorite's or the tool default's setting.
   - `floorIndex` (integer): The index of the floor to place the dimension on, when it is created on the floor plan. Optional parameter, by default the current floor is used.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Angle Dimension tool default is used.
   - `pen` (integer): Pen index of the dimension and witness lines. Optional parameter.
   - `textHeight` (number): Height of the dimension text in millimeters (paper size). Optional parameter.
@@ -3923,6 +4069,8 @@ Parameters:
 Returns:
 
 - `elements` (ElementIdsOrErrors, required)
+
+Grasshopper: `CreateAngleDimensionsComponent`
 
 Example: [archicad-addon/Examples/Element/CreateAngleDimensions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateAngleDimensions.py): Draws a roof pitch line and dimensions its 30 degree angle to the horizontal with CreateAngleDimensions, then reads the measured angle back. Each line is given by two points; the dimension arc goes through arcPosition, whose side of the lines chooses the measured angle. The dimension is created in the current window (the floor plan, or a section or elevation), or in the database given by databaseId; favoriteName applies an Angle Dimension favorite.
 
@@ -3942,6 +4090,7 @@ Parameters:
   - `basePoint` (Coordinate2D): Optional. The point of the arc the dimension starts from (base.loc), as GetDetailsOfElements returns it. By default the point of the arc (of its full circle) towards dimensionLineEnd, seen from the centre.
   - `ownerElementInIndex` (integer): Optional. The index of the measured part of the element (base.base.inIndex), as GetDetailsOfElements returns it for a radial dimension placed by hand. The Archicad API does not document it for radial dimensions. When not given: -1 for a curved wall (what Archicad 29 stores for a dimension placed by hand on one, and the only value it takes), 1 for an arc or a circle.
   - `ownerElementLine` (boolean): Optional. Whether the dimension is linked to the line of the element (base.base.line: the arc or the circle itself, the wall's line) rather than to a node, as GetDetailsOfElements returns it. true when not given.
+  - `drawIndex` (NewElementDrawIndex)
   - `layerIndex` (integer): Optional. Layer attribute index to place the dimension on. By default the layer of the favorite or the Radial Dimension tool default is used.
   - `linePen` (integer): Optional. The pen of the dimension line.
   - `marker` (DimensionMarker): Optional. The marker at the end of the dimension line: any of its type, pen and size.
@@ -3960,6 +4109,8 @@ Parameters:
 Returns:
 
 - `elements` (ElementIdsOrErrors, required)
+
+Grasshopper: `CreateRadialDimensionsComponent`
 
 Example: [archicad-addon/Examples/Element/CreateRadialDimensions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateRadialDimensions.py): Draws a circle with a 2 m radius and dimensions its radius with CreateRadialDimensions, then reads the dimension back. The dimension is linked to the circle (elementId) and its dimension line ends at dimensionLineEnd; it can also measure an arc or a curved wall. GetDetailsOfElements returns the radius Archicad measured, the owner element and how the link is stored. The example deletes what it created.
 
@@ -3990,6 +4141,8 @@ Returns:
 
 - `executionResults` (ExecutionResults, required)
 
+Grasshopper: `ModifyRadialDimensionsComponent`
+
 Example: [archicad-addon/Examples/Element/ModifyRadialDimensions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyRadialDimensions.py): Dimensions the radius of a circle, then changes its pens, prefix, text and text box with ModifyRadialDimensions. The settings have the keys CreateRadialDimensions takes and GetDetailsOfElements returns; only the given ones are changed (also inside marker and textBox). The measured element and the dimension line are not changed: delete the dimension and create it again with CreateRadialDimensions for a new geometry. The example deletes what it created.
 
 ### ModifyAngleDimensions
@@ -4018,11 +4171,13 @@ Returns:
 
 - `executionResults` (ExecutionResults, required)
 
+Grasshopper: `ModifyAngleDimensionsComponent`
+
 Example: [archicad-addon/Examples/Element/ModifyAngleDimensions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyAngleDimensions.py): Creates a 30 degree angle dimension, then changes its pen, text, marker, witness lines, text box and measured arc with ModifyAngleDimensions. The settings have the keys CreateAngleDimensions takes and GetDetailsOfElements returns; only the given ones are changed (also inside marker and textBox). The lines and the arc position cannot be changed (Archicad keeps them): delete the dimension and create it again with CreateAngleDimensions for a new geometry.
 
 ### ModifyLevelDimensions
 
-Changes existing Level Dimension elements: the position of the marker and the settings CreateLevelDimensions takes (pen, text height, pen, font and style, marker type and size, plus sign, angle, origin, text content (measured or custom text with Autotext keys) and text box (textBox, secondTextBox) of both texts, and from Archicad 29 hide with associated element), with the same keys, and the static level, the Static checkbox (staticLevel) and the owner element (parentElementId, or ownerElementId as GetDetailsOfElements reads it, which does not change the Static checkbox).
+Changes existing Level Dimension elements: the position of the marker and the settings CreateLevelDimensions takes (pen, text height, pen, font and style, marker type and size, plus sign, angle, origin, text content (measured or custom text with Autotext keys) and text box (textBox, secondTextBox) of both texts, and from Archicad 29 hide with associated element), with the same keys, and the static level, the Static checkbox (staticLevel) and the owner element (parentElementId, or ownerElementId as GetDetailsOfElements reads it, which does not change the Static checkbox). Archicad does not make an associative level dimension static through the API: level and staticLevel true fail for one with an owner element that is not static yet, before anything is changed; customText shows a fixed value on it instead.
 
 Group: Element Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#ModifyLevelDimensions
 
@@ -4031,10 +4186,10 @@ Parameters:
 - `levelDimensionsWithDetails` (array of object, required): The Level Dimensions to change, each with the settings to change. Only the given settings are changed.
   - `elementId` (ElementId, required)
   - `position` (Coordinate2D): The new location of the marker on the floor plan. An associative level dimension then shows the height of its element at the new position. Optional parameter.
-  - `level` (number): New fixed level value in meters (absolute, from the project zero), as CreateLevelDimensions takes it. The dimension becomes static (the Static checkbox on) and shows this value; an owner element is kept, so staticLevel false later shows its height again. Cannot be given with parentElementId or with staticLevel false. Optional parameter.
-  - `staticLevel` (boolean): The Static checkbox. true fixes the value the dimension shows now; false makes it associative again, so it shows the height of its owner element at the position, or the floor level when it has none. Optional parameter.
+  - `level` (number): New fixed level value in meters (absolute, from the project zero), as CreateLevelDimensions takes it. The dimension becomes static (the Static checkbox on) and shows this value. Only for a level dimension without an owner element, or one that is already static: Archicad does not make an associative level dimension static through the API, so the item then fails and nothing is changed; to show a fixed value on an associative one, give textContent Custom with the value in customText. Cannot be given with parentElementId or with staticLevel false. Optional parameter.
+  - `staticLevel` (boolean): The Static checkbox. true fixes the value the dimension shows now, for a level dimension without an owner element (Archicad does not make an associative level dimension static through the API, so the item then fails and nothing is changed); false makes it associative again, so it shows the height of its owner element at the position, or the floor level when it has none. Optional parameter.
   - `parentElementId` (ElementId): The new owner element (Mesh, Slab, Roof, Shell, Morph, Beam, Column, Wall, Object, Stair ...), for example after the old one was replaced. The dimension becomes associative and shows the new owner's height at the position, so the position must lie on it (give position too when it does not). Cannot be given with level or with staticLevel true. Optional parameter.
-  - `ownerElementId` (ElementId): The owner element as GetDetailsOfElements reads it (ownerElementId, the same Archicad field parentElementId writes), so a level dimension read can be sent back. Sets the owner like parentElementId, but does not change the Static checkbox (staticLevel) itself, so it can be sent back together with the staticLevel read with it. In tests on Archicad 29, staticLevel true failed for a level dimension with an owner, so the round trip is for associative level dimensions. Cannot name another element than a parentElementId given with it. Optional parameter.
+  - `ownerElementId` (ElementId): The owner element as GetDetailsOfElements reads it (ownerElementId, the same Archicad field parentElementId writes), so a level dimension read can be sent back. Sets the owner like parentElementId, but does not change the Static checkbox (staticLevel) itself, so it can be sent back together with the staticLevel read with it. staticLevel true with an owner is refused for a level dimension that is not static yet, so the round trip is for associative level dimensions and ones already static. Cannot name another element than a parentElementId given with it. Optional parameter.
   - `pen` (integer): Pen index of the marker. Optional parameter.
   - `textHeight` (number): Height of the dimension text in millimeters (paper size), applied to both texts of the marker. Optional parameter.
   - `textPen` (integer): Pen index of the dimension text, applied to both texts of the marker. Optional parameter.
@@ -4074,8 +4229,8 @@ Parameters:
 
 - `wallsWithDetails` (array of object, required)
   - `elementId` (ElementId, required)
-  - `begCoordinate` (Coordinate2D)
-  - `endCoordinate` (Coordinate2D)
+  - `begCoordinate` (Coordinate2D): The start of the wall's reference line. On a Polygonal wall it is the start of its reference edge, and a new value is only taken together with polygonOutline (the item fails otherwise).
+  - `endCoordinate` (Coordinate2D): The end of the wall's reference line. On a Polygonal wall it is the end of its reference edge, and a new value is only taken together with polygonOutline (the item fails otherwise).
   - `arcAngle` (number): Arc angle in radians; non-zero makes the wall curved (begCoordinate/endCoordinate are the chord endpoints).
   - `height` (number): Sets relativeTopStory to 0 (explicit height). Do not combine with relativeTopStory in the same call - whichever is applied last wins, and Archicad recomputes the actual height from the story elevations once relativeTopStory is non-zero.
   - `thickness` (number): Only takes effect on a Basic (homogeneous) wall - a Composite or Profile wall takes its thickness from the composite or profile attribute. Send structureType 'Basic' in the same call to switch such a wall first.
@@ -4087,7 +4242,9 @@ Parameters:
   - `profileId` (AttributeId)
   - `referenceLineLocation` (WallReferenceLineLocation)
   - `flipped` (boolean): True mirrors the wall to its reference line (the side GetDetailsOfElements reports as flipped).
-  - `geometryType` (WallModificationGeometryType): Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal is not settable here; it is read-only via GetDetailsOfElements. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on.
+  - `geometryType` (WallModificationGeometryType): Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. A wall with windows or doors cannot become polygonal. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again). ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted; send Straight or Trapezoid to change its outline to one of those. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on.
+  - `polygonOutline` (array of Coordinate2D): The outline of a Polygonal wall (geometryType), at least 3 points, as GetDetailsOfElements returns it: a closing point that repeats the first one is dropped. Replaces the outline of a polygonal wall in ModifyWalls; its begCoordinate and endCoordinate (the item's, or else the wall's own) must be the two ends of one of its straight edges, in its order.
+  - `polygonArcs` (array of PolyArc): The curved edges of polygonOutline, 0-based as GetDetailsOfElements returns them: an arc goes from point begIndex to point begIndex + 1, and on the closing edge of n points from n - 1 to n. Only with polygonOutline; the edge that carries the reference line must be straight.
   - `begThickness` (number): Thickness at begCoordinate, the same value as thickness (applied after it, so it wins when both are given). Together with endThickness it shapes a Trapezoid wall (geometryType). Like thickness, it only takes effect on a Basic wall.
   - `endThickness` (number): Thickness at endCoordinate. Only takes effect on a Trapezoid wall (geometryType); a Straight wall has one thickness. Like thickness, it only takes effect on a Basic wall.
   - `profileType` (WallModificationProfileType): Cross section shape of the wall. slantAlpha needs Slanted or Trapez, slantBeta needs Trapez. When omitted, CreateWalls keeps the favorite's or the Wall tool default's and ModifyWalls the wall's own.
@@ -4510,10 +4667,10 @@ Parameters:
   - `polygonArcs` (array of PolyArc)
   - `holes` (Holes2D): The holes of the roof: of a single-plane roof in its polygon, of a multi-plane roof in its pivot polygon. Replaces the roof's holes; given without 'polygonOutline' the roof keeps its outline, and an empty array removes every hole. On a multi-plane roof the edges of an outline that keeps its number of points keep their roof planes; every other edge (a new hole's, or each edge of an outline with another number of points) gets the roof planes of the first edge of the old outline.
   - `topMaterial` (OverriddenMaterial): Overrides the surface of the top of the roof; overridden false clears the override.
-  - `sideMaterial` (OverriddenMaterial): Overrides the surface of the sides of the roof; overridden false clears the override. Edges with a custom surface (edgeSideMaterials) keep theirs.
+  - `sideMaterial` (OverriddenMaterial): Overrides the surface of the sides of the roof; overridden false clears the override. It goes to every edge without a custom surface (edgeSideMaterials), which then reads back with this surface; edges with a custom surface keep theirs. Kept when edgeSideMaterials is given too.
   - `bottomMaterial` (OverriddenMaterial): Overrides the surface of the bottom of the roof; overridden false clears the override.
   - `materialsChained` (boolean): Whether the surface materials are chained, as GetDetailsOfElements reports it.
-  - `edgeSideMaterials` (array of OverriddenMaterial): The custom surface of each edge of the roof's polygon (single-plane roofs) or contour (multi-plane roofs, the polygonOutline and holes of GetDetailsOfElements, not the pivot polygon), one item per edge in the order GetDetailsOfElements reports them in edgeSideMaterials (the outline, then each hole). An overridden item sets the edge's custom surface, overridden false clears it so the edge shows the roof's side surface. Send every edge; the other edges keep their surface when sent as read. The roof is read back after writing, and the item fails when an edge does not have the surface given for it. Cannot be combined with polygonOutline, holes or contourPolygon, nor, on a multi-plane roof, with eavesOverhang, pivotEdges, segmentType, segmentsByArc or segmentsByCircle, which make the contour again.
+  - `edgeSideMaterials` (array of OverriddenMaterial): The custom surface of each edge of the roof's polygon (single-plane roofs) or contour (multi-plane roofs, the polygonOutline and holes of GetDetailsOfElements, not the pivot polygon), one item per edge in the order GetDetailsOfElements reports them in edgeSideMaterials (the outline, then each hole). An overridden item sets the edge's custom surface, overridden false clears it so the edge shows the roof's side surface. Send every edge; the other edges keep their surface when sent as read. On a single-plane roof, GetDetailsOfElements reports every edge with the surface it shows, so an edge that shows the roof's side surface reads back overridden with it, and the roof's side surface override is kept (Archicad would otherwise drop it as soon as one edge has no surface of its own). The roof is read back after writing, and the item fails when an edge does not have the surface given for it. Cannot be combined with polygonOutline, holes or contourPolygon, nor, on a multi-plane roof, with eavesOverhang, pivotEdges, segmentType, segmentsByArc or segmentsByCircle, which make the contour again.
   - `cutBodyType` (RoofCutBodyTypeUpdate)
   - `angle` (number): Single-plane roofs only: the angle of the plane to the XY plane in radians, as GetDetailsOfElements returns it. 0 makes the roof flat, a negative angle slopes it down from the pivot line. Archicad keeps angles from -89 to 89 degrees (-1.5533430342749532 to 1.5533430342749532); a steeper angle fails the item and leaves the roof unchanged.
   - `pivotLine` (RoofPivotLineUpdate)
@@ -4662,7 +4819,7 @@ Group: Element Commands. Added in Tapir 1.5.7. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `objectsWithDetails` (array of object, required): Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is.
+- `objectsWithDetails` (array of object, required): Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.
   - `elementId` (ElementId, required)
   - `coordinates` (Coordinate3D)
   - `origin` (Coordinate3D): The new placement as GetDetailsOfElements reads it (origin, z absolute), the same as coordinates, so an element read can be sent back. Ignored when coordinates is given.
@@ -4704,7 +4861,7 @@ Group: Element Commands. Added in Tapir 1.5.7. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `lampsWithDetails` (array of object, required): Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is.
+- `lampsWithDetails` (array of object, required): Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.
   - `elementId` (ElementId, required)
   - `coordinates` (Coordinate3D)
   - `origin` (Coordinate3D): The new placement as GetDetailsOfElements reads it (origin, z absolute), the same as coordinates, so an element read can be sent back. Ignored when coordinates is given.
@@ -4748,7 +4905,7 @@ Group: Element Commands. Added in Tapir 1.5.9. Docs: https://archicad-api.com/ar
 
 Parameters:
 
-- `textsWithDetails` (array of object, required): Array of Text elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. A change of the text, the runs, or a run-level style field (pen, font, faces, height, effects) rebuilds the content (one paragraph per line, as SetDetailsOfElements does), and on a multi-run text applies that style to every run; a text that wraps keeps its wrap width through the rebuild unless the same item gives a width. The other style fields and a width leave the content as it is.
+- `textsWithDetails` (array of object, required): Array of Text elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. A change of the text, the runs, a run-level style field (pen, font, faces, height, effects), or the justification or spacing, which Archicad reads from the paragraphs, rebuilds the content (one paragraph per line, as SetDetailsOfElements does), and on a multi-run text applies that style to every run and paragraph; a text that wraps keeps its wrap width through the rebuild unless the same item gives a width. The other style fields and a width leave the content as it is. A style field Archicad does not apply (it reads back unchanged, e.g. a text frame field) fails the item, naming the field; a spacing outside -10.0 to -1.0 and a textFrameShape other than Rectangle are refused.
   - `elementId` (ElementId, required)
   - `coordinate` (Coordinate3D): The new placement position. As in CreateTexts, the z value selects the floor when floorIndex is omitted.
   - `position` (Coordinate2D): The new placement position as GetDetailsOfElements reads it (position), so a text read can be sent back: the same as coordinate without z, so the text stays on its floor (floorIndex still moves it). Ignored when coordinate is given.
@@ -4789,6 +4946,8 @@ Parameters:
 Returns:
 
 - `elements` (array of ElementIdOrError, required): One result per item of picturesWithDetails, in the same order. On success elementId is the picture's identifier after the change: a new one when a setting was changed (the picture is replaced), the given one when nothing was to change.
+
+Grasshopper: `ModifyPicturesComponent`
 
 Example: [archicad-addon/Examples/Element/ModifyPictures.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyPictures.py): Places a picture with CreatePictures, then with ModifyPictures scales it to 6 m wide around its center (the height keeps the proportions), rotates it by 90 degrees and makes its white pixels transparent, and reads its settings back with GetDetailsOfElements. Archicad cannot change a picture in place, so ModifyPictures replaces it and returns the new elementId.
 
@@ -4905,7 +5064,30 @@ Returns:
 
 - `executionResults` (ExecutionResults, required)
 
+Grasshopper: `ModifyCurtainWallPanelsComponent`
+
 Example: [archicad-addon/Examples/Element/ModifyCurtainWallPanels.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyCurtainWallPanels.py): Assigns a panel class to the first panel of a new curtain wall with ModifyCurtainWallPanels, then reads its class back. The panel is found by its GUID, which GetSubelementsOfHierarchicalElements returns. classIndex 1 is the first panel class of the curtain wall, 2 the second and so on, as listed in its Curtain Wall Settings.
+
+### ModifyCurtainWallClasses
+
+Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or className: the frame contour of a custom frame class (a 60 mm frame is a1 and a2 of 0.03), and the thickness and the outer, inner and edge surfaces of a panel class. The frames and panels of the class take the new values. Written through the class memo of the curtain wall, as the DevKit's Element_Test does, and read back; GetDetailsOfElements lists the classes of a curtain wall.
+
+Group: Element Commands. Added in Tapir 2.2.0. Docs: https://archicad-api.com/archicad-addon/#ModifyCurtainWallClasses
+
+Parameters:
+
+- `curtainWallsWithClasses` (array of object, required): Curtain Walls whose class defaults to edit, with the classes to change. GetDetailsOfElements lists the frameClasses and panelClasses of a curtain wall. Only the given classes and fields are changed. The frames and panels of a changed class take its new values; frames and panels whose settings were customized apart from their class are left as they are.
+  - `elementId` (ElementId, required)
+  - `frameClasses` (array of object): Custom frame classes to change, each picked by classIndex or className (when both are given they must name the same class).
+  - `panelClasses` (array of object): Panel classes to change, each picked by classIndex or className (when both are given they must name the same class).
+
+Returns:
+
+- `executionResults` (ExecutionResults, required)
+
+Grasshopper: `ModifyCurtainWallClassesComponent`
+
+Example: [archicad-addon/Examples/Element/ModifyCurtainWallClasses.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyCurtainWallClasses.py): Edits the class defaults of a new curtain wall with ModifyCurtainWallClasses: a 60 mm wide first frame class and a 35 mm first panel class. GetDetailsOfElements lists the frameClasses and panelClasses of a curtain wall; a class is picked by its classIndex or className. a1 and a2 of a frame contour are each half of the frame width. The frames and panels of a changed class take the new values.
 
 ### ModifyStairs
 
@@ -4981,6 +5163,8 @@ Returns:
 
 - `results` (RecreatedElementsOrErrors, required): One item per input curtain wall: the new curtain wall, or an error. After an error nothing was changed for that curtain wall. Its labels are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group.
 
+Grasshopper: `RecreateCurtainWallsComponent`
+
 Example: [archicad-addon/Examples/Element/RecreateCurtainWalls.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateCurtainWalls.py): Gives a curtain wall a new reference line with a second segment, and a slanted curtain wall a new height and slant, with RecreateCurtainWalls, keeping their settings and Element IDs. ModifyCurtainWalls keeps the number of segments of a curtain wall, and Archicad does not apply a new height or slant to a slanted curtain wall through it. So RecreateCurtainWalls creates the curtain wall again with the old one as templateElementId (CreateCurtainWalls takes it too) and deletes the old one: the result gives the new curtain wall and lists what could not be carried over (labels, dimensions, group). Without coordinates the old reference line is kept; height is the vertical height.
 
 ### RecreateRailings
@@ -5000,6 +5184,8 @@ Parameters:
 Returns:
 
 - `results` (RecreatedElementsOrErrors, required): One item per input railing: the new railing, or an error. After an error nothing was changed for that railing. Its labels are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group. The link of a railing to the slab or stair it was placed on cannot be read through the Archicad API, so it is not listed in notCarriedOver: the new railing has none.
+
+Grasshopper: `RecreateRailingsComponent`
 
 Example: [archicad-addon/Examples/Element/RecreateRailings.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateRailings.py): Creates a straight railing, then gives it a new reference line with two more nodes with RecreateRailings, keeping its settings and Element ID. The Archicad API cannot change the reference line of an existing railing, so RecreateRailings creates it again with the old one as template and deletes the old one: the result gives the new railing and lists what could not be carried over (labels, dimensions, group). coordinates is a 2D reference line as CreateRailings takes it; polylineCoordinates (with polylineArcs) gives each node its own elevation.
 
@@ -5048,6 +5234,8 @@ Returns:
 
 - `results` (RecreatedElementsOrErrors, required): One item per input window: the new window, or an error. After an error nothing was changed for that window. Labels of the old window are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group.
 
+Grasshopper: `RecreateWindowsComponent`
+
 Example: [archicad-addon/Examples/Element/RecreateWindows.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateWindows.py): Creates two walls and a window in the first one, then moves the window into the second wall with RecreateWindows. Archicad does not move a window into another wall through ModifyWindows (ACAPI_Element_Change keeps its owner), so RecreateWindows creates it again in ownerWallId, at centerOffset along it (or at its old centerOffset), with the old window's settings, library part and GDL parameters, and deletes the old one. The result gives the new window and lists what could not be carried over (labels, dimensions, group); the new window keeps the Element ID, classifications and property values.
 
 ### RecreateDoors
@@ -5066,6 +5254,8 @@ Parameters:
 Returns:
 
 - `results` (RecreatedElementsOrErrors, required): One item per input door: the new door, or an error. After an error nothing was changed for that door. Labels of the old door are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group.
+
+Grasshopper: `RecreateDoorsComponent`
 
 Example: [archicad-addon/Examples/Element/RecreateDoors.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateDoors.py): Creates two walls and a door in the first one, then moves the door into the second wall with RecreateDoors, keeping its position along the wall. Archicad does not move a door into another wall through ModifyDoors (ACAPI_Element_Change keeps its owner), so RecreateDoors creates it again in ownerWallId with the old door's settings, library part and GDL parameters, and deletes the old one. Without centerOffset the door keeps its old position along the wall. The result gives the new door and lists what could not be carried over (labels, dimensions, group).
 
@@ -5086,6 +5276,8 @@ Returns:
 
 - `results` (RecreatedElementsOrErrors, required): One item per input skylight: the new skylight, or an error. After an error nothing was changed for that skylight. Labels of the old skylight are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group.
 
+Grasshopper: `RecreateSkylightsComponent`
+
 Example: [archicad-addon/Examples/Element/RecreateSkylights.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateSkylights.py): Creates two roofs and a skylight in the first one, then moves the skylight onto the second roof with RecreateSkylights. Archicad does not move a skylight onto another roof or shell through ModifySkylights (ACAPI_Element_Change keeps its owner), so RecreateSkylights creates it again on ownerId, at anchorPosition (or at its old one), with the old skylight's settings, library part and GDL parameters, and deletes the old one. The result gives the new skylight and lists what could not be carried over (labels, dimensions, group).
 
 ### RecreateZones
@@ -5104,6 +5296,8 @@ Parameters:
 Returns:
 
 - `results` (RecreatedElementsOrErrors, required): One item per input zone: the new manual zone, or an error. After an error nothing was changed for that zone. Labels of the old zone are deleted with it, dimensions measuring it lose those witness points or are deleted, and it leaves its group.
+
+Grasshopper: `RecreateZonesComponent`
 
 Example: [archicad-addon/Examples/Element/RecreateZones.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateZones.py): Builds a room of four walls with an automatic zone in it, then turns the zone into a manual zone with RecreateZones. Archicad does not make an automatic zone manual through ModifyZones (ACAPI_Element_Change keeps it automatic), so RecreateZones creates a manual zone with the polygon the zone has now and its category, name, number, stamp and other settings, Element ID, classifications and property values, and deletes the old zone. The manual zone no longer follows its walls when the zones are updated. The result gives the new zone and lists what could not be carried over (labels, dimensions, group).
 
@@ -5124,6 +5318,8 @@ Parameters:
 Returns:
 
 - `results` (RecreatedElementsOrErrors, required): One item per input angle dimension: the new angle dimension, or an error. After an error nothing was changed for that angle dimension. The old one leaves its group.
+
+Grasshopper: `RecreateAngleDimensionsComponent`
 
 Example: [archicad-addon/Examples/Element/RecreateAngleDimensions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateAngleDimensions.py): Dimensions a 30 degree roof pitch with CreateAngleDimensions, then moves the dimension onto a 45 degree pitch with RecreateAngleDimensions. Archicad does not move the lines or the arc of an angle dimension through ACAPI_Element_Change, so RecreateAngleDimensions creates it again on the new lines and arc position (as CreateAngleDimensions takes them) with the old one's pens, text, markers and inner or outer arc, classifications and property values, and deletes the old one. The result gives the new angle dimension. Archicad 29 gives angle dimensions no Element ID, so there is none to carry.
 
@@ -5259,7 +5455,7 @@ Example: [archicad-addon/Examples/Element/GetRoomImage.py](https://github.com/EN
 
 ### GetModelExtent
 
-Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in Window would show.
+Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in Window would show. Archicad gives it from the 3D window; from other windows, such as the floor plan, the command reads it from the 3D model database without changing the visible window, and fails, saying so, when Archicad still refuses.
 
 Group: Element Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#GetModelExtent
 
@@ -5390,6 +5586,8 @@ Returns:
 
 - `profileValuesOfElements` (array of ElementProfileValuesOrError, required)
 
+Grasshopper: `GetProfileValuesOfElementsComponent`
+
 Example: [archicad-addon/Examples/Element/GetProfileValuesOfElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetProfileValuesOfElements.py): Reads the profile values of every wall, beam and column with a custom profile: the size of the stretched profile and the value of each profile modifier on that element. The values are measured on the stretched profile each element uses, so a profile stretched by the element, or a modifier the element changed, reads with the element's own value. Writing them is not possible: the Archicad API has no function for an element's modifier values or stretch.
 
 ## Shared schema definitions
@@ -5497,7 +5695,7 @@ object: The identifier of an attribute.
 
 ### ElementStateType
 
-string ("ModificationStamp", "3DModel"): How GetElementChangesSince finds the changed elements between this state and another one. ModificationStamp (the default) compares the modification stamps of the elements, so any change to a tracked element counts. 3DModel compares the 3D model of the elements, so only a change that alters the 3D model counts, and capturing it generates the 3D model of the project. Two states can only be compared when they were captured with the same type. With either type the changes come from Archicad's element difference generator, which tracks the model elements: 2D elements such as texts, labels and hatches can be missing from the result even when they were created, modified or deleted.
+string ("ModificationStamp", "3DModel"): How GetElementChangesSince finds the changed elements between this state and another one. ModificationStamp (the default) compares the modification stamps of the elements, so any change to a tracked element counts. 3DModel compares the 3D model of the elements, so only a change that alters the 3D model counts, and capturing it generates the 3D model of the project; Archicad only sees the 3D model while the 3D window is the current window, so a 3DModel state can only be captured, and compared with the current project, from the 3D window, and the commands fail from other windows. Two states can only be compared when they were captured with the same type. With either type the changes come from Archicad's element difference generator, which tracks the model elements: 2D elements such as texts, labels and hatches can be missing from the result even when they were created, modified or deleted.
 
 ### ElementStateId
 
@@ -6001,7 +6199,7 @@ string ("Straight", "Trapezoid", "Polygonal")
 
 ### WallModificationGeometryType
 
-string ("Straight", "Trapezoid"): The wall's plan outline shape, distinct from its cross section shape.
+string ("Straight", "Trapezoid", "Polygonal"): The wall's plan outline shape, distinct from its cross section shape.
 
 ### WallProfileType
 
@@ -6041,7 +6239,7 @@ string ("TopLeft", "TopCenter", "TopRight", "MiddleLeft", "Center", "MiddleRight
 
 ### DrawingStatus
 
-string ("UpToDate", "Modified", "Unknown"): The Drawing Manager's Status column: UpToDate (OK) when the drawing matches its source, Modified when the source changed since the drawing was last updated, Unknown when the status cannot be determined (e.g. a missing external source).
+string ("UpToDate", "Modified", "Unknown"): The Drawing Manager's Status column: UpToDate (OK) when the drawing matches its source, Modified when the source changed since the drawing was last updated, Unknown when the status cannot be determined (e.g. a missing external source). Unknown also covers a status Archicad has not worked out yet, as right after the project is opened or after a model change; opening the Drawing Manager (or its Check Status button) works it out without opening a layout. Opening a layout (ChangeWindow) updates its auto-update drawings, so a read afterwards shows them UpToDate, not their real status.
 
 ### DrawingLinkType
 
@@ -6097,9 +6295,10 @@ string ("Parallel", "Horizontal", "Vertical", "General"): Direction of a label's
 
 ### AssociativeWitnessPoint
 
-object: A witness point of a dimension. Give elementId (with line, inIndex, special, nodeType, nodeStatus and nodeId as needed, or on a polygon element vertexIndex instead of inIndex and nodeId) for a point associated with an element, or only coordinate for a static point that is not associated with any element, like a point added by hand on empty space. elementId together with coordinate gives an associative point at that location on the element. Points on wall faces (line true) only work on a dimension whose direction is perpendicular to the faces: Archicad rejects or removes a dimension that is even slightly oblique to them (#2505).
+object: A witness point of a dimension. Give elementId (with line, inIndex, special, nodeType, nodeStatus and nodeId as needed, or on a polygon element vertexIndex instead of inIndex and nodeId) for a point associated with an element, or only coordinate (or coordinate3D) for a static point that is not associated with any element, like a point added by hand on empty space. elementId together with coordinate gives an associative point at that location on the element. Points on wall faces (line true) only work on a dimension whose direction is perpendicular to the faces: Archicad rejects or removes a dimension that is even slightly oblique to them (#2505).
 - `elementId` (ElementId)
 - `coordinate` (Coordinate2D): Without elementId: the position of a static (non-associative) witness point; the other fields are ignored for a static point. With elementId: the location of the associative point on the referenced element (written to its base location), e.g. where the dimension line crosses a long or oblique wall face; without it Archicad chooses the point, e.g. the middle of a wall edge. Archicad does not keep it on wall faces (line true): it moves the point to the middle of the face (reported in Archicad 30, #2505). Whether it is kept on other kinds of base is not verified.
+- `coordinate3D` (Coordinate3D): Instead of coordinate, only for a static point (without elementId): its position in 3D, written to the point's 3D location (API_Base loc3D, which GetDimensionData returns as coordinate3D) and its x and y to its plan position. A level mark placed by hand in a 3D Document stores the 3D point it measures this way (#3551). Not together with coordinate. When Archicad does not keep it, the command reports an error instead of creating the dimension.
 - `line` (boolean): True for a point on an edge of the element rather than on a node (API_Base line), e.g. on a wall face or on an edge of a slab. On a polygon edge (a Slab, Zone, Roof, Mesh, Fill or Polyline) give coordinate too, a point on that edge, or vertexIndex, which puts the point in the middle of a straight edge: without either Archicad places the point at (0, 0), and the command reports an error instead of creating the dimension (#3004, #633).
 - `inIndex` (integer): Subindex of the element's node (API_Base inIndex). On a polygon element (a Slab, for example) the 1-based index of the vertex among all the coordinates of the element's polygon, as GetPolygonVertexIdsOfElements returns it; with line true it is the edge from that vertex to the next. Always give it together with nodeId there: the vertexId of that vertex, also with line true.
 - `special` (integer)
@@ -6156,6 +6355,36 @@ ElementLinks or ErrorItem: The links starting from an element, or an error.
 
 object: The identifier of a property.
 - `guid` (Guid, required)
+
+### PropertyIdArrayItem
+
+object: A wrapper containing the property identifier.
+- `propertyId` (PropertyId, required)
+
+### PropertyValueSummary
+
+object: The values a property has across a set of elements, as Archicad displays them in the project's units: the distinct values with their counts, the blanks, and the elements the property does not apply to.
+- `propertyId` (PropertyId, required)
+- `elementCount` (integer, required): The number of elements read.
+- `notAvailableCount` (integer, required): The number of elements the property is not available for (it does not apply to them, or Archicad could not evaluate it).
+- `blank` (object, required): The elements whose value is empty.
+  - `count` (integer, required)
+  - `sampleElements` (Elements): A few of them, when samples were asked for.
+- `distinctValueCount` (integer, required): The number of different non-empty values.
+- `values` (array of object, required): The values, the most frequent first.
+  - `value` (string, required): The value as Archicad displays it.
+  - `count` (integer, required): The number of elements with this value.
+  - `sampleElements` (Elements): A few elements with this value, when samples were asked for.
+- `valuesTruncated` (boolean): True when more values qualified than were listed.
+
+### PropertyCriterion
+
+object
+- `propertyId` (PropertyId)
+- `propertyName` (string): Case-insensitive property definition name, as shown in the project's language. An error is returned when it matches no property, or properties in more than one group and propertyGroupName is not given. Prefer propertyId in scripts that must work in any language.
+- `propertyGroupName` (string): Case-insensitive property group name, to choose between properties of the same name in different groups.
+- `operator` (string ("equals", "notEquals", "contains", "greaterThan", "lessThan", "greaterOrEqual", "lessOrEqual", "hasValue", "hasAnyValue", "isUndefined", "isUserUndefined", "isNotAvailable", ...)): Evaluation operator. Default is 'equals'. hasValue (alias hasAnyValue) matches a property with a value, isUserUndefined (alias isUndefined) one set to undefined by the user, isNotAvailable one that does not apply to the element. isDefault matches a property whose value comes from its default, hasCustomValue one whose value was set on the element (also to undefined). Archicad gives the default status only together with the evaluated value, so isDefault and hasCustomValue take as long as reading the value, also for expression properties.
+- `value` (string): Expected value as a string. Required for the comparison operators. For number, integer, length, area, volume and angle properties, equals, notEquals and the range operators compare numbers in internal units (m, m², m³, rad) written with a decimal point, independent of the project's display settings; other properties compare the displayed text, case-insensitively.
 
 ### DefaultCategoryValues
 
@@ -6224,6 +6453,22 @@ string ("Real", "Bool", "SignedInt", "UnsignedInt", "CString", "UString", "Attri
 ### ElementFieldJsonType
 
 string ("number", "boolean", "integer", "string", "object"): The JSON type of the field's value: object for an OverriddenPen or OverriddenAttribute (see ElementFieldOptionalValue).
+
+### ClassificationSystemId
+
+object: The identifier of a classification system.
+- `guid` (Guid, required)
+
+### ClassificationItemId
+
+object: The identifier of a classification item.
+- `guid` (Guid, required)
+
+### ClassificationId
+
+object: The element classification identifier.
+- `classificationSystemId` (ClassificationSystemId, required)
+- `classificationItemId` (ClassificationItemId): The element's classification in the given system. If no value is specified here, the element is Unclassified in this system.
 
 ### ElementPropertyObjects
 
@@ -6379,7 +6624,7 @@ object: A polygon produced by intersecting a body with a cutting plane.
 
 string ("Point", "Line", "Arc", "Text", "PLine", "Tri", "Poly", "Pict", "Ctrl_Beg", "Ctrl_HatchBorderBeg", "Ctrl_HatchBorderEnd", "Ctrl_HatchLinesBeg", ...): The API_PrimTypeID name without its API_Prim prefix and ID suffix.
 
-### DrawingPrimitiveRenovationStatus
+### RenovationStatus
 
 string ("Undefined", "Existing", "New", "Demolished")
 
@@ -6425,7 +6670,7 @@ object: A surface assignment on an element polygon.
 - `bodyIndex` (integer, required): The index of the body in the element, starting from 0.
 - `polygonIndex` (integer, required): The index of the polygon in the body, starting from 0.
 - `polygonId` (integer, required): The identifier of the polygon in the 3D model (ModelerAPI::Polygon::GetPolygonId).
-- `surfaceType` (integer, required): The surface type of the polygon: the numeric value of API_SurfaceTypeID as ACAPI_Polygon_PolygonId2SurfaceType returns it.
+- `surfaceType` (integer, required): The surface type of the polygon: the numeric value of API_SurfaceTypeID as ACAPI_Polygon_PolygonId2SurfaceType returns it. 0 (APISurfaceType_NotSpecified) for a polygon Archicad has no surface type for: surface types exist only for beams, columns, slabs, walls, shells and roofs, so every polygon of a window, door or other GDL-based element has 0.
 
 ### BodyTextureCoordinates
 
@@ -6725,6 +6970,10 @@ number
 ### CurtainWallFlexibleIndex
 
 integer
+
+### NewElementDrawIndex
+
+integer: Optional Display Order level (1 to 14) of the new element, the drawIndex GetDetailsOfElements returns and SetDetailsOfElements sets. The element is moved to it right after it is created, in the same undo step. When omitted the new element stays where Archicad puts it: on the default level of its type, on top of the elements already there. When Archicad does not keep the level, the new element is deleted again and the item fails, naming the level it got.
 
 ### ShellClass
 
@@ -7057,7 +7306,7 @@ object
 
 object: The cut at one end of a beam or a column (the end cuts of the Beam Settings and the Column Settings): horizontal, vertical, or at a custom angle, for example a 45 degree cut tip.
 - `cutType` (string ("Horizontal", "Vertical", "Custom"), required): Horizontal or Vertical cut the end along that plane; Custom cuts it at customAngle.
-- `customAngle` (number): The angle of a Custom cut in radians (45 degrees is 0.785398), as Archicad stores it. Only with cutType Custom: a write gives it exactly then, and a read returns it only then. Read a beam or column whose end you cut by hand in Archicad to see which angle gives which cut.
+- `customAngle` (number): The angle of a Custom cut in radians (45 degrees is 0.785398), as Archicad stores it. Only with cutType Custom: a write gives it exactly then, and a read returns it only then. Read a beam or column whose end you cut by hand in Archicad to see which angle gives which cut. For a column, the Column Settings dialog (End Cuts and Axis) shows 90 degrees plus this angle: 0.392699 (22.5 degrees) shows 112.50 degrees, and a negative angle tilts the cut the other way (-22.5 degrees shows 67.50 degrees).
 
 ### BeamSegmentSurfaces
 
@@ -7716,6 +7965,29 @@ object
 - `belowViewLineTypeId` (AttributeId): Line type of the curtain wall's view below the cut plane on the floor plan, the uncut lines (API_CurtainWallType::uncutLineType). Omitted when not set.
 - `aboveViewLinePen` (integer, required): Pen index of the curtain wall's view above the cut plane on the floor plan, the overhead lines (API_CurtainWallType::overheadLinePen).
 - `aboveViewLineTypeId` (AttributeId): Line type of the curtain wall's view above the cut plane on the floor plan, the overhead lines (API_CurtainWallType::overheadLineType). Omitted when not set.
+- `frameClasses` (array of CurtainWallFrameClass): The custom frame classes of the curtain wall (API_ElementMemo::cWallFrameDefaults), as ModifyCurtainWallClasses changes them. Omitted when Archicad cannot return them.
+- `panelClasses` (array of CurtainWallPanelClass): The panel classes of the curtain wall (API_ElementMemo::cWallPanelDefaults), as ModifyCurtainWallClasses changes them. Omitted when Archicad cannot return them.
+
+### CurtainWallFrameClass
+
+object: A custom frame class of a curtain wall: the defaults its frames of that class take.
+- `classIndex` (integer, required): The number of the frame class, as the frames and the cells of CreateCurtainWalls and ModifyCurtainWallFrames number it: 4 is the first custom frame class of the curtain wall, 5 the second and so on (0 to 3 are the built-in Deleted, Division, Corner and Boundary classes, which are not listed).
+- `className` (string, required): The name of the frame class, as the Curtain Wall Settings list it and GetDetailsOfElements returns it for a frame.
+- `frameContour` (object, required): The contour of the frames of the class. a1 and a2 are equal and add up to the width of the frame in its Frame Settings (a 60 mm wide frame has a1 and a2 of 0.03); b2 is its depth outside (h) and b1 + b2 its whole depth (b).
+  - `a1` (number, required): Contour width inside: half of the frame width.
+  - `a2` (number, required): Contour width outside: half of the frame width.
+  - `b1` (number, required): Contour length inside: the frame depth minus b2.
+  - `b2` (number, required): Contour length outside.
+
+### CurtainWallPanelClass
+
+object: A panel class of a curtain wall: the defaults its panels of that class take.
+- `classIndex` (integer, required): The number of the panel class, as the panels, the cells of CreateCurtainWalls and ModifyCurtainWallPanels number it: 1 is the first panel class of the curtain wall, 2 the second and so on.
+- `className` (string, required): The name of the panel class, as the Curtain Wall Settings list it and GetDetailsOfElements returns it for a panel.
+- `thickness` (number, required): The thickness of the panels of the class.
+- `outerSurfaceId` (AttributeId): The surface on the outer side of the panels (API_CWPanelType::outerSurfaceMaterial). Omitted when the class does not override it, so the panels show the surface of their building material.
+- `innerSurfaceId` (AttributeId): The surface on the inner side of the panels (API_CWPanelType::innerSurfaceMaterial). Omitted when the class does not override it.
+- `edgeSurfaceId` (AttributeId): The surface of the edges of the panels (API_CWPanelType::cutSurfaceMaterial). Omitted when the class does not override it.
 
 ### CurtainWallSegmentDetails
 
@@ -8124,7 +8396,7 @@ object: The text placement method of a linear dimension's texts, as in the Dimen
 - `method` (string ("Classic", "Flexible", "Centered", "Off", "Unknown")): Classic (the API's API_Legacy, the placement of Archicad 18 and before), Flexible, Centered, or Off (every text in the middle of its segment, without collision detection). Unknown is only returned, for a value this version of Tapir does not know.
 - `placeBelowLine` (boolean): Flexible method: a text that does not fit may be placed below the dimension line (API placeUnderEnabled).
 - `pushNeighbors` (boolean): Flexible method: a text may push its neighbouring texts aside (API pushNeighborEnabled).
-- `advanced` (boolean): Centered method: use the advanced logic (API advanced).
+- `advanced` (boolean): Centered method: use the advanced logic (API advanced). Give it with method Centered: Archicad 29 did not keep it on a linear dimension with the Flexible method (#3422).
 
 ### DimensionNote
 
@@ -8785,7 +9057,7 @@ object: The contour line of a zone on the floor plan. GetDetailsOfElements retur
 
 ### ZoneCoverFill
 
-object: The cover fill of a zone on the floor plan. GetDetailsOfElements returns every field; when setting, only the given fields are changed.
+object: The cover fill of a zone on the floor plan. GetDetailsOfElements returns every field; when setting, only the given fields are changed. ModifyZones and SetDetailsOfElements read the zone back: a useLocalOrigo, locOrigo or fillAngle that Archicad did not keep makes the item fail and is named in it; the other details given are applied (#3409).
 - `use` (boolean): Whether the cover fill is drawn.
 - `fillId` (AttributeId): The fill attribute of the cover fill.
 - `foregroundPen` (integer): The pen index of the fill pattern.
@@ -9588,7 +9860,7 @@ object: Details of an element. When the optional fields filter is given in the i
 - `id` (string, required)
 - `floorIndex` (number, required)
 - `layerIndex` (number, required)
-- `drawIndex` (number, required)
+- `drawIndex` (number, required): The element's level in Archicad's Display Order: a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front). Among the elements of the same level the order is the placing order. Set it with drawIndex of SetDetailsOfElements.
 - `hotlinkId` (ElementId): The hotlink instance this element belongs to. Present only for elements that came in through a placed hotlink; such elements are read-only.
 - `details` (TypeSpecificDetails, required)
 - `floorPlanPolygons` (array of object): Cut-fill polygons as drawn on the floor plan (wall joins resolved by ArchiCAD). Only collected for construction element types whose floor plan symbol comes from a real cut through the element - walls, columns, beams and their segments, slabs, roofs, shells, meshes, morphs, curtain walls and their segments/panels/frames, stairs and their risers/treads/structures. Absent for every other type, when the element has no cut fill, or when the floor plan database is not accessible.
@@ -9678,7 +9950,7 @@ object
 - `layer` (AttributeIdArrayItem): The layer of the element.
 - `pen` (integer, required): The pen index of the primitive.
 - `drwIndex` (integer, required)
-- `renovationStatus` (DrawingPrimitiveRenovationStatus, required)
+- `renovationStatus` (RenovationStatus, required)
 - `lineType` (AttributeIdArrayItem): Line, Arc, PLine, Tri and Poly: the line type.
 - `determination` (integer): How the type of the line or fill is determined (origin, inner line, contour line).
 - `penWeight` (number)
@@ -9890,7 +10162,7 @@ object: An element that is not in the current database but in another one (a lay
 - `type` (ElementType)
 - `floorIndex` (number)
 - `layerIndex` (number)
-- `drawIndex` (number)
+- `drawIndex` (number): The element's level in Archicad's Display Order: a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front). Among the elements of the same level the order is the placing order. Set it with drawIndex of SetDetailsOfElements.
 - `hotlinkId` (ElementId): The hotlink instance this element belongs to. Present only for elements that came in through a placed hotlink.
 - `fromOtherDatabase` (boolean, required): Always true: the element is not in the current database.
 
@@ -9979,9 +10251,9 @@ object: Full readable state of a Section or Elevation element: every field of Se
 - `showMarkerAtBeginning` (boolean): Put marker on the beginning point.
 - `showMarkerAtEnd` (boolean): Put marker on the end point.
 - `useElementPens` (boolean): Use the pens defined in the cut elements instead of sectionLinePenIndex/sectionFillPenIndex/sectionFillBackgroundPenIndex.
-- `showLineAtBeginning` (boolean): Show line at the beginning point.
-- `showLineAtMiddle` (boolean): Show line at the middle point.
-- `showLineAtEnd` (boolean): Show line at the end point.
+- `showLineAtBeginning` (boolean): Show line at the beginning point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it.
+- `showLineAtMiddle` (boolean): Show line at the middle point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it.
+- `showLineAtEnd` (boolean): Show line at the end point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it.
 - `textSize` (number): Text size [mm] of the marker text.
 - `fontIndex` (integer): Font index of the marker text.
 - `effectVectorHatch` (boolean): Create vectorial 3D hatching.

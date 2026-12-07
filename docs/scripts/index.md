@@ -90,7 +90,7 @@ Every script shared so far, by category. Open one to see what it does, its scree
 
 ### Documentation and layouts
 
-- [Drawing Status Report](https://archicad-api.com/scripts/?s=drawing-status-report) Lists every drawing on the layouts with its Drawing Manager status, source and path, exports the list and updates the drawings you choose.
+- [Drawing Status Report](https://archicad-api.com/scripts/?s=drawing-status-report) Lists every drawing on the layouts and master layouts with its Drawing Manager status, source and path, exports the list and updates the drawings you choose.
 - [Find and Replace in Texts](https://archicad-api.com/scripts/?s=text-find-replace) Finds a word in the Texts and text Labels and replaces it in the matches you check, keeping the styles and autotexts of the rest of the text.
 - [Relink Drawing, Keep Placement](https://archicad-api.com/scripts/?s=relink-drawing-keep-placement) Relinks a Drawing on a layout to another view and keeps it exactly where it was: same displayed scale, orientation and frame.
 - [Sheet Index Export](https://archicad-api.com/scripts/?s=sheet-index-export) Lists every layout of the Layout Book with its subset, number, name, paper size and current revision, and saves it as Excel or CSV.
