@@ -203,7 +203,8 @@ def ReleaseType (previous, current):
     names = lambda ref: {os.path.basename (path)[:-len ('.cs')] for path in ComponentsAt (ref)}
     components = sorted (names (current) - names (previous))
     scriptsBefore, scriptsAfter = MarketplaceAt (previous), MarketplaceAt (current)
-    scripts = [scriptsAfter[slug] for slug in sorted (set (scriptsAfter) - set (scriptsBefore))]
+    # Quoted: a script's name may hold a comma ("Story Level, Keep Model").
+    scripts = ['"{}"'.format (scriptsAfter[slug]) for slug in sorted (set (scriptsAfter) - set (scriptsBefore))]
     why = []
     for items, word, plural in ((commands, 'new command', None), (components, 'new Grasshopper component', None),
                                 (scripts, 'new marketplace script', None)):

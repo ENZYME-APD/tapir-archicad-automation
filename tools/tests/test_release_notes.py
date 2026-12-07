@@ -198,7 +198,7 @@ class ReleaseType (unittest.TestCase):
         self.write ('marketplace/new-script/listing.json', '{"name": "New script"}')
         self.commit ('A component and a script')
         self.assertEqual (release_notes.ReleaseType ('v1', 'HEAD'), ('minor', [
-            '1 new Grasshopper component: GetModelSummaryComponent', '1 new marketplace script: New script']))
+            '1 new Grasshopper component: GetModelSummaryComponent', '1 new marketplace script: "New script"']))
 
 
 if __name__ == '__main__':
