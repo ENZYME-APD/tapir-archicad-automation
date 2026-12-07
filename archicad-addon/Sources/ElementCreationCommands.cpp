@@ -471,6 +471,13 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
                 elements (CreateErrorResponse (err, "Failed to read the " + elemTypeName + " defaults."));
                 continue;
             }
+            // A template can keep tool defaults (or a favorite) on a layer the project does not
+            // have, and Archicad then refuses every new element with APIERR_BADINDEX (#3739). The
+            // element goes on the built-in Archicad Layer instead, which cannot be deleted, as a
+            // hotlink instance does; a layerIndex of the item still overrides it.
+            if (!AttributeIndexExists (API_LayerID, GetAttributeIndex (element.header.layer))) {
+                element.header.layer = ACAPI_CreateAttributeIndex (1);
+            }
 
             auto os = SetTypeSpecificParameters (element, memo, stories, data);
             if (os.HasValue ()) {
