@@ -33102,7 +33102,6 @@ void AppendRailingRailNotApplied (GS::UniString& notApplied, const char* kindNam
     }
 }
 
-// What ModifyRailings asked a railing for, read back once the undoable command has ended.
 // The names of the settings of a rail end, as GetDetailsOfElements gives them (AddRailingRailEndSettings).
 template <typename T>
 struct RailingEnumName {
@@ -33510,6 +33509,7 @@ void AppendRailingDefaultNodeNotApplied (GS::UniString& notApplied, const Railin
     }
 }
 
+// What ModifyRailings asked a railing for, read back once the undoable command has ended.
 struct RailingCheck {
     UIndex      resultIndex = 0;
     API_Element wanted = {};

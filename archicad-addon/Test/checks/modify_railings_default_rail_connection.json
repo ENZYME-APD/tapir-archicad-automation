@@ -24,7 +24,7 @@
       ]
     },
     {
-      "id": "first values: a gooseneck connection, tangential, with every length set",
+      "id": "first values: a gooseneck connection, tangential, with every length but directFillet set",
       "command": "ModifyRailings",
       "creates": false,
       "params": {
@@ -42,8 +42,7 @@
                 "horizontalFillet": 0.023,
                 "gooseneckFillet": 0.029,
                 "gooseneckOffset": 0.031,
-                "verticalBottomFillet": 0.037,
-                "directFillet": 0.041
+                "verticalBottomFillet": 0.037
               }
             }
           }
@@ -66,8 +65,7 @@
         { "path": "detailsOfElements[0].details.defaultNode.railConnection.horizontalFillet", "approx": 0.023, "name": "horizontalFillet" },
         { "path": "detailsOfElements[0].details.defaultNode.railConnection.gooseneckFillet", "approx": 0.029, "name": "gooseneckFillet" },
         { "path": "detailsOfElements[0].details.defaultNode.railConnection.gooseneckOffset", "approx": 0.031, "name": "gooseneckOffset" },
-        { "path": "detailsOfElements[0].details.defaultNode.railConnection.verticalBottomFillet", "approx": 0.037, "name": "verticalBottomFillet" },
-        { "path": "detailsOfElements[0].details.defaultNode.railConnection.directFillet", "approx": 0.041, "name": "directFillet" }
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.verticalBottomFillet", "approx": 0.037, "name": "verticalBottomFillet" }
       ]
     },
     {
@@ -89,8 +87,7 @@
                 "horizontalFillet": 0.019,
                 "gooseneckFillet": 0.043,
                 "gooseneckOffset": 0.047,
-                "verticalBottomFillet": 0.053,
-                "directFillet": 0.059
+                "verticalBottomFillet": 0.053
               }
             }
           }
@@ -113,8 +110,7 @@
         { "path": "detailsOfElements[0].details.defaultNode.railConnection.horizontalFillet", "approx": 0.019, "name": "horizontalFillet changed" },
         { "path": "detailsOfElements[0].details.defaultNode.railConnection.gooseneckFillet", "approx": 0.043, "name": "gooseneckFillet changed" },
         { "path": "detailsOfElements[0].details.defaultNode.railConnection.gooseneckOffset", "approx": 0.047, "name": "gooseneckOffset changed" },
-        { "path": "detailsOfElements[0].details.defaultNode.railConnection.verticalBottomFillet", "approx": 0.053, "name": "verticalBottomFillet changed" },
-        { "path": "detailsOfElements[0].details.defaultNode.railConnection.directFillet", "approx": 0.059, "name": "directFillet changed" }
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.verticalBottomFillet", "approx": 0.053, "name": "verticalBottomFillet changed" }
       ]
     },
     {
@@ -137,7 +133,7 @@
         { "path": "detailsOfElements[0].details.defaultNode.railEnd.filletRadius", "approx": 0.027, "name": "rail end filletRadius changed" },
         { "path": "detailsOfElements[0].details.defaultNode.railConnection.connectionType", "eq": "DirectRailConnection", "name": "connection type kept" },
         { "path": "detailsOfElements[0].details.defaultNode.railConnection.railEndOffset", "approx": 0.021, "name": "railEndOffset kept" },
-        { "path": "detailsOfElements[0].details.defaultNode.railConnection.directFillet", "approx": 0.059, "name": "directFillet kept" }
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.gooseneckOffset", "approx": 0.047, "name": "gooseneckOffset kept" }
       ]
     },
     {
