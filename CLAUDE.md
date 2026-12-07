@@ -755,8 +755,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   started by the issue bot, the review and every build check that finishes on a `claude/` branch
   (its last job, `start_steward`, dispatches the sweep, which waits for that run to end: GitHub
   starts no `workflow_run` for a run `GITHUB_TOKEN` started, and the steward starts these builds),
-  as GitHub drops most of the hourly runs (sweeps start at least `BOT_PR_SWEEP_SPACING`,
-  default 20, minutes apart: a later start waits, so the shared API limit holds; a sweep reads all
+  as GitHub drops most of the hourly runs (sweeps start at least `BOT_PR_SWEEP_MIN_SPACING`,
+  default 2, minutes apart while `BOT_PR_SWEEP_ROOM`, default 50, percent of the token's REST and
+  GraphQL limits is left, else `BOT_PR_SWEEP_SPACING`, default 20: a later start waits, so a tester's
+  result or a finished build is acted on within minutes and the shared API limit holds; a sweep reads all
   open pull requests in one GraphQL query per 25, their head's statuses and check suites included,
   so one that is green, reviewed and has its test build links (or built no add-on to link), which
   the commit status `steward-test-build` marks, costs no further call), dispatches the build checks and the
