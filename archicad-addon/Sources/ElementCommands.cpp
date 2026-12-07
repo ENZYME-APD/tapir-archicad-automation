@@ -4294,8 +4294,10 @@ static void AddCurtainWallPatternCells (const API_Element& elem, const API_Eleme
 }
 
 // The default junction or accessory of a curtain wall (junctionData, accessoryData, #3671): its
-// setting under the names of the CurtainWallMemberSettings definition, as ModifyCurtainWalls writes
-// it, and what Archicad keeps of it besides under those of CurtainWallMemberInfo, read only.
+// setting under the names of the CurtainWallMemberSettings definition, and what Archicad keeps of it
+// besides under those of CurtainWallMemberInfo. Both are read only: ModifyCurtainWalls does not take
+// them, as Archicad 27 kept junctionData.flipped and accessoryData.flipped as they were when
+// ACAPI_Element_Change set them with their mask (tested on PR #3682).
 // API_CWJunctionType and API_CWAccessoryType have these members under the same names.
 template <typename MemberType>
 static void AddCurtainWallDefaultMember (const MemberType& member, bool customCategory, const char* settingsKey, const char* infoKey, GS::ObjectState& typeSpecificDetails)

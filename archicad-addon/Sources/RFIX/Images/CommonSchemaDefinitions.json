@@ -17982,7 +17982,7 @@
             },
             "junction": {
                 "$ref": "#/CurtainWallMemberSettings",
-                "description": "The setting of the curtain wall's default junction, the one its junctions are made from (API_CurtainWallType::junctionData), as ModifyCurtainWalls takes it in junction."
+                "description": "The setting of the curtain wall's default junction, the one its junctions are made from (API_CurtainWallType::junctionData). Read only: ModifyCurtainWalls does not take it, as Archicad keeps the flipped value as it was when it is set through the API."
             },
             "junctionInfo": {
                 "$ref": "#/CurtainWallMemberInfo",
@@ -17990,7 +17990,7 @@
             },
             "accessory": {
                 "$ref": "#/CurtainWallMemberSettings",
-                "description": "The setting of the curtain wall's default accessory, the one its accessories are made from (API_CurtainWallType::accessoryData), as ModifyCurtainWalls takes it in accessory."
+                "description": "The setting of the curtain wall's default accessory, the one its accessories are made from (API_CurtainWallType::accessoryData). Read only: ModifyCurtainWalls does not take it, as Archicad keeps the flipped value as it was when it is set through the API."
             },
             "accessoryInfo": {
                 "$ref": "#/CurtainWallMemberInfo",
@@ -18371,7 +18371,7 @@
     },
     "CurtainWallMemberSettings": {
         "type": "object",
-        "description": "The setting of the default junction or accessory of a curtain wall (API_CurtainWallType::junctionData or accessoryData, an API_CWJunctionType or API_CWAccessoryType), which GetDetailsOfElements reads and ModifyCurtainWalls writes. The junctions and accessories Archicad makes from the curtain wall's settings (category System) follow it.",
+        "description": "The setting of the default junction or accessory of a curtain wall (API_CurtainWallType::junctionData or accessoryData, an API_CWJunctionType or API_CWAccessoryType), which GetDetailsOfElements reads. Read only. The junctions and accessories Archicad makes from the curtain wall's settings (category System) follow it.",
         "properties": {
             "flipped": {
                 "type": "boolean",

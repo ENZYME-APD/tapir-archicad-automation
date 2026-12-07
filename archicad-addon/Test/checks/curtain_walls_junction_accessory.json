@@ -1,5 +1,5 @@
 {
-  "title": "Curtain walls: the default junction and accessory (junction, accessory) are written by ModifyCurtainWalls and read back by GetDetailsOfElements, with the read-only junctionInfo and accessoryInfo (#3671)",
+  "title": "Curtain walls: GetDetailsOfElements reads the default junction and accessory (junction, accessory) with the read-only junctionInfo and accessoryInfo (#3671)",
   "minTapir": "2.2.1",
   "steps": [
     {
@@ -28,7 +28,6 @@
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
-      "save": { "cwFlipped": "detailsOfElements[0].details.flipped" },
       "expect": [
         { "path": "detailsOfElements[0].type", "eq": "CurtainWall", "name": "it is a curtain wall" },
         { "path": "detailsOfElements[0].details.junction.flipped", "exists": true, "name": "details report whether the default junction is flipped" },
@@ -39,111 +38,6 @@
         { "path": "detailsOfElements[0].details.accessoryInfo.category", "exists": true, "name": "details report the default accessory category" },
         { "path": "detailsOfElements[0].details.accessoryInfo.hasLibraryPart", "exists": true, "name": "details report whether the default accessory is a library part" },
         { "path": "detailsOfElements[0].details.accessoryInfo.pen", "exists": true, "name": "details report the default accessory pen" }
-      ]
-    },
-    {
-      "id": "ModifyCurtainWalls: an empty junction is refused",
-      "command": "ModifyCurtainWalls",
-      "creates": false,
-      "params": {
-        "curtainWallsWithDetails": [
-          { "elementId": { "guid": "${cw}" }, "junction": {} }
-        ]
-      },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": false, "name": "a junction without keys fails the item" }
-      ]
-    },
-    {
-      "id": "ModifyCurtainWalls: junction flipped true",
-      "command": "ModifyCurtainWalls",
-      "creates": false,
-      "params": {
-        "curtainWallsWithDetails": [
-          { "elementId": { "guid": "${cw}" }, "junction": { "flipped": true } }
-        ]
-      },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "junction flipped true applied" }
-      ]
-    },
-    {
-      "id": "junction flipped read back as true",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.junction.flipped", "eq": true, "name": "junction is flipped" },
-        { "path": "detailsOfElements[0].details.flipped", "eq": "${cwFlipped}", "name": "the curtain wall itself is not flipped by it" }
-      ]
-    },
-    {
-      "id": "ModifyCurtainWalls: junction flipped false",
-      "command": "ModifyCurtainWalls",
-      "creates": false,
-      "params": {
-        "curtainWallsWithDetails": [
-          { "elementId": { "guid": "${cw}" }, "junction": { "flipped": false } }
-        ]
-      },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "junction flipped false applied" }
-      ]
-    },
-    {
-      "id": "junction flipped read back as false",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.junction.flipped", "eq": false, "name": "junction is not flipped" }
-      ]
-    },
-    {
-      "id": "ModifyCurtainWalls: accessory flipped true",
-      "command": "ModifyCurtainWalls",
-      "creates": false,
-      "params": {
-        "curtainWallsWithDetails": [
-          { "elementId": { "guid": "${cw}" }, "accessory": { "flipped": true } }
-        ]
-      },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "accessory flipped true applied" }
-      ]
-    },
-    {
-      "id": "accessory flipped read back as true",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.accessory.flipped", "eq": true, "name": "accessory is flipped" },
-        { "path": "detailsOfElements[0].details.junction.flipped", "eq": false, "name": "junction not given, so unchanged" }
-      ]
-    },
-    {
-      "id": "ModifyCurtainWalls: junction true and accessory false in one call",
-      "command": "ModifyCurtainWalls",
-      "creates": false,
-      "params": {
-        "curtainWallsWithDetails": [
-          { "elementId": { "guid": "${cw}" }, "junction": { "flipped": true }, "accessory": { "flipped": false } }
-        ]
-      },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "both applied" }
-      ]
-    },
-    {
-      "id": "junction true and accessory false read back",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.junction.flipped", "eq": true, "name": "junction is flipped" },
-        { "path": "detailsOfElements[0].details.accessory.flipped", "eq": false, "name": "accessory is not flipped" },
-        { "path": "detailsOfElements[0].details.height", "approx": 3.0, "name": "height unchanged" }
       ]
     }
   ]
