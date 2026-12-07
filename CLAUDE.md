@@ -940,20 +940,25 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `GRASSHOPPER_COVERAGE_ISSUES=false` turns it off. The issue bot's `fix` job and the steward's
   `fix` job run the scaffolder from the workflow's own commit, like `move_functions.py`, with
   `resvg_py` installed by hash from `tools/requirements-icons.txt` before the model starts.
-- `field_coverage_issues.yml` — after every API coverage run (`workflow_run`, every six hours) and by
-  hand: works through the field coverage's generic-only fields one issue at a time. When no issue
-  labelled `field-coverage` is open, `tools/field_coverage_issue.py` picks the next fields (the element
-  type with the most first, whole types, at most six parts of `FIELD_COVERAGE_BATCH`, default 15; fields
-  the field round trip audit measured as refused by `SetElementFields` left out), opens an issue that
-  asks for a key of their own in the type's commands with a check that writes and reads each back, and
-  starts the issue bot on it. Its pull requests change `archicad-addon/Sources/` and add checks, so the
-  steward labels them `needs-test`, testers' runners test them and auto-merge merges them. The next run
-  after its pull requests are merged or closed (its split's parts counted once each, and the coverage
-  made from a `main` with every merge: the head of the latest successful API coverage run), or after
-  two days in which its split opened nothing, closes the issue, writes the fields still without a key into its body (`<!-- field-coverage-left: ... -->`)
-  and a comment for a person, which later issues skip, and opens the next one. An issue a pull request
-  closed (`Fixes #n`) gets that list on the next run. No model of its own; it checks out only the
-  script from `main`; `FIELD_COVERAGE_ISSUES=false` turns it off.
+- `field_coverage_issues.yml` — works through the field coverage's generic-only fields, a few issues
+  at a time. While fewer than `FIELD_COVERAGE_PARALLEL` (default 2) issues labelled `field-coverage` are
+  open, `tools/field_coverage_issue.py` picks the next fields (the element type with the most first,
+  whole types, at most six parts of `FIELD_COVERAGE_BATCH`, default 15; never a type an open issue works
+  on, so two issues never change the same commands; fields the field round trip audit measured as
+  refused by `SetElementFields` left out), opens an issue that asks for a key of their own in the type's
+  commands with a check that writes and reads each back, and starts the issue bot on it. Its pull
+  requests change `archicad-addon/Sources/` and add checks, so the steward labels them `needs-test`,
+  testers' runners test them and auto-merge merges them. An issue is closed once its pull requests are
+  merged or closed (a split's parts counted once each) and the coverage was made from a `main` with
+  every merge (the head of the latest successful API coverage run), or after two days in which its
+  split opened nothing; the fields still without a key go into its body
+  (`<!-- field-coverage-left: ... -->`) and a comment for a person, and later issues skip them. An issue
+  a pull request closed (`Fixes #n`, or auto-merge after the last part) gets that list too. It runs
+  after a merge on a `claude/issue-` branch (`pull_request_target` for a person's, a dispatch from
+  `.github/scripts/auto_merge.sh` for auto-merge's), after every API coverage run, and by hand; when an
+  issue only waits for a coverage of its merges, it starts the API coverage run itself (only when the
+  last one started before the merge, and none is on its way), so the next issue follows a merge within
+  minutes. No model; it checks out only the script from `main`; `FIELD_COVERAGE_ISSUES=false` turns it off.
 - `site_data.yml` — daily, by hand and on pushes to `main` that change
   `marketplace/`, `tools/check_marketplace.py` or `tools/generate_catalogue.py`:
   `tools/generate_community_data.py` counts,

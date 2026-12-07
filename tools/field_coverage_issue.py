@@ -5,10 +5,12 @@ counts the fields of every element type that no command has a key for: "generic 
 only through GetElementFields / SetElementFields. field_coverage_issues.yml hands them to the issue
 bot one issue at a time, and this script decides which fields an issue takes and what it says.
 
-    python3 tools/field_coverage_issue.py next COVERAGE CLOSED BATCH > body.md
+    python3 tools/field_coverage_issue.py next COVERAGE CLOSED OPEN BATCH > body.md
         The body of the next issue, or nothing when no field is left to hand out. COVERAGE is
-        field-coverage.json, CLOSED a JSON list of the bodies of the closed issues of the
-        workflow (their fields still without a key are skipped: a person looks at those).
+        field-coverage.json, CLOSED and OPEN JSON lists of the bodies of the workflow's closed
+        and open issues: the fields a closed issue left without a key are skipped (a person
+        looks at those), and so is every element type an open issue works on, so that two
+        issues' pull requests never change the same type's commands at once.
 
     python3 tools/field_coverage_issue.py left COVERAGE BODY
         The fields an issue named (BODY is the file with its body) that are still generic only,
@@ -16,7 +18,8 @@ bot one issue at a time, and this script decides which fields an issue takes and
 
 Which fields: the generic-only ones, except those the field round trip audit measured as refused
 by SetElementFields (Archicad did not keep the value, so a key of their own would most likely
-fail the same way) and those an earlier issue left. By element type, the type with the most such
+fail the same way), those an earlier issue left and the element types of the open issues. By
+element type, the type with the most such
 fields first, a whole type at a time, at most six parts (the issue bot's limit for a split issue)
 of BATCH fields each; a type with more than that gives the first of its fields, and the rest get
 the next issue.
@@ -59,11 +62,22 @@ def Refused (field):
     return (field.get ('measured') or {}).get ('generic') == 'refused'
 
 
-def Choose (coverage, skip, batch):
+def TypesOfOpenIssues (openBodies):
+    types = set ()
+    for body in openBodies:
+        match = MARKER.search (body or '')
+        if match:
+            types.update (fieldId.split (':', 1)[0] for fieldId in match.group (1).split ())
+    return types
+
+
+def Choose (coverage, skip, batch, busyTypes=frozenset ()):
     """The (type, [fields]) pairs of the next issue, in the order they are worked on."""
     cap = MAX_PARTS * batch
     byType = []
     for elementType in coverage['types']:
+        if elementType['struct'] in busyTypes:
+            continue
         fields = [field for field in elementType['fields']
                   if field['status'] == 'generic only' and not Refused (field)
                   and FieldId (elementType['struct'], field['path']) not in skip]
@@ -147,11 +161,13 @@ def Body (coverage, chosen, batch, available):
     return '\n'.join (lines) + '\n'
 
 
-def Next (coverage, closedBodies, batch):
+def Next (coverage, closedBodies, batch, openBodies=()):
     skip = LeftByEarlierIssues (closedBodies)
+    busyTypes = TypesOfOpenIssues (openBodies)
     available = len ([1 for elementType, field in GenericOnly (coverage).values ()
-                      if not Refused (field) and FieldId (elementType['struct'], field['path']) not in skip])
-    chosen = Choose (coverage, skip, batch)
+                      if not Refused (field) and FieldId (elementType['struct'], field['path']) not in skip
+                      and elementType['struct'] not in busyTypes])
+    chosen = Choose (coverage, skip, batch, busyTypes)
     if not chosen:
         return ''
     return Body (coverage, chosen, batch, available)
@@ -166,13 +182,15 @@ def Left (coverage, body):
 
 
 def Main (argv):
-    if len (argv) == 5 and argv[1] == 'next':
+    if len (argv) == 6 and argv[1] == 'next':
         with open (argv[2], encoding='utf-8') as f:
             coverage = json.load (f)
         with open (argv[3], encoding='utf-8') as f:
             closed = json.load (f)
-        batch = int (argv[4]) if argv[4].isdigit () and int (argv[4]) > 0 else 15
-        sys.stdout.write (Next (coverage, closed, batch))
+        with open (argv[4], encoding='utf-8') as f:
+            openBodies = json.load (f)
+        batch = int (argv[5]) if argv[5].isdigit () and int (argv[5]) > 0 else 15
+        sys.stdout.write (Next (coverage, closed, batch, openBodies))
         return 0
     if len (argv) == 4 and argv[1] == 'left':
         with open (argv[2], encoding='utf-8') as f:

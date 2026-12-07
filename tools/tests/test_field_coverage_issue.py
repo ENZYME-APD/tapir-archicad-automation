@@ -76,6 +76,18 @@ class TestBodyAndLeft (unittest.TestCase):
         closed = ['...\n<!-- field-coverage-left: API_T:a API_T:b -->\n']
         self.assertEqual (fci.Next (coverage, closed, 15), '')
 
+    def test_the_types_of_open_issues_are_left_to_them (self):
+        coverage = Coverage (('API_Big', [Field ('a'), Field ('b')]), ('API_Small', [Field ('s')]))
+        first = fci.Next (coverage, [], 15)
+        self.assertIn ('API_Big:a', first)
+        # API_Small fits in the first issue too; with only API_Big open, the next takes API_Small.
+        coverage2 = Coverage (('API_Big', [Field (f'b{i}') for i in range (20)]), ('API_Small', [Field ('s')]))
+        openBody = fci.Next (coverage2, [], 2)
+        self.assertNotIn ('API_Small', openBody)
+        second = fci.Next (coverage2, [], 2, [openBody])
+        self.assertTrue (second.startswith ('<!-- field-coverage: API_Small:s -->'))
+        self.assertEqual (fci.Next (coverage2, [], 2, [openBody, second]), '')
+
     def test_nothing_left_gives_no_body (self):
         self.assertEqual (fci.Next (Coverage (('API_T', [Field ('a', status='key, read')])), [], 15), '')
 
