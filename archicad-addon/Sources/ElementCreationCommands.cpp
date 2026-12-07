@@ -10652,9 +10652,10 @@ static GS::Optional<GS::ObjectState> GetAngleDimensionLine (const GS::ObjectStat
 static const char* const AngleDimensionLineKeys[] = { "firstLine", "secondLine" };
 static const char* const AngleDimensionPoint3DKeys[] = { "begCoordinate3D", "endCoordinate3D" };
 
-// Writes the 3D locations given in firstLine and secondLine (begCoordinate3D, endCoordinate3D) to
-// the reference points of the angle dimension (API base[].loc3D). The others keep theirs.
-static void ApplyAngleDimensionPoints3D (const GS::ObjectState& parameters, API_AngleDimensionType& angleDimension)
+// The 3D locations of the points (begCoordinate3D, endCoordinate3D) are only read: Archicad refused
+// to create a floor plan angle dimension with base[].loc3D set, even with z 0 and x and y those of
+// the plan points (community test of #3686). An item that gives one is refused, naming it.
+static GS::Optional<GS::ObjectState> RefuseAngleDimensionPoints3D (const GS::ObjectState& parameters)
 {
     for (UInt32 line = 0; line < 2; ++line) {
         const GS::ObjectState* lineOS = parameters.Get (AngleDimensionLineKeys[line]);
@@ -10662,36 +10663,13 @@ static void ApplyAngleDimensionPoints3D (const GS::ObjectState& parameters, API_
             continue;
         }
         for (UInt32 point = 0; point < 2; ++point) {
-            const GS::ObjectState* coordinate3D = lineOS->Get (AngleDimensionPoint3DKeys[point]);
-            if (coordinate3D != nullptr) {
-                angleDimension.base[line * 2 + point].loc3D = Get3DCoordinateFromObjectState (*coordinate3D);
+            if (lineOS->Contains (AngleDimensionPoint3DKeys[point])) {
+                return CreateErrorResponse (APIERR_BADPARS, GS::UniString ("'") + AngleDimensionLineKeys[line] + "." + AngleDimensionPoint3DKeys[point] +
+                    "' cannot be written: Archicad refuses to create an angle dimension with the 3D location of a point. Leave it out; GetDetailsOfElements returns it.");
             }
         }
     }
-}
-
-// Names (each with a leading space) the 3D locations given in firstLine and secondLine that
-// Archicad did not keep: got is the angle dimension read back, wanted the one written. Also used by
-// RecreateAngleDimensions (ExtendedElementCommands.cpp).
-GS::UniString GetAngleDimensionPoints3DNotKept (const GS::ObjectState& parameters, const API_AngleDimensionType& wanted, const API_AngleDimensionType& got)
-{
-    const double tolerance = 1e-6;
-    GS::UniString notKept;
-    for (UInt32 line = 0; line < 2; ++line) {
-        const GS::ObjectState* lineOS = parameters.Get (AngleDimensionLineKeys[line]);
-        if (lineOS == nullptr) {
-            continue;
-        }
-        for (UInt32 point = 0; point < 2; ++point) {
-            const API_Coord3D& w = wanted.base[line * 2 + point].loc3D;
-            const API_Coord3D& g = got.base[line * 2 + point].loc3D;
-            if (lineOS->Contains (AngleDimensionPoint3DKeys[point]) &&
-                (std::abs (g.x - w.x) > tolerance || std::abs (g.y - w.y) > tolerance || std::abs (g.z - w.z) > tolerance)) {
-                notKept += GS::UniString (" ") + AngleDimensionLineKeys[line] + "." + AngleDimensionPoint3DKeys[point];
-            }
-        }
-    }
-    return notKept;
+    return {};
 }
 
 // The two measured lines of an angle dimension as #/AngleDimensionLine returns them, with the
@@ -11267,7 +11245,10 @@ GS::Optional<GS::ObjectState> CreateAngleDimensionsCommand::SetTypeSpecificParam
     if (geometryError.HasValue ()) {
         return geometryError;
     }
-    ApplyAngleDimensionPoints3D (parameters, element.angleDimension);
+    const auto points3DError = RefuseAngleDimensionPoints3D (parameters);
+    if (points3DError.HasValue ()) {
+        return points3DError;
+    }
 
     Int32 floorIndex = 0;
     if (parameters.Get ("floorIndex", floorIndex)) {
@@ -11300,8 +11281,7 @@ GS::UniString CreateAngleDimensionsCommand::GetSettingsNotKept (const API_Elemen
     if (ACAPI_Element_Get (&created) != NoError) {
         return " (the new angle dimension could not be read back)";
     }
-    return GetAngleDimensionSettingsNotKept (parameters, requestedElement.angleDimension, created.angleDimension, false) +
-        GetAngleDimensionPoints3DNotKept (parameters, requestedElement.angleDimension, created.angleDimension);
+    return GetAngleDimensionSettingsNotKept (parameters, requestedElement.angleDimension, created.angleDimension, false);
 }
 
 ModifyAngleDimensionsCommand::ModifyAngleDimensionsCommand () :

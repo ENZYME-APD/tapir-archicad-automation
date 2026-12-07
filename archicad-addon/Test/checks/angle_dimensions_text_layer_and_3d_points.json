@@ -1,21 +1,15 @@
 {
-  "title": "Angle dimensions: the 3D locations of the measured points (begCoordinate3D, endCoordinate3D) and the layer of the dimension text (textBox.layerId) are written and read back (#3672 part 5)",
+  "title": "Angle dimensions: the layer of the dimension text (textBox.layerId) is written and read back, the 3D locations of the measured points (begCoordinate3D, endCoordinate3D) are read and refused on input (#3672 part 5)",
   "minTapir": "2.2.1",
   "steps": [
     {
-      "id": "3D points at height 0: created with them",
+      "id": "plan dimension: created without 3D points",
       "command": "CreateAngleDimensions",
       "params": {
         "angleDimensionsData": [
           {
-            "firstLine": {
-              "begCoordinate": { "x": 960.0, "y": 900.0 }, "endCoordinate": { "x": 964.0, "y": 900.0 },
-              "begCoordinate3D": { "x": 960.0, "y": 900.0, "z": 0.0 }, "endCoordinate3D": { "x": 964.0, "y": 900.0, "z": 0.0 }
-            },
-            "secondLine": {
-              "begCoordinate": { "x": 960.0, "y": 900.0 }, "endCoordinate": { "x": 963.4641016, "y": 902.0 },
-              "begCoordinate3D": { "x": 960.0, "y": 900.0, "z": 0.0 }, "endCoordinate3D": { "x": 963.4641016, "y": 902.0, "z": 0.0 }
-            },
+            "firstLine": { "begCoordinate": { "x": 960.0, "y": 900.0 }, "endCoordinate": { "x": 964.0, "y": 900.0 } },
+            "secondLine": { "begCoordinate": { "x": 960.0, "y": 900.0 }, "endCoordinate": { "x": 963.4641016, "y": 902.0 } },
             "arcPosition": { "x": 962.8977775, "y": 900.7764571 },
             "smallArc": true
           }
@@ -23,22 +17,22 @@
       },
       "save": { "flat": "elements[0].elementId.guid" },
       "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "created, and the command read the 3D points back" }
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "created" }
       ]
     },
     {
-      "id": "3D points at height 0: read back",
+      "id": "plan dimension: 3D points read back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${flat}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].details.measuredAngle", "approx": 0.5235988, "name": "measures 30 degrees" },
-        { "path": "detailsOfElements[0].details.firstLine.endCoordinate3D.x", "approx": 964.0, "name": "first line end x in 3D" },
-        { "path": "detailsOfElements[0].details.firstLine.endCoordinate3D.y", "approx": 900.0, "name": "first line end y in 3D" },
-        { "path": "detailsOfElements[0].details.secondLine.endCoordinate3D.x", "approx": 963.4641016, "name": "second line end x in 3D" },
-        { "path": "detailsOfElements[0].details.secondLine.endCoordinate3D.y", "approx": 902.0, "name": "second line end y in 3D" },
-        { "path": "detailsOfElements[0].details.secondLine.begCoordinate3D.z", "approx": 0.0, "name": "second line start at height 0" },
-        { "path": "detailsOfElements[0].details.firstLine.begCoordinate.x", "approx": 960.0, "name": "plan point kept" }
+        { "path": "detailsOfElements[0].details.firstLine.begCoordinate3D.z", "exists": true, "name": "first line start in 3D returned" },
+        { "path": "detailsOfElements[0].details.firstLine.endCoordinate3D.x", "exists": true, "name": "first line end in 3D returned" },
+        { "path": "detailsOfElements[0].details.secondLine.begCoordinate3D.y", "exists": true, "name": "second line start in 3D returned" },
+        { "path": "detailsOfElements[0].details.secondLine.endCoordinate3D.z", "exists": true, "name": "second line end in 3D returned" },
+        { "path": "detailsOfElements[0].details.firstLine.begCoordinate.x", "approx": 960.0, "name": "plan point kept" },
+        { "path": "detailsOfElements[0].details.textBox.layerId.guid", "exists": true, "name": "text layer returned" }
       ]
     },
     {
@@ -120,39 +114,24 @@
       ]
     },
     {
-      "id": "3D points with heights: created with them",
+      "id": "3D points on input: refused with an error",
       "command": "CreateAngleDimensions",
       "params": {
         "angleDimensionsData": [
           {
             "firstLine": {
               "begCoordinate": { "x": 980.0, "y": 900.0 }, "endCoordinate": { "x": 984.0, "y": 900.0 },
-              "begCoordinate3D": { "x": 980.0, "y": 900.0, "z": 1.5 }, "endCoordinate3D": { "x": 984.0, "y": 900.0, "z": 1.5 }
+              "begCoordinate3D": { "x": 980.0, "y": 900.0, "z": 0.0 }
             },
-            "secondLine": {
-              "begCoordinate": { "x": 980.0, "y": 900.0 }, "endCoordinate": { "x": 983.4641016, "y": 902.0 },
-              "begCoordinate3D": { "x": 980.0, "y": 900.0, "z": 1.5 }, "endCoordinate3D": { "x": 983.4641016, "y": 902.0, "z": 2.5 }
-            },
+            "secondLine": { "begCoordinate": { "x": 980.0, "y": 900.0 }, "endCoordinate": { "x": 983.4641016, "y": 902.0 } },
             "arcPosition": { "x": 982.8977775, "y": 900.7764571 },
             "smallArc": true
           }
         ]
       },
-      "save": { "raised": "elements[0].elementId.guid" },
       "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "created, and the command read the 3D points back" }
-      ]
-    },
-    {
-      "id": "3D points with heights: read back",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${raised}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.firstLine.begCoordinate3D.z", "approx": 1.5, "name": "first line start at height 1.5" },
-        { "path": "detailsOfElements[0].details.firstLine.endCoordinate3D.z", "approx": 1.5, "name": "first line end at height 1.5" },
-        { "path": "detailsOfElements[0].details.secondLine.endCoordinate3D.z", "approx": 2.5, "name": "second line end at height 2.5" },
-        { "path": "detailsOfElements[0].details.secondLine.endCoordinate3D.x", "approx": 983.4641016, "name": "second line end x in 3D" }
+        { "path": "elements", "len": 1, "name": "one item" },
+        { "path": "elements[0].error", "exists": true, "name": "error item in place of the element, not success" }
       ]
     }
   ]

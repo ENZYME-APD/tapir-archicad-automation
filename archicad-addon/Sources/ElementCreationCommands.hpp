@@ -341,9 +341,6 @@ void AddAngleDimensionSettingsDetails (const API_AngleDimensionType& angleDimens
 // The measured lines of an angle dimension for GetDetailsOfElements (firstLine and secondLine,
 // #/AngleDimensionLine), with the 3D locations of their points.
 void AddAngleDimensionLinesDetails (const API_AngleDimensionType& angleDimension, GS::ObjectState& details);
-// Names (each with a leading space) the 3D locations of the points given in firstLine and secondLine
-// of parameters (begCoordinate3D, endCoordinate3D) that got, read back, does not have as wanted.
-GS::UniString GetAngleDimensionPoints3DNotKept (const GS::ObjectState& parameters, const API_AngleDimensionType& wanted, const API_AngleDimensionType& got);
 
 // The text box of a dimension text (#/DimensionNote, API_NoteType), shared by the angle dimension
 // commands and the radial dimension commands (ExtendedElementCommands.cpp, #3133).

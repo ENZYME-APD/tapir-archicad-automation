@@ -17271,12 +17271,6 @@ GS::ObjectState RecreateAngleDimensionsCommand::Execute (const GS::ObjectState& 
                 stepError = CreateErrorResponse (stepErr, "Archicad could not create an angle dimension on the new lines with the settings of the old one. Nothing was changed.");
                 return stepErr;
             }
-            const GS::UniString points3DNotKept = GetAngleDimensionPoints3DNotKept (createItem, element.angleDimension, created.angleDimension);
-            if (!points3DNotKept.IsEmpty ()) {
-                stepErr = APIERR_GENERAL;
-                stepError = CreateErrorResponse (stepErr, "Archicad did not apply:" + points3DNotKept + ". Nothing was changed.");
-                return stepErr;
-            }
             newGuid = element.header.guid;
 
             stepError = CarryOverAndDeleteOld (data, newGuid, "angle dimension", stepErr);

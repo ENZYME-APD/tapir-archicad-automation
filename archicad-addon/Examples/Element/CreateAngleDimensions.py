@@ -4,7 +4,7 @@ Each line is given by two points; the dimension arc goes through arcPosition, wh
 chooses the measured angle. The dimension is created in the current window (the floor plan, or a
 section or elevation), or in the database given by databaseId; favoriteName applies an Angle Dimension favorite.
 GetDetailsOfElements also returns the 3D location of each point (begCoordinate3D, endCoordinate3D), which
-CreateAngleDimensions takes as well.
+is only read: CreateAngleDimensions refuses it.
 """
 import math
 import aclib

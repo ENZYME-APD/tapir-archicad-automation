@@ -19386,7 +19386,7 @@
             },
             "begCoordinate3D": {
                 "$ref": "#/Coordinate3D",
-                "description": "The 3D location of the first point (API base[].loc3D), which an angle dimension drawn in a 3D Document measures; its x and y are normally those of begCoordinate. GetDetailsOfElements always returns it. Optional on input (CreateAngleDimensions, RecreateAngleDimensions): without it the point keeps the 3D location Archicad gives it; the new dimension is read back, and the item fails when Archicad does not keep it. ModifyAngleDimensions cannot change it, as it cannot change the points."
+                "description": "The 3D location of the first point (API base[].loc3D), which an angle dimension drawn in a 3D Document measures; its x and y are normally those of begCoordinate. GetDetailsOfElements always returns it. It is only read: Archicad refuses to create an angle dimension with it, so CreateAngleDimensions and RecreateAngleDimensions refuse an item that gives it, and ModifyAngleDimensions cannot change it, as it cannot change the points."
             },
             "endCoordinate3D": {
                 "$ref": "#/Coordinate3D",
