@@ -38220,11 +38220,7 @@
             "showOnStories": { "type": "string", "enum": ["All", "OneStory", "InRange", "PartRange"], "description": "Which stories to show the cut plane on." },
             "storyToShowOn": { "type": "integer", "description": "Story index to show the cut plane on, if showOnStories is 'OneStory'." },
             "markerShowType": { "type": "string", "enum": ["MiddleMarker", "WingMarkers"], "description": "Show side (wing) markers or a single middle marker." },
-            "intendedPlanConnectivity": { "type": "string", "enum": ["Online", "Offline", "Drawing"], "description": "Intended plan connectivity: whether the Section/Elevation is automatically rebuilt from the model (Online), rebuilt only on demand (Offline), or exploded into unlinked 2D drawing elements (Drawing)." },
-            "solidOperationsOnZones": { "type": "boolean", "description": "Use the solid operations on zones. Interior Elevation segments only (SetInteriorElevationsDetails, which reads it back and fails the item when Archicad did not keep it); SetSectionsAndElevationsDetails, CreateSections and CreateElevations refuse it." },
-            "excludeViewBlockingWalls": { "type": "boolean", "description": "Exclude the walls that block the view. Interior Elevation segments only (SetInteriorElevationsDetails, which reads it back and fails the item when Archicad did not keep it); SetSectionsAndElevationsDetails, CreateSections and CreateElevations refuse it." },
-            "showCutElements": { "type": "boolean", "description": "Show the cut elements. Interior Elevation segments only (SetInteriorElevationsDetails, which reads it back and fails the item when Archicad did not keep it); SetSectionsAndElevationsDetails, CreateSections and CreateElevations refuse it." },
-            "detectByLimitLinesOnly": { "type": "boolean", "description": "Detect the elements the segment shows by its limit lines only. Interior Elevation segments only (SetInteriorElevationsDetails, which reads it back and fails the item when Archicad did not keep it); SetSectionsAndElevationsDetails, CreateSections and CreateElevations refuse it." }
+            "intendedPlanConnectivity": { "type": "string", "enum": ["Online", "Offline", "Drawing"], "description": "Intended plan connectivity: whether the Section/Elevation is automatically rebuilt from the model (Online), rebuilt only on demand (Offline), or exploded into unlinked 2D drawing elements (Drawing)." }
         },
         "additionalProperties": false
     },
@@ -38550,19 +38546,19 @@
             },
             "solidOperationsOnZones": {
                 "type": "boolean",
-                "description": "Use the solid operations on zones. Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails."
+                "description": "Use the solid operations on zones. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
             },
             "excludeViewBlockingWalls": {
                 "type": "boolean",
-                "description": "Exclude the walls that block the view. Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails."
+                "description": "Exclude the walls that block the view. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
             },
             "showCutElements": {
                 "type": "boolean",
-                "description": "Show the cut elements. Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails."
+                "description": "Show the cut elements. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
             },
             "detectByLimitLinesOnly": {
                 "type": "boolean",
-                "description": "Detect the elements the segment shows by its limit lines only. Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails."
+                "description": "Detect the elements the segment shows by its limit lines only. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
             },
             "distantAreaShadowFillId": {
                 "$ref": "#/AttributeId",

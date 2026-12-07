@@ -1,5 +1,5 @@
 {
-  "title": "Section, Elevation and Interior Elevation segment settings: lineLength and the Story Handle Marker text style of a Section and an Elevation, and the four Interior Elevation segment switches, are written and read back, and refused on a Section (#3672 part 3)",
+  "title": "Section, Elevation and Interior Elevation segment settings: lineLength and the Story Handle Marker text style of a Section, an Elevation and an Interior Elevation segment are written and read back, and the four Interior Elevation segment switches are read (#3672 part 3)",
   "minTapir": "2.2.1",
   "requiresEmpty": [ "InteriorElevation", "CutPlane" ],
   "steps": [
@@ -119,20 +119,6 @@
       ]
     },
     {
-      "id": "an Interior Elevation switch on a Section is refused",
-      "command": "SetSectionsAndElevationsDetails",
-      "creates": false,
-      "params": {
-        "elementsWithDetails": [
-          { "elementId": { "guid": "${s1}" }, "details": { "showCutElements": true } }
-        ]
-      },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
-        { "path": "executionResults[0].error.message", "contains": "showCutElements", "name": "names the key" }
-      ]
-    },
-    {
       "id": "interior elevation of one segment",
       "command": "CreateInteriorElevations",
       "params": {
@@ -150,7 +136,7 @@
       ]
     },
     {
-      "id": "interior elevation: the four segment switches on",
+      "id": "interior elevation: segment line length 2.5, story handle markers bold and italic",
       "command": "SetInteriorElevationsDetails",
       "creates": false,
       "params": {
@@ -161,7 +147,7 @@
               "segments": [
                 {
                   "segmentIndex": 0,
-                  "settings": { "solidOperationsOnZones": true, "excludeViewBlockingWalls": true, "showCutElements": true, "detectByLimitLinesOnly": true }
+                  "settings": { "continuous": false, "lineLength": 2.5, "storyHandleMarkerBold": true, "storyHandleMarkerItalic": true }
                 }
               ]
             }
@@ -169,54 +155,22 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "switches on succeed (one not kept is reported here)" }
+        { "path": "executionResults[0].success", "eq": true, "name": "interior elevation item succeeds (a value not kept is reported here)" }
       ]
     },
     {
-      "id": "interior elevation: the switches on read back",
+      "id": "interior elevation: the values read back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${ie}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.segments[0].settings.solidOperationsOnZones", "eq": true, "name": "solidOperationsOnZones on kept" },
-        { "path": "detailsOfElements[0].details.segments[0].settings.excludeViewBlockingWalls", "eq": true, "name": "excludeViewBlockingWalls on kept" },
-        { "path": "detailsOfElements[0].details.segments[0].settings.showCutElements", "eq": true, "name": "showCutElements on kept" },
-        { "path": "detailsOfElements[0].details.segments[0].settings.detectByLimitLinesOnly", "eq": true, "name": "detectByLimitLinesOnly on kept" }
-      ]
-    },
-    {
-      "id": "interior elevation: the four segment switches off",
-      "command": "SetInteriorElevationsDetails",
-      "creates": false,
-      "params": {
-        "interiorElevationsWithDetails": [
-          {
-            "elementId": { "guid": "${ie}" },
-            "details": {
-              "segments": [
-                {
-                  "segmentIndex": 0,
-                  "settings": { "solidOperationsOnZones": false, "excludeViewBlockingWalls": false, "showCutElements": false, "detectByLimitLinesOnly": false }
-                }
-              ]
-            }
-          }
-        ]
-      },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "switches off succeed" }
-      ]
-    },
-    {
-      "id": "interior elevation: the switches off read back",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${ie}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.segments[0].settings.solidOperationsOnZones", "eq": false, "name": "solidOperationsOnZones off kept" },
-        { "path": "detailsOfElements[0].details.segments[0].settings.excludeViewBlockingWalls", "eq": false, "name": "excludeViewBlockingWalls off kept" },
-        { "path": "detailsOfElements[0].details.segments[0].settings.showCutElements", "eq": false, "name": "showCutElements off kept" },
-        { "path": "detailsOfElements[0].details.segments[0].settings.detectByLimitLinesOnly", "eq": false, "name": "detectByLimitLinesOnly off kept" }
+        { "path": "detailsOfElements[0].details.segments[0].settings.lineLength", "approx": 2.5, "tol": 0.0001, "name": "segment lineLength kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerBold", "eq": true, "name": "segment bold kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerItalic", "eq": true, "name": "segment italic kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.solidOperationsOnZones", "exists": true, "name": "solidOperationsOnZones read" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.excludeViewBlockingWalls", "exists": true, "name": "excludeViewBlockingWalls read" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.showCutElements", "exists": true, "name": "showCutElements read" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.detectByLimitLinesOnly", "exists": true, "name": "detectByLimitLinesOnly read" }
       ]
     }
   ]

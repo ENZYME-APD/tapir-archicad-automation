@@ -26958,19 +26958,14 @@ static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS:
         seg.intPlanConn = StringToPlanConn (strVal);
         if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.intPlanConn);
     }
-    // Settings of an Interior Elevation segment only; ApplySectionElevationSettableDetails refuses
-    // them for a Section or an Elevation.
-    if (details.Get ("solidOperationsOnZones", seg.solidOperationsOnZones)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.solidOperationsOnZones);
-    }
-    if (details.Get ("excludeViewBlockingWalls", seg.exclBlockWalls)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.exclBlockWalls);
-    }
-    if (details.Get ("showCutElements", seg.showCutElements)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.showCutElements);
-    }
-    if (details.Get ("detectByLimitLinesOnly", seg.byLimitLines)) {
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.byLimitLines);
+    // The Interior Elevation segment switches (solidOperationsOnZones, excludeViewBlockingWalls,
+    // showCutElements, detectByLimitLinesOnly) are read only: written through the segment memo with
+    // ACAPI_Element_ChangeExt, Archicad 27, 28 and 30 kept none of them (the testers' runs of #3679),
+    // so they are not in SectionElevationSettableDetails and are refused here too.
+    for (const char* readOnlyKey : { "solidOperationsOnZones", "excludeViewBlockingWalls", "showCutElements", "detectByLimitLinesOnly" }) {
+        if (details.Contains (readOnlyKey)) {
+            return GS::UniString ("'") + readOnlyKey + "' is read only: Archicad does not keep it when it is written through the API.";
+        }
     }
 
     return {};
@@ -26980,12 +26975,6 @@ static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS:
 // an Elevation keeps outside it. See ApplySectionSegmentSettableDetails for the errors and the mask.
 static GS::Optional<GS::UniString> ApplySectionElevationSettableDetails (const GS::ObjectState& details, API_CutPlaneType& cutPlane, API_Element* mask)
 {
-    for (const char* interiorElevationKey : { "solidOperationsOnZones", "excludeViewBlockingWalls", "showCutElements", "detectByLimitLinesOnly" }) {
-        if (details.Contains (interiorElevationKey)) {
-            return GS::UniString ("'") + interiorElevationKey + "' is a setting of Interior Elevation segments only (SetInteriorElevationsDetails), not of a Section or an Elevation.";
-        }
-    }
-
     const GS::Optional<GS::UniString> segmentError = ApplySectionSegmentSettableDetails (details, cutPlane.segment, mask);
     if (segmentError.HasValue ()) {
         return segmentError;
@@ -28559,10 +28548,6 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
                         notApplied.Push (GS::UniString::Printf ("the id of segment %d", static_cast<int> (entry.first)));
                     }
                     const std::pair<bool, const char*> segmentFlags[] = {
-                        { ACAPI_ELEMENT_MASK_CHECK (segMask, API_SectionSegment, solidOperationsOnZones) && (storedSeg == nullptr || storedSeg->solidOperationsOnZones != entry.second.solidOperationsOnZones), "solidOperationsOnZones" },
-                        { ACAPI_ELEMENT_MASK_CHECK (segMask, API_SectionSegment, exclBlockWalls) && (storedSeg == nullptr || storedSeg->exclBlockWalls != entry.second.exclBlockWalls), "excludeViewBlockingWalls" },
-                        { ACAPI_ELEMENT_MASK_CHECK (segMask, API_SectionSegment, showCutElements) && (storedSeg == nullptr || storedSeg->showCutElements != entry.second.showCutElements), "showCutElements" },
-                        { ACAPI_ELEMENT_MASK_CHECK (segMask, API_SectionSegment, byLimitLines) && (storedSeg == nullptr || storedSeg->byLimitLines != entry.second.byLimitLines), "detectByLimitLinesOnly" },
                         { ACAPI_ELEMENT_MASK_CHECK (segMask, API_SectionSegment, shMarkerFaceBits) && (storedSeg == nullptr || storedSeg->shMarkerFaceBits != entry.second.shMarkerFaceBits), "the story handle marker style" },
                         { ACAPI_ELEMENT_MASK_CHECK (segMask, API_SectionSegment, lineLength) && (storedSeg == nullptr || std::abs (storedSeg->lineLength - entry.second.lineLength) > 1e-6), "lineLength" }
                     };
