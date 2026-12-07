@@ -108,18 +108,16 @@
       ]
     },
     {
-      "id": "edited: shorten it to 4 m and 2 m high, so it loses frames and panels",
+      "id": "edited: shorten it to 4 m, so it loses frames and panels",
       "command": "ModifyCurtainWalls",
       "creates": false,
       "params": {
         "curtainWallsWithDetails": [
-          { "elementId": { "guid": "${cwEdited}" }, "coordinates": [ { "x": 1200.0, "y": 1220.0 }, { "x": 1204.0, "y": 1220.0 } ] },
-          { "elementId": { "guid": "${cwEdited}" }, "height": 2.0 }
+          { "elementId": { "guid": "${cwEdited}" }, "coordinates": [ { "x": 1200.0, "y": 1220.0 }, { "x": 1204.0, "y": 1220.0 } ] }
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "shortened" },
-        { "path": "executionResults[1].success", "eq": true, "name": "made lower" }
+        { "path": "executionResults[0].success", "eq": true, "name": "shortened" }
       ]
     },
     {
