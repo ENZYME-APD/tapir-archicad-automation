@@ -19,10 +19,14 @@ bot one issue at a time, and this script decides which fields an issue takes and
 Which fields: the generic-only ones, except those the field round trip audit measured as refused
 by SetElementFields (Archicad did not keep the value, so a key of their own would most likely
 fail the same way), those an earlier issue left and the element types of the open issues. By
-element type, the type with the most such
-fields first, a whole type at a time, at most six parts (the issue bot's limit for a split issue)
-of BATCH fields each; a type with more than that gives the first of its fields, and the rest get
-the next issue.
+element type, the type with the most such fields first, a whole type at a time, at most six parts
+(the issue bot's limit for a split issue).
+
+Which parts: the issue names them, split by element type. Each part is one element type, so two
+parts of an issue rarely change the same shared definition or apply function, and a part merges
+without waiting for another; a type with more than BATCH fields (what one bot run can write) gets
+several parts of about equal size, in the order of the table, and a type with more than six parts
+gives its first fields, the rest getting the next issue. An issue of one part is one pull request.
 
 Standard library only.
 """
@@ -98,9 +102,29 @@ def TypesOfOpenIssues (openBodies):
     return families
 
 
+def PartsOf (count, batch):
+    """How many parts a type of count fields needs: one per batch fields, at least one."""
+    return max (1, -(-count // batch))
+
+
+def Parts (chosen, batch):
+    """The issue's parts, split by element type: [(type, [fields])], one element type each, a type
+    of more than batch fields in about equal slices of the table's order."""
+    parts = []
+    for elementType, fields in chosen:
+        count = PartsOf (len (fields), batch)
+        size, extra = divmod (len (fields), count)
+        start = 0
+        for k in range (count):
+            end = start + size + (1 if k < extra else 0)
+            parts.append ((elementType, fields[start:end]))
+            start = end
+    return parts
+
+
 def Choose (coverage, skip, batch, busyTypes=frozenset ()):
-    """The (type, [fields]) pairs of the next issue, in the order they are worked on."""
-    cap = MAX_PARTS * batch
+    """The (type, [fields]) pairs of the next issue, in the order they are worked on: whole types,
+    one part per element type (several for a type larger than batch), at most MAX_PARTS parts."""
     byType = []
     for elementType in coverage['types']:
         if Family (elementType['struct']) in busyTypes:
@@ -112,13 +136,13 @@ def Choose (coverage, skip, batch, busyTypes=frozenset ()):
             byType.append ((elementType, fields))
     byType.sort (key=lambda item: (-len (item[1]), item[0]['struct']))
     chosen = []
-    total = 0
+    parts = 0
     for elementType, fields in byType:
-        if not chosen and len (fields) > cap:
-            return [(elementType, fields[:cap])]
-        if total + len (fields) <= cap:
+        if not chosen and PartsOf (len (fields), batch) > MAX_PARTS:
+            return [(elementType, fields[:MAX_PARTS * batch])]
+        if parts + PartsOf (len (fields), batch) <= MAX_PARTS:
             chosen.append ((elementType, fields))
-            total += len (fields)
+            parts += PartsOf (len (fields), batch)
     return chosen
 
 
@@ -138,17 +162,20 @@ def Body (coverage, chosen, batch, available):
                   f'field below a key of its own in the commands of its element type ({", ".join (f"`{t}`" for t in types)}), '
                   'the way `CreateWalls` and `ModifyWalls` have `thickness`.')
     lines.append ('')
-    lines.append ('| Element type | Field | Kind | Measured |')
-    lines.append ('| --- | --- | --- | --- |')
-    for elementType, fields in chosen:
+    parts = Parts (chosen, batch)
+    lines.append ('| Part | Element type | Field | Kind | Measured |')
+    lines.append ('| --- | --- | --- | --- | --- |')
+    for k, (elementType, fields) in enumerate (parts, 1):
         for field in fields:
             variant = f' ({field["variant"]})' if field.get ('variant') else ''
-            lines.append (f'| `{elementType["struct"]}` | `{field["path"]}`{variant} | {field["kind"]} | {Measured (field)} |')
+            lines.append (f'| {k} | `{elementType["struct"]}` | `{field["path"]}`{variant} | {field["kind"]} | {Measured (field)} |')
     lines.append ('')
-    if count > batch:
-        lines.append (f'Split this issue into parts of about {batch} fields each, in the order of the table, one element '
-                      'type per part where it fits, one pull request per part. The parts need no earlier part: start '
-                      'each from `main`. Every part follows the steps below for its own fields.')
+    if len (parts) > 1:
+        lines.append (f'Split this issue into exactly the {len (parts)} parts of the Part column, split by element type: '
+                      'each part is one element type and never takes fields of another, and a type with more than '
+                      f'{batch} fields has several parts that continue each other in the order of the table. Your split '
+                      'plan lists these parts as they are, one pull request per part. The parts need no earlier part: '
+                      'start each from `main`. Every part follows the steps below for its own fields.')
     else:
         lines.append ('All in one pull request (no split):')
     lines.append ('')
