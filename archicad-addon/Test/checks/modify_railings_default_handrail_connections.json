@@ -1,0 +1,159 @@
+{
+  "title": "ModifyRailings sets the two handrail connection models of a railing's default node and GetDetailsOfElements reads them back (#3669)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a two-segment railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          { "coordinates": [ { "x": 660.0, "y": 540.0 }, { "x": 664.0, "y": 540.0 }, { "x": 664.0, "y": 543.0 } ], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0 }
+        ]
+      },
+      "save": { "r": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "railing created" } ]
+    },
+    {
+      "id": "GetDetailsOfElements reads both handrail connection models",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].connectionType", "exists": true, "name": "connectionType of handrail connection model 0" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].directFillet", "exists": true, "name": "directFillet of handrail connection model 1" }
+      ]
+    },
+    {
+      "id": "set both models: a gooseneck connection and a direct one, every length set",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "defaultNode": {
+              "handrailConnections": [
+                {
+                  "index": 0,
+                  "settings": {
+                    "connectionType": "GooseneckRailConnection",
+                    "baseConnection": "Tangential",
+                    "railEndOffset": 0.013,
+                    "railEndFillet": 0.017,
+                    "firstExtrusionLength": 0.071,
+                    "secondExtrusionLength": 0.093,
+                    "horizontalFillet": 0.023,
+                    "gooseneckFillet": 0.029,
+                    "gooseneckOffset": 0.031,
+                    "verticalBottomFillet": 0.037,
+                    "directFillet": 0.041
+                  }
+                },
+                {
+                  "index": 1,
+                  "settings": {
+                    "connectionType": "DirectRailConnection",
+                    "baseConnection": "Horizontal",
+                    "railEndOffset": 0.021,
+                    "railEndFillet": 0.011,
+                    "firstExtrusionLength": 0.083,
+                    "secondExtrusionLength": 0.067,
+                    "horizontalFillet": 0.019,
+                    "gooseneckFillet": 0.043,
+                    "gooseneckOffset": 0.047,
+                    "verticalBottomFillet": 0.053,
+                    "directFillet": 0.059
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "both models accepted and read back by the command" } ]
+    },
+    {
+      "id": "read both models back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].connectionType", "eq": "GooseneckRailConnection", "name": "model 0 connection type Gooseneck" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].baseConnection", "eq": "Tangential", "name": "model 0 base connection Tangential" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].railEndOffset", "approx": 0.013, "name": "model 0 railEndOffset" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].railEndFillet", "approx": 0.017, "name": "model 0 railEndFillet" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].firstExtrusionLength", "approx": 0.071, "name": "model 0 firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].secondExtrusionLength", "approx": 0.093, "name": "model 0 secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].horizontalFillet", "approx": 0.023, "name": "model 0 horizontalFillet" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].gooseneckFillet", "approx": 0.029, "name": "model 0 gooseneckFillet" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].gooseneckOffset", "approx": 0.031, "name": "model 0 gooseneckOffset" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].verticalBottomFillet", "approx": 0.037, "name": "model 0 verticalBottomFillet" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].directFillet", "approx": 0.041, "name": "model 0 directFillet" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].connectionType", "eq": "DirectRailConnection", "name": "model 1 connection type Direct" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].baseConnection", "eq": "Horizontal", "name": "model 1 base connection Horizontal" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].railEndOffset", "approx": 0.021, "name": "model 1 railEndOffset" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].railEndFillet", "approx": 0.011, "name": "model 1 railEndFillet" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].firstExtrusionLength", "approx": 0.083, "name": "model 1 firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].secondExtrusionLength", "approx": 0.067, "name": "model 1 secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].horizontalFillet", "approx": 0.019, "name": "model 1 horizontalFillet" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].gooseneckFillet", "approx": 0.043, "name": "model 1 gooseneckFillet" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].gooseneckOffset", "approx": 0.047, "name": "model 1 gooseneckOffset" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].verticalBottomFillet", "approx": 0.053, "name": "model 1 verticalBottomFillet" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].directFillet", "approx": 0.059, "name": "model 1 directFillet" }
+      ]
+    },
+    {
+      "id": "change only model 1: swap its type and lengths",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "defaultNode": {
+              "handrailConnections": [
+                { "index": 1, "settings": { "connectionType": "GooseneckRailConnection", "baseConnection": "Tangential", "gooseneckOffset": 0.061, "directFillet": 0.033 } }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "model 1 change accepted" } ]
+    },
+    {
+      "id": "model 1 changed, model 0 and the rail connection model kept",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].connectionType", "eq": "GooseneckRailConnection", "name": "model 1 connection type changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].baseConnection", "eq": "Tangential", "name": "model 1 base connection changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].gooseneckOffset", "approx": 0.061, "name": "model 1 gooseneckOffset changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].directFillet", "approx": 0.033, "name": "model 1 directFillet changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].railEndOffset", "approx": 0.021, "name": "model 1 railEndOffset kept" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].connectionType", "eq": "GooseneckRailConnection", "name": "model 0 connection type kept" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].gooseneckOffset", "approx": 0.031, "name": "model 0 gooseneckOffset kept" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].directFillet", "approx": 0.041, "name": "model 0 directFillet kept" }
+      ]
+    },
+    {
+      "id": "a model given twice is refused",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "defaultNode": {
+              "handrailConnections": [
+                { "index": 0, "settings": { "directFillet": 0.02 } },
+                { "index": 0, "settings": { "directFillet": 0.03 } }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": false, "name": "the same model twice is an error" } ]
+    }
+  ]
+}

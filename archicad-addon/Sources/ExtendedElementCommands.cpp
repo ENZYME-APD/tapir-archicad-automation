@@ -33395,6 +33395,12 @@ struct RailingDefaultNodeChange {
     GS::Optional<UInt32>                postTopRailIndex;
     GS::Optional<RailingRailEndChange>  railEnd;
     GS::Optional<RailingRailConnectionChange> railConnection;
+    GS::Optional<RailingRailConnectionChange> handrailConnections[2];
+
+    bool HasHandrailConnections () const
+    {
+        return handrailConnections[0].HasValue () || handrailConnections[1].HasValue ();
+    }
 };
 
 // Reads the defaultNode object of a ModifyRailings item. Returns an error text, or nothing.
@@ -33444,9 +33450,31 @@ GS::Optional<GS::UniString> ReadRailingDefaultNodeChange (const GS::ObjectState&
         }
         change.railConnection = railConnectionChange;
     }
+    GS::Array<GS::ObjectState> handrailConnections;
+    if (os.Get ("handrailConnections", handrailConnections)) {
+        for (const GS::ObjectState& handrailConnection : handrailConnections) {
+            Int32 index = -1;
+            if (!handrailConnection.Get ("index", index) || index < 0 || index > 1) {
+                return GS::UniString ("defaultNode: handrailConnections: every item needs an index of 0 or 1.");
+            }
+            if (change.handrailConnections[index].HasValue ()) {
+                return GS::UniString::Printf ("defaultNode: handrailConnections: handrail connection %d is given more than once.", static_cast<int> (index));
+            }
+            GS::ObjectState settings;
+            if (!handrailConnection.Get ("settings", settings)) {
+                return GS::UniString::Printf ("defaultNode: handrailConnections: handrail connection %d has no settings to modify.", static_cast<int> (index));
+            }
+            RailingRailConnectionChange handrailConnectionChange;
+            GS::Optional<GS::UniString> error = ReadRailingRailConnectionChange (settings, GS::UniString::Printf ("defaultNode: handrailConnections: handrail connection %d: ", static_cast<int> (index)), handrailConnectionChange);
+            if (error.HasValue ()) {
+                return error;
+            }
+            change.handrailConnections[index] = handrailConnectionChange;
+        }
+    }
     if (!change.visible.HasValue () && !change.unifyPatterns.HasValue () && !change.isStatic.HasValue () &&
         !change.postBottomRailIndex.HasValue () && !change.postTopRailIndex.HasValue () && !change.railEnd.HasValue () &&
-        !change.railConnection.HasValue ()) {
+        !change.railConnection.HasValue () && !change.HasHandrailConnections ()) {
         return GS::UniString ("defaultNode: no fields to modify.");
     }
     result = change;
@@ -33482,6 +33510,11 @@ void ApplyRailingDefaultNodeChange (API_Element& element, API_Element& mask, con
     if (change.railConnection.HasValue ()) {
         ApplyRailingRailConnectionChange (element.railing.defNode.defRailConnection, mask.railing.defNode.defRailConnection, change.railConnection.Get ());
     }
+    for (UIndex i = 0; i < 2; ++i) {
+        if (change.handrailConnections[i].HasValue ()) {
+            ApplyRailingRailConnectionChange (element.railing.defNode.defHandrailConnection[i], mask.railing.defNode.defHandrailConnection[i], change.handrailConnections[i].Get ());
+        }
+    }
 }
 
 // Compares the default node read back after the command with the change asked for, and appends what
@@ -33508,6 +33541,12 @@ void AppendRailingDefaultNodeNotApplied (GS::UniString& notApplied, const Railin
     if (change.railConnection.HasValue ()) {
         AppendRailingRailConnectionNotApplied (notApplied, "the rail connection model of the default node", change.railConnection.Get (), got.defNode.defRailConnection, tolerance);
     }
+    if (change.handrailConnections[0].HasValue ()) {
+        AppendRailingRailConnectionNotApplied (notApplied, "handrail connection model 0 of the default node", change.handrailConnections[0].Get (), got.defNode.defHandrailConnection[0], tolerance);
+    }
+    if (change.handrailConnections[1].HasValue ()) {
+        AppendRailingRailConnectionNotApplied (notApplied, "handrail connection model 1 of the default node", change.handrailConnections[1].Get (), got.defNode.defHandrailConnection[1], tolerance);
+    }
 }
 
 struct RailingCheck {
@@ -33530,7 +33569,7 @@ struct RailingCheck {
 
 // The fields of the railing element itself are changed first, without its memo: the reference line,
 // posts and rails stay as they are. So is its default node (defNode, #3669), the node model with its
-// post, rail end and rail connection models. The height goes to defSegment.height, as the DevKit's Element_Test
+// post, rail end, rail connection and handrail connection models. The height goes to defSegment.height, as the DevKit's Element_Test
 // (Do_Railing_Edit) changes it, and to every segment as a subelement. Then single segments and nodes are
 // changed as subelements (ChangeRailingSegment, ChangeRailingNode), and so are the top rail, rails and
 // handrails of a segment (ChangeRailingComponent, #2572), its inner posts, panels and baluster sets and
