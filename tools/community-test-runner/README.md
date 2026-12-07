@@ -77,7 +77,9 @@ checks of all its members, in one Archicad session per version instead of one pe
 posts the whole report there and each member's own rows on the member, as a result for the member's
 head (the comment says it came from the combined build), so the member's status and auto-merge follow
 as if it was tested alone. Until the combined build is tested on your machine its members wait
-(*waits for the combined build #n*), and a pull request or commit newer than it waits for the next one.
+(*waits for the combined build #n*), and a pull request or commit newer than it waits for the next one;
+nothing waits for a combined build more than 26 hours old, one whose build failed, or one with no build
+two hours after it was made.
 Tested alone, as before: what it left out (its body says why: a failed test of that head, no green build
 yet, a conflict with the others), what is not from this repository, what you name (`test 3673`), and a
 member the combined result cannot judge (its checks did not run because Archicad stopped, or the only

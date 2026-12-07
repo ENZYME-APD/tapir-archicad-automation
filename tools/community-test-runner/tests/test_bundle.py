@@ -120,6 +120,14 @@ class WaitTest(StateDir):
         self.assertIsNone(r.waits_for_bundle(self.gh(), CFG, member(5, A), self.bundles(built="2000-01-01T00:00:00Z"),
                                              {}, AC30, "me"))
 
+    def test_a_member_does_not_wait_for_an_old_combined_build_or_one_never_built(self):
+        old = self.bundles(built="2000-01-01T00:00:00Z")
+        self.assertIsNone(r.waits_for_bundle(self.gh(), CFG, member(1, A), old, {9: "building"}, AC30, "me"))
+        stamp = (r.datetime.datetime.now(r.datetime.timezone.utc) - r.datetime.timedelta(hours=3)).isoformat()
+        self.assertIsNone(r.waits_for_bundle(self.gh(), CFG, member(1, A), self.bundles(built=stamp), {9: "none"},
+                                             AC30, "me"))
+        self.assertIsNotNone(r.waits_for_bundle(self.gh(), CFG, member(1, A), self.bundles(), {9: "none"}, AC30, "me"))
+
     def test_nothing_waits_for_a_failed_build_or_from_a_fork_or_a_draft(self):
         self.assertIsNone(r.waits_for_bundle(self.gh(), CFG, member(1, A), self.bundles(), {9: "failed"}, AC30, "me"))
         fork = dict(member(1, A), head={"ref": "x", "sha": A, "repo": {"full_name": "fork/r"}})

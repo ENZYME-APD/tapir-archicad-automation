@@ -1513,8 +1513,9 @@ def format_outcome(result: dict, as_brief: bool) -> str:
 # - a member the combined result cannot judge (its checks did not run because Archicad stopped, or a
 #   failure no check file can be blamed for, such as Archicad not quitting; a member run with every
 #   check, whenever Archicad stopped) is tested alone after it;
-# - a newer pull request or head, made after the combined build, waits for the next one, while the last
-#   is at most BUNDLE_FRESH_HOURS old and its build did not fail.
+# - a newer pull request or head, made after the combined build, waits for the next one.
+# Nothing waits for a combined build more than BUNDLE_FRESH_HOURS old (test_bundle.yml stopped), one whose
+# build failed, or one with no build check run BUNDLE_BUILD_HOURS after it was made.
 # A failure in a member's own check goes to that member only; a member without checks of its own (run with
 # every check) gets the rows of the checks no member changed and the passes of the others. A crash goes to
 # the member whose check Archicad was running.
@@ -1523,6 +1524,7 @@ BUNDLE_BRANCH = "test-bundle"
 BUNDLE_AUTHOR = "github-actions[bot]"
 BUNDLE_MARKER = re.compile(r"<!-- test-bundle: (\{.*?\}) -->", re.S)
 BUNDLE_FRESH_HOURS = 26
+BUNDLE_BUILD_HOURS = 2  # a combined build with no build check run this long after it was made gets none
 
 
 def bundle_manifest(cfg: dict, pull: dict) -> dict | None:
@@ -1566,15 +1568,17 @@ def waits_for_bundle(gh: GitHub, cfg: dict, pull: dict, bundles: list[dict], sta
         return None  # never in a combined build
     number, sha = pull["number"], pull["head"]["sha"]
     for bundle in bundles:
-        if states.get(bundle["number"]) == "failed" or number in bundle["left"]:
-            continue
+        age = hours_since(bundle["built"])
+        state = states.get(bundle["number"])
+        if age >= BUNDLE_FRESH_HOURS or state == "failed" or (state == "none" and age >= BUNDLE_BUILD_HOURS) \
+                or number in bundle["left"]:
+            continue  # out of date (test_bundle.yml stopped), or it will never have a build to test
         if bundle["members"].get(number) == sha:
             if (login and gh.already_reported(bundle["number"], bundle["sha"], ac["version"], login)) \
                     or remembered_untested(bundle["sha"], ac["version"]):
                 continue  # tested here: what it could not judge is tested alone
             return f"waits for the combined build #{bundle['number']}"
-        if hours_since(bundle["built"]) < BUNDLE_FRESH_HOURS:
-            return f"waits for the next combined build ({sha[:7]} is newer than #{bundle['number']})"
+        return f"waits for the next combined build ({sha[:7]} is newer than #{bundle['number']})"
     return None
 
 
