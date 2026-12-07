@@ -636,8 +636,9 @@ static std::string ToJavaScriptString (const GS::UniString& text)
 }
 
 // The folder of a version's entry file on the web: its url up to the last slash, which tools/generate_catalogue.py
-// writes as https://raw.githubusercontent.com/<repo>/<commit>/marketplace/<slug>/<entry>. The README.md and the
-// screenshots/ of the script are in the same folder at the same commit. Empty when the url is not https.
+// writes as https://cdn.jsdelivr.net/gh/<repo>@<commit>/marketplace/<slug>/<entry> (on raw.githubusercontent.com
+// before). The README.md and the screenshots/ of the script are in the same folder at the same commit. Empty when
+// the url is not https.
 static GS::UniString GetVersionWebFolder (const ScriptManager::ScriptVersion& version)
 {
     if (!version.url.BeginsWith (GS::UniString ("https://"))) {

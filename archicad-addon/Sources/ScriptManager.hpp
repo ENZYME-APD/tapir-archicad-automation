@@ -41,8 +41,8 @@
 // name of one that has an update (NotifyPalette).
 //
 // The details end with the script's README, formatted, and its screenshots, in one scrollable browser control. The
-// page fetches them itself from the folder of the newest version's url (raw.githubusercontent.com at its pinned
-// commit), so selecting a script never keeps Archicad waiting for the network.
+// page fetches them itself from the folder of the newest version's url (jsDelivr's CDN at its pinned commit), so
+// selecting a script never keeps Archicad waiting for the network.
 class ScriptManager final : public DG::Palette,
     public DG::PanelObserver,
     public DG::ButtonItemObserver,
