@@ -2755,6 +2755,12 @@ GS::ObjectState CreateMEPRoutingElementsCommand::Execute (const GS::ObjectState&
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
     const Stories stories = GetStories ();
 
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create a routing element, so nothing was created.");
+    }
+
     ACAPI_CallUndoableCommand ("Create MEP Routing Elements", [&]() -> GSErrCode {
         for (const GS::ObjectState& routingElementData : routingElementsData) {
             GS::UniString domainStr;
@@ -3010,6 +3016,12 @@ GS::ObjectState CreateMEPElementsCommand::Execute (const GS::ObjectState& parame
     GS::ObjectState response;
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
     const Stories stories = GetStories ();
+
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create an MEP element, so nothing was created.");
+    }
 
     ACAPI_CallUndoableCommand ("Create MEP Elements", [&]() -> GSErrCode {
         for (const GS::ObjectState& elementData : elementsData) {
@@ -6135,6 +6147,12 @@ GS::ObjectState CreateElectricalPanelsCommand::Execute (const GS::ObjectState& p
     GS::ObjectState response;
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
 
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create an electrical panel, so nothing was created.");
+    }
+
     ACAPI_CallUndoableCommand ("Create Electrical Panels", [&]() -> GSErrCode {
         for (const GS::ObjectState& panelData : electricalPanelsData) {
             const GS::ObjectState* position = panelData.Get ("position");
@@ -6263,6 +6281,12 @@ GS::ObjectState CreateElectricalDevicesCommand::Execute (const GS::ObjectState& 
 
     GS::ObjectState response;
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
+
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create an electrical device, so nothing was created.");
+    }
 
     ACAPI_CallUndoableCommand ("Create Electrical Devices", [&]() -> GSErrCode {
         for (const GS::ObjectState& deviceData : electricalDevicesData) {
@@ -8511,6 +8535,12 @@ GS::ObjectState CreateMEPFlexibleSegmentsCommand::Execute (const GS::ObjectState
     GS::ObjectState response;
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
 
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create a flexible segment, so nothing was created.");
+    }
+
     ACAPI_CallUndoableCommand ("Create MEP Flexible Segments", [&]() -> GSErrCode {
         for (const GS::ObjectState& flexibleSegmentData : flexibleSegmentsData) {
             GS::UniString domainStr;
@@ -8748,6 +8778,12 @@ GS::ObjectState CreateMEPTakeOffsCommand::Execute (const GS::ObjectState& parame
 
     GS::ObjectState response;
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
+
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create a take-off, so nothing was created.");
+    }
 
     ACAPI_CallUndoableCommand ("Create MEP Take-Offs", [&]() -> GSErrCode {
         for (const GS::ObjectState& takeOffData : takeOffsData) {

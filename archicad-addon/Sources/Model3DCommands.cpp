@@ -279,7 +279,7 @@ GS::ObjectState GetElementConnectionsCommand::Execute (const GS::ObjectState& pa
         return response;
     }
 
-    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
+    const ModelDatabaseScope modelDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");
@@ -435,7 +435,7 @@ GS::ObjectState GetBodyMaterialsOfElementsCommand::Execute (const GS::ObjectStat
         return response;
     }
 
-    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
+    const ModelDatabaseScope modelDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");
@@ -589,7 +589,7 @@ static GS::ObjectState GetCutPolygonsOfElementsFrom3DBodies (const GS::ObjectSta
     cutPlane.axisZ = { z.x, z.y, z.z };
 
     // ACAPI_ModelAccess_Get3DInfo works from the floor plan and the 3D window only.
-    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
+    const ModelDatabaseScope modelDatabase;
 
     GS::ObjectState response;
     const auto& cutPolygons = response.AddList<GS::ObjectState> ("cutPolygons");
@@ -718,7 +718,7 @@ GS::ObjectState GetCutPolygonsOfElementsCommand::Execute (const GS::ObjectState&
         return response;
     }
 
-    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
+    const ModelDatabaseScope modelDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");
@@ -898,7 +898,7 @@ GS::ObjectState GetSurfaceTypesOfElementsCommand::Execute (const GS::ObjectState
         return response;
     }
 
-    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
+    const ModelDatabaseScope modelDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");

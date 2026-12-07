@@ -667,17 +667,43 @@ GSErrCode ChangeElementId (const API_Guid& elementGuid, const GS::UniString& id)
 // inside an undoable command. Defined in CommandBase.cpp.
 GS::UniString DeleteUnfinishedElement (const API_Guid& elementGuid);
 
-// The 3D model is only generated and read from the floor plan and the 3D window: with a section,
-// elevation, worksheet or layout active, ACAPI_ModelAccess_GenerateModelWithSeparateComponents
-// and ACAPI_ModelAccess_Get3DInfo fail with APIERR_BADDATABASE (#3573). So the current database
-// (not the visible window) is the floor plan while the guard lives, unless the floor plan or the
-// 3D window is current already, and the previous one is put back on every exit path.
-class FloorPlanDatabaseFor3DModel
+// The model lives in the floor plan database, which the 3D window shows: with a section,
+// elevation, worksheet or layout current, ACAPI_ModelAccess_GenerateModelWithSeparateComponents
+// and ACAPI_ModelAccess_Get3DInfo fail with APIERR_BADDATABASE (#3573), ACAPI_Element_Create
+// refuses a morph, and the MEP create calls put the new element in that database instead of the
+// model. So the current database (not the visible window) is the floor plan while the scope
+// lives, unless the floor plan or the 3D window is current already, and the previous one is put
+// back on every exit path. GetError is the error of making the floor plan current, or NoError.
+class ModelDatabaseScope
 {
 public:
-    FloorPlanDatabaseFor3DModel ()
+    ModelDatabaseScope ()
     {
         API_DatabaseInfo currentDatabase = {};
+        if (ACAPI_Database_GetCurrentDatabase (&currentDatabase) == NoError &&
+            currentDatabase.typeID != APIWind_3DModelID)
+        {
+            error = SwitchCurrentDatabaseToFloorPlan (previousDatabase, switched);
+        }
+    }
+
+    ~ModelDatabaseScope ()
+    {
+        if (switched) {
+            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+        }
+    }
+
+    ModelDatabaseScope (const ModelDatabaseScope&) = delete;
+    ModelDatabaseScope& operator= (const ModelDatabaseScope&) = delete;
+
+    GSErrCode GetError () const { return error; }
+
+private:
+    API_DatabaseInfo    previousDatabase = {};
+    bool                switched = false;
+    GSErrCode           error = NoError;
+};
         if (ACAPI_Database_GetCurrentDatabase (&currentDatabase) == NoError &&
             currentDatabase.typeID != APIWind_3DModelID)
         {
