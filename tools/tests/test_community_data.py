@@ -200,5 +200,12 @@ class StateTest (unittest.TestCase):
         self.assertEqual (first['fullAt'], '2026-12-05T03:17:00Z')
 
 
+class TopContributorsTest (unittest.TestCase):
+
+    def test_two_accounts_of_one_person_are_counted_together (self):
+        top = community.top_contributors ([], {}, {}, {'stef-anl': 1}, {'Ste-Fan-L': 24, 'Stef-anL': 10})
+        self.assertEqual (top, [{'name': 'Ste-Fan-L', 'login': 'Ste-Fan-L', 'commits': 0, 'reports': 1, 'tests': 34}])
+
+
 if __name__ == '__main__':
     unittest.main ()
