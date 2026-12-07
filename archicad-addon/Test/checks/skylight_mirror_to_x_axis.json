@@ -57,6 +57,9 @@
           { "elementId": { "guid": "${plain}" } }
         ]
       },
+      "save": {
+        "plainWidth": "detailsOfElements[0].details.width"
+      },
       "expect": [
         { "path": "detailsOfElements[0].details.oSide", "exists": true, "name": "oSide read" },
         { "path": "detailsOfElements[0].details.refSide", "exists": true, "name": "refSide read" }
@@ -92,7 +95,7 @@
       "expect": [
         { "path": "detailsOfElements[0].details.oSide", "eq": true, "name": "oSide set" },
         { "path": "detailsOfElements[0].details.refSide", "eq": true, "name": "refSide set" },
-        { "path": "detailsOfElements[0].details.width", "approx": 0.9, "tol": 1e-6, "name": "width kept" }
+        { "path": "detailsOfElements[0].details.width", "approx": "${plainWidth}", "tol": 1e-6, "name": "width as before the mirroring" }
       ]
     },
     {

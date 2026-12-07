@@ -9622,8 +9622,8 @@ GS::UniString SkylightDetailSchemaFields ()
         "azimuthAngle": { "type": "number", "description": "Rotation angle of the skylight in the horizontal plane, measured clockwise, in radians (API_SkylightType::azimuthAngle)." },
         "elevationAngle": { "type": "number", "description": "Elevation angle of the owner's surface at the skylight, in radians (API_SkylightType::elevationAngle). Archicad may set it again from the owner roof or shell." },
         "reflected": { "type": "boolean", "description": "Mirror the skylight (API_OpeningBaseType::reflected)." },
-        "oSide": { "type": "boolean", "description": "Mirror the skylight to its X axis (API_OpeningBaseType::oSide). ModifySkylights reads it back and fails the item when Archicad did not keep it." },
-        "refSide": { "type": "boolean", "description": "Mirror the skylight to its X axis, as oSide (API_OpeningBaseType::refSide). ModifySkylights reads it back and fails the item when Archicad did not keep it." },
+        "oSide": { "type": "boolean", "description": "Mirror the skylight to its X axis (API_OpeningBaseType::oSide). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (a new skylight is deleted again)." },
+        "refSide": { "type": "boolean", "description": "Mirror the skylight to its X axis, as oSide (API_OpeningBaseType::refSide). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (a new skylight is deleted again)." },
         "displayOption": { "$ref": "#/DisplayOption" },
         "pen": { "type": "integer", "minimum": 0, "maximum": 255, "description": "Pen of the skylight's floor plan symbol; used unless useObjectPens is true." },
         "lineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the skylight's floor plan symbol; used unless useObjectLineTypes is true." },
@@ -9847,6 +9847,22 @@ GS::Optional<GS::UniString> ApplySkylightDetails (API_Element& element, API_Elem
         changed = true;
     }
     return {};
+}
+
+// The mirroring keys of #3693 (oSide, refSide) that `details` gives and the stored skylight does
+// not have, as " oSide (it stored false)"; empty when Archicad kept them. Used by the read-backs
+// of CreateSkylights and ModifySkylights.
+GS::UniString GetSkylightMirroringNotKept (const API_Element& stored, const GS::ObjectState& details)
+{
+    GS::UniString notKept;
+    bool wanted = false;
+    if (details.Get ("oSide", wanted) && stored.skylight.openingBase.oSide != wanted) {
+        notKept += GS::UniString (" oSide (it stored ") + (stored.skylight.openingBase.oSide ? "true" : "false") + ")";
+    }
+    if (details.Get ("refSide", wanted) && stored.skylight.openingBase.refSide != wanted) {
+        notKept += GS::UniString (" refSide (it stored ") + (stored.skylight.openingBase.refSide ? "true" : "false") + ")";
+    }
+    return notKept;
 }
 
 }
@@ -12613,12 +12629,15 @@ GS::Optional<GS::ObjectState> CreateSkylightsCommand::SetTypeSpecificParameters 
     return {};
 }
 
-// ACAPI_Element_Create keeps a new skylight unmirrored whatever openingBase.reflected it is given
-// (#3468), so a given reflected is written again by a change, as ModifySkylights writes it. An
-// error deletes the new skylight and fails the item.
+// ACAPI_Element_Create keeps a new skylight unmirrored whatever openingBase.reflected, oSide or
+// refSide it is given (#3468, #3693), so the given mirroring keys are written again by a change,
+// as ModifySkylights writes them. An error deletes the new skylight and fails the item.
 GSErrCode CreateSkylightsCommand::AfterCreate (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
-    if (!parameters.Contains ("reflected")) {
+    const bool hasReflected = parameters.Contains ("reflected");
+    const bool hasOSide = parameters.Contains ("oSide");
+    const bool hasRefSide = parameters.Contains ("refSide");
+    if (!hasReflected && !hasOSide && !hasRefSide) {
         return NoError;
     }
     API_Element element = {};
@@ -12627,31 +12646,54 @@ GSErrCode CreateSkylightsCommand::AfterCreate (const API_Element& requestedEleme
     if (err != NoError) {
         return err;
     }
-    if (element.skylight.openingBase.reflected == requestedElement.skylight.openingBase.reflected) {
-        return NoError;
-    }
-    element.skylight.openingBase.reflected = requestedElement.skylight.openingBase.reflected;
+    const API_OpeningBaseType& requested = requestedElement.skylight.openingBase;
+    API_OpeningBaseType& stored = element.skylight.openingBase;
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
-    ACAPI_ELEMENT_MASK_SET (mask, API_SkylightType, openingBase.reflected);
+    bool differs = false;
+    if (hasReflected && stored.reflected != requested.reflected) {
+        stored.reflected = requested.reflected;
+        ACAPI_ELEMENT_MASK_SET (mask, API_SkylightType, openingBase.reflected);
+        differs = true;
+    }
+    if (hasOSide && stored.oSide != requested.oSide) {
+        stored.oSide = requested.oSide;
+        ACAPI_ELEMENT_MASK_SET (mask, API_SkylightType, openingBase.oSide);
+        differs = true;
+    }
+    if (hasRefSide && stored.refSide != requested.refSide) {
+        stored.refSide = requested.refSide;
+        ACAPI_ELEMENT_MASK_SET (mask, API_SkylightType, openingBase.refSide);
+        differs = true;
+    }
+    if (!differs) {
+        return NoError;
+    }
     return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
 }
 
-// A new skylight that did not keep the given reflected is deleted again and the item fails.
+// A new skylight that did not keep the given reflected, oSide or refSide is deleted again and
+// the item fails.
 GS::UniString CreateSkylightsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
-    if (!parameters.Contains ("reflected")) {
+    const bool hasReflected = parameters.Contains ("reflected");
+    if (!hasReflected && !parameters.Contains ("oSide") && !parameters.Contains ("refSide")) {
         return {};
     }
     API_Element created = {};
     created.header.guid = newElementGuid;
     if (ACAPI_Element_Get (&created) != NoError) {
-        return " The new skylight could not be read back to check 'reflected'.";
+        return " The new skylight could not be read back to check its mirroring.";
     }
-    if (created.skylight.openingBase.reflected != requestedElement.skylight.openingBase.reflected) {
-        return GS::UniString (" Archicad kept 'reflected' ") + (created.skylight.openingBase.reflected ? "true" : "false") + ".";
+    GS::UniString notKept;
+    if (hasReflected && created.skylight.openingBase.reflected != requestedElement.skylight.openingBase.reflected) {
+        notKept += GS::UniString (" Archicad kept 'reflected' ") + (created.skylight.openingBase.reflected ? "true" : "false") + ".";
     }
-    return {};
+    const GS::UniString mirroringNotKept = GetSkylightMirroringNotKept (created, parameters);
+    if (!mirroringNotKept.IsEmpty ()) {
+        notKept += " Archicad did not keep:" + mirroringNotKept + ".";
+    }
+    return notKept;
 }
 
 SolveStairBaselineCommand::SolveStairBaselineCommand () :
@@ -25864,22 +25906,13 @@ GS::ObjectState ModifySkylightsCommand::Execute (const GS::ObjectState& paramete
 
             // The mirroring keys of #3693 are read back: a skylight Archicad did not mirror fails.
             GS::UniString notKept;
-            bool wantedOSide = false;
-            bool wantedRefSide = false;
-            const bool checkOSide = item.Get ("oSide", wantedOSide);
-            const bool checkRefSide = item.Get ("refSide", wantedRefSide);
-            if (checkOSide || checkRefSide) {
+            if (item.Contains ("oSide") || item.Contains ("refSide")) {
                 API_Element stored = {};
                 stored.header.guid = element.header.guid;
                 if (ACAPI_Element_Get (&stored) != NoError) {
                     notKept = " (the skylight could not be read back)";
                 } else {
-                    if (checkOSide && stored.skylight.openingBase.oSide != wantedOSide) {
-                        notKept += GS::UniString (" oSide (it stored ") + (stored.skylight.openingBase.oSide ? "true" : "false") + ")";
-                    }
-                    if (checkRefSide && stored.skylight.openingBase.refSide != wantedRefSide) {
-                        notKept += GS::UniString (" refSide (it stored ") + (stored.skylight.openingBase.refSide ? "true" : "false") + ")";
-                    }
+                    notKept = GetSkylightMirroringNotKept (stored, item);
                 }
             }
             results.Push (notKept.IsEmpty () ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept + "."));
