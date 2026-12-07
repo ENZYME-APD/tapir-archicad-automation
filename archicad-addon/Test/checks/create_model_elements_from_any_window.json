@@ -25,7 +25,7 @@
       ]
     },
     {
-      "id": "a box morph on story 0 (Archicad refused it with a Layout in front: 'Failed to create morph.')",
+      "id": "a box morph on story 0 (2.2.0 refused it with a Layout in front: 'Failed to create morph.')",
       "command": "CreateMorphs",
       "params": {
         "morphsData": [
@@ -38,7 +38,7 @@
       ]
     },
     {
-      "id": "a duct (it was made in the Layout's database)",
+      "id": "a duct (2.2.0 made it in the Layout's database)",
       "command": "CreateMEPRoutingElements",
       "params": {
         "routingElementsData": [
@@ -51,7 +51,7 @@
       ]
     },
     {
-      "id": "a terminal (it was made in the Layout's database)",
+      "id": "a terminal (2.2.0 made it in the Layout's database)",
       "command": "CreateMEPElements",
       "params": {
         "elementsData": [
