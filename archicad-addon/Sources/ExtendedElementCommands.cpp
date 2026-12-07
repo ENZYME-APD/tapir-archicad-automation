@@ -26554,8 +26554,10 @@ static GS::ObjectState CreateSectionMarkerReference (const API_CutPlaneType& cut
 
 // Applies markerReference of SectionElevationSettableDetails onto cutPlane.linkData. Only
 // SetSectionsAndElevationsDetails (mask non-null) changes the kind of a marker or what it refers to:
-// CreateSections and CreateElevations make source markers and take only referToDrawing. A marker
-// that is not a source marker cannot be made one, as only a new Section or Elevation gets a viewpoint.
+// CreateSections and CreateElevations make source markers and take only referToDrawing, which they
+// set after the element is made (KeepCreatedSectionReferToDrawing), as Archicad 30 refused to make
+// a section with it. A marker that is not a source marker cannot be made one, as only a new Section
+// or Elevation gets a viewpoint.
 static GS::Optional<GS::UniString> ApplySectionMarkerReference (const GS::ObjectState& details, API_CutPlaneType& cutPlane, API_Element* mask)
 {
     const GS::ObjectState* reference = details.Get ("markerReference");
@@ -26564,9 +26566,9 @@ static GS::Optional<GS::UniString> ApplySectionMarkerReference (const GS::Object
     }
 
     bool referToDrawing = false;
-    if (reference->Get ("referToDrawing", referToDrawing)) {
+    if (mask != nullptr && reference->Get ("referToDrawing", referToDrawing)) {
         cutPlane.linkData.referToDrawing = referToDrawing;
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referToDrawing);
+        ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referToDrawing);
     }
 
     GS::UniString markerType;
@@ -27272,6 +27274,59 @@ static GS::Optional<GS::UniString> LimitHorizontalRangeForDepth (const GS::Optio
     return {};
 }
 
+// Sets markerReference.referToDrawing of a CreateSections or CreateElevations item's details on the
+// element ACAPI_Element_CreateExt has just made: Archicad 30 refused to make a section with
+// linkData.referToDrawing set (#3672), so it is written afterwards with ACAPI_Element_Change, as
+// SetSectionsAndElevationsDetails does, and read back. A value that is not kept is returned as an
+// error, with err set.
+static GS::Optional<GS::UniString> KeepCreatedSectionReferToDrawing (const API_Guid& guid, const GS::ObjectState* details, GSErrCode& err)
+{
+    err = NoError;
+    const GS::ObjectState* reference = details != nullptr ? details->Get ("markerReference") : nullptr;
+    bool referToDrawing = false;
+    if (reference == nullptr || !reference->Get ("referToDrawing", referToDrawing)) {
+        return {};
+    }
+
+    API_Element element = {};
+    element.header.guid = guid;
+    err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return GS::UniString ("Failed to read the new element back.");
+    }
+    const bool isElevation = GetElemTypeId (element.header) == API_ElevationID;
+    API_CutPlaneType& cutPlane = isElevation ? element.elevation : element.cutPlane;
+    if (cutPlane.linkData.referToDrawing == referToDrawing) {
+        return {};
+    }
+
+    cutPlane.linkData.referToDrawing = referToDrawing;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    if (isElevation) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_ElevationType, linkData.referToDrawing);
+    } else {
+        ACAPI_ELEMENT_MASK_SET (mask, API_CutPlaneType, linkData.referToDrawing);
+    }
+    err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    if (err != NoError) {
+        return GS::UniString ("Archicad refused to set markerReference.referToDrawing on the new element.");
+    }
+
+    API_Element changed = {};
+    changed.header.guid = guid;
+    err = ACAPI_Element_Get (&changed);
+    if (err != NoError) {
+        return GS::UniString ("Failed to read the new element back after setting markerReference.referToDrawing.");
+    }
+    const API_CutPlaneType& stored = isElevation ? changed.elevation : changed.cutPlane;
+    if (stored.linkData.referToDrawing != referToDrawing) {
+        err = APIERR_REFUSEDPAR;
+        return GS::UniString ("Archicad did not keep markerReference.referToDrawing.");
+    }
+    return {};
+}
+
 CreateSectionsCommand::CreateSectionsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -27467,7 +27522,10 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
                 elements.Push (CreateErrorResponse (err, "Failed to create section."));
                 continue;
             }
-            const GS::Optional<GS::UniString> notKept = KeepCreatedSectionNameIdAndDepth (element.header.guid, requestedName, requestedId, requestedDepth, err);
+            GS::Optional<GS::UniString> notKept = KeepCreatedSectionNameIdAndDepth (element.header.guid, requestedName, requestedId, requestedDepth, err);
+            if (!notKept.HasValue ()) {
+                notKept = KeepCreatedSectionReferToDrawing (element.header.guid, details, err);
+            }
             if (notKept.HasValue ()) {
                 elements.Push (CreateErrorResponse (err != NoError ? err : APIERR_GENERAL, notKept.Get () + " The section was not finished, " + DeleteUnfinishedElement (element.header.guid) + "."));
                 continue;
@@ -28192,7 +28250,10 @@ GS::ObjectState CreateElevationsCommand::Execute (const GS::ObjectState& paramet
                 elements.Push (CreateErrorResponse (err, "Failed to create elevation."));
                 continue;
             }
-            const GS::Optional<GS::UniString> notKept = KeepCreatedSectionNameIdAndDepth (element.header.guid, requestedName, requestedId, requestedDepth, err);
+            GS::Optional<GS::UniString> notKept = KeepCreatedSectionNameIdAndDepth (element.header.guid, requestedName, requestedId, requestedDepth, err);
+            if (!notKept.HasValue ()) {
+                notKept = KeepCreatedSectionReferToDrawing (element.header.guid, details, err);
+            }
             if (notKept.HasValue ()) {
                 elements.Push (CreateErrorResponse (err != NoError ? err : APIERR_GENERAL, notKept.Get () + " The elevation was not finished, " + DeleteUnfinishedElement (element.header.guid) + "."));
                 continue;
