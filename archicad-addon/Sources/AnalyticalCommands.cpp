@@ -5241,12 +5241,23 @@ GS::ObjectState CreateAnalyticalSupportsCommand::Execute (const GS::ObjectState&
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
 
 #ifdef ServerMainVers_2600
+    // A support on an element that is not a member made ACAPI_Element_Create throw (Archicad 27) or Archicad
+    // quit (Archicad 30), as a load did (#3523), so only supports on members are created.
+    AnalyticalMemberSet members;
+    const GS::Optional<GS::ObjectState> membersError = members.Read (parameters);
+    if (membersError.HasValue ()) {
+        return *membersError;
+    }
     const GSErrCode undoErr = ACAPI_CallUndoableCommand ("Create Analytical Supports", [&] () -> GSErrCode {
         for (const GS::ObjectState& supportOS : supports) {
             API_AnalyticalSupportType support {};
             const GS::Optional<GS::ObjectState> supportError = GetAnalyticalSupportFromObjectState (supportOS, support);
             if (supportError.HasValue ()) {
                 elements (*supportError);
+                continue;
+            }
+            if (!members.Contains (support.supportedMemberPartRef.elemGuid)) {
+                elements (CreateErrorResponse (APIERR_BADID, "The supported element is not a member of the Structural Analytical Model."));
                 continue;
             }
             elements (CreateAnalyticalElement (API_AnalyticalSupportID, "analytical support", [&] (API_Element& element) {
@@ -5322,12 +5333,22 @@ GS::ObjectState CreateAnalyticalLinksCommand::Execute (const GS::ObjectState& pa
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
 
 #ifdef ServerMainVers_2600
+    // Only links between members are created, as for supports (#3523).
+    AnalyticalMemberSet members;
+    const GS::Optional<GS::ObjectState> membersError = members.Read (parameters);
+    if (membersError.HasValue ()) {
+        return *membersError;
+    }
     const GSErrCode undoErr = ACAPI_CallUndoableCommand ("Create Analytical Links", [&] () -> GSErrCode {
         for (const GS::ObjectState& linkOS : links) {
             API_AnalyticalLinkType link {};
             const GS::Optional<GS::ObjectState> linkError = GetAnalyticalLinkFromObjectState (linkOS, link);
             if (linkError.HasValue ()) {
                 elements (*linkError);
+                continue;
+            }
+            if (!members.Contains (link.startElementPartRef.elemGuid) || !members.Contains (link.endElementPartRef.elemGuid)) {
+                elements (CreateErrorResponse (APIERR_BADID, "A linked element is not a member of the Structural Analytical Model."));
                 continue;
             }
             elements (CreateAnalyticalElement (API_AnalyticalLinkID, "analytical link", [&] (API_Element& element) {

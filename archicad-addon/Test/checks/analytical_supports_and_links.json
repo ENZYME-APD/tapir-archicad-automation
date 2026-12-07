@@ -212,7 +212,8 @@
         ]
       },
       "expect": [
-        { "path": "elements[0].elementId.guid", "exists": false, "name": "support on a nonexistent member refused" }
+        { "path": "elements[0].elementId.guid", "exists": false, "name": "support on a nonexistent member refused" },
+        { "path": "elements[0].error.code", "exists": true, "name": "refused as an error item, not by a failed command" }
       ]
     },
     {
