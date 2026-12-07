@@ -85,8 +85,8 @@
         '一覧とボタン',
     '<strong>The list</strong> shows the changes (<em>pull requests</em>) waiting for a test, which Archicad versions are ready and the last results. Gray rows are ones you can\'t test; that\'s fine.':
         '<strong>一覧</strong>には、テストを待っている変更（<em>プルリクエスト</em>）、準備ができている Archicad バージョン、最新の結果が表示されます。灰色の行はテストできないものですが、問題ありません。',
-    '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that.':
-        '<strong>自動テスト：</strong>15 分ごとに、開発者がテスト対象としてマークしたものをテストします。止めるには <em>Pause automatic testing</em> にチェックを入れます。',
+    '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that. Twice a day everything marked for testing is merged into one <em>Combined test build</em>, which it tests in one go: each change gets its own result from it.':
+        '<strong>自動テスト：</strong>15 分ごとに、開発者がテスト対象としてマークしたものをテストします。止めるには <em>Pause automatic testing</em> にチェックを入れます。 1 日 2 回、テスト対象としてマークされたものすべてが 1 つの <em>Combined test build</em> にまとめられ、ランナーはそれを一度にテストします。各変更はそこから個別の結果を受け取ります。',
     '<strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.':
         '<strong>Test selected</strong> はクリックした行をテストします（複数選ぶには Ctrl キーを押したまま）。<strong>Test everything due</strong> はマークされたものを今すぐテストします。',
     '<strong>Stop now</strong> ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.':

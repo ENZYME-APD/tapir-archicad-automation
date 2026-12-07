@@ -70,6 +70,25 @@ For each pull request and each Archicad version:
    `archicad-test/AC<version>` on the pull request's head (success or failure); a failure
    holds back the issue bot's auto-merge, and the comment starts no Claude re-review.
 
+**The combined build.** Twice a day `.github/workflows/test_bundle.yml` merges every pull request
+labelled `needs-test` into one build and keeps one pull request open for it, *Combined test build*
+(branch `test-bundle`, labelled `do-not-merge`; never merged). The runner tests it first, with the
+checks of all its members, in one Archicad session per version instead of one per pull request, and
+posts the whole report there and, on each member whose own checks all passed, those rows as a result
+for the member's head (the comment says it came from the combined build), so the member's status and
+auto-merge follow as if it was tested alone. A member with a failure gets no result from it and is
+tested alone right after, so a failure is always found on its own build. The runner only uses a list
+of members that the workflow vouched for (the commit status `test-bundle`, naming the list's SHA-256),
+and posts only on pull requests labelled `needs-test` at the head the list names. Until the combined build is tested on your machine its members wait
+(*waits for the combined build #n*), and a pull request or commit newer than it waits for the next one;
+nothing waits for a combined build more than 26 hours old, one whose build failed, or one with no build
+two hours after it was made.
+Tested alone, as before: what it left out (its body says why: a failed test of that head, no green build
+yet, a conflict with the others), what is not from this repository, what you name (`test 3673`), and a
+member the combined result does not pass (a failure of its own, its checks did not run because Archicad
+stopped, or a failure that belongs to no check, such as Archicad not quitting). Turned off with the repository
+variable `TEST_BUNDLE=false`, everything is tested alone again.
+
 **How your Tapir is left alone.** Archicad keeps the list of add-ons from *Add-On Manager* in the
 registry (`HKCU\Software\GRAPHISOFT\Archicad\Archicad <version> …\Add-On Manager\Include` and
 `…\Disable`). For a test the runner copies the build to `%LOCALAPPDATA%\TapirRunner\builds`,
@@ -101,7 +120,13 @@ not tested yet. A Tapir that is only in the add-on list is no problem on any ver
 
 Ports follow the order in which Archicads start, so the runner asks each connection for its
 Archicad version and finds the right port itself. It only ever closes the Archicad a test started,
-never one you run yourself, and waits only for that one to quit. When it shows a dialog at the end
+never one you run yourself, and waits only for that one to quit. As soon as Tapir answers in that
+Archicad, and again before every check, the runner turns on Tapir's dialog auto close
+(`SetDialogAutoClose`), so a message Archicad shows by itself (Archicad 26-30 GER said a few seconds
+after opening a template that elements lie on stories that are not visible) is answered with its
+default button instead of holding up every later command; `check` in your own Archicad and a try by
+hand leave it as it is. When Archicad stops answering all the same, the report keeps the rows so far
+and names the check and step it stopped at. When it shows a dialog at the end
 of a test, or has not quit after `quitTimeout`, the runner writes what the dialog says into the
 result (a failed `quit` row) and closes that Archicad by force; its untitled project is never
 saved. Only if that fails too does the test build stay loaded: close Archicad and use **Put my
