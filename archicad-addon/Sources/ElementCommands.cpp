@@ -10750,7 +10750,13 @@ GS::ObjectState GetCollisionsCommand::Execute (const GS::ObjectState& parameters
     const bool hasStartingDatabase = ACAPI_Database_GetCurrentDatabase (&startingDatabase) == NoError;
     API_Guid frontWindowFilter = APINULLGuid;
     const bool hasFrontWindowFilter = hasStartingDatabase && ACAPI_Renovation_GetActualRenovationFilter (&frontWindowFilter) == NoError;
-    const bool mayChangeRenovationFilter = !GetNonAutoRebuildViewpointOfCurrentWindow ().HasValue ();
+    // With a Layout, Master Layout, Worksheet or Detail in front, setting the plan's filter opens the
+    // modal warning about a non Auto-rebuild viewpoint for each change (Archicad 29), so the plan's
+    // own filter is used there, and the command fails when it hides one of the elements.
+    const bool drawingInFront = hasStartingDatabase &&
+        (startingDatabase.typeID == APIWind_LayoutID || startingDatabase.typeID == APIWind_MasterLayoutID ||
+         startingDatabase.typeID == APIWind_WorksheetID || startingDatabase.typeID == APIWind_DetailID);
+    const bool mayChangeRenovationFilter = !drawingInFront && !GetNonAutoRebuildViewpointOfCurrentWindow ().HasValue ();
     API_DatabaseInfo currentDatabase = startingDatabase;
     API_Guid planFilter = APINULLGuid;
     bool hasPlanFilter = false;
@@ -10761,6 +10767,12 @@ GS::ObjectState GetCollisionsCommand::Execute (const GS::ObjectState& parameters
         hasPlanFilter = mayChangeRenovationFilter && ACAPI_Renovation_GetActualRenovationFilter (&planFilter) == NoError;
         if (hasPlanFilter) {
             ShowByRenovationFilter (allIds, APINULLGuid);
+        }
+        for (UIndex i = 0; !hasPlanFilter && i < allIds.GetSize (); ++i) {
+            if (!ACAPI_Element_Filter (allIds[i], APIFilt_IsVisibleByRenovation)) {
+                ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+                return CreateErrorResponse (APIERR_GENERAL, "The floor plan's renovation filter hides one of the elements, so Archicad would check it without its joins, and the filter can't be changed with this window in front (a Layout, Worksheet or Detail opens a modal warning; so does a section, elevation or 3D document that is not Auto-rebuild Model). Call GetCollisions with the floor plan, the 3D window or another model window in front, or set the floor plan's renovation filter to one that shows every element.");
+            }
         }
     }
 
