@@ -706,7 +706,15 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   any human PR comment, and on a community test result that failed (a `tapir-test:` comment
   with FAIL and something scored; a PASS starts none): it then names the cause of each
   failing check and blocks when the change or its check must change, which on a bot PR
-  starts the steward's fix round. It does so without re-posting open findings, and resolves the threads it
+  starts the steward's fix round. When every failing row of a trusted tester's test of a bot PR's
+  head has a cause outside the change (a setup step Archicad refuses, a bug `main` has too, the
+  tester's Archicad), the review passes but names the issue that failure belongs to: an open one
+  (it searches the `test-blocker` label), or a new one it writes, which its `verdict` job (no
+  model) opens with that label and hands to the issue bot. That job then parks the PR with the
+  steward's `steward-fix` status "waits for #N" and says so on it (at most two issues per PR, then
+  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). The steward merges `main` into it
+  with Update branch once #N is closed as fixed, so the testers test the fix with the change, and
+  hands it over when #N is closed without one. It does so without re-posting open findings, and resolves the threads it
   opened once the change or the discussion settles them. Automatic events skip
   drafts; a manual dispatch with `pr_number` can review a draft. On the issue bot's PRs it
   also records its verdict as the `claude-review` commit status (set by a job
@@ -761,7 +769,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `<!-- steward-fix-outcome: <outcome> <nonce> -->`: `transient-ci` re-runs the
   failed build jobs and `review-disputed` starts a fresh review (each at most
   twice per PR), `waits-for:#N` parks the PR without a label (commit status
-  `steward-fix` pending) until PR #N is merged; `merge-blocked`, `stuck` or no
+  `steward-fix` pending) until PR #N is merged (or, set by the review for a failed test, until
+  issue #N is closed as fixed, when the sweep merges `main` in; the sweep holds `contents: write`
+  for that Update branch only); `merge-blocked`, `stuck` or no
   marker hands it over at once.
   The `needs-test` label is set by the sweep, which runs no model, only on the
   bot's own PRs (`claude/` branches of this repository, opened by the Actions bot),
