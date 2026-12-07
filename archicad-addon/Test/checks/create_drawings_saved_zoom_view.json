@@ -86,6 +86,9 @@
         },
         "polylinesData": [
           {
+            "layerIndex": 1,
+            "lineTypeIndex": 1,
+            "linePenIndex": 1,
             "coordinates": [
               {
                 "x": 0,

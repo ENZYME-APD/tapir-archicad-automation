@@ -56,7 +56,7 @@
       "command": "CreatePolylines",
       "params": {
         "databaseId": { "guid": "${wsDb}" },
-        "polylinesData": [ { "coordinates": [ { "x": 0, "y": 0 }, { "x": 2, "y": 0 }, { "x": 2, "y": 1 } ] } ]
+        "polylinesData": [ { "layerIndex": 1, "lineTypeIndex": 1, "linePenIndex": 1, "coordinates": [ { "x": 0, "y": 0 }, { "x": 2, "y": 0 }, { "x": 2, "y": 1 } ] } ]
       },
       "expect": [
         { "path": "elements[0].error", "exists": false, "name": "no error item (its message, if any)" },
