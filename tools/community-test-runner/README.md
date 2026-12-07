@@ -89,6 +89,18 @@ member the combined result does not pass (a failure of its own, its checks did n
 stopped, or a failure that belongs to no check, such as Archicad not quitting). Turned off with the repository
 variable `TEST_BUNDLE=false`, everything is tested alone again.
 
+**Main itself (the baseline).** After the pull requests, a pass also tests the newest build of `main`
+with every check, at most once per build of `main` and once every 20 hours per Archicad version, and
+posts the result on the issue `test_bundle.yml` keeps open for it (labelled `test-baseline`, opened by
+github-actions[bot]; nothing else is used). It sets no status: it says which checks fail on `main` in
+your Archicad and language, so the review does not blame a pull request for a failure `main` has too,
+and so what is broken in what was already merged shows up on its own. Not when you name pull requests
+(`test 3673`) or test every open one.
+
+**Blocker fixes first.** A pull request whose body says it fixes (`Fixes #n`) an open issue labelled
+`test-blocker` is tested before the others, right after the combined build: the pull requests that issue
+parked wait for it.
+
 **How your Tapir is left alone.** Archicad keeps the list of add-ons from *Add-On Manager* in the
 registry (`HKCU\Software\GRAPHISOFT\Archicad\Archicad <version> …\Add-On Manager\Include` and
 `…\Disable`). For a test the runner copies the build to `%LOCALAPPDATA%\TapirRunner\builds`,
