@@ -3,6 +3,7 @@
 #include "SchemaDefinitions.hpp"
 #include "MigrationHelper.hpp"
 #include "FileSystem.hpp"
+#include "MissingIndices.hpp"
 
 #include <cmath>
 
@@ -2489,11 +2490,7 @@ bool UseArchicadLayerForMissingDefaultLayer (API_Elem_Head& header, const GS::Ob
     if (item != nullptr && item->Get ("layerIndex", requestedLayer) && requestedLayer > 0) {
         return false;
     }
-    API_Attribute layerAttr = {};
-    layerAttr.header.typeID = API_LayerID;
-    layerAttr.header.index = header.layer;
-    if (ACAPI_Attribute_Get (&layerAttr) == NoError) {
-        DisposeAttribute (layerAttr);
+    if (AttributeIndexExists (API_LayerID, GetAttributeIndex (header.layer))) {
         return false;
     }
     header.layer = ACAPI_CreateAttributeIndex (1);
