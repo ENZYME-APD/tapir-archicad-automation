@@ -41,7 +41,9 @@
             ],
             "zCoordinate": 0.0,
             "floorIndex": 0,
-            "height": 3.0
+            "height": 3.0,
+            "primaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" }
           }
         ]
       },
