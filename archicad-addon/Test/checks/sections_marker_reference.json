@@ -1,0 +1,235 @@
+{
+  "title": "GetSectionsAndElevationsDetails reads the marker reference of a Section and an Elevation (markerReference), CreateSections writes its referToDrawing, and SetSectionsAndElevationsDetails writes it, makes a marker unlinked or linked to a view, and fails the item when Archicad does not keep it (#3672)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "a section referring to its drawing",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1684.0, "y": 1684.0 }, "endCoordinate": { "x": 1684.0, "y": 1692.0 }, "floorIndex": 0, "details": { "markerReference": { "referToDrawing": true } } }
+        ]
+      },
+      "save": { "s1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "an elevation",
+      "command": "CreateElevations",
+      "params": {
+        "elevationsData": [
+          { "startCoordinate": { "x": 1700.0, "y": 1684.0 }, "endCoordinate": { "x": 1708.0, "y": 1684.0 }, "floorIndex": 0 }
+        ]
+      },
+      "save": { "e1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "elevation created" }
+      ]
+    },
+    {
+      "id": "new section and elevation are source markers, the section referring to its drawing",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } }, { "elementId": { "guid": "${e1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Source", "name": "section is a source marker" },
+        { "path": "detailsOfElements[0].markerReference.referToDrawing", "eq": true, "name": "CreateSections kept referToDrawing" },
+        { "path": "detailsOfElements[0].markerReference.referringLevel", "exists": true, "name": "referringLevel read" },
+        { "path": "detailsOfElements[1].markerReference.markerType", "eq": "Source", "name": "elevation is a source marker" }
+      ]
+    },
+    {
+      "id": "referToDrawing off on the section, on on the elevation",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${s1}" }, "details": { "markerReference": { "referToDrawing": false } } },
+          { "elementId": { "guid": "${e1}" }, "details": { "markerReference": { "referToDrawing": true } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "section succeeds" },
+        { "path": "executionResults[1].success", "eq": true, "name": "elevation succeeds" }
+      ]
+    },
+    {
+      "id": "referToDrawing read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } }, { "elementId": { "guid": "${e1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.referToDrawing", "eq": false, "name": "section kept false" },
+        { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Source", "name": "section still a source marker" },
+        { "path": "detailsOfElements[1].markerReference.referToDrawing", "eq": true, "name": "elevation kept true" }
+      ]
+    },
+    {
+      "id": "refused: a link target for a source marker, and a linked marker without a target",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${s1}" }, "details": { "markerReference": { "markerType": "Source", "referringLevel": "View", "referredId": { "guid": "${e1}" } } } },
+          { "elementId": { "guid": "${s1}" }, "details": { "markerReference": { "markerType": "Linked" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "source with a target refused" },
+        { "path": "executionResults[0].error.message", "contains": "markerReference", "name": "names markerReference" },
+        { "path": "executionResults[1].success", "eq": false, "name": "linked without a target refused" },
+        { "path": "executionResults[1].error.message", "contains": "referredId", "name": "names referredId" }
+      ]
+    },
+    {
+      "id": "refused: CreateSections with an unlinked marker",
+      "command": "CreateSections",
+      "creates": false,
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1716.0, "y": 1684.0 }, "endCoordinate": { "x": 1716.0, "y": 1692.0 }, "floorIndex": 0, "details": { "markerReference": { "markerType": "Unlinked" } } }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "contains": "SetSectionsAndElevationsDetails", "name": "refused, not ignored" }
+      ]
+    },
+    {
+      "id": "case unlinked: a second section",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1724.0, "y": 1684.0 }, "endCoordinate": { "x": 1724.0, "y": 1692.0 }, "floorIndex": 0 }
+        ]
+      },
+      "save": { "s2": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "case unlinked: make the second section an unlinked marker",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${s2}" }, "details": { "markerReference": { "markerType": "Unlinked" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "kept by Archicad" }
+      ]
+    },
+    {
+      "id": "case unlinked: read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s2}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Unlinked", "name": "unlinked" },
+        { "path": "detailsOfElements[0].markerReference.referringLevel", "eq": "NotReferred", "name": "refers to nothing" }
+      ]
+    },
+    {
+      "id": "case unlinked: an unlinked marker is not made a source marker again",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${s2}" }, "details": { "markerReference": { "markerType": "Source" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.message", "contains": "source marker", "name": "says why" }
+      ]
+    },
+    {
+      "id": "case linked to a view: a story of the Project Map",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "navigatorMapId": "ProjectMap" },
+      "save": {
+        "story": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.type", "eq": "StoryItem", "name": "first item of the first Project Map group is a story" }
+      ]
+    },
+    {
+      "id": "case linked to a view: a View Map folder",
+      "command": "CreateViewMapFolder",
+      "creates": false,
+      "params": { "folderName": "TapirCheck marker reference folder" },
+      "save": { "folder": "navigatorItemId.guid" }
+    },
+    {
+      "id": "case linked to a view: a view of the story",
+      "command": "CloneProjectMapItemToViewMap",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "viewsData": [
+          { "navigatorItemId": { "guid": "${story}" }, "parentNavigatorItemId": { "guid": "${folder}" } }
+        ]
+      },
+      "save": { "view": "navigatorItems[0].navigatorItemId.guid" },
+      "expect": [
+        { "path": "navigatorItems[0].navigatorItemId.guid", "exists": true, "name": "view created" }
+      ]
+    },
+    {
+      "id": "case linked to a view: a third section",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1732.0, "y": 1684.0 }, "endCoordinate": { "x": 1732.0, "y": 1692.0 }, "floorIndex": 0 }
+        ]
+      },
+      "save": { "s3": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "case linked to a view: link the third section's marker to the view",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${s3}" }, "details": { "markerReference": { "markerType": "Linked", "referringLevel": "View", "referredId": { "guid": "${view}" } } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "kept by Archicad" }
+      ]
+    },
+    {
+      "id": "case linked to a view: read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s3}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Linked", "name": "linked" },
+        { "path": "detailsOfElements[0].markerReference.referringLevel", "eq": "View", "name": "refers to a view" },
+        { "path": "detailsOfElements[0].markerReference.referredId.guid", "eq": "${view}", "name": "refers to the view" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${view}" } } ] } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${folder}" } } ] } }
+  ]
+}

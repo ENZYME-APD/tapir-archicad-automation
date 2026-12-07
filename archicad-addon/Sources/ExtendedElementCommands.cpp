@@ -26498,6 +26498,183 @@ static API_CutPlanePlanConn StringToPlanConn (const GS::UniString& s)
     return APICutPl_Online;
 }
 
+static const char* ReferringLevelToString (API_ReferringLevel level)
+{
+    switch (level) {
+        case API_ReferringLevel::ReferredToViewPoint:   return "Viewpoint";
+        case API_ReferringLevel::ReferredToView:        return "View";
+        case API_ReferringLevel::ReferredToDrawing:     return "Drawing";
+        default:                                        return "NotReferred";
+    }
+}
+
+static GS::Optional<API_ReferringLevel> StringToReferringLevel (const GS::UniString& s)
+{
+    if (s == "Viewpoint") return API_ReferringLevel::ReferredToViewPoint;
+    if (s == "View") return API_ReferringLevel::ReferredToView;
+    if (s == "Drawing") return API_ReferringLevel::ReferredToDrawing;
+    if (s == "NotReferred") return API_ReferringLevel::NotReferred;
+    return {};
+}
+
+// The kind of a Section or Elevation marker (the Marker Reference of its settings): a source marker
+// has a viewpoint of its own, a linked one refers to another viewpoint, a view or a drawing, and an
+// unlinked (custom) one refers to nothing.
+static const char* SectionMarkerTypeToString (const API_CutPlaneType& cutPlane)
+{
+    if (cutPlane.linkData.sourceMarker) return "Source";
+    if (cutPlane.linkData.customMarker) return "Unlinked";
+    return "Linked";
+}
+
+// The guid of linkData that referringLevel names; the other two carry nothing (DevKit).
+static API_Guid GetSectionMarkerReferredGuid (const API_CutPlaneType& cutPlane)
+{
+    switch (cutPlane.linkData.referringLevel) {
+        case API_ReferringLevel::ReferredToViewPoint:   return cutPlane.linkData.referredPMViewPoint;
+        case API_ReferringLevel::ReferredToView:        return cutPlane.linkData.referredView;
+        case API_ReferringLevel::ReferredToDrawing:     return cutPlane.linkData.referredDrawing;
+        default:                                        return APINULLGuid;
+    }
+}
+
+// The marker reference of a Section or an Elevation (API_CutPlaneType::linkData), the
+// markerReference key of SectionElevationDetails.
+static GS::ObjectState CreateSectionMarkerReference (const API_CutPlaneType& cutPlane)
+{
+    GS::ObjectState os;
+    os.Add ("markerType", GS::UniString (SectionMarkerTypeToString (cutPlane)));
+    os.Add ("referToDrawing", cutPlane.linkData.referToDrawing);
+    os.Add ("referringLevel", GS::UniString (ReferringLevelToString (cutPlane.linkData.referringLevel)));
+    if (cutPlane.linkData.referringLevel != API_ReferringLevel::NotReferred) {
+        os.Add ("referredId", CreateGuidObjectState (GetSectionMarkerReferredGuid (cutPlane)));
+    }
+    return os;
+}
+
+// Applies markerReference of SectionElevationSettableDetails onto cutPlane.linkData. Only
+// SetSectionsAndElevationsDetails (mask non-null) changes the kind of a marker or what it refers to:
+// CreateSections and CreateElevations make source markers and take only referToDrawing. A marker
+// that is not a source marker cannot be made one, as only a new Section or Elevation gets a viewpoint.
+static GS::Optional<GS::UniString> ApplySectionMarkerReference (const GS::ObjectState& details, API_CutPlaneType& cutPlane, API_Element* mask)
+{
+    const GS::ObjectState* reference = details.Get ("markerReference");
+    if (reference == nullptr) {
+        return {};
+    }
+
+    bool referToDrawing = false;
+    if (reference->Get ("referToDrawing", referToDrawing)) {
+        cutPlane.linkData.referToDrawing = referToDrawing;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referToDrawing);
+    }
+
+    GS::UniString markerType;
+    reference->Get ("markerType", markerType);
+    GS::UniString levelStr;
+    reference->Get ("referringLevel", levelStr);
+    const GS::ObjectState* referredId = reference->Get ("referredId");
+    if (markerType.IsEmpty () && levelStr.IsEmpty () && referredId == nullptr) {
+        return {};
+    }
+    if (mask == nullptr) {
+        if (markerType == "Source" && levelStr.IsEmpty () && referredId == nullptr) {
+            return {};
+        }
+        return GS::UniString ("markerReference: a new Section or Elevation is a source marker, so only referToDrawing is taken here. Make it a linked or an unlinked marker with SetSectionsAndElevationsDetails.");
+    }
+    if (markerType.IsEmpty ()) {
+        markerType = SectionMarkerTypeToString (cutPlane);
+    }
+
+    if (markerType == "Source") {
+        if (!cutPlane.linkData.sourceMarker) {
+            return GS::UniString ("markerReference: a linked or an unlinked marker cannot be made a source marker, as only a new Section or Elevation gets a viewpoint of its own.");
+        }
+        if (!levelStr.IsEmpty () || referredId != nullptr) {
+            return GS::UniString ("markerReference: a source marker refers to its own viewpoint; referringLevel and referredId are for a linked marker.");
+        }
+        return {};
+    }
+
+    if (markerType == "Unlinked") {
+        if (!levelStr.IsEmpty () || referredId != nullptr) {
+            return GS::UniString ("markerReference: an unlinked marker refers to nothing; referringLevel and referredId are for a linked marker.");
+        }
+        cutPlane.linkData.sourceMarker = false;
+        cutPlane.linkData.customMarker = true;
+        cutPlane.linkData.referringLevel = API_ReferringLevel::NotReferred;
+    } else if (markerType == "Linked") {
+        if (levelStr.IsEmpty () || referredId == nullptr) {
+            return GS::UniString ("markerReference: a linked marker needs referringLevel (Viewpoint, View or Drawing) and referredId.");
+        }
+        const GS::Optional<API_ReferringLevel> level = StringToReferringLevel (levelStr);
+        if (!level.HasValue () || level.Get () == API_ReferringLevel::NotReferred) {
+            return GS::UniString ("markerReference: the referringLevel of a linked marker is Viewpoint, View or Drawing.");
+        }
+        const API_Guid guid = GetGuidFromObjectState (*referredId);
+        if (guid == APINULLGuid) {
+            return GS::UniString ("markerReference: referredId is not a valid guid.");
+        }
+        cutPlane.linkData.sourceMarker = false;
+        cutPlane.linkData.customMarker = false;
+        cutPlane.linkData.referringLevel = level.Get ();
+        switch (level.Get ()) {
+            case API_ReferringLevel::ReferredToViewPoint:
+                cutPlane.linkData.referredPMViewPoint = guid;
+                ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referredPMViewPoint);
+                break;
+            case API_ReferringLevel::ReferredToView:
+                cutPlane.linkData.referredView = guid;
+                ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referredView);
+                break;
+            default:
+                cutPlane.linkData.referredDrawing = guid;
+                ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referredDrawing);
+                break;
+        }
+    } else {
+        return GS::UniString ("markerReference: markerType is Source, Linked or Unlinked.");
+    }
+
+    ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.sourceMarker);
+    ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.customMarker);
+    ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referringLevel);
+    return {};
+}
+
+// Names (each with a leading space, with the value Archicad stored) what of markerReference in
+// details a Section or an Elevation read back after ACAPI_Element_Change did not keep.
+static GS::UniString GetSectionMarkerReferenceNotKept (const GS::ObjectState& details, const API_CutPlaneType& stored)
+{
+    const GS::ObjectState* reference = details.Get ("markerReference");
+    if (reference == nullptr) {
+        return {};
+    }
+
+    GS::UniString notKept;
+    const auto add = [&notKept] (const GS::UniString& what) {
+        notKept += GS::UniString (notKept.IsEmpty () ? " " : ", ") + what;
+    };
+    bool referToDrawing = false;
+    if (reference->Get ("referToDrawing", referToDrawing) && referToDrawing != stored.linkData.referToDrawing) {
+        add (GS::UniString ("markerReference.referToDrawing (stored ") + (stored.linkData.referToDrawing ? "true" : "false") + ")");
+    }
+    GS::UniString markerType;
+    if (reference->Get ("markerType", markerType) && markerType != SectionMarkerTypeToString (stored)) {
+        add ("markerReference.markerType (stored " + GS::UniString (SectionMarkerTypeToString (stored)) + ")");
+    }
+    GS::UniString levelStr;
+    if (reference->Get ("referringLevel", levelStr) && levelStr != ReferringLevelToString (stored.linkData.referringLevel)) {
+        add ("markerReference.referringLevel (stored " + GS::UniString (ReferringLevelToString (stored.linkData.referringLevel)) + ")");
+    }
+    const GS::ObjectState* referredId = reference->Get ("referredId");
+    if (referredId != nullptr && GetGuidFromObjectState (*referredId) != GetSectionMarkerReferredGuid (stored)) {
+        add ("markerReference.referredId (stored " + APIGuidToString (GetSectionMarkerReferredGuid (stored)) + ")");
+    }
+    return notKept;
+}
+
 // The settings of one section segment, the keys of SectionElevationDetails. cutPlane, when given,
 // adds the settings a Section or an Elevation keeps outside its segment (showOnStories,
 // storyToShowOn, markerShowType) in their place; an Interior Elevation segment has none of them.
@@ -26573,6 +26750,7 @@ static void AddSectionSegmentDetails (GS::ObjectState& os, const API_SectionSegm
         os.Add ("showOnStories", CutPlaneShowTypeToString (cutPlane->cutPlShow));
         os.Add ("storyToShowOn", cutPlane->storyToShowOn);
         os.Add ("markerShowType", cutPlane->markerShow == APICutPl_ShowWingMarkers ? GS::UniString ("WingMarkers") : GS::UniString ("MiddleMarker"));
+        os.Add ("markerReference", CreateSectionMarkerReference (*cutPlane));
     }
     os.Add ("intendedPlanConnectivity", PlanConnToString (seg.intPlanConn));
 
@@ -26958,7 +27136,7 @@ static GS::Optional<GS::UniString> ApplySectionElevationSettableDetails (const G
         if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, markerShow);
     }
 
-    return {};
+    return ApplySectionMarkerReference (details, cutPlane, mask);
 }
 
 // Checks that no two neighbouring points of a section line are on each other, and that every segment
@@ -28143,9 +28321,9 @@ GS::Optional<GS::UniString> SetSectionsAndElevationsDetailsCommand::GetRawRespon
 }
 
 // Reads a Section or an Elevation back after ACAPI_Element_Change and names (each with a leading
-// space, with the value Archicad stored) the section line flags given in details that it did not
-// keep: Archicad 29 reports success for showLineAtBeginning, showLineAtMiddle and showLineAtEnd
-// but leaves them as they were (#3484).
+// space, with the value Archicad stored) the section line flags and the markerReference fields given
+// in details that it did not keep: Archicad 29 reports success for showLineAtBeginning,
+// showLineAtMiddle and showLineAtEnd but leaves them as they were (#3484).
 static GS::UniString GetSectionLineFlagsNotKept (const GS::ObjectState& details, const API_Guid& guid, API_ElemTypeID typeID)
 {
     API_Element stored = {};
@@ -28165,6 +28343,13 @@ static GS::UniString GetSectionLineFlagsNotKept (const GS::ObjectState& details,
     check ("showLineAtBeginning", seg.begLine);
     check ("showLineAtMiddle", seg.middleLine);
     check ("showLineAtEnd", seg.endLine);
+
+    // The marker reference (API_CutPlaneType::linkData) is read back too: whether Archicad changes
+    // the kind of a placed marker or what it refers to is not documented.
+    const GS::UniString referenceNotKept = GetSectionMarkerReferenceNotKept (details, (typeID == API_CutPlaneID) ? stored.cutPlane : stored.elevation);
+    if (!referenceNotKept.IsEmpty ()) {
+        notKept += notKept.IsEmpty () ? referenceNotKept : "," + referenceNotKept;
+    }
     return notKept;
 }
 
@@ -28396,7 +28581,7 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
                     if (settings == nullptr) {
                         continue;
                     }
-                    for (const char* elementLevelKey : { "showOnStories", "storyToShowOn", "markerShowType" }) {
+                    for (const char* elementLevelKey : { "showOnStories", "storyToShowOn", "markerShowType", "markerReference" }) {
                         if (settings->Contains (elementLevelKey)) {
                             segmentError = GS::UniString::Printf ("segments[%u].settings: '%s' is not a setting of a segment; showOnStories and storyToShowOn are set on the interior elevation itself.", i, elementLevelKey);
                             break;
