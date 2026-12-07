@@ -135,8 +135,7 @@
       "creates": false,
       "params": {
         "loadCombinations": [
-          { "name": "Tapir check combination", "description": "Tapir check combination description", "category": "ANS",
-            "nationalStandard": "ENSLSFrequent",
+          { "name": "Tapir check combination", "description": "Tapir check combination description", "category": "SLS",
             "loadFactors": [ { "loadCaseId": { "guid": "${case1}" }, "factor": 1.5, "multiplier": 2.0 } ] },
           { "name": "Tapir check combination X", "description": "", "category": "ULS",
             "loadFactors": [ { "loadCaseId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }, "factor": 1.0, "multiplier": 1.0 } ] }
@@ -167,12 +166,55 @@
         { "path": "loadCombinations[1].error", "exists": true, "name": "nonexistent combination: error item" },
         { "path": "loadCombinations[0].name", "eq": "Tapir check combination" },
         { "path": "loadCombinations[0].description", "eq": "Tapir check combination description" },
-        { "path": "loadCombinations[0].category", "eq": "ANS", "name": "category ANS (According National Standard)" },
-        { "path": "loadCombinations[0].nationalStandard", "eq": "ENSLSFrequent", "name": "category ANS keeps its nationalStandard (#3712)" },
+        { "path": "loadCombinations[0].category", "eq": "SLS" },
         { "path": "loadCombinations[0].loadFactors", "len": 1, "name": "one load factor" },
         { "path": "loadCombinations[0].loadFactors[0].loadCaseId.guid", "eq": "${case1}", "name": "of case 1" },
         { "path": "loadCombinations[0].loadFactors[0].factor", "approx": 1.5 },
         { "path": "loadCombinations[0].loadFactors[0].multiplier", "approx": 2.0 }
+      ]
+    },
+    {
+      "id": "[combination of category ANS with a nationalStandard] (#3712)",
+      "command": "CreateAnalyticalLoadCombinations",
+      "creates": false,
+      "params": {
+        "loadCombinations": [
+          { "name": "Tapir check combination ANS", "description": "", "category": "ANS",
+            "nationalStandard": "ENSLSFrequent" }
+        ]
+      },
+      "save": {
+        "combinationAns": "loadCombinationIds[0].loadCombinationId.guid"
+      },
+      "expect": [
+        { "path": "loadCombinationIds", "len": 1, "name": "one item per combination" },
+        { "path": "loadCombinationIds[0].loadCombinationId.guid", "exists": true, "name": "category ANS keeps its nationalStandard: id of the new combination (#3712)" }
+      ]
+    },
+    {
+      "id": "read the ANS combination back (#3712)",
+      "command": "GetAnalyticalLoadCombinations",
+      "creates": false,
+      "params": {
+        "loadCombinationIds": [ { "loadCombinationId": { "guid": "${combinationAns}" } } ]
+      },
+      "expect": [
+        { "path": "loadCombinations", "len": 1, "name": "one item per id" },
+        { "path": "loadCombinations[0].loadCombinationId.guid", "eq": "${combinationAns}", "name": "the ANS combination is there" },
+        { "path": "loadCombinations[0].category", "eq": "ANS", "name": "category ANS (According National Standard)" },
+        { "path": "loadCombinations[0].nationalStandard", "eq": "ENSLSFrequent", "name": "category ANS keeps its nationalStandard (#3712)" }
+      ]
+    },
+    {
+      "id": "[delete the ANS combination] (#3712)",
+      "command": "DeleteAnalyticalLoadCombinations",
+      "creates": false,
+      "params": {
+        "loadCombinationIds": [ { "loadCombinationId": { "guid": "${combinationAns}" } } ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result per combination" },
+        { "path": "executionResults[0].success", "eq": true, "name": "success" }
       ]
     },
     {
@@ -418,6 +460,7 @@
     }
   ],
   "teardown": [
+    { "command": "DeleteAnalyticalLoadCombinations", "params": { "loadCombinationIds": [ { "loadCombinationId": { "guid": "${combinationAns}" } } ] } },
     { "command": "DeleteAnalyticalLoadCombinations", "params": { "loadCombinationIds": [ { "loadCombinationId": { "guid": "${combination}" } } ] } },
     { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case3}" } } ] } },
     { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case2}" } } ] } },
