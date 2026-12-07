@@ -7954,6 +7954,69 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
     return {};
 }
 
+// The frames, panels, junctions and accessories of a curtain wall are library parts, named by index in
+// the element and the memo the tool defaults fill. Archicad refuses the create with nothing but an error
+// code, e.g. APIERR_BADINDEX in an empty project of an Archicad 30 German template (#3709); so the
+// error names each library part of the new curtain wall that is not in the loaded libraries, and how
+// many library parts are loaded.
+static GS::UniString GetCurtainWallLibraryPartsContext (const API_Element& element, const API_ElementMemo& memo)
+{
+    GS::UniString missing;
+    const auto checkPart = [&missing] (const GS::UniString& role, bool hasSymbol, Int32 libInd) {
+        if (!hasSymbol && libInd == 0) {
+            return;
+        }
+        bool found = false;
+        if (libInd > 0) {
+            API_LibPart libPart = {};
+            libPart.index = libInd;
+            found = ACAPI_LibraryPart_Get (&libPart) == NoError;
+            delete libPart.location;
+        }
+        if (!found) {
+            missing += GS::UniString (missing.IsEmpty () ? "" : ", ") + role + GS::UniString::Printf (" (library part index %d)", static_cast<int> (libInd));
+        }
+    };
+
+    checkPart ("corner frame", element.curtainWall.cornerFrameData.hasSymbol, element.curtainWall.cornerFrameData.libInd);
+    checkPart ("boundary frame", element.curtainWall.boundaryFrameData.hasSymbol, element.curtainWall.boundaryFrameData.libInd);
+    checkPart ("junction", element.curtainWall.junctionData.hasSymbol, element.curtainWall.junctionData.libInd);
+    checkPart ("accessory", element.curtainWall.accessoryData.hasSymbol, element.curtainWall.accessoryData.libInd);
+    if (memo.cWallFrameDefaults != nullptr) {
+        const UInt32 nFrameClasses = static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (memo.cWallFrameDefaults)) / sizeof (API_CWFrameType));
+        for (UInt32 i = 0; i < nFrameClasses; ++i) {
+            const API_CWFrameType& frameClass = memo.cWallFrameDefaults[i];
+            checkPart (GS::UniString::Printf ("frame class %u", i), frameClass.hasSymbol, frameClass.libInd);
+        }
+    }
+    if (memo.cWallPanelDefaults != nullptr) {
+        const UInt32 nPanelClasses = static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (memo.cWallPanelDefaults)) / sizeof (API_CWPanelType));
+        for (UInt32 i = 0; i < nPanelClasses; ++i) {
+            const API_CWPanelType& panelClass = memo.cWallPanelDefaults[i];
+            checkPart (GS::UniString::Printf ("panel class %u", i), panelClass.hasSymbol, panelClass.libInd);
+        }
+    }
+
+    Int32 partCount = 0;
+    const GS::UniString loaded = ACAPI_LibraryPart_GetNum (&partCount) == NoError
+        ? GS::UniString::Printf (" %d library parts are loaded.", static_cast<int> (partCount))
+        : GS::UniString (" The number of loaded library parts could not be read.");
+    if (missing.IsEmpty ()) {
+        return " Every library part of its frames, panels, junction and accessory is loaded." + loaded;
+    }
+    return " These library parts of the Curtain Wall tool defaults (or of the favorite or template) are not in the loaded libraries: " + missing + "." + loaded;
+}
+
+GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::CreateElement (API_Element& element, API_ElementMemo& memo, const GS::ObjectState& /*parameters*/) const
+{
+    const API_Element requestedElement = element;
+    const GSErrCode err = ACAPI_Element_Create (&element, &memo);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to create new " + GetElementTypeNonLocalizedName (elemTypeID) + "." + GetCurtainWallLibraryPartsContext (requestedElement, memo));
+    }
+    return {};
+}
+
 CreateLabelsCommand::CreateLabelsCommand () :
     CreateElementsCommandBase ("CreateLabels", API_LabelID, "labelsData")
 {
