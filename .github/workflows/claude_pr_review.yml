@@ -877,6 +877,9 @@ jobs:
             exit 0
           fi
           # Earlier parks: "#<issue> <head>" each. A head parked already stays
+          # The label and the comments go through the REST issues API: this job's
+          # token has pull-requests: read, and `gh pr comment` / `gh pr edit` use
+          # GraphQL mutations that need pull-requests: write.
           # so (another tester's failure of it changes nothing); the cap counts
           # the different issues it waited for.
           parked=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
@@ -889,8 +892,9 @@ jobs:
           if [ "$parks" -ge 2 ]; then
             gh label create needs-maintainer --repo "$REPO" --color D93F0B \
               --description "The automation stopped; a maintainer has to look" 2>/dev/null || true
-            gh pr edit "$PR_NUMBER" --repo "$REPO" --add-label needs-maintainer || echo "::warning::could not label #$PR_NUMBER"
-            gh pr comment "$PR_NUMBER" --repo "$REPO" --body "The automation stopped working on this pull request: its community test failed again outside its change after it waited for two issues. A maintainer has to take it from here (remove the \`needs-maintainer\` label to hand it back)."
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/labels" -f "labels[]=needs-maintainer" >/dev/null \
+              || echo "::warning::could not label #$PR_NUMBER"
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" >/dev/null -f body="The automation stopped working on this pull request: its community test failed again outside its change after it waited for two issues. A maintainer has to take it from here (remove the \`needs-maintainer\` label to hand it back)."
             exit 0
           fi
           if [ "$BLOCKER" = new ]; then
@@ -920,7 +924,7 @@ jobs:
           gh api "repos/$REPO/statuses/$HEAD_SHA" -f state=pending -f context=steward-fix \
             -f description="waits for #$issue" \
             -f target_url="https://github.com/$REPO/issues/$issue" >/dev/null
-          gh pr comment "$PR_NUMBER" --repo "$REPO" --body "This pull request waits for #$issue: its community test failed for a reason outside this change (see the review above), so there is nothing to fix here. Once #$issue is closed as fixed, the steward merges main into this branch and the testers test it again; if #$issue is closed without a fix, a maintainer takes over.
+          gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" >/dev/null -f body="This pull request waits for #$issue: its community test failed for a reason outside this change (see the review above), so there is nothing to fix here. Once #$issue is closed as fixed, the steward merges main into this branch and the testers test it again; if #$issue is closed without a fix, a maintainer takes over.
           <!-- test-blocker-park: #$issue ${HEAD_SHA} -->"
 
       - name: Start the steward
