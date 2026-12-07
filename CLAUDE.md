@@ -858,6 +858,18 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `Fixes #<n>`) needs no test in Archicad (its green build is the fix), and its merge starts `weekly_release.yml`;
   `claude_pr_review.yml` starts auto-merge when it records a passing verdict, so the
   merge follows the review at once.
+- `test_bundle.yml` — the combined test build, so testers do not test every pull request on its own: twice a
+  day and by hand it merges every open, non-draft pull request of this repository labelled `needs-test`
+  (oldest first; left out: a failed `archicad-test/*` status on its head, no green add-on build, a change
+  under `.github/`, a conflict with those before it, more than `TEST_BUNDLE_MAX`, default 40) into `main`,
+  pushes the result as one commit with `main` as its only parent to the `test-bundle` branch, keeps one
+  pull request open for it (*Combined test build*, labelled `needs-test` and `do-not-merge`, its body a
+  `<!-- test-bundle: {...} -->` manifest naming its commit, members and left-out ones) and dispatches the
+  build check on it; without members it closes that pull request. The community test runner tests it
+  first, in one Archicad session per version, and posts each member's own rows on the member as a result
+  for the member's head (`test_bundle` in the runner), so `archicad_test_status.yml` and auto-merge work as
+  for a test of its own; members wait for it, and what it left out or could not judge is tested alone. The
+  review skips it. No model; `TEST_BUNDLE=false` turns it off.
 - `try_again_notice.yml` — after the add-on build check of a new head succeeds (`workflow_run`), hourly
   and by hand: on every open, non-draft pull request labelled `needs-try` that someone tried, when no
   `tapir-try:` result names its head and that head has a successful build, posts one comment per

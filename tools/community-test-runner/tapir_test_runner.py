@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import ast
 import base64
+import datetime
 import glob
 import hashlib
 import io
@@ -451,14 +452,16 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
         name = spec.get("title", path.stem)
         control.report(phase="checks", file=number, files=len(spec_files), check=path.name,
                        step=0, steps=len(spec.get("steps", [])))
+        # Every row names its check file, so a combined build's result goes to the pull request whose
+        # check it is (bundle_results).
         needed = spec.get("minTapir")
         if needed and version_tuple(version) < version_tuple(needed):
-            rows.append({"check": name, "step": "-", "what": "minTapir", "ok": None,
+            rows.append({"check": name, "step": "-", "what": "minTapir", "ok": None, "file": path.name,
                          "detail": f"skipped: needs Tapir {needed}, running {version}"})
             continue
         needed = spec.get("minArchicad")
         if needed and version_tuple(ac) < version_tuple(str(needed)):
-            rows.append({"check": name, "step": "-", "what": "minArchicad", "ok": None,
+            rows.append({"check": name, "step": "-", "what": "minArchicad", "ok": None, "file": path.name,
                          "detail": f"skipped: needs Archicad {needed}, running {ac}"})
             continue
         try:
@@ -466,13 +469,15 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
                 close_dialogs_by_themselves(send)
             ok, reason = project_is_scratch(send, spec)
             if not ok:
-                rows.append({"check": name, "step": "-", "what": "scratch project", "ok": False, "detail": reason})
+                rows.append({"check": name, "step": "-", "what": "scratch project", "ok": False, "detail": reason,
+                             "file": path.name})
                 continue
-            rows.extend(CheckRun(send, spec, name, control).run())
+            rows.extend(dict(row, file=path.name) for row in CheckRun(send, spec, name, control).run())
         except TapirError as exc:
             # Archicad stopped answering: the rows so far go with the error, so the report still says
             # which check and step it stopped at, and the Tapir version.
-            exc.rows, exc.version = rows + getattr(exc, "rows", []), version
+            exc.rows = rows + [dict(row, file=path.name) for row in getattr(exc, "rows", [])]
+            exc.version, exc.file = version, path.name
             raise
     return rows, version
 
@@ -1035,15 +1040,17 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
         label = archicad_label(tapir)
         rows: list[dict] = []
         version = "?"
+        stopped_in = None  # the check file Archicad stopped answering in: a crash belongs to it too
         try:
             rows, version = run_checks(tapir, checks, control, close_dialogs=True)
         except TapirError as exc:
             # An Archicad that stops answering mid-run is most often showing a dialog.
             rows, version = list(getattr(exc, "rows", [])), getattr(exc, "version", version)
-            rows.append({"check": "Archicad", "step": "-", "what": "connection", "ok": False,
+            stopped_in = getattr(exc, "file", None)
+            rows.append({"check": "Archicad", "step": "-", "what": "connection", "ok": False, "file": stopped_in,
                          "detail": str(exc) + (install.shown() or "; Archicad may be showing a dialog")})
         if not archicad_running(exe):
-            rows.append({"check": "Archicad", "step": "-", "what": "crash", "ok": False,
+            rows.append({"check": "Archicad", "step": "-", "what": "crash", "ok": False, "file": stopped_in,
                          "detail": "Archicad closed during the checks" + (" (crash report open)" if crash_reporter_running(exe, reporters) else "")})
         else:
             try:
@@ -1424,6 +1431,22 @@ def runs_every_check(cfg: dict, pull: dict) -> bool:
     return cfg.get("label", DEFAULTS["label"]) in [lb["name"] for lb in pull.get("labels", [])]
 
 
+def fetch_build(gh: GitHub, sha: str, ac: dict, work: Path) -> tuple[Path | None, str]:
+    """The add-on the build check made for this commit and Archicad, or None and why there is none."""
+    build = gh.build_artifact(sha, ac["version"], work)
+    if build is not None:
+        return build, ""
+    # On a pull request the build check makes the Mac add-on for the oldest and the newest
+    # Archicad only (GitHub's 5 macOS runners): a finished build without this version stays so.
+    run = gh.build_run(sha)
+    built = gh.artifact_versions(run["id"]) if run else []
+    if built:
+        why = f"its build check made the {host.PLATFORM} add-on for AC{', AC'.join(built)} only"
+        remember_untested(sha, ac["version"], why)
+        return None, f"no AC{ac['version']} build for {sha[:7]}: {why}"
+    return None, f"no finished AC{ac['version']} build for {sha[:7]} yet"
+
+
 def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: bool,
               every: bool = False, retest: bool = False, control: Control = NO_CONTROL) -> dict:
     number, sha = pull["number"], pull["head"]["sha"]
@@ -1448,17 +1471,9 @@ def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: boo
         newer = newer_archicad_needed(checks, ac["version"])
         if newer:
             return outcome(pull, ac, "skipped", f"every check needs Archicad {newer} or newer")
-        build = gh.build_artifact(sha, ac["version"], work)
+        build, why = fetch_build(gh, sha, ac, work)
         if build is None:
-            # On a pull request the build check makes the Mac add-on for the oldest and the newest
-            # Archicad only (GitHub's 5 macOS runners): a finished build without this version stays so.
-            run = gh.build_run(sha)
-            built = gh.artifact_versions(run["id"]) if run else []
-            if built:
-                why = f"its build check made the {host.PLATFORM} add-on for AC{', AC'.join(built)} only"
-                remember_untested(sha, ac["version"], why)
-                return outcome(pull, ac, "skipped", f"no AC{ac['version']} build for {sha[:7]}: {why}")
-            return outcome(pull, ac, "skipped", f"no finished AC{ac['version']} build for {sha[:7]} yet")
+            return outcome(pull, ac, "skipped", why)
         rows, version, label = run_installed(ac, build, checks, control)
     if not any(r["ok"] is not None for r in rows):  # nothing scored: no verdict to post (it read "FAIL 0/0")
         reason = "; ".join(sorted({str(r["detail"]) for r in rows}) or ["no rows"])[:200]
@@ -1478,6 +1493,163 @@ def format_outcome(result: dict, as_brief: bool) -> str:
         version = result["text"].rsplit(" tapir ", 1)[-1]
         return f"#{result['number']} " + brief(result["rows"], result["label"], version, result["sha"])
     return f"{head}\n{result['body']}"
+
+
+# --- the combined build ----------------------------------------------------------------------------
+# .github/workflows/test_bundle.yml merges every pull request of this repository labelled needs-test into
+# one branch, test-bundle, twice a day, builds it once and keeps one pull request open for it (labelled
+# needs-test and do-not-merge), whose body names what it holds:
+#   <!-- test-bundle: {"built": "<UTC time>", "commit": "<its own commit>", "members": {"<number>": "<head sha>", ...},
+#        "left": [<number>, ...]} -->
+# (one commit on main with every member's changes, so the body, written after the push, names the commit it
+# describes: a body that names another commit is out of date and not used).
+# The runner tests that one build with the checks of all its members (every check when a member has none
+# of its own) in one Archicad session per version, instead of one session per pull request. It posts the
+# whole report on the combined pull request, and on each member its own rows as a result for the member's
+# head, so archicad_test_status.yml and auto-merge treat it as that head's test. What waits:
+# - a member at the head the combined build holds is not tested alone until the combined build is tested
+#   here (or its build failed);
+# - a pull request it left out (it conflicted, or could not be built with the others) is tested alone;
+# - a member the combined result cannot judge (its checks did not run because Archicad stopped, or a
+#   failure no check file can be blamed for, such as Archicad not quitting; a member run with every
+#   check, whenever Archicad stopped) is tested alone after it;
+# - a newer pull request or head, made after the combined build, waits for the next one, while the last
+#   is at most BUNDLE_FRESH_HOURS old and its build did not fail.
+# A failure in a member's own check goes to that member only; a member without checks of its own (run with
+# every check) gets the rows of the checks no member changed and the passes of the others. A crash goes to
+# the member whose check Archicad was running.
+
+BUNDLE_BRANCH = "test-bundle"
+BUNDLE_AUTHOR = "github-actions[bot]"
+BUNDLE_MARKER = re.compile(r"<!-- test-bundle: (\{.*?\}) -->", re.S)
+BUNDLE_FRESH_HOURS = 26
+
+
+def bundle_manifest(cfg: dict, pull: dict) -> dict | None:
+    """The combined build a pull request is, or None: only test_bundle.yml's own pull request from this
+    repository's test-bundle branch counts, so nobody else can send results to other pull requests."""
+    if (pull.get("head") or {}).get("ref") != BUNDLE_BRANCH or (pull.get("user") or {}).get("login") != BUNDLE_AUTHOR:
+        return None
+    if fork_owner(cfg, pull) is not None:
+        return None
+    match = BUNDLE_MARKER.search(pull.get("body") or "")
+    if not match:
+        return None
+    try:
+        data = json.loads(match.group(1))
+        members = {int(n): str(sha) for n, sha in data.get("members", {}).items()
+                   if re.fullmatch(r"[0-9a-f]{40}", str(sha))}
+        left = {int(n) for n in data.get("left", [])}
+        built = str(data.get("built", ""))
+        commit = str(data.get("commit", ""))
+    except (ValueError, TypeError, AttributeError):
+        return None
+    if commit != pull["head"]["sha"]:
+        return None
+    return {"number": pull["number"], "sha": pull["head"]["sha"], "members": members, "left": left, "built": built}
+
+
+def hours_since(stamp: str, now: datetime.datetime | None = None) -> float:
+    try:
+        then = datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    except ValueError:
+        return float("inf")
+    if then.tzinfo is None:
+        then = then.replace(tzinfo=datetime.timezone.utc)
+    return ((now or datetime.datetime.now(datetime.timezone.utc)) - then).total_seconds() / 3600
+
+
+def waits_for_bundle(gh: GitHub, cfg: dict, pull: dict, bundles: list[dict], states: dict[int, str],
+                     ac: dict, login: str) -> str | None:
+    """Why this pull request is not tested alone now (see above), or None to test it alone."""
+    if fork_owner(cfg, pull) is not None or pull.get("draft"):
+        return None  # never in a combined build
+    number, sha = pull["number"], pull["head"]["sha"]
+    for bundle in bundles:
+        if states.get(bundle["number"]) == "failed" or number in bundle["left"]:
+            continue
+        if bundle["members"].get(number) == sha:
+            if (login and gh.already_reported(bundle["number"], bundle["sha"], ac["version"], login)) \
+                    or remembered_untested(bundle["sha"], ac["version"]):
+                continue  # tested here: what it could not judge is tested alone
+            return f"waits for the combined build #{bundle['number']}"
+        if hours_since(bundle["built"]) < BUNDLE_FRESH_HOURS:
+            return f"waits for the next combined build ({sha[:7]} is newer than #{bundle['number']})"
+    return None
+
+
+def bundle_results(rows: list[dict], members: list[int], owners: dict[str, set[int]],
+                   whole: list[int]) -> dict[int, list[dict]]:
+    """Each member's rows, for the members the combined result judges (see above)."""
+    own: dict[int, list[dict]] = {n: [] for n in members}
+    unblamed = False
+    for row in rows:
+        name = row.get("file")
+        if not name:
+            unblamed = unblamed or row["ok"] is False
+            continue
+        holders = owners.get(name, set()) & set(members)
+        targets = (holders if row["ok"] is False else holders | set(whole)) if holders else set(whole)
+        for n in targets:
+            own[n].append(row)
+    # A member run with every check is judged only when they all ran, or it failed one anyway.
+    stopped = any(r["what"] in ("connection", "crash") and r["ok"] is False for r in rows)
+    return {n: rs for n, rs in own.items()
+            if any(r["ok"] is not None for r in rs)
+            and not ((unblamed or (stopped and n in whole)) and all(r["ok"] is not False for r in rs))}
+
+
+def member_comment(rows: list[dict], label: str, version: str, sha: str, bundle: int, bundle_sha: str,
+                   others: int) -> str:
+    """A member's result: its rows as a result for its own head, with a line on the combined build."""
+    first, rest = comment_body(rows, label, version, sha).split("\n", 1)
+    note = (f"Tested in the combined build #{bundle} (commit {bundle_sha[:7]}), with {others} other pull "
+            "request(s) merged in; these are the rows of this pull request's checks.")
+    return f"{first}\n\n{note}\n{rest}"
+
+
+def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login: str, post: bool,
+                every: bool = False, retest: bool = False, control: Control = NO_CONTROL) -> dict:
+    number, sha = pull["number"], pull["head"]["sha"]
+    if not retest and login and gh.already_reported(number, sha, ac["version"], login):
+        return outcome(pull, ac, "skipped", f"already reported for {sha[:7]}")
+    if not retest and (why := remembered_untested(sha, ac["version"])):
+        return outcome(pull, ac, "skipped", f"nothing to test in {sha[:7]} ({why})")
+    folder = cfg.get("checkFolder", DEFAULTS["checkFolder"])
+    control.report(phase="downloading", number=number, ac=ac["version"])
+    members = sorted(bundle["members"])
+    if not members:
+        return outcome(pull, ac, "skipped", "the combined build holds no pull request")
+    owners: dict[str, set[int]] = {}
+    for n in members:
+        for path in gh.check_paths(n, folder):
+            owners.setdefault(Path(path).name, set()).add(n)
+    whole = [n for n in members if not any(n in held for held in owners.values())]
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        checks = gh.check_files(number, sha, folder, work, every or bool(whole))
+        if not checks:
+            return outcome(pull, ac, "skipped", "no check files")
+        newer = newer_archicad_needed(checks, ac["version"])
+        if newer:
+            return outcome(pull, ac, "skipped", f"every check needs Archicad {newer} or newer")
+        build, why = fetch_build(gh, sha, ac, work)
+        if build is None:
+            return outcome(pull, ac, "skipped", why)
+        rows, version, label = run_installed(ac, build, checks, control)
+    if not any(r["ok"] is not None for r in rows):
+        reason = "; ".join(sorted({str(r["detail"]) for r in rows}) or ["no rows"])[:200]
+        remember_untested(sha, ac["version"], reason)
+        return outcome(pull, ac, "skipped", "nothing was tested: " + reason)
+    body = report(rows, label, version, sha)
+    judged = bundle_results(rows, members, owners, whole)
+    if post:
+        gh.comment(number, comment_body(rows, label, version, sha))
+        for n, own in judged.items():
+            gh.comment(n, member_comment(own, label, version, bundle["members"][n], number, sha, len(members) - 1))
+    text = body.splitlines()[0] + (f"; a result for #{', #'.join(map(str, sorted(judged)))}" if judged
+                                   else "; no member could be judged, they are tested alone")
+    return outcome(pull, ac, "tested", text, rows, body, label)
 
 
 def trial(ac: dict, build: Path, checks: list[Path], as_brief: bool = False) -> str:
@@ -1678,6 +1850,11 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
     login = gh.login()
     restore_all(cfg, log)
     pulls = select_pulls(gh, cfg, numbers, every_open)
+    # The combined build first: its members wait for it (see test_bundle), unless chosen by number.
+    bundles = {p["number"]: b for p in pulls if (b := bundle_manifest(cfg, p))}
+    pulls = sorted(pulls, key=lambda p: p["number"] not in bundles)
+    members_wait = bool(bundles) and not numbers and not every_open
+    states = {n: gh.build_state(b["sha"])["state"] for n, b in bundles.items()} if members_wait else {}
     if not as_brief:
         log(f"{len(pulls)} pull request(s) to look at")
     results: list[dict] = []
@@ -1694,7 +1871,12 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
             if stop() or control.abort.is_set():
                 return results
             try:
-                result = test_pull(gh, cfg, pull, ac, login, post, every, retest, control)
+                if pull["number"] in bundles:
+                    result = test_bundle(gh, cfg, pull, bundles[pull["number"]], ac, login, post, every, retest, control)
+                elif members_wait and (why := waits_for_bundle(gh, cfg, pull, list(bundles.values()), states, ac, login)):
+                    result = outcome(pull, ac, "skipped", why)
+                else:
+                    result = test_pull(gh, cfg, pull, ac, login, post, every, retest, control)
             except Stopped as exc:
                 result = outcome(pull, ac, "stopped", f"{exc}; your add-on is back, nothing was posted")
                 results.append(result)

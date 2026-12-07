@@ -70,6 +70,21 @@ For each pull request and each Archicad version:
    `archicad-test/AC<version>` on the pull request's head (success or failure); a failure
    holds back the issue bot's auto-merge, and the comment starts no Claude re-review.
 
+**The combined build.** Twice a day `.github/workflows/test_bundle.yml` merges every pull request
+labelled `needs-test` into one build and keeps one pull request open for it, *Combined test build*
+(branch `test-bundle`, labelled `do-not-merge`; never merged). The runner tests it first, with the
+checks of all its members, in one Archicad session per version instead of one per pull request, and
+posts the whole report there and each member's own rows on the member, as a result for the member's
+head (the comment says it came from the combined build), so the member's status and auto-merge follow
+as if it was tested alone. Until the combined build is tested on your machine its members wait
+(*waits for the combined build #n*), and a pull request or commit newer than it waits for the next one.
+Tested alone, as before: what it left out (its body says why: a failed test of that head, no green build
+yet, a conflict with the others), what is not from this repository, what you name (`test 3673`), and a
+member the combined result cannot judge (its checks did not run because Archicad stopped, or the only
+failure belongs to no check, such as Archicad not quitting). A failed check goes to the member whose check
+it is; a crash goes to the member whose check Archicad was running. Turned off with the repository
+variable `TEST_BUNDLE=false`, everything is tested alone again.
+
 **How your Tapir is left alone.** Archicad keeps the list of add-ons from *Add-On Manager* in the
 registry (`HKCU\Software\GRAPHISOFT\Archicad\Archicad <version> …\Add-On Manager\Include` and
 `…\Disable`). For a test the runner copies the build to `%LOCALAPPDATA%\TapirRunner\builds`,
