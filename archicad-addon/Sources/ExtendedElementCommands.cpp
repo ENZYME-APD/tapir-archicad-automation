@@ -21298,7 +21298,7 @@ GS::Optional<GS::UniString> ModifyCurtainWallsCommand::GetInputParametersSchema 
         "properties": {
             "curtainWallsWithDetails": {
                 "type": "array",
-                "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset and nominalWidth, so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
+                "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth and the corner frame settings (cornerFrame), so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
                 "items": {
                     "type": "object",
                     "properties": {
@@ -21336,6 +21336,10 @@ GS::Optional<GS::UniString> ModifyCurtainWallsCommand::GetInputParametersSchema 
                             "type": "number",
                             "description": "The new nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth, the nominalWidth value GetDetailsOfElements returns).",
                             "minimum": 0.0, "not": {"enum": [0.0]}
+                        },
+                        "cornerFrame": {
+                            "$ref": "#/CurtainWallFrameSettings",
+                            "description": "The new settings of the curtain wall's corner frames, the frames where two of its segments meet (API_CurtainWallType::cornerFrameData, the cornerFrame value GetDetailsOfElements returns). Only the given keys are changed; at least one must be given."
                         },
                         "primaryPattern": {
                             "$ref": "#/CurtainWallPattern",
@@ -21721,6 +21725,123 @@ GS::UniString CheckCurtainWallDisplay (const GS::ObjectState& item, const API_Cu
     return notApplied;
 }
 
+// The settings of a curtain wall's default frame (cornerFrameData, #3671) under the names of the
+// CurtainWallFrameSettings definition, which GetDetailsOfElements reads them with. Writes the given
+// ones into frame and their flags into maskFrame (the same member of the mask); returns an error
+// text and leaves the curtain wall unchanged when one of them is not valid.
+GS::Optional<GS::UniString> ApplyCurtainWallFrameSettings (const GS::ObjectState& settings, const char* key, API_CWFrameType& frame, API_CWFrameType& maskFrame, bool& changed)
+{
+    // ACAPI_ELEMENT_MASK_SET marks the first byte of a member, which is the flag Archicad reads.
+    bool given = false;
+    const auto setMask = [&given] (auto& maskMember) {
+        *reinterpret_cast<char*> (&maskMember) = -1;
+        given = true;
+    };
+    Int32 pen = 0;
+    if (settings.Get ("cutLinePen", pen)) {
+        if (pen < 1 || pen > 255) {
+            return GS::UniString::Printf ("'%s.cutLinePen' must be a pen index between 1 and 255.", key);
+        }
+        frame.cutLinePen = static_cast<short> (pen);
+        setMask (maskFrame.cutLinePen);
+    }
+    const struct { const char* name; API_AttrTypeID type; API_AttributeIndex& target; API_AttributeIndex& maskTarget; } attributes[] = {
+        { "cutLineTypeId",      API_LinetypeID,         frame.cutLineType,      maskFrame.cutLineType },
+        { "surfaceId",          API_MaterialID,         frame.material,         maskFrame.material },
+        { "buildingMaterialId", API_BuildingMaterialID, frame.buildingMaterial, maskFrame.buildingMaterial }
+    };
+    for (const auto& attribute : attributes) {
+        bool hasValue = false;
+        API_AttributeIndex index = APIInvalidAttributeIndex;
+        const GS::Optional<GS::UniString> attributeError = TryResolveAttributeField (settings, attribute.name, attribute.type, hasValue, index);
+        if (attributeError.HasValue ()) {
+            return GS::UniString (key) + ": " + attributeError.Get ();
+        }
+        if (hasValue) {
+            attribute.target = index;
+            setMask (attribute.maskTarget);
+        }
+    }
+    bool useOwnSurface = false;
+    if (settings.Get ("useOwnSurface", useOwnSurface)) {
+        frame.useOwnMaterial = useOwnSurface;
+        setMask (maskFrame.useOwnMaterial);
+    }
+    const GS::ObjectState* hole = settings.Get ("panelConnectionHole");
+    if (hole != nullptr) {
+        if (hole->Get ("d", frame.d)) setMask (maskFrame.d);
+        if (hole->Get ("w", frame.w)) setMask (maskFrame.w);
+        if (frame.d < 0.0 || frame.w < 0.0) {
+            return GS::UniString::Printf ("'%s.panelConnectionHole' d and w must not be negative.", key);
+        }
+    }
+    const GS::ObjectState* contour = settings.Get ("frameContour");
+    if (contour != nullptr) {
+        if (contour->Get ("a1", frame.a1)) setMask (maskFrame.a1);
+        if (contour->Get ("a2", frame.a2)) setMask (maskFrame.a2);
+        if (contour->Get ("b1", frame.b1)) setMask (maskFrame.b1);
+        if (contour->Get ("b2", frame.b2)) setMask (maskFrame.b2);
+        if (frame.a1 < 0.0 || frame.a2 < 0.0 || frame.b1 < 0.0 || frame.b2 < 0.0) {
+            return GS::UniString::Printf ("'%s.frameContour' a1, a2, b1 and b2 must not be negative.", key);
+        }
+    }
+    if (settings.Get ("angle", frame.angle)) {
+        setMask (maskFrame.angle);
+    }
+    GS::UniString objectType;
+    if (settings.Get ("objectType", objectType)) {
+        if (objectType == "Invisible")                      frame.objectType = APICWFrObjectType_Invisible;
+        else if (objectType == "GDL")                       frame.objectType = APICWFrObjectType_GDL;
+        else if (objectType == "InvisibleConnectedTurning") frame.objectType = APICWFrObjectType_InvisibleConnectedTurning;
+        else if (objectType == "InvisibleConnectedStill")   frame.objectType = APICWFrObjectType_InvisibleConnectedStill;
+        else return GS::UniString::Printf ("Invalid '%s.objectType': use Invisible, GDL, InvisibleConnectedTurning or InvisibleConnectedStill.", key);
+        setMask (maskFrame.objectType);
+    }
+    Int32 connectionPriority = 0;
+    if (settings.Get ("connectionPriority", connectionPriority)) {
+        if (connectionPriority < 1 || connectionPriority > 19) {
+            return GS::UniString::Printf ("'%s.connectionPriority' must be between 1 and 19.", key);
+        }
+        frame.connPriority = static_cast<unsigned short> (connectionPriority);
+        setMask (maskFrame.connPriority);
+    }
+    if (!given) {
+        return GS::UniString::Printf ("'%s' has none of the keys ModifyCurtainWalls writes.", key);
+    }
+    changed = true;
+    return {};
+}
+
+// The keys of the given frame settings that the read back frame does not have, as a text listing
+// them, empty when every given one was applied.
+GS::UniString CheckCurtainWallFrameSettings (const GS::ObjectState& settings, const char* key, const API_CWFrameType& wanted, const API_CWFrameType& got)
+{
+    GS::UniString notApplied;
+    const auto check = [&] (bool given, bool same, const char* name) {
+        if (given && !same) {
+            notApplied += GS::UniString::Printf (" %s.%s was not applied.", key, name);
+        }
+    };
+    const auto sameValue = [] (double a, double b) { return std::fabs (a - b) <= 1e-6; };
+    const GS::ObjectState* hole = settings.Get ("panelConnectionHole");
+    const GS::ObjectState* contour = settings.Get ("frameContour");
+    check (settings.Contains ("cutLinePen"), wanted.cutLinePen == got.cutLinePen, "cutLinePen");
+    check (settings.Contains ("cutLineTypeId"), wanted.cutLineType == got.cutLineType, "cutLineTypeId");
+    check (settings.Contains ("surfaceId"), wanted.material == got.material, "surfaceId");
+    check (settings.Contains ("buildingMaterialId"), wanted.buildingMaterial == got.buildingMaterial, "buildingMaterialId");
+    check (settings.Contains ("useOwnSurface"), wanted.useOwnMaterial == got.useOwnMaterial, "useOwnSurface");
+    check (hole != nullptr && hole->Contains ("d"), sameValue (wanted.d, got.d), "panelConnectionHole.d");
+    check (hole != nullptr && hole->Contains ("w"), sameValue (wanted.w, got.w), "panelConnectionHole.w");
+    check (contour != nullptr && contour->Contains ("a1"), sameValue (wanted.a1, got.a1), "frameContour.a1");
+    check (contour != nullptr && contour->Contains ("a2"), sameValue (wanted.a2, got.a2), "frameContour.a2");
+    check (contour != nullptr && contour->Contains ("b1"), sameValue (wanted.b1, got.b1), "frameContour.b1");
+    check (contour != nullptr && contour->Contains ("b2"), sameValue (wanted.b2, got.b2), "frameContour.b2");
+    check (settings.Contains ("angle"), sameValue (wanted.angle, got.angle), "angle");
+    check (settings.Contains ("objectType"), wanted.objectType == got.objectType, "objectType");
+    check (settings.Contains ("connectionPriority"), wanted.connPriority == got.connPriority, "connectionPriority");
+    return notApplied;
+}
+
 GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& stories)
 {
     if (item.Get ("elementId") == nullptr) {
@@ -21814,6 +21935,14 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
     const auto displayError = ApplyCurtainWallDisplay (item, element, mask, changed);
     if (displayError.HasValue ()) {
         return CreateFailedExecutionResult (APIERR_BADPARS, displayError.Get ());
+    }
+    // The settings of the corner frames (cornerFrameData, #3671), read back with the others below.
+    const GS::ObjectState* cornerFrame = item.Get ("cornerFrame");
+    if (cornerFrame != nullptr) {
+        const auto frameError = ApplyCurtainWallFrameSettings (*cornerFrame, "cornerFrame", element.curtainWall.cornerFrameData, mask.curtainWall.cornerFrameData, changed);
+        if (frameError.HasValue ()) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, frameError.Get ());
+        }
     }
 
     GS::Array<GS::ObjectState> coordinates;
@@ -22007,6 +22136,12 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
         const GS::UniString displayNotApplied = CheckCurtainWallDisplay (item, element.curtainWall, readBack.curtainWall);
         if (!displayNotApplied.IsEmpty ()) {
             return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not apply every floor plan display field to the curtain wall:") + displayNotApplied);
+        }
+        if (cornerFrame != nullptr) {
+            const GS::UniString frameNotApplied = CheckCurtainWallFrameSettings (*cornerFrame, "cornerFrame", element.curtainWall.cornerFrameData, readBack.curtainWall.cornerFrameData);
+            if (!frameNotApplied.IsEmpty ()) {
+                return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not apply every corner frame setting to the curtain wall:") + frameNotApplied);
+            }
         }
     }
 

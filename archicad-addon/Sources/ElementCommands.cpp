@@ -4293,6 +4293,52 @@ static void AddCurtainWallPatternCells (const API_Element& elem, const API_Eleme
     }
 }
 
+// A default frame of a curtain wall (cornerFrameData, #3671): its settings under the names of the
+// CurtainWallFrameSettings definition, as ModifyCurtainWalls writes them, and what Archicad keeps
+// of the frame besides under those of CurtainWallFrameInfo, read only.
+static void AddCurtainWallDefaultFrame (const API_CWFrameType& frame, const char* settingsKey, const char* infoKey, GS::ObjectState& typeSpecificDetails)
+{
+    GS::ObjectState settings;
+    settings.Add ("cutLinePen", (Int32) frame.cutLinePen);
+    if (frame.cutLineType != APIInvalidAttributeIndex) {
+        settings.Add ("cutLineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, frame.cutLineType)));
+    }
+    if (frame.material != APIInvalidAttributeIndex) {
+        settings.Add ("surfaceId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_MaterialID, frame.material)));
+    }
+    settings.Add ("useOwnSurface", frame.useOwnMaterial);
+    if (frame.buildingMaterial != APIInvalidAttributeIndex) {
+        settings.Add ("buildingMaterialId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_BuildingMaterialID, frame.buildingMaterial)));
+    }
+    settings.Add ("panelConnectionHole", GS::ObjectState ("d", frame.d, "w", frame.w));
+    settings.Add ("frameContour", GS::ObjectState ("a1", frame.a1, "a2", frame.a2, "b1", frame.b1, "b2", frame.b2));
+    settings.Add ("angle", frame.angle);
+    settings.Add ("objectType",
+        frame.objectType == APICWFrObjectType_Invisible ? "Invisible" :
+        frame.objectType == APICWFrObjectType_GDL ? "GDL" :
+        frame.objectType == APICWFrObjectType_InvisibleConnectedTurning ? "InvisibleConnectedTurning" : "InvisibleConnectedStill");
+    settings.Add ("connectionPriority", (Int32) frame.connPriority);
+    typeSpecificDetails.Add (settingsKey, settings);
+
+    GS::ObjectState info;
+    info.Add ("pen", (Int32) frame.pen);
+    info.Add ("classIndex", frame.classID == APICWFrameClass_Customized ? -1 : static_cast<Int32> (frame.classID));
+    info.Add ("className", GS::UniString (frame.className));
+    info.Add ("hasLibraryPart", frame.hasSymbol);
+    info.Add ("libraryPartGuid", APIGuidToString (frame.symbolID));
+    info.Add ("libraryPartIndex", (Int32) frame.libInd);
+    info.Add ("deleteFlag", frame.deleteFlag);
+    info.Add ("isDefaultSubElement", frame.defaultSubElem);
+    info.Add ("segmentIndex", (Int32) frame.segmentID);
+    info.Add ("cellIndex", (Int32) frame.cellID);
+    info.Add ("joinedFramesAtStart", (Int32) frame.joinedCWFramesBegCNum);
+    info.Add ("joinedFramesAtEnd", (Int32) frame.joinedCWFramesEndCNum);
+    info.Add ("associatedPanels", (Int32) frame.assocCWPanelsNum);
+    info.Add ("auxiliaryPanelDirections", (Int32) frame.auxPanelDirsNum);
+    info.Add ("contourId", (Int32) frame.contourID);
+    typeSpecificDetails.Add (infoKey, info);
+}
+
 // The column and row patterns and the cells of a curtain wall, as CreateCurtainWalls and
 // ModifyCurtainWalls take them in primaryPattern, secondaryPattern and cells. Those commands write the
 // curtain wall's own cWSeg* memo, from which Archicad builds every segment (as the DevKit's
@@ -5789,6 +5835,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("flipped", elem.curtainWall.flipped);
                 typeSpecificDetails.Add ("offset", elem.curtainWall.offset);
                 typeSpecificDetails.Add ("nominalWidth", elem.curtainWall.nominalWidth);
+                AddCurtainWallDefaultFrame (elem.curtainWall.cornerFrameData, "cornerFrame", "cornerFrameInfo", typeSpecificDetails);
                 AddCurtainWallPatterns (elem, typeSpecificDetails);
                 typeSpecificDetails.Add ("displayOption", ElemDisplayOptionToString (elem.curtainWall.displayOption));
                 typeSpecificDetails.Add ("viewDepthLimitation", ViewDepthLimitationToString (elem.curtainWall.viewDepthLimitation));
