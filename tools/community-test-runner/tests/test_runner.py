@@ -44,6 +44,9 @@ class FakeArchicad:
             return {"version": self.archicad, "buildNumber": 7006, "languageCode": "GER"}
         if command == "GetProjectInfo":
             return {"isUntitled": self.untitled}
+        if command == "SetDialogAutoClose":
+            self.auto_close = p["enabled"]
+            return {"success": True}
         if command == "GetElementsByType":
             return {"elements": [{"elementId": {"guid": g}} for g, e in self.elements.items() if e["kind"] == p["elementType"]]}
         if command == "CreateWalls":
@@ -207,6 +210,26 @@ class EngineTest(unittest.TestCase):
         self.assertIn("needs Archicad 27, running 26", rows[0]["detail"])
         rows, _ = r.run_checks(FakeArchicad(archicad=27), [spec])
         self.assertNotIn("minArchicad", [row["what"] for row in rows])
+
+    def test_dialogs_close_by_themselves_in_every_check_of_the_runners_archicad(self):
+        # A check may turn the auto close off in its teardown: it is on again before the next check.
+        folder = Path(tempfile.mkdtemp())
+        specs = []
+        for n in (1, 2):
+            spec = folder / f"c{n}.json"
+            spec.write_text(json.dumps({"title": f"c{n}", "steps": [],
+                                        "teardown": [{"command": "SetDialogAutoClose", "params": {"enabled": False}}]}),
+                            encoding="utf-8")
+            specs.append(spec)
+        fake = FakeArchicad()
+        r.run_checks(fake, specs, close_dialogs=True)
+        turned_on = [i for i, c in enumerate(fake.calls) if c == "SetDialogAutoClose"]
+        self.assertEqual(len(turned_on), 4)  # on, off (teardown), on, off
+        self.assertLess(turned_on[1], turned_on[2])
+        # Never in the tester's own Archicad ('check').
+        fake = FakeArchicad()
+        r.run_checks(fake, specs[:1])
+        self.assertEqual(fake.calls.count("SetDialogAutoClose"), 1)  # only the check's own teardown
 
     def test_report_first_line_is_machine_readable(self):
         rows = [{"check": "c", "step": "s", "what": "w", "ok": True, "detail": "d"},
