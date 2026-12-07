@@ -55,7 +55,7 @@ GS::Optional<GS::ObjectState> CreateElementsCommandBase::CreateElement (API_Elem
     const API_Element requestedElement = element;
     const GSErrCode err = ACAPI_Element_Create (&element, &memo);
     if (err != NoError) {
-        const GS::UniString context = GetCreateFailureContext (requestedElement, parameters);
+        const GS::UniString context = GetCreateFailureContext (requestedElement, memo, parameters);
         return CreateErrorResponse (err, "Failed to create new " + GetElementTypeNonLocalizedName (elemTypeID) + (context.IsEmpty () ? GS::UniString () : GS::UniString (".") + context));
     }
     return {};
@@ -7138,7 +7138,7 @@ GS::Optional<GS::ObjectState> CreateRailingsCommand::CreateElement (API_Element&
         const API_Element requestedElement = element;
         const GSErrCode err = CreateRailingFromFavoriteDefaults (railingFavoriteName, element, memo);
         if (err != NoError) {
-            const GS::UniString context = GetCreateFailureContext (requestedElement, parameters);
+            const GS::UniString context = GetCreateFailureContext (requestedElement, memo, parameters);
             return CreateErrorResponse (err, "Failed to create new " + GetElementTypeNonLocalizedName (elemTypeID) + (context.IsEmpty () ? GS::UniString () : GS::UniString (".") + context));
         }
         return {};
@@ -8007,14 +8007,9 @@ static GS::UniString GetCurtainWallLibraryPartsContext (const API_Element& eleme
     return " These library parts of the Curtain Wall tool defaults (or of the favorite or template) are not in the loaded libraries: " + missing + "." + loaded;
 }
 
-GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::CreateElement (API_Element& element, API_ElementMemo& memo, const GS::ObjectState& /*parameters*/) const
+GS::UniString CreateCurtainWallsCommand::GetCreateFailureContext (const API_Element& requestedElement, const API_ElementMemo& memo, const GS::ObjectState& /*parameters*/) const
 {
-    const API_Element requestedElement = element;
-    const GSErrCode err = ACAPI_Element_Create (&element, &memo);
-    if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to create new " + GetElementTypeNonLocalizedName (elemTypeID) + "." + GetCurtainWallLibraryPartsContext (requestedElement, memo));
-    }
-    return {};
+    return GetCurtainWallLibraryPartsContext (requestedElement, memo);
 }
 
 CreateLabelsCommand::CreateLabelsCommand () :
