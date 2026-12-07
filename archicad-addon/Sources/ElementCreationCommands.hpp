@@ -64,6 +64,9 @@ protected:
     // Called when ACAPI_Element_Create refused the item: the input it was refused with, for the
     // error message, since Archicad names no reason. Each part starts with a space; empty by default.
     virtual GS::UniString GetCreateFailureContext (const API_Element& /*requestedElement*/, const GS::ObjectState& /*parameters*/) const { return {}; }
+    // The error response of an item Archicad refused to create: GetCreateFailureContext, then each
+    // index of the element the project does not hold (GetMissingIndicesOfNewElement, #3727).
+    GS::ObjectState CreateFailureResponse (GSErrCode err, const API_Element& requestedElement, const API_ElementMemo& memo, const GS::ObjectState& parameters) const;
     // Called once inside the undoable command, with the database the elements would be created in
     // (the one given by databaseId, else the current one): a non-empty text says why this element
     // type cannot be placed there, and the call fails with it before anything is created. Empty by
