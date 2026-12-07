@@ -17150,15 +17150,15 @@
             },
             "railEnd": {
                 "$ref": "#/RailingRailEndDetails",
-                "description": "The model of the rail ends of the default node (API_RailingNodeType::defRailEnd), with the settings of a RailingRailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model (a new railing's rail end model has no symbolId). It has no owner of its own."
+                "description": "The model of the rail ends of the default node (API_RailingNodeType::defRailEnd), with the settings of a RailingRailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model (a new railing's rail end model has none). ModifyRailings cannot set them: Archicad 30 did not keep a symbol written to a model of the default node. It has no owner of its own."
             },
             "railConnection": {
                 "$ref": "#/RailingRailConnectionDetails",
-                "description": "The model of the rail connections of the default node (API_RailingNodeType::defRailConnection), with the settings of a RailingRailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model. It has no owner of its own."
+                "description": "The model of the rail connections of the default node (API_RailingNodeType::defRailConnection), with the settings of a RailingRailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model. ModifyRailings cannot set the symbolId. It has no owner of its own."
             },
             "handrailConnections": {
                 "type": "array",
-                "description": "The two models of the handrail connections of the default node (API_RailingNodeType::defHandrailConnection), index 0 first, each with the settings of a RailingHandrailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model. They have no owner of their own.",
+                "description": "The two models of the handrail connections of the default node (API_RailingNodeType::defHandrailConnection), index 0 first, each with the settings of a RailingHandrailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model; ModifyRailings cannot set the symbolId. They have no owner of their own.",
                 "items": {
                     "$ref": "#/RailingRailConnectionDetails"
                 },
@@ -17323,14 +17323,6 @@
                     "ToReferenceLine",
                     "ToHandrailSibling"
                 ]
-            },
-            "symbolId": {
-                "$ref": "#/Guid",
-                "description": "The symbol the end is drawn with (API_RailingRailEndType::symbID). Only a symbol a rail end of a railing of this project already uses is accepted: the symbolId GetDetailsOfElements returns for a rail end model in defaultNode or for a RailingRailEnd, RailingToprailEnd or RailingHandrailEnd."
-            },
-            "finishSymbolId": {
-                "$ref": "#/Guid",
-                "description": "The symbol the finish at the end is drawn with (API_RailingRailEndType::finishDef.symbID). Only a finish symbol a rail end of a railing of this project already uses is accepted: the finishSymbolId GetDetailsOfElements returns for a rail end model in defaultNode or for a RailingRailEnd, RailingToprailEnd or RailingHandrailEnd."
             }
         },
         "additionalProperties": false
@@ -17398,10 +17390,6 @@
                 "type": "number",
                 "minimum": 0.0,
                 "description": "The radius of the fillet of a direct connection (API_RailingRailConnectionType::directFillet)."
-            },
-            "symbolId": {
-                "$ref": "#/Guid",
-                "description": "The symbol the connection is drawn with (API_RailingRailConnectionType::symbID). Only a symbol a rail connection of a railing of this project already uses is accepted: the symbolId GetDetailsOfElements returns for a rail connection model in defaultNode or for a RailingRailConnection, RailingToprailConnection or RailingHandrailConnection."
             }
         },
         "additionalProperties": false

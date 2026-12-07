@@ -33209,111 +33209,6 @@ GS::Optional<GS::UniString> ReadRailingEnum (const GS::ObjectState& os, const ch
     return GS::UniString (prefix + key + " must be one of " + valid + ".");
 }
 
-// The kinds of library part a model of a railing's default node refers to by its symbID (#3669).
-enum class RailingModelSymbolKind { RailEnd, EndFinish, RailConnection };
-
-// Collects the symbols Archicad uses in the railings of this project for the given kind: those of
-// the models of every railing's default node and of its nodes, and those of its rail end or rail
-// connection subelements (rails, top rails and handrails alike). Returns false when the railings
-// cannot be listed.
-bool CollectRailingModelSymbols (RailingModelSymbolKind kind, GS::HashSet<API_Guid>& known)
-{
-    GS::Array<API_Guid> railings;
-    if (ACAPI_Element_GetElemList (API_RailingID, &railings) != NoError) {
-        return false;
-    }
-    const auto addEnd = [&] (const API_RailingRailEndType& railEnd) {
-        known.Add (kind == RailingModelSymbolKind::EndFinish ? railEnd.finishDef.symbID : railEnd.symbID);
-    };
-    const auto addNode = [&] (const API_RailingNodeType& node) {
-        if (kind == RailingModelSymbolKind::RailConnection) {
-            known.Add (node.defRailConnection.symbID);
-            known.Add (node.defHandrailConnection[0].symbID);
-            known.Add (node.defHandrailConnection[1].symbID);
-            known.Add (node.defToprailConnection.symbID);
-        } else {
-            addEnd (node.defRailEnd);
-            addEnd (node.defHandrailEnd[0]);
-            addEnd (node.defHandrailEnd[1]);
-            addEnd (node.defToprailEnd);
-        }
-    };
-    for (const API_Guid& railingGuid : railings) {
-        API_Element railing = {};
-        railing.header.guid = railingGuid;
-        if (ACAPI_Element_Get (&railing) == NoError) {
-            addNode (railing.railing.defNode);
-        }
-        API_ElementMemo memo = {};
-        const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-        if (ACAPI_Element_GetMemo (railingGuid, &memo, APIMemoMask_RailingNode | APIMemoMask_RailingRailEnd | APIMemoMask_RailingHandrailEnd |
-                APIMemoMask_RailingToprailEnd | APIMemoMask_RailingRailConnection | APIMemoMask_RailingHandrailConnection | APIMemoMask_RailingToprailConnection) != NoError) {
-            continue;
-        }
-        if (memo.railingNodes != nullptr) {
-            const GSSize n = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingNodes)) / sizeof (API_RailingNodeType);
-            for (GSSize i = 0; i < n; ++i) {
-                addNode (memo.railingNodes[i]);
-            }
-        }
-        if (kind == RailingModelSymbolKind::RailConnection) {
-            for (API_RailingRailConnectionType* connections : { memo.railingRailConnections, memo.railingHandrailConnections, memo.railingToprailConnections }) {
-                if (connections != nullptr) {
-                    const GSSize n = BMGetPtrSize (reinterpret_cast<GSPtr> (connections)) / sizeof (API_RailingRailConnectionType);
-                    for (GSSize i = 0; i < n; ++i) {
-                        known.Add (connections[i].symbID);
-                    }
-                }
-            }
-        } else {
-            for (API_RailingRailEndType* railEnds : { memo.railingRailEnds, memo.railingHandrailEnds, memo.railingToprailEnds }) {
-                if (railEnds != nullptr) {
-                    const GSSize n = BMGetPtrSize (reinterpret_cast<GSPtr> (railEnds)) / sizeof (API_RailingRailEndType);
-                    for (GSSize i = 0; i < n; ++i) {
-                        addEnd (railEnds[i]);
-                    }
-                }
-            }
-        }
-    }
-    return true;
-}
-
-// Reads the symbol GUID key of a model of a railing's default node. The DevKit does not say what kind
-// of GUID symbID is, so, as for the panel model of a pattern (CheckRailingPanelSymbols, #2447), only a
-// symbol Archicad already uses for that kind of library part in a railing of this project is accepted.
-// The check runs while the input is read, before anything is changed. Returns an error text, or nothing.
-GS::Optional<GS::UniString> ReadRailingModelSymbol (const GS::ObjectState& os, const char* key, RailingModelSymbolKind kind, const GS::UniString& prefix, GS::Optional<API_Guid>& result)
-{
-    GS::UniString text;
-    if (!os.Get (key, text)) {
-        return GS::NoValue;
-    }
-    const API_Guid symbol = APIGuidFromString (text.ToCStr ());
-    if (symbol == APINULLGuid) {
-        return GS::UniString (prefix + key + " must be a GUID.");
-    }
-    GS::HashSet<API_Guid> known;
-    if (!CollectRailingModelSymbols (kind, known)) {
-        return GS::UniString (prefix + key + ": failed to list the railings of the project.");
-    }
-    if (!known.Contains (symbol)) {
-        const char* what = "a rail end";
-        const char* source = "symbolId of a rail end model in defaultNode, or of a RailingRailEnd, RailingToprailEnd or RailingHandrailEnd";
-        if (kind == RailingModelSymbolKind::EndFinish) {
-            what = "the finish of a rail end";
-            source = "finishSymbolId of a rail end model in defaultNode, or of a RailingRailEnd, RailingToprailEnd or RailingHandrailEnd";
-        } else if (kind == RailingModelSymbolKind::RailConnection) {
-            what = "a rail connection";
-            source = "symbolId of a rail connection model in defaultNode, or of a RailingRailConnection, RailingToprailConnection or RailingHandrailConnection";
-        }
-        return GS::UniString (prefix + key + " " + APIGuidToString (symbol) + " is not the symbol of " + what +
-            " in a railing of this project: give one GetDetailsOfElements returns (" + source + ").");
-    }
-    result = symbol;
-    return GS::NoValue;
-}
-
 // A change to a rail end model of a railing's default node (API_RailingRailEndType, #3669).
 struct RailingRailEndChange {
     GS::Optional<API_RailEndTypeID>                 type;
@@ -33328,28 +33223,19 @@ struct RailingRailEndChange {
     GS::Optional<double>                            secondExtrusionLength;
     GS::Optional<double>                            thirdExtrusionLength;
     GS::Optional<API_RailEndExtrusionModeID>        secondExtrusionMode;
-    GS::Optional<API_Guid>                          symbolId;
-    GS::Optional<API_Guid>                          finishSymbolId;
 
     bool HasFields () const
     {
         return type.HasValue () || baseConnection.HasValue () || firstExtrusionOffset.HasValue () || firstExtrusionLength.HasValue () ||
             filletRadius.HasValue () || fixtureConnection.HasValue () || arcAngleMode.HasValue () || arcAngle.HasValue () || arcRadius.HasValue () ||
-            secondExtrusionLength.HasValue () || thirdExtrusionLength.HasValue () || secondExtrusionMode.HasValue () ||
-            symbolId.HasValue () || finishSymbolId.HasValue ();
+            secondExtrusionLength.HasValue () || thirdExtrusionLength.HasValue () || secondExtrusionMode.HasValue ();
     }
 };
 
 // Reads a RailingRailEndChange object. Returns an error text, or nothing.
 GS::Optional<GS::UniString> ReadRailingRailEndChange (const GS::ObjectState& os, const GS::UniString& prefix, RailingRailEndChange& change)
 {
-    GS::Optional<GS::UniString> error = ReadRailingModelSymbol (os, "symbolId", RailingModelSymbolKind::RailEnd, prefix, change.symbolId);
-    if (!error.HasValue ()) {
-        error = ReadRailingModelSymbol (os, "finishSymbolId", RailingModelSymbolKind::EndFinish, prefix, change.finishSymbolId);
-    }
-    if (!error.HasValue ()) {
-        error = ReadRailingEnum (os, "endType", RailEndTypeNames, prefix, change.type);
-    }
+    GS::Optional<GS::UniString> error = ReadRailingEnum (os, "endType", RailEndTypeNames, prefix, change.type);
     if (!error.HasValue ()) {
         error = ReadRailingEnum (os, "baseConnection", RailEndBaseConnectionNames, prefix, change.baseConnection);
     }
@@ -33433,14 +33319,6 @@ void ApplyRailingRailEndChange (API_RailingRailEndType& railEnd, API_RailingRail
         railEnd.secondExtrusionMode = change.secondExtrusionMode.Get ();
         MaskWholeMember (mask.secondExtrusionMode);
     }
-    if (change.symbolId.HasValue ()) {
-        railEnd.symbID = change.symbolId.Get ();
-        MaskWholeMember (mask.symbID);
-    }
-    if (change.finishSymbolId.HasValue ()) {
-        railEnd.finishDef.symbID = change.finishSymbolId.Get ();
-        MaskWholeMember (mask.finishDef.symbID);
-    }
 }
 
 // Compares a rail end model read back after the command with the change asked for, and appends
@@ -33469,12 +33347,6 @@ void AppendRailingRailEndNotApplied (GS::UniString& notApplied, const char* what
     checkValue ("secondExtrusionLength", change.secondExtrusionLength, got.secondExtrusionLength);
     checkValue ("thirdExtrusionLength", change.thirdExtrusionLength, got.thirdExtrusionLength);
     checkEnum ("secondExtrusionMode", change.secondExtrusionMode, got.secondExtrusionMode, RailEndExtrusionModeNames);
-    if (change.symbolId.HasValue () && change.symbolId.Get () != got.symbID) {
-        notApplied += GS::UniString (" symbolId of ") + what + " is " + APIGuidToString (got.symbID) + ".";
-    }
-    if (change.finishSymbolId.HasValue () && change.finishSymbolId.Get () != got.finishDef.symbID) {
-        notApplied += GS::UniString (" finishSymbolId of ") + what + " is " + APIGuidToString (got.finishDef.symbID) + ".";
-    }
 }
 
 // The names of the settings of a rail connection, as GetDetailsOfElements gives them (AddRailingRailConnectionSettings).
@@ -33503,23 +33375,19 @@ struct RailingRailConnectionChange {
     GS::Optional<API_RailConnectionTypeID>      type;
     GS::Optional<API_RailBaseBaseConnectionID>  baseConnection;
     GS::Optional<double>                        lengths[RailConnectionLengthCount];
-    GS::Optional<API_Guid>                      symbolId;
 };
 
 // Reads a RailingRailConnectionChange object. Returns an error text, or nothing.
 GS::Optional<GS::UniString> ReadRailingRailConnectionChange (const GS::ObjectState& os, const GS::UniString& prefix, RailingRailConnectionChange& change)
 {
-    GS::Optional<GS::UniString> error = ReadRailingModelSymbol (os, "symbolId", RailingModelSymbolKind::RailConnection, prefix, change.symbolId);
-    if (!error.HasValue ()) {
-        error = ReadRailingEnum (os, "connectionType", RailConnectionTypeNames, prefix, change.type);
-    }
+    GS::Optional<GS::UniString> error = ReadRailingEnum (os, "connectionType", RailConnectionTypeNames, prefix, change.type);
     if (!error.HasValue ()) {
         error = ReadRailingEnum (os, "baseConnection", RailConnectionBaseConnectionNames, prefix, change.baseConnection);
     }
     if (error.HasValue ()) {
         return error;
     }
-    bool hasFields = change.type.HasValue () || change.baseConnection.HasValue () || change.symbolId.HasValue ();
+    bool hasFields = change.type.HasValue () || change.baseConnection.HasValue ();
     for (UIndex i = 0; i < RailConnectionLengthCount; ++i) {
         double value = 0.0;
         if (os.Get (RailConnectionLengths[i].first, value)) {
@@ -33550,10 +33418,6 @@ void ApplyRailingRailConnectionChange (API_RailingRailConnectionType& connection
             MaskWholeMember (mask.*RailConnectionLengths[i].second);
         }
     }
-    if (change.symbolId.HasValue ()) {
-        connection.symbID = change.symbolId.Get ();
-        MaskWholeMember (mask.symbID);
-    }
 }
 
 // Compares a rail connection model read back after the command with the change asked for, and appends
@@ -33571,9 +33435,6 @@ void AppendRailingRailConnectionNotApplied (GS::UniString& notApplied, const cha
         if (change.lengths[i].HasValue () && std::abs (gotValue - change.lengths[i].Get ()) > tolerance) {
             notApplied += GS::UniString::Printf (" %s of %s is %.4f.", RailConnectionLengths[i].first, what, gotValue);
         }
-    }
-    if (change.symbolId.HasValue () && change.symbolId.Get () != got.symbID) {
-        notApplied += GS::UniString (" symbolId of ") + what + " is " + APIGuidToString (got.symbID) + ".";
     }
 }
 
