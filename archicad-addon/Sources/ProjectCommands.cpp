@@ -9071,7 +9071,14 @@ static GS::ObjectState RemoveHotlinkNodes (const GS::ObjectState& parameters, Ho
                     (isDelete ? ": nothing was deleted." : ": nothing was broken.")));
                 continue;
             }
-            if (IsHotlinkNodeReadable (node.guid)) {
+            // Archicad keeps the node of a file in its hotlink cache after its placed instances are
+            // deleted or broken: it is then only readable as an unplaced node (measured on AC30,
+            // #3502). The hotlink is gone from the model, so that counts as removed; a node still
+            // read among the placed ones, or one that had no instance to remove, was kept.
+            API_HotlinkNode placedNode = {};
+            placedNode.guid = node.guid;
+            const bool keptPlaced = ACAPI_Hotlink_GetHotlinkNode (&placedNode) == NoError;
+            if (keptPlaced || (instancesBefore.IsEmpty () && IsHotlinkNodeReadable (node.guid))) {
                 executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad kept the hotlink node " + name +
                     (instancesBefore.IsEmpty ()
                         // A node with no placed instance (made by CreateHotlinkNodes and never placed) is kept
@@ -9106,7 +9113,7 @@ GS::Optional<GS::UniString> BreakHotlinkNodesCommand::GetInputParametersSchema (
         "properties": {
             "hotlinkNodes": {
                 "type": "array",
-                "description": "The hotlink nodes to break, from GetHotlinks or CreateHotlinkNodes. The elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file, as the Hotlink Manager's Break Hotlink does; a node with no placed instance that Archicad keeps is an error item. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
+                "description": "The hotlink nodes to break, from GetHotlinks or CreateHotlinkNodes. The elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file, as the Hotlink Manager's Break Hotlink does. Archicad keeps the node afterwards with no placed instance, and a node that had no placed instance to break is an error item. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
                 "items": {
                     "$ref": "#/HotlinkNodeReference"
                 }
@@ -9157,7 +9164,7 @@ GS::Optional<GS::UniString> DeleteHotlinkNodesCommand::GetInputParametersSchema 
         "properties": {
             "hotlinkNodes": {
                 "type": "array",
-                "description": "The hotlink nodes to delete, from GetHotlinks or CreateHotlinkNodes. Each node is removed together with its placed instances and their elements, as the Hotlink Manager's Delete does; a node with no placed instance that Archicad keeps is an error item; use BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
+                "description": "The hotlink nodes to delete, from GetHotlinks or CreateHotlinkNodes. Each node is removed together with its placed instances and their elements, as the Hotlink Manager's Delete does; Archicad keeps the node afterwards with no placed instance, and a node that had no placed instance to delete is an error item; use BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
                 "items": {
                     "$ref": "#/HotlinkNodeReference"
                 }
@@ -9208,7 +9215,7 @@ GS::Optional<GS::UniString> MergeFileCommand::GetInputParametersSchema () const
         "properties": {
             "sourceLocation": {
                 "type": "string",
-                "description": "Absolute path of the file to merge: an Archicad project (.pln, .pla) or module (.mod). It cannot be a file the project already hotlinks with placed instances: breaking that hotlink would turn them into ordinary elements too. A node of the file with no placed instance (from CreateHotlinkNodes) is used for the merge and is gone afterwards; one that takes a single story, or whose reference story is not story 0 of the file, is refused."
+                "description": "Absolute path of the file to merge: an Archicad project (.pln, .pla) or module (.mod). It cannot be a file the project already hotlinks with placed instances: breaking that hotlink would turn them into ordinary elements too. A node of the file with no placed instance (from CreateHotlinkNodes, or left by an earlier merge) is used for the merge, and Archicad keeps it afterwards with no placed instance; one that takes a single story, or whose reference story is not story 0 of the file, is refused."
             },
             "origin": {
                 "$ref": "#/HotlinkOrigin",
@@ -9282,7 +9289,8 @@ GS::ObjectState MergeFileCommand::Execute (const GS::ObjectState& parameters, GS
     // hotlinks would lose its hotlinks as well.
     // A node of the file with no placed instance (CreateHotlinkNodes without CreateHotlinkInstances)
     // breaks nothing, and Archicad neither deletes nor breaks it while it is unplaced (#3502), so the
-    // merge places its instance from that node and the break removes it.
+    // merge places its instance from that node. Archicad keeps the node in its cache after the
+    // break, unplaced (measured on AC30), so the next merge of the file goes through it again.
     const GS::Optional<API_Guid> existingNode = FindHotlinkNodeBySource (sourceLocation);
     API_Guid unplacedNodeGuid = APINULLGuid;
     if (existingNode.HasValue ()) {

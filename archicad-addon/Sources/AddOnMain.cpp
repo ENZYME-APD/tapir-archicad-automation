@@ -539,7 +539,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetHotlinksCommand> (
             projectCommands, "0.1.0",
-            "Gets the file system locations (path) of the hotlink modules and the instance elements placed from each node. The hotlinks can have tree hierarchy in the project. Nodes created and not placed yet are listed too, with no instances (Archicad 26 and later)."
+            "Gets the file system locations (path) of the hotlink modules and the instance elements placed from each node. The hotlinks can have tree hierarchy in the project. Nodes with no placed instance are listed too, with no instances (Archicad 26 and later): those created and not placed yet, and those whose instances were deleted, broken or merged, which Archicad keeps."
         );
         err |= RegisterCommand<CreateHotlinkNodesCommand> (
             projectCommands, "1.5.9",
@@ -563,15 +563,15 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<BreakHotlinkNodesCommand> (
             projectCommands, "1.8.0",
-            "Breaks hotlink nodes, as the Hotlink Manager's Break Hotlink does: the elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file. A node with no placed instance that Archicad keeps is reported as an error."
+            "Breaks hotlink nodes, as the Hotlink Manager's Break Hotlink does: the elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file. Archicad keeps the node afterwards with no placed instance (GetHotlinks lists it); a node that had no placed instance to break is reported as an error."
         );
         err |= RegisterCommand<DeleteHotlinkNodesCommand> (
             projectCommands, "1.8.0",
-            "Deletes hotlink nodes together with their placed instances, as the Hotlink Manager's Delete does. A node with no placed instance that Archicad keeps is reported as an error."
+            "Deletes hotlink nodes together with their placed instances, as the Hotlink Manager's Delete does. Archicad keeps the node afterwards with no placed instance (GetHotlinks lists it); a node that had no placed instance to delete is reported as an error."
         );
         err |= RegisterCommand<MergeFileCommand> (
             projectCommands, "2.0.1",
-            "Merges an Archicad project or module file into the model, as File > Interoperability > Merge does, at an origin, rotation and mirroring, each story of the file on the story with the same index (or from floorIndex on). The Archicad API has no merge, so the file is placed as a hotlink and the hotlink is broken, in one undo step, and the elements that are new afterwards are returned; Archicad leaves them grouped together. A file the project already hotlinks is refused, because breaking would break that hotlink too; a node of the file with no placed instance is used for the merge instead."
+            "Merges an Archicad project or module file into the model, as File > Interoperability > Merge does, at an origin, rotation and mirroring, each story of the file on the story with the same index (or from floorIndex on). The Archicad API has no merge, so the file is placed as a hotlink and the hotlink is broken, in one undo step, and the elements that are new afterwards are returned; Archicad leaves them grouped together. A file the project already hotlinks is refused, because breaking would break that hotlink too; a node of the file with no placed instance is used for the merge instead. Archicad keeps the file's node afterwards with no placed instance (GetHotlinks lists it), and a later merge of the file uses it again."
         );
         err |= RegisterCommand<GetHotlinkOwnersOfElementsCommand> (
             projectCommands, "1.8.0",
