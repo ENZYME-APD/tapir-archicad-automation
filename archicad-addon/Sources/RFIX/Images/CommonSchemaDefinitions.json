@@ -18387,7 +18387,7 @@
             },
             "surfaceId": {
                 "$ref": "#/AttributeId",
-                "description": "The surface of the frames (API_CWFrameType::material); it shows when useOwnSurface is true."
+                "description": "The surface of the frames (API_CWFrameType::material); it shows when useOwnSurface is true. Send useOwnSurface true with it: while useOwnSurface is false, Archicad may not keep the surface."
             },
             "useOwnSurface": {
                 "type": "boolean",

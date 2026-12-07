@@ -158,12 +158,12 @@
       ]
     },
     {
-      "id": "ModifyCurtainWalls: cornerFrame surface A, building material A",
+      "id": "ModifyCurtainWalls: cornerFrame useOwnSurface true, surface A, building material A",
       "command": "ModifyCurtainWalls",
       "creates": false,
       "params": {
         "curtainWallsWithDetails": [
-          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "surfaceId": { "guid": "${surfA}" }, "buildingMaterialId": { "guid": "${bmatA}" } } }
+          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "useOwnSurface": true, "surfaceId": { "guid": "${surfA}" }, "buildingMaterialId": { "guid": "${bmatA}" } } }
         ]
       },
       "expect": [
@@ -177,16 +177,17 @@
       "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].details.cornerFrame.surfaceId.guid", "eq": "${surfA}", "name": "surface is A" },
+        { "path": "detailsOfElements[0].details.cornerFrame.useOwnSurface", "eq": true, "name": "useOwnSurface is true with surface A" },
         { "path": "detailsOfElements[0].details.cornerFrame.buildingMaterialId.guid", "eq": "${bmatA}", "name": "building material is A" }
       ]
     },
     {
-      "id": "ModifyCurtainWalls: cornerFrame surface B, building material B",
+      "id": "ModifyCurtainWalls: cornerFrame useOwnSurface true, surface B, building material B",
       "command": "ModifyCurtainWalls",
       "creates": false,
       "params": {
         "curtainWallsWithDetails": [
-          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "surfaceId": { "guid": "${surfB}" }, "buildingMaterialId": { "guid": "${bmatB}" } } }
+          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "useOwnSurface": true, "surfaceId": { "guid": "${surfB}" }, "buildingMaterialId": { "guid": "${bmatB}" } } }
         ]
       },
       "expect": [
@@ -200,6 +201,7 @@
       "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].details.cornerFrame.surfaceId.guid", "eq": "${surfB}", "name": "surface is B" },
+        { "path": "detailsOfElements[0].details.cornerFrame.useOwnSurface", "eq": true, "name": "useOwnSurface is true with surface B" },
         { "path": "detailsOfElements[0].details.cornerFrame.buildingMaterialId.guid", "eq": "${bmatB}", "name": "building material is B" }
       ]
     },
