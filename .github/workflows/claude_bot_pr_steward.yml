@@ -597,9 +597,10 @@ jobs:
                   ;;
                 ISSUE_CLOSED_COMPLETED)
                   # Fixed: main brings the fix into the build the testers
-                  # test. The merge is GitHub's Update branch, made with this
-                  # job's token (no checkout, no model); the new head starts
-                  # no run, so a later sweep builds it, and the runners test it.
+                  # test. The merge is GitHub's Update branch (no checkout, no
+                  # model), with STEWARD_MERGE_TOKEN, whose push starts the build
+                  # checks itself, else this job's token, whose push starts none,
+                  # so a later sweep builds it; then the runners test it.
                   if err=$(updateBranch "$pr" "$head"); then
                     echo "#$dep is fixed - merged main in for a new test"
                     gh api "repos/$REPO/statuses/$head" -f state=success -f context=steward-fix \
@@ -1323,6 +1324,7 @@ jobs:
           name: relay-${{ inputs.pr_number }}
           path: ${{ runner.temp }}/relay/commits.bundle
           retention-days: 1
+          overwrite: true  # a re-run of the job uploads it again
 
   # ----------------------------------------------------------------- relay --
   # Pushes a merge of main that brings workflow changes, which GITHUB_TOKEN
