@@ -874,7 +874,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   all passed those rows as a result for its head (`test_bundle` in the runner), so
   `archicad_test_status.yml` and auto-merge work as for a test of its own; members wait for it, and what it
   left out or did not pass is tested alone, so a failure is always one of the member's own build. The
-  review skips it. No model; `TEST_BUNDLE=false` turns it off.
+  review skips it. It also keeps one issue open, labelled `test-baseline`, on which the runners post
+  their results of `main` itself (`test_baseline` in the runner: the newest build of `main` with every
+  check, after the pull requests, at most once per build and per 20 hours and Archicad version); the
+  review reads it to tell a failure `main` has too from one of the change, and the issue bot's `reply`
+  job ignores `tapir-test:` comments. The runner tests a pull request that fixes an open `test-blocker`
+  issue before the others. No model; `TEST_BUNDLE=false` turns it off.
 - `try_again_notice.yml` — after the add-on build check of a new head succeeds (`workflow_run`), hourly
   and by hand: on every open, non-draft pull request labelled `needs-try` that someone tried, when no
   `tapir-try:` result names its head and that head has a successful build, posts one comment per

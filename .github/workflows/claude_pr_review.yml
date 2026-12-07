@@ -576,7 +576,13 @@ jobs:
               request (it fails on main too, a step or setup this pull
               request does not touch - an element the check needs that
               Archicad would not create - or something in the tester's
-              Archicad), name the issue it waits for. First look for one
+              Archicad), name the issue it waits for. Whether a failing
+              row fails on main too: the runners post their results of
+              main itself, with every check, on the open issue labelled
+              test-baseline (`gh issue list --repo ${{ github.repository }}
+              --label test-baseline`, then `gh issue view <n> --comments`);
+              the newest result of the same tester, Archicad version and
+              language that names the same check and step tells. First look for one
               that already describes that failure:
               `gh issue list --repo ${{ github.repository }} --label test-blocker --state all --limit 50`
               and `gh search issues --repo ${{ github.repository }} "<command or error message>"`.
