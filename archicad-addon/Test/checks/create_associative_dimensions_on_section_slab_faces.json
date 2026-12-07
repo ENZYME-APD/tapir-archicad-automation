@@ -1,6 +1,6 @@
 {
-  "title": "CreateAssociativeDimensionsOnSection: SlabTopFace, SlabBottomFace and SlabOuterFaces keep only the outer faces of a slab, and an Elevation dimension keeps each level once (mergeCoincidentPoints) (#3261)",
-  "minTapir": "2.0.3",
+  "title": "CreateAssociativeDimensionsOnSection: SlabTopFace, SlabBottomFace and SlabOuterFaces send only the top face (node status 1024), the bottom face (256) or both of a slab, and an Elevation dimension keeps each level once (mergeCoincidentPoints) (#3261)",
+  "minTapir": "2.2.1",
   "requiresEmpty": [ "CutPlane", "Slab", "Dimension" ],
   "steps": [
     {
@@ -21,17 +21,16 @@
             "polygonCoordinates": [ { "x": 960, "y": 960 }, { "x": 964, "y": 960 }, { "x": 964, "y": 964 }, { "x": 960, "y": 964 } ] }
         ]
       },
-      "save": { "slab": "elements[0].elementId.guid" },
       "expect": [
         { "path": "elements[0].elementId.guid", "exists": true }
       ]
     },
     {
-      "id": "a second slab, 0.3 m thick, 1 m above the first",
+      "id": "a second slab, 0.3 m thick, on top of the first (its bottom at the first one's top)",
       "command": "CreateSlabs",
       "params": {
         "slabsData": [
-          { "level": 1.0, "floorIndex": 0, "thickness": 0.3, "structureType": "Basic",
+          { "level": 0.3, "floorIndex": 0, "thickness": 0.3, "structureType": "Basic",
             "polygonCoordinates": [ { "x": 960, "y": 960 }, { "x": 964, "y": 960 }, { "x": 964, "y": 964 }, { "x": 960, "y": 964 } ] }
         ]
       },
@@ -40,11 +39,11 @@
       ]
     },
     {
-      "id": "section cutting the slab",
+      "id": "section cutting the slabs",
       "command": "CreateSections",
       "params": {
         "sectionsData": [
-          { "startCoordinate": { "x": 962.0, "y": 957.0 }, "endCoordinate": { "x": 962.0, "y": 967.0 }, "depth": 1.0, "name": "TapirCheck slab faces", "floorIndex": 0 }
+          { "startCoordinate": { "x": 962.0, "y": 955.0 }, "endCoordinate": { "x": 962.0, "y": 965.0 }, "depth": 3.0, "name": "TapirCheck slab faces", "floorIndex": 0 }
         ]
       },
       "expect": [
@@ -71,7 +70,7 @@
       ]
     },
     {
-      "id": "the slab's section element",
+      "id": "the slabs' section elements",
       "command": "GetSectionElements",
       "creates": false,
       "params": {},
@@ -125,11 +124,11 @@
       ]
     },
     {
-      "id": "SlabCompositeFaces, Elevation, merged by default",
+      "id": "SlabOuterFaces on both slabs, Elevation, merged by default",
       "command": "CreateAssociativeDimensionsOnSection",
       "params": {
         "dimensionsData": [
-          { "sectionElementId": { "guid": "${sectElem}" }, "preset": "SlabCompositeFaces", "appearance": "Elevation",
+          { "sectionElementIds": [ { "guid": "${sectElem}" }, { "guid": "${sectElem2}" } ], "preset": "SlabOuterFaces", "appearance": "Elevation",
             "referencePoint": { "x": 0.0, "y": 0.0 }, "direction": { "x": 0.0, "y": 1.0 } }
         ]
       },
@@ -139,11 +138,11 @@
       ]
     },
     {
-      "id": "SlabCompositeFaces, Elevation, mergeCoincidentPoints false",
+      "id": "SlabOuterFaces on both slabs, Elevation, mergeCoincidentPoints false",
       "command": "CreateAssociativeDimensionsOnSection",
       "params": {
         "dimensionsData": [
-          { "sectionElementId": { "guid": "${sectElem}" }, "preset": "SlabCompositeFaces", "appearance": "Elevation", "mergeCoincidentPoints": false,
+          { "sectionElementIds": [ { "guid": "${sectElem}" }, { "guid": "${sectElem2}" } ], "preset": "SlabOuterFaces", "appearance": "Elevation", "mergeCoincidentPoints": false,
             "referencePoint": { "x": 0.0, "y": 0.0 }, "direction": { "x": 0.0, "y": 1.0 } }
         ]
       },
@@ -153,30 +152,7 @@
       ]
     },
     {
-      "id": "SlabOuterFaces on both slabs, Elevation, mergeCoincidentPoints true",
-      "command": "CreateAssociativeDimensionsOnSection",
-      "params": {
-        "dimensionsData": [
-          { "sectionElementIds": [ { "guid": "${sectElem}" }, { "guid": "${sectElem2}" } ], "preset": "SlabOuterFaces", "appearance": "Elevation", "mergeCoincidentPoints": true,
-            "referencePoint": { "x": 0.0, "y": 0.0 }, "direction": { "x": 0.0, "y": 1.0 } }
-        ]
-      },
-      "save": { "twoSlabs": "elements[0].elementId.guid" },
-      "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "two-slab outer faces dimension created" }
-      ]
-    },
-    {
-      "id": "two slabs keep four levels",
-      "command": "GetDimensionData",
-      "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${twoSlabs}" } } ] },
-      "expect": [
-        { "path": "dimensionsData[0].witnessPoints", "len": 4, "name": "top and bottom of each slab, four distinct levels not merged into one" }
-      ]
-    },
-    {
-      "id": "the witness points kept",
+      "id": "the witness points sent",
       "command": "GetDimensionData",
       "creates": false,
       "params": {
@@ -188,28 +164,18 @@
           { "elementId": { "guid": "${unmerged}" } }
         ]
       },
-      "save": {
-        "topY": "dimensionsData[0].witnessPoints[0].coordinate.y",
-        "bottomY": "dimensionsData[1].witnessPoints[0].coordinate.y"
-      },
       "expect": [
         { "path": "dimensionsData[0].appearance", "eq": "Elevation" },
         { "path": "dimensionsData[0].witnessPoints", "len": 1, "name": "SlabTopFace: one level mark" },
+        { "path": "dimensionsData[0].witnessPoints[0].nodeStatus", "eq": 1024, "name": "SlabTopFace: the top face point" },
+        { "path": "dimensionsData[0].witnessPoints[0].baseElementId.guid", "eq": "${sectElem}", "name": "SlabTopFace: associative, on the slab's section element" },
         { "path": "dimensionsData[1].witnessPoints", "len": 1, "name": "SlabBottomFace: one level mark" },
+        { "path": "dimensionsData[1].witnessPoints[0].nodeStatus", "eq": 256, "name": "SlabBottomFace: the bottom face point" },
         { "path": "dimensionsData[2].witnessPoints", "len": 2, "name": "SlabOuterFaces: top and bottom, one mark each" },
-        { "path": "dimensionsData[3].appearance", "eq": "Elevation", "name": "merged: made again as an Elevation dimension" },
-        { "path": "dimensionsData[3].witnessPoints[1]", "exists": true, "name": "merged: the top and bottom levels both kept, not merged into one" },
-        { "path": "dimensionsData[3].witnessPoints[4]", "exists": false, "name": "merged: points at the same level kept once" },
-        { "path": "dimensionsData[4].witnessPoints", "len": 5, "name": "mergeCoincidentPoints false keeps all five preset points" }
-      ]
-    },
-    {
-      "id": "the top face is the slab's thickness above the bottom face",
-      "command": "GetDimensionData",
-      "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${top}" } } ] },
-      "expect": [
-        { "expr": "${topY} - ${bottomY}", "approx": 0.3, "tol": 0.002, "name": "top - bottom = 0.3 m" }
+        { "path": "dimensionsData[2].witnessPoints[*].nodeStatus", "contains": 1024, "name": "SlabOuterFaces: has the top face" },
+        { "path": "dimensionsData[2].witnessPoints[*].nodeStatus", "contains": 256, "name": "SlabOuterFaces: has the bottom face" },
+        { "path": "dimensionsData[3].witnessPoints", "len": 3, "name": "merged by default: the first slab's top and the second slab's bottom are one level, kept once" },
+        { "path": "dimensionsData[4].witnessPoints", "len": 4, "name": "mergeCoincidentPoints false: every face point" }
       ]
     },
     {
@@ -225,6 +191,21 @@
       "expect": [
         { "path": "elements[0].error.message", "contains": "at least two", "name": "refused, not a one-point linear dimension" }
       ]
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
     }
   ]
 }

@@ -62,6 +62,8 @@ struct AssociativeDimensionPoint {
     short nodeType = 0;
     short nodeStatus = 0;
     UInt32 nodeId = 0;
+    bool hasLevel = false;              // level known before creation (a slab's top or bottom face, #3261)
+    double level = 0.0;                 // its height in the project
 };
 
 enum class SectionAssociativeDimensionPreset {
@@ -3530,9 +3532,11 @@ GS::Optional<GS::UniString> AppendSectionAssociativeDimensionPoints (
             break;
         }
 
-        // SlabTopFace, SlabBottomFace and SlabOuterFaces start from the points of SlabCompositeFaces;
-        // the command keeps the highest and/or lowest of them once Archicad has placed them
-        // (KeepSectionDimensionWitnessPoints, #3261).
+        // Of the points of SlabCompositeFaces, the one with node status 1024 is the slab's top face
+        // and the one with 256 its bottom face: a dimension snapped to them by hand in Archicad 30
+        // stores them as node type 430 with these statuses, as Archicad stores the 130 points this
+        // preset sends (#3261). SlabTopFace, SlabBottomFace and SlabOuterFaces send only those, and
+        // both get the level of their face, worked out from the slab, for mergeCoincidentPoints.
         case SectionAssociativeDimensionPreset::SlabCompositeFaces:
         case SectionAssociativeDimensionPreset::SlabTopFace:
         case SectionAssociativeDimensionPreset::SlabBottomFace:
@@ -3542,11 +3546,26 @@ GS::Optional<GS::UniString> AppendSectionAssociativeDimensionPoints (
                 return error;
             }
             defaultDirection = {0.0, 1.0};
-            AddSectionAssociativePoint (points, sectionElement.header.guid, true, 130, 256, 0);
-            AddSectionAssociativePoint (points, sectionElement.header.guid, true, 130, 1024, 0);
-            AddSectionAssociativePoint (points, sectionElement.header.guid, true, 130, 512, 0);
-            AddSectionAssociativePoint (points, sectionElement.header.guid, true, 130, 768, 0);
-            AddSectionAssociativePoint (points, sectionElement.header.guid, true, 131, 0, 0);
+            // offsetFromTop is the distance of the reference level (level) below the top face.
+            const double topLevel = GetZPos (parentElement.header.floorInd, parentElement.slab.level, GetStories ()) + std::abs (parentElement.slab.offsetFromTop);
+            const double bottomLevel = topLevel - parentElement.slab.thickness;
+            const auto addFace = [&] (short nodeStatus, double level) {
+                AddSectionAssociativePoint (points, sectionElement.header.guid, true, 130, nodeStatus, 0);
+                points.GetLast ().hasLevel = true;
+                points.GetLast ().level = level;
+            };
+            const bool composite = preset == SectionAssociativeDimensionPreset::SlabCompositeFaces;
+            if (composite || preset == SectionAssociativeDimensionPreset::SlabBottomFace || preset == SectionAssociativeDimensionPreset::SlabOuterFaces) {
+                addFace (256, bottomLevel);
+            }
+            if (composite || preset == SectionAssociativeDimensionPreset::SlabTopFace || preset == SectionAssociativeDimensionPreset::SlabOuterFaces) {
+                addFace (1024, topLevel);
+            }
+            if (composite) {
+                AddSectionAssociativePoint (points, sectionElement.header.guid, true, 130, 512, 0);
+                AddSectionAssociativePoint (points, sectionElement.header.guid, true, 130, 768, 0);
+                AddSectionAssociativePoint (points, sectionElement.header.guid, true, 131, 0, 0);
+            }
             break;
         }
 
@@ -3716,199 +3735,26 @@ GS::Optional<GS::UniString> BuildSectionAssociativeDimensionPoints (
     return {};
 }
 
-// Which witness points of a new section dimension to keep (#3261). The preset points are associative,
-// so where they are is only known once Archicad has placed them: this reads the created dimension
-// back. SlabTopFace and SlabBottomFace keep, of each section element, the points at its highest or
-// lowest Y in the section, SlabOuterFaces both. mergeCoincidentPoints keeps one of the points that
-// lie at the same position, within 1 mm: their level for an Elevation dimension, else their position
-// along the dimension's direction (which stored coordinate gives them is chosen below). Without it an Elevation dimension draws
-// one marker on top of another for every point at the same level (both ends of a slab, or the top of
-// a slab and the bottom of the one stacked on it). keptPoints gets the points to keep, in the order
-// Archicad stored them (each the input point it was made from, or the stored point when none matches
-// it exactly), so the dimension can be created again with them; it is left empty when every point is
-// kept.
-static GS::Optional<GS::UniString> KeepSectionDimensionWitnessPoints (
-    const API_Guid& dimensionGuid,
-    const GS::Array<AssociativeDimensionPoint>& points,
-    const GS::UniString& presetName,
-    bool mergeCoincidentPoints,
-    bool elevation,
-    const API_Coord& direction,
-    GS::Array<AssociativeDimensionPoint>& keptPoints)
+// mergeCoincidentPoints (#3261): of the points whose level is known before creation (a slab's top
+// and bottom faces), keeps the first at each level, within 1 mm, so an Elevation dimension does not
+// draw one level mark on top of another, e.g. for the top of a slab and the bottom of the slab on it.
+// Points without a known level are all kept.
+static void MergeSectionDimensionPointsAtSameLevel (GS::Array<AssociativeDimensionPoint>& points)
 {
-    keptPoints.Clear ();
-    const bool keepTop = presetName == "SlabTopFace" || presetName == "SlabOuterFaces";
-    const bool keepBottom = presetName == "SlabBottomFace" || presetName == "SlabOuterFaces";
-    if (!keepTop && !keepBottom && !mergeCoincidentPoints) {
-        return {};
-    }
-
-    API_ElementMemo memo = {};
-    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-    if (ACAPI_Element_GetMemo (dimensionGuid, &memo) != NoError || memo.dimElems == nullptr || *memo.dimElems == nullptr) {
-        return GS::UniString ("Failed to read the witness points of the new dimension back.");
-    }
-    const UIndex nDimElems = static_cast<UIndex> (BMhGetSize (reinterpret_cast<GSHandle> (memo.dimElems)) / sizeof (API_DimElem));
-
-    // The point each stored point is made again from: the input point it was made from when one
-    // matches it exactly, else the stored point itself. Archicad changes some node fields of a
-    // section witness point when it stores it (#3261, tested in Archicad), so an exact match is
-    // not always found; the stored fields are Archicad's own description of the point, so giving
-    // them back makes the same point without pairing it with an input point.
-    GS::Array<AssociativeDimensionPoint> storedPoints;
-    GS::Array<bool> used;
-    for (UIndex i = 0; i < points.GetSize (); ++i) {
-        used.Push (false);
-    }
-    for (UIndex i = 0; i < nDimElems; ++i) {
-        const API_DimElem& dimElem = (*memo.dimElems)[i];
-        GS::Optional<UIndex> found;
-        for (UIndex j = 0; j < points.GetSize () && !found.HasValue (); ++j) {
-            const AssociativeDimensionPoint& point = points[j];
-            if (used[j]) {
-                continue;
-            }
-            if (point.isStatic) {
-                if (dimElem.base.base.guid == APINULLGuid &&
-                    std::abs (dimElem.base.loc.x - point.coordinate.x) < 1e-6 && std::abs (dimElem.base.loc.y - point.coordinate.y) < 1e-6) {
-                    found = j;
-                }
-            } else if (dimElem.base.base.guid == point.elementGuid &&
-                       dimElem.base.base.line == point.line &&
-                       dimElem.base.base.inIndex == point.inIndex &&
-                       dimElem.base.base.node_typ == point.nodeType &&
-                       dimElem.base.base.node_status == point.nodeStatus &&
-                       dimElem.base.base.node_id == point.nodeId) {
-                found = j;
-            }
-        }
-        if (found.HasValue ()) {
-            used[found.Get ()] = true;
-            storedPoints.Push (points[found.Get ()]);
-            continue;
-        }
-        AssociativeDimensionPoint storedPoint;
-        storedPoint.elementGuid = dimElem.base.base.guid;
-        storedPoint.isStatic = dimElem.base.base.guid == APINULLGuid;
-#ifdef ServerMainVers_2600
-        storedPoint.elementType = storedPoint.isStatic ? API_ZombieElemID : GetElemTypeId (dimElem.base.base.type);
-#else
-        storedPoint.elementType = storedPoint.isStatic ? API_ZombieElemID : GetElemTypeId (dimElem.base.base.typeID);
-#endif
-        storedPoint.hasCoordinate = true;
-        storedPoint.coordinate = dimElem.base.loc;
-        storedPoint.line = dimElem.base.base.line;
-        storedPoint.inIndex = dimElem.base.base.inIndex;
-        storedPoint.special = dimElem.base.base.special;
-        storedPoint.nodeType = dimElem.base.base.node_typ;
-        storedPoint.nodeStatus = dimElem.base.base.node_status;
-        storedPoint.nodeId = dimElem.base.base.node_id;
-        storedPoints.Push (storedPoint);
-    }
-
-    const double tolerance = 0.001;
-    GS::Array<bool> keep;
-    for (UIndex i = 0; i < nDimElems; ++i) {
-        keep.Push (true);
-    }
-
-    // Where each stored point lies. In Archicad 30 the base.loc of every stored section witness point
-    // was the same, so a 4-slab Elevation chain merged to 1 point (#3261, tested in Archicad). The
-    // level (and the position along the dimension) is therefore taken from the first of these that
-    // tells the stored points apart: base.loc, then pos (the point's place on the dimension line),
-    // then base.loc3D (its level as z). When none does, the points cannot be chosen, and nothing is
-    // left out on a guess.
-    const double length = std::sqrt (direction.x * direction.x + direction.y * direction.y);
-    const auto levelFrom = [] (const API_DimElem& dimElem, int source) {
-        switch (source) {
-            case 0: return dimElem.base.loc.y;
-            case 1: return dimElem.pos.y;
-            default: return dimElem.base.loc3D.z;
-        }
-    };
-    const auto alongFrom = [&] (const API_DimElem& dimElem, int source) {
-        if (elevation || length == 0.0 || source > 1) {
-            return levelFrom (dimElem, source);
-        }
-        const API_Coord& c = source == 0 ? dimElem.base.loc : dimElem.pos;
-        return (c.x * direction.x + c.y * direction.y) / length;
-    };
-    const auto findSource = [&] (bool along) -> GS::Optional<int> {
-        for (int source = 0; source < 3; ++source) {
-            if (along && !elevation && length != 0.0 && source > 1) {
+    GS::Array<AssociativeDimensionPoint> kept;
+    for (const AssociativeDimensionPoint& point : points) {
+        bool same = false;
+        for (const AssociativeDimensionPoint& other : kept) {
+            if (point.hasLevel && other.hasLevel && std::abs (point.level - other.level) < 0.001) {
+                same = true;
                 break;
             }
-            for (UIndex i = 1; i < nDimElems; ++i) {
-                const double a = along ? alongFrom ((*memo.dimElems)[0], source) : levelFrom ((*memo.dimElems)[0], source);
-                const double b = along ? alongFrom ((*memo.dimElems)[i], source) : levelFrom ((*memo.dimElems)[i], source);
-                if (std::abs (a - b) >= tolerance) {
-                    return source;
-                }
-            }
         }
-        return {};
-    };
-    const GS::UniString notApart ("Archicad stored the witness points of the new dimension without positions that tell them apart, so the points to keep could not be chosen.");
-
-    if ((keepTop || keepBottom) && nDimElems > 1) {
-        const GS::Optional<int> levelSource = findSource (false);
-        if (!levelSource.HasValue ()) {
-            return notApart;
-        }
-        const int source = levelSource.Get ();
-        for (UIndex i = 0; i < nDimElems; ++i) {
-            const API_DimElem& dimElem = (*memo.dimElems)[i];
-            const double level = levelFrom (dimElem, source);
-            double top = level;
-            double bottom = level;
-            for (UIndex k = 0; k < nDimElems; ++k) {
-                const API_DimElem& other = (*memo.dimElems)[k];
-                if (other.base.base.guid == dimElem.base.base.guid) {
-                    top = std::max (top, levelFrom (other, source));
-                    bottom = std::min (bottom, levelFrom (other, source));
-                }
-            }
-            const bool isTop = level > top - tolerance;
-            const bool isBottom = level < bottom + tolerance;
-            keep[i] = (keepTop && isTop) || (keepBottom && isBottom);
+        if (!same) {
+            kept.Push (point);
         }
     }
-
-    if (mergeCoincidentPoints && nDimElems > 1) {
-        const GS::Optional<int> alongSource = findSource (true);
-        if (!alongSource.HasValue ()) {
-            return notApart;
-        }
-        const int source = alongSource.Get ();
-        const auto position = [&] (const API_DimElem& dimElem) {
-            return alongFrom (dimElem, source);
-        };
-        for (UIndex i = 0; i < nDimElems; ++i) {
-            if (!keep[i]) {
-                continue;
-            }
-            for (UIndex k = 0; k < i; ++k) {
-                if (keep[k] && std::abs (position ((*memo.dimElems)[k]) - position ((*memo.dimElems)[i])) < tolerance) {
-                    keep[i] = false;
-                    break;
-                }
-            }
-        }
-    }
-
-    bool removesAny = false;
-    for (UIndex i = 0; i < nDimElems; ++i) {
-        removesAny = removesAny || !keep[i];
-    }
-    if (!removesAny) {
-        return {};
-    }
-    for (UIndex i = 0; i < nDimElems; ++i) {
-        if (keep[i]) {
-            keptPoints.Push (storedPoints[i]);
-        }
-    }
-    return {};
+    points = kept;
 }
 
 GS::ObjectState CreateElementListResponse (const GS::Array<GS::ObjectState>& elementResults)
@@ -19431,11 +19277,11 @@ GS::Optional<GS::UniString> CreateAssociativeDimensionsOnSectionCommand::GetInpu
                                 "DoorWindowModelHotspots",
                                 "OpeningEdges"
                             ],
-                            "description": "SlabTopFace, SlabBottomFace and SlabOuterFaces keep, of the points of SlabCompositeFaces, those on the top face, the bottom face or both of each slab: its highest and lowest points in the section, e.g. to mark only the finished floor level with an Elevation dimension. A dimension that is not an Elevation dimension needs at least two points, so SlabTopFace and SlabBottomFace on a single slab need appearance Elevation. OpeningEdges puts fixed points, not associated ones, at the edges of an Opening tool element as the section draws it: left and right for a horizontal direction, bottom and top for a vertical one. Archicad does not associate dimensions with openings in sections."
+                            "description": "SlabTopFace, SlabBottomFace and SlabOuterFaces use, of the points of SlabCompositeFaces, only the one on the top face, on the bottom face or both of each slab, e.g. to mark only the finished floor level with an Elevation dimension. They stay associative. A dimension that is not an Elevation dimension needs at least two points, so SlabTopFace and SlabBottomFace on a single slab need appearance Elevation. OpeningEdges puts fixed points, not associated ones, at the edges of an Opening tool element as the section draws it: left and right for a horizontal direction, bottom and top for a vertical one. Archicad does not associate dimensions with openings in sections."
                         },
                         "mergeCoincidentPoints": {
                             "type": "boolean",
-                            "description": "Optional. When true, of the witness points that lie at the same position within 1 mm only one is kept: at the same level (Y in the section) for an Elevation dimension, else at the same position along the dimension's direction. An Elevation dimension otherwise draws one level mark on top of another, e.g. for both ends of a slab's top face or for the top of a slab and the bottom of the slab on it. Default: true for an Elevation dimension, false otherwise."
+                            "description": "Optional. When true, of the slab top and bottom face points (the Slab presets except SlabSkinBorders) that lie at the same level within 1 mm only the first is sent, worked out from the slabs before the dimension is created. It applies to an Elevation dimension and to one with a vertical direction. An Elevation dimension otherwise draws one level mark on top of another, e.g. for the top of a slab and the bottom of the slab on it. Default: true for an Elevation dimension, false otherwise."
                         },
                         "direction": { "$ref": "#/Coordinate2D" },
                         "skinBorderIndices": {
@@ -19535,120 +19381,49 @@ GS::ObjectState CreateAssociativeDimensionsOnSectionCommand::Execute (const GS::
                 continue;
             }
 
-            // The slab face presets and mergeCoincidentPoints leave out points, which are only known
-            // once Archicad has placed them; the dimension is then made again with the points kept
-            // (#3261).
+            // mergeCoincidentPoints (#3261): only the slab faces' levels are known, so it applies to
+            // an Elevation dimension and to one along the section's vertical, where points at the
+            // same level would give a zero-length segment.
             const bool elevation = element.dimension.dimAppear == APIApp_Elev;
             bool mergeCoincidentPoints = elevation;
-            const bool mergeGiven = data.Get ("mergeCoincidentPoints", mergeCoincidentPoints);
-            GS::UniString presetName;
-            data.Get ("preset", presetName);
-            const bool facePreset = presetName == "SlabTopFace" || presetName == "SlabBottomFace" || presetName == "SlabOuterFaces";
-            // An Elevation dimension's stored witness points have no positions that tell them apart,
-            // while a Linear dimension's from the same points do (#3261, tested in Archicad 26 and
-            // 30); a temporary Linear dimension copied from the created Elevation one did not help
-            // either (tested in Archicad 30). So when its points are to be chosen, an Elevation
-            // dimension is first created exactly as a Linear one, the points are chosen on it (the
-            // levels compared the Elevation way, elevation stays true), and it is made again as an
-            // Elevation dimension. A single point has nothing to choose from, so a one-point
-            // Elevation dimension is made directly, as before.
-            // Asked for explicitly: a face preset or mergeCoincidentPoints true. Only then does a
-            // failure to choose the points fail the command; the merge an Elevation dimension gets by
-            // default falls back to the Elevation dimension with every point, as it was made before
-            // #3261, so an Elevation dimension that works without the merge cannot start failing.
-            const bool chooseExplicitly = facePreset || (mergeGiven && mergeCoincidentPoints);
-            const bool chooseOnLinear = elevation && witnessPoints.GetSize () > 1 && (facePreset || mergeCoincidentPoints);
-            if (chooseOnLinear) {
-                element.dimension.dimAppear = APIApp_Normal;
+            data.Get ("mergeCoincidentPoints", mergeCoincidentPoints);
+            const bool vertical = std::abs (directionCoord.x) <= 1e-9 * std::abs (directionCoord.y);
+            if (mergeCoincidentPoints && (elevation || vertical)) {
+                MergeSectionDimensionPointsAtSameLevel (witnessPoints);
             }
-
-            // Creates the dimension from these points, as given in the input (the appearance
-            // asked for), and checks that it exists. Returns the error response, if any.
-            const auto createDimension = [&] (const GS::Array<AssociativeDimensionPoint>& dimensionPoints, bool remake) -> GS::Optional<GS::ObjectState> {
-                if (remake) {
-                    ACAPI_DisposeElemMemoHdls (&memo);
-                    memo = {};
-                    element.header.guid = APINULLGuid;
-                    if (elevation) {
-                        element.dimension.dimAppear = APIApp_Elev;
-                    }
-                }
-                auto populateError = PopulateAssociativeDimensionMemo (dimensionPoints, element, memo);
-                if (populateError.HasValue ()) {
-                    return CreateErrorResponse (APIERR_MEMFULL, populateError.Get ());
-                }
-                // The witness extension line is kept by every witness point (#3133).
-                ApplyDimensionSettingsToWitnessPoints (data, element, memo);
-
-                const GSErrCode createErr = ACAPI_Element_Create (&element, &memo);
-                if (createErr != NoError) {
-                    return CreateErrorResponse (createErr, "Failed to create associative section dimension.");
-                }
-
-                // Same ghost-guid failure mode as CreateAssociativeDimensions (#510), reported for
-                // interior elevation sub-views in #567: the create reports success and hands back a
-                // GUID although no dimension was created in any database. Verify before reporting
-                // the id, so the caller gets an error instead of an id that resolves to nothing.
-                API_Element createdElement = {};
-                createdElement.header.guid = element.header.guid;
-                if (ACAPI_Element_Get (&createdElement) != NoError) {
-                    return CreateErrorResponse (APIERR_GENERAL, "The section associative dimension was not created: Archicad reported success but no such element exists.");
-                }
-                return {};
-            };
-
-            GS::Optional<GS::ObjectState> createError = createDimension (witnessPoints, false);
-            // The default merge only: when the Linear dimension cannot be made, the Elevation one is
-            // made with every point, and no point is chosen.
-            bool choosePoints = true;
-            if (createError.HasValue () && chooseOnLinear && !chooseExplicitly) {
-                createError = createDimension (witnessPoints, true);
-                choosePoints = false;
-            }
-            if (createError.HasValue ()) {
-                elements.Push (createError.Get ());
+            // SlabTopFace or SlabBottomFace on one slab: one point.
+            if (witnessPoints.GetSize () == 1 && witnessPoints[0].hasLevel && !elevation) {
+                elements.Push (CreateErrorResponse (APIERR_BADPARS,
+                    "Only one witness point is given, and a dimension that is not an Elevation dimension needs at least two. "
+                    "Use appearance Elevation, or give more section elements in sectionElementIds."));
                 continue;
             }
 
-            GS::Array<AssociativeDimensionPoint> keptPoints;
-            const auto keepError = choosePoints
-                ? KeepSectionDimensionWitnessPoints (
-                    element.header.guid, witnessPoints, presetName, mergeCoincidentPoints, elevation, directionCoord, keptPoints)
-                : GS::Optional<GS::UniString> ();
-            // A face preset or an explicit mergeCoincidentPoints fails instead of returning a
-            // dimension it did not ask for; the default merge keeps every point.
-            if (keepError.HasValue () && chooseExplicitly) {
-                ACAPI_Element_Delete ({ element.header.guid });
-                elements.Push (CreateErrorResponse (APIERR_GENERAL, keepError.Get () + " The new dimension was deleted again."));
+            auto populateError = PopulateAssociativeDimensionMemo (witnessPoints, element, memo);
+            if (populateError.HasValue ()) {
+                elements.Push (CreateErrorResponse (APIERR_MEMFULL, populateError.Get ()));
                 continue;
             }
-            // The Linear dimension the points were chosen on is made again as an Elevation one, with
-            // every point when none is left out.
-            if (chooseOnLinear && choosePoints && keptPoints.IsEmpty ()) {
-                keptPoints = witnessPoints;
-            }
-            if (!keptPoints.IsEmpty ()) {
-                const API_Guid firstGuid = element.header.guid;
-                if (keptPoints.GetSize () < 2 && !elevation) {
-                    ACAPI_Element_Delete ({ firstGuid });
-                    elements.Push (CreateErrorResponse (APIERR_BADPARS,
-                        "Only one witness point is left, and a dimension that is not an Elevation dimension needs at least two. "
-                        "Use appearance Elevation, or give more section elements in sectionElementIds."));
-                    continue;
-                }
-                // The new one is made before the first one is deleted.
-                GS::Optional<GS::ObjectState> keptError = createDimension (keptPoints, true);
-                if (keptError.HasValue () && !chooseExplicitly && keptPoints.GetSize () != witnessPoints.GetSize ()) {
-                    keptError = createDimension (witnessPoints, true);
-                }
-                ACAPI_Element_Delete ({ firstGuid });
-                if (keptError.HasValue ()) {
-                    elements.Push (keptError.Get ());
-                    continue;
-                }
+            // The witness extension line is kept by every witness point (#3133).
+            ApplyDimensionSettingsToWitnessPoints (data, element, memo);
+
+            GSErrCode err = ACAPI_Element_Create (&element, &memo);
+            if (err != NoError) {
+                elements.Push (CreateErrorResponse (err, "Failed to create associative section dimension."));
+                continue;
             }
 
-            // On the dimension returned, so a setting the one made again does not keep is reported too.
+            // Same ghost-guid failure mode as CreateAssociativeDimensions (#510), reported for
+            // interior elevation sub-views in #567: the create reports success and hands back a
+            // GUID although no dimension was created in any database. Verify before reporting
+            // the id, so the caller gets an error instead of an id that resolves to nothing.
+            API_Element createdElement = {};
+            createdElement.header.guid = element.header.guid;
+            if (ACAPI_Element_Get (&createdElement) != NoError) {
+                elements.Push (CreateErrorResponse (APIERR_GENERAL, "The section associative dimension was not created: Archicad reported success but no such element exists."));
+                continue;
+            }
+
             const GS::UniString notKept = GetCreatedDimensionSettingsNotKept (data, element);
             if (!notKept.IsEmpty ()) {
                 elements.Push (DeleteDimensionWithSettingsNotKept (element.header.guid, notKept));
