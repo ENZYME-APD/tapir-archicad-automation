@@ -771,13 +771,23 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   it labels the PR `needs-maintainer` and stops; removing the label hands the PR
   back with its fix round and review counts reset. `BOT_PR_STEWARD=false` turns it
   off; `needs-maintainer`, `do-not-merge` or draft takes a PR out of its hands.
-  `main` is merged in by the model and pushed with `GITHUB_TOKEN`; there is no
-  GitHub App for it (#1623). A step without a model checks the merge first and
-  hands the PR over at once (`needs-maintainer`, asking a person to merge `main`
-  in with "Update branch" or by hand and then remove the label) when `main`
-  brings changes under `.github/`, which `GITHUB_TOKEN` may not push, or the
-  merge conflicts under `.github/`, `tools/`, `archicad-addon/Tools/` or
-  `archicad-addon/Installer/`, which never go to the model. A person's push
+  `main` is merged in by the model and pushed with `GITHUB_TOKEN`. When `main`
+  brings changes under `.github/`, which `GITHUB_TOKEN` may not push, the model
+  only commits the merge and the `relay` job (no model, a checkout of `main`
+  without credentials, the commits as a git bundle) pushes it with the
+  `STEWARD_MERGE_TOKEN` secret, a fine-grained token of this repository only
+  (Contents, Workflows and Pull requests read and write), after checking that
+  the old head and the merged `main` are ancestors of the new head and that every
+  file under `.github/`, `tools/`, `archicad-addon/Tools/` and
+  `archicad-addon/Installer/` is `main`'s where `main` changed it since the merge
+  base, else the old head's; the sweep's Update
+  branch (a fixed test blocker, a branch older than its builds' dispatch trigger)
+  uses the same token. A step without a model checks the merge first and hands
+  the PR over at once (`needs-maintainer`, asking a person to merge `main` in
+  with "Update branch" or by hand and then remove the label) when the merge
+  conflicts under `.github/`, `tools/`, `archicad-addon/Tools/` or
+  `archicad-addon/Installer/`, which never go to the model, or when `main` brings
+  changes under `.github/` and the secret is not set. A person's push
   starts the build checks itself, so the sweep counts runs queued on a head as
   started. A fix run that pushes nothing ends its comment with
   `<!-- steward-fix-outcome: <outcome> <nonce> -->`: `transient-ci` re-runs the
