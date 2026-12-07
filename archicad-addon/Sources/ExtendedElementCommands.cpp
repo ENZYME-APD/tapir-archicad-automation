@@ -21298,7 +21298,7 @@ GS::Optional<GS::UniString> ModifyCurtainWallsCommand::GetInputParametersSchema 
         "properties": {
             "curtainWallsWithDetails": {
                 "type": "array",
-                "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset and nominalWidth, so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
+                "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth and the default junction and accessory settings (junction, accessory), so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
                 "items": {
                     "type": "object",
                     "properties": {
@@ -21351,6 +21351,14 @@ GS::Optional<GS::UniString> ModifyCurtainWallsCommand::GetInputParametersSchema 
                             "items": {
                                 "$ref": "#/CurtainWallPatternCell"
                             }
+                        },
+                        "junction": {
+                            "$ref": "#/CurtainWallMemberSettings",
+                            "description": "The new setting of the curtain wall's default junction, the one its junctions are made from (API_CurtainWallType::junctionData, the junction value GetDetailsOfElements returns). At least one key must be given."
+                        },
+                        "accessory": {
+                            "$ref": "#/CurtainWallMemberSettings",
+                            "description": "The new setting of the curtain wall's default accessory, the one its accessories are made from (API_CurtainWallType::accessoryData, the accessory value GetDetailsOfElements returns). At least one key must be given."
                         },
                         "visibility": {
                             "$ref": "#/StoryVisibility",
@@ -21816,6 +21824,32 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
         return CreateFailedExecutionResult (APIERR_BADPARS, displayError.Get ());
     }
 
+    // The setting of the default junction and accessory (junctionData, accessoryData, #3671),
+    // read back with the others below. ACAPI_ELEMENT_MASK_SET marks the first byte of a member,
+    // which is the flag Archicad reads.
+    bool junctionFlipped = false;
+    const GS::ObjectState* junction = item.Get ("junction");
+    const bool hasJunctionFlipped = junction != nullptr && junction->Get ("flipped", junctionFlipped);
+    if (junction != nullptr && !hasJunctionFlipped) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "'junction' has none of the keys ModifyCurtainWalls writes.");
+    }
+    if (hasJunctionFlipped) {
+        element.curtainWall.junctionData.flipped = junctionFlipped;
+        *reinterpret_cast<char*> (&mask.curtainWall.junctionData.flipped) = -1;
+        changed = true;
+    }
+    bool accessoryFlipped = false;
+    const GS::ObjectState* accessory = item.Get ("accessory");
+    const bool hasAccessoryFlipped = accessory != nullptr && accessory->Get ("flipped", accessoryFlipped);
+    if (accessory != nullptr && !hasAccessoryFlipped) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "'accessory' has none of the keys ModifyCurtainWalls writes.");
+    }
+    if (hasAccessoryFlipped) {
+        element.curtainWall.accessoryData.flipped = accessoryFlipped;
+        *reinterpret_cast<char*> (&mask.curtainWall.accessoryData.flipped) = -1;
+        changed = true;
+    }
+
     GS::Array<GS::ObjectState> coordinates;
     const bool hasCoordinates = item.Get ("coordinates", coordinates);
     if (hasCoordinates) {
@@ -21976,6 +22010,12 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
         }
         if (hasNominalWidth && std::fabs (readBack.curtainWall.nominalWidth - nominalWidth) > 1e-6) {
             return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply the nominal width to the curtain wall.");
+        }
+        if (hasJunctionFlipped && readBack.curtainWall.junctionData.flipped != junctionFlipped) {
+            return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply junction.flipped to the curtain wall.");
+        }
+        if (hasAccessoryFlipped && readBack.curtainWall.accessoryData.flipped != accessoryFlipped) {
+            return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply accessory.flipped to the curtain wall.");
         }
         if (!coordinates.IsEmpty ()) {
             // The reference line is read back too: a polygon change Archicad accepted but
