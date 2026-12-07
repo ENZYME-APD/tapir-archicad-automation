@@ -4701,6 +4701,13 @@ static GS::ObjectState CreateRailingDefaultNodeObjectState (const API_RailingTyp
     GS::ObjectState railEnd;
     AddRailingRailEndSettings (railEnd, railing.defNode.defRailEnd);
     os.Add ("railEnd", railEnd);
+    GS::Array<GS::ObjectState> handrailEnds;
+    for (const API_RailingRailEndType& handrailEnd : railing.defNode.defHandrailEnd) {
+        GS::ObjectState handrailEndOs;
+        AddRailingRailEndSettings (handrailEndOs, handrailEnd);
+        handrailEnds.Push (handrailEndOs);
+    }
+    os.Add ("handrailEnds", handrailEnds);
     return os;
 }
 
