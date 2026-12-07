@@ -10815,7 +10815,7 @@ static GS::Optional<GS::ObjectState> GetFailedExecutionResultIfNotEditable (cons
     }
 
     if (!ACAPI_Element_Filter (elemGuid, APIFilt_IsEditable)) {
-        return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("The element was not %s, because it is not editable.", operation));
+        return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("The element was not %s, because ", operation) + DescribeNotEditableElement () + ".");
     }
 
     const GS::Optional<GS::UniString> otherDatabase = GetOtherDatabaseOfElement (elemGuid);
@@ -15768,7 +15768,7 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
         if (ACAPI_Attribute_Get (&layerAttr) == NoError && (layerAttr.header.flags & APILay_Locked) != 0) {
             executionResults (CreateFailedExecutionResult (APIERR_LOCKEDLAY, "The element was not deleted, because its layer is locked."));
         } else if (!ACAPI_Element_Filter (elemGuid, APIFilt_IsEditable)) {
-            executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The element was not deleted, because it is not editable."));
+            executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The element was not deleted, because " + DescribeNotEditableElement () + "."));
         } else if (dryRun) {
             executionResults (CreateDryRunExecutionResult ("wouldDelete"));
         } else {
