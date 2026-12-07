@@ -102,7 +102,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "corner moved" }
+        { "path": "executionResults[0].success", "eq": true, "name": "corner moved" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal (shows Archicad's error otherwise)" }
       ]
     },
     {
@@ -140,7 +141,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "corner added" }
+        { "path": "executionResults[0].success", "eq": true, "name": "corner added" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal of the added corner (shows Archicad's error otherwise)" }
       ]
     },
     {

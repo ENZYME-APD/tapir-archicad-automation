@@ -151,7 +151,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "new outline written" }
+        { "path": "executionResults[0].success", "eq": true, "name": "new outline written" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal of the new outline (shows Archicad's error otherwise)" }
       ]
     },
     {
