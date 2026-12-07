@@ -113,6 +113,22 @@ class CommentTest(unittest.TestCase):
         # a test does not stand in for a try, nor a try for a test
         self.assertEqual(r.again_text([tested], new_head, to_test=False, to_try=True), "")
 
+    def test_the_newest_results_of_a_long_thread_are_read(self):
+        # GitHub answers 100 comments a page, oldest first: the results of a long pull request are on later pages
+        gh = r.GitHub("o/r", "t")
+        chatter = [{"user": {"login": "x"}, "body": "a comment"}] * 100
+        newest = {"user": {"login": "me"}, "body": "tapir-test: AC29 INT PASS 2/2 build 9f8e7d6 tapir 2.2.1"}
+        pages = {1: chatter, 2: chatter, 3: [newest]}
+        asked = []
+
+        def request(url, *_a, **_k):
+            asked.append(url)
+            return pages[int(url.rsplit("page=", 1)[1])]
+        with mock.patch.object(gh, "_request", side_effect=request):
+            self.assertEqual(gh.reports(7), [newest])
+            self.assertTrue(gh.already_reported(7, "9f8e7d6c5b4a", "29", "me"))
+        self.assertEqual(asked[:3], [f"issues/7/comments?per_page=100&page={n}" for n in (1, 2, 3)])
+
     def test_a_try_does_not_count_as_a_check_already_reported(self):
         gh = r.GitHub("o/r", "t")
         comment = {"user": {"login": "me"}, "body": r.try_comment(True, "29", "1.7.1", "1a2b3c4", "")}
