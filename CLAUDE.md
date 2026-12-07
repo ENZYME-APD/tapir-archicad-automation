@@ -948,8 +948,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   asks for a key of their own in the type's commands with a check that writes and reads each back, and
   starts the issue bot on it. Its pull requests change `archicad-addon/Sources/` and add checks, so the
   steward labels them `needs-test`, testers' runners test them and auto-merge merges them. The next run
-  after its pull requests are merged or closed (and the coverage was made after the last merge) closes
-  the issue, writes the fields still without a key into its body (`<!-- field-coverage-left: ... -->`)
+  after its pull requests are merged or closed (its split's parts counted once each, and the coverage
+  made from a `main` with every merge: the head of the latest successful API coverage run), or after
+  two days in which its split opened nothing, closes the issue, writes the fields still without a key into its body (`<!-- field-coverage-left: ... -->`)
   and a comment for a person, which later issues skip, and opens the next one. An issue a pull request
   closed (`Fixes #n`) gets that list on the next run. No model of its own; it checks out only the
   script from `main`; `FIELD_COVERAGE_ISSUES=false` turns it off.

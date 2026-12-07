@@ -20,7 +20,9 @@ name: Field Coverage Issues
 #     they get needs-test) and auto-merge carry them like any bot pull request.
 #   - The next run after the merges closes the issue once none of its fields is
 #     generic only on main any more, or once all its pull requests are merged or
-#     closed (and the coverage was made after the last merge). The fields still
+#     closed (and the coverage was made from a main that has every merge: the
+#     head of the latest successful API coverage run), or when its split chain
+#     opened nothing for two days. The fields still
 #     without a key are then written into its body
 #     (<!-- field-coverage-left: ... -->) and listed in a comment for a person;
 #     later issues skip them, so the loop never hands out the same field twice.
@@ -61,6 +63,7 @@ jobs:
       contents: read
       issues: write
       pull-requests: read
+      actions: read          # the commit the latest API coverage run was made from
     outputs:
       issue: ${{ steps.open.outputs.issue }}
     steps:
@@ -86,8 +89,34 @@ jobs:
 
           gh api "repos/$REPO/contents/field-coverage.json?ref=api-coverage" \
             -H "Accept: application/vnd.github.raw" > coverage.json
-          generated=$(date -u -d "$(jq -r .generatedAt coverage.json)" +%s)
+          # The commit of main the published coverage was made from: the head of the
+          # latest successful API coverage run (its generatedAt is when it was written,
+          # so a merge during that run would look covered by it).
+          covered_sha=$(gh api "repos/$REPO/actions/workflows/api_coverage.yml/runs?status=success&branch=main&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // empty')
+          if [ -z "$covered_sha" ]; then echo "::warning::No successful API coverage run found."; exit 0; fi
           epoch() { date -u -d "$1" +%s; }
+          now=$(date -u +%s)
+
+          # The pull requests of issue $1: on its claude/issue-<n>- branches.
+          prsOf() {
+            local prs='[]' part page
+            for page in 1 2 3 4 5; do
+              part=$(gh api "repos/$REPO/pulls?state=all&sort=created&direction=desc&per_page=100&page=$page")
+              prs=$(jq -s --arg p "claude/issue-$1-" '.[0] + [.[1][] | select(.head.ref | startswith($p))
+                      | {state, merged_at, closed_at, merge_commit_sha, ref: .head.ref}]' <(echo "$prs") <(echo "$part"))
+              [ "$(jq length <<<"$part")" -lt 100 ] && break
+            done
+            echo "$prs"
+          }
+          # Whether the coverage was made from a main that has every merge of these pull requests.
+          mergesCovered() {
+            local sha status
+            for sha in $(jq -r '.[] | select(.merged_at) | .merge_commit_sha' <<<"$1"); do
+              status=$(gh api "repos/$REPO/compare/$sha...$covered_sha" --jq .status)
+              case "$status" in ahead|identical) ;; *) return 1 ;; esac
+            done
+          }
 
           # Lists the fields of an issue still without a key into its body and a comment.
           # $1 number, $2 file with its body.
@@ -117,30 +146,27 @@ jobs:
               echo "#$n has no list of fields: not this workflow's to judge, so the next fields wait for it."; exit 0
             fi
             if [ -n "$left" ]; then
-              # Its pull requests: on its claude/issue-<n>- branches.
-              prs='[]'
-              for page in 1 2 3 4 5; do
-                part=$(gh api "repos/$REPO/pulls?state=all&sort=created&direction=desc&per_page=100&page=$page")
-                prs=$(jq -s --arg p "claude/issue-$n-" '.[0] + [.[1][] | select(.head.ref | startswith($p))
-                        | {state, merged_at}]' <(echo "$prs") <(echo "$part"))
-                [ "$(jq length <<<"$part")" -lt 100 ] && break
-              done
-              total=$(jq length <<<"$prs")
+              prs=$(prsOf "$n")
               if [ "$(jq '[.[] | select(.state == "open")] | length' <<<"$prs")" -gt 0 ]; then
                 echo "#$n: its pull requests are still open ($left)."; exit 0
               fi
+              # Still on its way: a split whose parts are not all opened (counted once
+              # each, as the issue bot does, so a closed retry of a part is not another
+              # part), or no pull request at all - unless nothing happened for two days:
+              # then the chain stopped, and what is left goes to a person.
               planned=$(gh api "repos/$REPO/issues/$n/comments?per_page=100" \
                 --jq '.[] | select(.user.login == "github-actions[bot]") | .body' |
                 grep -oE 'claude-split-plan: parts=[0-9]+' | tail -n 1 | grep -oE '[0-9]+$' || true)
-              if [ -n "$planned" ] && [ "$total" -lt "$planned" ]; then
-                echo "#$n: $total of $planned parts opened so far."; exit 0
+              parts=$(jq "[.[].ref | capture(\"^claude/issue-$n-part(?<k>[0-9]+)-\") | .k] | unique | length" <<<"$prs")
+              if [ "$(jq length <<<"$prs")" -eq 0 ] || { [ -n "$planned" ] && [ "$parts" -lt "$planned" ] && [ "$parts" -lt 6 ]; }; then
+                last=$(jq -r --arg c "$(jq -r .created_at open.json)" '[$c] + [.[].closed_at // empty] | max' <<<"$prs")
+                if [ $(( now - $(epoch "$last") )) -lt 172800 ]; then
+                  echo "#$n: its pull requests are not all opened yet."; exit 0
+                fi
+                echo "#$n: no new pull request for two days - closing it with what is left."
               fi
-              if [ "$total" -eq 0 ] && [ $(( $(date -u +%s) - $(epoch "$(jq -r .created_at open.json)") )) -lt 172800 ]; then
-                echo "#$n: no pull request yet."; exit 0
-              fi
-              merged=$(jq -r '[.[] | .merged_at // empty] | max // empty' <<<"$prs")
-              if [ -n "$merged" ] && [ "$generated" -le "$(epoch "$merged")" ]; then
-                echo "#$n: the coverage is older than its last merge; the next run judges it."; exit 0
+              if ! mergesCovered "$prs"; then
+                echo "#$n: the coverage was made before its last merge; the next run judges it."; exit 0
               fi
             fi
             recordLeft "$n" body.txt
@@ -151,16 +177,16 @@ jobs:
           fi
 
           # 2. The issues a pull request closed (Fixes #n) get their list too, once the
-          # coverage was made after they closed; until then the next fields wait.
+          # coverage was made from a main with its merges; until then the next fields wait.
           closed='[]'
           for page in 1 2 3; do
             part=$(gh api "repos/$REPO/issues?state=closed&labels=$LABEL&per_page=100&page=$page")
-            closed=$(jq -s '.[0] + [.[1][] | {number, body: (.body // ""), closed_at}]' <(echo "$closed") <(echo "$part"))
+            closed=$(jq -s '.[0] + [.[1][] | {number, body: (.body // "")}]' <(echo "$closed") <(echo "$part"))
             [ "$(jq length <<<"$part")" -lt 100 ] && break
           done
           for n in $(jq -r '.[] | select((.body | contains("<!-- field-coverage: ")) and (.body | contains("<!-- field-coverage-left:") | not)) | .number' <<<"$closed"); do
-            if [ "$generated" -le "$(epoch "$(jq -r --argjson n "$n" '.[] | select(.number == $n) | .closed_at' <<<"$closed")")" ]; then
-              echo "#$n closed after the coverage was made; the next run lists what it left."; exit 0
+            if ! mergesCovered "$(prsOf "$n")"; then
+              echo "#$n: the coverage was made before its merge; the next run lists what it left."; exit 0
             fi
             jq -r --argjson n "$n" '.[] | select(.number == $n) | .body' <<<"$closed" > body.txt
             recordLeft "$n" body.txt
