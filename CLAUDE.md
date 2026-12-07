@@ -773,7 +773,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `TRUSTED_TESTERS` repository variable, and then starts auto-merge; only on a pull request that
   adds or changes a check in `archicad-addon/Test/checks/`; anyone can post a result,
   so anyone else's pass ends nothing, and anyone's failure blocks), with no open thread by a
-  person and no changes requested;
+  person and no changes requested. A bot PR that adds or changes such a check is never merged
+  untested: it waits for at least one passing community test of its head, anyone's, also after the
+  72 hours and in the PR Smasher, so a check that diagnoses an issue does not merge, and close the
+  issue, when no tester ran it (release fixes excepted; `BOT_AUTO_MERGE_REQUIRE_TEST=false` turns it off);
   `BOT_AUTO_MERGE=false` turns that off. A `do-not-merge` or `needs-maintainer`
   label holds any PR, a person's as well as the bot's.
   Every run reads all open pull requests in one GraphQL query per 25 (draft, labels, author,

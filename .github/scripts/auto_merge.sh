@@ -132,6 +132,7 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
   echo "::group::PR #$pr"
   releaseFix=false
   passedTests=""
+  anyPassedTests=""
   pj=$(jq -c --argjson n "$pr" 'first(.[] | select(.number == $n))' <<<"$prs")
   case "$EXCLUDE" in
     *" $pr "*) echo "skip: left out by the person who started the run"; echo "::endgroup::"; continue ;;
@@ -251,6 +252,11 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     # description ending (see its header); anyone's pass ends nothing.
     passedTests=$(jq -r '[.[] | select(.__typename == "StatusContext" and (.context | startswith("archicad-test/"))
                          and .state == "SUCCESS" and ((.description // "") | endswith(", trusted tester"))) | .context] | join(" ")' <<<"$contexts")
+    # Anyone's pass: proof that a runner ran the checks on this head at
+    # all, which a pull request that adds or changes a check waits for
+    # (below). It ends no waiting time.
+    anyPassedTests=$(jq -r '[.[] | select(.__typename == "StatusContext" and (.context | startswith("archicad-test/"))
+                            and .state == "SUCCESS") | .context] | join(" ")' <<<"$contexts")
   fi
 
   # Gate 2: every check has to have passed. Pending, failing or
@@ -300,15 +306,19 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     if [ "${PR_SMASHER:-}" = "true" ]; then
       delayHours=0
     fi
+    # The runner's checks only say something about the change when it
+    # adds or changes one of them (the steward labels only such pull
+    # requests needs-test).
+    if ! testedFiles=$(gh pr diff "$pr" --repo "$REPO" --name-only); then
+      echo "skip: could not read the diff"
+      echo "::endgroup::"; continue
+    fi
+    hasCheck=false
+    if grep -qE '^archicad-addon/Test/checks/[^/]+\.json$' <<<"$testedFiles"; then
+      hasCheck=true
+    fi
     if [ -n "$passedTests" ] && [ "$delayHours" -ne 0 ]; then
-      # The runner's checks only say something about the change when
-      # it adds or changes one of them (the steward labels only such
-      # pull requests needs-test); otherwise the pass ends nothing.
-      if ! testedFiles=$(gh pr diff "$pr" --repo "$REPO" --name-only); then
-        echo "skip: could not read the diff"
-        echo "::endgroup::"; continue
-      fi
-      if grep -qE '^archicad-addon/Test/checks/[^/]+\.json$' <<<"$testedFiles"; then
+      if [ "$hasCheck" = "true" ]; then
         delayHours=0
         echo "a trusted tester passed its checks in Archicad on this head ($passedTests): no waiting time"
       else
@@ -356,6 +366,20 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
           fi
           ;;
       esac
+    fi
+
+    # A pull request that adds or changes a check waits for a community
+    # test of this head: its check is how the change, or the diagnosis
+    # of an issue only Archicad can make (#3645), gets tried, and with
+    # no tester online the waiting time alone would merge it untried
+    # (and close its issue). At least one archicad-test/* success on
+    # the head, anyone's; a failure already stopped it above. A release
+    # fix does not wait (the release waits on it), and
+    # BOT_AUTO_MERGE_REQUIRE_TEST=false turns this off.
+    if [ "$hasCheck" = "true" ] && [ "$releaseFix" != "true" ] \
+       && [ "${BOT_REQUIRE_TEST:-}" != "false" ] && [ -z "$anyPassedTests" ]; then
+      echo "skip: it adds or changes a check in archicad-addon/Test/checks/ and no community test has passed on $headOid yet"
+      echo "::endgroup::"; continue
     fi
 
     # claude-review must have been a success since at least
