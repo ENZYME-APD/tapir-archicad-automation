@@ -16,14 +16,14 @@ name: Archicad Test Status
 # failure; a head nobody tested has none, which does not block. A new push
 # makes a new head without the status, so the test is repeated for it.
 #
-# A pass by a trusted tester also ends a bot pull request's waiting time
-# (BOT_AUTO_MERGE_DELAY_HOURS), so this starts claude_auto_merge.yml after
-# setting one. Trusted: the repository's owner, members and collaborators
+# A pass by a trusted tester is what a bot pull request with a check waits
+# for before claude_auto_merge.yml merges it (nothing merges it untested), so
+# this starts claude_auto_merge.yml after setting one. Trusted: the repository's owner, members and collaborators
 # (the comment's author_association) and the logins in the TRUSTED_TESTERS
 # repository variable (separated by spaces or commas). Anyone else's pass is
-# recorded the same way but waits like an untested head: everyone can post a
+# recorded the same way but leaves the head untested: everyone can post a
 # result line, including whoever opened the issue a bot pull request was
-# written from, and the waiting time is when people get to look at it. Its
+# written from. Its
 # description ends in ", trusted tester" when it is trusted; only this job
 # and jobs that run no model hold statuses: write, and a login cannot hold a
 # comma or a space, so nobody else can write that ending.
@@ -123,7 +123,7 @@ jobs:
             -f target_url="$COMMENT_URL" >/dev/null
           echo "archicad-test/AC$version = $status on $head ($description)"
 
-          # A trusted pass ends a bot pull request's waiting time
+          # A trusted pass is what a bot pull request waits for
           # (claude_auto_merge.yml checks every other gate), and auto-merge
           # otherwise wakes only on a finished build or every six hours. A
           # status set with GITHUB_TOKEN starts no workflow, so start it here,

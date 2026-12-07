@@ -37,9 +37,9 @@ supported version.
 is the one list of them, each with its DevKit release. The build checks, the release,
 the weekly release's asset count, the API coverage, the bots' DevKit download,
 `build_all_win.bat` and the docs generator all read it through
-[tools/devkits.py](tools/devkits.py). A new Archicad version needs no person:
+[tools/devkits.py](tools/devkits.py). A new Archicad version needs a person only to merge it:
 `.github/workflows/archicad_devkit_update.yml` adds it there when Graphisoft publishes
-its DevKit, and the bot pipeline builds, fixes and merges it (see CI). Never change a
+its DevKit, and the bot pipeline builds and fixes it (see CI). Never change a
 listed version's release on a whim: add-ons built with a later DevKit build may need a
 later Archicad update.
 
@@ -628,7 +628,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   their error lines, and starts the issue bot on it (`request_fix` job;
   `RELEASE_FIX=false` turns it off; at most `RELEASE_FIX_MAX_ATTEMPTS`, default 2,
   issues per version reach the bot, then `needs-maintainer`; `RELEASE_FAILURE_NOTIFY`
-  is appended as a cc). Its fix is merged without the waiting time (see
+  is appended as a cc). Its fix is merged without a test in Archicad (see
   `claude_auto_merge.yml`), and the merge starts the release again. An unpublished
   tag left on an older commit is deleted with its draft releases and the fixed
   `main` re-tagged under the same version, only when that version has no published
@@ -699,9 +699,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   build, x.3000 or later, with Windows and macOS zips), `tools/devkits.py update` adds
   it there and to the README's download table, and this opens a bot PR on a
   `claude/devkit-<version>-<release>` branch and starts the steward. The steward
-  builds it and fixes what the new DevKit breaks, and `claude_auto_merge.yml`
-  merges it like any bot PR. `devkits.json` is a release critical path, so
-  auto-merge lets a bot PR through with it only when the file is `main`'s with new
+  builds it and fixes what the new DevKit breaks; it changes no check, so no tester's runner
+  tries it and a person merges it. `devkits.json` is a release critical path, so
+  auto-merge (the PR Smasher) lets a bot PR through with it only when the file is `main`'s with new
   versions appended (ascending, each `NN.NNNN` of its own version, nothing else
   changed) and the branch is named after the newest one. `DEVKIT_UPDATE=false`
   turns it off.
@@ -769,18 +769,17 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   not, so a refused command no longer loses the verdict.
 - `claude_auto_merge.yml` — merges green, non-draft PRs by write-access human
   authors that touch no release-critical path. It also merges the issue bot's
-  PRs (`claude/` branches) with no human interaction once every build check is
-  green and `claude-review` has been a success for `BOT_AUTO_MERGE_DELAY_HOURS`
-  (default 72), or at once when a trusted tester's community test of the head passed in
-  Archicad (an `archicad-test/AC<version>` success that `archicad_test_status.yml` marks
-  `, trusted tester` for the repository's owner, members, collaborators and the logins in the
-  `TRUSTED_TESTERS` repository variable, and then starts auto-merge; only on a pull request that
-  adds or changes a check in `archicad-addon/Test/checks/`; anyone can post a result,
-  so anyone else's pass ends nothing, and anyone's failure blocks), with no open thread by a
-  person and no changes requested. A bot PR that adds or changes such a check is never merged
-  untested: it waits for at least one passing community test of its head, anyone's, also after the
-  72 hours and in the PR Smasher, so a check that diagnoses an issue does not merge, and close the
-  issue, when no tester ran it (release fixes excepted; `BOT_AUTO_MERGE_REQUIRE_TEST=false` turns it off);
+  PRs (`claude/` branches) with no human interaction, but only tested ones and never because
+  time passed: once every build check is green, `claude-review` is a success, no open thread by a
+  person or change request stands, and a trusted tester (the repository's owner, members,
+  collaborators and the logins in the `TRUSTED_TESTERS` repository variable) has tried the head in
+  Archicad. For a PR that adds or changes a check in `archicad-addon/Test/checks/` (only those get
+  `needs-test`) that is an `archicad-test/AC<version>` success that `archicad_test_status.yml` marks
+  `, trusted tester` (it then starts auto-merge); for one labelled `needs-try`, a trusted tester's
+  `tapir-try: … WORKS` comment for the head (read from the comments, picked up by the next run).
+  Anyone can post a result, so anyone else's pass counts for nothing, and anyone's failure, or
+  `tapir-try: … PROBLEM`, blocks. A bot PR no tester can run (a Grasshopper component, the website,
+  a new Archicad version) is merged by a person.
   `BOT_AUTO_MERGE=false` turns that off. A `do-not-merge` or `needs-maintainer`
   label holds any PR, a person's as well as the bot's.
   Every run reads all open pull requests in one GraphQL query per 25 (draft, labels, author,
@@ -790,8 +789,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   Reading each pull request with calls of its own after every build used up the `GITHUB_TOKEN`
   API limit all workflows share (5 Dec 2026). A dispatch with `dry_run` only says what it would merge;
   one with `pr_smasher` (the PR Smasher: "Run workflow" by a person, e.g. before a release; its run is
-  named "PR Smasher") merges bot PRs without the
-  waiting time, every other gate (labels, drafts, builds, review, tests, people, critical paths) kept,
+  named "PR Smasher") merges the ready bot PRs also untested in Archicad, the person's decision, every
+  other gate (labels, drafts, builds, review, failed tests and problems found by hand, people,
+  critical paths) kept,
   and none of the numbers in its `leave_out` input. Every run's summary lists every open pull request
   (ready ones first, the others with why not), so a person runs it with `dry_run` first to see the list.
   The pass is `.github/scripts/auto_merge.sh`, the table `.github/scripts/auto_merge_summary.py`.
@@ -800,7 +800,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   that label, whose body starts with `<!-- release-failure: <version> run=<id> -->`
   naming a weekly release run that failed while the issue was opened, for the version
   `main` still carries; the PR on the issue's `claude/issue-<n>-` branch with
-  `Fixes #<n>`) skips the waiting time, and its merge starts `weekly_release.yml`;
+  `Fixes #<n>`) needs no test in Archicad (its green build is the fix), and its merge starts `weekly_release.yml`;
   `claude_pr_review.yml` starts auto-merge when it records a passing verdict, so the
   merge follows the review at once.
 - `schema_refinement.yml` — manually validate a reviewed draft against current main,
@@ -873,8 +873,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   open, at most six times `GRASSHOPPER_COVERAGE_BATCH` (default 8), and starts the issue bot on it,
   which writes their components with `tools/new_gh_component.py`, draws the icons and opens one pull
   request, or splits the issue into parts of about that many commands, so they have the week to get
-  into the next release (a bot pull request waits 72 hours, so a run just before the release could
-  not make it). One issue at a time, so an issue the bot could not finish holds the next ones until
+  into the next release (a Grasshopper pull request has no check a tester can run, so a person merges
+  it, which a run just before the release would leave no time for). One issue at a time, so an issue the bot could not finish holds the next ones until
   a person looks; a split issue stays open after its last part, so the next run closes it once each
   of its commands has a component on `main`. No checkout, no model of its own;
   `GRASSHOPPER_COVERAGE_ISSUES=false` turns it off. The issue bot's `fix` job and the steward's
