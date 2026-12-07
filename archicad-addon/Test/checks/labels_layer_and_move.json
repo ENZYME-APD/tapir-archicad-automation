@@ -93,7 +93,7 @@
         "labelsWithDetails": [
           {
             "elementId": { "guid": "${l1}" },
-            "begCoordinate": { "x": 805.0, "y": 810.0 },
+            "begCoordinate": { "x": 805.0, "y": 811.0 },
             "midCoordinate": { "x": 806.0, "y": 812.0 },
             "endCoordinate": { "x": 808.0, "y": 812.0 }
           },
@@ -123,7 +123,7 @@
       },
       "expect": [
         { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 805.0, "name": "label 1 begin x moved" },
-        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 810.0, "name": "label 1 begin y moved" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 811.0, "name": "label 1 begin y moved" },
         { "path": "detailsOfElements[0].details.midCoordinate.x", "approx": 806.0, "name": "label 1 mid x moved" },
         { "path": "detailsOfElements[0].details.midCoordinate.y", "approx": 812.0, "name": "label 1 mid y moved" },
         { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 808.0, "name": "label 1 end x moved" },

@@ -6119,6 +6119,14 @@ static GS::Optional<GS::UniString> MoveLabelToCoordinates (const API_Guid& label
             putBack = false;
         }
     }
+    // The put-back is read back too: a drag Archicad applied only in part is not reported as undone.
+    if (putBack) {
+        API_Element restored = {};
+        restored.header.guid = labelGuid;
+        putBack = ACAPI_Element_Get (&restored) == NoError &&
+            IsSameLabelPoint (restored.label.begC, label.begC) &&
+            (!label.hasLeaderLine || (IsSameLabelPoint (restored.label.midC, label.midC) && IsSameLabelPoint (restored.label.endC, label.endC)));
+    }
     moved = !putBack;
     return putBack ?
         GS::UniString ("Archicad did not place the label at the given coordinates, so it was left where it was. To move the whole label, MoveElements moves it by a vector.") :
