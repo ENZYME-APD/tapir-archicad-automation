@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T00:27:43Z",
+ "generatedAt": "2026-12-07T01:28:45Z",
  "releases": [
   {
    "tag": "ac-addon-0.1.1",
@@ -712,7 +712,7 @@
     "TapirAddOn_AC25_Mac": 79,
     "TapirAddOn_AC25_Win": 174,
     "TapirAddOn_AC26_Mac": 123,
-    "TapirAddOn_AC26_Win": 402,
+    "TapirAddOn_AC26_Win": 403,
     "TapirAddOn_AC27_Mac": 180,
     "TapirAddOn_AC27_Win": 862,
     "TapirAddOn_AC28_Mac": 271,
@@ -740,7 +740,7 @@
     "TapirAddOn_AC29_Mac": 1144,
     "TapirAddOn_AC29_Win": 1726,
     "TapirAddOn_AC30_Mac": 241,
-    "TapirAddOn_AC30_Win": 570,
+    "TapirAddOn_AC30_Win": 571,
     "TapirInstaller_Mac": 539,
     "TapirInstaller_Win": 1553
    }
@@ -758,7 +758,7 @@
     "TapirAddOn_AC28_Mac": 547,
     "TapirAddOn_AC28_Win": 1721,
     "TapirAddOn_AC29_Mac": 1761,
-    "TapirAddOn_AC29_Win": 3461,
+    "TapirAddOn_AC29_Win": 3463,
     "TapirAddOn_AC30_Mac": 717,
     "TapirAddOn_AC30_Win": 1955,
     "TapirInstaller_Mac": 1436,
@@ -796,7 +796,7 @@
     "TapirAddOn_AC25_Mac": 21,
     "TapirAddOn_AC25_Win": 163,
     "TapirAddOn_AC26_Mac": 51,
-    "TapirAddOn_AC26_Win": 271,
+    "TapirAddOn_AC26_Win": 272,
     "TapirAddOn_AC27_Mac": 117,
     "TapirAddOn_AC27_Win": 430,
     "TapirAddOn_AC28_Mac": 172,
@@ -818,18 +818,18 @@
     "TapirAddOn_AC25_Mac": 30,
     "TapirAddOn_AC25_Win": 144,
     "TapirAddOn_AC26_Mac": 63,
-    "TapirAddOn_AC26_Win": 357,
-    "TapirAddOn_AC27_Mac": 128,
-    "TapirAddOn_AC27_Win": 490,
-    "TapirAddOn_AC28_Mac": 211,
-    "TapirAddOn_AC28_Win": 770,
+    "TapirAddOn_AC26_Win": 358,
+    "TapirAddOn_AC27_Mac": 129,
+    "TapirAddOn_AC27_Win": 491,
+    "TapirAddOn_AC28_Mac": 212,
+    "TapirAddOn_AC28_Win": 776,
     "TapirAddOn_AC29_Mac": 446,
-    "TapirAddOn_AC29_Win": 1116,
-    "TapirAddOn_AC30_Mac": 261,
-    "TapirAddOn_AC30_Win": 790,
-    "TapirInstaller_Mac": 469,
+    "TapirAddOn_AC29_Win": 1121,
+    "TapirAddOn_AC30_Mac": 262,
+    "TapirAddOn_AC30_Win": 792,
+    "TapirInstaller_Mac": 470,
     "TapirInstaller_Mac_<version>": 4,
-    "TapirInstaller_Win": 1583,
+    "TapirInstaller_Win": 1586,
     "TapirInstaller_Win_<version>": 39
    }
   }
