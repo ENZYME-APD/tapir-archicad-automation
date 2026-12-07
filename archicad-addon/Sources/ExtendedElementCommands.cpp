@@ -4821,7 +4821,6 @@ const char* ColumnSurfaceAndFillSchemaProperties = R"(
 const char* BeamSurfaceAndFillSchemaProperties = R"(
                         "cutFillPen": { "$ref": "#/OverriddenPen", "description": "Overrides the pen of the cut fill. Written from Archicad 27." },
                         "cutFillBackgroundPen": { "$ref": "#/OverriddenPen", "description": "Overrides the background pen of the cut fill. Written from Archicad 27." },
-                        "junctionSequence": { "type": "integer", "minimum": 0, "maximum": 999, "description": "Tie-breaker used when two beams meet with the same priority, or when 3 or more beams meet in a junction. Read back; the item fails when Archicad does not keep it." },
                         "coverFill": { "$ref": "#/CoverFill", "description": "The cover fill of the beam in the floor plan, as GetDetailsOfElements returns it." })";
 
 const char* SlabSurfaceAndFillSchemaProperties = R"(
@@ -5006,10 +5005,6 @@ GS::Optional<GS::UniString> ApplyBeamSurfaceAndFillSettings (API_Element& elemen
     if (idError.HasValue ()) {
         return idError;
     }
-    Int32 junctionSequence = 0;
-    if (details.Contains ("junctionSequence") && (!details.Get ("junctionSequence", junctionSequence) || junctionSequence < 0 || junctionSequence > 999)) {
-        return GS::UniString ("'junctionSequence' must be an integer from 0 to 999.");
-    }
 #ifdef ServerMainVers_2700
     GS::ObjectState cutFillPenOs;
     if (details.Get ("cutFillPen", cutFillPenOs)) {
@@ -5059,22 +5054,7 @@ GS::Optional<GS::UniString> ApplyBeamSurfaceAndFillSettings (API_Element& elemen
         ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, coverFillTransformation);
         changed = true;
     }
-    // The junction sequence (#3693), here as CreateBeams and ModifyBeams both use this function;
-    // ModifyBeams reads it back with the display settings, CreateBeams in GetSettingsNotKept.
-    if (details.Contains ("junctionSequence")) {
-        element.beam.sequence = junctionSequence;
-        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, sequence);
-        changed = true;
-    }
     return {};
-}
-
-GS::UniString GetBeamJunctionSequenceNotKept (const API_BeamType& wanted, const API_BeamType& stored, const GS::ObjectState& details)
-{
-    if (!details.Contains ("junctionSequence") || stored.sequence == wanted.sequence) {
-        return {};
-    }
-    return GS::UniString::Printf (" junctionSequence is %d.", static_cast<int> (stored.sequence));
 }
 
 GS::Optional<GS::UniString> ApplySlabSurfaceAndFillSettings (API_Element& element, API_Element& mask, const GS::ObjectState& details, bool& changed)
@@ -11002,20 +10982,6 @@ GSErrCode CreateBeamsCommand::AfterCreate (const API_Element& requestedElement, 
         return APIERR_MEMFULL;
     }
     return ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_BeamHole, true);
-}
-
-// A given junctionSequence Archicad did not keep fails the item (#3693).
-GS::UniString CreateBeamsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
-{
-    if (!parameters.Contains ("junctionSequence")) {
-        return {};
-    }
-    API_Element created = {};
-    created.header.guid = newElementGuid;
-    if (ACAPI_Element_Get (&created) != NoError) {
-        return " The new beam could not be read back to check junctionSequence.";
-    }
-    return GetBeamJunctionSequenceNotKept (requestedElement.beam, created.beam, parameters);
 }
 
 // AfterCreate, then the begCut and endCut of the item (#3238), written on the new beam as
@@ -20859,7 +20825,7 @@ GS::ObjectState ModifyBeamsCommand::Execute (const GS::ObjectState& parameters, 
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, displayError.Get ()));
                 continue;
             }
-            if (HasBeamDisplaySettings (item) || item.Contains ("junctionSequence")) {
+            if (HasBeamDisplaySettings (item)) {
                 // This item's result is the next one pushed; it is checked after the command.
                 BeamDisplayCheck check = {};
                 check.resultIndex = results.GetSize ();
@@ -20977,10 +20943,9 @@ GS::ObjectState ModifyBeamsCommand::Execute (const GS::ObjectState& parameters, 
                 results[check.resultIndex] = CreateFailedExecutionResult (err, "Failed to read the beam back after the change.");
                 continue;
             }
-            const GS::UniString notApplied = GetBeamDisplaySettingsNotApplied (check.wanted, changed.beam, *check.item) +
-                                             GetBeamJunctionSequenceNotKept (check.wanted, changed.beam, *check.item);
+            const GS::UniString notApplied = GetBeamDisplaySettingsNotApplied (check.wanted, changed.beam, *check.item);
             if (!notApplied.IsEmpty ()) {
-                results[check.resultIndex] = CreateFailedExecutionResult (APIERR_REFUSEDPAR, GS::UniString ("Archicad did not apply every given display setting or junctionSequence to the beam; the other given fields were changed.") + notApplied);
+                results[check.resultIndex] = CreateFailedExecutionResult (APIERR_REFUSEDPAR, GS::UniString ("Archicad did not apply every given display setting to the beam; the other given fields were changed.") + notApplied);
             }
         }
         // A value Archicad left as it was keeps the item a success, with a warning naming the

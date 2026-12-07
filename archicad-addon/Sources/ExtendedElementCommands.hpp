@@ -73,10 +73,9 @@ extern const char* BeamSurfaceAndFillSchemaProperties;
 extern const char* SlabSurfaceAndFillSchemaProperties;
 
 GS::Optional<GS::UniString> ApplyColumnSurfaceAndFillSettings (API_Element& element, API_Element& mask, const GS::ObjectState& details, bool& changed);
-// Names zoneRel of a column / junctionSequence of a beam (starting with a space) when details gives
-// it and the stored element does not have the wanted value (#3693); empty otherwise.
+// Names zoneRel of a column (starting with a space) when details gives it and the stored column
+// does not have the wanted value (#3693); empty otherwise.
 GS::UniString GetColumnZoneRelNotKept (const API_ColumnType& wanted, const API_ColumnType& stored, const GS::ObjectState& details);
-GS::UniString GetBeamJunctionSequenceNotKept (const API_BeamType& wanted, const API_BeamType& stored, const GS::ObjectState& details);
 // Writes width and height (a column's depth) of a column or beam segment; see the definition.
 void ApplySectionSize (API_AssemblySegmentData& segment, const GS::Optional<double>& width, const GS::Optional<double>& height, bool hasIsWidthAndHeightLinked, bool isWidthAndHeightLinked);
 GS::Optional<GS::UniString> ApplyBeamSurfaceAndFillSettings (API_Element& element, API_Element& mask, const GS::ObjectState& details, bool& changed);
@@ -152,7 +151,6 @@ public:
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
     virtual GSErrCode AfterCreate (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
     virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const override;
-    virtual GS::UniString GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
 
 private:
     // The segment length schemes SetTypeSpecificParameters gave the item being created, written

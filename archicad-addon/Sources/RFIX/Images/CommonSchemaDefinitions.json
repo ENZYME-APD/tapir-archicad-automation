@@ -14071,7 +14071,7 @@
             },
             "junctionSequence": {
                 "type": "integer",
-                "description": "Tie-breaker (0-999) used when two beams meet with the same priority, or when 3 or more beams meet in a junction (API_BeamType::sequence). CreateBeams and ModifyBeams take the same key."
+                "description": "Tie-breaker (0-999) used when two beams meet with the same priority, or when 3 or more beams meet in a junction (API_BeamType::sequence), as Archicad stores it, which can be a multiple of the value set in the dialog. Read only: CreateBeams and ModifyBeams do not write it, as Archicad does not keep the value written."
             },
             "linkToSettings": {
                 "$ref": "#/LinkToSettings",

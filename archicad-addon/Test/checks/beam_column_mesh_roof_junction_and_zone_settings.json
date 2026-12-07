@@ -1,10 +1,10 @@
 {
-  "title": "Beams, columns, meshes and roofs: CreateBeams and ModifyBeams write junctionSequence, CreateColumns and ModifyColumns zoneRel, CreateMeshes and ModifyMeshes floorFill.use3DHatching, CreateRoofs and ModifyRoofs junctionOrder, each read back with GetDetailsOfElements, which also reports their linkToSettings and the segments' relativeHomeStoryLevel (#3693)",
+  "title": "Beams, columns, meshes and roofs: CreateColumns and ModifyColumns zoneRel, CreateMeshes and ModifyMeshes floorFill.use3DHatching, CreateRoofs and ModifyRoofs junctionOrder, each read back with GetDetailsOfElements, which also reports a beam's junctionSequence (read only), their linkToSettings and the segments' relativeHomeStoryLevel (#3693)",
   "minTapir": "2.2.1",
   "requiresEmpty": [ "Beam", "Column", "Mesh", "Roof" ],
   "steps": [
     {
-      "id": "beam with junctionSequence 7",
+      "id": "a beam",
       "command": "CreateBeams",
       "params": {
         "beamsData": [
@@ -12,8 +12,7 @@
             "begCoordinate": { "x": 900.0, "y": 900.0 },
             "endCoordinate": { "x": 906.0, "y": 900.0 },
             "zCoordinate": 3.0,
-            "floorIndex": 0,
-            "junctionSequence": 7
+            "floorIndex": 0
           }
         ]
       },
@@ -28,26 +27,8 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${b1}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.junctionSequence", "eq": 7, "name": "junctionSequence 7 kept at creation" },
+        { "path": "detailsOfElements[0].details.junctionSequence", "exists": true, "name": "beam junctionSequence read" },
         { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "exists": true, "name": "beam home story link read" }
-      ]
-    },
-    {
-      "id": "ModifyBeams junctionSequence 12",
-      "command": "ModifyBeams",
-      "creates": false,
-      "params": { "beamsWithDetails": [ { "elementId": { "guid": "${b1}" }, "junctionSequence": 12 } ] },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "ModifyBeams reports success" }
-      ]
-    },
-    {
-      "id": "read the modified beam",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${b1}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.junctionSequence", "eq": 12, "name": "junctionSequence 12 read back" }
       ]
     },
     {

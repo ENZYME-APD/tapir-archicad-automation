@@ -5077,7 +5077,8 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("isFlipped", elem.beam.isFlipped);
                 typeSpecificDetails.Add ("profileAngle", elem.beam.profileAngle);
                 typeSpecificDetails.Add ("anchorPoint", AnchorIdToString (static_cast<API_AnchorID> (elem.beam.anchorPoint)));
-                // The junction sequence, which CreateBeams and ModifyBeams write, and the home story link (#3693).
+                // The junction sequence (read only: Archicad does not keep a written value as given) and
+                // the home story link (#3693).
                 typeSpecificDetails.Add ("junctionSequence", elem.beam.sequence);
                 typeSpecificDetails.Add ("linkToSettings", CreateLinkToSettingsObjectState (elem.beam.linkToSettings));
                 // The floor plan display settings, under the names ModifyBeams takes (#2529).
