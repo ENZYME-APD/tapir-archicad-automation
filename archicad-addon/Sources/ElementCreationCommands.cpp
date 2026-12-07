@@ -2567,9 +2567,9 @@ static const char* ArcLineCategorySchemaProperty = R"(,
                         "description": "Optional line category. By default the line category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
                     })";
 
-// Refuses an unknown lineCategory before the Arc or Circle is created. The category itself is
+// Refuses an unknown lineCategory before the Arc or Circle is created. An Arc's category is
 // written by ApplyArcLineCategory after the create: ACAPI_Element_Create refused a new arc whose
-// determination was set (APIERR_BADINDEX in Archicad 30, #3671).
+// determination was set (APIERR_BADINDEX in Archicad 30, #3671). A Circle's is set before it.
 static GS::Optional<GS::ObjectState> CheckArcLineCategoryParameter (const GS::ObjectState& parameters)
 {
     GS::UniString lineCategory;
@@ -2580,9 +2580,10 @@ static GS::Optional<GS::ObjectState> CheckArcLineCategoryParameter (const GS::Ob
     return {};
 }
 
-// Writes the lineCategory of a new Arc or Circle with ACAPI_Element_Change and reads it back, for
-// AfterCreateWithReason: one Archicad refuses or does not keep fails the item (#3671).
-static GSErrCode ApplyArcLineCategory (const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason)
+// Reads the lineCategory of a new Arc or Circle back, for AfterCreateWithReason, and when it was
+// not kept writes it with ACAPI_Element_Change (only when allowChange: an Arc, as a Circle
+// changed that way became an Arc); one Archicad refuses or does not keep fails the item (#3671).
+static GSErrCode ApplyArcLineCategory (const API_Guid& newElementGuid, const GS::ObjectState& parameters, bool allowChange, GS::UniString& failureReason)
 {
     GS::UniString lineCategory;
     short determination = APILine_DetOrigin;
@@ -2598,6 +2599,10 @@ static GSErrCode ApplyArcLineCategory (const API_Guid& newElementGuid, const GS:
     }
     if (element.arc.determination == determination) {
         return NoError;
+    }
+    if (!allowChange) {
+        failureReason = "Archicad did not keep lineCategory: it is " + LineCategoryToString (element.arc.determination) + " instead of " + lineCategory;
+        return APIERR_GENERAL;
     }
     element.arc.determination = determination;
     API_Element mask = {};
@@ -3504,7 +3509,7 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
 
 GSErrCode CreateArcsCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
 {
-    return ApplyArcLineCategory (newElementGuid, parameters, failureReason);
+    return ApplyArcLineCategory (newElementGuid, parameters, true, failureReason);
 }
 
 CreateCirclesCommand::CreateCirclesCommand () :
@@ -3587,12 +3592,22 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     element.circle.ratio = 1.0;
 
     SetLineFamilySettingsParameters (parameters, element.circle.linePen, element.circle.ltypeInd, element.circle.roomSeparator);
-    return CheckArcLineCategoryParameter (parameters);
+    const GS::Optional<GS::ObjectState> lineCategoryError = CheckArcLineCategoryParameter (parameters);
+    if (lineCategoryError.HasValue ()) {
+        return lineCategoryError;
+    }
+    // A Circle gets its line category with the create: ACAPI_Element_Change on a new Circle
+    // turned it into an Arc (Archicad 27, #3671).
+    GS::UniString lineCategory;
+    if (parameters.Get ("lineCategory", lineCategory)) {
+        LineCategoryFromString (lineCategory, element.circle.determination);
+    }
+    return {};
 }
 
 GSErrCode CreateCirclesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
 {
-    return ApplyArcLineCategory (newElementGuid, parameters, failureReason);
+    return ApplyArcLineCategory (newElementGuid, parameters, false, failureReason);
 }
 
 CreateHotspotsCommand::CreateHotspotsCommand () :
