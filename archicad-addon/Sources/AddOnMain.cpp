@@ -1745,7 +1745,8 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateFavoritesFromElementsCommand> (
             favoritesCommands, "1.1.2",
-            "Create favorites from the given elements."
+            "Create favorites from the given elements. From Archicad 29 an MEP route (Duct, Pipe or Cable Carrier) "
+            "gives a Favorite of its settings too; its folder must exist."
         );
         err |= RegisterCommand<ImportFavoritesCommand> (
             favoritesCommands, "1.5.0",
