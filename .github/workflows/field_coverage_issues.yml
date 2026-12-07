@@ -40,8 +40,10 @@ name: Field Coverage Issues
 #   - when an issue is done except that the coverage predates its merges, it
 #     starts the API coverage run itself (job `coverage`; not while one is
 #     queued or running), and
-#   - after every API coverage run (workflow_run): its own and the scheduled
-#     ones, which also catch a merge whose run was missed; and by hand.
+#   - after every API coverage run: the scheduled ones and a person's by
+#     workflow_run, which also catch a merge whose run was missed; its own
+#     through a dispatch from api_coverage.yml's `follow` job, as GitHub starts
+#     no workflow_run for a run GITHUB_TOKEN started; and by hand.
 #
 # How many at once. Not the testers: their runners test every needs-test pull
 # request by themselves, tens a day. What limits it is the model: at most
@@ -296,7 +298,7 @@ jobs:
   coverage:
     # An issue is done but the published coverage predates its merges: start the
     # API coverage run now instead of waiting up to six hours (more when GitHub
-    # drops the schedule); its completion runs this workflow again. Not while
+    # drops the schedule); its `follow` job runs this workflow again. Not while
     # one is queued or running, which brings the same.
     needs: open
     if: ${{ needs.open.outputs.coverage == 'true' }}
