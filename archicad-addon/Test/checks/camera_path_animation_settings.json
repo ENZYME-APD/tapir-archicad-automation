@@ -1,0 +1,141 @@
+{
+  "title": "GetCameras reads, and CreateCameras, ModifyCameras and ModifyCameraSets write, the frames a camera waits, the Bezier direction of the path and the cameras the animation shows (#3693)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "create a Camera Set",
+      "command": "CreateCameraSets",
+      "params": {
+        "cameraSets": [
+          { "name": "Tapir check camera animation" }
+        ]
+      },
+      "save": {
+        "set": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "set created" }
+      ]
+    },
+    {
+      "id": "create four cameras, the first with its wait frames and Bezier direction",
+      "command": "CreateCameras",
+      "params": {
+        "cameras": [
+          {
+            "cameraSetElementId": { "guid": "${set}" },
+            "cameraPosition": { "x": 831.25, "y": 832.5, "z": 1.75 },
+            "targetPosition": { "x": 841.25, "y": 832.5, "z": 1.25 },
+            "waitFrames": 17,
+            "bezierLengthPrevious": 2.5,
+            "bezierLengthNext": 1.25,
+            "bezierDirectionAngle": 1.5707963267948966
+          },
+          {
+            "cameraSetElementId": { "guid": "${set}" },
+            "cameraPosition": { "x": 851.5, "y": 833.75, "z": 2.25 },
+            "targetPosition": { "x": 851.5, "y": 843.75, "z": 1.5 }
+          },
+          {
+            "cameraSetElementId": { "guid": "${set}" },
+            "cameraPosition": { "x": 861.5, "y": 834.75, "z": 2.25 },
+            "targetPosition": { "x": 861.5, "y": 844.75, "z": 1.5 }
+          },
+          {
+            "cameraSetElementId": { "guid": "${set}" },
+            "cameraPosition": { "x": 871.5, "y": 835.75, "z": 2.25 },
+            "targetPosition": { "x": 871.5, "y": 845.75, "z": 1.5 }
+          }
+        ]
+      },
+      "save": {
+        "cam1": "elements[0].elementId.guid",
+        "cam2": "elements[1].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 4 },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "camera 1 created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "camera 2 created" },
+        { "path": "elements[2].elementId.guid", "exists": true, "name": "camera 3 created" },
+        { "path": "elements[3].elementId.guid", "exists": true, "name": "camera 4 created" }
+      ]
+    },
+    {
+      "id": "GetCameras reads what CreateCameras wrote",
+      "command": "GetCameras",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "cameraSets[*].cameras[*].waitFrames", "contains": 17, "name": "camera 1 waits 17 frames" },
+        { "path": "cameraSets[*].cameras[*].bezierLengthPrevious", "contains": 2.5, "name": "camera 1 Bezier length to the previous camera" },
+        { "path": "cameraSets[*].cameras[*].bezierLengthNext", "contains": 1.25, "name": "camera 1 Bezier length to the next camera" },
+        { "path": "cameraSets[*].cameras[*].bezierDirectionAngle", "contains": 1.5707963267948966, "name": "camera 1 Bezier direction angle" },
+        { "path": "cameraSets[*].showFrom", "exists": true, "name": "the set's showFrom read" },
+        { "path": "cameraSets[*].showTo", "exists": true, "name": "the set's showTo read" }
+      ]
+    },
+    {
+      "id": "ModifyCameras changes camera 2's wait frames and Bezier direction; a negative length is refused",
+      "command": "ModifyCameras",
+      "creates": false,
+      "params": {
+        "cameras": [
+          {
+            "cameraElementId": { "guid": "${cam2}" },
+            "waitFrames": 13,
+            "bezierLengthPrevious": 3.25,
+            "bezierLengthNext": 4.75,
+            "bezierDirectionAngle": 0.625
+          },
+          {
+            "cameraElementId": { "guid": "${cam1}" },
+            "bezierLengthNext": -1.0
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 2 },
+        { "path": "executionResults[0].success", "eq": true, "name": "camera 2 changed" },
+        { "path": "executionResults[1].success", "eq": false, "name": "negative Bezier length refused" }
+      ]
+    },
+    {
+      "id": "GetCameras reads camera 2's new values, and camera 1 keeps its own",
+      "command": "GetCameras",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "cameraSets[*].cameras[*].waitFrames", "contains": 13, "name": "camera 2 waits 13 frames" },
+        { "path": "cameraSets[*].cameras[*].bezierLengthPrevious", "contains": 3.25, "name": "camera 2 new Bezier length to the previous camera" },
+        { "path": "cameraSets[*].cameras[*].bezierLengthNext", "contains": 4.75, "name": "camera 2 new Bezier length to the next camera" },
+        { "path": "cameraSets[*].cameras[*].bezierDirectionAngle", "contains": 0.625, "name": "camera 2 new Bezier direction angle" },
+        { "path": "cameraSets[*].cameras[*].waitFrames", "contains": 17, "name": "camera 1 still waits 17 frames" },
+        { "path": "cameraSets[*].cameras[*].bezierLengthNext", "contains": 1.25, "name": "camera 1 keeps its Bezier length to the next camera" }
+      ]
+    },
+    {
+      "id": "ModifyCameraSets sets the cameras the animation shows to the 2nd to the 3rd",
+      "command": "ModifyCameraSets",
+      "creates": false,
+      "params": {
+        "cameraSets": [
+          { "cameraSetElementId": { "guid": "${set}" }, "showFrom": 2, "showTo": 3 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "show range changed" }
+      ]
+    },
+    {
+      "id": "GetCameras reads the new show range",
+      "command": "GetCameras",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "cameraSets[*].showFrom", "contains": 2, "name": "showFrom 2" },
+        { "path": "cameraSets[*].showTo", "contains": 3, "name": "showTo 3" },
+        { "path": "cameraSets[*].cameraSetElementId.guid", "contains": "${set}", "name": "the set is listed" }
+      ]
+    }
+  ]
+}

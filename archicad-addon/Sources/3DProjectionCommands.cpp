@@ -284,6 +284,14 @@ GS::Optional<GS::UniString> GetCamerasCommand::GetRawResponseSchema () const
                         "$ref": "#/ElementId",
                         "description": "The current camera of the set. Missing when the set has none."
                     },
+                    "showFrom": {
+                        "type": "integer",
+                        "description": "The index of the first camera of the path the animation shows (API_PersCamSetPars::showFrom). CreateCameraSets and ModifyCameraSets take the same key."
+                    },
+                    "showTo": {
+                        "type": "integer",
+                        "description": "The index of the last camera of the path the animation shows (API_PersCamSetPars::showTo). CreateCameraSets and ModifyCameraSets take the same key."
+                    },
                     "cameras": {
                         "type": "array",
                         "description": "The cameras of the set, in the order of the path.",
@@ -301,6 +309,22 @@ GS::Optional<GS::UniString> GetCamerasCommand::GetRawResponseSchema () const
                                     "type": "integer",
                                     "description": "The pen index of the camera's symbol on the floor plan."
                                 },
+                                "waitFrames": {
+                                    "type": "integer",
+                                    "description": "The number of frames the animation of the path waits at this camera (API_PerspCamPars::waitFrames). CreateCameras and ModifyCameras take the same key."
+                                },
+                                "bezierLengthPrevious": {
+                                    "type": "number",
+                                    "description": "The length of the Bezier direction of the path towards the previous camera, in meters (API_PerspCamPars::lenPrev). It shapes the path when the Camera Set's path is a Bezier curve. CreateCameras and ModifyCameras take the same key."
+                                },
+                                "bezierLengthNext": {
+                                    "type": "number",
+                                    "description": "The length of the Bezier direction of the path towards the next camera, in meters (API_PerspCamPars::lenNext). CreateCameras and ModifyCameras take the same key."
+                                },
+                                "bezierDirectionAngle": {
+                                    "type": "number",
+                                    "description": "The angle of the Bezier direction of the path at this camera, in radians (API_PerspCamPars::dirAng). CreateCameras and ModifyCameras take the same key."
+                                },
                                 "perspective": {
                                     "$ref": "#/PerspectiveProjectionParameters",
                                     "description": "The perspective of the camera, in the shape Set3DProjectionSettings accepts as its perspective, so passing it there shows the camera's view in the 3D window."
@@ -311,6 +335,10 @@ GS::Optional<GS::UniString> GetCamerasCommand::GetRawResponseSchema () const
                                 "cameraElementId",
                                 "isActiveInPath",
                                 "pen",
+                                "waitFrames",
+                                "bezierLengthPrevious",
+                                "bezierLengthNext",
+                                "bezierDirectionAngle",
                                 "perspective"
                             ]
                         }
@@ -321,6 +349,8 @@ GS::Optional<GS::UniString> GetCamerasCommand::GetRawResponseSchema () const
                     "cameraSetElementId",
                     "name",
                     "isActive",
+                    "showFrom",
+                    "showTo",
                     "cameras"
                 ]
             }
@@ -335,11 +365,17 @@ GS::Optional<GS::UniString> GetCamerasCommand::GetRawResponseSchema () const
 
 static GS::ObjectState CreateCameraObjectState (const API_CameraType& camera)
 {
-    return GS::ObjectState (
+    GS::ObjectState os (
         "cameraElementId", CreateGuidObjectState (camera.head.guid),
         "isActiveInPath", camera.perspCam.active,
         "pen", static_cast<Int32> (camera.perspCam.pen),
         "perspective", CreatePerspectiveObjectState (camera.perspCam.persp));
+    // The animation settings of the camera in its path (#3693), which CreateCameras and ModifyCameras write.
+    os.Add ("waitFrames", static_cast<Int32> (camera.perspCam.waitFrames));
+    os.Add ("bezierLengthPrevious", camera.perspCam.lenPrev);
+    os.Add ("bezierLengthNext", camera.perspCam.lenNext);
+    os.Add ("bezierDirectionAngle", camera.perspCam.dirAng);
+    return os;
 }
 
 GS::ObjectState GetCamerasCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const
@@ -383,6 +419,8 @@ GS::ObjectState GetCamerasCommand::Execute (const GS::ObjectState& /*parameters*
             "cameraSetElementId", CreateGuidObjectState (setGuid),
             "name", GS::UniString (camSet.name),
             "isActive", camSet.active);
+        cameraSet.Add ("showFrom", camSet.perspPars.showFrom);
+        cameraSet.Add ("showTo", camSet.perspPars.showTo);
         if (camSet.actCam != APINULLGuid) {
             cameraSet.Add ("activeCameraElementId", CreateGuidObjectState (camSet.actCam));
         }
@@ -436,6 +474,34 @@ static GSErrCode GetCameraSet (const API_Guid& guid, API_Element& element)
         return err;
     }
     return GetElemTypeId (element.header) == API_CamSetID ? NoError : APIERR_BADID;
+}
+
+// The cameras of the path the animation of a Camera Set shows (API_PersCamSetPars::showFrom and
+// showTo, #3693), which CreateCameraSets and ModifyCameraSets take. Returns false, with the reason
+// in error, when a value is invalid.
+static bool ApplyCameraSetShowRange (const GS::ObjectState& data, API_PersCamSetPars& pars, GS::UniString& error)
+{
+    if (data.Contains ("showFrom") && (!data.Get ("showFrom", pars.showFrom) || pars.showFrom < 0)) {
+        error = "'showFrom' must be an integer of at least 0.";
+        return false;
+    }
+    if (data.Contains ("showTo") && (!data.Get ("showTo", pars.showTo) || pars.showTo < 0)) {
+        error = "'showTo' must be an integer of at least 0.";
+        return false;
+    }
+    return true;
+}
+
+static bool HasCameraSetShowRange (const GS::ObjectState& data)
+{
+    return data.Contains ("showFrom") || data.Contains ("showTo");
+}
+
+// Whether Archicad kept the showFrom and showTo that data gives.
+static bool IsCameraSetShowRangeKept (const GS::ObjectState& data, const API_PersCamSetPars& wanted, const API_PersCamSetPars& stored)
+{
+    return (!data.Contains ("showFrom") || stored.showFrom == wanted.showFrom) &&
+           (!data.Contains ("showTo") || stored.showTo == wanted.showTo);
 }
 
 static GSErrCode SetCameraSetActiveFlag (API_Element& element, bool active)
@@ -550,6 +616,16 @@ GS::Optional<GS::UniString> CreateCameraSetsCommand::GetInputParametersSchema ()
                     "isActive": {
                         "type": "boolean",
                         "description": "If true, the new set becomes the active Camera Set, and the one active before is no longer active. Default is false."
+                    },
+                    "showFrom": {
+                        "type": "integer",
+                        "description": "The index of the first camera of the path the animation shows, as GetCameras returns it. From the Camera tool defaults by default.",
+                        "minimum": 0
+                    },
+                    "showTo": {
+                        "type": "integer",
+                        "description": "The index of the last camera of the path the animation shows, as GetCameras returns it. From the Camera tool defaults by default.",
+                        "minimum": 0
                     }
                 },
                 "additionalProperties": false,
@@ -620,6 +696,12 @@ GS::ObjectState CreateCameraSetsCommand::Execute (const GS::ObjectState& paramet
             element.camset.actCam = APINULLGuid;
             SetCameraSetName (element.camset, name);
             element.camset.active = isActive;
+            GS::UniString showRangeError;
+            if (!ApplyCameraSetShowRange (data, element.camset.perspPars, showRangeError)) {
+                elements (CreateErrorResponse (APIERR_BADPARS, showRangeError));
+                continue;
+            }
+            const API_PersCamSetPars wantedPars = element.camset.perspPars;
 
             GSErrCode err = ACAPI_Element_Create (&element, nullptr);
             if (err != NoError) {
@@ -627,6 +709,14 @@ GS::ObjectState CreateCameraSetsCommand::Execute (const GS::ObjectState& paramet
                 continue;
             }
             const API_Guid setGuid = element.header.guid;
+            if (HasCameraSetShowRange (data)) {
+                // Read back: a range Archicad does not keep must not be reported as done.
+                API_Element created {};
+                if (GetCameraSet (setGuid, created) != NoError || !IsCameraSetShowRangeKept (data, wantedPars, created.camset.perspPars)) {
+                    elements (CreateErrorResponse (APIERR_GENERAL, "The Camera Set was created, but Archicad did not keep its showFrom or showTo. Change them with ModifyCameraSets once it has cameras, or delete it with DeleteElements: " + APIGuidToString (setGuid)));
+                    continue;
+                }
+            }
             if (isActive) {
                 err = ActivateCameraSet (setGuid);
                 if (err != NoError) {
@@ -674,6 +764,16 @@ GS::Optional<GS::UniString> ModifyCameraSetsCommand::GetInputParametersSchema ()
                     "isActive": {
                         "type": "boolean",
                         "description": "true makes the set the active Camera Set, and the one active before is no longer active. When Archicad does not take the set's active flag, the set is made active through the 3D projection settings, so a perspective 3D window then shows the view of the set's active camera (or its first one). false is refused: one set is always the active one, so make another set active instead."
+                    },
+                    "showFrom": {
+                        "type": "integer",
+                        "description": "The index of the first camera of the path the animation shows, as GetCameras returns it. The item fails when Archicad does not keep it.",
+                        "minimum": 0
+                    },
+                    "showTo": {
+                        "type": "integer",
+                        "description": "The index of the last camera of the path the animation shows, as GetCameras returns it. The item fails when Archicad does not keep it.",
+                        "minimum": 0
                     }
                 },
                 "additionalProperties": false,
@@ -727,8 +827,9 @@ GS::ObjectState ModifyCameraSetsCommand::Execute (const GS::ObjectState& paramet
             bool isActive = false;
             const bool hasName = data.Get ("name", name);
             const bool hasIsActive = data.Get ("isActive", isActive);
-            if (!hasName && !hasIsActive) {
-                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "Nothing to change: give 'name' or 'isActive'."));
+            const bool hasShowRange = HasCameraSetShowRange (data);
+            if (!hasName && !hasIsActive && !hasShowRange) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "Nothing to change: give 'name', 'isActive', 'showFrom' or 'showTo'."));
                 continue;
             }
             if (hasName && name.IsEmpty ()) {
@@ -762,6 +863,32 @@ GS::ObjectState ModifyCameraSetsCommand::Execute (const GS::ObjectState& paramet
                 const GS::UniString wanted (element.camset.name);
                 if (GetCameraSet (setGuid, element) != NoError || GS::UniString (element.camset.name) != wanted) {
                     executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not rename the Camera Set."));
+                    continue;
+                }
+            }
+            if (hasShowRange) {
+                GS::UniString showRangeError;
+                if (!ApplyCameraSetShowRange (data, element.camset.perspPars, showRangeError)) {
+                    executionResults (CreateFailedExecutionResult (APIERR_BADPARS, showRangeError));
+                    continue;
+                }
+                API_Element mask {};
+                ACAPI_ELEMENT_MASK_CLEAR (mask);
+                if (data.Contains ("showFrom")) {
+                    ACAPI_ELEMENT_MASK_SET (mask, API_CamSetType, perspPars.showFrom);
+                }
+                if (data.Contains ("showTo")) {
+                    ACAPI_ELEMENT_MASK_SET (mask, API_CamSetType, perspPars.showTo);
+                }
+                err = ACAPI_Element_ChangeParameters ({ setGuid }, &element, nullptr, &mask);
+                if (err != NoError) {
+                    executionResults (CreateFailedExecutionResult (err, "Archicad refused to change showFrom or showTo of the Camera Set."));
+                    continue;
+                }
+                // Read back: a range Archicad accepts but does not store must not be reported as done.
+                const API_PersCamSetPars wantedPars = element.camset.perspPars;
+                if (GetCameraSet (setGuid, element) != NoError || !IsCameraSetShowRangeKept (data, wantedPars, element.camset.perspPars)) {
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not change showFrom or showTo of the Camera Set."));
                     continue;
                 }
             }
@@ -863,6 +990,28 @@ static bool ApplyCameraFromObjectState (const GS::ObjectState& data, API_CameraT
         }
         camera.perspCam.pen = static_cast<short> (pen);
     }
+
+    // The animation settings of the camera in its path (#3693).
+    if (data.Contains ("waitFrames")) {
+        Int32 waitFrames = 0;
+        if (!data.Get ("waitFrames", waitFrames) || waitFrames < 0 || waitFrames > 32767) {
+            error = "Invalid parameter: waitFrames must be an integer from 0 to 32767.";
+            return false;
+        }
+        camera.perspCam.waitFrames = static_cast<short> (waitFrames);
+    }
+    if (data.Contains ("bezierLengthPrevious") && (!data.Get ("bezierLengthPrevious", camera.perspCam.lenPrev) || camera.perspCam.lenPrev < 0.0)) {
+        error = "Invalid parameter: bezierLengthPrevious must be a number of at least 0.";
+        return false;
+    }
+    if (data.Contains ("bezierLengthNext") && (!data.Get ("bezierLengthNext", camera.perspCam.lenNext) || camera.perspCam.lenNext < 0.0)) {
+        error = "Invalid parameter: bezierLengthNext must be a number of at least 0.";
+        return false;
+    }
+    if (data.Contains ("bezierDirectionAngle") && !data.Get ("bezierDirectionAngle", camera.perspCam.dirAng)) {
+        error = "Invalid parameter: bezierDirectionAngle must be a number.";
+        return false;
+    }
     return true;
 }
 
@@ -919,6 +1068,26 @@ GS::Optional<GS::UniString> CreateCamerasCommand::GetInputParametersSchema () co
                         "description": "The pen index of the camera's symbol on the floor plan.",
                         "minimum": 1,
                         "maximum": 255
+                    },
+                    "waitFrames": {
+                        "type": "integer",
+                        "description": "The number of frames the animation of the path waits at this camera, as GetCameras returns it.",
+                        "minimum": 0,
+                        "maximum": 32767
+                    },
+                    "bezierLengthPrevious": {
+                        "type": "number",
+                        "description": "The length of the Bezier direction of the path towards the previous camera, in meters, as GetCameras returns it. It shapes the path when the Camera Set's path is a Bezier curve.",
+                        "minimum": 0
+                    },
+                    "bezierLengthNext": {
+                        "type": "number",
+                        "description": "The length of the Bezier direction of the path towards the next camera, in meters, as GetCameras returns it.",
+                        "minimum": 0
+                    },
+                    "bezierDirectionAngle": {
+                        "type": "number",
+                        "description": "The angle of the Bezier direction of the path at this camera, in radians, as GetCameras returns it."
                     }
                 },
                 "additionalProperties": false,
@@ -1075,6 +1244,26 @@ GS::Optional<GS::UniString> ModifyCamerasCommand::GetInputParametersSchema () co
                         "description": "The pen index of the camera's symbol on the floor plan.",
                         "minimum": 1,
                         "maximum": 255
+                    },
+                    "waitFrames": {
+                        "type": "integer",
+                        "description": "The number of frames the animation of the path waits at this camera, as GetCameras returns it.",
+                        "minimum": 0,
+                        "maximum": 32767
+                    },
+                    "bezierLengthPrevious": {
+                        "type": "number",
+                        "description": "The length of the Bezier direction of the path towards the previous camera, in meters, as GetCameras returns it. It shapes the path when the Camera Set's path is a Bezier curve.",
+                        "minimum": 0
+                    },
+                    "bezierLengthNext": {
+                        "type": "number",
+                        "description": "The length of the Bezier direction of the path towards the next camera, in meters, as GetCameras returns it.",
+                        "minimum": 0
+                    },
+                    "bezierDirectionAngle": {
+                        "type": "number",
+                        "description": "The angle of the Bezier direction of the path at this camera, in radians, as GetCameras returns it."
                     }
                 },
                 "additionalProperties": false,
@@ -1120,7 +1309,8 @@ GS::ObjectState ModifyCamerasCommand::Execute (const GS::ObjectState& parameters
     parameters.Get ("cameras", cameras);
 
     static const char* const changeableFields[] = {
-        "cameraPosition", "targetPosition", "viewCone", "rollAngle", "isTwoPointPersp", "sun", "pen"
+        "cameraPosition", "targetPosition", "viewCone", "rollAngle", "isTwoPointPersp", "sun", "pen",
+        "waitFrames", "bezierLengthPrevious", "bezierLengthNext", "bezierDirectionAngle"
     };
 
     GS::ObjectState response;
@@ -1138,7 +1328,7 @@ GS::ObjectState ModifyCamerasCommand::Execute (const GS::ObjectState& parameters
                 hasChange = hasChange || data.Contains (field);
             }
             if (!hasChange) {
-                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "Nothing to change: give at least one of cameraPosition, targetPosition, viewCone, rollAngle, isTwoPointPersp, sun and pen."));
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "Nothing to change: give at least one of cameraPosition, targetPosition, viewCone, rollAngle, isTwoPointPersp, sun, pen, waitFrames, bezierLengthPrevious, bezierLengthNext and bezierDirectionAngle."));
                 continue;
             }
 
@@ -1192,6 +1382,18 @@ GS::ObjectState ModifyCamerasCommand::Execute (const GS::ObjectState& parameters
             if (data.Contains ("pen")) {
                 ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.pen);
             }
+            if (data.Contains ("waitFrames")) {
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.waitFrames);
+            }
+            if (data.Contains ("bezierLengthPrevious")) {
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.lenPrev);
+            }
+            if (data.Contains ("bezierLengthNext")) {
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.lenNext);
+            }
+            if (data.Contains ("bezierDirectionAngle")) {
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.dirAng);
+            }
 
             err = ACAPI_Element_ChangeParameters ({ cameraGuid }, &element, nullptr, &mask);
             if (err != NoError) {
@@ -1229,6 +1431,20 @@ GS::ObjectState ModifyCamerasCommand::Execute (const GS::ObjectState& parameters
             }
             if (data.Contains ("pen") && changed.camera.perspCam.pen != element.camera.perspCam.pen) {
                 notChanged.Push ("pen");
+            }
+            const API_PerspCamPars& wantedCam = element.camera.perspCam;
+            const API_PerspCamPars& storedCam = changed.camera.perspCam;
+            if (data.Contains ("waitFrames") && storedCam.waitFrames != wantedCam.waitFrames) {
+                notChanged.Push ("waitFrames");
+            }
+            if (data.Contains ("bezierLengthPrevious") && !IsSameCameraLength (storedCam.lenPrev, wantedCam.lenPrev)) {
+                notChanged.Push ("bezierLengthPrevious");
+            }
+            if (data.Contains ("bezierLengthNext") && !IsSameCameraLength (storedCam.lenNext, wantedCam.lenNext)) {
+                notChanged.Push ("bezierLengthNext");
+            }
+            if (data.Contains ("bezierDirectionAngle") && !IsSameCameraLength (storedCam.dirAng, wantedCam.dirAng)) {
+                notChanged.Push ("bezierDirectionAngle");
             }
             if (!notChanged.IsEmpty ()) {
                 GS::UniString names;
