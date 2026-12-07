@@ -704,24 +704,3 @@ private:
     bool                switched = false;
     GSErrCode           error = NoError;
 };
-        if (ACAPI_Database_GetCurrentDatabase (&currentDatabase) == NoError &&
-            currentDatabase.typeID != APIWind_3DModelID)
-        {
-            SwitchCurrentDatabaseToFloorPlan (previousDatabase, switched);
-        }
-    }
-
-    ~FloorPlanDatabaseFor3DModel ()
-    {
-        if (switched) {
-            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
-        }
-    }
-
-    FloorPlanDatabaseFor3DModel (const FloorPlanDatabaseFor3DModel&) = delete;
-    FloorPlanDatabaseFor3DModel& operator= (const FloorPlanDatabaseFor3DModel&) = delete;
-
-private:
-    API_DatabaseInfo    previousDatabase = {};
-    bool                switched = false;
-};
