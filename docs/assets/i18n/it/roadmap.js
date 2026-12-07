@@ -49,6 +49,7 @@
     'Coming next': 'In arrivo',
     'Coming <em>on Monday.</em>': 'Arriva <em>lunedì.</em>',
     'Merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': 'Integrato dalla versione {version} e disponibile nella versione di {date}. Ogni riga è quella delle note di rilascio, in inglese.',
+    'Nothing merged since version {version} is listed for the release on {date} yet. A change shows here within an hour of being merged, with the line the release notes will carry.': 'Per la versione di {date} non è ancora elencato nulla di integrato dalla versione {version}. Una modifica compare qui entro un\'ora dall\'integrazione, con la riga delle note di rilascio.',
     'For scripts and AI assistants': 'Per script e assistenti IA',
     'Fixed': 'Corretto',
     'What changes': 'Cosa cambia',

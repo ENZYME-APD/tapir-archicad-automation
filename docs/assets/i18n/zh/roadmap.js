@@ -49,6 +49,7 @@
     'Coming next': '即将推出',
     'Coming <em>on Monday.</em>': '<em>周一</em>发布。',
     'Merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': '自 {version} 版本以来已合并，将在 {date} 的版本中发布。每一行都是版本说明中的原文，为英文。',
+    'Nothing merged since version {version} is listed for the release on {date} yet. A change shows here within an hour of being merged, with the line the release notes will carry.': '自 {version} 版本以来，{date} 的版本暂时还没有列出任何内容。更改合并后一小时内会显示在这里，并附上版本说明中的那一行。',
     'For scripts and AI assistants': '面向脚本和 AI 助手',
     'Fixed': '已修复',
     'What changes': '变化内容',

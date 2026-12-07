@@ -1066,6 +1066,12 @@ jobs:
               finding needs; do not widen the pull request.
             - A finding you are sure is wrong, or that the change cannot fix:
               do not change code for it; say why in your comment, briefly.
+            - A finding that no commit has a release note line: end the
+              message of your fix commit with it, a `Release-fix:` or
+              `Release-note:` trailer of one sentence in plain words for an
+              architect, naming the command or the menu item (CLAUDE.md,
+              "Release notes"; the review suggests one). When nothing else
+              needs a change, commit it alone with `git commit --allow-empty`.
             - Commit on this branch and push it with
               `git push origin ${{ steps.pr.outputs.branch }}`. Never push
               anywhere else, never force push, never rewrite history.
