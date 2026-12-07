@@ -17080,6 +17080,9 @@
             "contourPen": {
                 "type": "integer",
                 "description": "Pen index of the railing's contour line (API_RailingType::contourPen)."
+            },
+            "defaultNode": {
+                "$ref": "#/RailingDefaultNode"
             }
         },
         "additionalProperties": false,
@@ -17095,8 +17098,249 @@
             "visibility",
             "isAutoOnStoryVisibility",
             "referenceLinePen",
-            "contourPen"
+            "contourPen",
+            "defaultNode"
         ]
+    },
+    "RailingDefaultNode": {
+        "type": "object",
+        "description": "The default node of the railing (API_RailingType::defNode): the node model Archicad makes the nodes of the railing from, with the models of their post and rail ends. The nodes the railing already has keep their own settings (nodes); ModifyRailings changes the model with defaultNode.",
+        "properties": {
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the nodes made from the model are shown (API_RailingNodeType::visible)."
+            },
+            "unifyPatterns": {
+                "type": "boolean",
+                "description": "True when the pattern of the segments continues across the nodes made from the model, false when the segments are cropped at them (API_RailingNodeType::unifyPatterns)."
+            },
+            "isStatic": {
+                "type": "boolean",
+                "description": "Whether the nodes made from the model are static, not associated with the element the railing was placed on (API_RailingNodeType::isStatic)."
+            },
+            "post": {
+                "type": "object",
+                "description": "The post model of the default node (API_RailingNodeType::defPost).",
+                "properties": {
+                    "verticalPosition": {
+                        "$ref": "#/RailingVerticalPosition",
+                        "description": "Between which rails of the segment the posts stand (API_RailingPostType::verticalPosition)."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "verticalPosition"
+                ]
+            },
+            "railEnd": {
+                "$ref": "#/RailingRailEndDetails",
+                "description": "The model of the rail ends of the default node (API_RailingNodeType::defRailEnd), with the settings of a RailingRailEnd. It has no owner or library part of its own."
+            },
+            "railConnection": {
+                "$ref": "#/RailingRailConnectionDetails",
+                "description": "The model of the rail connections of the default node (API_RailingNodeType::defRailConnection), with the settings of a RailingRailConnection. It has no owner or library part of its own."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "visible",
+            "unifyPatterns",
+            "isStatic",
+            "post",
+            "railEnd",
+            "railConnection"
+        ]
+    },
+    "RailingDefaultNodeChange": {
+        "type": "object",
+        "description": "Changes to the default node of the railing (API_RailingType::defNode), the node model Archicad makes the nodes of the railing from, with the fields GetDetailsOfElements returns in defaultNode. Only the given fields change. The nodes the railing already has keep their own settings: change those with nodes.",
+        "properties": {
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the nodes made from the model are shown (API_RailingNodeType::visible)."
+            },
+            "unifyPatterns": {
+                "type": "boolean",
+                "description": "True continues the pattern of the segments across the nodes made from the model, false crops the segments at them (API_RailingNodeType::unifyPatterns)."
+            },
+            "isStatic": {
+                "type": "boolean",
+                "description": "Whether the nodes made from the model are static, not associated with the element the railing was placed on (API_RailingNodeType::isStatic)."
+            },
+            "post": {
+                "type": "object",
+                "description": "Changes to the post model of the default node (API_RailingNodeType::defPost).",
+                "properties": {
+                    "verticalPosition": {
+                        "$ref": "#/RailingVerticalPositionChange"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "verticalPosition"
+                ]
+            },
+            "railEnd": {
+                "$ref": "#/RailingRailEndChange",
+                "description": "Changes to the model of the rail ends of the default node (API_RailingNodeType::defRailEnd)."
+            },
+            "railConnection": {
+                "$ref": "#/RailingRailConnectionChange",
+                "description": "Changes to the model of the rail connections of the default node (API_RailingNodeType::defRailConnection)."
+            }
+        },
+        "additionalProperties": false
+    },
+    "RailingRailEndChange": {
+        "type": "object",
+        "description": "Changes to the settings of a rail end model (API_RailingRailEndType), with the fields GetDetailsOfElements returns for it. Only the given fields change. Lengths are in meters.",
+        "properties": {
+            "endType": {
+                "type": "string",
+                "description": "The shape of the end (API_RailingRailEndType::type).",
+                "enum": [
+                    "Extension",
+                    "Curve",
+                    "FullReturn",
+                    "ConnectWithDuplicate"
+                ]
+            },
+            "baseConnection": {
+                "type": "string",
+                "description": "How the end connects to the rail (API_RailingRailEndType::baseConnection).",
+                "enum": [
+                    "Horizontal",
+                    "Tangential"
+                ]
+            },
+            "firstExtrusionOffset": {
+                "type": "number",
+                "description": "The offset of the first extrusion of the end (API_RailingRailEndType::firstExtrusionOffset)."
+            },
+            "firstExtrusionLength": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The length of the first extrusion of the end (API_RailingRailEndType::firstExtrusionLength)."
+            },
+            "filletRadius": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The radius of the fillet of the end (API_RailingRailEndType::filletRadius)."
+            },
+            "fixtureConnection": {
+                "type": "string",
+                "description": "The direction a curved end curves in: in the plane of the segment, or horizontally to the right or left (API_RailingRailEndType::fixtureConnection).",
+                "enum": [
+                    "SegmentPlane",
+                    "HorizontalRight",
+                    "HorizontalLeft"
+                ]
+            },
+            "arcAngleMode": {
+                "type": "string",
+                "description": "Whether the arc of the end is set to vertical or has the custom arcAngle, relative to the first extrusion (API_RailingRailEndType::arcAngleMode).",
+                "enum": [
+                    "SetToVertical",
+                    "CustomAngle"
+                ]
+            },
+            "arcAngle": {
+                "type": "number",
+                "description": "The angle of the arc of the end, in radians, used with arcAngleMode CustomAngle (API_RailingRailEndType::arcAngle)."
+            },
+            "arcRadius": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The radius of the arc of the end (API_RailingRailEndType::arcRadius)."
+            },
+            "secondExtrusionLength": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The length of the second extrusion of the end, used with secondExtrusionMode CustomLength (API_RailingRailEndType::secondExtrusionLength)."
+            },
+            "thirdExtrusionLength": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The length of the third extrusion of the end (API_RailingRailEndType::thirdExtrusionLength)."
+            },
+            "secondExtrusionMode": {
+                "type": "string",
+                "description": "How the length of the second extrusion is set: secondExtrusionLength, to the reference line, or to the other handrail (API_RailingRailEndType::secondExtrusionMode). Archicad sets ToHandrailSibling on both handrail ends when it is set on one.",
+                "enum": [
+                    "CustomLength",
+                    "ToReferenceLine",
+                    "ToHandrailSibling"
+                ]
+            }
+        },
+        "additionalProperties": false
+    },
+    "RailingRailConnectionChange": {
+        "type": "object",
+        "description": "Changes to the settings of a rail connection model (API_RailingRailConnectionType): how two rails meet at a node, with the fields GetDetailsOfElements returns for it. Only the given fields change. Lengths are in meters.",
+        "properties": {
+            "connectionType": {
+                "type": "string",
+                "description": "The kind of connection: none (the rails are disconnected), a gooseneck or a direct connection (API_RailingRailConnectionType::type).",
+                "enum": [
+                    "NoRailConnection",
+                    "GooseneckRailConnection",
+                    "DirectRailConnection"
+                ]
+            },
+            "baseConnection": {
+                "type": "string",
+                "description": "How the connection meets the rails: horizontally or tangentially (API_RailingRailConnectionType::baseConnection).",
+                "enum": [
+                    "Horizontal",
+                    "Tangential"
+                ]
+            },
+            "railEndOffset": {
+                "type": "number",
+                "description": "The offset of the connection from the end of the rail (API_RailingRailConnectionType::railEndOffset)."
+            },
+            "railEndFillet": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The radius of the fillet at the end of the rail (API_RailingRailConnectionType::railEndFillet)."
+            },
+            "firstExtrusionLength": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The length of the first extrusion of the connection (API_RailingRailConnectionType::firstExtrusionLength)."
+            },
+            "secondExtrusionLength": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The length of the second extrusion of the connection (API_RailingRailConnectionType::secondExtrusionLength)."
+            },
+            "horizontalFillet": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The radius of the horizontal fillet of the connection (API_RailingRailConnectionType::horizontalFillet)."
+            },
+            "gooseneckFillet": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The radius of the fillet of a gooseneck connection (API_RailingRailConnectionType::gooseneckFillet)."
+            },
+            "gooseneckOffset": {
+                "type": "number",
+                "description": "The offset of a gooseneck connection (API_RailingRailConnectionType::gooseneckOffset)."
+            },
+            "verticalBottomFillet": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The radius of the vertical fillet at the bottom of the connection (API_RailingRailConnectionType::verticalBottomFillet)."
+            },
+            "directFillet": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The radius of the fillet of a direct connection (API_RailingRailConnectionType::directFillet)."
+            }
+        },
+        "additionalProperties": false
     },
     "RailingSegmentDetails": {
         "type": "object",

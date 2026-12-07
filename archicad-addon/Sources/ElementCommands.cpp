@@ -4646,9 +4646,9 @@ static GS::ObjectState CreateRailingDistributionObjectState (const API_RailingDi
     return os;
 }
 
-static void AddRailingRailEndDetails (GS::ObjectState& typeSpecificDetails, const API_RailingRailEndType& railEnd)
+// The settings of a rail end, of a rail end element or of a rail end model of a railing's default node.
+static void AddRailingRailEndSettings (GS::ObjectState& typeSpecificDetails, const API_RailingRailEndType& railEnd)
 {
-    AddRailingComponentOwnerAndSymbol (typeSpecificDetails, railEnd.head, railEnd.owner, &railEnd.symbID);
     const char* type = "Extension";
     switch (railEnd.type) {
         case APIRE_Extension:               type = "Extension"; break;
@@ -4682,9 +4682,16 @@ static void AddRailingRailEndDetails (GS::ObjectState& typeSpecificDetails, cons
     typeSpecificDetails.Add ("secondExtrusionMode", secondExtrusionMode);
 }
 
-static void AddRailingRailConnectionDetails (GS::ObjectState& typeSpecificDetails, const API_RailingRailConnectionType& connection)
+static void AddRailingRailEndDetails (GS::ObjectState& typeSpecificDetails, const API_RailingRailEndType& railEnd)
 {
-    AddRailingComponentOwnerAndSymbol (typeSpecificDetails, connection.head, connection.owner, &connection.symbID);
+    AddRailingComponentOwnerAndSymbol (typeSpecificDetails, railEnd.head, railEnd.owner, &railEnd.symbID);
+    AddRailingRailEndSettings (typeSpecificDetails, railEnd);
+}
+
+// The settings of a rail connection, of a rail connection element or of a rail connection model of a
+// railing's default node.
+static void AddRailingRailConnectionSettings (GS::ObjectState& typeSpecificDetails, const API_RailingRailConnectionType& connection)
+{
     const char* type = "NoRailConnection";
     switch (connection.type) {
         case APICT_NoRailConnection:        type = "NoRailConnection"; break;
@@ -4702,6 +4709,30 @@ static void AddRailingRailConnectionDetails (GS::ObjectState& typeSpecificDetail
     typeSpecificDetails.Add ("gooseneckOffset", connection.gooseneckOffset);
     typeSpecificDetails.Add ("verticalBottomFillet", connection.verticalBottomFillet);
     typeSpecificDetails.Add ("directFillet", connection.directFillet);
+}
+
+// The default node of a railing (API_RailingType::defNode), the model Archicad makes the nodes of the
+// railing from, with its post, rail end and rail connection models (#3669).
+static GS::ObjectState CreateRailingDefaultNodeObjectState (const API_RailingType& railing)
+{
+    GS::ObjectState os;
+    os.Add ("visible", railing.defNode.visible);
+    os.Add ("unifyPatterns", railing.defNode.unifyPatterns);
+    os.Add ("isStatic", railing.defNode.isStatic);
+    os.Add ("post", GS::ObjectState ("verticalPosition", CreateRailingVerticalPositionObjectState (railing.defNode.defPost.verticalPosition)));
+    GS::ObjectState railEnd;
+    AddRailingRailEndSettings (railEnd, railing.defNode.defRailEnd);
+    os.Add ("railEnd", railEnd);
+    GS::ObjectState railConnection;
+    AddRailingRailConnectionSettings (railConnection, railing.defNode.defRailConnection);
+    os.Add ("railConnection", railConnection);
+    return os;
+}
+
+static void AddRailingRailConnectionDetails (GS::ObjectState& typeSpecificDetails, const API_RailingRailConnectionType& connection)
+{
+    AddRailingComponentOwnerAndSymbol (typeSpecificDetails, connection.head, connection.owner, &connection.symbID);
+    AddRailingRailConnectionSettings (typeSpecificDetails, connection);
 }
 
 // The fields of GetDetailsOfElements requested through additionalFields. Each one is left out
@@ -5673,6 +5704,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("isAutoOnStoryVisibility", elem.railing.isAutoOnStoryVisibility);
                 typeSpecificDetails.Add ("referenceLinePen", (Int32) elem.railing.referenceLinePen);
                 typeSpecificDetails.Add ("contourPen", (Int32) elem.railing.contourPen);
+                typeSpecificDetails.Add ("defaultNode", CreateRailingDefaultNodeObjectState (elem.railing));
             } break;
 
             // The components of a railing, as GetSubelementsOfHierarchicalElements lists them (#2572).
