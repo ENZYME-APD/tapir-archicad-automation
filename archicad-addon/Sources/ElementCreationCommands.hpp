@@ -63,7 +63,7 @@ protected:
     virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& /*failureReason*/) const { return AfterCreate (requestedElement, newElementGuid, parameters); }
     // Called when ACAPI_Element_Create refused the item: the input it was refused with, for the
     // error message, since Archicad names no reason. Each part starts with a space; empty by default.
-    virtual GS::UniString GetCreateFailureContext (const API_Element& /*requestedElement*/, const GS::ObjectState& /*parameters*/) const { return {}; }
+    virtual GS::UniString GetCreateFailureContext (const API_Element& /*requestedElement*/, const API_ElementMemo& /*memo*/, const GS::ObjectState& /*parameters*/) const { return {}; }
     // The error response of an item Archicad refused to create: GetCreateFailureContext, then each
     // index of the element the project does not hold (GetMissingIndicesOfNewElement, #3727).
     GS::ObjectState CreateFailureResponse (GSErrCode err, const API_Element& requestedElement, const API_ElementMemo& memo, const GS::ObjectState& parameters) const;
@@ -253,6 +253,8 @@ public:
     CreateCurtainWallsCommand ();
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
+protected:
+    virtual GS::UniString GetCreateFailureContext (const API_Element& requestedElement, const API_ElementMemo& memo, const GS::ObjectState& parameters) const override;
 };
 
 class CreateRailingsCommand : public CreateElementsCommandBase
