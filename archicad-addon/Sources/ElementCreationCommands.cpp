@@ -8064,7 +8064,7 @@ GS::Optional<GS::UniString> CreateLabelsCommand::GetInputParametersSchema () con
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad Layer (index 1) when that layer is not a layer of the project."
                     },
                     "parentElementId": {
                         "$ref": "#/ElementId",
@@ -9562,6 +9562,17 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
     if (layerError.HasValue ()) {
         return layerError;
     }
+    if (!parameters.Contains ("layerIndex")) {
+        // The Label tool defaults can name a layer the project does not have (an Archicad 30 German
+        // template, #3719): Archicad then refuses every label without layerIndex with APIERR_BADINDEX.
+        // Use the built-in Archicad Layer instead, which cannot be deleted, as CreateHotlinks does.
+        API_Attribute defaultLayer = {};
+        defaultLayer.header.typeID = API_LayerID;
+        defaultLayer.header.index = element.header.layer;
+        if (ACAPI_Attribute_Get (&defaultLayer) != NoError) {
+            element.header.layer = ACAPI_CreateAttributeIndex (1);
+        }
+    }
 
     parameters.Get ("floorInd", element.header.floorInd);
 
@@ -9816,6 +9827,25 @@ GSErrCode CreateLabelsCommand::AfterCreate (const API_Element& requestedElement,
         err = KeepLabelTextAnchor (newElementGuid, requestedElement.label.u.text.anchor);
     }
     return err;
+}
+
+// Archicad refuses a label with nothing but an error code: APIERR_BADINDEX in an empty project of an
+// Archicad 30 German template (#3719) for a Text label without layerIndex, while the same label with
+// a layerIndex was created. Without layerIndex the label is on the layer of the Label tool defaults
+// (or the favorite), so the error says whether that layer exists, and names it.
+GS::UniString CreateLabelsCommand::GetCreateFailureContext (const API_Element& requestedElement, const GS::ObjectState& parameters) const
+{
+    const GS::UniString source = parameters.Contains ("layerIndex") ? GS::UniString (" The layer of layerIndex") : GS::UniString (" The layer of the Label tool defaults");
+    const Int32 layerIndex = GetAttributeIndex (requestedElement.header.layer);
+    GS::UniString layerName;
+    API_Attribute layer = {};
+    layer.header.typeID = API_LayerID;
+    layer.header.index = requestedElement.header.layer;
+    layer.header.uniStringNamePtr = &layerName;
+    if (layerIndex <= 0 || ACAPI_Attribute_Get (&layer) != NoError) {
+        return source + GS::UniString::Printf (" (index %d) is not a layer of the project: give an existing layerIndex.", static_cast<int> (layerIndex));
+    }
+    return source + " '" + layerName + GS::UniString::Printf ("' (index %d) exists.", static_cast<int> (layerIndex));
 }
 
 CreateTextsCommand::CreateTextsCommand () :
