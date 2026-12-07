@@ -5,7 +5,7 @@
 
 # /// tapir
 # category = "utilities"
-# min-tapir-version = "2.1.1"
+# min-tapir-version = "2.2.1"
 # changes = "files"
 # ///
 

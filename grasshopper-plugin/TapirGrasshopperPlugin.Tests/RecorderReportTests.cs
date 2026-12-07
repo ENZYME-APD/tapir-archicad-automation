@@ -200,7 +200,7 @@ namespace TapirGrasshopperPlugin.Tests
                 JObject response;
                 if (tapir == "GetAddOnVersion")
                 {
-                    response = new JObject { ["version"] = "2.1.1" };
+                    response = new JObject { ["version"] = "2.2.1" };
                 }
                 else if (!HasRecorder)
                 {

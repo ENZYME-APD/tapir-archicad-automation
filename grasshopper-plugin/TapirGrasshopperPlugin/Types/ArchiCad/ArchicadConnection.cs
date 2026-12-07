@@ -266,7 +266,7 @@ namespace TapirGrasshopperPlugin.Types.ArchiCad
                         "GetAddOnVersion",
                         new JObject()) != null)
                 {
-                    // Tapir answers, but has no recorder (older than 2.1.1).
+                    // Tapir answers, but has no recorder (older than 2.2.1).
                     state.Available = false;
                 }
 

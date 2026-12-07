@@ -39926,7 +39926,7 @@ var gCommands = [{
             "name": "Recorder Commands",
             "commands": [{
                 "name": "StartRecording",
-                "version": "2.1.1",
+                "version": "2.2.1",
                 "description": "Starts the recorder of the Tapir palette, as its Record button does: from now on every Tapir command Archicad is sent, by any program, is recorded with its parameters and its answer, and so is every official command a program reports with RecordArchicadCommand. What the last recording held is forgotten. The palette's Stop button stops it and saves it as a Python script with the built-in script SaveRecordingAsScript.py.",
                 "inputScheme": null,
                 "outputScheme": {
@@ -39934,7 +39934,7 @@ var gCommands = [{
     }
             },{
                 "name": "StopRecording",
-                "version": "2.1.1",
+                "version": "2.2.1",
                 "description": "Stops the recorder of the Tapir palette. What it recorded is kept until the next recording starts, for GetRecordedCommands.",
                 "inputScheme": null,
                 "outputScheme": {
@@ -39942,7 +39942,7 @@ var gCommands = [{
     }
             },{
                 "name": "GetRecordingStatus",
-                "version": "2.1.1",
+                "version": "2.2.1",
                 "description": "Whether the recorder of the Tapir palette records, how many commands it holds and how much memory they take. A program that sends official commands asks this to know whether to report them with RecordArchicadCommand.",
                 "inputScheme": null,
                 "outputScheme": {
@@ -39950,7 +39950,7 @@ var gCommands = [{
     }
             },{
                 "name": "RecordArchicadCommand",
-                "version": "2.1.1",
+                "version": "2.2.1",
                 "description": "Adds official Archicad commands (API.*) the caller sent, with their parameters and answers, to the recording of the Tapir palette. Archicad does not tell an add-on about the official commands other programs send it, so these are recorded only when their sender reports them; Tapir's aclib and Grasshopper plugin do. Records nothing when the recorder does not record, and returns its state either way.",
                 "inputScheme": {
         "type": "object",
@@ -39973,7 +39973,7 @@ var gCommands = [{
     }
             },{
                 "name": "GetRecordedCommands",
-                "version": "2.1.1",
+                "version": "2.2.1",
                 "description": "Returns the commands of the recording of the Tapir palette, the current one or the last one, in the order Archicad was sent them, each with its parameters and its answer. The recorder's own commands are never recorded. A recording keeps at most 10000 commands or 64 MB, and no answer larger than 4 MB: such a command is kept without its answer (resultOmitted).",
                 "inputScheme": null,
                 "outputScheme": {

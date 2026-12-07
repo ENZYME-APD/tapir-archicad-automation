@@ -1,6 +1,6 @@
 {
   "title": "The palette's recorder: StartRecording records the Tapir commands Archicad is sent, RecordArchicadCommand adds the official commands a program reports, GetRecordedCommands returns them in order, StopRecording stops it",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "requiresEmpty": ["Wall"],
   "steps": [
     {

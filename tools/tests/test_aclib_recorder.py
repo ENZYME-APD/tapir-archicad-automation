@@ -68,7 +68,7 @@ class FakeArchicad:
         tapir = request['parameters']['addOnCommandId']['commandName']
         parameters = request['parameters']['addOnCommandParameters']
         if tapir == 'GetAddOnVersion':
-            response = {'version': '2.1.1'}
+            response = {'version': '2.2.1'}
         elif not self.has_recorder:
             return {'succeeded': False, 'error': {'code': 4002, 'message': 'Unknown command.'}}
         elif tapir == 'GetRecordingStatus':

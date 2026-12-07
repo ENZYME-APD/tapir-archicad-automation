@@ -174,7 +174,7 @@ def _TapirRecords (toPort):
     if not _recorderState['recording'] and (checkedAt is None or time.monotonic () - checkedAt >= recorderCheckSeconds):
         status = _RecorderCommand ('GetRecordingStatus', {}, toPort)
         if status is None and _RecorderCommand ('GetAddOnVersion', {}, toPort) is not None:
-            # Tapir answers, but has no recorder (older than 2.1.1): there is nothing to report to.
+            # Tapir answers, but has no recorder (older than 2.2.1): there is nothing to report to.
             _recorderState['available'] = False
         _recorderState['recording'] = bool (status and status.get ('isRecording'))
         _recorderState['checkedAt'] = time.monotonic ()
