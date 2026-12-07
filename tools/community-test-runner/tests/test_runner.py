@@ -231,6 +231,25 @@ class EngineTest(unittest.TestCase):
         r.run_checks(fake, specs[:1])
         self.assertEqual(fake.calls.count("SetDialogAutoClose"), 1)  # only the check's own teardown
 
+    def test_the_rows_before_archicad_stopped_answering_are_kept(self):
+        # A step times out: the report names that check and step, not only the teardown command that
+        # timed out after it, and gives the Tapir version.
+        spec = Path(tempfile.mkdtemp()) / "stuck.json"
+        spec.write_text(json.dumps({"title": "stuck", "steps": [{"command": "GetStories"}, {"command": "Hang"}],
+                                    "teardown": [{"command": "Hang"}]}), encoding="utf-8")
+        fake = FakeArchicad()
+
+        def send(command, params=None, timeout=None):
+            if command == "Hang":
+                raise r.TapirError("no answer for Hang: timed out")
+            return fake(command, params, timeout)
+        with self.assertRaises(r.TapirError) as raised:
+            r.run_checks(send, [spec])
+        self.assertEqual(raised.exception.version, "1.7.0")
+        self.assertEqual([(row["check"], row["step"], row["what"]) for row in raised.exception.rows],
+                         [("stuck", "#2", "connection")])
+        self.assertIn("Hang", raised.exception.rows[0]["detail"])
+
     def test_report_first_line_is_machine_readable(self):
         rows = [{"check": "c", "step": "s", "what": "w", "ok": True, "detail": "d"},
                 {"check": "c", "step": "s", "what": "w", "ok": None, "detail": "skipped"}]
