@@ -892,6 +892,20 @@ GS::Optional<GS::ObjectState> CreateColumnsCommand::SetTypeSpecificParameters (A
     return {};
 }
 
+// A given zoneRel Archicad did not keep fails the item (#3693).
+GS::UniString CreateColumnsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    if (!parameters.Contains ("zoneRel")) {
+        return {};
+    }
+    API_Element created = {};
+    created.header.guid = newElementGuid;
+    if (ACAPI_Element_Get (&created) != NoError) {
+        return " The new column could not be read back to check zoneRel.";
+    }
+    return GetColumnZoneRelNotKept (requestedElement.column, created.column, parameters);
+}
+
 // The begCut and endCut of the item (#3299), written on the new column as ModifyColumns writes
 // them, so the create itself stays as it was. A cut Archicad did not keep deletes the new column
 // again, and the item's error names it.
