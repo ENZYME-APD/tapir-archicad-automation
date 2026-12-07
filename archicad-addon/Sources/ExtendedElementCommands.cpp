@@ -27236,6 +27236,43 @@ GS::Optional<GS::UniString> CreateSectionsCommand::GetRawResponseSchema () const
     })";
 }
 
+// Archicad refuses a section with nothing but an error code, e.g. APIERR_BADINDEX in an empty project of
+// an Archicad 30 German template (#3710), where curtain walls (#3709) and railings (#3691) failed the
+// same way. The indices a section takes from the Section tool defaults (or the favorite) are its layer
+// and its marker's library part, so the error says whether each of them exists, and how many library
+// parts are loaded. Only run after a refused create.
+static GS::UniString GetSectionCreateContext (const API_Element& element, const API_SubElement& marker)
+{
+    GS::UniString context;
+
+    API_Attribute layer = {};
+    layer.header.typeID = API_LayerID;
+    layer.header.index = element.header.layer;
+    const Int32 layerIndex = GetAttributeIndex (element.header.layer);
+    context += ACAPI_Attribute_Get (&layer) == NoError
+        ? GS::UniString::Printf (" The default layer (index %d) exists.", static_cast<int> (layerIndex))
+        : GS::UniString::Printf (" The default layer (index %d) is not a layer of the project.", static_cast<int> (layerIndex));
+
+    const Int32 markerLibInd = marker.subElem.object.libInd;
+    if (markerLibInd <= 0) {
+        context += GS::UniString::Printf (" The default marker names no library part (index %d).", static_cast<int> (markerLibInd));
+    } else {
+        API_LibPart libPart = {};
+        libPart.index = markerLibInd;
+        const bool found = ACAPI_LibraryPart_Get (&libPart) == NoError;
+        delete libPart.location;
+        context += found
+            ? " The default marker's library part '" + GS::UniString (libPart.docu_UName) + GS::UniString::Printf ("' (index %d) is loaded.", static_cast<int> (markerLibInd))
+            : GS::UniString::Printf (" The default marker's library part (index %d) is not in the loaded libraries.", static_cast<int> (markerLibInd));
+    }
+
+    Int32 partCount = 0;
+    context += ACAPI_LibraryPart_GetNum (&partCount) == NoError
+        ? GS::UniString::Printf (" %d library parts are loaded.", static_cast<int> (partCount))
+        : GS::UniString (" The number of loaded library parts could not be read.");
+    return context;
+}
+
 GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
 {
     GS::Array<GS::ObjectState> sectionsData;
@@ -27367,7 +27404,7 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
 
             err = ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker);
             if (err != NoError) {
-                elements.Push (CreateErrorResponse (err, "Failed to create section." + GetMissingIndicesOfNewElement (err, element, &memo, &marker, &data)));
+                elements.Push (CreateErrorResponse (err, "Failed to create section." + GetSectionCreateContext (element, marker) + GetMissingIndicesOfNewElement (err, element, &memo, &marker, &data)));
                 continue;
             }
             const GS::Optional<GS::UniString> notKept = KeepCreatedSectionNameIdAndDepth (element.header.guid, requestedName, requestedId, requestedDepth, err);
