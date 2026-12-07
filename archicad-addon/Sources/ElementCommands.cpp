@@ -10713,6 +10713,17 @@ GS::Optional<GS::UniString> GetCollisionsCommand::GetRawResponseSchema () const
     })";
 }
 
+static API_Guid ShowByRenovationFilter (const GS::Array<API_Guid>& guids, const API_Guid& ownFilter);
+
+// ACAPI_Element_GetCollisions answers from the model as the current window shows it. With a Layout
+// current it leaves out wall joins (two joined walls collide), and on a floor plan whose renovation
+// filter hides one of the elements it leaves out that element's joins (Archicad 29 and 30). So the
+// command computes in the database that contains the elements (the floor plan), with a renovation
+// filter that shows them all when the plan's own hides one (as DeleteElements does), and puts the
+// plan's filter, the starting database and the front window's own filter back afterwards: setting
+// the plan's filter with the 3D window in front changes the 3D window's filter too. In front of a
+// viewpoint that is not Auto-rebuild Model the filter is left alone: changing it there opens a
+// modal warning (#3107).
 GS::ObjectState GetCollisionsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elementsGroup1;
@@ -10733,8 +10744,42 @@ GS::ObjectState GetCollisionsCommand::Execute (const GS::ObjectState& parameters
 
     const GS::Array<API_Guid> elemIds1 = elementsGroup1.Transform<API_Guid> (GetGuidFromElementsArrayItem);
     const GS::Array<API_Guid> elemIds2 = elementsGroup2.Transform<API_Guid> (GetGuidFromElementsArrayItem);
+
+    API_DatabaseInfo startingDatabase = {};
+    const bool hasStartingDatabase = ACAPI_Database_GetCurrentDatabase (&startingDatabase) == NoError;
+    API_Guid frontWindowFilter = APINULLGuid;
+    const bool hasFrontWindowFilter = hasStartingDatabase && ACAPI_Renovation_GetActualRenovationFilter (&frontWindowFilter) == NoError;
+    const bool mayChangeRenovationFilter = !GetNonAutoRebuildViewpointOfCurrentWindow ().HasValue ();
+    API_DatabaseInfo currentDatabase = startingDatabase;
+    API_Guid planFilter = APINULLGuid;
+    bool renovationFilterChanged = false;
+    GS::Array<API_Guid> allIds = elemIds1;
+    allIds.Append (elemIds2);
+    if (hasStartingDatabase && !allIds.IsEmpty ()) {
+        ChangeToContainingDatabase (allIds.GetFirst (), currentDatabase);
+        if (mayChangeRenovationFilter && ACAPI_Renovation_GetActualRenovationFilter (&planFilter) == NoError) {
+            bool allShown = true;
+            for (const API_Guid& guid : allIds) {
+                allShown = allShown && ACAPI_Element_Filter (guid, APIFilt_IsVisibleByRenovation);
+            }
+            renovationFilterChanged = !allShown && ShowByRenovationFilter (allIds, planFilter) != APINULLGuid;
+        }
+    }
+
     GS::Array<GS::Pair<API_CollisionElem, API_CollisionElem>> resultArray;
     GSErrCode err = ACAPI_Element_GetCollisions (elemIds1, elemIds2, resultArray, collisionSettings);
+
+    if (renovationFilterChanged) {
+        ACAPI_Renovation_SetActualRenovationFilter (&planFilter);
+    }
+    if (hasStartingDatabase) {
+        ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+        API_Guid filterNow = APINULLGuid;
+        if (renovationFilterChanged && hasFrontWindowFilter &&
+            ACAPI_Renovation_GetActualRenovationFilter (&filterNow) == NoError && filterNow != frontWindowFilter) {
+            ACAPI_Renovation_SetActualRenovationFilter (&frontWindowFilter);
+        }
+    }
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to perform collision detection.");
     }

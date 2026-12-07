@@ -1050,7 +1050,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetCollisionsCommand> (
             elementCommands, "1.2.2",
-            "Detect collisions between the given two groups of elements."
+            "Detect collisions between the given two groups of elements. The answer is the same from any window: it is computed in the floor plan with every given element shown by the renovation filter (wall joins and priority-based cuts included), and the windows keep their renovation filters. In front of a section, elevation or 3D document that is not Auto-rebuild Model the filter is not changed, so an element that filter hides is checked without its joins."
         );
         err |= RegisterCommand<HighlightElementsCommand> (
             elementCommands, "1.0.3",
