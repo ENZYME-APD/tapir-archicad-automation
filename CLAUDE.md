@@ -653,7 +653,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   every new human comment on an issue (`reply` job), from anyone, runs Claude with
   write access: it answers, closes verified already-fixed issues, or opens a
   ready-for-review PR on a `claude/issue-<n>-…` branch with `Fixes #<n>`, and asks
-  the issue's author (tagged) to verify it in Archicad. Its commits end with a
+  the issue's author (tagged) to verify it in Archicad. When only running Archicad can
+  tell what is wrong (which input crashes, what a dialog does), it does not ask the
+  reporter to try variants: the PR carries a check that tries them, the cases that
+  should work first and the reported one last, dialogs opened with `SetDialogAutoClose`
+  and `OpenSettingsDialog` (#3645), and the testers' runners answer. Its commits end with a
   `Co-authored-by:` trailer for the person who opened the issue (their GitHub
   no-reply address, worked out by a step without a model; none for issues a bot
   opened) and its PR body says `Reported by @<login>`, so the reporter is

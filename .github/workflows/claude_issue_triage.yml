@@ -386,6 +386,27 @@ jobs:
               sent, whether the project is Teamwork, which libraries are
               loaded: ask for precisely that in one comment, open no pull
               request, and stop.
+            - Only running Archicad can tell what is wrong (which of several
+              inputs fails or crashes, what Archicad stores or reads back, what
+              a dialog does): do not ask the reporter to try variants. Open the
+              pull request below with a check that tries them, and with the fix
+              too when you have a likely one. Name the check after what it
+              tests. Put the cases that should work first and the reported case
+              last, each in steps of its own named after the case, so the report
+              shows which case fails; a crash ends the run there and the runner
+              reports it as Archicad closing during the checks. Read back what
+              Archicad stored for each case and expect what a correct element
+              holds. A dialog that a double-click on an element opens is reached
+              with SetDialogAutoClose (enabled true, and false again in
+              "teardown") and OpenSettingsDialog with no parameters on that
+              element selected (ChangeSelectionOfElements; Archicad 28 and later,
+              so "minArchicad": "28"); the auto close presses the default button.
+              Ask the reporter only what no check can reach (a crash report, a
+              project of theirs). The steward labels the pull request
+              `needs-test` once its build is green; a failed test run starts the
+              review, which names the failing case and starts a fix round on this
+              pull request. Say in the pull request and the issue comment what the
+              check tries and what each result would mean.
 
             A comment on the issue may already have had the reply job open a
             pull request for it. Check first with
@@ -938,7 +959,11 @@ jobs:
             2. AN ANSWER - a question, or new information such as the Archicad
                version or the JSON that was sent. Answer it in one comment.
                If you still need something only the commenter has, ask for
-               precisely that.
+               precisely that. Do not ask them to try variants in Archicad
+               (which input crashes, what a dialog does): a check the community
+               test runner runs finds that out, so write one as in 3 below
+               (cases that should work first, the reported case last, dialogs
+               through SetDialogAutoClose and OpenSettingsDialog).
 
             3. A FIX - the comment asks for one, or the thread now holds what
                a fix needs. The separate fix job works on every newly opened
