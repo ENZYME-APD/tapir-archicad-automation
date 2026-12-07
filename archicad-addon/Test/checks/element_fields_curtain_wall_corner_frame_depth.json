@@ -1,6 +1,6 @@
 {
   "title": "cornerFrameData.d of a curtain wall is read-only (#3054): SetElementFields refuses it with the reason instead of zeroing the stored value, and the other frame fields stay writable",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "minArchicad": "29",
   "requiresEmpty": [ "CurtainWall" ],
   "steps": [
