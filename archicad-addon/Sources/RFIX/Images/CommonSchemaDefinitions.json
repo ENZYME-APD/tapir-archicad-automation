@@ -17980,11 +17980,11 @@
             },
             "distanceInside": {
                 "type": "number",
-                "description": "The distance of the curtain wall's theoretical inside border from its reference line, in meters (API_CurtainWallType::distanceInside), as ModifyCurtainWalls takes it."
+                "description": "The distance of the curtain wall's theoretical inside border from its reference line, in meters (API_CurtainWallType::distanceInside), as ModifyCurtainWalls takes it. Archicad keeps distanceInside + distanceOutside at the same sum when one of them is changed."
             },
             "distanceOutside": {
                 "type": "number",
-                "description": "The distance of the curtain wall's theoretical outside border from its reference line, in meters (API_CurtainWallType::distanceOutside), as ModifyCurtainWalls takes it."
+                "description": "The distance of the curtain wall's theoretical outside border from its reference line, in meters (API_CurtainWallType::distanceOutside), as ModifyCurtainWalls takes it. Archicad keeps distanceInside + distanceOutside at the same sum when one of them is changed."
             },
             "boundaryFramePosition": {
                 "$ref": "#/CurtainWallBoundaryFramePosition",
