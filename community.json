@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T13:17:07Z",
+ "generatedAt": "2026-12-07T14:36:56Z",
  "months": [
   {
    "month": "2022-07",
@@ -429,7 +429,7 @@
  ],
  "totals": {
   "commits": 1605,
-  "discordMessages": 12952,
+  "discordMessages": 12968,
   "discordMembers": 729,
   "discordMembersChange": {
    "diff": 89,
@@ -523,6 +523,13 @@
    "tests": 0
   },
   {
+   "name": "Ste-Fan-L",
+   "login": "Ste-Fan-L",
+   "commits": 0,
+   "reports": 0,
+   "tests": 53
+  },
+  {
    "name": "grzegorzwilk",
    "login": "grzegorzwilk",
    "commits": 39,
@@ -570,13 +577,6 @@
    "commits": 24,
    "reports": 0,
    "tests": 0
-  },
-  {
-   "name": "Ste-Fan-L",
-   "login": "Ste-Fan-L",
-   "commits": 0,
-   "reports": 0,
-   "tests": 24
   },
   {
    "name": "Aleš Dolenec",
@@ -638,13 +638,6 @@
    "commits": 10,
    "reports": 0,
    "tests": 0
-  },
-  {
-   "name": "Stef-anL",
-   "login": "Stef-anL",
-   "commits": 0,
-   "reports": 0,
-   "tests": 10
   },
   {
    "name": "SHINYA-OZ",
@@ -713,6 +706,13 @@
    "login": "Yostage",
    "commits": 6,
    "reports": 0,
+   "tests": 0
+  },
+  {
+   "name": "Marcel Winklmüller",
+   "login": "Liquidmasl",
+   "commits": 2,
+   "reports": 4,
    "tests": 0
   }
  ],
