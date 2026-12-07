@@ -941,7 +941,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `fix` job run the scaffolder from the workflow's own commit, like `move_functions.py`, with
   `resvg_py` installed by hash from `tools/requirements-icons.txt` before the model starts.
 - `field_coverage_issues.yml` — works through the field coverage's generic-only fields, a few issues
-  at a time. While fewer than `FIELD_COVERAGE_PARALLEL` (default 2) issues labelled `field-coverage` are
+  at a time. While fewer than `FIELD_COVERAGE_PARALLEL` (default 4; the model's run limit, not the testers, sets it) issues labelled `field-coverage` are
   open, `tools/field_coverage_issue.py` picks the next fields (the element type with the most first,
   whole types, at most six parts of `FIELD_COVERAGE_BATCH`, default 15; never a type of a family an open
   issue works on (railings, stairs and curtain walls with their parts, and the other `FAMILIES` of the

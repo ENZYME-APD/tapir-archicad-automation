@@ -8,7 +8,7 @@ name: Field Coverage Issues
 # grasshopper_coverage_issues.yml does for commands without a component:
 #
 #   - While fewer than FIELD_COVERAGE_PARALLEL issues labelled field-coverage
-#     are open (repository variable, default 2), it opens one for the next
+#     are open (repository variable, default 4), it opens one for the next
 #     fields (tools/field_coverage_issue.py chooses them: the element type with
 #     the most generic-only fields first, whole types, at most six parts of
 #     FIELD_COVERAGE_BATCH fields each, repository variable, default 15; never a
@@ -42,6 +42,17 @@ name: Field Coverage Issues
 #     queued or running), and
 #   - after every API coverage run (workflow_run): its own and the scheduled
 #     ones, which also catch a merge whose run was missed; and by hand.
+#
+# How many at once. Not the testers: their runners test every needs-test pull
+# request by themselves, tens a day. What limits it is the model: at most
+# CLAUDE_MAX_RUNS (default 8) Claude runs at a time, shared with the issue
+# bot's other issues, the reviews and the steward's fix rounds, and each field
+# pull request takes a fix run, a review and often a fix round. Four issues,
+# up to 24 pull requests, leave room for the rest. The parts of one issue are
+# opened one after another, so the issues side by side are what runs in
+# parallel. Every field pull request also adds to CommonSchemaDefinitions.json,
+# so a merge can leave the others a conflict, which the steward's fix round
+# merges.
 #
 # Fields the field round trip audit measured as refused by SetElementFields
 # are left out (Archicad did not keep the value, so a key of their own would
@@ -98,12 +109,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           BATCH: ${{ vars.FIELD_COVERAGE_BATCH || '15' }}
-          PARALLEL: ${{ vars.FIELD_COVERAGE_PARALLEL || '2' }}
+          PARALLEL: ${{ vars.FIELD_COVERAGE_PARALLEL || '4' }}
           LABEL: field-coverage
         run: |
           set -euo pipefail
           case "$BATCH" in ''|*[!0-9]*|0) BATCH=15 ;; esac
-          case "$PARALLEL" in ''|*[!0-9]*|0) PARALLEL=2 ;; esac
+          case "$PARALLEL" in ''|*[!0-9]*|0) PARALLEL=4 ;; esac
           script=tools/field_coverage_issue.py
 
           gh api "repos/$REPO/contents/field-coverage.json?ref=api-coverage" \
