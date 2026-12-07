@@ -1526,19 +1526,6 @@ static GS::Optional<GS::UniString> SetLineCategoryField (const GS::ObjectState& 
     return {};
 }
 
-// The determination (Line Category) of a Line, PolyLine, Arc, Circle or Spline.
-static short GetLineFamilyDetermination (const API_Element& elem)
-{
-    switch (GetElemTypeId (elem.header)) {
-        case API_LineID:     return elem.line.determination;
-        case API_PolyLineID: return elem.polyLine.determination;
-        case API_ArcID:
-        case API_CircleID:   return elem.arc.determination;
-        case API_SplineID:   return elem.spline.determination;
-        default:             return APILine_DetOrigin;
-    }
-}
-
 // Returns true if any field was actually set (caller still needs to set its own type's mask bits).
 static bool SetLineFamilySettingsFields (const GS::ObjectState& typeSpecificDetails, API_ExtendedPenType& linePen, API_AttributeIndex& ltypeInd, bool& roomSeparator,
                                          bool& penChanged, bool& ltypeChanged, bool& roomSepChanged)

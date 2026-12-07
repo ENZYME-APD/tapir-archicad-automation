@@ -307,6 +307,8 @@ bool HatchFillCategoryFromString (const GS::UniString& str, short& determination
 // APILine_DetOrigin/DetContourLine/DetInnerLine): Drafting, Cut or SkinSeparator (definition LineCategory).
 GS::UniString LineCategoryToString (short determination);
 bool LineCategoryFromString (const GS::UniString& str, short& determination);
+// The determination (Line Category) of a Line, PolyLine, Arc, Circle or Spline.
+short GetLineFamilyDetermination (const API_Element& elem);
 
 // ACAPI_ELEMENT_MASK_SET marks only the first byte of a field, so masking a whole
 // API_HatchOrientation would let only its type through: every member is masked on its own.

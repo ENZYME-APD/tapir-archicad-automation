@@ -967,6 +967,18 @@ bool LineCategoryFromString (const GS::UniString& str, short& determination)
     return false;
 }
 
+short GetLineFamilyDetermination (const API_Element& elem)
+{
+    switch (GetElemTypeId (elem.header)) {
+        case API_LineID:     return elem.line.determination;
+        case API_PolyLineID: return elem.polyLine.determination;
+        case API_ArcID:
+        case API_CircleID:   return elem.arc.determination;
+        case API_SplineID:   return elem.spline.determination;
+        default:             return APILine_DetOrigin;
+    }
+}
+
 GS::UniString DrawingNameTypeToString (API_NameTypeValues nameType)
 {
     switch (nameType) {
