@@ -1210,8 +1210,20 @@ class GitHub:
             return payload
         return json.loads(payload.decode("utf-8")) if payload else {}  # 204: a started build answers nothing
 
+    def _pages(self, url: str) -> list:
+        """Every item of a listing GitHub answers in pages of 100 (url ends in per_page=100): one page
+        would leave out a long pull request's newest comments and results, or the open pull requests
+        past the first hundred."""
+        items, page = [], 1
+        while True:
+            part = self._request(f"{url}&page={page}")
+            items.extend(part)
+            if len(part) < 100 or page >= 50:  # at most 5000, so an answer that never ends cannot hang a pass
+                return items
+            page += 1
+
     def open_pulls(self) -> list[dict]:
-        return self._request("pulls?state=open&per_page=100")
+        return self._pages("pulls?state=open&per_page=100")
 
     def pulls_to_test(self, label: str) -> list[dict]:
         return [p for p in self.open_pulls() if any(lb["name"] == label for lb in p.get("labels", []))]
@@ -1221,7 +1233,7 @@ class GitHub:
 
     def reports(self, number: int) -> list[dict]:
         """The results posted on the pull request: checks run (tapir-test:) and tries by hand (tapir-try:)."""
-        return [c for c in self._request(f"issues/{number}/comments?per_page=100")
+        return [c for c in self._pages(f"issues/{number}/comments?per_page=100")
                 if c["body"].startswith((RESULT_MARKER, TRY_MARKER))]
 
     def already_reported(self, number: int, sha: str, ac_version: str, login: str) -> bool:
@@ -1274,7 +1286,7 @@ class GitHub:
 
     def check_paths(self, number: int, folder: str, every: bool = False, sha: str = "") -> list[str]:
         """The check files this pull request adds or changes; with every, also the rest of the folder."""
-        paths = [f["filename"] for f in self._request(f"pulls/{number}/files?per_page=100")
+        paths = [f["filename"] for f in self._pages(f"pulls/{number}/files?per_page=100")
                  if f["status"] != "removed" and f["filename"].startswith(folder) and f["filename"].endswith(".json")]
         if every:
             try:
