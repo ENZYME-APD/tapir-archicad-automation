@@ -355,6 +355,33 @@ static void AddEdgeSideMaterialsFromMemo (const API_Guid& guid, GS::ObjectState&
     }
 }
 
+// The colour depth of a picture (API_PictureType::colorDepth). Some values exist only on one
+// platform (API_ColorDepthID in APIdefs_Elements.h).
+static GS::UniString PictureColorDepthToString (API_ColorDepthID colorDepth)
+{
+    switch (colorDepth) {
+        case APIColorDepth_FromSourceImage: return "FromSourceImage";
+        case APIColorDepth_BW:              return "BlackAndWhite";
+        case APIColorDepth_16C:             return "16Colors";
+        case APIColorDepth_256C:            return "256Colors";
+        case APIColorDepth_16G:             return "16Grays";
+        case APIColorDepth_256G:            return "256Grays";
+#ifdef macintosh
+        case APIColorDepth_4C:              return "4Colors";
+        case APIColorDepth_4G:              return "4Grays";
+        case APIColorDepth_ThC:             return "ThousandsOfColors";
+        case APIColorDepth_MiC:             return "MillionsOfColors";
+        case APIColorDepth_MiCP:            return "MillionsOfColorsPlus";
+#endif
+#ifdef WINDOWS
+        case APIColorDepth_64KC:            return "64KColors";
+        case APIColorDepth_TC24:            return "TrueColor24";
+        case APIColorDepth_TC32:            return "TrueColor32";
+#endif
+        default:                            return "Other";
+    }
+}
+
 static GS::UniString EdgeTrimTypeToString (API_EdgeTrimID sideType)
 {
     switch (sideType) {
@@ -1483,7 +1510,6 @@ static void AddSectionLinesFromMemo (const API_Guid& guid, GSSize nMainCoord, GS
     const API_Coord viewDirection = { -dy / length * side, dx / length * side };
     os.Add ("viewDirection", Create2DCoordinateObjectState (viewDirection));
 }
-
 
 // The z values of curtain wall segments, frames and panels (begC, endC, gridOrigin, the panel
 // polygon) are measured from the curtain wall's home story, not from project zero like the
@@ -4379,6 +4405,11 @@ static void AddRevolvedShellGeometry (const API_Element& elem, GS::ObjectState& 
     typeSpecificDetails.Add ("beginAngle", revolved.begAngle);
     typeSpecificDetails.Add ("slantAngle", revolved.slantAngle);
     typeSpecificDetails.Add ("distortionAngle", revolved.distortionAngle);
+    // The direction of the shear in the axis' XY plane, which Archicad keeps with distortionAngle (#3693).
+    GS::ObjectState distortionDirection;
+    distortionDirection.Add ("x", revolved.distortionVector.x);
+    distortionDirection.Add ("y", revolved.distortionVector.y);
+    typeSpecificDetails.Add ("distortionDirection", distortionDirection);
     typeSpecificDetails.Add ("segmentType", revolved.segmentType == APIShellBase_SegmentsByArc ? "ByArc" : "ByCircle");
     typeSpecificDetails.Add ("segmentsByCircle", revolved.segmentsByCircle);
     typeSpecificDetails.Add ("segmentsByArc", revolved.segmentsByArc);
@@ -5681,6 +5712,15 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("mirrored", picture.mirrored);
                 typeSpecificDetails.Add ("transparent", picture.transparent);
                 typeSpecificDetails.Add ("anchorPoint", AnchorIdToString (picture.anchorPoint));
+                // The image's own box and its colour depth, which Archicad keeps from the image
+                // file (#3693). Read only: resizing a picture changes its box above.
+                GS::ObjectState origBoxOS;
+                origBoxOS.Add ("xMin", picture.origBox.xMin);
+                origBoxOS.Add ("yMin", picture.origBox.yMin);
+                origBoxOS.Add ("xMax", picture.origBox.xMax);
+                origBoxOS.Add ("yMax", picture.origBox.yMax);
+                typeSpecificDetails.Add ("originalBox", origBoxOS);
+                typeSpecificDetails.Add ("colorDepth", PictureColorDepthToString (picture.colorDepth));
             } break;
 
             case API_SplineID: {
@@ -6108,6 +6148,17 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 AddShellBaseFloorPlanAndSection (base, typeSpecificDetails);
                 AddShellCutPolygonsFromMemo (elem, typeSpecificDetails);
                 AddShellGeometry (elem, typeSpecificDetails);
+                // The Junction Order (legacy intersections), which CreateShells and ModifyShells
+                // write, the home story link and the trim Archicad keeps for the shell as a whole
+                // (#3693).
+                typeSpecificDetails.Add ("junctionOrder", static_cast<Int32> (base.compositionPriority));
+                GS::ObjectState linkOS;
+                linkOS.Add ("homeStoryDifference", static_cast<Int32> (base.linkToSettings.homeStoryDifference));
+                typeSpecificDetails.Add ("linkToSettings", linkOS);
+                GS::ObjectState edgeTrimOS;
+                edgeTrimOS.Add ("trimType", EdgeTrimTypeToString (base.edgeTrim.sideType));
+                edgeTrimOS.Add ("angle", base.edgeTrim.sideAngle);
+                typeSpecificDetails.Add ("edgeTrim", edgeTrimOS);
             } break;
 
             case API_HotlinkID: {
@@ -10867,32 +10918,6 @@ static GS::Optional<GS::ObjectState> GetFailedExecutionResultIfNotEditable (cons
     return GS::NoValue;
 }
 
-// Whether the element is in the floor plan database (model elements and the 2D elements drawn
-// on the floor plan). False when its database cannot be determined.
-static bool IsElementInFloorPlanDatabase (const API_Guid& elemGuid)
-{
-    API_DatabaseInfo elemDb = {};
-    if (ACAPI_Database_GetContainingDatabase (&elemGuid, &elemDb) != NoError) {
-        return false;
-    }
-    if (ACAPI_Window_GetDatabaseInfo (&elemDb) != NoError) {
-        return false;
-    }
-    return elemDb.typeID == APIWind_FloorPlanID;
-}
-
-static GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector, bool withCopy)
-{
-    GS::Array<API_Neig> elementsToEdit = { API_Neig (elemGuid) };
-
-    API_EditPars editPars = {};
-    editPars.typeID = APIEdit_Drag;
-    editPars.endC = moveVector;
-    editPars.withDelete = !withCopy;
-
-    return ACAPI_Element_Edit (&elementsToEdit, editPars);
-}
-
 // Reads the edit of one item of the list into editPars (all but withDelete), or
 // returns the failed execution result of an item whose edit is missing or invalid.
 using ReadEditParsOfItem = std::function<GS::Optional<GS::ObjectState> (const GS::ObjectState& item, API_EditPars& editPars)>;
@@ -13136,7 +13161,6 @@ GS::ObjectState HighlightElementsCommand::Execute (const GS::ObjectState& parame
 
     return CreateSuccessfulExecutionResult ();
 }
-
 
 static void UpdateGlobalBoundsWithPoint (API_Box3D& globalBounds, const API_Coord3D& pt)
 {
@@ -17087,7 +17111,6 @@ GS::ObjectState GetTextureCoordinatesCommand::Execute (const GS::ObjectState& pa
     return response;
 }
 
-
 // GetQuantitiesOfElements
 
 GetQuantitiesOfElementsCommand::GetQuantitiesOfElementsCommand () :
@@ -17545,7 +17568,6 @@ GS::ObjectState GetQuantitiesOfElementsCommand::Execute (const GS::ObjectState& 
 
     return response;
 }
-
 
 // GetSurfaceQuantitiesOfElements
 

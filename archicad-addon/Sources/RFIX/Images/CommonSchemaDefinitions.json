@@ -15015,6 +15015,10 @@
                 "type": "number",
                 "description": "Revolved only: shear of the revolution, in radians; pi/2 is no shear."
             },
+            "distortionDirection": {
+                "$ref": "#/Coordinate2D",
+                "description": "Revolved only: the direction of the shear in the XY plane of axis (API_RevolvedShellData::distortionVector), which Archicad keeps with distortionAngle. Read only."
+            },
             "segmentType": {
                 "$ref": "#/ShellSegmentType"
             },
@@ -15072,6 +15076,18 @@
             "slantAngle": {
                 "type": "number",
                 "description": "Extruded and Revolved: slant of the extrusion vector or of the profile, in radians."
+            },
+            "junctionOrder": {
+                "type": "integer",
+                "description": "The Junction Order of the shell (API_ShellBaseType::compositionPriority): which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. It is the value Archicad keeps, not the number the dialog shows: a shell of the default settings reads 5200. CreateShells and ModifyShells take the same key."
+            },
+            "linkToSettings": {
+                "$ref": "#/LinkToSettings",
+                "description": "The link of the shell to its home story; only homeStoryDifference is reported. Read only."
+            },
+            "edgeTrim": {
+                "$ref": "#/RoofEdgeTrim",
+                "description": "The edge trim Archicad keeps for the shell as a whole (API_ShellBaseType::edgeTrim): its type and, for CustomAngle, its angle in radians. Read only. The trims of the shell's own edges are given to CreateShells as begShapeEdgeTrim, endShapeEdgeTrim, begSideEdgeTrim and endSideEdgeTrim."
             }
         },
         "additionalProperties": false,
@@ -22115,6 +22131,27 @@
             "BottomRight"
         ]
     },
+    "PictureColorDepth": {
+        "type": "string",
+        "enum": [
+            "FromSourceImage",
+            "BlackAndWhite",
+            "16Colors",
+            "256Colors",
+            "16Grays",
+            "256Grays",
+            "4Colors",
+            "4Grays",
+            "ThousandsOfColors",
+            "MillionsOfColors",
+            "MillionsOfColorsPlus",
+            "64KColors",
+            "TrueColor24",
+            "TrueColor32",
+            "Other"
+        ],
+        "description": "The colour depth of the image of a picture (API_PictureType::colorDepth), which Archicad keeps from the image it was placed from. Read only. 4Colors, 4Grays, ThousandsOfColors, MillionsOfColors and MillionsOfColorsPlus are only reported on macOS, 64KColors, TrueColor24 and TrueColor32 only on Windows; Other is a value this Tapir does not know."
+    },
     "PictureDetails": {
         "type": "object",
         "description": "The settings of a Picture element (an image placed with the Picture tool on a floor plan, worksheet, detail or layout).",
@@ -22165,6 +22202,13 @@
             },
             "anchorPoint": {
                 "$ref": "#/PictureAnchorPoint"
+            },
+            "originalBox": {
+                "$ref": "#/BoundingBox2D",
+                "description": "The original box of the picture (API_PictureType::origBox), which Archicad keeps from the image it was placed from, whatever size the picture is drawn at now. Read only."
+            },
+            "colorDepth": {
+                "$ref": "#/PictureColorDepth"
             }
         },
         "additionalProperties": false,
