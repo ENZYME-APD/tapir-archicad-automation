@@ -1,6 +1,6 @@
 {
   "title": "ModifyLabels moves a label with or without a leader line by the offset given to its coordinates, with no extra end - begin offset, and moves the text alone with endCoordinate (#3234)",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "[text label with a leader line, text label without one]",

@@ -6001,6 +6001,86 @@ static GSErrCode ChangeLabelBegAndMidC (const API_Guid& labelGuid, const API_Coo
     return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
 }
 
+// Sets the end point of a label with a leader line and moves its text or symbol by as much,
+// without writing the begin and mid points: writing them back after a drag dragged the text
+// back as well (#3234).
+static GSErrCode ChangeLabelEndC (const API_Guid& labelGuid, const API_Coord& endC)
+{
+    API_Element element = {};
+    element.header.guid = labelGuid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return err;
+    }
+    if (IsSameLabelPoint (element.label.endC, endC)) {
+        return NoError;
+    }
+    const double dx = endC.x - element.label.endC.x;
+    const double dy = endC.y - element.label.endC.y;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    element.label.endC = endC;
+    ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, endC);
+    if (element.label.labelClass == APILblClass_Text) {
+        element.label.u.text.loc.x += dx;
+        element.label.u.text.loc.y += dy;
+        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, u.text.loc);
+    } else {
+        element.label.u.symbol.pos.x += dx;
+        element.label.u.symbol.pos.y += dy;
+        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, u.symbol.pos);
+    }
+    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
+// Moves the text or symbol of a label with a leader line to endC alone, keeping its begin and mid
+// points; read back, and put back with the error when a point is not where it should be.
+static GS::Optional<GS::UniString> MoveLabelEndAlone (const API_Element& original, const API_Coord& wantedEndC, bool& moved)
+{
+    moved = false;
+    const API_Guid& labelGuid = original.header.guid;
+    if (IsSameLabelPoint (original.label.endC, wantedEndC)) {
+        return GS::NoValue;
+    }
+    const GSErrCode err = ChangeLabelEndC (labelGuid, wantedEndC);
+    API_Element result = {};
+    result.header.guid = labelGuid;
+    const bool readBack = ACAPI_Element_Get (&result) == NoError;
+    if (err == NoError && readBack &&
+        IsSameLabelPoint (result.label.endC, wantedEndC) &&
+        IsSameLabelPoint (result.label.begC, original.label.begC) &&
+        IsSameLabelPoint (result.label.midC, original.label.midC)) {
+        moved = true;
+        return GS::NoValue;
+    }
+    if (readBack && IsSameLabelPoint (result.label.begC, original.label.begC) && IsSameLabelPoint (result.label.midC, original.label.midC) && IsSameLabelPoint (result.label.endC, original.label.endC)) {
+        return GS::UniString ("Archicad did not move the label's text or symbol to the given endCoordinate, so the label was left where it was.");
+    }
+    // Put the label back: dragged back by as much as its begin point moved, then its end point
+    // set back alone.
+    bool restored = readBack;
+    if (restored && !IsSameLabelPoint (result.label.begC, original.label.begC)) {
+        API_Vector3D backVector = {};
+        backVector.x = original.label.begC.x - result.label.begC.x;
+        backVector.y = original.label.begC.y - result.label.begC.y;
+        restored = MoveElement (labelGuid, backVector, false) == NoError;
+    }
+    if (restored) {
+        restored = ChangeLabelEndC (labelGuid, original.label.endC) == NoError;
+    }
+    API_Element check = {};
+    check.header.guid = labelGuid;
+    const bool putBack = restored &&
+        ACAPI_Element_Get (&check) == NoError &&
+        IsSameLabelPoint (check.label.begC, original.label.begC) &&
+        IsSameLabelPoint (check.label.midC, original.label.midC) &&
+        IsSameLabelPoint (check.label.endC, original.label.endC);
+    moved = !putBack;
+    return putBack ?
+        GS::UniString ("Archicad did not move the label's text or symbol alone to the given endCoordinate, so the label was left where it was. To move the whole label, give all three coordinates moved by the same offset, or use MoveElements.") :
+        GS::UniString ("Archicad did not move the label's text or symbol alone to the given endCoordinate, and the label could not be put back where it was.");
+}
+
 // Moves or re-points a label to the given begCoordinate, midCoordinate and endCoordinate (#2666).
 // Writing begC, midC, endC and the text or symbol position with ACAPI_Element_Change moved a
 // label by an extra offset of its own end - begin vector, with or without a leader line (#3234),
@@ -6008,8 +6088,8 @@ static GSErrCode ChangeLabelBegAndMidC (const API_Guid& labelGuid, const API_Coo
 // move of endCoordinate (where the text or symbol sits) or, for a label without a leader line,
 // which sits at its begin point, by the move of begCoordinate. Then only the begin and mid points
 // of a leader line are set on their own where they must differ from the dragged ones (a label
-// re-pointed with begCoordinate alone keeps its text, one moved with endCoordinate alone keeps
-// the point it points at). The label is read back, and when a given point is not where it was
+// re-pointed with begCoordinate alone keeps its text). endCoordinate alone is not dragged, see
+// MoveLabelEndAlone. The label is read back, and when a given point is not where it was
 // asked for, the label is put back where it was and the error is returned. moved tells whether
 // the label is in another place afterwards.
 static GS::Optional<GS::UniString> MoveLabelToCoordinates (const API_Guid& labelGuid, const GS::ObjectState* begCOS, const GS::ObjectState* midCOS, const GS::ObjectState* endCOS, bool& moved)
@@ -6021,6 +6101,12 @@ static GS::Optional<GS::UniString> MoveLabelToCoordinates (const API_Guid& label
         return GS::UniString ("The label could not be read before moving it.");
     }
     const API_LabelType& label = original.label;
+
+    // endCoordinate alone on a label with a leader line moves only the text or symbol: a drag and
+    // then writing the begin and mid points back dragged the text back too (#3234).
+    if (label.hasLeaderLine && endCOS != nullptr && begCOS == nullptr && midCOS == nullptr) {
+        return MoveLabelEndAlone (original, Get2DCoordinateFromObjectState (*endCOS), moved);
+    }
 
     API_Vector3D moveVector = {};
     if (!label.hasLeaderLine && begCOS != nullptr) {
