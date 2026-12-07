@@ -16,6 +16,19 @@ name: Archicad Test Status
 # failure; a head nobody tested has none, which does not block. A new push
 # makes a new head without the status, so the test is repeated for it.
 #
+# A pass by a trusted tester is what a bot pull request with a check or a
+# change to archicad-addon/Sources/ waits
+# for before claude_auto_merge.yml merges it (nothing merges it untested), so
+# this starts claude_auto_merge.yml after setting one. Trusted: the repository's owner, members and collaborators
+# (the comment's author_association) and the logins in the TRUSTED_TESTERS
+# repository variable (separated by spaces or commas). Anyone else's pass is
+# recorded the same way but leaves the head untested: everyone can post a
+# result line, including whoever opened the issue a bot pull request was
+# written from. Its
+# description ends in ", trusted tester" when it is trusted; only this job
+# and jobs that run no model hold statuses: write, and a login cannot hold a
+# comma or a space, so nobody else can write that ending.
+#
 # Who counts: everyone (the maintainer's decision). Testers run the runner
 # under their own GitHub accounts, which need no access to this repository, and
 # every person's result line counts; only bots are left out. The newest result
@@ -48,11 +61,14 @@ jobs:
       contents: read
       pull-requests: read
       statuses: write        # the archicad-test/AC<version> status
+      actions: write         # start claude_auto_merge.yml after a trusted pass
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
       PR_NUMBER: ${{ github.event.issue.number }}
       AUTHOR: ${{ github.event.comment.user.login }}
+      ASSOCIATION: ${{ github.event.comment.author_association }}
+      TRUSTED_TESTERS: ${{ vars.TRUSTED_TESTERS }}
       COMMENT_URL: ${{ github.event.comment.html_url }}
       BODY: ${{ github.event.comment.body }}
     steps:
@@ -95,7 +111,31 @@ jobs:
             exit 0
           fi
           if [ "$verdict" = "PASS" ]; then status=success; else status=failure; fi
+          trusted=false
+          case "$ASSOCIATION" in OWNER|MEMBER|COLLABORATOR) trusted=true ;; esac
+          read -ra testers <<<"${TRUSTED_TESTERS//,/ }"
+          for login in "${testers[@]}"; do
+            if [ "${login,,}" = "${AUTHOR,,}" ]; then trusted=true; fi
+          done
+          description="$verdict $passed/$scored, tested by $AUTHOR"
+          if [ "$trusted" = true ]; then description+=", trusted tester"; fi
           gh api "repos/$REPO/statuses/$head" -f state="$status" -f context="archicad-test/AC$version" \
-            -f description="$verdict $passed/$scored, tested by $AUTHOR" \
+            -f description="$description" \
             -f target_url="$COMMENT_URL" >/dev/null
-          echo "archicad-test/AC$version = $status on $head"
+          echo "archicad-test/AC$version = $status on $head ($description)"
+
+          # A trusted pass is what a bot pull request waits for
+          # (claude_auto_merge.yml checks every other gate), and auto-merge
+          # otherwise wakes only on a finished build or every six hours. A
+          # status set with GITHUB_TOKEN starts no workflow, so start it here,
+          # unless a run already waits.
+          if [ "$status" = success ] && [ "$trusted" = true ]; then
+            waiting=$(gh api "repos/$REPO/actions/workflows/claude_auto_merge.yml/runs?per_page=50" \
+              --jq '[.workflow_runs[] | select(.status == "queued" or .status == "pending" or .status == "waiting" or .status == "requested")] | length' || echo 1)
+            if [ "$waiting" -eq 0 ]; then
+              gh workflow run claude_auto_merge.yml --repo "$REPO" --ref main \
+                || echo "::warning::could not start claude_auto_merge.yml"
+            else
+              echo "An auto-merge run is already waiting to run."
+            fi
+          fi

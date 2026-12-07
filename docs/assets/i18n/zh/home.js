@@ -1,7 +1,7 @@
 /* 中文 (简体): the home page (index.html and the texts home.js shows). See ../README.md.
    The labels of the floor plan sit in boxes of a fixed width: keep them as short as the English. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Tapir – free Archicad automation: Python, JSON API, Grasshopper': 'Tapir – 免费的 Archicad 自动化：Python、JSON API、Grasshopper',
+    'Tapir – free Archicad add-on: Python scripts, AI and Grasshopper': 'Tapir – 免费的 Archicad 插件：Python 脚本、AI 和 Grasshopper',
     'Tapir is a free, open-source Archicad add-on: hundreds of extra JSON commands, a palette that runs scripts in one click, and a Grasshopper plugin.':
         'Tapir 是一个免费、开源的 Archicad 插件：数百条额外的 JSON 命令、一个一键运行脚本的面板，以及一个 Grasshopper 插件。',
 
@@ -62,7 +62,7 @@
     'Of element settings named by a command': '命令按名称读写的元素设置',
     'Scripts to install': '可安装的脚本',
     'Weekly': '每周',
-    'Yearly|Half-yearly|Quarterly|Monthly|Biweekly': '每年|每半年|每季度|每月|每两周',
+    'Yearly|Monthly|Biweekly': '每年|每月|每两周',
     'A new release every Monday': '每周一发布新版本',
 
     // How it works (the same drawing as on the Docs page)

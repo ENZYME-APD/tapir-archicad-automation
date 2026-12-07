@@ -7,6 +7,7 @@
     'Get started': 'शुरू करें',
     'Docs': 'दस्तावेज़',
     'Scripts': 'Scripts',
+    'In Archicad': 'Archicad में',
     'Share': 'शेयर करें',
     'Community': 'समुदाय',
     'About': 'परिचय',
@@ -63,6 +64,7 @@
     'Grasshopper components': 'Grasshopper कंपोनेंट',
     'Field coverage': 'Field कवरेज',
     'Help test': 'टेस्ट में मदद',
+    'Downloads': 'डाउनलोड्स',
     'Not affiliated with Graphisoft. Archicad is a trademark of Graphisoft SE.':
         'Graphisoft से संबद्ध नहीं। Archicad, Graphisoft SE का ट्रेडमार्क है।',
     'Search': 'खोजें',
@@ -76,5 +78,7 @@
     'Page': 'पेज',
     'Section': 'सेक्शन',
     'Command': 'Command',
-    'Built-in script': 'पहले से शामिल script'
+    'Built-in script': 'पहले से शामिल script',
+    // the description of the link preview image (og:image:alt)
+    'Tapir: Automation for Archicad': 'Tapir: Archicad के लिए automation'
 });

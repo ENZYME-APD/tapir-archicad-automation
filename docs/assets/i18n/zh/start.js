@@ -115,18 +115,18 @@
         '面板右端的圆形按钮 <em>Record</em>，在开启期间录制 Archicad 收到的命令：来自您的脚本、Grasshopper 或 AI 助手。再按一次即停止：Tapir 将这些命令保存为一个 Python 脚本，它会再次发送相同的命令，并在面板中列于 <em>Recordings</em> 之下。由 Tapir 的脚本或其 Grasshopper 插件发送的 Archicad 官方命令也会包含在内。',
     'Show the text to paste':
         '显示要粘贴的文本',
-    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Available</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
-        '<a href="../scripts/">脚本</a>页面收集了社区分享的脚本，每个脚本在上架前都经过审核。在 Archicad 中安装它们：选择 <em>Tapir &gt; Script Manager...</em>，打开 <em>Available</em> 选项卡，选一个脚本并点击 <em>Install</em>。之后它会出现在面板列表的 <em>Marketplace</em> 下。',
+    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Get scripts</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
+        '<a href="../scripts/">脚本</a>页面收集了社区分享的脚本，每个脚本在上架前都经过审核。在 Archicad 中安装它们：选择 <em>Tapir &gt; Script Manager...</em>，打开 <em>Get scripts</em> 选项卡，选一个脚本并点击 <em>Install</em>。之后它会出现在面板列表的 <em>Marketplace</em> 下。',
     'Your Tapir has no <em>Script Manager...</em> yet? It came with Tapir 2.0.1: choose <em>Check for Updates...</em> in the <em>Tapir</em> menu.':
         '你的 Tapir 还没有 <em>Script Manager...</em>？它从 Tapir 2.0.1 开始提供：在 <em>Tapir</em> 菜单中选择 <em>Check for Updates...</em>。',
-    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Available</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
-        '<strong>安装。</strong>在 <em>Tapir &gt; Script Manager...</em> 中，<em>Available</em> 选项卡列出脚本页面上的脚本。选一个并点击 <em>Install</em>。',
+    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Get scripts</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
+        '<strong>安装。</strong>在 <em>Tapir &gt; Script Manager...</em> 中，<em>Get scripts</em> 选项卡列出脚本页面上的脚本。选一个并点击 <em>Install</em>。',
     '<strong>Run it from the palette.</strong> The script is in the palette\'s list, under <em>Marketplace</em>.':
         '<strong>从面板运行。</strong>脚本出现在面板列表的 <em>Marketplace</em> 下。',
     'A script from somewhere else, or a folder of your own':
         '来自别处的脚本，或你自己的文件夹',
-    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
-        '你下载或自己编写的脚本：把它放进用户文件夹中的 <code>Documents/Tapir/custom-scripts</code> 文件夹（Script Manager 中的 <em>Scripts folder</em> 可以打开它），然后在面板列表底部选择 <em>Reload scripts...</em>。',
+    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Add scripts... &gt; Open my scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
+        '你下载或自己编写的脚本：把它放进用户文件夹中的 <code>Documents/Tapir/custom-scripts</code> 文件夹（Script Manager 中的 <em>Add scripts... &gt; Open my scripts folder</em> 可以打开它），然后在面板列表底部选择 <em>Reload scripts...</em>。',
     'A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
         '放在别处的文件夹，例如事务所共享的文件夹：在 Tapir 的配置文件中告诉它，即用户文件夹中的 <code>Documents/Tapir/config.json</code>（Tapir 第一次运行时会创建它）。把该文件夹加入其中的 <code>localFolders</code> 列表，文件的其余部分保持不变：',
 

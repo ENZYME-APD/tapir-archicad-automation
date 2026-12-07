@@ -2,7 +2,7 @@
 
 # Tapir commands: Developer Commands
 
-The 1 commands of this group, with their parameters, results and examples. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
+The 2 commands of this group, with their parameters, results and examples. Every group and how a command is sent: [commands.md](https://archicad-api.com/commands.md).
 
 ## Developer Commands
 
@@ -15,6 +15,53 @@ Group: Developer Commands. Added in Tapir 1.0.7. Docs: https://archicad-api.com/
 Parameters:
 
 - `destinationFolder` (string, required): Destination folder for the generated documentation files.
+
+
+### GetAddOnStartupStatistics
+
+Returns how long Archicad took to load the add-on: its Initialize and, within it, the registration of the commands, during which Archicad reads the schemas of each. With measureSchemaLoading it also measures, in this Archicad, how long Archicad's JSON module takes to read the input schemas of every command written as builds before the compact schemas gave them to Archicad and as the compact text it gets now. It also returns what the palette's last download of its script repositories sent and got, and with measureScriptDownload downloads them twice into a scratch folder, to compare how long Archicad waited for the download before #3390 (every file, on the main thread) with how long it waits since #3395 (only what changed, on a thread of its own) and now that the add-on carries the built-in scripts (no request). It also returns how the built-in scripts were written out from the add-on when they were last listed, and the onlineChecks setting with what this start did online. Used by Tapir developers and the community test runner's checks.
+
+Group: Developer Commands. Added in Tapir 2.2.0. Docs: https://archicad-api.com/archicad-addon/#GetAddOnStartupStatistics
+
+Parameters:
+
+- `measureSchemaLoading` (boolean): Also measures how long Archicad takes to read the input schemas of every command, written as builds before the compact schemas gave them to Archicad and as the compact text it gets now. Takes a few seconds. Default: false.
+- `runs` (integer): How many times each measurement of measureSchemaLoading is repeated; the fastest run is returned. Default: 3.
+- `measureScriptDownload` (boolean): Also downloads the palette's script repositories twice, into a scratch folder that is deleted afterwards, and returns as scriptDownloadComparison what each sent and got and how long Archicad waited for it: as builds before #3390 downloaded them, on Archicad's main thread at every start and Reload, every file; and as builds since #3395 do at the next start, on a thread of their own, only what changed; then writes the built-in scripts out from the add-on as it does now, with no request. Needs GitHub and takes as long as the downloads; Archicad waits for the command. Default: false.
+
+Returns:
+
+- `builtInScripts` (object): The built-in scripts (the configured repository ENZYME-APD/tapir-archicad-automation, builtin-scripts), which the add-on carries and writes out to the Tapir temporary folder when they are listed, instead of downloading them from GitHub. Absent while they have not been listed, or when they are not in Documents/Tapir/config.json.
+  - `checks` (integer, required): How often they were listed since Archicad started (at every start, on Reload scripts and after a download).
+  - `packFound` (boolean, required): The add-on carries the scripts and they could be read.
+  - `unpacked` (boolean, required): The last check wrote the files out: the first start, a Tapir update, or a temporary folder the system emptied. False: they were current, and only the add-on's id of them was compared with the one on disk.
+  - `failed` (boolean, required): The last check could not write a file, or found no scripts in the add-on; the next listing tries again.
+  - `files` (integer, required): The files the add-on carries; 0 when the last check wrote nothing.
+  - `filesWritten` (integer, required): The files the last check wrote.
+  - `milliseconds` (number, required): How long the last check took on Archicad's main thread. It sends no request.
+- `onlineChecks` (object, required): When Tapir goes online by itself: the onlineChecks setting of Documents/Tapir/config.json (also in the Tapir menu), what this start did, and when each check last succeeded (Documents/Tapir/online-checks.json).
+  - `setting` (string ("everyStart", "daily", "onRequest"), required): everyStart: at every start. daily (the default, also for an unknown or missing value): at the first start of a day, when the last check is 20 hours old. onRequest: only when asked (Check for Updates, Reload scripts, the Script Manager).
+  - `updateCheckWentOnline` (boolean, required): This start looked up the latest release on GitHub.
+  - `updateCheckShowsEarlierResult` (boolean, required): This start did not look it up and shows what the last lookup found.
+  - `scriptDownloadWentOnline` (boolean, required): This start downloaded the script repositories a user added and the marketplace catalogue (when there is anything to download). The built-in scripts are never downloaded.
+  - `lastUpdateCheck` (number, required): When the update check last succeeded in this Archicad version, in seconds since 1970; 0: never.
+  - `lastScriptDownload` (number, required): When the script download last succeeded, in seconds since 1970; 0: never.
+- `scriptDownload` (object, required): The palette's download of its script repositories from GitHub, which runs in the background at every start, when the palette is opened after one that failed, and on Reload scripts. The built-in scripts are not downloaded (builtInScripts): with no other repository and no marketplace script installed, nothing is.
+  - `finished` (integer, required): How many downloads have finished since Archicad started.
+  - `running` (boolean, required): A download runs now.
+  - `last` (object): The last download that finished; absent while none has.
+- `scriptDownloadComparison` (object): Only with measureScriptDownload. The configured script repositories downloaded twice now, on Archicad's main thread, into a scratch folder that is deleted afterwards, then the built-in scripts written out from the add-on as they are now.
+  - `before3390` (object, required): As builds before #3390 downloaded them, at every start (in the add-on's Initialize) and on Reload scripts: on Archicad's main thread, every folder listed, then the repository's folder deleted and every file downloaded and written. Archicad waited for all of it.
+  - `after3395` (object, required): As builds since #3395 download them at the next start, or on Reload scripts, when nothing changed on GitHub since before3390: on the main thread, what the last download left is read and the files on disk checked; on a thread of its own, one listing asks whether anything changed (304 Not Modified when nothing did), and only changed folders are listed and changed files downloaded; then, on the main thread, the changed files and the record of the download are written. Archicad waits only for the two parts on the main thread.
+  - `builtInScripts` (object, required): Now: the built-in scripts are not downloaded. The add-on carries them and writes them out, on Archicad's main thread and with no request to GitHub, into an empty folder (the first start, and after each Tapir update), then again with nothing changed (every later start and Reload scripts), when only their id is compared with the one on disk.
+- `commandCount` (integer, required): The number of commands Tapir registered.
+- `initializeMilliseconds` (number, required): How long the add-on's Initialize took while Archicad started: the registration of the commands, the menus and the palette.
+- `commandRegistrationMilliseconds` (number, required): The part of initializeMilliseconds spent registering the commands, during which Archicad reads the schemas of each.
+- `schemaLoading` (object): Only with measureSchemaLoading. The input schemas of every command with the common definitions each uses, written for Archicad in two ways, and the time Archicad's JSON module takes to read them as schemas (JSON::SchemaDocument), measured now in this Archicad.
+  - `runs` (integer, required): How many times each measurement was repeated; the times are the fastest run.
+  - `schemas` (integer, required): The number of commands with an input schema.
+  - `full` (object, required): The schemas as builds before the compact schemas gave them to Archicad: the text as declared, with the references rewritten.
+  - `compact` (object, required): The compact schemas Archicad gets now, without whitespace and annotations.
 
 ## Shared schema definitions
 

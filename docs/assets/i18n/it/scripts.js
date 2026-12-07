@@ -8,8 +8,12 @@
     'The script <em>schedule.</em>': 'Il catalogo degli <em>script.</em>',
     'Scripts shared by architects. Each one is checked for safety and adapted to work in any office and any Archicad language before it is listed.':
         'Script condivisi da architetti. Ognuno viene controllato per la sicurezza e adattato per funzionare in qualsiasi studio e in qualsiasi lingua di Archicad prima di essere pubblicato.',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Opening soon</strong> The scripts move to this page, and the list appears here as soon as the first ones are in. Until then, the scripts shared so far are on the <a href="https://tapir-marketplace.vercel.app/">current marketplace</a>, and you can <a href="share/">share your own</a>.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> In arrivo</strong> Gli script si spostano su questa pagina, e l\'elenco comparirà qui appena ci saranno i primi. Nel frattempo, gli script condivisi finora sono sul <a href="https://tapir-marketplace.vercel.app/">marketplace attuale</a>, e puoi <a href="share/">condividere i tuoi</a>.',
+    // the index of every script (tools/generate_script_list.py); the category names are above
+    'Every <em>script.</em>': 'Tutti gli <em>script.</em>',
+    'Every script shared so far, by category. Open one to see what it does, its screenshots and its code.':
+        'Tutti gli script condivisi finora, per categoria. Aprine uno per vedere cosa fa, i suoi screenshot e il suo codice.',
+    // the title of one script's page ({name} is the script's name, which stays as it is)
+    '{name} – free Archicad script | Tapir': '{name} – script gratuito per Archicad | Tapir',
 
     // The built-in scripts, shown until the marketplace has listings
     'Built in to <em>Tapir.</em>': 'Inclusi in <em>Tapir.</em>',
@@ -57,6 +61,10 @@
     'Sort: by name, A–Z': 'Ordina: per nome, A–Z',
     'Sort: by author': 'Ordina: per autore',
     'Sort: recently updated': 'Ordina: aggiornati di recente',
+    'Sort: most downloaded': 'Ordina: più scaricati',
+    'Marketplace · most downloaded first': 'Marketplace · più scaricati prima',
+    '{count} download': '{count} download',
+    '{count} downloads': '{count} download',
     'Script': 'Script',
     'Effect': 'Effetto',
     'Author': 'Autore',
@@ -140,11 +148,11 @@
     // Drawn before and after of the built-in scripts, the Script Manager and the folded code
     'Before': 'Prima',
     'After': 'Dopo',
-    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>: its <em>Available</em> tab lists the scripts of this page, and <em>Install</em> puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.':
-        'In Archicad, scegli <em>Tapir &gt; Script Manager...</em>: la sua scheda <em>Available</em> elenca gli script di questa pagina, e <em>Install</em> ne mette uno nella palette di Tapir. Il sito serve per sfogliare; gli script girano in Archicad.',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>: its <em>Get scripts</em> tab lists the scripts of this page, and <em>Install</em> puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.':
+        'In Archicad, scegli <em>Tapir &gt; Script Manager...</em>: la sua scheda <em>Get scripts</em> elenca gli script di questa pagina, e <em>Install</em> ne mette uno nella palette di Tapir. Il sito serve per sfogliare; gli script girano in Archicad.',
     'Show the code': 'Mostra il codice',
-    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Available</em> tab and click <em>Install</em>.':
-        'In Archicad, scegli <em>Tapir &gt; Script Manager...</em>, trova <strong class="detail-name-ref"></strong> nella scheda <em>Available</em> e fai clic su <em>Install</em>.',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Get scripts</em> tab and click <em>Install</em>.':
+        'In Archicad, scegli <em>Tapir &gt; Script Manager...</em>, trova <strong class="detail-name-ref"></strong> nella scheda <em>Get scripts</em> e fai clic su <em>Install</em>.',
     // What to do with each code box
     'install it with the Script Manager': 'installalo con lo Script Manager'
 });

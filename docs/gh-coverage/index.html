@@ -24,18 +24,20 @@
 <meta property="og:title" content="Grasshopper coverage of the Tapir commands | Tapir">
 <meta property="og:description" content="Which Tapir commands for Archicad the components of the Tapir Grasshopper plugin call, and whether they cover each command's parameters or still miss some.">
 <meta property="og:url" content="https://archicad-api.com/gh-coverage/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://archicad-api.com/assets/share/gh-coverage.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" data-i18n-attrs="content" content="Tapir: Automation for Archicad">
+<meta name="twitter:card" content="summary_large_image">
 <!-- site-assets -->
 <link rel="icon" href="../favicon.ico" sizes="32x32">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="theme-color" content="#11161D" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#FFFFFF">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
 <link rel="stylesheet" href="../assets/site.css">
-<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = t === 'contrast' ? ['#FFFFFF', '#FFFFFF'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = f === 'readable' ? ['font-readable', 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap'] : null; if (t) h.setAttribute ('data-theme', t); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
+<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = t === 'contrast' ? ['#FFFFFF', '#FFFFFF'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = f === 'readable' ? ['font-readable', '../assets/fonts/readable.css'] : null; if (t) h.setAttribute ('data-theme', t); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
 <script>try { var l = /[?&]lang=([A-Za-z]{2})(?:[&#]|$)/.exec (location.search); l = l ? l[1].toLowerCase () : localStorage.getItem ('tapir-lang') || (navigator.language || '').slice (0, 2).toLowerCase (); if (l && l !== 'en') { document.documentElement.setAttribute ('data-i18n-loading', ''); setTimeout (function () { document.documentElement.removeAttribute ('data-i18n-loading'); }, 2000); } } catch (e) {}</script>
 <script src="../assets/site.js" defer></script>
 <link rel="stylesheet" href="../assets/motion.css"><script src="../assets/motion.js" defer></script>
@@ -74,7 +76,7 @@
 <div class="layout">
 <nav class="sidebar" id="sidebar" aria-label="Sections"></nav>
 <main id="main">
-    <p class="muted" data-i18n>Which JSON commands of the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> a component of the Tapir Grasshopper plugin calls, and whether its components cover the command's parameters, updated within minutes of every issue and push to main, and within the hour of every pull request. This is a static check of the plugin's code: it shows which parameters the components name, not that each one works. See also the <a href="../archicad-addon/">command reference</a> and the <a href="../api-coverage/">Archicad API coverage</a>.</p>
+    <p class="muted" data-i18n>Which JSON commands of the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation">Tapir Add-On</a> a component of the Tapir Grasshopper plugin calls, and whether its components cover the command's parameters, updated several times a day and on every release. This is a static check of the plugin's code: it shows which parameters the components name, not that each one works. See also the <a href="../archicad-addon/">command reference</a> and the <a href="../api-coverage/">Archicad API coverage</a>.</p>
     <p class="muted">The inputs and outputs of every component are in the <a href="../grasshopper-components/">Grasshopper components</a> reference.</p>
 
     <section aria-labelledby="overview-title" id="overview">
@@ -168,6 +170,7 @@
                     <li><a href="../community/#bots">How fixes happen</a></li>
                     <li><a href="../roadmap/">Roadmap</a></li>
                     <li><a href="../test/">Help test</a></li>
+                    <li><a href="../downloads/">Downloads</a></li>
                     <li><a href="../about/">About Tapir</a></li>
                 </ul>
             </div>
@@ -543,6 +546,16 @@ function updateToolbarHeight () {
     document.documentElement.style.setProperty ('--toolbar-height', document.getElementById ('toolbar').offsetHeight + 'px');
 }
 
+// Reads a JSON file through ../assets/site.js's reader (TapirData), which turns to jsDelivr's copy when
+// GitHub's raw files are slow; site.js is deferred, so it waits for DOMContentLoaded, by when it has run.
+async function readJson (url) {
+    if (document.readyState === 'loading') await new Promise (resolve => document.addEventListener ('DOMContentLoaded', resolve, { once: true }));
+    if (window.TapirData) return window.TapirData.read (url, 'json');
+    const response = await fetch (url, { cache: 'no-cache' });
+    if (!response.ok) throw new Error (String (response.status));
+    return response.json ();
+}
+
 async function main () {
     const statuses = document.getElementById ('statuses');
     for (const [value, , label, cls] of STATUSES) {
@@ -565,8 +578,8 @@ async function main () {
     });
     for (const url of [DATA_URL, 'gh-coverage.json']) {
         try {
-            const response = await fetch (url, { cache: 'no-cache' });
-            if (response.ok) { data = await response.json (); break; }
+            data = await readJson (url);
+            break;
         } catch (error) { /* try the next source */ }
     }
     if (!data) {

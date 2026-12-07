@@ -5,6 +5,7 @@
     'Get started': '快速开始',
     'Docs': '文档',
     'Scripts': '脚本',
+    'In Archicad': '在 Archicad 中',
     'Share': '分享',
     'Community': '社区',
     'About': '关于',
@@ -61,6 +62,7 @@
     'Grasshopper components': 'Grasshopper 组件',
     'Field coverage': '字段覆盖率',
     'Help test': '帮助测试',
+    'Downloads': '下载',
     'Not affiliated with Graphisoft. Archicad is a trademark of Graphisoft SE.':
         '本项目与 Graphisoft 无隶属关系。Archicad 是 Graphisoft SE 的商标。',
     'Search': '搜索',
@@ -74,5 +76,7 @@
     'Page': '页面',
     'Section': '章节',
     'Command': '命令',
-    'Built-in script': '内置脚本'
+    'Built-in script': '内置脚本',
+    // the description of the link preview image (og:image:alt)
+    'Tapir: Automation for Archicad': 'Tapir：Archicad 自动化'
 });

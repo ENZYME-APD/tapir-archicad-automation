@@ -1,4 +1,5 @@
 name: Auto Merge
+run-name: "${{ inputs.pr_smasher && 'PR Smasher' || 'Auto Merge' }}"
 
 # Merges pull requests that clear three gates:
 #
@@ -12,29 +13,67 @@ name: Auto Merge
 #
 # Bot pull requests. The maintainer's decision: a pull request the issue bot
 # (claude_issue_triage.yml) opened from anyone's issue is merged without a
-# person, once
+# person once it has been tried in Archicad - never because time passed, except
+# a change to the website and docs alone, which nothing runs in Archicad. Once
 #   - it is the Actions bot's, from a claude/ branch of this repository, and
 #     not held (see above);
 #   - the Archicad, Grasshopper and installer build checks ran on its head
 #     commit and passed (claude_bot_pr_steward.yml starts them);
-#   - the commit status `claude-review` on that head is a success, and has been
-#     for BOT_AUTO_MERGE_DELAY_HOURS (repository variable, default 72) - the
-#     time people get to look. claude_pr_review.yml sets it from its verdict,
-#     in a job that runs no model; only jobs that run no model hold
-#     statuses: write (claude_bot_pr_steward.yml's sweep and restart, which
-#     set their own `steward-fix` status - pending while a pull request
-#     waits for an earlier one, which holds the merge back like any check);
-#   - no review thread a person opened is unresolved, and no reviewer's latest
-#     review requests changes;
+#   - the commit status `claude-review` on that head is a success:
+#     claude_pr_review.yml sets it from its verdict, in a job that runs no
+#     model; only jobs that run no model hold statuses: write
+#     (claude_bot_pr_steward.yml's sweep and restart, which set their own
+#     `steward-fix` status - pending while a pull request waits for an
+#     earlier one, which holds the merge back like any check);
 #   - no Archicad test failed on that head: the newest status of each
 #     `archicad-test/AC<version>` context, which archicad_test_status.yml sets
-#     from a community test result (#1577), is not a failure. A head nobody
-#     tested has none, which does not block;
+#     from a community test result (#1577), is not a failure, and nobody's
+#     try by hand of that head (a `tapir-try:` comment) found a problem;
+#   - a trusted tester tried that head in Archicad. Trusted: the
+#     repository's owner, members, collaborators and the logins in the
+#     TRUSTED_TESTERS repository variable; anyone can post a result,
+#     including whoever opened the issue, so anyone else's pass counts for
+#     nothing. What it needs depends on what it changes (a pull request
+#     can need both of the first two):
+#       - the add-on's code (archicad-addon/Sources/) or a check in
+#         archicad-addon/Test/checks/: an `archicad-test/AC<version>`
+#         success whose description archicad_test_status.yml ended in
+#         ", trusted tester" (it starts this workflow when it records one).
+#         The steward labels both needs-test, and the runners run the pull
+#         request's own checks, or every check when it has none;
+#       - labelled needs-try (a dialog, the palette, a menu: what no check
+#         reaches; the steward labels a change to builtin-scripts/ and a
+#         pull request whose body has a "## Try it in Archicad" section, and
+#         a change to builtin-scripts/ needs it without the label too): a
+#         trusted tester's `tapir-try: ... WORKS` comment for that head
+#         (picked up by the next run; a try starts none);
+#       - the website and docs alone (docs/, branding/, Markdown,
+#         archicad-addon/Examples/): no test, as nothing of it runs in
+#         Archicad, but its review has been a success for
+#         BOT_AUTO_MERGE_DELAY_HOURS (repository variable, default 72), the
+#         time people get to look.
+#     Anything else - a Grasshopper component, a marketplace script (no
+#     add-on is built for it, so a runner has nothing to try it with), a
+#     new Archicad version - no tester can run, so a person merges it (or
+#     the PR Smasher);
+#   - no review thread a person opened is unresolved, and no reviewer's latest
+#     review requests changes;
 #   - gates 2 and 3 hold, as for everyone: the release critical paths below
 #     are never merged without a person, whoever wrote the change. The one
 #     exception is archicad-addon/devkits.json on the new Archicad version
 #     pull request of archicad_devkit_update.yml, when it only appends
 #     versions (see devkits_appended).
+# The PR Smasher. "Run workflow" with pr_smasher merges the bot pull requests
+# that clear every gate but the test in Archicad, e.g. just before a release:
+# the person who starts it (only people with write access can) decides that
+# what is ready ships, tested or not. A failed test or a problem found by
+# hand still stops a pull request. Every run's summary lists every open
+# pull request (title, author, and why each one that is not ready is not),
+# the ready ones first. So a person runs it with dry_run first to see the
+# list, then again without, typing the numbers of any to keep out in
+# leave_out.
+# The pass itself is .github/scripts/auto_merge.sh, the summary
+# .github/scripts/auto_merge_summary.py.
 # Release fixes. A bot pull request that fixes a release-failure issue (opened
 # by weekly_release.yml's request_fix job when a release stopped on a failed
 # build: the Actions bot's issue, open, labelled `release-failure` and not
@@ -43,8 +82,9 @@ name: Auto Merge
 # branch and
 # saying `Fixes #<n>`; the marker opens the body, names a weekly release run
 # that failed while the issue was opened, and the version main still carries)
-# clears every gate above except the waiting time: it is
-# merged as soon as its review passes, because the release waits on it. After
+# clears every gate above except the test in Archicad: its green build is
+# what the release needed, so it is merged as soon as its review passes,
+# because the release waits on it. After
 # the merge this workflow starts weekly_release.yml, which re-tags the
 # unpublished version on the fixed main. claude_pr_review.yml starts this
 # workflow when it records a passing verdict, so the merge does not wait for
@@ -55,8 +95,8 @@ name: Auto Merge
 #
 # The accepted risk: the issue text is written by anyone, and the review is a
 # model reading what another model wrote from it, so nothing but that review
-# and the waiting time stands between a crafted issue and the next weekly
-# release. Setting the repository variable BOT_AUTO_MERGE to `false` stops
+# and a trusted tester's run of it in Archicad stands between a crafted issue
+# and the next weekly release. Setting the repository variable BOT_AUTO_MERGE to `false` stops
 # these merges; a person stops one by adding `do-not-merge`, requesting
 # changes, or converting it to a draft.
 #
@@ -91,12 +131,37 @@ on:
   schedule:
     - cron: '0 */6 * * *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only say what would be merged; merge nothing'
+        type: boolean
+        default: false
+      pr_smasher:
+        description: 'PR Smasher: merge every bot pull request that is ready, also untested in Archicad (every other gate still applies), e.g. before a release'
+        type: boolean
+        default: false
+      leave_out:
+        description: 'PR Smasher: numbers of pull requests not to merge, e.g. 3584 3552'
+        type: string
+        default: ''
 
 # No concurrency group: with one, every finished build queued a run that the
 # next one replaced, and each replaced run showed as cancelled on main. A run
 # instead steps aside for a newer one (first step). Two passes that still
 # overlap cannot double-merge: the merge is pinned to the head commit, and a
 # refused merge only skips that pull request.
+#
+# API budget: every workflow of the repository shares one GITHUB_TOKEN rate
+# limit (REST and GraphQL each). Reading each open pull request with calls of
+# its own cost a few calls per pull request per run; with about 100 open and
+# about 40 finished builds an hour that ran out on 5 Dec 2026, and every
+# workflow failed with "API rate limit exceeded". So a run reads all open pull
+# requests in one GraphQL query per 25 (draft, labels, author, branches and
+# the latest result of every check and status on the head), which costs a few
+# points whatever their number, and spends calls only on the pull requests
+# that pass the gates that query answers. Every run looks at every open pull
+# request, so one whose own event was missed or whose run failed is merged by
+# the next run, whatever started it.
 
 jobs:
   merge:
@@ -111,14 +176,32 @@ jobs:
       actions: write         # see whether a newer run is waiting; start the next split part
 
     steps:
+      # The pass itself is .github/scripts/auto_merge.sh, taken from the
+      # workflow's own commit; nothing of a pull request is checked out.
+      - name: Check out the merge script
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+          sparse-checkout-cone-mode: false
+
       - name: Leave the pass to a newer run
         id: newer
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
+          PR_SMASHER: ${{ inputs.pr_smasher }}
         run: |
           set -euo pipefail
+          # A person's run that merges untested pull requests does what a
+          # newer automatic run would not, so it never steps aside.
+          if [ "${PR_SMASHER:-}" = "true" ]; then
+            echo "The PR Smasher, started by hand: not stepping aside."
+            echo "count=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           newer=$(gh api "repos/$REPO/actions/workflows/claude_auto_merge.yml/runs?per_page=50" \
             --jq "[.workflow_runs[] | select(.id > $RUN_ID and .status != \"completed\")] | length")
           echo "Newer runs waiting or running: $newer"
@@ -130,381 +213,24 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           BOT_AUTO_MERGE: ${{ vars.BOT_AUTO_MERGE }}
+          TRUSTED_TESTERS: ${{ vars.TRUSTED_TESTERS }}
           BOT_DELAY_HOURS: ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }}
           RELEASE_FIX: ${{ vars.RELEASE_FIX }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          PR_SMASHER: ${{ inputs.pr_smasher }}
+          EXCLUDE: ${{ inputs.leave_out }}
+          PR_LIST: ${{ runner.temp }}/open_prs.json
         run: |
-          set -euo pipefail
+          set -o pipefail
+          bash .github/scripts/auto_merge.sh | tee "$RUNNER_TEMP/auto_merge.log"
 
-          # Anything matching this runs with repository credentials or produces
-          # the signed binaries, so a pull request touching it is never merged
-          # automatically, whoever wrote it. Build definitions are included
-          # because the release job executes them while signing - a CMake or
-          # MSBuild file reaches the pipeline on the next tag push just as
-          # surely as a script under Tools/. Sources are globbed in CMake, so
-          # an ordinary command addition does not touch these. The installer
-          # sources are included because the Windows installer is code signed
-          # (SignPath Foundation) and runs elevated: its code and build scripts
-          # must have a human review before they reach a signing request.
-          # archicad-addon/devkits.json picks the DevKits the release builds
-          # and signs with. The one exception is the bot's own new Archicad
-          # version pull request (archicad_devkit_update.yml), which may only
-          # append entries to it - see devkits_appended below.
-          PROTECTED='^\.github/|^archicad-addon/Tools/|^archicad-addon/Installer/|^tools/|^archicad-addon/devkits\.json$|CMakeLists\.txt$|\.cmake$|\.csproj$'
+      - name: Summarise the pass
+        id: summary
+        if: always() && steps.newer.outputs.count == '0'
+        env:
+          REPO: ${{ github.repository }}
+          MODE: ${{ inputs.pr_smasher && (inputs.dry_run && 'list' || 'smash') || 'auto' }}
+        run: |
+          python3 -I .github/scripts/auto_merge_summary.py "$MODE" \
+            "$RUNNER_TEMP/auto_merge.log" "$RUNNER_TEMP/open_prs.json"
 
-          # True when the head's devkits.json is main's with new Archicad
-          # versions appended and nothing else changed: the same entries in the
-          # same order, then ascending versions above them, each with an
-          # NN.NNNN release of its own version (the download URL is always a
-          # GRAPHISOFT/archicad-api-devkit release, so a release that does not
-          # exist fails the builds), and the branch named after the newest one
-          # as archicad_devkit_update.yml names it.
-          devkits_appended () {
-            local head_oid=$1 head_name=$2 base_json head_json
-            base_json=$(gh api -H 'Accept: application/vnd.github.raw' \
-              "repos/$REPO/contents/archicad-addon/devkits.json?ref=main") || return 1
-            head_json=$(gh api -H 'Accept: application/vnd.github.raw' \
-              "repos/$REPO/contents/archicad-addon/devkits.json?ref=$head_oid") || return 1
-            jq -en --argjson base "$base_json" --argjson head "$head_json" --arg branch "$head_name" '
-              ($base.devkits | length) as $n
-              | $head.devkits as $h
-              | ($h | length) > $n
-                and ($head | del(.devkits)) == ($base | del(.devkits))
-                and $h[:$n] == $base.devkits
-                and ([range($n; $h | length) as $i | $h[$i] as $e
-                      | ($e | type) == "object" and ($e | keys) == ["archicad", "release"]
-                        and ($e.archicad | type) == "number" and $e.archicad == ($e.archicad | floor)
-                        and $e.archicad <= 99 and $e.archicad > $h[$i - 1].archicad
-                        and ($e.release | type) == "string"
-                        and ($e.release | test("^" + ($e.archicad | tostring) + "\\.[0-9]{4}$"))] | all)
-                and $branch == "claude/devkit-\($h[-1].archicad)-\($h[-1].release)"
-            ' >/dev/null
-          }
-
-          # Every trigger sweeps the open pull requests rather than reading the
-          # candidates off the event. The event payloads carry no pull requests
-          # for forks, and a sweep costs a handful of API calls - so this is
-          # both simpler and the only version that works for outside
-          # contributions. `gh pr list` returns only the newest 30 without
-          # --limit, which left every older pull request unevaluated.
-          candidates=$(gh pr list --repo "$REPO" --state open --base main --limit 1000 \
-            --json number --jq '.[].number')
-
-          if [ -z "${candidates:-}" ]; then
-            echo "No open pull requests to consider."
-            exit 0
-          fi
-
-          for pr in $candidates; do
-            echo "::group::PR #$pr"
-            releaseFix=false
-
-            if ! info=$(gh pr view "$pr" --repo "$REPO" \
-              --json number,state,isDraft,mergeable,baseRefName,author,title,headRefOid,headRefName,isCrossRepository,labels); then
-              echo "skip: could not read the pull request"
-              echo "::endgroup::"; continue
-            fi
-
-            state=$(printf '%s' "$info" | jq -r '.state')
-            draft=$(printf '%s' "$info" | jq -r '.isDraft')
-            mergeable=$(printf '%s' "$info" | jq -r '.mergeable')
-            base=$(printf '%s' "$info" | jq -r '.baseRefName')
-            author=$(printf '%s' "$info" | jq -r '.author.login')
-            isBot=$(printf '%s' "$info" | jq -r '.author.is_bot // false')
-            headOid=$(printf '%s' "$info" | jq -r '.headRefOid')
-            fromFork=$(printf '%s' "$info" | jq -r '.isCrossRepository')
-
-            if [ "$state" != "OPEN" ] || [ "$draft" != "false" ]; then
-              echo "skip: not an open, ready pull request (state=$state draft=$draft)"
-              echo "::endgroup::"; continue
-            fi
-
-            if [ "$base" != "main" ]; then
-              echo "skip: targets '$base', not main - stacked pull requests are merged by hand"
-              echo "::endgroup::"; continue
-            fi
-
-            # A person holds any pull request - the bot's or a person's - with
-            # `do-not-merge` or `needs-maintainer` (or by making it a draft).
-            if printf '%s' "$info" | jq -e '[.labels[].name] | (index("do-not-merge") or index("needs-maintainer"))' >/dev/null; then
-              echo "skip: labelled do-not-merge or needs-maintainer"
-              echo "::endgroup::"; continue
-            fi
-
-            # Gate 1: the author must have write access - or it is the issue
-            # bot's own pull request and clears the bot gates (see the header).
-            # No other bot qualifies.
-            if [ "$isBot" = "true" ]; then
-              case "$author" in
-                app/github-actions|github-actions\[bot\]|github-actions) ;;
-                *)
-                  echo "skip: opened by a bot other than the issue bot ($author)"
-                  echo "::endgroup::"; continue
-                  ;;
-              esac
-              if [ "${BOT_AUTO_MERGE:-}" = "false" ]; then
-                echo "skip: bot pull requests are not merged (BOT_AUTO_MERGE is false)"
-                echo "::endgroup::"; continue
-              fi
-              headName=$(printf '%s' "$info" | jq -r '.headRefName')
-              case "$headName" in
-                claude/*) ;;
-                *) echo "skip: the bot's branch '$headName' is not under claude/"; echo "::endgroup::"; continue ;;
-              esac
-              if [ "$fromFork" != "false" ]; then
-                echo "skip: a bot pull request from another repository"
-                echo "::endgroup::"; continue
-              fi
-
-              # The builds ran on this head commit (checks of a dispatch run
-              # attach to the commit, so gate 2 alone would pass a pull request
-              # whose builds were never started).
-              if ! names=$(gh api --paginate "repos/$REPO/commits/$headOid/check-runs?per_page=100" --jq '.check_runs[].name'); then
-                echo "skip: could not read the check runs"
-                echo "::endgroup::"; continue
-              fi
-              missing=""
-              for want in generate_docs build_win build_mac build_installer; do
-                printf '%s\n' "$names" | grep -q "^$want" || missing="$missing $want"
-              done
-              printf '%s\n' "$names" | grep -qx "build" || missing="$missing build(grasshopper)"
-              if [ -n "$missing" ]; then
-                echo "skip: build checks missing on $headOid:$missing"
-                echo "::endgroup::"; continue
-              fi
-
-              # A release fix (see the header) waits for no delay: the release
-              # is stopped until it is merged. Every other gate still applies.
-              delayHours=$BOT_DELAY_HOURS
-              case "$delayHours" in ''|*[!0-9]*) delayHours=72 ;; esac
-              if [ "${RELEASE_FIX:-}" != "false" ]; then
-                fixes=$(gh pr view "$pr" --repo "$REPO" --json body --jq '.body' 2>/dev/null \
-                  | grep -oE '(Fixes|Closes|Resolves) #[0-9]+' | head -n 1 | grep -oE '[0-9]+' || true)
-                case "$headName" in
-                  "claude/issue-$fixes-"*)
-                    # The marker alone proves nothing: the Discord issue bot also
-                    # opens issues as the Actions bot with anyone's text in them,
-                    # and the issue bot can set labels and edit bodies. So the
-                    # marker must open the body and name a weekly release run
-                    # that really failed, the issue must have been opened while
-                    # that run was going, and its version must be the one main
-                    # still carries (the release that is waiting).
-                    issueJson=""
-                    if [ -n "$fixes" ]; then
-                      issueJson=$(gh issue view "$fixes" --repo "$REPO" --json state,author,labels,body,createdAt \
-                        --jq 'select(.state == "OPEN"
-                               and (.author.login == "app/github-actions" or .author.login == "github-actions[bot]" or .author.login == "github-actions")
-                               and ([.labels[].name] | index("release-failure"))
-                               and ([.labels[].name] | index("needs-maintainer") | not))' 2>/dev/null || true)
-                    fi
-                    [ -n "$issueJson" ] || issueJson='{}'
-                    marker=$(jq -r '.body // ""' <<<"$issueJson" | head -n 1 \
-                      | grep -oE '^<!-- release-failure: [0-9]+\.[0-9]+\.[0-9]+ run=[0-9]+ -->$' || true)
-                    if [ -n "$marker" ]; then
-                      markVersion=$(awk '{print $3}' <<<"$marker")
-                      markRun=$(awk '{print $4}' <<<"$marker"); markRun=${markRun#run=}
-                      created=$(jq -r '.createdAt' <<<"$issueJson")
-                      mainVersion=$(gh api -H 'Accept: application/vnd.github.raw' \
-                        "repos/$REPO/contents/tools/package_info.json?ref=main" 2>/dev/null | jq -r '.version' 2>/dev/null || true)
-                      if [ "$mainVersion" = "$markVersion" ] && gh api "repos/$REPO/actions/runs/$markRun" \
-                           --jq "select(.path == \".github/workflows/weekly_release.yml\" and .conclusion == \"failure\"
-                                  and .run_started_at <= \"$created\" and .updated_at >= \"$created\") | .id" 2>/dev/null | grep -q .; then
-                        releaseFix=true
-                        delayHours=0
-                        echo "release fix for #$fixes ($markVersion, release run $markRun): no waiting time"
-                      else
-                        echo "#$fixes carries a release-failure marker that does not match a failed release of $mainVersion - the usual waiting time applies"
-                      fi
-                    fi
-                    ;;
-                esac
-              fi
-
-              # The review: claude-review must be a success now, and must have
-              # been one since at least delayHours ago (the start of the
-              # newest run of successes; statuses come newest first).
-              if ! statuses=$(gh api "repos/$REPO/commits/$headOid/statuses?per_page=100" \
-                   --jq '[.[] | select(.context == "claude-review") | {state, created_at}]'); then
-                echo "skip: could not read the commit statuses"
-                echo "::endgroup::"; continue
-              fi
-              latest=$(jq -r '.[0].state // ""' <<<"$statuses")
-              if [ "$latest" != "success" ]; then
-                echo "skip: claude-review is '${latest:-not set}' on $headOid"
-                echo "::endgroup::"; continue
-              fi
-              since=$(jq -r 'reduce .[] as $s ({stop: false, t: null};
-                               if .stop then . elif $s.state == "success" then .t = $s.created_at else .stop = true end) | .t' <<<"$statuses")
-              age=$(( $(date -u +%s) - $(date -u -d "$since" +%s) ))
-              if [ "$age" -lt $(( delayHours * 3600 )) ]; then
-                echo "skip: the review passed $((age / 3600))h ago, waiting until ${delayHours}h"
-                echo "::endgroup::"; continue
-              fi
-
-              # Archicad tests: the newest status of each archicad-test/*
-              # context (set by archicad_test_status.yml from a community test
-              # result) must not be a failure, so a later PASS on the same head
-              # unblocks it. No status means nobody tested it: no block.
-              if ! failedTests=$(gh api "repos/$REPO/commits/$headOid/statuses?per_page=100" \
-                   --jq '[.[] | select(.context | startswith("archicad-test/"))] | group_by(.context)
-                         | map(max_by(.id) | select(.state == "failure" or .state == "error") | .context) | join(" ")'); then
-                echo "skip: could not read the Archicad test statuses"
-                echo "::endgroup::"; continue
-              fi
-              if [ -n "$failedTests" ]; then
-                echo "skip: the Archicad test failed on $headOid: $failedTests"
-                echo "::endgroup::"; continue
-              fi
-
-              # People: no unresolved thread a person opened, and no reviewer
-              # whose latest review requests changes.
-              if ! people=$(gh api graphql -F owner="${REPO%/*}" -F name="${REPO#*/}" -F number="$pr" -f query='
-                  query($owner: String!, $name: String!, $number: Int!) {
-                    repository(owner: $owner, name: $name) {
-                      pullRequest(number: $number) {
-                        reviewThreads(first: 100) { nodes { isResolved comments(first: 1) { nodes { author { login } } } } }
-                        reviews(last: 100) { nodes { state author { login } } }
-                      }
-                    }
-                  }' --jq '.data.repository.pullRequest'); then
-                echo "skip: could not read the reviews"
-                echo "::endgroup::"; continue
-              fi
-              openByPeople=$(jq '[.reviewThreads.nodes[] | select((.isResolved | not) and (.comments.nodes[0].author.login != "github-actions"))] | length' <<<"$people")
-              # As on GitHub: a reviewer's request stands until their approval
-              # or its dismissal - a later COMMENTED review does not clear it.
-              changesRequested=$(jq '[.reviews.nodes[] | select(.state != "COMMENTED" and .state != "PENDING")]
-                                     | group_by(.author.login) | map(last | select(.state == "CHANGES_REQUESTED")) | length' <<<"$people")
-              if [ "$openByPeople" -ne 0 ] || [ "$changesRequested" -ne 0 ]; then
-                echo "skip: $openByPeople unresolved thread(s) by people, $changesRequested change request(s)"
-                echo "::endgroup::"; continue
-              fi
-              permission="issue bot, review passed $((age / 3600))h ago"
-            else
-              permission=$(gh api "repos/$REPO/collaborators/$author/permission" \
-                --jq '.permission' 2>/dev/null || echo "none")
-              case "$permission" in
-                admin|write|maintain) ;;
-                *)
-                  echo "skip: author $author has '$permission' access, not write"
-                  echo "::endgroup::"; continue
-                  ;;
-              esac
-            fi
-
-            # Gate 2: every check has to have passed. Pending, failing or
-            # cancelled all stop the merge; skipped checks are fine, and a pull
-            # request with no checks at all is not merged either.
-            # The latest run of each check counts: a build started again
-            # replaces the run it superseded (cancelled) on the same commit.
-            # API Coverage is left out: it no longer runs on pull requests, but
-            # heads pushed before that still carry its check, which never
-            # tested the pull request's code and was cancelled more often than
-            # not.
-            raw=$(gh pr checks "$pr" --repo "$REPO" --json name,bucket,workflow,startedAt 2>/dev/null || true)
-            checks=$(jq '[.[] | select(.workflow != "API Coverage")] | group_by([.workflow, .name]) | map(max_by(.startedAt // ""))' <<<"${raw:-[]}" 2>/dev/null || echo '[]')
-            total=$(printf '%s' "$checks" | jq 'length')
-            if [ "$total" -eq 0 ]; then
-              echo "skip: no checks have reported yet"
-              echo "::endgroup::"; continue
-            fi
-            notPassing=$(printf '%s' "$checks" \
-              | jq -r '[.[] | select(.bucket != "pass" and .bucket != "skipping")] | length')
-            if [ "$notPassing" -ne 0 ]; then
-              echo "skip: $notPassing of $total checks are not green:"
-              printf '%s' "$checks" \
-                | jq -r '.[] | select(.bucket != "pass" and .bucket != "skipping") | "    \(.bucket)  \(.name)"'
-              echo "::endgroup::"; continue
-            fi
-
-            # Gate 3: the diff must not touch the release critical paths.
-            if ! files=$(gh pr diff "$pr" --repo "$REPO" --name-only); then
-              echo "skip: could not read the diff"
-              echo "::endgroup::"; continue
-            fi
-            protectedFiles=$(printf '%s\n' "$files" | grep -E "$PROTECTED" || true)
-            if [ "$protectedFiles" = "archicad-addon/devkits.json" ] && [ "$isBot" = "true" ]; then
-              if devkits_appended "$headOid" "$headName"; then
-                echo "devkits.json only gains new Archicad versions, on the DevKit update's branch - allowed"
-                protectedFiles=""
-              else
-                echo "devkits.json changes more than appending new Archicad versions on a claude/devkit-<version>-<release> branch"
-              fi
-            fi
-            if [ -n "$protectedFiles" ]; then
-              echo "skip: touches a release critical path:"
-              printf '%s\n' "$protectedFiles" | sed 's/^/    /'
-              echo "::endgroup::"; continue
-            fi
-
-            # Conflicts, or a base branch that has moved on. GitHub computes
-            # mergeability in the background and resets it whenever main moves,
-            # so the first read after a merge is often UNKNOWN: ask again.
-            for attempt in 1 2 3; do
-              [ "$mergeable" = "UNKNOWN" ] || break
-              sleep 5
-              mergeable=$(gh pr view "$pr" --repo "$REPO" --json mergeable --jq '.mergeable' 2>/dev/null || echo UNKNOWN)
-            done
-            if [ "$mergeable" != "MERGEABLE" ]; then
-              echo "skip: not mergeable (mergeable=$mergeable)"
-              echo "::endgroup::"; continue
-            fi
-
-            # Deleting the head branch of a fork's pull request needs write
-            # access to the fork, which this token does not have.
-            delete=--delete-branch
-            if [ "$fromFork" = "true" ]; then
-              delete=""
-            fi
-
-            echo "merging: all three gates passed ($total checks green, author $author: $permission)"
-
-            # --match-head-commit pins the merge to the commit the gates were
-            # evaluated against. Without it a push landing between the checks
-            # above and this call would merge code no gate ever saw - including
-            # one adding files under .github/, which is what gate 3 exists to
-            # stop. A moved head fails here and is re-evaluated next run.
-            #
-            # The merge is also allowed to fail without aborting the sweep:
-            # branch protection, disabled merge commits or a stale pull request
-            # must not leave every later candidate unevaluated.
-            if ! gh pr merge "$pr" --repo "$REPO" --merge $delete \
-                 --match-head-commit "$headOid"; then
-              echo "skip: the merge was refused - the head moved, branch protection, or merge commits are disabled"
-              echo "::endgroup::"; continue
-            fi
-            echo "merged at $headOid"
-
-            # A release fix: start the release again, which re-tags the
-            # unpublished version on the fixed main. A merge made with this
-            # token starts no run by itself.
-            if [ "$releaseFix" = "true" ]; then
-              gh workflow run weekly_release.yml --repo "$REPO" --ref main \
-                && echo "started weekly_release.yml for the fixed main" \
-                || echo "::warning::merged release fix #$pr, but could not start weekly_release.yml - start it by hand"
-            fi
-
-            # A part of a split issue (claude_issue_triage.yml) says
-            # `Part k of N of #n` instead of `Fixes`, so the issue stays open
-            # until every part is in: close it once all N parts are merged.
-            # Otherwise start claude_split_next_part.yml for it: a merge made
-            # with this token starts no pull_request_target run (#2145).
-            if [ "$isBot" = "true" ]; then
-              part=$(gh pr view "$pr" --repo "$REPO" --json body --jq '.body' \
-                | grep -oE 'Part [0-9]+ of [0-9]+ of #[0-9]+' | head -n 1 || true)
-              if [ -n "$part" ]; then
-                parts=$(awk '{print $4}' <<<"$part"); issue=${part##*#}
-                merged=$(gh pr list --repo "$REPO" --state merged --limit 500 --json headRefName,author \
-                  --jq "[.[] | select(.author.login == \"app/github-actions\" or .author.login == \"github-actions[bot]\" or .author.login == \"github-actions\")
-                         | .headRefName | capture(\"^claude/issue-${issue}-part(?<k>[0-9]+)-\") | .k] | unique | length" || echo 0)
-                echo "split issue #$issue: $merged of $parts parts merged"
-                if [ "$merged" -ge "$parts" ]; then
-                  gh issue close "$issue" --repo "$REPO" --reason completed \
-                    --comment "All $parts parts are merged; closing." || echo "::warning::could not close #$issue"
-                else
-                  gh workflow run claude_split_next_part.yml --repo "$REPO" --ref main -f pr_number="$pr" \
-                    || echo "::warning::could not start the next part of #$issue"
-                fi
-              fi
-            fi
-            echo "::endgroup::"
-          done

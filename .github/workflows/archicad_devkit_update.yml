@@ -1,6 +1,6 @@
 name: Archicad DevKit Update
 
-# Adds a new Archicad version without a maintainer. Once a day it asks
+# Adds a new Archicad version without a maintainer. Once a week it asks
 # GRAPHISOFT/archicad-api-devkit for its releases; when Graphisoft has published
 # the DevKit of an Archicad version newer than the newest one in
 # archicad-addon/devkits.json, tools/devkits.py adds it there and to the README's
@@ -10,8 +10,9 @@ name: Archicad DevKit Update
 # here) builds it for every version, including the new one, has it reviewed, and
 # starts fix rounds on whatever the new DevKit breaks; those fix runs and the
 # review have the new version's headers (download-devkits reads the pull
-# request's devkits.json). claude_auto_merge.yml merges it three days after a
-# clean review, as for every bot pull request, and the weekly release then
+# request's devkits.json). Unless a fix round changes the add-on's code, which
+# a tester's runner then tests, no tester can run it and claude_auto_merge.yml
+# leaves it to a person (only tested bot pull requests merge by themselves); once merged, the weekly release then
 # ships the new version's add-on with the others: archicad_addon.yml builds
 # every version in devkits.json, weekly_release.yml expects their assets, and
 # the Tapir Installer finds any Archicad version up to 39.
@@ -29,7 +30,7 @@ name: Archicad DevKit Update
 
 on:
   schedule:
-    - cron: '23 4 * * *'
+    - cron: '23 4 * * 3'   # 04:23 UTC every Wednesday; a new DevKit comes a few times a year
   workflow_dispatch:
 
 concurrency:
@@ -100,7 +101,7 @@ jobs:
             echo
             echo "**What this changes:** \`archicad-addon/devkits.json\` (the one list of supported versions) and the README's download table. The build checks, the release, the weekly release's asset count, the API coverage and the bots' DevKit headers all read that list."
             echo
-            echo "**What happens next, without a maintainer:** the steward builds this for every version, has it reviewed, and pushes fixes for whatever the new DevKit breaks (the fix runs and the review have its headers). Three days after a clean review it is merged, and the next weekly release ships the Archicad $NEWEST add-on; the Tapir Installer picks it up by itself."
+            echo "**What happens next:** the steward builds this for every version, has it reviewed, and pushes fixes for whatever the new DevKit breaks (the fix runs and the review have its headers). Once the builds are green and the review is clean, a maintainer merges it (bot pull requests merge by themselves only after a test in Archicad, and nothing here is a check a tester's runner can run), and the next weekly release ships the Archicad $NEWEST add-on; the Tapir Installer picks it up by itself."
             echo
             echo "**To stop it:** add \`do-not-merge\`, or convert it to a draft."
             echo

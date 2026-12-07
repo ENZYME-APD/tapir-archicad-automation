@@ -5,6 +5,7 @@
     'Get started': 'はじめる',
     'Docs': 'ドキュメント',
     'Scripts': 'スクリプト',
+    'In Archicad': 'Archicad では',
     'Share': '共有',
     'Community': 'コミュニティ',
     'About': '概要',
@@ -61,6 +62,7 @@
     'Grasshopper components': 'Grasshopper コンポーネント',
     'Field coverage': 'フィールドカバレッジ',
     'Help test': 'テストに協力',
+    'Downloads': 'ダウンロード',
     'Not affiliated with Graphisoft. Archicad is a trademark of Graphisoft SE.':
         'Graphisoft とは提携していません。Archicad は Graphisoft SE の商標です。',
     'Search': '検索',
@@ -74,5 +76,7 @@
     'Page': 'ページ',
     'Section': 'セクション',
     'Command': 'コマンド',
-    'Built-in script': '組み込みスクリプト'
+    'Built-in script': '組み込みスクリプト',
+    // the description of the link preview image (og:image:alt)
+    'Tapir: Automation for Archicad': 'Tapir：Archicad のための自動化'
 });

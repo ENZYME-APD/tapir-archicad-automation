@@ -1,8 +1,8 @@
 /* Español: the home page (index.html and the texts home.js shows). See ../README.md.
    The labels of the floor plan sit in boxes of a fixed width: keep them as short as the English. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Tapir – free Archicad automation: Python, JSON API, Grasshopper':
-        'Tapir – automatización gratuita de Archicad: Python, JSON API, Grasshopper',
+    'Tapir – free Archicad add-on: Python scripts, AI and Grasshopper':
+        'Tapir – add-on gratuito para Archicad: scripts de Python, IA y Grasshopper',
     'Tapir is a free, open-source Archicad add-on: hundreds of extra JSON commands, a palette that runs scripts in one click, and a Grasshopper plugin.':
         'Tapir es un complemento gratuito y de código abierto para Archicad: cientos de comandos JSON adicionales, una paleta que ejecuta scripts con un clic y un plugin para Grasshopper.',
 
@@ -63,7 +63,7 @@
     'Of element settings named by a command': 'De los ajustes de elementos con nombre en un comando',
     'Scripts to install': 'Scripts para instalar',
     'Weekly': 'Semanal',
-    'Yearly|Half-yearly|Quarterly|Monthly|Biweekly': 'Anual|Semestral|Trimestral|Mensual|Quincenal',
+    'Yearly|Monthly|Biweekly': 'Anual|Mensual|Quincenal',
     'A new release every Monday': 'Una versión nueva cada lunes',
 
     // How it works (the same drawing as on the Docs page)

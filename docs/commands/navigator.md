@@ -174,6 +174,8 @@ Returns:
 
 - `databases` (array of CreatedDatabase or ErrorItem, required): One item per input item, in the same order.
 
+Grasshopper: `Create3DDocumentsComponent`
+
 Example: [archicad-addon/Examples/Navigator/Create3DDocuments.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/Create3DDocuments.py): Creates a 3D Document with Create3DDocuments, prints its settings with Get3DDocumentSettings, then deletes it again.
 
 ### CreateDetailMarkers
@@ -344,6 +346,8 @@ Parameters:
 Returns:
 
 - `subsets` (array of ChangedLayoutSubset or ErrorItem, required): One item per input subset, in the same order: the subset that now has the settings and the layouts, and the old subset, left empty, or an error.
+
+Grasshopper: `ChangeLayoutSubsetSettingsComponent`
 
 Example: [archicad-addon/Examples/Navigator/ChangeLayoutSubsetSettings.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/ChangeLayoutSubsetSettings.py): Changes the ID prefix and numbering of a Layout Book subset with ChangeLayoutSubsetSettings. Creates a subset with one layout first. The command moves the layout into a new subset with the new settings and leaves the old subset empty; the layout and its master are deleted at the end, the two subsets stay in the Layout Book: subsets cannot be deleted through the Archicad API.
 
@@ -533,7 +537,7 @@ Parameters:
 Returns:
 
 - `index` (integer, required): The index of the model view option combination.
-- `modelViewOptionId` (ModelViewOptionId, required)
+- `modelViewOptionId` (ModelViewOptionId): The identifier of the model view option combination. Missing when Archicad gives the combination no guid; find it by name or index then.
 - `name` (string, required): The name of the model view option combination.
 - `flags` (integer, required): The flags of the model view option combination, as Archicad returns them.
 
@@ -550,7 +554,7 @@ Group: Navigator Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/
 Parameters:
 
 - `modelViewOptions` (array of any or any): The model view option combinations to read, each given by id or by name. When omitted, every combination of the project is returned.
-  - `modelViewOptionId` (object): The identifier of the model view option combination (see FindModelViewOption).
+  - `modelViewOptionId` (ModelViewOptionId): The identifier of the model view option combination (see FindModelViewOption).
   - `name` (string): The name of the model view option combination, as shown in Document > Model View > Model View Options.
 
 Returns:
@@ -778,7 +782,7 @@ Example: [archicad-addon/Examples/Navigator/SetStructureDisplay.py](https://gith
 
 ### GetView2DTransformations
 
-Get zoom and rotation of 2D views
+Get the zoom and rotation of 2D windows. For a View Map view that saves its zoom (as SetViewRotation makes it do) it returns the zoom and rotation the view is saved with, like GetViewSettings; for any other navigator item, and for databases, the current zoom and rotation of the database behind it.
 
 Group: Navigator Commands. Added in Tapir 1.1.7. Docs: https://archicad-api.com/archicad-addon/#GetView2DTransformations
 
@@ -1048,6 +1052,8 @@ Returns:
 
 - `elements` (ElementIdsOrErrors, required): The element ids of the new Camera Sets, in the order of the input, or an error for each one that could not be created. GetCameras lists them as cameraSetElementId.
 
+Grasshopper: `CreateCameraSetsComponent`
+
 Example: [archicad-addon/Examples/Navigator/CreateCameraSets.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateCameraSets.py): Creates an empty Camera Set (camera path) named "Viewpoints" with CreateCameraSets, makes it the active set, and lists the Camera Sets with GetCameras.
 
 ### ModifyCameraSets
@@ -1061,11 +1067,13 @@ Parameters:
 - `cameraSets` (array of object, required): The Camera Sets to change, each with the values to change; the values not given are kept.
   - `cameraSetElementId` (ElementId, required): The Camera Set, as GetCameras or CreateCameraSets returns it.
   - `name` (string): The new name of the Camera Set, as the navigator shows it.
-  - `isActive` (boolean): true makes the set the active Camera Set, and the one active before is no longer active. false is refused: one set is always the active one, so make another set active instead.
+  - `isActive` (boolean): true makes the set the active Camera Set, and the one active before is no longer active. When Archicad does not take the set's active flag, the set is made active through the 3D projection settings, so a perspective 3D window then shows the view of the set's active camera (or its first one). false is refused: one set is always the active one, so make another set active instead.
 
 Returns:
 
 - `executionResults` (ExecutionResults, required): One result for each Camera Set of the input, in its order.
+
+Grasshopper: `ModifyCameraSetsComponent`
 
 Example: [archicad-addon/Examples/Navigator/ModifyCameraSets.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/ModifyCameraSets.py): Renames the first Camera Set GetCameras lists to "Renderer views" and makes it the active Camera Set with ModifyCameraSets.
 
@@ -1091,6 +1099,8 @@ Returns:
 
 - `elements` (ElementIdsOrErrors, required): The element ids of the new cameras, in the order of the input, or an error for each one that could not be created. GetCameras lists them as cameraElementId.
 
+Grasshopper: `CreateCamerasComponent`
+
 Example: [archicad-addon/Examples/Navigator/CreateCameras.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/CreateCameras.py): Creates a Camera Set named "Viewpoints" with CreateCameraSets and adds two perspective cameras to its path with CreateCameras, the second one a two-point perspective with the sun given by date and time; then lists the cameras with GetCameras.
 
 ### ModifyCameras
@@ -1114,6 +1124,8 @@ Parameters:
 Returns:
 
 - `executionResults` (ExecutionResults, required): One result for each camera of the input, in its order.
+
+Grasshopper: `ModifyCamerasComponent`
 
 Example: [archicad-addon/Examples/Navigator/ModifyCameras.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/ModifyCameras.py): Creates a Camera Set with a camera using CreateCameraSets and CreateCameras, then moves the camera and its target, makes it a two-point perspective with a new sun and pen using ModifyCameras; the camera keeps its element id. Lists the cameras with GetCameras.
 
@@ -1151,18 +1163,18 @@ Example: [archicad-addon/Examples/Navigator/SetCurrent3DStyle.py](https://github
 
 ### StoreViewSettings
 
-Stores the current view settings (action Store) and puts them back later (action Restore), for example before and after a script that changes the view. The two must be called in pairs and cannot be stacked. Restoring may rebuild the view.
+Stores the current view settings (action Store) and puts them back later (action Restore), for example before and after a script that changes the view. The two must be called in pairs and cannot be stacked. Restoring may rebuild the view. Archicad does not document which settings it stores, and Restore does not bring back the zoom or the Partial Structure Display of the window (seen in Archicad 29): a script that changes them reads them first (GetView2DTransformations, GetStructureDisplay) and sets them back itself (SetZoom, SetStructureDisplay).
 
 Group: Navigator Commands. Added in Tapir 2.0.0. Docs: https://archicad-api.com/archicad-addon/#StoreViewSettings
 
 Parameters:
 
-- `action` (string ("Store", "Restore"), required): Store saves the current view settings, Restore puts the stored ones back. Call them in pairs: a second Store before a Restore is refused.
+- `action` (string ("Store", "Restore"), required): Store saves the current view settings, Restore puts the stored ones back. Call them in pairs: a second Store before a Restore is refused. Restore does not bring back the zoom or the Partial Structure Display of the window.
 
 
 Grasshopper: `StoreViewSettingsComponent`
 
-Example: [archicad-addon/Examples/Navigator/StoreViewSettings.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/StoreViewSettings.py): StoreViewSettings stores the current view settings (action Store) and puts them back (action Restore), for example around a script that changes the view. The two come in pairs and cannot be stacked: a second Store before a Restore fails.
+Example: [archicad-addon/Examples/Navigator/StoreViewSettings.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/StoreViewSettings.py): StoreViewSettings stores the current view settings (action Store) and puts them back (action Restore), for example around a script that changes the view. The two come in pairs and cannot be stacked: a second Store before a Restore fails. Restore does not bring back the zoom or the Partial Structure Display of the window: a script that changes them sets them back itself with SetZoom and SetStructureDisplay.
 
 ### ShowElementsIn3D
 
@@ -1658,7 +1670,7 @@ Example: [archicad-addon/Examples/Navigator/SetSectionsAndElevationsDetails.py](
 
 ### SetInteriorElevationsDetails
 
-Sets settings of the given Interior Elevation elements: the stories they are shown on, the common marker's visibility, pen, font and sizes, and for each segment, chosen by its index in GetDetailsOfElements' segments, its name, reference ID and the segment settings of SetSectionsAndElevationsDetails. The element keeps its GUID and its segments keep their viewpoints. A bad segment entry changes nothing on that element, and a change Archicad does not keep (read back after the change) fails the item with the fields it did not apply.
+Sets settings of the given Interior Elevation elements: the stories they are shown on, the common marker's visibility, pen, font and sizes, and for each segment, chosen by its index in GetDetailsOfElements' segments, its name, reference ID and the segment settings of SetSectionsAndElevationsDetails. The element keeps its GUID and its segments keep their viewpoints. A bad segment entry changes nothing on that element, a change Archicad refuses fails the item with the fields that were asked for, and a change Archicad does not keep (read back after the change) fails the item with the fields it did not apply.
 
 Group: Navigator Commands. Added in Tapir 2.0.1. Docs: https://archicad-api.com/archicad-addon/#SetInteriorElevationsDetails
 
@@ -1669,6 +1681,8 @@ Parameters:
 Returns:
 
 - `executionResults` (ExecutionResults, required)
+
+Grasshopper: `SetInteriorElevationsDetailsComponent`
 
 Example: [archicad-addon/Examples/Navigator/SetInteriorElevationsDetails.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Navigator/SetInteriorElevationsDetails.py): Creates an Interior Elevation of two segments, shows it on one story only, renames its second segment and limits that segment's vertical range with SetInteriorElevationsDetails, then reads the settings back with GetDetailsOfElements. A segment is chosen by its index in the segments GetDetailsOfElements returns. Deletes the interior elevation at the end.
 
@@ -1691,7 +1705,7 @@ Example: [archicad-addon/Examples/Navigator/MoveNavigatorItem.py](https://github
 
 ### RenameNavigatorItem
 
-Renames a navigator item or changes its ID. Renaming the Layout Book item of a placed Drawing also sets the custom name of the Drawing. newId sets the custom layout number of a layout and the custom ID of any other item. For a Project Map section, elevation, detail or worksheet the name and ID of the element behind the viewpoint are changed, for an interior elevation those of the segment the item stands for; the change is undone when the item does not show the new name. A folder of the Project Map (Archicad 30) is renamed like a View Map folder, and its clone folders in the View Map follow; Archicad keeps the ID of a folder but does not show it in the Navigator. The name and ID of other Project Map items (stories, schedules, ...) cannot be changed. A publisher set cannot be renamed (Archicad's API only reads publisher sets), so a new name or ID for the root item of a publisher set is refused. Fails when Archicad refuses the change or does not apply the new name or ID. With customName false the item drops its custom name and follows its Project Map source again.
+Renames a navigator item or changes its ID. Renaming the Layout Book item of a placed Drawing also sets the custom name of the Drawing. newId sets the custom layout number of a layout and the custom ID of any other item. For a Project Map section, elevation, detail or worksheet the name and ID of the element behind the viewpoint are changed, for an interior elevation those of the segment the item stands for; the change is undone when the item does not show the new name. An independent detail or worksheet (one without a marker, e.g. made with CreateDetails or CreateWorksheets) gets the new name and ID as the name and reference ID of its database, as GetDatabases lists them. A folder of the Project Map (Archicad 30) is renamed like a View Map folder, and its clone folders in the View Map follow; Archicad keeps the ID of a folder but does not show it in the Navigator. The name and ID of other Project Map items (stories, schedules, ...) cannot be changed. A publisher set cannot be renamed (Archicad's API only reads publisher sets), so a new name or ID for the root item of a publisher set is refused. Fails when Archicad refuses the change or does not apply the new name or ID. With customName false the item drops its custom name and follows its Project Map source again.
 
 Group: Navigator Commands. Added in Tapir 1.1.7. Docs: https://archicad-api.com/archicad-addon/#RenameNavigatorItem
 
@@ -1699,7 +1713,7 @@ Parameters:
 
 - `navigatorItemId` (NavigatorItemId, required)
 - `newName` (string): The new name of the item. On the Layout Book item of a placed Drawing it is also set as the custom name of the Drawing (nameType CustomName).
-- `newId` (string): The new ID of the item. On a layout it is the custom layout number (customLayoutNumbering is switched on); on a Project Map section, elevation, interior elevation, detail or worksheet it is the reference ID of the element behind the item; on any other item, a Project Map folder (Archicad 30) included, it is the custom ID of the navigator item (customUiId becomes true).
+- `newId` (string): The new ID of the item. On a layout it is the custom layout number (customLayoutNumbering is switched on); on a Project Map section, elevation, interior elevation, detail or worksheet it is the reference ID of the element behind the item (of its database, for an independent detail or worksheet); on any other item, a Project Map folder (Archicad 30) included, it is the custom ID of the navigator item (customUiId becomes true).
 - `customName` (boolean): Set to false to drop the custom name of the item, so that it follows the name of its Project Map source again. Cannot be combined with newName.
 
 
@@ -2271,7 +2285,7 @@ object: The settings of a navigator view
 - `saveZoom` (boolean): Whether the zoom box is stored in the view. The same flag as saveFlags.zoom, kept for compatibility; in SetViewSettings saveFlags.zoom wins when both are given.
 - `ignoreSavedZoom` (boolean): Whether changing to the view should ignore its stored zoom.
 - `zoom` (Zoom): Stored zoom box. Used only when saveZoom is true. Giving it to SetViewSettings also turns saveFlags.zoom on, unless that flag is given explicitly.
-- `saveFlags` (object): Which settings the view stores: the "stored in this view" checkboxes of the View Settings dialog. A stored setting whose name field is empty is a custom (unnamed) one; a setting that is not stored is not part of the view at all, which the name fields alone cannot tell apart. Always complete in a GetViewSettings response. In SetViewSettings every flag is optional, a flag that is not given keeps its current value, and a flag given here overrides the one implied by drawingScale, zoom, structureDisplay or saveZoom.
+- `saveFlags` (object): Which settings the view stores: the "stored in this view" checkboxes of the View Settings dialog. A stored setting whose name field is empty is a custom (unnamed) one; a setting that is not stored is not part of the view at all, which the name fields alone cannot tell apart. Always complete in a GetViewSettings response. In SetViewSettings every flag is optional, a flag that is not given keeps its current value, and a flag given here overrides the one implied by drawingScale, zoom, rotation, translation, structureDisplay or saveZoom.
   - `zoom` (boolean): Whether the zoom box is stored in the view.
   - `displayOptions` (boolean): Whether the model view options are stored in the view (named by modelViewOptions, custom if that is empty).
   - `layers` (boolean): Whether the layer settings are stored in the view (named by layerCombination, custom if that is empty).
@@ -2279,9 +2293,9 @@ object: The settings of a navigator view
   - `dimensions` (boolean): Whether the dimension settings are stored in the view (named by dimensionStyle, custom if that is empty). When false, dimensionStyle is not valid data.
   - `penSet` (boolean): Whether the pen set is stored in the view (named by penSetName, custom if that is empty).
   - `structureDisplay` (boolean): Whether the structure display mode is stored in the view.
-- `rotation` (number): View rotation angle in radians, derived from transformationMatrix. Read via GetViewSettings; use SetViewRotation to change it.
+- `rotation` (number): View rotation angle in radians, derived from transformationMatrix. Archicad keeps the rotation only together with a stored zoom, so giving it to SetViewSettings also turns saveFlags.zoom on, as SetViewRotation does: a view that stores no zoom and is given no zoom gets the extent of its elements as zoom box. The item fails, writing nothing, when saveFlags.zoom is given as false, or when the view stores no zoom, none is given and it has no elements.
 - `transformationMatrix` (array of number): The full 2D transformation of the view that rotation is derived from: the 3x4 matrix row by row (12 numbers), in the layout Get3DProjectionSettings uses. Its translation is at indices 3 and 7. Read via GetViewSettings; SetViewSettings ignores it, use rotation or SetViewRotation to change the rotation and translation to change the translation.
-- `translation` (object): SetViewSettings only: the translation part of the view transformation (indices 3 and 7 of transformationMatrix), so that view coordinates = rotation applied to model coordinates + translation. rotation leaves the translation as it is; without this field the translation is not changed. {x: 0, y: 0} clears it. Never returned by GetViewSettings (read it from transformationMatrix).
+- `translation` (object): SetViewSettings only: the translation part of the view transformation (indices 3 and 7 of transformationMatrix), so that view coordinates = rotation applied to model coordinates + translation. rotation leaves the translation as it is; without this field the translation is not changed. {x: 0, y: 0} clears it. Like rotation, it is kept only together with a stored zoom and turns saveFlags.zoom on the same way. Never returned by GetViewSettings (read it from transformationMatrix).
   - `x` (number, required)
   - `y` (number, required)
 - `structureDisplay` (string ("EntireStructure", "CoreOnly", "WithoutFinishes", "StructureOnly")): Structure display mode. One of EntireStructure, CoreOnly, WithoutFinishes, StructureOnly.
@@ -2588,9 +2602,9 @@ object: Full readable state of a Section or Elevation element: every field of Se
 - `showMarkerAtBeginning` (boolean): Put marker on the beginning point.
 - `showMarkerAtEnd` (boolean): Put marker on the end point.
 - `useElementPens` (boolean): Use the pens defined in the cut elements instead of sectionLinePenIndex/sectionFillPenIndex/sectionFillBackgroundPenIndex.
-- `showLineAtBeginning` (boolean): Show line at the beginning point.
-- `showLineAtMiddle` (boolean): Show line at the middle point.
-- `showLineAtEnd` (boolean): Show line at the end point.
+- `showLineAtBeginning` (boolean): Show line at the beginning point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it.
+- `showLineAtMiddle` (boolean): Show line at the middle point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it.
+- `showLineAtEnd` (boolean): Show line at the end point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it.
 - `textSize` (number): Text size [mm] of the marker text.
 - `fontIndex` (integer): Font index of the marker text.
 - `effectVectorHatch` (boolean): Create vectorial 3D hatching.

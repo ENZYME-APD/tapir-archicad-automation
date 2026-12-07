@@ -42,7 +42,15 @@
                         field coverage badge the same workflow publishes
        release          the latest release, e.g. "1.8.0", from shields.io's release badge
        scripts          the number of scripts in the marketplace catalogue (site-data branch)
-   The values read are kept for an hour in sessionStorage, so moving between pages reads them once. */
+   The values read are kept for an hour in sessionStorage, so moving between pages reads them once.
+
+   Data: window.TapirData.read (url, 'json' | 'text' | 'arrayBuffer') reads a file and resolves with its content. A file on
+   raw.githubusercontent.com (the site-data and api-coverage branches, main, a commit) is also read from
+   jsDelivr's copy (cdn.jsdelivr.net/gh/<repository>@<branch>/<path>) when GitHub has failed or not
+   answered within three seconds, and the first good answer is used: some visitors' networks reach
+   GitHub's raw files very slowly. jsDelivr keeps a branch's file for up to 12 hours, so it is only the
+   second source. The live figures and the pages that read data from the repository use it; a page
+   script that runs before this one (the coverage pages' own scripts) waits for DOMContentLoaded. */
 (function () {
     'use strict';
 
@@ -61,11 +69,14 @@
     ];
     // The browser bar colour (the header's): [under prefers-color-scheme: dark, otherwise].
     var THEME_COLORS = { contrast: ['#FFFFFF', '#FFFFFF'], system: ['#11161D', '#FFFFFF'], light: ['#FFFFFF', '#FFFFFF'], dark: ['#11161D', '#11161D'] };
-    var READABLE_FONTS = 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap';
+    // The fonts are served from the site itself (tools/self_host_fonts.py), so that a visitor's browser
+    // contacts no one else for them; these are paths under the site's root.
+    var READABLE_FONTS = 'assets/fonts/readable.css';
     var CACHE_KEY = 'tapir-live-v1';
     var CACHE_MS = 60 * 60 * 1000;
     var REPO = 'ENZYME-APD/tapir-archicad-automation';
     var RAW_BASE = 'https://raw.githubusercontent.com/' + REPO + '/';
+    var MIRROR_AFTER_MS = 3000;
     var SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
     var root = document.documentElement;
     var darkQuery = window.matchMedia ? window.matchMedia ('(prefers-color-scheme: dark)') : null;
@@ -91,8 +102,8 @@
         { code: 'zh', tag: 'zh-Hans', name: '中文 (简体)' },
         { code: 'ja', tag: 'ja', name: '日本語' },
         // Inter has no Devanagari: the font stacks in site.css fall back to these, loaded
-        // only for Hindi (fonts is a Google Fonts css2 query).
-        { code: 'hi', tag: 'hi', name: 'हिन्दी', fonts: 'family=Noto+Serif+Devanagari:wght@500;700;900&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap' }
+        // only for Hindi (fonts is a stylesheet under the site's root).
+        { code: 'hi', tag: 'hi', name: 'हिन्दी', fonts: 'assets/fonts/devanagari.css' }
     ];
     // The header and footer every page shares, translated as if they were marked data-i18n.
     var SHARED_TEXT = '.skip-link, .site-nav a, .site-header .btn, .site-header .visually-hidden, ' +
@@ -169,12 +180,12 @@
 
     // Loads the fonts a language's script needs and the site's own fonts lack.
     function loadLanguageFonts (language) {
-        if (!language.fonts) {
+        if (!language.fonts || !siteRoot) {
             return;
         }
         var link = document.createElement ('link');
         link.rel = 'stylesheet';
-        link.href = 'https://fonts.googleapis.com/css2?' + language.fonts;
+        link.href = siteRoot + language.fonts;
         document.head.appendChild (link);
     }
 
@@ -315,6 +326,8 @@
 
     var language = currentLanguage ();
 
+    window.TapirData = { read: readData };
+
     window.TapirI18n = {
         language: language.code,
         t: function (text) {
@@ -408,8 +421,8 @@
         }
         // Atkinson Hyperlegible is only for Readable; once loaded, it stays, unused, if the visitor
         // chooses something else.
-        if (settings.font === 'readable') {
-            loadFonts ('font-readable', READABLE_FONTS);
+        if (settings.font === 'readable' && siteRoot) {
+            loadFonts ('font-readable', siteRoot + READABLE_FONTS);
         }
         var event;
         try {
@@ -1268,11 +1281,71 @@
     }
 
     function fetchJson (url) {
-        return fetch (url, { cache: 'no-cache' }).then (function (response) {
-            if (!response.ok) {
-                throw new Error (String (response.status));
+        return readData (url, 'json');
+    }
+
+    // The jsDelivr copy of a file on raw.githubusercontent.com (the same repository, branch or commit,
+    // and path), or null for any other address.
+    function mirrorOf (url) {
+        var match = /^https:\/\/raw\.githubusercontent\.com\/([^\/]+\/[^\/]+)\/([^\/]+)\/(.+)$/.exec (url);
+        return match ? 'https://cdn.jsdelivr.net/gh/' + match[1] + '@' + match[2] + '/' + match[3] : null;
+    }
+
+    // Reads a file as 'json', 'text' or 'arrayBuffer'. A file on raw.githubusercontent.com is also read from jsDelivr
+    // once GitHub has failed or not answered within MIRROR_AFTER_MS, and the first good answer wins;
+    // the other read is stopped. Some networks reach GitHub's raw files slowly. jsDelivr keeps a branch's
+    // file for up to 12 hours, so its copy can be older, which is why it is only the second source.
+    function readData (url, type) {
+        var as = type === 'text' || type === 'arrayBuffer' ? type : 'json';
+        var mirror = mirrorOf (url);
+        var reads = [];
+        function read (address) {
+            var stop = window.AbortController ? new AbortController () : null;
+            reads.push (stop);
+            return fetch (address, { cache: 'no-cache', signal: stop ? stop.signal : undefined }).then (function (response) {
+                if (!response.ok) {
+                    throw new Error (String (response.status));
+                }
+                return response[as] ();
+            });
+        }
+        if (!mirror) {
+            return read (url);
+        }
+        return new Promise (function (resolve, reject) {
+            var done = false;
+            var failed = 0;
+            var timer = 0;
+            function win (value) {
+                if (done) {
+                    return;
+                }
+                done = true;
+                clearTimeout (timer);
+                reads.forEach (function (stop) {
+                    if (stop) {
+                        stop.abort ();
+                    }
+                });
+                resolve (value);
             }
-            return response.json ();
+            function lose (error) {
+                failed++;
+                if (reads.length < 2) {
+                    readMirror ();
+                } else if (failed === 2 && !done) {
+                    done = true;
+                    reject (error);
+                }
+            }
+            function readMirror () {
+                clearTimeout (timer);
+                if (!done && reads.length < 2) {
+                    read (mirror).then (win, lose);
+                }
+            }
+            read (url).then (win, lose);
+            timer = setTimeout (readMirror, MIRROR_AFTER_MS);
         });
     }
 

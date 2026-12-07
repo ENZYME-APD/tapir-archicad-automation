@@ -103,6 +103,35 @@ GSErrCode GetNavigatorItemOfGuid (const API_Guid& guid, API_NavigatorItem& item)
 // DevKit's Navigator_Test example does). Call it on every view ACAPI_Navigator_GetNavigatorView filled.
 void FreeNavigatorView (API_NavigatorView& navigatorView);
 
+// The undo step of a command (#1820). Runs body as one undoable command named undoString, as
+// ACAPI_CallUndoableCommand does, and returns its error. Inside an UndoableBatchScope it runs body
+// directly instead and returns body's error: Archicad refuses an undoable command that the same
+// add-on opens inside another one (APIERR_REFUSEDCMD) and does not run its body, so a command
+// that runs inside the one undo step of a batch must not open its own. There an error of body is
+// recorded in the scope (UndoableBatchScope::BodyFailed), because Archicad rolls back only the
+// whole outer step, and an exception thrown by body reaches the caller of the batch's own
+// ACAPI_CallUndoableCommand, which rolls the step back. Commands use this, not
+// ACAPI_CallUndoableCommand, so that they can run in a batch.
+GSErrCode CallUndoableCommand (const GS::UniString& undoString, const std::function<GSErrCode ()>& body);
+
+// Open while a batch of commands runs inside one undo step the batch opened itself (#1820): every
+// CallUndoableCommand meanwhile runs its body inside that step. Open it inside the batch's
+// ACAPI_CallUndoableCommand, around the commands. Scopes nest; the failure record is cleared when
+// the outermost one opens.
+class UndoableBatchScope
+{
+public:
+    UndoableBatchScope ();
+    ~UndoableBatchScope ();
+    UndoableBatchScope (const UndoableBatchScope&) = delete;
+    UndoableBatchScope& operator= (const UndoableBatchScope&) = delete;
+
+    // Whether a body run by CallUndoableCommand returned an error since the outermost scope opened.
+    bool BodyFailed () const;
+    // Whether a scope is open, so CallUndoableCommand opens no undo step of its own.
+    static bool IsOpen ();
+};
+
 // The optional boolean "dryRun" input of the commands that delete or change (#2195), the #/DryRun
 // schema definition. A dry run makes every check of a real run and resolves the same targets, with
 // the same errors, but changes nothing in the project. A command reads the flag once with
@@ -132,6 +161,12 @@ GS::UniString DescribeDefinitionChangeError (GSErrCode err);
 // of a sentence ("its layer is hidden"); empty when the refusal has another cause. elemHead is the
 // element as it is in the project; targetLayer is the layer a change moves it to, if any.
 GS::UniString DescribeElementEditRefusal (GSErrCode err, const API_Elem_Head& elemHead, const GS::Optional<API_AttributeIndex>& targetLayer = GS::NoValue);
+// Why an element on an unlocked, visible layer is not editable, as the end of a sentence: the element
+// itself is locked (Edit > Locking, UnlockElements), or in a Teamwork project possibly not reserved.
+GS::UniString DescribeNotEditableElement ();
+// message ("Failed to modify wall.") with the reason DescribeElementEditRefusal gives, if any:
+// "Failed to modify wall, because it is locked (...).".
+GS::UniString AddElementEditRefusal (const GS::UniString& message, GSErrCode err, const API_Elem_Head& elemHead);
 
 // One of "Free", "Editable", "Locked", "NotAvailable", "NotExist".
 const char* LockableStatusToString (API_LockableStatus status);
@@ -175,6 +210,7 @@ inline API_Guid GetGuidFromDatabaseArrayItem (const GS::ObjectState& os)        
 bool   IsSame2DCoordinate (const API_Coord& c1, const API_Coord& c2);
 bool   IsSame3DCoordinate (const API_Coord3D& c1, const API_Coord3D& c2);
 bool   IsSame2DCoordinate (const GS::ObjectState& o1, const GS::ObjectState& o2);
+bool   IsSameDirection (double angle1, double angle2);
 API_Coord   Get2DCoordinateFromObjectState (const GS::ObjectState& objectState);
 API_Coord3D Get3DCoordinateFromObjectState (const GS::ObjectState& objectState);
 API_RGBColor GetColorFromObjectState (const GS::ObjectState& objectState);
@@ -241,6 +277,14 @@ API_OverriddenAttribute GetOverriddenMaterialFromObjectState (const GS::ObjectSt
 #ifdef ServerMainVers_2700
 GS::ObjectState CreateOverriddenPenObjectState (const API_OverriddenPen& pen);
 API_OverriddenPen GetOverriddenPenFromObjectState (const GS::ObjectState& os);
+// The guid of a Model View Options combination read by index with ACAPI_Navigator_ModelViewOptions_Get
+// (name is the uniStringNamePtr it filled). Archicad 29 leaves head.guid empty there (#3482), so it is then
+// asked from ACAPI_Navigator_ModelViewOptions_Search by the same index and name; a guid that search gives
+// for another index is not taken. APINULLGuid when Archicad gives none.
+API_Guid GetModelViewOptionGuid (const API_ModelViewOptions_Head& head, const GS::UniString& name);
+// Adds modelViewOptionId to os only when the combination has a guid, so no command returns an empty id
+// that it would then refuse as input.
+void AddModelViewOptionId (GS::ObjectState& os, const API_Guid& guid);
 #endif
 GS::UniString CoverFillTransformationTypeToString (API_CoverFillTransformationTypeID type);
 API_CoverFillTransformationTypeID CoverFillTransformationTypeFromString (const GS::UniString& str, API_CoverFillTransformationTypeID defaultValue = API_CoverFillTransformationType_Global);
@@ -359,6 +403,10 @@ struct Story {
 using Stories = std::map<short, Story>;
 
 Stories GetStories ();
+// The name of every story by its index.
+std::map<short, GS::UniString> GetStoryNames ();
+// The renovation status as the commands name it: Existing, New, Demolished or Undefined (#/RenovationStatus).
+const char* RenovationStatusToString (API_RenovationStatusType status);
 // Returns the index of the highest story whose level is at or below zPos and the offset of zPos
 // from that level. A zPos below every story resolves to the lowest story with a negative offset.
 GS::Pair<short, double> GetFloorIndexAndOffset (const double zPos, const Stories& stories);
@@ -471,6 +519,11 @@ GSErrCode ChangeCurrentDatabaseTo (const API_Guid& databaseId);
 // whether a window was opened, so the caller can bring the starting window back.
 bool OpenDatabaseIfNeverOpened (const API_Guid& databaseId);
 
+// OpenDatabaseIfNeverOpened for each of these databases, then the starting window is brought back
+// when a window was opened. A section just made by CreateSections has no section elements and no
+// story levels to read until its window was opened once (#3472). Called outside the undoable command.
+void OpenDatabasesIfNeverOpened (const GS::Array<API_Guid>& databaseIds);
+
 // The name and the reference ID of a Detail or Worksheet marker. A Worksheet element reports an
 // empty detailIdStr (Archicad 29) while its viewpoint has the ID, so both are taken from the
 // viewpoint's database when it can be read, and from the element otherwise.
@@ -566,10 +619,15 @@ GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementL
 // ExtendedElementCommands.cpp, next to the Window/Door specific variant.
 GSErrCode ApplyFavoriteToElementDefaults (const GS::UniString& favoriteName, API_ElemTypeID expectedTypeId);
 
-// Makes the floor plan the current database (not the front window) and reports in `switched`
-// whether it had to; the caller puts `previousDatabase` back when it did. Defined in
-// ExtendedElementCommands.cpp.
-GSErrCode SwitchCurrentDatabaseToFloorPlan (API_DatabaseInfo& previousDatabase, bool& switched);
+// Makes the database of the given window type (e.g. the floor plan or the 3D model) the current
+// database (not the front window) and reports in `switched` whether it had to; the caller puts
+// `previousDatabase` back when it did. Defined in ExtendedElementCommands.cpp.
+GSErrCode SwitchCurrentDatabase (API_WindowTypeID databaseType, API_DatabaseInfo& previousDatabase, bool& switched);
+
+inline GSErrCode SwitchCurrentDatabaseToFloorPlan (API_DatabaseInfo& previousDatabase, bool& switched)
+{
+    return SwitchCurrentDatabase (APIWind_FloorPlanID, previousDatabase, switched);
+}
 
 bool LoadElementHeaderByGuid (const API_Guid& elementGuid, API_Elem_Head& elementHeader);
 bool DoesElementExist (const API_Guid& elementGuid, API_ElemTypeID expectedTypeId);

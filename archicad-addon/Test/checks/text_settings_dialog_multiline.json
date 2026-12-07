@@ -1,0 +1,356 @@
+{
+  "title": "The Text settings dialog opens on texts CreateTexts made, one line and two lines, with and without a width (#3645): it opens each like a double-click, with the dialog auto close on, so a crash shows as Archicad closing at the text that causes it",
+  "minTapir": "2.0.0",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "id": "dialogs close themselves with their default button",
+      "command": "SetDialogAutoClose",
+      "creates": false,
+      "params": {
+        "enabled": true
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "dialog auto close on"
+        }
+      ]
+    },
+    {
+      "id": "the texts",
+      "command": "CreateTexts",
+      "params": {
+        "textsData": [
+          {
+            "coordinate": {
+              "x": 860.0,
+              "y": 860.0,
+              "z": 0.0
+            },
+            "floorIndex": 0,
+            "height": 3.0,
+            "text": "LINE 1"
+          },
+          {
+            "coordinate": {
+              "x": 860.0,
+              "y": 850.0,
+              "z": 0.0
+            },
+            "floorIndex": 0,
+            "height": 3.0,
+            "text": "LINE 1 LINE 2 LINE 3 LINE 4",
+            "width": 15.0
+          },
+          {
+            "coordinate": {
+              "x": 860.0,
+              "y": 840.0,
+              "z": 0.0
+            },
+            "floorIndex": 0,
+            "height": 3.0,
+            "text": "LINE 1\nLINE 2",
+            "width": 50.0
+          },
+          {
+            "coordinate": {
+              "x": 860.0,
+              "y": 830.0,
+              "z": 0.0
+            },
+            "floorIndex": 0,
+            "height": 3.0,
+            "text": "LINE 1\nLINE 2"
+          }
+        ]
+      },
+      "save": {
+        "one": "elements[0].elementId.guid",
+        "wrapped": "elements[1].elementId.guid",
+        "twoWidth": "elements[2].elementId.guid",
+        "two": "elements[3].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "a one-line text, auto width (control) created"
+        },
+        {
+          "path": "elements[1].elementId.guid",
+          "exists": true,
+          "name": "a one-line text wrapped by a width onto several lines (control: did not crash for the reporter) created"
+        },
+        {
+          "path": "elements[2].elementId.guid",
+          "exists": true,
+          "name": "a two-line text with a width created"
+        },
+        {
+          "path": "elements[3].elementId.guid",
+          "exists": true,
+          "name": "a two-line text, auto width (the reported crash) created"
+        }
+      ]
+    },
+    {
+      "id": "what Archicad stores for the two-line texts",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${twoWidth}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${two}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.paragraphCount",
+          "eq": 2,
+          "name": "two-line text with a width: two paragraphs"
+        },
+        {
+          "path": "detailsOfElements[0].details.style.nonBreaking",
+          "eq": false,
+          "name": "two-line text with a width: word wrap on"
+        },
+        {
+          "path": "detailsOfElements[1].details.paragraphCount",
+          "eq": 2,
+          "name": "two-line text: two paragraphs"
+        },
+        {
+          "path": "detailsOfElements[1].details.style.lineCount",
+          "eq": 2,
+          "name": "two-line text: two lines"
+        },
+        {
+          "path": "detailsOfElements[1].details.style.nonBreaking",
+          "eq": true,
+          "name": "two-line text: auto width"
+        }
+      ]
+    },
+    {
+      "id": "nothing else selected before a one-line text, auto width (control)",
+      "command": "DeselectAll",
+      "creates": false,
+      "params": {}
+    },
+    {
+      "id": "select a one-line text, auto width (control)",
+      "command": "ChangeSelectionOfElements",
+      "creates": false,
+      "params": {
+        "addElementsToSelection": [
+          {
+            "elementId": {
+              "guid": "${one}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResultsOfAddToSelection[0].success",
+          "eq": true,
+          "name": "selected"
+        }
+      ]
+    },
+    {
+      "id": "settings dialog of a one-line text, auto width (control)",
+      "command": "OpenSettingsDialog",
+      "creates": false,
+      "timeout": 30,
+      "params": {},
+      "expect": [
+        {
+          "path": "cancelled",
+          "exists": true,
+          "name": "the Text settings dialog opened and closed without a crash (a crash ends the run here)"
+        }
+      ]
+    },
+    {
+      "id": "nothing else selected before a one-line text wrapped by a width onto several lines (control: did not crash for the reporter)",
+      "command": "DeselectAll",
+      "creates": false,
+      "params": {}
+    },
+    {
+      "id": "select a one-line text wrapped by a width onto several lines (control: did not crash for the reporter)",
+      "command": "ChangeSelectionOfElements",
+      "creates": false,
+      "params": {
+        "addElementsToSelection": [
+          {
+            "elementId": {
+              "guid": "${wrapped}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResultsOfAddToSelection[0].success",
+          "eq": true,
+          "name": "selected"
+        }
+      ]
+    },
+    {
+      "id": "settings dialog of a one-line text wrapped by a width onto several lines (control: did not crash for the reporter)",
+      "command": "OpenSettingsDialog",
+      "creates": false,
+      "timeout": 30,
+      "params": {},
+      "expect": [
+        {
+          "path": "cancelled",
+          "exists": true,
+          "name": "the Text settings dialog opened and closed without a crash (a crash ends the run here)"
+        }
+      ]
+    },
+    {
+      "id": "nothing else selected before a two-line text with a width",
+      "command": "DeselectAll",
+      "creates": false,
+      "params": {}
+    },
+    {
+      "id": "select a two-line text with a width",
+      "command": "ChangeSelectionOfElements",
+      "creates": false,
+      "params": {
+        "addElementsToSelection": [
+          {
+            "elementId": {
+              "guid": "${twoWidth}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResultsOfAddToSelection[0].success",
+          "eq": true,
+          "name": "selected"
+        }
+      ]
+    },
+    {
+      "id": "settings dialog of a two-line text with a width",
+      "command": "OpenSettingsDialog",
+      "creates": false,
+      "timeout": 30,
+      "params": {},
+      "expect": [
+        {
+          "path": "cancelled",
+          "exists": true,
+          "name": "the Text settings dialog opened and closed without a crash (a crash ends the run here)"
+        }
+      ]
+    },
+    {
+      "id": "nothing else selected before a two-line text, auto width (the reported crash)",
+      "command": "DeselectAll",
+      "creates": false,
+      "params": {}
+    },
+    {
+      "id": "select a two-line text, auto width (the reported crash)",
+      "command": "ChangeSelectionOfElements",
+      "creates": false,
+      "params": {
+        "addElementsToSelection": [
+          {
+            "elementId": {
+              "guid": "${two}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResultsOfAddToSelection[0].success",
+          "eq": true,
+          "name": "selected"
+        }
+      ]
+    },
+    {
+      "id": "settings dialog of a two-line text, auto width (the reported crash)",
+      "command": "OpenSettingsDialog",
+      "creates": false,
+      "timeout": 30,
+      "params": {},
+      "expect": [
+        {
+          "path": "cancelled",
+          "exists": true,
+          "name": "the Text settings dialog opened and closed without a crash (a crash ends the run here)"
+        }
+      ]
+    },
+    {
+      "id": "the auto-width two-line text is still there",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${two}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.text",
+          "eq": "LINE 1\nLINE 2",
+          "name": "content kept"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "id": "dialogs wait for the user again",
+      "command": "SetDialogAutoClose",
+      "creates": false,
+      "params": {
+        "enabled": false
+      }
+    },
+    {
+      "id": "nothing selected",
+      "command": "DeselectAll",
+      "creates": false,
+      "params": {}
+    }
+  ]
+}

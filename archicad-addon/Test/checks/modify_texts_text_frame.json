@@ -1,0 +1,55 @@
+{
+  "title": "ModifyTexts: a frame shape other than Rectangle is refused for a Text, Rectangle is kept (#3407)",
+  "minTapir": "2.1.1",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "a text",
+      "command": "CreateTexts",
+      "params": {
+        "textsData": [
+          {
+            "coordinate": { "x": 6000.0, "y": 6020.0, "z": 0.0 },
+            "text": "Frame",
+            "floorIndex": 0,
+            "style": { "height": 2.5 }
+          }
+        ]
+      },
+      "save": { "t0": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "text created" }
+      ]
+    },
+    {
+      "id": "Circle and Rectangle",
+      "command": "ModifyTexts",
+      "creates": false,
+      "params": {
+        "textsWithDetails": [
+          { "elementId": { "guid": "${t0}" }, "style": { "textFrameShape": "Circle" } },
+          { "elementId": { "guid": "${t0}" }, "style": { "textFrameShape": "Rectangle" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "Circle refused for a Text" },
+        { "path": "executionResults[0].error.message", "contains": "Rectangle", "name": "the error says only Rectangle is available" },
+        { "path": "executionResults[1].success", "eq": true, "name": "Rectangle accepted" }
+      ]
+    },
+    {
+      "id": "read it back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${t0}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.style.textFrameShape", "eq": "Rectangle", "name": "frame stays Rectangle" },
+        { "path": "detailsOfElements[0].details.text", "eq": "Frame", "name": "content kept" }
+      ]
+    }
+  ]
+}
