@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-06 20:54 UTC",
+ "generatedAt": "2026-12-07 08:54 UTC",
  "versions": [
   25,
   26,
@@ -10,10 +10,9 @@
  ],
  "counts": {
   "not applicable": 563,
-  "done": 2282,
+  "done": 2283,
   "skipped": 31,
-  "open": 2,
-  "merged": 1
+  "open": 2
  },
  "items": [
   {
@@ -1486,7 +1485,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3662,
+     "title": "Analytical create commands return an id, not an error item, for an empty group name and for a load case that does not exist (AC27 GER)"
+    }
+   ]
   },
   {
    "id": "ACAPI_Analytical_CreateElementFromCurveMember",
@@ -5773,10 +5777,6 @@
     {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
-    },
-    {
-     "number": 3262,
-     "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
     }
    ],
    "issues": []
@@ -6955,15 +6955,19 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3421,
-     "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
+     "number": 3660,
+     "title": "Create analytical supports, links and loads from an empty element, as the DevKit example does"
     },
     {
-     "number": 3262,
-     "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
+     "number": 3421,
+     "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
     }
    ],
    "issues": [
+    {
+     "number": 3650,
+     "title": "CreateAnalyticalLoads crashes Archicad 29 and 30 for a point or an edge load on a beam's curve member (Tapir 2.1.1)"
+    },
     {
      "number": 2970,
      "title": "ChangeDrawingLink creates the new drawing with anchorPoint BottomLeft and shifts content vs. clip frame (native relink keeps everything)"
@@ -7034,10 +7038,6 @@
     {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
-    },
-    {
-     "number": 3262,
-     "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
     }
    ],
    "issues": []
@@ -7225,10 +7225,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3466,
-     "title": "Locked element: say the element itself is locked, and give the reason in the Modify commands"
-    },
-    {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
     }
@@ -7265,10 +7261,6 @@
     {
      "number": 3421,
      "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
-    },
-    {
-     "number": 3262,
-     "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
     },
     {
      "number": 2797,
@@ -7486,8 +7478,18 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
-   "issues": []
+   "pullRequests": [
+    {
+     "number": 3660,
+     "title": "Create analytical supports, links and loads from an empty element, as the DevKit example does"
+    }
+   ],
+   "issues": [
+    {
+     "number": 3650,
+     "title": "CreateAnalyticalLoads crashes Archicad 29 and 30 for a point or an edge load on a beam's curve member (Tapir 2.1.1)"
+    }
+   ]
   },
   {
    "id": "ACAPI_Element_GetDefaultsExt",
@@ -7755,10 +7757,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3498,
-     "title": "SetDetailsOfElements: an error, not success, for a drawIndex Archicad does not keep"
-    },
-    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -7808,10 +7806,6 @@
     {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
-    },
-    {
-     "number": 3262,
-     "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
     }
    ],
    "issues": []
@@ -10505,12 +10499,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3498,
-     "title": "SetDetailsOfElements: an error, not success, for a drawIndex Archicad does not keep"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -10783,12 +10772,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3520,
-     "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -10880,12 +10864,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3520,
-     "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -10908,12 +10887,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3520,
-     "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -10936,12 +10910,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3520,
-     "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -10964,12 +10933,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3520,
-     "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -11057,12 +11021,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3520,
-     "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -15132,12 +15091,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3589,
-     "title": "TestProgressWindow: the Archicad check #2193 waits for (process window and cancel from a JSON command)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -15229,12 +15183,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3589,
-     "title": "TestProgressWindow: the Archicad check #2193 waits for (process window and cancel from a JSON command)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -15257,12 +15206,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3589,
-     "title": "TestProgressWindow: the Archicad check #2193 waits for (process window and cancel from a JSON command)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -15308,12 +15252,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3589,
-     "title": "TestProgressWindow: the Archicad check #2193 waits for (process window and cancel from a JSON command)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -15359,12 +15298,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3589,
-     "title": "TestProgressWindow: the Archicad check #2193 waits for (process window and cancel from a JSON command)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -15825,12 +15759,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3466,
-     "title": "Locked element: say the element itself is locked, and give the reason in the Modify commands"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -21804,7 +21733,7 @@
     26
    ],
    "olderNames": [],
-   "status": "merged",
+   "status": "done",
    "reason": "",
    "pullRequests": [],
    "issues": []
@@ -25243,10 +25172,6 @@
     {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
-    },
-    {
-     "number": 3520,
-     "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
     },
     {
      "number": 3262,
@@ -37440,10 +37365,6 @@
     {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
-    },
-    {
-     "number": 3520,
-     "title": "Hotlink nodes without instances: GetHotlinks lists them, DeleteHotlinkNodes reports a kept node, MergeFile uses one"
     },
     {
      "number": 3421,
