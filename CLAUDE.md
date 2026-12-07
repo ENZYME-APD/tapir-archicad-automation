@@ -553,6 +553,10 @@ characters is cut to its first sentence. Write one line per feature, not one per
 the last release as `next-release.json` (`site_data.yml`, every hour), which the Roadmap page shows
 as "Coming on Monday", so what a commit's trailer says is on the website within the hour.
 The issue bot writes `Release-note:` and `Release-fix:` trailers too (its prompt in `claude_issue_triage.yml`).
+On a bot PR that changes what users notice (`archicad-addon/Sources/`, `builtin-scripts/`,
+`grasshopper-plugin/`, `marketplace/`) and has none, the review blocks with the sentence it suggests, and
+the steward's fix round adds the trailer (in its fix commit, or alone in an empty commit). When nothing
+merged since the last release has a line, the Roadmap page says so instead of hiding "Coming on Monday".
 
 ## CI
 
@@ -709,7 +713,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   any human PR comment, and on a community test result that failed (a `tapir-test:` comment
   with FAIL and something scored; a PASS starts none): it then names the cause of each
   failing check and blocks when the change or its check must change, which on a bot PR
-  starts the steward's fix round. When every failing row of a trusted tester's test of a bot PR's
+  starts the steward's fix round. It also blocks a bot PR that changes what users notice and has no
+  `Release-note:` or `Release-fix:` trailer (see *Release notes*). When every failing row of a trusted tester's test of a bot PR's
   head has a cause outside the change (a setup step Archicad refuses, a bug `main` has too, the
   tester's Archicad), the review passes but names the issue that failure belongs to: an open one
   (it searches the `test-blocker` label), or a new one it writes, which its `verdict` job (no
