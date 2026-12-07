@@ -84,6 +84,35 @@ class CommentTest(unittest.TestCase):
         self.assertEqual(r.last_result("tapir-test: AC28 GER PASS 2/2 build 1a2b3c4 tapir 1.7.1"),
                          "AC28 GER PASS 2/2 build 1a2b3c4 tapir 1.7.1")
 
+    def test_a_result_for_an_earlier_commit_says_so(self):
+        try_line = "tapir-try: AC29 INT WORKS build 1a2b3c4 tapir 1.7.1"
+        self.assertEqual(r.last_result(try_line, "1a2b3c4d5e6f"), "tried AC29 INT WORKS build 1a2b3c4 tapir 1.7.1")
+        self.assertEqual(r.last_result(try_line, "9f8e7d6c5b4a"),
+                         "tried AC29 INT WORKS build 1a2b3c4 tapir 1.7.1 (older commit)")
+        self.assertEqual(r.last_result("tapir-test: AC28 GER FAIL 1/2 build 1a2b3c4 tapir 1.7.1", "9f8e7d6"),
+                         "AC28 GER FAIL 1/2 build 1a2b3c4 tapir 1.7.1 (older commit)")
+        self.assertEqual(r.result_sha("tapir-test: AC28 PASS 2/2 build 1a2b3c4d5e6f tapir 1.7.1"), "1a2b3c4")
+        self.assertEqual(r.result_sha("a comment without a build"), "")
+
+    def test_a_new_commit_after_a_try_or_a_test_is_due_again(self):
+        tried = r.try_comment(True, "29", "1.7.1", "1a2b3c4", "")
+        tested = "tapir-test: AC28 GER PASS 2/2 build 1a2b3c4 tapir 1.7.1"
+        new_head, old_head = "9f8e7d6c5b4a", "1a2b3c4d5e6f"
+        self.assertEqual(r.again_text([tried], new_head, to_test=False, to_try=True),
+                         "try again: new commit since the last try")
+        self.assertEqual(r.again_text([tested], new_head, to_test=True, to_try=False),
+                         "test again: new commit since the last test")
+        self.assertEqual(r.again_text([tried, tested], new_head, to_test=True, to_try=True),
+                         "try again: new commit since the last try; test again: new commit since the last test")
+        # the head has a result of its own, nothing was done before, or it is no longer marked: nothing is due
+        self.assertEqual(r.again_text([tried, r.try_comment(False, "30", "1.7.1", new_head, "x")], new_head,
+                                      to_test=False, to_try=True), "")
+        self.assertEqual(r.again_text([tried, tested], old_head, to_test=True, to_try=True), "")
+        self.assertEqual(r.again_text([], new_head, to_test=True, to_try=True), "")
+        self.assertEqual(r.again_text([tried, tested], new_head, to_test=False, to_try=False), "")
+        # a test does not stand in for a try, nor a try for a test
+        self.assertEqual(r.again_text([tested], new_head, to_test=False, to_try=True), "")
+
     def test_a_try_does_not_count_as_a_check_already_reported(self):
         gh = r.GitHub("o/r", "t")
         comment = {"user": {"login": "me"}, "body": r.try_comment(True, "29", "1.7.1", "1a2b3c4", "")}
@@ -204,6 +233,17 @@ class GuiTest(unittest.TestCase):
         self.assertEqual(runner_gui.checks_text({"checks": 0, "try": True}), "try")
         self.assertEqual(runner_gui.checks_text({"checks": 2, "try": True}), "2, try")
         self.assertEqual(runner_gui.checks_text({"checks": 0, "try": False}), "0")
+
+    def test_the_last_column_starts_with_what_is_due_again(self):
+        try:
+            import runner_gui
+        except ImportError:  # no tkinter here
+            self.skipTest("tkinter is not installed")
+        last = ["tried AC29 INT WORKS build 1a2b3c4 tapir 1.7.1 (older commit)"]
+        self.assertEqual(runner_gui.last_text({"last": last, "again": "try again: new commit since the last try"}),
+                         "try again: new commit since the last try; " + last[0])
+        self.assertEqual(runner_gui.last_text({"last": last, "again": ""}), last[0])
+        self.assertEqual(runner_gui.last_text({"last": [], "again": ""}), "-")
 
 
 if __name__ == "__main__":

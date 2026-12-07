@@ -183,6 +183,15 @@ Then click **It works** or **Something is wrong**, with what you did and saw, or
 post nothing. Automatic testing waits while that window is open; **Stop now** closes Archicad as it
 does a test's.
 
+A try, like a test, counts only for the commit it names (`build 1a2b3c4`): auto-merge needs a trusted
+tester's *WORKS* for the pull request's head. So when a pull request gets a new commit after it was
+tried (a fix of the bot, or `main` merged in), its row starts its Last column with *try again: new
+commit since the last try*, in orange, the status line names it, and each result for an earlier commit
+says *(older commit)*; `prs` adds the same `| try again ...` to its line. A pull request labelled
+`needs-test` gets *test again* the same way, though an automatic pass tests a new head by itself.
+`.github/workflows/try_again_notice.yml` also mentions the people who tried it on the pull request
+once the new commit is built.
+
 What is posted starts with a line of its own, `tapir-try: AC29 INT WORKS build 0d36b57 tapir 1.7.1`
 (or `PROBLEM`), then your words quoted. Unlike `tapir-test:` it sets no commit status, as a person's
 impression is no pass or fail of the change; a `PROBLEM` starts the review bot, which looks for the

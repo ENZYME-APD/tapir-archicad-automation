@@ -1,0 +1,111 @@
+name: Try Again Notice
+
+# Tells the people who tried a pull request by hand in Archicad when it has a
+# new commit to try. A `tapir-try:` result (the community test runner's "Try
+# selected by hand") names the commit it was made on, and claude_auto_merge.yml
+# counts a trusted tester's WORKS only for the pull request's head. So after
+# any push - a fix round of the bot, main merged in by the steward once a
+# test-blocker issue is fixed, a person's own commit - the change waits for a
+# new try, and nothing else asks for one: tries never run by themselves, and
+# the runner's list showed the old result as if it still counted. (Tests with
+# checks need no notice: a runner's automatic pass tests every new head of a
+# pull request labelled needs-test.)
+#
+# For each open, non-draft pull request labelled needs-try that someone has
+# tried, when no try names its head and the Archicad Add-On Build Check has
+# succeeded on that head (before that there is no build to try), it posts one
+# comment per head commit, marked `<!-- try-again: <sha7> -->`, mentioning
+# the people who tried it (at most five, newest first) and saying how to try
+# again. A head that already has a try, or a notice, gets nothing.
+#
+# Triggers. workflow_run of the add-on build check, so a notice follows the
+# build of a new head - also one the steward dispatched with GITHUB_TOKEN;
+# hourly at :37, for a build whose event was missed; and by hand. Every run
+# looks at every pull request labelled needs-try, so the trigger only decides
+# when.
+#
+# Security: one job, plain shell, no model, no secret but GITHUB_TOKEN, and
+# nothing is checked out - no code of a pull request or of the repository
+# runs. Logins, comments and commit ids read from GitHub are data: a login
+# goes into the comment only when it is a valid GitHub login, and nothing read
+# is evaluated. The token's only write is the comment (issues: write).
+# The repository variable TRY_AGAIN_NOTICE set to `false` turns this off.
+
+on:
+  workflow_run:
+    workflows: ["Archicad Add-On Build Check"]
+    types: [completed]
+  schedule:
+    - cron: '37 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: try-again-notice
+  cancel-in-progress: false
+
+jobs:
+  notice:
+    if: >
+      vars.TRY_AGAIN_NOTICE != 'false' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write          # the comment
+      pull-requests: read
+      actions: read          # whether the head has a successful build
+    steps:
+      - name: Ask for a new try where the head has none
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TRY_LABEL: needs-try
+        run: |
+          set -euo pipefail
+          prs=$(gh api "repos/$REPO/issues?state=open&labels=$TRY_LABEL&per_page=100" \
+            --jq '.[] | select(.pull_request) | .number')
+          for pr in $prs; do
+            pj=$(gh api "repos/$REPO/pulls/$pr")
+            if [ "$(jq -r '.draft' <<<"$pj")" = "true" ]; then echo "#$pr: draft"; continue; fi
+            head=$(jq -r '.head.sha' <<<"$pj")
+            short=${head:0:7}
+            comments='[]' page=1
+            while :; do
+              part=$(gh api "repos/$REPO/issues/$pr/comments?per_page=100&page=$page")
+              comments=$(jq -s 'add' <(echo "$comments") <(echo "$part"))
+              [ "$(jq 'length' <<<"$part")" -lt 100 ] && break
+              page=$((page + 1))
+            done
+            # The tries: the first line names the commit, "... build <sha> tapir ...".
+            tries=$(jq '[.[] | select(.body | startswith("tapir-try:"))
+                         | {login: .user.login, type: .user.type, created_at,
+                            first: (.body | split("\n")[0]),
+                            sha: ((.body | split("\n")[0] | capture(" build (?<s>[0-9a-f]{7,40})\\b").s // "")[0:7])}]' <<<"$comments")
+            if [ "$(jq 'length' <<<"$tries")" -eq 0 ]; then echo "#$pr: never tried"; continue; fi
+            if jq -e --arg s "$short" 'any(.[]; .sha == $s)' <<<"$tries" >/dev/null; then
+              echo "#$pr: $short is tried"; continue
+            fi
+            if jq -e --arg m "<!-- try-again: $short -->" 'any(.[]; .body | contains($m))' <<<"$comments" >/dev/null; then
+              echo "#$pr: already asked for $short"; continue
+            fi
+            built=$(gh api "repos/$REPO/actions/runs?head_sha=$head&status=success&per_page=50" \
+              --jq '[.workflow_runs[] | select(.name == "Archicad Add-On Build Check")] | length')
+            if [ "$built" -eq 0 ]; then echo "#$pr: $short has no build yet"; continue; fi
+            who=$(jq -r '[sort_by(.created_at) | reverse | .[] | select(.type != "Bot") | .login
+                          | select(test("^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$"))]
+                         | reduce .[] as $l ([]; if index($l) then . else . + [$l] end) | .[0:5]
+                         | map("@" + .) | join(" ")' <<<"$tries")
+            last=$(jq -r 'sort_by(.created_at) | last | .first | sub("^tapir-try: *"; "")' <<<"$tries")
+            last=${last//[\`@<>]/}
+            last=${last:0:120}
+            if [ -n "$who" ]; then intro="$who: this"; else intro="This"; fi
+            body=$(printf '%s\n%s\n\n%s\n\n%s\n' \
+              "<!-- try-again: $short -->" \
+              "$intro pull request has a new commit, $short, since it was last tried in Archicad (\`$last\`)." \
+              "A try counts only for the commit it was made on, so the change waits for a new one before it can be merged. In the test runner, select #$pr and click *Try selected by hand*; its row says *try again*." \
+              "<sub>Posted by try_again_notice.yml, once per commit.</sub>")
+            gh api -X POST "repos/$REPO/issues/$pr/comments" -f body="$body" >/dev/null
+            echo "#$pr: asked ${who:-nobody by name} to try $short again"
+          done

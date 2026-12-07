@@ -95,6 +95,8 @@
         '<strong>Put my add-on back</strong> は、中断されたテストの後に、あなたの Tapir を元に戻します。',
     '<strong>Try selected by hand</strong> is for changes an automatic test can\'t check, such as a new dialog or menu: their Checks column says <em>try</em>. Archicad starts where you can see it, with the change loaded, and the runner shows what to try. Try it, quit Archicad (your own Tapir is back at once), then click <em>It works</em> or <em>Something is wrong</em> and say what you saw.':
         '<strong>Try selected by hand</strong> は、新しいダイアログやメニューなど、自動テストでは確認できない変更のためのものです。その Checks 列には <em>try</em> と表示されます。Archicad が変更を読み込んだ状態で見える場所に起動し、ランナーが試す内容を表示します。試したら Archicad を終了し（ご自身の Tapir はすぐに戻ります）、<em>It works</em> または <em>Something is wrong</em> をクリックして、見た内容を書いてください。',
+    '<strong>Try it again</strong> when a row\'s Last column starts with <em>try again</em>: the change was updated after you tried it, and a try counts only for what you tried. GitHub also mentions you on the pull request.':
+        '行の Last 列が <em>try again</em> で始まっているときは<strong>もう一度試してください</strong>。試した後に変更が更新されており、試した結果はそのとき試したものにだけ有効です。GitHub のプルリクエストでもあなたにメンションが届きます。',
     '<strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.':
         '<strong>Post results on GitHub：</strong>チェックを外すと、何も投稿せずにランナーを試せます。',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Close Archicad</strong> Tests only run while Archicad is closed. While it is open, the log says <em>AC30 is open - skipped</em>, on purpose.':
