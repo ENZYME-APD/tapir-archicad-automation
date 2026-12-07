@@ -151,5 +151,55 @@ class FirstSentence (unittest.TestCase):
         self.assertEqual (release_notes.FirstSentence ('Uses e.g. a value. Then more.'), 'Uses e.g.')
 
 
+class ReleaseType (unittest.TestCase):
+    """minor when a release adds a command, a Grasshopper component or a marketplace script."""
+
+    def setUp (self):
+        self.folder = tempfile.TemporaryDirectory ()
+        self.addCleanup (self.folder.cleanup)
+        self.addCleanup (os.chdir, os.getcwd ())
+        self.root = pathlib.Path (self.folder.name)
+        git ('init', '-q', '-b', 'main', cwd=self.root)
+        self.write (release_notes.REGISTRATIONS, '        err |= RegisterCommand<GetAddOnVersionCommand> (\n')
+        self.write (release_notes.COMPONENTS_FOLDER + '/Project/GetAddOnVersionComponent.cs', '')
+        self.write ('marketplace/old-script/listing.json', '{"name": "Old script"}')
+        self.commit ('Release 1')
+        git ('tag', 'v1', cwd=self.root)
+        os.chdir (self.root)
+
+    def write (self, path, text):
+        file = self.root / path
+        file.parent.mkdir (parents=True, exist_ok=True)
+        file.write_text (text)
+
+    def commit (self, message):
+        git ('add', '-A', cwd=self.root)
+        git ('commit', '-q', '--allow-empty', '-m', message, cwd=self.root)
+
+    def test_fixes_only_is_a_patch (self):
+        self.write (release_notes.REGISTRATIONS, '        err |= RegisterCommand<GetAddOnVersionCommand> (\n// fixed\n')
+        self.commit ('A fix')
+        self.assertEqual (release_notes.ReleaseType ('v1', 'HEAD')[0], 'patch')
+
+    def test_a_moved_component_is_not_new (self):
+        git ('mv', release_notes.COMPONENTS_FOLDER + '/Project', release_notes.COMPONENTS_FOLDER + '/Application', cwd=self.root)
+        self.commit ('Move a component')
+        self.assertEqual (release_notes.ReleaseType ('v1', 'HEAD')[0], 'patch')
+
+    def test_a_new_command_makes_it_minor (self):
+        self.write (release_notes.REGISTRATIONS, '        err |= RegisterCommand<GetAddOnVersionCommand> (\n'
+                                                 '        err |=  RegisterCommand< GetModelSummaryCommand > (\n'
+                                                 '// a comment naming RegisterCommand<NotACommand> is no registration\n')
+        self.commit ('GetModelSummary')
+        self.assertEqual (release_notes.ReleaseType ('v1', 'HEAD'), ('minor', ['1 new command: GetModelSummary']))
+
+    def test_a_new_component_or_script_makes_it_minor (self):
+        self.write (release_notes.COMPONENTS_FOLDER + '/Project/GetModelSummaryComponent.cs', '')
+        self.write ('marketplace/new-script/listing.json', '{"name": "New script"}')
+        self.commit ('A component and a script')
+        self.assertEqual (release_notes.ReleaseType ('v1', 'HEAD'), ('minor', [
+            '1 new Grasshopper component: GetModelSummaryComponent', '1 new marketplace script: New script']))
+
+
 if __name__ == '__main__':
     unittest.main ()

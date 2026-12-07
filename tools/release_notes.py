@@ -2,6 +2,12 @@
 
     python tools/release_notes.py --previous 1.8.0 --current HEAD --version 2.0.0 \
         --generated generated.md > summary.md
+    python tools/release_notes.py --previous 2.1.0 --current HEAD --release-type
+
+--release-type decides the kind of the next release from what it adds (ReleaseType): "minor" when
+it adds a JSON command, a Grasshopper component or a marketplace script, else "patch", on the first
+line, and why on the lines after it. A major release is a person's decision (the major-release
+label, weekly_release.yml), never this script's.
 
 GitHub's generated notes list every merged pull request, which runs to hundreds of lines for
 a busy week. This writes a summary instead, from what changed between the two refs:
@@ -28,6 +34,7 @@ import argparse
 import collections
 import datetime
 import json
+import os
 import re
 import subprocess
 import sys
@@ -172,6 +179,40 @@ def MarketplaceAt (ref):
                 listing = {}
             scripts[parts[1]] = listing.get ('name') or parts[1]
     return scripts
+
+
+REGISTRATIONS = 'archicad-addon/Sources/AddOnMain.cpp'
+REGISTERED = re.compile (r'^\s*err\s*\|=\s*RegisterCommand<\s*(\w+?)(?:Command)?\s*>', re.M)
+
+
+def RegisteredCommandsAt (ref):
+    """The commands registered at ref, by class name without "Command". Read from the sources, not
+    from the generated reference, which the release regenerates only after it has decided its kind."""
+    return set (REGISTERED.findall (FileAt (ref, REGISTRATIONS) or ''))
+
+
+def ReleaseType (previous, current):
+    """('minor' or 'patch', [why]) for a release of current after the release previous: minor when it
+    adds what users can now do, a JSON command, a Grasshopper component or a marketplace script;
+    patch when it only changes what was there. Components count by file name, so a moved one is not
+    new; a command by its class, so a command whose class was renamed counts as new."""
+    for ref in (previous, current):
+        if subprocess.run (['git', 'rev-parse', '--verify', '--quiet', ref + '^{commit}'], capture_output=True).returncode != 0:
+            raise SystemExit ('release_notes.py: unknown ref ' + ref)
+    commands = sorted (RegisteredCommandsAt (current) - RegisteredCommandsAt (previous))
+    names = lambda ref: {os.path.basename (path)[:-len ('.cs')] for path in ComponentsAt (ref)}
+    components = sorted (names (current) - names (previous))
+    scriptsBefore, scriptsAfter = MarketplaceAt (previous), MarketplaceAt (current)
+    scripts = [scriptsAfter[slug] for slug in sorted (set (scriptsAfter) - set (scriptsBefore))]
+    why = []
+    for items, word, plural in ((commands, 'new command', None), (components, 'new Grasshopper component', None),
+                                (scripts, 'new marketplace script', None)):
+        if items:
+            shown = ', '.join (items[:8]) + (', ...' if len (items) > 8 else '')
+            why.append ('{}: {}'.format (Plural (len (items), word, plural), shown))
+    if why:
+        return 'minor', why
+    return 'patch', ['no new command, Grasshopper component or marketplace script since ' + previous]
 
 
 def ReadGenerated (path):
@@ -329,7 +370,13 @@ def main ():
     parser.add_argument ('--version', help='the version being released, for the compare link (not needed with --json)')
     parser.add_argument ('--generated', help="GitHub's generated release notes (releases/generate-notes), as a file")
     parser.add_argument ('--json', action='store_true', help='write what the next release brings as JSON, for the website')
+    parser.add_argument ('--release-type', action='store_true',
+                         help='write "minor" or "patch" for the next release, then why, one reason a line')
     args = parser.parse_args ()
+    if args.release_type:
+        kind, why = ReleaseType (args.previous, args.current)
+        sys.stdout.write ('\n'.join ([kind] + why) + '\n')
+        return
     if args.json:
         json.dump (NextRelease (args.previous, args.current), sys.stdout, ensure_ascii=False, indent=1)
         sys.stdout.write ('\n')

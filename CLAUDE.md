@@ -493,9 +493,14 @@ in, as the second argument to `RegisterCommand<>` in `AddOnMain.cpp`: use the ve
 `main` currently carries (in `tools/package_info.json`).
 
 `main` always carries the next patch version (1.6.1 after 1.6.0). The weekly release
-ships it as a patch release, except that the first release of a calendar month is a
-minor release (1.6.1 ships as 1.7.0), and a release after a merged PR labeled
-`major-release` is a major one (1.6.1 ships as 2.0.0). For those two the release
+decides its kind by what it brings since the last release (semantic versioning): a minor
+release (1.6.1 ships as 1.7.0) when it adds a JSON command (a new `RegisterCommand<>` in
+`AddOnMain.cpp`), a Grasshopper component (a new `*Component.cs`) or a marketplace script
+(`tools/release_notes.py --release-type`, which also says why in the run's summary), a patch
+release (1.6.1 ships as 1.6.1) when it only fixes and changes what was there, and a major one
+(1.6.1 ships as 2.0.0) after a merged PR labeled `major-release`. A version set by hand on
+`main` that already has the form of the kind (2.2.0 for a minor) ships as it is. For a minor
+or a major release the
 workflow rewrites the version files, so new commands keep using the version `main`
 carries. Every release also gives the commands it is the first to contain its own
 version (`tools/update_version.py --introduced-in <version> <previous tag>`), whatever

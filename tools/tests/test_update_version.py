@@ -127,7 +127,7 @@ class IntroducedVersionTest (unittest.TestCase):
     """The version a release gives the commands it is the first to contain."""
 
     def test_a_minor_release_renames_the_skipped_version (self):
-        # main carried 2.1.1; the first release of the month ships it as 2.2.0.
+        # main carried 2.1.1; a minor release ships it as 2.2.0.
         previous = Registrations (('Old', '2.1.0'))
         source = Registrations (('Old', '2.1.0'), ('New', '2.1.1'))
         result, changed = update_version.SetIntroducedVersions (source, previous, '2.2.0')
