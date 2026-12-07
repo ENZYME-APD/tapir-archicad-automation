@@ -811,8 +811,8 @@ jobs:
         # A passing verdict can be the last gate a pull request waits for;
         # auto-merge otherwise only wakes on a finished build or every six
         # hours. It matters for a release fix (see claude_auto_merge.yml),
-        # which merges as soon as its review passes; for any other bot pull
-        # request auto-merge just finds the waiting time not yet over.
+        # which merges as soon as its review passes; any other bot pull
+        # request still waits for a trusted tester's test in Archicad.
         if: env.VERDICT == 'clean' && vars.RELEASE_FIX != 'false'
         run: |
           set -euo pipefail
@@ -829,6 +829,6 @@ jobs:
 # This workflow only reviews. Merging is claude_auto_merge.yml, which requires
 # every check green and a diff touching none of the release critical paths,
 # plus a collaborator author, or - for the issue bot's own pull requests - a
-# `claude-review` success recorded at least BOT_AUTO_MERGE_DELAY_HOURS earlier
-# (or a trusted tester's passing community test of the head). See that file's
+# `claude-review` success and a trusted tester's passing test of the head in
+# Archicad (its community test, or its try by hand). See that file's
 # header for why those gates are shell rather than a model decision.

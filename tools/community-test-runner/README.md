@@ -57,7 +57,9 @@ For each pull request and each Archicad version:
 1. skips it if you already reported on its current commit, or if its branch is in a fork you
    don't trust;
 2. fetches the pull request's check files (`archicad-addon/Test/checks/*.json` it adds or
-   changes; with `--every-check` or **Run every check**, the whole folder) and the add-on the
+   changes; with `--every-check` or **Run every check**, the whole folder, and also when it is
+   labelled `needs-test` but has no check of its own, as the steward labels a bot change to the
+   add-on's code that no check names: the Checks column then says *all*) and the add-on the
    repository's **Archicad Add-On Build Check** built for that commit;
 3. loads that build instead of your Tapir, starts Archicad with the template, runs the checks,
    asks Archicad to quit, and puts your Tapir back;

@@ -1367,6 +1367,12 @@ def newer_archicad_needed(checks: list[Path], ac_version: str) -> str | None:
     return min(needed, key=version_tuple) if needed else None
 
 
+def runs_every_check(cfg: dict, pull: dict) -> bool:
+    """A pull request labelled to test (needs-test) that adds or changes no check of its own is run with
+    every check: the steward labels a bot change to the add-on's code so, and auto-merge waits for a pass."""
+    return cfg.get("label", DEFAULTS["label"]) in [lb["name"] for lb in pull.get("labels", [])]
+
+
 def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: bool,
               every: bool = False, retest: bool = False, control: Control = NO_CONTROL) -> dict:
     number, sha = pull["number"], pull["head"]["sha"]
@@ -1380,7 +1386,12 @@ def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: boo
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         control.report(phase="downloading", number=number, ac=ac["version"])
-        checks = gh.check_files(number, sha, cfg.get("checkFolder", DEFAULTS["checkFolder"]), work, every)
+        folder = cfg.get("checkFolder", DEFAULTS["checkFolder"])
+        checks = gh.check_files(number, sha, folder, work, every)
+        if not checks and not every and runs_every_check(cfg, pull):
+            # Labelled to test with no check of its own (a change to the add-on that no check names):
+            # every check, so what it may break elsewhere is found before it is merged
+            checks = gh.check_files(number, sha, folder, work, True)
         if not checks:
             return outcome(pull, ac, "skipped", "no check files" + ("" if every else " (--every-check runs the whole check folder)"))
         newer = newer_archicad_needed(checks, ac["version"])
@@ -1665,6 +1676,7 @@ def pull_rows(cfg: dict, every_open: bool = True,
                 "branch": "own" if not owner else owner + (" (trusted)" if trusted else " fork"),
                 "testable": bool(trusted), "labels": ",".join(labels) or "-",
                 "try": cfg.get("tryLabel", DEFAULTS["tryLabel"]) in labels,
+                "every": runs_every_check(cfg, pull),
                 "checks": None, "builds": None, "build": None, "last": None}
 
     def detail(pull: dict) -> dict:
