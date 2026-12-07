@@ -590,6 +590,12 @@ GS::Optional<GS::UniString> BuildSlabMemoFromGeometry (
 // ACAPI_Favorite_Get goes through it. Defined in FavoritesCommands.cpp.
 GSErrCode GetFavoriteRefusingAnalyticalSupportsAndLoads (API_Favorite& favorite);
 
+// The names of every Favorite of the project. From Archicad 29 the Favorite manager lists them all, also
+// those of the MEP and Analytical element types (API_ExternalElemID with a class ID), which a loop over
+// ACAPI_Favorite_GetNum from API_FirstElemType to API_LastElemType never reaches (#3746); before Archicad 29,
+// that loop, a type ACAPI_Favorite_GetNum refuses skipped. Defined in FavoritesCommands.cpp.
+GS::Array<GS::UniString> GetAllFavoriteNames ();
+
 // One Solid Element Operation link of an element, seen from that element: the element at its other
 // end, and the link's operation and flags.
 struct SolidElementLink {

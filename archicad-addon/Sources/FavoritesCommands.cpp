@@ -957,11 +957,20 @@ static API_FavoriteNameConflictResolutionPolicy ParseConflictPolicy (
     return fallback;
 }
 
-// The names of every Favorite of the project, of all element types; a type ACAPI_Favorite_GetNum
-// refuses is skipped, as in SearchFavorites.
-static std::vector<GS::UniString> GetAllFavoriteNames ()
+GS::Array<GS::UniString> GetAllFavoriteNames ()
 {
-    std::vector<GS::UniString> allNames;
+    GS::Array<GS::UniString> allNames;
+#ifdef ServerMainVers_2900
+    for (const ACAPI::Favorite::Favorite& favorite : ACAPI::Favorite::GetFavoriteManager ().GetAllFavorites ()) {
+        if (!favorite.IsValid ()) {
+            continue;
+        }
+        const auto name = favorite.GetName ();
+        if (name.IsOk ()) {
+            allNames.Push (name.Unwrap ());
+        }
+    }
+#else
     for (Int32 type = API_FirstElemType; type <= API_LastElemType; ++type) {
         GS::Array<GS::UniString> names;
 #ifdef ServerMainVers_2600
@@ -969,13 +978,11 @@ static std::vector<GS::UniString> GetAllFavoriteNames ()
 #else
         const GSErrCode err = ACAPI_Favorite_GetNum (static_cast<API_ElemTypeID> (type), APIVarId_Generic, nullptr, nullptr, &names);
 #endif
-        if (err != NoError) {
-            continue;
-        }
-        for (const GS::UniString& name : names) {
-            allNames.push_back (name);
+        if (err == NoError) {
+            allNames.Append (names);
         }
     }
+#endif
     return allNames;
 }
 
