@@ -72,7 +72,33 @@
       "expect": [
         { "path": "detailsOfElements[0].markerReference.referToDrawing", "eq": false, "name": "section kept false" },
         { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Source", "name": "section still a source marker" },
-        { "path": "detailsOfElements[1].markerReference.referToDrawing", "eq": true, "name": "elevation kept true" }
+        { "path": "detailsOfElements[1].markerReference.referToDrawing", "eq": true, "name": "elevation kept true" },
+        { "path": "detailsOfElements[0].markerReference.referringLevel", "eq": "NotReferred", "name": "source marker reads NotReferred" }
+      ]
+    },
+    {
+      "id": "round trip: a source marker's markerReference as read, sent back unchanged",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${s1}" }, "details": { "markerReference": { "markerType": "Source", "referToDrawing": false, "referringLevel": "NotReferred" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "read-back source marker reference accepted" }
+      ]
+    },
+    {
+      "id": "round trip: CreateSections takes a source marker's markerReference as read",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1740.0, "y": 1684.0 }, "endCoordinate": { "x": 1740.0, "y": 1692.0 }, "floorIndex": 0, "details": { "markerReference": { "markerType": "Source", "referToDrawing": false, "referringLevel": "NotReferred" } } }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
       ]
     },
     {
@@ -139,6 +165,19 @@
       "expect": [
         { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Unlinked", "name": "unlinked" },
         { "path": "detailsOfElements[0].markerReference.referringLevel", "eq": "NotReferred", "name": "refers to nothing" }
+      ]
+    },
+    {
+      "id": "case unlinked: its markerReference as read, sent back unchanged",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${s2}" }, "details": { "markerReference": { "markerType": "Unlinked", "referringLevel": "NotReferred" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "read-back unlinked marker reference accepted" }
       ]
     },
     {

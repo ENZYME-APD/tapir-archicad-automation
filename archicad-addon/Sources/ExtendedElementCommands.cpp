@@ -26574,6 +26574,11 @@ static GS::Optional<GS::UniString> ApplySectionMarkerReference (const GS::Object
     GS::UniString levelStr;
     reference->Get ("referringLevel", levelStr);
     const GS::ObjectState* referredId = reference->Get ("referredId");
+    // GetSectionsAndElevationsDetails returns NotReferred for a source or an unlinked marker, so a
+    // markerReference read back and sent unchanged takes it as nothing given.
+    if (levelStr == "NotReferred" && referredId == nullptr) {
+        levelStr.Clear ();
+    }
     if (markerType.IsEmpty () && levelStr.IsEmpty () && referredId == nullptr) {
         return {};
     }
