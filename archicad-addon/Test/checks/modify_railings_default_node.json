@@ -1,0 +1,149 @@
+{
+  "title": "ModifyRailings sets the default node of a railing - its flags, post model and rail end model - and GetDetailsOfElements reads it back (#3669)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a two-segment railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          { "coordinates": [ { "x": 620.0, "y": 520.0 }, { "x": 624.0, "y": 520.0 }, { "x": 624.0, "y": 523.0 } ], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0 }
+        ]
+      },
+      "save": { "r": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "railing created" } ]
+    },
+    {
+      "id": "GetDetailsOfElements reads the default node",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.visible", "exists": true, "name": "visible of the default node" },
+        { "path": "detailsOfElements[0].details.defaultNode.post.verticalPosition.topRailIndex", "exists": true, "name": "post model of the default node" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.endType", "exists": true, "name": "rail end model of the default node" }
+      ]
+    },
+    {
+      "id": "first values: hidden, cropped, static node with a curved, tangential rail end",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "defaultNode": {
+              "visible": false,
+              "unifyPatterns": false,
+              "isStatic": true,
+              "post": { "verticalPosition": { "bottomRailIndex": 0, "topRailIndex": 1 } },
+              "railEnd": {
+                "endType": "Curve",
+                "baseConnection": "Tangential",
+                "firstExtrusionOffset": 0.013,
+                "firstExtrusionLength": 0.071,
+                "filletRadius": 0.017,
+                "fixtureConnection": "HorizontalRight",
+                "arcAngleMode": "CustomAngle",
+                "arcAngle": 0.6,
+                "arcRadius": 0.043,
+                "secondExtrusionLength": 0.093,
+                "thirdExtrusionLength": 0.029,
+                "secondExtrusionMode": "ToReferenceLine"
+              }
+            }
+          }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "first values accepted and read back by the command" } ]
+    },
+    {
+      "id": "read the first values back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.visible", "eq": false, "name": "default node hidden" },
+        { "path": "detailsOfElements[0].details.defaultNode.unifyPatterns", "eq": false, "name": "default node crops the pattern" },
+        { "path": "detailsOfElements[0].details.defaultNode.isStatic", "eq": true, "name": "default node static" },
+        { "path": "detailsOfElements[0].details.defaultNode.post.verticalPosition.bottomRailIndex", "eq": 0, "name": "post model bottomRailIndex" },
+        { "path": "detailsOfElements[0].details.defaultNode.post.verticalPosition.topRailIndex", "eq": 1, "name": "post model topRailIndex" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.endType", "eq": "Curve", "name": "rail end type Curve" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.baseConnection", "eq": "Tangential", "name": "rail end base connection Tangential" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.firstExtrusionOffset", "approx": 0.013, "name": "rail end firstExtrusionOffset" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.firstExtrusionLength", "approx": 0.071, "name": "rail end firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.filletRadius", "approx": 0.017, "name": "rail end filletRadius" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.fixtureConnection", "eq": "HorizontalRight", "name": "rail end fixture connection HorizontalRight" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.arcAngleMode", "eq": "CustomAngle", "name": "rail end arc angle mode CustomAngle" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.arcAngle", "approx": 0.6, "name": "rail end arcAngle" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.arcRadius", "approx": 0.043, "name": "rail end arcRadius" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.secondExtrusionLength", "approx": 0.093, "name": "rail end secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.thirdExtrusionLength", "approx": 0.029, "name": "rail end thirdExtrusionLength" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.secondExtrusionMode", "eq": "ToReferenceLine", "name": "rail end second extrusion mode ToReferenceLine" }
+      ]
+    },
+    {
+      "id": "second values: the opposite flags and other rail end settings",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "defaultNode": {
+              "visible": true,
+              "unifyPatterns": true,
+              "isStatic": false,
+              "railEnd": {
+                "endType": "FullReturn",
+                "baseConnection": "Horizontal",
+                "firstExtrusionOffset": 0.021,
+                "firstExtrusionLength": 0.083,
+                "filletRadius": 0.011,
+                "fixtureConnection": "HorizontalLeft",
+                "arcAngleMode": "SetToVertical",
+                "arcAngle": 0.4,
+                "arcRadius": 0.057,
+                "secondExtrusionLength": 0.067,
+                "thirdExtrusionLength": 0.041,
+                "secondExtrusionMode": "CustomLength"
+              }
+            }
+          }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "second values accepted and read back by the command" } ]
+    },
+    {
+      "id": "read the second values back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.visible", "eq": true, "name": "default node shown" },
+        { "path": "detailsOfElements[0].details.defaultNode.unifyPatterns", "eq": true, "name": "default node continues the pattern" },
+        { "path": "detailsOfElements[0].details.defaultNode.isStatic", "eq": false, "name": "default node not static" },
+        { "path": "detailsOfElements[0].details.defaultNode.post.verticalPosition.topRailIndex", "eq": 1, "name": "post model kept, as it was not given" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.endType", "eq": "FullReturn", "name": "rail end type FullReturn" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.baseConnection", "eq": "Horizontal", "name": "rail end base connection Horizontal" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.firstExtrusionOffset", "approx": 0.021, "name": "rail end firstExtrusionOffset changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.firstExtrusionLength", "approx": 0.083, "name": "rail end firstExtrusionLength changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.filletRadius", "approx": 0.011, "name": "rail end filletRadius changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.fixtureConnection", "eq": "HorizontalLeft", "name": "rail end fixture connection HorizontalLeft" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.arcAngleMode", "eq": "SetToVertical", "name": "rail end arc angle mode SetToVertical" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.arcAngle", "approx": 0.4, "name": "rail end arcAngle changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.arcRadius", "approx": 0.057, "name": "rail end arcRadius changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.secondExtrusionLength", "approx": 0.067, "name": "rail end secondExtrusionLength changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.thirdExtrusionLength", "approx": 0.041, "name": "rail end thirdExtrusionLength changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.secondExtrusionMode", "eq": "CustomLength", "name": "rail end second extrusion mode CustomLength" }
+      ]
+    },
+    {
+      "id": "an empty defaultNode is refused",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "defaultNode": {} } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": false, "name": "nothing to change is an error" } ]
+    }
+  ]
+}

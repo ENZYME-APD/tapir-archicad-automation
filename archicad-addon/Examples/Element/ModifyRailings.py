@@ -1,4 +1,4 @@
-"""Creates a railing, makes it 1.2 m high and raises it by 0.15 m, then changes its second segment and the node between the two segments, hides the top rail and moves the first rail of the first segment, and changes the first baluster set and panel of the first segment and the post of the first node, with ModifyRailings.
+"""Creates a railing, makes it 1.2 m high and raises it by 0.15 m, then changes its second segment and the node between the two segments and its default node (the node model with its rail end model), hides the top rail and moves the first rail of the first segment, and changes the first baluster set and panel of the first segment and the post of the first node, with ModifyRailings.
 
 Only the given fields change; the reference line, the other components, the first segment and the
 railing's GUID stay as they are. A segment or node is given by its index in the segments and nodes
@@ -34,6 +34,11 @@ aclib.PrintJson (aclib.RunTapirCommand ('ModifyRailings', {'railingsWithDetails'
 
 aclib.PrintJson (aclib.RunTapirCommand ('ModifyRailings', {'railingsWithDetails': [{
     'elementId': railing['elementId'],
+    'defaultNode': {'unifyPatterns': False, 'railEnd': {'endType': 'Curve', 'arcRadius': 0.05}}
+}]}))
+
+aclib.PrintJson (aclib.RunTapirCommand ('ModifyRailings', {'railingsWithDetails': [{
+    'elementId': railing['elementId'],
     'segments': [{'index': 0, 'toprail': {'visible': False}, 'rails': [{'index': 0, 'height': 0.3, 'horizontalOffset': 0.02}]}]
 }]}))
 
@@ -57,5 +62,6 @@ aclib.PrintJson ({
     'bottomOffset': details['details']['bottomOffset'],
     'segmentHeights': details['details']['segmentHeights'],
     'segments': [{k: v for k, v in segment.items () if k != 'elementId'} for segment in details['details']['segments']],
-    'nodes': [{k: v for k, v in node.items () if k != 'elementId'} for node in details['details']['nodes']]
+    'nodes': [{k: v for k, v in node.items () if k != 'elementId'} for node in details['details']['nodes']],
+    'defaultNode': details['details']['defaultNode']
 })
