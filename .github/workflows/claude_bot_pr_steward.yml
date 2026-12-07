@@ -72,7 +72,8 @@ name: Claude Bot PR Steward
 # under .github/, it only commits, and the relay job (no model) pushes its
 # commits with STEWARD_MERGE_TOKEN after checking them: the old head and the
 # main it merged are ancestors of the new head, and every file under those
-# paths is main's or the old head's. Without the secret such a merge is
+# paths is main's where main changed it since the merge base, else the old
+# head's. Without the secret such a merge is
 # handed over as before. The sweep merges main into a pull request without
 # conflicts, whose test-blocker issue is fixed or whose build checks refuse a
 # dispatch because the branch predates their trigger, with GitHub's Update
@@ -1377,17 +1378,21 @@ jobs:
           git merge-base --is-ancestor "$MAIN" origin/main || refuse "the commit it merged is not one of main's"
           git merge-base --is-ancestor "$OLD" "$NEW" || refuse "the new head does not contain the old one"
           git merge-base --is-ancestor "$MAIN" "$NEW" || refuse "the new head does not contain main"
-          # Every file under the paths the model never touches is main's or
-          # the old head's: the push brings main's workflow changes and
-          # nothing of its own there.
+          # Every file under the paths the model never touches is exactly what
+          # the merge gives without the model: main's when main changed it
+          # since the merge base, else the old head's. So the push brings
+          # main's workflow changes, never undoes one, and adds nothing there.
+          base=$(git merge-base "$OLD" "$MAIN")
           paths=(.github tools archicad-addon/Tools archicad-addon/Installer)
           while IFS= read -r f; do
             blob() { git rev-parse --verify --quiet "$1:$f" || echo none; }
-            n=$(blob "$NEW")
-            if [ "$n" != "$(blob "$MAIN")" ] && [ "$n" != "$(blob "$OLD")" ]; then
-              refuse "$f is neither main's nor the pull request's"
+            b=$(blob "$base"); m=$(blob "$MAIN"); o=$(blob "$OLD")
+            if [ "$m" != "$b" ] && [ "$o" != "$b" ] && [ "$m" != "$o" ]; then
+              refuse "$f was changed both on main and in the pull request"
             fi
-          done < <(for c in "$NEW" "$MAIN" "$OLD"; do git ls-tree -r --name-only "$c" -- "${paths[@]}"; done | sort -u)
+            if [ "$m" != "$b" ]; then want=$m; else want=$o; fi
+            [ "$(blob "$NEW")" = "$want" ] || refuse "$f is not what merging main gives"
+          done < <(for c in "$NEW" "$MAIN" "$OLD" "$base"; do git ls-tree -r --name-only "$c" -- "${paths[@]}"; done | sort -u)
           remote=$(git ls-remote "https://github.com/$REPO.git" "refs/heads/$BRANCH" | cut -f1)
           [ "$remote" = "$OLD" ] || refuse "the branch moved on while the fix ran"
           # Not a force push: the remote branch is the old head, an ancestor.

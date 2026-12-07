@@ -779,7 +779,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (Contents, Workflows and Pull requests read and write), after checking that
   the old head and the merged `main` are ancestors of the new head and that every
   file under `.github/`, `tools/`, `archicad-addon/Tools/` and
-  `archicad-addon/Installer/` is `main`'s or the old head's; the sweep's Update
+  `archicad-addon/Installer/` is `main`'s where `main` changed it since the merge
+  base, else the old head's; the sweep's Update
   branch (a fixed test blocker, a branch older than its builds' dispatch trigger)
   uses the same token. A step without a model checks the merge first and hands
   the PR over at once (`needs-maintainer`, asking a person to merge `main` in
