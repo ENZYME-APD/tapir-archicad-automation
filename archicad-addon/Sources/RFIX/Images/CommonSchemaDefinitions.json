@@ -19852,7 +19852,7 @@
             },
             "layerId": {
                 "$ref": "#/AttributeId",
-                "description": "The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. On input it must be an existing layer; the dimension is read back, and the item fails, naming textBox.layerId, when Archicad does not keep it."
+                "description": "The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. GetDetailsOfElements returns it. It is only read: Archicad does not keep another layer for the text when a dimension is created or modified, so the commands that take a textBox refuse an item that gives it."
             },
             "justification": {
                 "$ref": "#/Justification",

@@ -920,9 +920,6 @@ static void CopyDimensionNoteFields (const GS::ObjectState& noteOS, const API_No
     if (noteOS.Contains ("framePen")) {
         to.framePen = from.framePen;
     }
-    if (noteOS.Contains ("layerId")) {
-        to.noteLayer = from.noteLayer;
-    }
     if (noteOS.Contains ("justification")) {
         to.just = from.just;
     }

@@ -10888,14 +10888,10 @@ GS::Optional<GS::ObjectState> ApplyDimensionNote (const GS::ObjectState& noteOS,
     if (given && noteMask != nullptr) {
         ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, framePen);
     }
-    const GS::ObjectState* layerId = noteOS.Get ("layerId");
-    if (layerId != nullptr) {
-        if (!ResolveAttributeIndex (*layerId, API_LayerID, note.noteLayer)) {
-            return CreateErrorResponse (APIERR_BADPARS, "'" + path + ".layerId' is not an existing layer.");
-        }
-        if (noteMask != nullptr) {
-            ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, noteLayer);
-        }
+    // The layer of the text (noteLayer) is only read: Archicad kept the old one when an angle
+    // dimension was created or modified with another (community test of #3686, AC27).
+    if (noteOS.Contains ("layerId")) {
+        return CreateErrorResponse (APIERR_BADPARS, "'" + path + ".layerId' cannot be written: Archicad does not keep the layer of a dimension text. Leave it out; GetDetailsOfElements returns it.");
     }
 
     GS::UniString name;
@@ -11021,7 +11017,6 @@ GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_
     check ("frame", got.frame != wanted.frame);
     check ("backgroundPen", got.backgroundPen != wanted.backgroundPen);
     check ("framePen", got.framePen != wanted.framePen);
-    check ("layerId", got.noteLayer != wanted.noteLayer);
     check ("justification", got.just != wanted.just);
     check ("anchorRow", got.rowAnchor != wanted.rowAnchor);
     check ("anchorPoint", got.anchorPoint != wanted.anchorPoint);
