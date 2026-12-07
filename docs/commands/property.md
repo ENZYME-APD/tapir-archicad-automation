@@ -88,6 +88,8 @@ Returns:
 
 - `propertyValuesForElements` (array of TypedPropertyValuesForElement or ErrorItem, required): One item per given element, in their order: the values of the element's properties, or an error for an element that was not found.
 
+Grasshopper: `GetTypedPropertyValuesOfElementsComponent`
+
 Example: [archicad-addon/Examples/Property/GetTypedPropertyValuesOfElements.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Property/GetTypedPropertyValuesOfElements.py): Reads the Element ID and the thickness of the first three Walls with GetTypedPropertyValuesOfElements. The values come in JSON's own types: the Element ID as a string, the thickness as a number in meters, whatever the project's working units. Needs at least one Wall.
 
 ### SetPropertyValuesOfElements
@@ -360,7 +362,7 @@ Example: [archicad-addon/Examples/Property/CreatePropertyGroups.py](https://gith
 
 Deletes the given Custom Property Groups. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each property group that exists gets wouldDelete.
 
-Group: Property Commands. Added in Tapir 1.0.9. Docs: https://archicad-api.com/archicad-addon/#DeletePropertyGroups
+Group: Property Commands. Added in Tapir 1.1.1. Docs: https://archicad-api.com/archicad-addon/#DeletePropertyGroups
 
 Parameters:
 
@@ -380,7 +382,7 @@ Example: [archicad-addon/Examples/Property/DeletePropertyGroups.py](https://gith
 
 Creates Custom Property Definitions based on the given parameters.
 
-Group: Property Commands. Added in Tapir 1.0.9. Docs: https://archicad-api.com/archicad-addon/#CreatePropertyDefinitions
+Group: Property Commands. Added in Tapir 1.1.1. Docs: https://archicad-api.com/archicad-addon/#CreatePropertyDefinitions
 
 Parameters:
 
@@ -398,7 +400,7 @@ Example: [archicad-addon/Examples/Property/CreatePropertyDefinitions.py](https:/
 
 Deletes the given Custom Property Definitions. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each property that exists gets wouldDelete.
 
-Group: Property Commands. Added in Tapir 1.0.9. Docs: https://archicad-api.com/archicad-addon/#DeletePropertyDefinitions
+Group: Property Commands. Added in Tapir 1.1.1. Docs: https://archicad-api.com/archicad-addon/#DeletePropertyDefinitions
 
 Parameters:
 
@@ -430,7 +432,7 @@ Returns:
 
 Grasshopper: `UpdatePropertyDefinitionsComponent`
 
-Example: [archicad-addon/Examples/Property/UpdatePropertyDefinitions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Property/UpdatePropertyDefinitions.py): Creates a temporary custom property and changes its name, description, default value and editability with UpdatePropertyDefinitions. The property keeps its guid. The script deletes the property and its group again at the end.
+Example: [archicad-addon/Examples/Property/UpdatePropertyDefinitions.py](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Property/UpdatePropertyDefinitions.py): Creates a temporary custom property and changes its name, description and default value with UpdatePropertyDefinitions. The property keeps its guid. isEditable false is not sent: the Archicad API keeps custom properties editable, and the item would fail. The script deletes the property and its group again at the end.
 
 ### UpdatePropertyGroups
 
@@ -811,7 +813,7 @@ object
 - `propertyId` (PropertyId, required)
 - `name` (string): New name of the property.
 - `description` (string): New description of the property.
-- `isEditable` (boolean): Whether users may edit the value of the property on elements (Property Manager: Editable).
+- `isEditable` (boolean): Whether users may edit the value of the property on elements. The Archicad API keeps custom properties editable: false fails the item, and leaves the property as it was, when the property still reads editable afterwards.
 - `groupId` (PropertyGroupId): Move the property into this custom property group.
 - `defaultValue` (PropertyDefaultValue): New default value: a basic value or expressions. Switching between the two is allowed.
 - `expressions` (array of string): The new expression strings for the property. Only for expression-based properties.
@@ -1293,7 +1295,7 @@ object
 - `name` (string, required)
 - `description` (string, required)
 - `type` (PropertyDataType, required)
-- `isEditable` (boolean, required)
+- `isEditable` (boolean, required): Whether users may edit the value of the property on elements. The Archicad API keeps custom properties editable, so send true: false gives an error item, and creates no property, when the new property still reads editable.
 - `defaultValue` (PropertyDefaultValue): The default value of the new property. Optional; when omitted, the default value is Undefined.
 - `possibleEnumValues` (PossibleEnumValues)
 - `availability` (array of ClassificationItemIdArrayItem, required): The identifiers of classification items the new property is available for.

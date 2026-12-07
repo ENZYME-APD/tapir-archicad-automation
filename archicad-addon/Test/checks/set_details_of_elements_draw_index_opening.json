@@ -1,0 +1,111 @@
+{
+  "title": "SetDetailsOfElements answers an error, not success, when a door stays above the drawIndex asked for, which Archicad does not let it go below (#3495)",
+  "minTapir": "2.1.1",
+  "requiresEmpty": [ "Wall", "Door" ],
+  "steps": [
+    {
+      "id": "host wall and a wall of its own",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 940.0, "y": 940.0 },
+            "endCoordinate": { "x": 946.0, "y": 940.0 },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          },
+          {
+            "begCoordinate": { "x": 940.0, "y": 945.0 },
+            "endCoordinate": { "x": 946.0, "y": 945.0 },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid", "otherWall": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "walls created" }
+      ]
+    },
+    {
+      "id": "door in the host wall",
+      "command": "CreateDoors",
+      "params": {
+        "doorsData": [
+          {
+            "ownerWallId": { "guid": "${wall}" },
+            "centerOffset": 3.0,
+            "sillHeight": 0.0,
+            "width": 0.9,
+            "height": 2.1
+          }
+        ]
+      },
+      "save": { "door": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "door created" }
+      ]
+    },
+    {
+      "id": "door brought to level 10, the other wall sent to level 3",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${door}" }, "details": { "drawIndex": 10 } },
+          { "elementId": { "guid": "${otherWall}" }, "details": { "drawIndex": 3 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the door goes up to 10" },
+        { "path": "executionResults[1].success", "eq": true, "name": "a wall goes down to 3" }
+      ]
+    },
+    {
+      "id": "levels after it",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${door}" } },
+          { "elementId": { "guid": "${otherWall}" } }
+        ]
+      },
+      "save": { "doorLevel": "detailsOfElements[0].drawIndex", "otherWallLevel": "detailsOfElements[1].drawIndex" },
+      "expect": [
+        { "expr": "${doorLevel}", "approx": 10, "name": "the door is on level 10" },
+        { "expr": "${otherWallLevel}", "approx": 3, "name": "the other wall is on level 3" }
+      ]
+    },
+    {
+      "id": "door sent to level 3",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${door}" }, "details": { "drawIndex": 3 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "a door cannot go below 7, so it is not a success" },
+        { "path": "executionResults[0].error.message", "contains": "drawIndex", "name": "the error names drawIndex" },
+        { "path": "executionResults[0].error.message", "contains": "instead of 3", "name": "and the level asked for" },
+        { "path": "executionResults[0].error.message", "contains": "below level 7", "name": "and why" }
+      ]
+    },
+    {
+      "id": "door level after it",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${door}" } } ]
+      },
+      "save": { "doorLevelAfter": "detailsOfElements[0].drawIndex" },
+      "expect": [
+        { "expr": "${doorLevelAfter}", "gt": 6, "name": "the door stayed on level 7 or above, as the error said" }
+      ]
+    }
+  ]
+}

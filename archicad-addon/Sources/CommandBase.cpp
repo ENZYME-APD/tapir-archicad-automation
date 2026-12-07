@@ -413,16 +413,37 @@ GS::UniString DescribeElementEditRefusal (GSErrCode err, const API_Elem_Head& el
     if (err == APIERR_HIDDENLAY) {
         return "its layer is hidden";
     }
-    if (err == APIERR_LOCKEDLAY) {
-        return "its layer is locked";
-    }
     if (err == APIERR_NOTMINE || err == APIERR_NOACCESSRIGHT) {
         return "it is not reserved by you in the Teamwork project";
     }
-    if (!ACAPI_Element_Filter (elemHead.guid, APIFilt_IsEditable)) {
-        return "it is not editable (locked with Edit > Locking, or not reserved by you in a Teamwork project)";
+    // Archicad answers APIERR_LOCKEDLAY also for an element locked with Edit > Locking (#3456).
+    // Neither its layer nor the target layer is locked here, so the element itself is.
+    if (err == APIERR_LOCKEDLAY || !ACAPI_Element_Filter (elemHead.guid, APIFilt_IsEditable)) {
+        return DescribeNotEditableElement ();
     }
     return {};
+}
+
+GS::UniString DescribeNotEditableElement ()
+{
+    API_ProjectInfo projectInfo = {};
+    if (ACAPI_ProjectOperation_Project (&projectInfo) == NoError && projectInfo.teamwork) {
+        return "the element itself is locked (Edit > Locking; UnlockElements unlocks it) or not reserved by you in the Teamwork project";
+    }
+    return "the element itself is locked (Edit > Locking; UnlockElements unlocks it)";
+}
+
+GS::UniString AddElementEditRefusal (const GS::UniString& message, GSErrCode err, const API_Elem_Head& elemHead)
+{
+    const GS::UniString refusal = DescribeElementEditRefusal (err, elemHead);
+    if (refusal.IsEmpty ()) {
+        return message;
+    }
+    GS::UniString start = message;
+    if (start.EndsWith (GS::UniString ("."))) {
+        start.DeleteLast ();
+    }
+    return start + ", because " + refusal + ".";
 }
 
 API_Guid GetGuidFromObjectState (const GS::ObjectState& os)
@@ -2647,6 +2668,20 @@ GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementL
         }
     }
     return NoError;
+}
+
+// Whether the element is in the floor plan database (model elements and the 2D elements drawn
+// on the floor plan). False when its database cannot be determined.
+bool IsElementInFloorPlanDatabase (const API_Guid& elemGuid)
+{
+    API_DatabaseInfo elemDb = {};
+    if (ACAPI_Database_GetContainingDatabase (&elemGuid, &elemDb) != NoError) {
+        return false;
+    }
+    if (ACAPI_Window_GetDatabaseInfo (&elemDb) != NoError) {
+        return false;
+    }
+    return elemDb.typeID == APIWind_FloorPlanID;
 }
 
 GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector, bool withCopy)

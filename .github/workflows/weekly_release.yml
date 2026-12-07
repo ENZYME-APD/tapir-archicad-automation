@@ -6,18 +6,31 @@ name: Weekly Release
 #
 #   1. Skip when nothing changed since the last release tag, or when the
 #      previous release went out less than MIN_RELEASE_INTERVAL_SECONDS ago.
-#   2. Pick the release type, which decides the version number. main
-#      carries the next patch version (1.6.1 after 1.6.0), so:
-#        patch - every week:           1.6.1 ships as 1.6.1
-#        minor - the first release of
-#                a calendar month:     1.6.1 ships as 1.7.0
-#        major - a PR merged since the
-#                last release carries
-#                the MAJOR_RELEASE_LABEL: 1.6.1 ships as 2.0.0
+#   2. Pick the release type, which decides the version number, by what
+#      the release changes (semantic versioning, release_notes.py
+#      --release-type). main carries the next patch version (1.6.1 after
+#      1.6.0), so:
+#        major - it removes a command,
+#                a Grasshopper component
+#                (by GUID), an input
+#                parameter or a field of
+#                an answer, or a PR
+#                merged since the last
+#                release carries the
+#                MAJOR_RELEASE_LABEL:  1.6.1 ships as 2.0.0
+#        minor - it adds a JSON command,
+#                a Grasshopper component
+#                or a marketplace script: 1.6.1 ships as 1.7.0
+#        patch - fixes only:           1.6.1 ships as 1.6.1
+#      An input that is now required or no longer takes a value mostly
+#      fixes a call that never worked: the notes list it ("May need your
+#      scripts updated"), but it does not make the release major.
 #      A manual run can force the type with the release_type input. For a
-#      minor or major release, set that version in the version files and
-#      in the "introduced in" version of the commands registered with the
-#      skipped version (AddOnMain.cpp), and push it to main.
+#      minor or major release, set that version in the version files. For
+#      every release, set it as the "introduced in" version of the commands
+#      it is the first to contain (AddOnMain.cpp; tools/update_version.py
+#      --introduced-in), whatever version they were registered with, and
+#      push it to main.
 #   3. Regenerate docs/archicad-addon from the Add-On sources
 #      (tools/generate_addon_docs.py, no Archicad needed), the Grasshopper
 #      component reference (tools/generate_gh_docs.py), the index of every
@@ -82,7 +95,7 @@ on:
   workflow_dispatch:
     inputs:
       release_type:
-        description: "Which version to release: auto picks major, minor or patch as the schedule does (see the header of this file)"
+        description: "Which version to release: auto picks major (something removed, or the major-release label), minor (a new command, Grasshopper component or marketplace script) or patch (fixes only), as the schedule does"
         type: choice
         options: [auto, patch, minor, major]
         default: auto
@@ -205,9 +218,12 @@ jobs:
           # work), leaves an unpublished tag on an older commit. Re-tagging
           # the current HEAD under the same version is safe only while that
           # version has shipped nowhere: no published GitHub release and no
-          # Grasshopper pipeline run on the tag at all (it pushes to the
-          # Rhino package manager, and a run that failed may have pushed
-          # first). Then the stale drafts and the tag are deleted, and the
+          # Grasshopper pipeline run on the tag that reached its "Deploy yak
+          # package" step (the push to the Rhino package manager; a run that
+          # failed there may have pushed first) or may still reach it (queued
+          # or running). A run that failed before that step - a compile error,
+          # the failure a release-failure fix is for - pushed nothing. Then
+          # the stale drafts and the tag are deleted, and the
           # code below sees no tag and cuts the release from HEAD. Anything
           # it cannot prove, or a delete the repository's rules refuse,
           # leaves the tag alone, and the error below asks a person instead.
@@ -215,14 +231,32 @@ jobs:
              && [ "$(git rev-parse "refs/tags/$VERSION^{commit}")" != "$(git rev-parse HEAD)" ] \
              && git merge-base --is-ancestor "refs/tags/$VERSION^{commit}" HEAD \
              && ! gh api "repos/${{ github.repository }}/releases/tags/$VERSION" --jq '.id' > /dev/null 2>&1; then
-            GH_RUNS=$(gh api "repos/${{ github.repository }}/actions/workflows/grasshopper_plugin.yml/runs?branch=$VERSION&per_page=1" \
-              --jq '.total_count' 2> /dev/null || echo unknown)
+            # The Grasshopper runs on the tag that reached the yak push or may
+            # still: "unknown" when any of them cannot be read. The jobs of
+            # every attempt (filter=all): a re-run that failed early hides an
+            # earlier attempt that pushed.
+            GH_RUNS=0
+            if ! GH_LIST=$(gh api "repos/${{ github.repository }}/actions/workflows/grasshopper_plugin.yml/runs?branch=$VERSION&per_page=100" \
+                  --jq '.workflow_runs[] | "\(.id) \(.status)"' 2> /dev/null); then
+              GH_RUNS=unknown
+            fi
+            while [ "$GH_RUNS" != unknown ] && read -r GH_ID GH_STATUS; do
+              [ -n "$GH_ID" ] || continue
+              if [ "$GH_STATUS" != completed ]; then
+                GH_RUNS=$((GH_RUNS + 1))
+              elif GH_DEPLOYED=$(gh api "repos/${{ github.repository }}/actions/runs/$GH_ID/jobs?filter=all&per_page=100" \
+                      --jq '[.jobs[].steps[]? | select(.name == "Deploy yak package" and .conclusion != null and .conclusion != "skipped")] | length' 2> /dev/null); then
+                GH_RUNS=$((GH_RUNS + GH_DEPLOYED))
+              else
+                GH_RUNS=unknown
+              fi
+            done <<< "$GH_LIST"
             DRAFTS=$(gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" \
               --jq ".[] | select(.draft and .tag_name == \"$VERSION\") | .id" 2> /dev/null || echo unknown)
             if [ "$GH_RUNS" != "0" ] || printf '%s\n' "$DRAFTS" | grep -qx unknown; then
               echo "::warning::Tag $VERSION is unpublished on an older commit, but it cannot be shown that" \
                    "$VERSION reached neither GitHub nor the Rhino package manager (Grasshopper runs on the" \
-                   "tag: $GH_RUNS) - leaving it for a person."
+                   "tag that reached the yak push or may still: $GH_RUNS) - leaving it for a person."
             elif [ '${{ inputs.dry_run }}' = 'true' ]; then
               # A dry run changes nothing on GitHub: it only says what would be
               # deleted, and drops the tag locally so the rest of the plan
@@ -343,10 +377,31 @@ jobs:
                 if [ -n "$MAJOR_PRS" ]; then
                   RELEASE_TYPE=major
                   echo "Merged with the $MAJOR_RELEASE_LABEL label since $LAST_TAG: $MAJOR_PRS."
-                elif [ "$(date -u -d "$LAST_RELEASE_AT" +%Y-%m)" != "$(date -u +%Y-%m)" ]; then
-                  RELEASE_TYPE=minor
-                  echo "$LAST_TAG went out in an earlier month - this is the month's minor release."
+                # Otherwise by what the release changes (semantic versioning):
+                # major when it removes a command, a Grasshopper component,
+                # an input parameter or a field of an answer, minor when it
+                # adds a command, a component or a marketplace script, patch
+                # with fixes only. The schemas come from the command
+                # reference generated now, in a folder of its own: the one in
+                # docs/ is regenerated only after this decision. A failure
+                # never stops the release: without the reference only removed
+                # commands and components count, and when the script fails
+                # it ships as a patch, which keeps the version main carries.
+                elif CURRENT_DOCS=$(mktemp -d) \
+                     && { if python3 tools/generate_addon_docs.py > /dev/null; then
+                            cp docs/archicad-addon/command_definitions.js docs/archicad-addon/common_schema_definitions.js "$CURRENT_DOCS/"
+                          else
+                            echo "::warning::generate_addon_docs.py failed; only removed commands and components can make this release major."
+                            CURRENT_DOCS=''
+                          fi
+                          git checkout -q -- docs/archicad-addon; git clean -fdq -- docs/archicad-addon; true; } \
+                     && KIND=$(python3 tools/release_notes.py --previous "$LAST_TAG" --current HEAD --release-type \
+                                 ${CURRENT_DOCS:+--current-docs "$CURRENT_DOCS"}); then
+                  RELEASE_TYPE=$(printf '%s\n' "$KIND" | head -n 1)
+                  { echo "**${RELEASE_TYPE}** release, by what it adds since $LAST_TAG:"
+                    printf '%s\n' "$KIND" | tail -n +2 | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
                 else
+                  echo "::warning::tools/release_notes.py --release-type failed; releasing as a patch."
                   RELEASE_TYPE=patch
                 fi
               fi
@@ -377,14 +432,21 @@ jobs:
           echo "last_tag=$LAST_TAG" >> "$GITHUB_OUTPUT"
 
       - name: Set the release version
-        # Only a minor or major release changes the version main carries.
-        if: steps.plan.outputs.release == 'true' && steps.plan.outputs.tag_exists != 'true' && steps.plan.outputs.dev_version != steps.plan.outputs.version
+        # Every new release: a minor or major one changes the version main
+        # carries, and each one gives the commands it is the first to contain
+        # its version (tools/update_version.py --introduced-in), also those
+        # registered with a version that never shipped - a pull request
+        # written before a minor release and merged after it still carries
+        # the skipped one. Before the docs, which show it.
+        if: steps.plan.outputs.release == 'true' && steps.plan.outputs.tag_exists != 'true'
         env:
           DEV_VERSION: ${{ steps.plan.outputs.dev_version }}
           VERSION: ${{ steps.plan.outputs.version }}
+          LAST_TAG: ${{ steps.plan.outputs.last_tag }}
         run: |
-          set -eu
-          python3 - <<'EOF'
+          set -euo pipefail
+          if [ -n "$DEV_VERSION" ] && [ "$DEV_VERSION" != "$VERSION" ]; then
+            python3 - <<'EOF'
           import os
           import re
           dev_version = os.environ['DEV_VERSION']
@@ -396,18 +458,19 @@ jobs:
           if count != 1:
               raise SystemExit('expected the version once in {}, found it {} times'.format(path, count))
           open(path, 'w').write(content)
-          # Commands added since the last release are registered with the
-          # version main carried; dev_version never ships, so they are
-          # introduced in this release instead.
-          path = 'archicad-addon/Sources/AddOnMain.cpp'
-          content = open(path).read()
-          content, count = re.subn(r'(\w+Commands,\s*)"' + re.escape(dev_version) + '"',
-                                   r'\g<1>"' + version + '"', content)
-          open(path, 'w').write(content)
-          print('Set the version to {}; {} command(s) now introduced in it.'.format(version, count))
+          print('Set the version to {} (was {}).'.format(version, dev_version))
           EOF
-          python3 tools/update_version.py
+            python3 tools/update_version.py
+          fi
+          python3 tools/update_version.py --introduced-in "$VERSION" "$LAST_TAG" | tee "$RUNNER_TEMP/introduced.txt"
+          if git diff --quiet; then
+            echo "The version files and the commands' versions are already right."
+            exit 0
+          fi
           git diff --stat
+          if grep -q ' is new since ' "$RUNNER_TEMP/introduced.txt"; then
+            { echo "Commands new in **$VERSION**:"; sed -n 's/^\(.*\) is new since .*(was registered with \(.*\))\.$/- `\1` (was \2)/p' "$RUNNER_TEMP/introduced.txt"; } >> "$GITHUB_STEP_SUMMARY"
+          fi
           if [ '${{ inputs.dry_run }}' = 'true' ]; then
             echo "DRY RUN: the version would be set to $VERSION and pushed to main." >> "$GITHUB_STEP_SUMMARY"
             git checkout -- .
@@ -421,7 +484,7 @@ jobs:
             echo "::error::main moved while the version was set - re-run this workflow."
             exit 1
           fi
-          echo "Set the version to **$VERSION** (was $DEV_VERSION) and pushed it to main." >> "$GITHUB_STEP_SUMMARY"
+          echo "Set the version to **$VERSION** and pushed it to main." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Regenerate the docs
         # A resumed release keeps its tag, which already fixed the docs.
@@ -1164,7 +1227,7 @@ jobs:
   # conclusion `failure` in a pipeline this run dispatched, not a runner that
   # was never acquired - opens one issue for that version and hands it to the
   # issue bot (claude_issue_triage.yml), the way the Discord issue bot does.
-  # Its fix pull request is merged without the usual waiting time once its
+  # Its fix pull request is merged without a test in Archicad once its
   # builds and review pass (claude_auto_merge.yml, "Release fixes"), and that
   # merge starts this workflow again, which re-tags the unpublished version
   # on the fixed main (the stale-tag step in "Decide whether to release").
@@ -1232,7 +1295,7 @@ jobs:
           work = sys.argv[1]
           version = os.environ['VERSION']
           # The marker opens the body and names this run: claude_auto_merge.yml
-          # checks both before it lets the fix skip the waiting time.
+          # checks both before it lets the fix merge without a test in Archicad.
           marker = '<!-- release-failure: %s run=%s -->' % (version, os.environ['RELEASE_RUN_ID'])
           marker_prefix = '<!-- release-failure: %s run=' % version
           jobs = [line.rstrip('\n').split('\t') for line in open(os.path.join(work, 'failed.tsv')) if line.strip()]

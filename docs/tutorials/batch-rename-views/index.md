@@ -12,7 +12,7 @@ Bulk View Renamer, a script that comes with Tapir, renames the views of the View
 
 Install the Tapir Add-On with the Tapir Installer, as [Get started](https://archicad-api.com/start/#install) shows, and start Archicad with a project open. Choose *Tapir Palette* from the *Tapir* menu.
 
-Bulk View Renamer is a marketplace script: install it once from the Script Manager (*Tapir > Script Manager...*, *Available* tab): select *Bulk View Renamer* and click *Install*. With a Tapir whose Script Manager has no *Available* tab, download it from the Scripts page, [Bulk View Renamer](https://archicad-api.com/scripts/?s=bulk-view-renamer), as [Get started](https://archicad-api.com/start/#marketplace) shows. Then pick it in the palette's list and click *Run Script*. It lists the views of the View Map with their folder, ID and name.
+Bulk View Renamer is a marketplace script: install it once from the Script Manager (*Tapir > Script Manager...*, *Get scripts* tab): select *Bulk View Renamer* and click *Install*. With a Tapir whose Script Manager has no *Get scripts* tab, download it from the Scripts page, [Bulk View Renamer](https://archicad-api.com/scripts/?s=bulk-view-renamer), as [Get started](https://archicad-api.com/start/#marketplace) shows. Then pick it in the palette's list and click *Run Script*. It lists the views of the View Map with their folder, ID and name.
 
 ## Choose the views
 

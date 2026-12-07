@@ -127,8 +127,8 @@
         "Gráfico de descargas. Las flechas izquierda y derecha leen las cifras paso a paso, Inicio y Fin saltan al primero y al último, Esc las oculta.",
     "Archicad {version}":
         "Archicad {version}",
-    "Live from GitHub, read at {time}: {diff} since the hourly count at {since}":
-        "En directo desde GitHub, leído a las {time}: {diff} desde el recuento horario de las {since}",
+    "Live from GitHub, read at {time}: {diff} since the count at {since}":
+        "En directo desde GitHub, leído a las {time}: {diff} desde el recuento de las {since}",
     "By Tapir version":
         "Por versión de Tapir",
     "The Windows and Mac files of each release, the newest first.":

@@ -61,6 +61,10 @@
     'Sort: by name, A–Z': '並べ替え：名前順（A–Z）',
     'Sort: by author': '並べ替え：作者順',
     'Sort: recently updated': '並べ替え：更新日の新しい順',
+    'Sort: most downloaded': '並べ替え：ダウンロード数の多い順',
+    'Marketplace · most downloaded first': 'マーケットプレイス · ダウンロード数の多い順',
+    '{count} download': '{count} 回ダウンロード',
+    '{count} downloads': '{count} 回ダウンロード',
     'Script': 'スクリプト',
     'Effect': '影響',
     'Author': '作者',
@@ -144,11 +148,11 @@
     // Drawn before and after of the built-in scripts, the Script Manager and the folded code
     'Before': '変更前',
     'After': '変更後',
-    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>: its <em>Available</em> tab lists the scripts of this page, and <em>Install</em> puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.':
-        'Archicad で <em>Tapir &gt; Script Manager...</em> を選びます。<em>Available</em> タブにこのページのスクリプトが並び、<em>Install</em> で Tapir パレットに追加できます。サイトは見るための場所で、スクリプトは Archicad で動きます。',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>: its <em>Get scripts</em> tab lists the scripts of this page, and <em>Install</em> puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.':
+        'Archicad で <em>Tapir &gt; Script Manager...</em> を選びます。<em>Get scripts</em> タブにこのページのスクリプトが並び、<em>Install</em> で Tapir パレットに追加できます。サイトは見るための場所で、スクリプトは Archicad で動きます。',
     'Show the code': 'コードを表示',
-    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Available</em> tab and click <em>Install</em>.':
-        'Archicad で <em>Tapir &gt; Script Manager...</em> を選び、<em>Available</em> タブで <strong class="detail-name-ref"></strong> を見つけて <em>Install</em> をクリックします。',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Get scripts</em> tab and click <em>Install</em>.':
+        'Archicad で <em>Tapir &gt; Script Manager...</em> を選び、<em>Get scripts</em> タブで <strong class="detail-name-ref"></strong> を見つけて <em>Install</em> をクリックします。',
     // What to do with each code box
     'install it with the Script Manager': 'Script Manager でインストール'
 });

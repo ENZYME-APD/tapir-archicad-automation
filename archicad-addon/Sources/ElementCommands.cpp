@@ -74,6 +74,14 @@ static void AddPivotEdgesFromMemo (const API_ElementMemo& memo, GS::ObjectState&
 
 static void AddShellBaseFloorPlanAndSection (const API_ShellBaseType& base, GS::ObjectState& os);
 
+// The link of an element to its home story (LinkToSettings), as walls report it (#3693).
+static GS::ObjectState CreateLinkToSettingsObjectState (const API_LinkToSettings& link)
+{
+    return GS::ObjectState (
+        "homeStoryDifference", static_cast<Int32> (link.homeStoryDifference),
+        "newCreationMode", link.newCreationMode);
+}
+
 // The RoofDetails of a roof. The polygon is read from partMemo when given (a plane
 // of a decomposed multi-plane roof, which has no memo of its own), else from the
 // memo of the element with this guid.
@@ -85,6 +93,10 @@ static void AddRoofDetails (const API_RoofType& roof, const API_Guid& guid, shor
     os.Add ("thickness", base.thickness);
     os.Add ("level", base.level);
     os.Add ("zCoordinate", GetZPos (floorInd, base.level, stories));
+    // The Junction Order (read only: Archicad does not keep a written value as given) and the
+    // home story link (#3693).
+    os.Add ("junctionOrder", static_cast<Int32> (base.compositionPriority));
+    os.Add ("linkToSettings", CreateLinkToSettingsObjectState (base.linkToSettings));
     if (base.modelElemStructureType == API_CompositeStructure) {
         os.Add ("compositeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_CompWallID, base.composite)));
     } else {
@@ -352,6 +364,33 @@ static void AddEdgeSideMaterialsFromMemo (const API_Guid& guid, GS::ObjectState&
             continue;
         }
         edgeSideMaterials (CreateOverriddenMaterialObjectState (memo.sideMaterials[i]));
+    }
+}
+
+// The colour depth of a picture (API_PictureType::colorDepth). Some values exist only on one
+// platform (API_ColorDepthID in APIdefs_Elements.h).
+static GS::UniString PictureColorDepthToString (API_ColorDepthID colorDepth)
+{
+    switch (colorDepth) {
+        case APIColorDepth_FromSourceImage: return "FromSourceImage";
+        case APIColorDepth_BW:              return "BlackAndWhite";
+        case APIColorDepth_16C:             return "16Colors";
+        case APIColorDepth_256C:            return "256Colors";
+        case APIColorDepth_16G:             return "16Grays";
+        case APIColorDepth_256G:            return "256Grays";
+#ifdef macintosh
+        case APIColorDepth_4C:              return "4Colors";
+        case APIColorDepth_4G:              return "4Grays";
+        case APIColorDepth_ThC:             return "ThousandsOfColors";
+        case APIColorDepth_MiC:             return "MillionsOfColors";
+        case APIColorDepth_MiCP:            return "MillionsOfColorsPlus";
+#endif
+#ifdef WINDOWS
+        case APIColorDepth_64KC:            return "64KColors";
+        case APIColorDepth_TC24:            return "TrueColor24";
+        case APIColorDepth_TC32:            return "TrueColor32";
+#endif
+        default:                            return "Other";
     }
 }
 
@@ -4138,6 +4177,49 @@ static void AddCurtainWallReferenceLine (const API_Element& elem, GS::ObjectStat
     }
 }
 
+// The custom frame classes and the panel classes of a curtain wall (cWallFrameDefaults and
+// cWallPanelDefaults), numbered as the frames, the panels and ModifyCurtainWallClasses number them.
+static void AddCurtainWallClasses (const API_Element& elem, GS::ObjectState& typeSpecificDetails)
+{
+    API_ElementMemo memo = {};
+    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (ACAPI_Element_GetMemo (elem.header.guid, &memo, APIMemoMask_CWallFrameClasses | APIMemoMask_CWallPanelClasses) != NoError) {
+        return;
+    }
+    if (memo.cWallFrameDefaults != nullptr) {
+        const auto& frameClasses = typeSpecificDetails.AddList<GS::ObjectState> ("frameClasses");
+        const UInt32 nFrameClasses = static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (memo.cWallFrameDefaults)) / sizeof (API_CWFrameType));
+        for (UInt32 i = 0; i < nFrameClasses; ++i) {
+            const API_CWFrameType& frameClass = memo.cWallFrameDefaults[i];
+            frameClasses (GS::ObjectState (
+                "classIndex", static_cast<Int32> (APICWFrameClass_FirstCustomClass + i),
+                "className", GS::UniString (frameClass.className),
+                "frameContour", GS::ObjectState ("a1", frameClass.a1, "a2", frameClass.a2, "b1", frameClass.b1, "b2", frameClass.b2)));
+        }
+    }
+    if (memo.cWallPanelDefaults != nullptr) {
+        const auto& panelClasses = typeSpecificDetails.AddList<GS::ObjectState> ("panelClasses");
+        const UInt32 nPanelClasses = static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (memo.cWallPanelDefaults)) / sizeof (API_CWPanelType));
+        for (UInt32 i = 0; i < nPanelClasses; ++i) {
+            const API_CWPanelType& panelClass = memo.cWallPanelDefaults[i];
+            GS::ObjectState panelClassOS (
+                "classIndex", static_cast<Int32> (APICWPanelClass_FirstCustomClass + i),
+                "className", GS::UniString (panelClass.className),
+                "thickness", panelClass.thickness);
+            const auto addSurface = [&panelClassOS] (const char* key, const API_OverriddenAttribute& surface) {
+                API_AttributeIndex index = ACAPI_CreateAttributeIndex (0);
+                if (GetOverriddenAttribute (surface, index)) {
+                    panelClassOS.Add (key, CreateGuidObjectState (GetAttributeGuidFromIndex (API_MaterialID, index)));
+                }
+            };
+            addSurface ("outerSurfaceId", panelClass.outerSurfaceMaterial);
+            addSurface ("innerSurfaceId", panelClass.innerSurfaceMaterial);
+            addSurface ("edgeSurfaceId", panelClass.cutSurfaceMaterial);
+            panelClasses (panelClassOS);
+        }
+    }
+}
+
 // A column (primary) or row (secondary) pattern of a curtain wall as a CurtainWallPattern, the inverse
 // of ApplyCurtainWallPattern (ElementCreationCommands.cpp), so CreateCurtainWalls and ModifyCurtainWalls
 // take it back as it is. Returns false for a pattern they cannot write: one without sizes, with a size
@@ -4335,6 +4417,11 @@ static void AddRevolvedShellGeometry (const API_Element& elem, GS::ObjectState& 
     typeSpecificDetails.Add ("beginAngle", revolved.begAngle);
     typeSpecificDetails.Add ("slantAngle", revolved.slantAngle);
     typeSpecificDetails.Add ("distortionAngle", revolved.distortionAngle);
+    // The direction of the shear in the axis' XY plane, which Archicad keeps with distortionAngle (#3693).
+    GS::ObjectState distortionDirection;
+    distortionDirection.Add ("x", revolved.distortionVector.x);
+    distortionDirection.Add ("y", revolved.distortionVector.y);
+    typeSpecificDetails.Add ("distortionDirection", distortionDirection);
     typeSpecificDetails.Add ("segmentType", revolved.segmentType == APIShellBase_SegmentsByArc ? "ByArc" : "ByCircle");
     typeSpecificDetails.Add ("segmentsByCircle", revolved.segmentsByCircle);
     typeSpecificDetails.Add ("segmentsByArc", revolved.segmentsByArc);
@@ -4603,9 +4690,9 @@ static GS::ObjectState CreateRailingDistributionObjectState (const API_RailingDi
     return os;
 }
 
-static void AddRailingRailEndDetails (GS::ObjectState& typeSpecificDetails, const API_RailingRailEndType& railEnd)
+// The settings of a rail end, of a rail end element or of a rail end model of a railing's default node.
+static void AddRailingRailEndSettings (GS::ObjectState& typeSpecificDetails, const API_RailingRailEndType& railEnd)
 {
-    AddRailingComponentOwnerAndSymbol (typeSpecificDetails, railEnd.head, railEnd.owner, &railEnd.symbID);
     const char* type = "Extension";
     switch (railEnd.type) {
         case APIRE_Extension:               type = "Extension"; break;
@@ -4639,9 +4726,16 @@ static void AddRailingRailEndDetails (GS::ObjectState& typeSpecificDetails, cons
     typeSpecificDetails.Add ("secondExtrusionMode", secondExtrusionMode);
 }
 
-static void AddRailingRailConnectionDetails (GS::ObjectState& typeSpecificDetails, const API_RailingRailConnectionType& connection)
+static void AddRailingRailEndDetails (GS::ObjectState& typeSpecificDetails, const API_RailingRailEndType& railEnd)
 {
-    AddRailingComponentOwnerAndSymbol (typeSpecificDetails, connection.head, connection.owner, &connection.symbID);
+    AddRailingComponentOwnerAndSymbol (typeSpecificDetails, railEnd.head, railEnd.owner, &railEnd.symbID);
+    AddRailingRailEndSettings (typeSpecificDetails, railEnd);
+}
+
+// The settings of a rail connection, of a rail connection element or of a rail connection model of a
+// railing's default node.
+static void AddRailingRailConnectionSettings (GS::ObjectState& typeSpecificDetails, const API_RailingRailConnectionType& connection)
+{
     const char* type = "NoRailConnection";
     switch (connection.type) {
         case APICT_NoRailConnection:        type = "NoRailConnection"; break;
@@ -4659,6 +4753,30 @@ static void AddRailingRailConnectionDetails (GS::ObjectState& typeSpecificDetail
     typeSpecificDetails.Add ("gooseneckOffset", connection.gooseneckOffset);
     typeSpecificDetails.Add ("verticalBottomFillet", connection.verticalBottomFillet);
     typeSpecificDetails.Add ("directFillet", connection.directFillet);
+}
+
+// The default node of a railing (API_RailingType::defNode), the model Archicad makes the nodes of the
+// railing from, with its post, rail end and rail connection models (#3669).
+static GS::ObjectState CreateRailingDefaultNodeObjectState (const API_RailingType& railing)
+{
+    GS::ObjectState os;
+    os.Add ("visible", railing.defNode.visible);
+    os.Add ("unifyPatterns", railing.defNode.unifyPatterns);
+    os.Add ("isStatic", railing.defNode.isStatic);
+    os.Add ("post", GS::ObjectState ("verticalPosition", CreateRailingVerticalPositionObjectState (railing.defNode.defPost.verticalPosition)));
+    GS::ObjectState railEnd;
+    AddRailingRailEndSettings (railEnd, railing.defNode.defRailEnd);
+    os.Add ("railEnd", railEnd);
+    GS::ObjectState railConnection;
+    AddRailingRailConnectionSettings (railConnection, railing.defNode.defRailConnection);
+    os.Add ("railConnection", railConnection);
+    return os;
+}
+
+static void AddRailingRailConnectionDetails (GS::ObjectState& typeSpecificDetails, const API_RailingRailConnectionType& connection)
+{
+    AddRailingComponentOwnerAndSymbol (typeSpecificDetails, connection.head, connection.owner, &connection.symbID);
+    AddRailingRailConnectionSettings (typeSpecificDetails, connection);
 }
 
 // The fields of GetDetailsOfElements requested through additionalFields. Each one is left out
@@ -5022,6 +5140,10 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("isFlipped", elem.beam.isFlipped);
                 typeSpecificDetails.Add ("profileAngle", elem.beam.profileAngle);
                 typeSpecificDetails.Add ("anchorPoint", AnchorIdToString (static_cast<API_AnchorID> (elem.beam.anchorPoint)));
+                // The junction sequence (read only: Archicad does not keep a written value as given) and
+                // the home story link (#3693).
+                typeSpecificDetails.Add ("junctionSequence", elem.beam.sequence);
+                typeSpecificDetails.Add ("linkToSettings", CreateLinkToSettingsObjectState (elem.beam.linkToSettings));
                 // The floor plan display settings, under the names ModifyBeams takes (#2529).
                 typeSpecificDetails.Add ("visibility", CreateStoryVisibilityObjectState (elem.beam.visibility));
                 typeSpecificDetails.Add ("isAutoOnStoryVisibility", elem.beam.isAutoOnStoryVisibility);
@@ -5077,6 +5199,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("endWidth", segment.endWidth);
                 typeSpecificDetails.Add ("endHeight", segment.endHeight);
                 typeSpecificDetails.Add ("isEndWidthAndHeightLinked", segment.isEndWidthAndHeightLinked);
+                typeSpecificDetails.Add ("relativeHomeStoryLevel", segment.relativeHomeStoryLevel);
                 AddBeamSegmentIndexAndLength (elem.beamSegment, typeSpecificDetails);
             } break;
 
@@ -5187,6 +5310,9 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("wrapping", elem.column.wrapping);
                 typeSpecificDetails.Add ("topOffset", elem.column.topOffset);
                 typeSpecificDetails.Add ("relativeTopStory", elem.column.relativeTopStory);
+                // The relation to zones, which CreateColumns and ModifyColumns write, and the home story link (#3693).
+                typeSpecificDetails.Add ("zoneRel", ZoneRelToString (elem.column.zoneRel));
+                typeSpecificDetails.Add ("linkToSettings", CreateLinkToSettingsObjectState (elem.column.linkToSettings));
                 // The floor plan display settings, under the names ModifyColumns takes (#2529).
                 typeSpecificDetails.Add ("visibility", CreateStoryVisibilityObjectState (elem.column.visibility));
                 typeSpecificDetails.Add ("isAutoOnStoryVisibility", elem.column.isAutoOnStoryVisibility);
@@ -5246,6 +5372,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 AddColumnSegmentCrossSection (segment, typeSpecificDetails);
                 typeSpecificDetails.Add ("veneer", CreateColumnVeneerObjectState (elem.columnSegment));
                 typeSpecificDetails.Add ("taper", CreateColumnSegmentTaperObjectState (segment));
+                typeSpecificDetails.Add ("relativeHomeStoryLevel", segment.relativeHomeStoryLevel);
                 AddColumnSegmentLengthFromOwner (elem.header.guid, elem.columnSegment.owner, typeSpecificDetails);
             } break;
 
@@ -5599,6 +5726,15 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("mirrored", picture.mirrored);
                 typeSpecificDetails.Add ("transparent", picture.transparent);
                 typeSpecificDetails.Add ("anchorPoint", AnchorIdToString (picture.anchorPoint));
+                // The image's own box and its colour depth, which Archicad keeps from the image
+                // file (#3693). Read only: resizing a picture changes its box above.
+                GS::ObjectState origBoxOS;
+                origBoxOS.Add ("xMin", picture.origBox.xMin);
+                origBoxOS.Add ("yMin", picture.origBox.yMin);
+                origBoxOS.Add ("xMax", picture.origBox.xMax);
+                origBoxOS.Add ("yMax", picture.origBox.yMax);
+                typeSpecificDetails.Add ("originalBox", origBoxOS);
+                typeSpecificDetails.Add ("colorDepth", PictureColorDepthToString (picture.colorDepth));
             } break;
 
             case API_SplineID: {
@@ -5630,6 +5766,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("isAutoOnStoryVisibility", elem.railing.isAutoOnStoryVisibility);
                 typeSpecificDetails.Add ("referenceLinePen", (Int32) elem.railing.referenceLinePen);
                 typeSpecificDetails.Add ("contourPen", (Int32) elem.railing.contourPen);
+                typeSpecificDetails.Add ("defaultNode", CreateRailingDefaultNodeObjectState (elem.railing));
             } break;
 
             // The components of a railing, as GetSubelementsOfHierarchicalElements lists them (#2572).
@@ -5779,6 +5916,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 if (elem.curtainWall.overheadLineType != APIInvalidAttributeIndex) {
                     typeSpecificDetails.Add ("aboveViewLineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, elem.curtainWall.overheadLineType)));
                 }
+                AddCurtainWallClasses (elem, typeSpecificDetails);
             } break;
 
             case API_CurtainWallSegmentID: {
@@ -5844,6 +5982,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 // MeshDetails documents the home story here too (the Meshes tool component reads it).
                 typeSpecificDetails.Add ("floorIndex", elem.header.floorInd);
                 typeSpecificDetails.Add ("level", elem.mesh.level);
+                typeSpecificDetails.Add ("linkToSettings", CreateLinkToSettingsObjectState (elem.mesh.linkToSettings));
                 if (elem.mesh.skirt == 3) {
                     typeSpecificDetails.Add ("skirtType", "SurfaceOnlyWithoutSkirt");
                 } else if (elem.mesh.skirt == 2) {
@@ -5899,6 +6038,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     floorFillOs.Add ("useLocalOrigin", elem.mesh.useLocalOrigo);
                     floorFillOs.Add ("localOrigin", Create2DCoordinateObjectState (elem.mesh.locOrigo));
                     floorFillOs.Add ("angle", elem.mesh.fillAngle);
+                    floorFillOs.Add ("use3DHatching", elem.mesh.use3DHatching);
                     typeSpecificDetails.Add ("floorFill", floorFillOs);
                 }
                 constexpr bool includeZCoords = true;
@@ -6024,6 +6164,17 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 AddShellBaseFloorPlanAndSection (base, typeSpecificDetails);
                 AddShellCutPolygonsFromMemo (elem, typeSpecificDetails);
                 AddShellGeometry (elem, typeSpecificDetails);
+                // The Junction Order (legacy intersections), which CreateShells and ModifyShells
+                // write, the home story link and the trim Archicad keeps for the shell as a whole
+                // (#3693).
+                typeSpecificDetails.Add ("junctionOrder", static_cast<Int32> (base.compositionPriority));
+                GS::ObjectState linkOS;
+                linkOS.Add ("homeStoryDifference", static_cast<Int32> (base.linkToSettings.homeStoryDifference));
+                typeSpecificDetails.Add ("linkToSettings", linkOS);
+                GS::ObjectState edgeTrimOS;
+                edgeTrimOS.Add ("trimType", EdgeTrimTypeToString (base.edgeTrim.sideType));
+                edgeTrimOS.Add ("angle", base.edgeTrim.sideAngle);
+                typeSpecificDetails.Add ("edgeTrim", edgeTrimOS);
             } break;
 
             case API_HotlinkID: {
@@ -6306,7 +6457,7 @@ GS::Optional<GS::UniString> SetDetailsOfElementsCommand::GetInputParametersSchem
                                 },
                                 "drawIndex": {
                                     "type": "number",
-                                    "description": "The element's level in Archicad's Display Order (Bring Forward, Send Backward): a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front), or 0 to reset the element to the default level of its type (Reset Display Order), e.g. 6 for a fill. Only the level changes; among the elements of the same level the element keeps its place. Doors, windows and skylights cannot go below level 7 or below their wall or roof. Any other value (15, -1, 2.5) gives an error item and changes nothing of the element."
+                                    "description": "The element's level in Archicad's Display Order (Bring Forward, Send Backward): a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front), or 0 to reset the element to the default level of its type (Reset Display Order), e.g. 6 for a fill. Only the level changes; among the elements of the same level the element keeps its place. Doors, windows and skylights cannot go below level 7 or below their wall or roof. Any other value (15, -1, 2.5) gives an error item and changes nothing of the element. A level Archicad does not keep (below 7 or below the host for a door, window or skylight; an Opening (Opening tool) element cannot be moved) is an error that names the level the element stayed on; the other details given are applied."
                                 },
                                 "typeSpecificDetails": {
                                     "$ref": "#/TypeSpecificSettings"
@@ -6432,6 +6583,9 @@ GS::Optional<GS::UniString> SetDetailsOfElementsCommand::GetRawResponseSchema ()
 //   due to multi-host nature (can span Wall, Slab, Roof, Shell, Beam, Column).
 // • Morph, Railing, PolyLine: ResetOrder is a no-op; reset (drawIndex = 0)
 //   is simulated by stepping from current position to the class default.
+// • A level 1-14 the element did not reach is read back and reported as a
+//   failed execution result (DescribeDrawIndexNotApplied, #3495); a reset is
+//   not checked.
 // ============================================================
 
 static bool IsOpeningType (const API_Elem_Head& head)
@@ -6696,6 +6850,51 @@ static GS::UniString DescribeHeaderNotApplied (const API_Elem_Head&       elemHe
             break;
         default:
             message += " If the element is a part of another element (of a Stair, Railing, Beam or Column, for example), its layer and story follow that element; set them on it.";
+            break;
+    }
+    message += " The other details given were applied.";
+    return message;
+}
+
+// The Display Order commands (ACAPI_Grouping_Tool) do not fail when Archicad keeps the element
+// where it was: a door, window or skylight never goes below 7 or below its host, and an Opening
+// tool element does not move at all (see the notes above). The level is read back so a drawIndex
+// not taken is reported, not answered with success (#3495). elem is the element as it was read
+// before the change, for the host of a door, window or skylight. Returns the error message, or an
+// empty string when the element is on the requested level. A reset (drawIndex 0) is not checked.
+static GS::UniString DescribeDrawIndexNotApplied (const API_Element& elem, short requestedDrawIndex)
+{
+    if (requestedDrawIndex <= 0) {
+        return GS::UniString ();
+    }
+    const Int32 expected = GS::Max (1, GS::Min ((Int32) requestedDrawIndex, 14));
+
+    API_Elem_Head changedHead = {};
+    changedHead.guid = elem.header.guid;
+    if (ACAPI_Element_GetHeader (&changedHead) != NoError || (Int32) changedHead.drwIndex == expected) {
+        return GS::UniString ();
+    }
+
+    GS::UniString message = GS::UniString::Printf ("Archicad did not apply drawIndex: the element stayed on display order level %d instead of %d.",
+        static_cast<int> (changedHead.drwIndex), static_cast<int> (expected));
+    switch (GetElemTypeId (elem.header)) {
+        case API_DoorID:
+        case API_WindowID:
+        case API_SkylightID: {
+            API_Elem_Head hostHead = {};
+            hostHead.guid = (GetElemTypeId (elem.header) == API_SkylightID) ? elem.skylight.owner : elem.window.owner;
+            if (ACAPI_Element_GetHeader (&hostHead) == NoError) {
+                message += GS::UniString::Printf (" A door, window or skylight cannot go below level 7, nor below its host wall or roof, which is on level %d.",
+                    static_cast<int> (hostHead.drwIndex));
+            } else {
+                message += " A door, window or skylight cannot go below level 7, nor below its host wall or roof.";
+            }
+            message += " drawIndex 0 resets its host and the host's openings to their default level.";
+        } break;
+        case API_OpeningID:
+            message += " The display order of an Opening (Opening tool) element cannot be changed.";
+            break;
+        default:
             break;
     }
     message += " The other details given were applied.";
@@ -7643,6 +7842,12 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         continue;
                     }
                 }
+            }
+            // Checked last, after the other read-backs and the move back (#3495).
+            const GS::UniString drawIndexNotApplied = DescribeDrawIndexNotApplied (elem, drwIndexTarget);
+            if (!drawIndexNotApplied.IsEmpty ()) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, drawIndexNotApplied));
+                continue;
             }
 
             changeReporter.MarkChanged (elem.header.guid);
@@ -10716,7 +10921,7 @@ static GS::Optional<GS::ObjectState> GetFailedExecutionResultIfNotEditable (cons
     }
 
     if (!ACAPI_Element_Filter (elemGuid, APIFilt_IsEditable)) {
-        return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("The element was not %s, because it is not editable.", operation));
+        return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("The element was not %s, because ", operation) + DescribeNotEditableElement () + ".");
     }
 
     const GS::Optional<GS::UniString> otherDatabase = GetOtherDatabaseOfElement (elemGuid);
@@ -10727,20 +10932,6 @@ static GS::Optional<GS::ObjectState> GetFailedExecutionResultIfNotEditable (cons
     }
 
     return GS::NoValue;
-}
-
-// Whether the element is in the floor plan database (model elements and the 2D elements drawn
-// on the floor plan). False when its database cannot be determined.
-static bool IsElementInFloorPlanDatabase (const API_Guid& elemGuid)
-{
-    API_DatabaseInfo elemDb = {};
-    if (ACAPI_Database_GetContainingDatabase (&elemGuid, &elemDb) != NoError) {
-        return false;
-    }
-    if (ACAPI_Window_GetDatabaseInfo (&elemDb) != NoError) {
-        return false;
-    }
-    return elemDb.typeID == APIWind_FloorPlanID;
 }
 
 // Reads the edit of one item of the list into editPars (all but withDelete), or
@@ -15656,7 +15847,7 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
         if (ACAPI_Attribute_Get (&layerAttr) == NoError && (layerAttr.header.flags & APILay_Locked) != 0) {
             executionResults (CreateFailedExecutionResult (APIERR_LOCKEDLAY, "The element was not deleted, because its layer is locked."));
         } else if (!ACAPI_Element_Filter (elemGuid, APIFilt_IsEditable)) {
-            executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The element was not deleted, because it is not editable."));
+            executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The element was not deleted, because " + DescribeNotEditableElement () + "."));
         } else if (dryRun) {
             executionResults (CreateDryRunExecutionResult ("wouldDelete"));
         } else {

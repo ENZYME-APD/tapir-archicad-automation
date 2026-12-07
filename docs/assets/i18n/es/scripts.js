@@ -61,6 +61,10 @@
     'Sort: by name, A–Z': 'Ordenar: por nombre, A–Z',
     'Sort: by author': 'Ordenar: por autor',
     'Sort: recently updated': 'Ordenar: actualizados recientemente',
+    'Sort: most downloaded': 'Ordenar: más descargados',
+    'Marketplace · most downloaded first': 'Marketplace · más descargados primero',
+    '{count} download': '{count} descarga',
+    '{count} downloads': '{count} descargas',
     'Script': 'Script',
     'Effect': 'Efecto',
     'Author': 'Autor',
@@ -144,11 +148,11 @@
     // Drawn before and after of the built-in scripts, the Script Manager and the folded code
     'Before': 'Antes',
     'After': 'Después',
-    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>: its <em>Available</em> tab lists the scripts of this page, and <em>Install</em> puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.':
-        'En Archicad, elige <em>Tapir &gt; Script Manager...</em>: su pestaña <em>Available</em> lista los scripts de esta página, e <em>Install</em> pone uno en la paleta de Tapir. La web es para explorar; los scripts se ejecutan en Archicad.',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>: its <em>Get scripts</em> tab lists the scripts of this page, and <em>Install</em> puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.':
+        'En Archicad, elige <em>Tapir &gt; Script Manager...</em>: su pestaña <em>Get scripts</em> lista los scripts de esta página, e <em>Install</em> pone uno en la paleta de Tapir. La web es para explorar; los scripts se ejecutan en Archicad.',
     'Show the code': 'Mostrar el código',
-    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Available</em> tab and click <em>Install</em>.':
-        'En Archicad, elige <em>Tapir &gt; Script Manager...</em>, busca <strong class="detail-name-ref"></strong> en la pestaña <em>Available</em> y haz clic en <em>Install</em>.',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Get scripts</em> tab and click <em>Install</em>.':
+        'En Archicad, elige <em>Tapir &gt; Script Manager...</em>, busca <strong class="detail-name-ref"></strong> en la pestaña <em>Get scripts</em> y haz clic en <em>Install</em>.',
     // What to do with each code box
     'install it with the Script Manager': 'instálalo con el Script Manager'
 });

@@ -966,8 +966,28 @@ void TapirPalette::ToggleFavourite ()
     if (selectedScript == nullptr) {
         return;
     }
-    const GS::UniString scriptPath = GetScriptPath (*selectedScript);
-    paletteState.SetFavourite (scriptPath, !paletteState.IsFavourite (scriptPath));
+    SetFavourite (*selectedScript, !IsFavouriteScript (*selectedScript));
+}
+
+// A marketplace script by its slug, so that it stays a favourite when it is updated (#3480); any other by its path.
+GS::UniString TapirPalette::GetFavouriteKey (const PopUpItemData& popUpItemData)
+{
+    return popUpItemData.marketplaceSlug.IsEmpty () ? GetScriptPath (popUpItemData) : PaletteState::MarketplaceKey (popUpItemData.marketplaceSlug);
+}
+
+// By its key, or by its path as a marketplace script was named before #3480.
+bool TapirPalette::IsFavouriteScript (const PopUpItemData& popUpItemData) const
+{
+    return paletteState.IsFavourite (GetFavouriteKey (popUpItemData)) || paletteState.IsFavourite (GetScriptPath (popUpItemData));
+}
+
+void TapirPalette::SetFavourite (const PopUpItemData& popUpItemData, bool isFavourite)
+{
+    paletteState.SetFavourite (GetFavouriteKey (popUpItemData), isFavourite);
+    if (!isFavourite) {
+        paletteState.SetFavourite (GetScriptPath (popUpItemData), false);
+    }
+    const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
     RebuildScriptPopUp (selectedScript);   // it moves into or out of the favourites section, and stays selected
     SelectedScriptChanged ();              // palette.json gets the favourites as well
 }
@@ -975,7 +995,7 @@ void TapirPalette::ToggleFavourite ()
 void TapirPalette::SetFavouriteButtonIcon ()
 {
     const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
-    const bool isFavourite = selectedScript != nullptr && paletteState.IsFavourite (GetScriptPath (*selectedScript));
+    const bool isFavourite = selectedScript != nullptr && IsFavouriteScript (*selectedScript);
     favouriteButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), isFavourite ? ID_STARFILLED_BUTTON_ICON : ID_STAR_BUTTON_ICON));
     if (selectedScript != nullptr) {
         favouriteButton.Enable ();
@@ -1019,20 +1039,34 @@ TapirPalette::ScriptList TapirPalette::GetAllScripts () const
     ScriptList scripts;
     for (const ScriptList* list : { &addedScripts, &customScripts, &listedScripts, &marketplaceScripts }) {
         for (const GS::Ref<PopUpItemData>& popUpItemData : *list) {
-            scripts.Push (popUpItemData);
+            if (!popUpItemData->hiddenByKeptCopy) {
+                scripts.Push (popUpItemData);
+            }
         }
     }
     return scripts;
 }
 
+// A script the Script Manager hid (Show in the Tapir palette unticked), and a built-in script the user keeps a copy
+// of, are not in the dropdown; the hidden ones still run by their shortcut.
+bool TapirPalette::IsHiddenInDropdown (const PopUpItemData& popUpItemData) const
+{
+    return popUpItemData.hiddenByKeptCopy || popUpItemData.marketplaceHidden || paletteState.IsHidden (GetScriptPath (popUpItemData));
+}
+
 // The dropdown's sections: each list followed by its separator when shown, then "Reload scripts...".
 TapirPalette::VisibleItemList TapirPalette::BuildVisibleItems (bool forDropdown) const
 {
-    // The scripts of the list that are shown in the section: the favourites only in their own section.
+    // The scripts of the list that are shown in the section: the favourites only in their own section, and in the
+    // dropdown no hidden script. The layout of older Tapir versions leaves out only the marketplace scripts that are
+    // not enabled, as they did.
     const auto getSectionScripts = [&] (const ScriptList& scripts, bool favouritesSection) {
         ScriptList sectionScripts;
         for (const GS::Ref<PopUpItemData>& popUpItemData : scripts) {
-            const bool isFavourite = forDropdown && paletteState.IsFavourite (GetScriptPath (*popUpItemData));
+            if (forDropdown ? IsHiddenInDropdown (*popUpItemData) : popUpItemData->marketplaceHidden) {
+                continue;
+            }
+            const bool isFavourite = forDropdown && IsFavouriteScript (*popUpItemData);
             if (isFavourite == favouritesSection) {
                 sectionScripts.Push (popUpItemData);
             }
@@ -1327,6 +1361,30 @@ GS::UniString TapirPalette::GetScriptDescription (const ScriptInfo& info)
     return description;
 }
 
+static bool IsBuiltInScriptsRepository (const Config::Repository& repo);
+
+static bool IsTapirRepository (const Config::Repository* repo)
+{
+    return repo != nullptr &&
+        repo->repoOwner.Compare ("ENZYME-APD", CaseInsensitive) == GS::UniString::Equal &&
+        repo->repoName.Compare ("tapir-archicad-automation", CaseInsensitive) == GS::UniString::Equal;
+}
+
+// The file name of a script directly in the Tapir repository's builtin-scripts folder (path: its path in the
+// repository), which the user can keep a copy of (#3047); empty for any other script.
+static GS::UniString GetBuiltInEntry (const Config::Repository* repo, const GS::UniString& path)
+{
+    static const GS::UniString folder ("builtin-scripts/");
+    if (!IsTapirRepository (repo) || !path.BeginsWith (folder)) {
+        return GS::EmptyUniString;
+    }
+    const GS::UniString entry (path.GetSubstring (folder.GetLength (), path.GetLength () - folder.GetLength ()));
+    if (entry.Contains ("/") || !MarketplaceInstalls::IsSafeName (entry)) {
+        return GS::EmptyUniString;
+    }
+    return entry;
+}
+
 // Where a script comes from, for the Script Manager's Scripts tab: the scripts the user added and those of the custom-scripts folder
 // are the user's own; a script of this repository's builtin-scripts or marketplace folder is Built-in or Marketplace;
 // any other repository or local folder is shown by its name, as in the dropdown.
@@ -1338,8 +1396,7 @@ static GS::UniString GetScriptSource (const Config::Repository* repo, const GS::
     if (repo == nullptr) {
         return sourceName;
     }
-    if (repo->repoOwner.Compare ("ENZYME-APD", CaseInsensitive) == GS::UniString::Equal &&
-        repo->repoName.Compare ("tapir-archicad-automation", CaseInsensitive) == GS::UniString::Equal) {
+    if (IsTapirRepository (repo)) {
         GS::UniString folder = repo->relativeLoc;
         folder.Trim ();
         if (folder.BeginsWith (GS::UniChar ('/'))) {
@@ -1366,6 +1423,9 @@ GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
     };
     for (const auto& list : lists) {
         for (const GS::Ref<PopUpItemData>& popUpItemData : *list.first) {
+            if (popUpItemData->hiddenByKeptCopy) {
+                continue;
+            }
             LocalScript script;
             script.fileLocation = popUpItemData->fileLocation;
             IO::Name name;
@@ -1373,13 +1433,34 @@ GS::Array<LocalScript> TapirPalette::GetLocalScripts () const
                 script.fileName = name.ToString ();
             }
             script.name = popUpItemData->info.title.IsEmpty () ? script.fileName : popUpItemData->info.title;
-            script.source = list.first == &marketplaceScripts
-                ? LocalScriptText (ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE)
-                : GetScriptSource (popUpItemData->repo.get (), popUpItemData->sourceName, list.second);
+            // A kept copy of a built-in script is still Built-in to the user; it is installed like a marketplace script.
+            script.source = list.first != &marketplaceScripts
+                ? GetScriptSource (popUpItemData->repo.get (), popUpItemData->sourceName, list.second)
+                : LocalScriptText (popUpItemData->keptBuiltInEntry.IsEmpty () ? ID_LOCAL_SCRIPT_STRINGS_MARKETPLACE : ID_LOCAL_SCRIPT_STRINGS_BUILT_IN);
             if (!popUpItemData->repoRelLoc.IsEmpty ()) {
                 script.webUrl = GetScriptWebUrl (*popUpItemData);
             }
             script.isAdded = list.first == &addedScripts;
+            if (list.first == &addedScripts) {
+                script.kind = LocalScriptKind::Added;
+            } else if (list.first == &customScripts) {
+                script.kind = LocalScriptKind::Custom;
+            } else if (list.first == &marketplaceScripts) {
+                script.kind = LocalScriptKind::Marketplace;
+                script.marketplaceSlug = popUpItemData->marketplaceSlug;
+                script.builtInEntry = popUpItemData->keptBuiltInEntry;
+            } else if (popUpItemData->repo == nullptr) {
+                script.kind = LocalScriptKind::LocalFolder;
+                script.folderPath = popUpItemData->localFolderPath;
+            } else {
+                script.kind = IsBuiltInScriptsRepository (*popUpItemData->repo) ? LocalScriptKind::BuiltIn : LocalScriptKind::Repository;
+                script.builtInEntry = GetBuiltInEntry (popUpItemData->repo.get (), popUpItemData->repoRelLoc);
+                script.repoOwner = popUpItemData->repo->repoOwner;
+                script.repoName = popUpItemData->repo->repoName;
+                script.repoFolder = popUpItemData->repo->relativeLoc;
+            }
+            script.isHidden = popUpItemData->marketplaceHidden || paletteState.IsHidden (GetScriptPath (*popUpItemData));
+            script.isFavourite = IsFavouriteScript (*popUpItemData);
             script.info = popUpItemData->info;
             scripts.Push (script);
         }
@@ -1410,7 +1491,62 @@ LocalScriptActions TapirPalette::GetLocalScriptActions ()
     actions.remove = [this] (const IO::Location& fileLocation) { RemoveAddedScript (fileLocation); };
     actions.addScripts = [this] (const GS::Array<IO::Location>& files) { AddScriptFiles (files); };
     actions.addScriptWithDialog = [this] () { AddNewScript (); };
+    actions.setHidden = [this] (const LocalScript& script, bool isHidden) { SetScriptHidden (script, isHidden); };
+    actions.reload = [this] (bool download) { ReloadAllScripts (download); };
+    actions.setFavourite = [this] (const LocalScript& script, bool isFavourite) {
+        for (const GS::Ref<PopUpItemData>& popUpItemData : GetAllScripts ()) {
+            if (popUpItemData->fileLocation == script.fileLocation) {
+                SetFavourite (*popUpItemData, isFavourite);
+                return;
+            }
+        }
+    };
+    actions.paletteState = [this] () -> PaletteState& { return paletteState; };
+    actions.savePaletteState = [this] () { paletteState.Save (); };
+    actions.scriptsFolder = [] () {
+        const IO::Location folder = GetCustomScriptsFolder ();
+        IO::fileSystem.CreateFolderTree (folder);
+        return folder;
+    };
     return actions;
+}
+
+// A marketplace script is hidden with "enabled" in installed.json, as before; any other one in palette.json.
+void TapirPalette::SetScriptHidden (const LocalScript& script, bool isHidden)
+{
+    if (script.kind == LocalScriptKind::Marketplace) {
+        MarketplaceInstalls::State state = MarketplaceInstalls::Load ();
+        for (MarketplaceInstalls::InstalledScript& installed : state.scripts) {
+            if (installed.slug == script.marketplaceSlug) {
+                installed.enabled = !isHidden;
+            }
+        }
+        MarketplaceInstalls::Save (state);
+        ReloadMarketplaceScripts ();
+        return;
+    }
+    for (const GS::Ref<PopUpItemData>& popUpItemData : GetAllScripts ()) {
+        if (popUpItemData->fileLocation == script.fileLocation) {
+            paletteState.SetHidden (GetScriptPath (*popUpItemData), isHidden);
+        }
+    }
+    paletteState.Save ();
+    const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
+    RebuildScriptPopUp (selectedScript);   // a hidden selected script gives way to the first
+    SelectedScriptChanged ();
+}
+
+// For the Script Manager after it added or removed a file, a folder or a repository: the scripts on disk are listed
+// again; with download, the repositories are downloaded again too, as "Reload scripts..." does.
+void TapirPalette::ReloadAllScripts (bool download)
+{
+    const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
+    LoadScriptsToPopUp ();
+    SelectScript (selectedScript);
+    if (download) {
+        StartRepositoryDownload (false);
+    }
+    SelectedScriptChanged ();
 }
 
 void TapirPalette::RunListedScript (const IO::Location& fileLocation)
@@ -1489,7 +1625,7 @@ void TapirPalette::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniStr
 {
     if (toolTipText != nullptr && ev.GetSource () == &favouriteButton) {
         const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
-        const bool isFavourite = selectedScript != nullptr && paletteState.IsFavourite (GetScriptPath (*selectedScript));
+        const bool isFavourite = selectedScript != nullptr && IsFavouriteScript (*selectedScript);
         *toolTipText = FavouriteText (isFavourite ? ID_PALETTE_FAVOURITE_STRINGS_REMOVE : ID_PALETTE_FAVOURITE_STRINGS_ADD);
         return;
     }
@@ -3765,6 +3901,7 @@ void TapirPalette::AddScriptsFromLocalFolders ()
             ACAPI_WriteReport (ReportText (ID_REPORT_STRINGS_ADDED_TO_POPUP_FROM), false, kv.first.ToPrintf (), sourceName.ToPrintf ());
             GS::Ref<PopUpItemData> popUpItemData = GS::NewRef<PopUpItemData> (kv.second);
             popUpItemData->sourceName = sourceName;
+            popUpItemData->localFolderPath = localFolder.path;
             popUpItemData->uvProjectPath = uvProjectPath;
             if (PrepareScript (*popUpItemData)) {
                 listedScripts.Push (popUpItemData);
@@ -3844,10 +3981,18 @@ void TapirPalette::AddScriptsFromMarketplace ()
     marketplaceScripts.Clear ();
 
     MarketplaceInstalls::State state = MarketplaceInstalls::Load ();
-    std::vector<MarketplaceInstalls::InstalledScript> installed;
-    for (const MarketplaceInstalls::InstalledScript& script : state.scripts) {
-        if (script.enabled) {
-            installed.push_back (script);
+    // Every installed script, also the hidden ones (not "enabled"), which the Script Manager lists and their
+    // shortcuts run; the dropdown leaves them out.
+    std::vector<MarketplaceInstalls::InstalledScript> installed (state.scripts.begin (), state.scripts.end ());
+
+    // A built-in script the user keeps a copy of (#3047) is not listed, the copy is, also while it is hidden.
+    for (GS::Ref<PopUpItemData>& popUpItemData : listedScripts) {
+        const GS::UniString entry = GetBuiltInEntry (popUpItemData->repo.get (), popUpItemData->repoRelLoc);
+        popUpItemData->hiddenByKeptCopy = false;
+        for (const MarketplaceInstalls::InstalledScript& script : state.scripts) {
+            if (!entry.IsEmpty () && script.builtIn && script.entry == entry) {
+                popUpItemData->hiddenByKeptCopy = true;
+            }
         }
     }
     std::stable_sort (installed.begin (), installed.end (),
@@ -3863,6 +4008,11 @@ void TapirPalette::AddScriptsFromMarketplace ()
             continue;
         }
         popUpItemData->baseDisplayText = script.name;
+        popUpItemData->marketplaceSlug = script.slug;
+        popUpItemData->marketplaceHidden = !script.enabled;
+        if (script.builtIn) {
+            popUpItemData->keptBuiltInEntry = script.entry;
+        }
         if (MarketplaceInstalls::HasUpdate (script.slug)) {
             popUpItemData->baseDisplayText = GS::UniString::Printf (MarketplaceText (ID_SCRIPT_MANAGER_STRINGS_UPDATE_AVAILABLE), script.name.ToPrintf ());
         }

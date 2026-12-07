@@ -497,6 +497,34 @@ jobs:
       with:
         workflow: archicad_addon_build_check.yml
 
+  # The next step of a bot pull request whose builds are done - its review, its test build links,
+  # a fix round for a failed build - waits for the steward's sweep (claude_bot_pr_steward.yml), and
+  # GitHub drops most of its hourly runs. A workflow_run trigger there never fired for these builds:
+  # GitHub starts no workflow_run for a run that GITHUB_TOKEN started, and the steward starts these
+  # with it. So the build of a claude/ branch of this repository starts the sweep itself, once its
+  # other jobs are done, whatever they concluded; the sweep waits until this run has finished
+  # (after_run) and still keeps its spacing. No checkout: it runs no code of the branch.
+  start_steward:
+    needs: [generate_docs, changes, schema_compare, devkits, build_win, build_mac]
+    if: >-
+      !cancelled() &&
+      ((github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'claude/')) ||
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+        startsWith(github.head_ref, 'claude/')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write   # dispatch claude_bot_pr_steward.yml
+    steps:
+    - name: Start the bot pull request steward
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        RUN_ID: ${{ github.run_id }}
+      run: |
+        gh workflow run claude_bot_pr_steward.yml --repo "$REPO" --ref main -f after_run="$RUN_ID" \
+          || echo "::warning::could not start the steward; its hourly sweep will"
+
   # Each save of main's compiler cache is a new copy under a new key (the run id), and the builds
   # only ever restore the newest copy of each name. The older ones filled the repository's 10 GB of
   # cache with copies no build reads, and GitHub evicts the least recently used cache first: the

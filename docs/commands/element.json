@@ -127,10 +127,481 @@
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetAllElements"
   },
   {
+   "name": "GetModelSummary",
+   "group": "Element Commands",
+   "version": "2.2.0",
+   "description": "Returns in one small answer what the current database (or the given databases) holds: the number of elements per type, per home story, per layer and per renovation status, with includeClassifications per classification item, and with groupByProperties per value of the given properties. It counts the elements GetAllElements lists, with the same filters (and, like GetElementsByCriteria, by type, story, layer and property value), so a script, a dashboard or an AI assistant learns the make-up of the model without listing every element.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "filters": {
+      "type": "array",
+      "description": "Count only the elements that pass every filter, as GetAllElements lists them. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless IncludeSubElemObjects is given.",
+      "items": {
+       "$ref": "#/ElementFilter"
+      },
+      "minItems": 1
+     },
+     "databases": {
+      "$ref": "#/Databases",
+      "description": "The databases to count, together. Default: the current database (the floor plan when it is in front; in a section or elevation the model elements it shows and its own 2D elements). An element in several of them is counted once."
+     },
+     "filter": {
+      "$ref": "#/ElementTypeFloorLayerFilter",
+      "description": "Count only the elements of these types, home stories and layers."
+     },
+     "propertyCriteria": {
+      "type": "array",
+      "description": "Count only the elements that match all of these conditions on property values (as GetElementsByCriteria takes them).",
+      "items": {
+       "$ref": "#/PropertyCriterion"
+      },
+      "minItems": 1
+     },
+     "includeClassifications": {
+      "type": "boolean",
+      "description": "Also count the elements per classification item (byClassification) and those with none (unclassifiedCount). Reads each element's classifications, so it takes longer on a large model. Default: false."
+     },
+     "groupByProperties": {
+      "type": "array",
+      "description": "Also count the elements per value of these properties, at most 10 (byProperty): the 50 most frequent values of each, the empty values and the elements the property is not available for. Reads each element's values, so it takes longer on a large model. GetPropertyValueSummary gives more values and sample elements.",
+      "items": {
+       "$ref": "#/PropertyIdArrayItem"
+      },
+      "minItems": 1,
+      "maxItems": 10
+     }
+    },
+    "additionalProperties": false,
+    "required": []
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "elementCount": {
+      "type": "integer",
+      "description": "The number of elements counted."
+     },
+     "byType": {
+      "type": "array",
+      "description": "The number of elements of each type, the most frequent first.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementType": {
+         "type": "string",
+         "description": "The element type, as GetElementsByType takes it."
+        },
+        "count": {
+         "type": "integer"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementType",
+        "count"
+       ]
+      }
+     },
+     "byStory": {
+      "type": "array",
+      "description": "The number of elements per home story, by floor index from the lowest.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "floorIndex": {
+         "type": "integer",
+         "description": "The floor index of the elements' home story."
+        },
+        "storyName": {
+         "type": "string",
+         "description": "The story's name; absent when no story has this index (elements of a layout or worksheet)."
+        },
+        "count": {
+         "type": "integer"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "floorIndex",
+        "count"
+       ]
+      }
+     },
+     "byLayer": {
+      "type": "array",
+      "description": "The number of elements on each layer, the most used first.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "attributeId": {
+         "$ref": "#/AttributeId"
+        },
+        "name": {
+         "type": "string",
+         "description": "The layer's name."
+        },
+        "count": {
+         "type": "integer"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "attributeId",
+        "count"
+       ]
+      }
+     },
+     "byRenovationStatus": {
+      "type": "array",
+      "description": "The number of elements per renovation status.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "renovationStatus": {
+         "$ref": "#/RenovationStatus"
+        },
+        "count": {
+         "type": "integer"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "renovationStatus",
+        "count"
+       ]
+      }
+     },
+     "byClassification": {
+      "type": "array",
+      "description": "Only with includeClassifications: the number of elements classified as each item, the most used first. An element classified in several systems counts once in each.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "classificationId": {
+         "$ref": "#/ClassificationId"
+        },
+        "count": {
+         "type": "integer"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "classificationId",
+        "count"
+       ]
+      }
+     },
+     "unclassifiedCount": {
+      "type": "integer",
+      "description": "Only with includeClassifications: the number of elements classified in no system."
+     },
+     "byProperty": {
+      "type": "array",
+      "description": "Only with groupByProperties: the counts per value of each given property, in the order given, or an error when the property does not exist.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/PropertyValueSummary"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     },
+     "executionResultForDatabases": {
+      "type": "array",
+      "description": "Only with databases: whether each database could be counted, in the order given.",
+      "items": {
+       "$ref": "#/ExecutionResult"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "elementCount",
+     "byType",
+     "byStory",
+     "byLayer",
+     "byRenovationStatus"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetModelSummaryComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetModelSummary.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetModelSummary.py",
+    "description": "Shows what the project holds: the number of elements per type, story, layer and renovation status, then the classifications of the elements visible in 3D, and how many distinct Element IDs there are.",
+    "code": "\"\"\"Shows what the project holds: the number of elements per type, story, layer and renovation status, then the\nclassifications of the elements visible in 3D, and how many distinct Element IDs there are.\"\"\"\nimport aclib\n\nsummary = aclib.RunTapirCommand ('GetModelSummary', {})\nprint ('{} elements in the project.'.format (summary['elementCount']))\nfor typeCount in summary['byType']:\n    print ('  {}: {}'.format (typeCount['elementType'], typeCount['count']))\n\naclib.PrintJson (aclib.RunTapirCommand ('GetModelSummary', {'filters': ['IsVisibleIn3D'], 'includeClassifications': True}))\n\npropertyIds = aclib.RunCommand ('API.GetPropertyIds', {'properties': [{'type': 'BuiltIn', 'nonLocalizedName': 'General_ElementID'}]})\nbyElementId = aclib.RunTapirCommand ('GetModelSummary', {'groupByProperties': [{'propertyId': propertyIds['properties'][0]['propertyId']}]})['byProperty'][0]\nprint ('{} distinct Element IDs, {} elements without one.'.format (byElementId['distinctValueCount'], byElementId['blank']['count']))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetModelSummary"
+  },
+  {
+   "name": "GetPropertyValueSummary",
+   "group": "Element Commands",
+   "version": "2.2.0",
+   "description": "Returns, per given property, the distinct values of the elements with the number of elements that have each, the number with an empty value and the number for which the property is not available, plus a few sample elements per value. It reads the given elements, or the elements GetAllElements lists with the same filters, narrowed by type, story, layer and property value like GetElementsByCriteria, so finding duplicate IDs (minCount 2), checking a naming scheme or spotting missing values needs one small answer instead of every element's value.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "properties": {
+      "type": "array",
+      "description": "The properties to summarize, at most 20.",
+      "items": {
+       "$ref": "#/PropertyIdArrayItem"
+      },
+      "minItems": 1,
+      "maxItems": 20
+     },
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements to read, for example the selection. Without it the elements of the current database, or of the given databases, are read as GetAllElements lists them, with the filters."
+     },
+     "filters": {
+      "type": "array",
+      "description": "Without elements: read only the elements that pass every filter, as GetAllElements lists them.",
+      "items": {
+       "$ref": "#/ElementFilter"
+      },
+      "minItems": 1
+     },
+     "databases": {
+      "$ref": "#/Databases",
+      "description": "Without elements: the databases to read, together. Default: the current database. An element in several of them is read once."
+     },
+     "filter": {
+      "$ref": "#/ElementTypeFloorLayerFilter",
+      "description": "Read only the elements of these types, home stories and layers. It narrows the given elements too."
+     },
+     "propertyCriteria": {
+      "type": "array",
+      "description": "Read only the elements that match all of these conditions on property values (as GetElementsByCriteria takes them). It narrows the given elements too.",
+      "items": {
+       "$ref": "#/PropertyCriterion"
+      },
+      "minItems": 1
+     },
+     "minCount": {
+      "type": "integer",
+      "description": "List only the values that at least this many elements have: 2 lists only the repeated values, such as duplicate Element IDs. Default: 1.",
+      "minimum": 1
+     },
+     "maxValues": {
+      "type": "integer",
+      "description": "List at most this many values per property, the most frequent first (valuesTruncated tells when there were more). Default: 50.",
+      "minimum": 1,
+      "maximum": 1000
+     },
+     "samplesPerValue": {
+      "type": "integer",
+      "description": "The number of elements named for each value and for the blanks, so that a few of them can be shown or selected. Default: 3.",
+      "minimum": 0,
+      "maximum": 20
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "properties"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "propertyValueSummaries": {
+      "type": "array",
+      "description": "One summary per given property, in the order given, or an error when the property does not exist.",
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/PropertyValueSummary"
+        },
+        {
+         "$ref": "#/ErrorItem"
+        }
+       ]
+      }
+     },
+     "executionResultForDatabases": {
+      "type": "array",
+      "description": "Only with databases: whether each database could be read, in the order given.",
+      "items": {
+       "$ref": "#/ExecutionResult"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "propertyValueSummaries"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetPropertyValueSummaryComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetPropertyValueSummary.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetPropertyValueSummary.py",
+    "description": "Lists the Element IDs used by more than one element (duplicates), with a few of the elements that share each, and how many elements have no ID at all.",
+    "code": "\"\"\"Lists the Element IDs used by more than one element (duplicates), with a few of the elements that share each,\nand how many elements have no ID at all.\"\"\"\nimport aclib\n\npropertyIds = aclib.RunCommand ('API.GetPropertyIds', {'properties': [{'type': 'BuiltIn', 'nonLocalizedName': 'General_ElementID'}]})\nelementIdProperty = propertyIds['properties'][0]['propertyId']\n\nsummary = aclib.RunTapirCommand ('GetPropertyValueSummary', {\n    'properties': [{'propertyId': elementIdProperty}],\n    'minCount': 2,\n    'samplesPerValue': 3\n})['propertyValueSummaries'][0]\n\nprint ('{} elements, {} without an Element ID.'.format (summary['elementCount'], summary['blank']['count']))\nfor value in summary['values']:\n    print ('  \"{}\" is used by {} elements'.format (value['value'], value['count']))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetPropertyValueSummary"
+  },
+  {
+   "name": "GetElementTable",
+   "group": "Element Commands",
+   "version": "2.2.0",
+   "description": "Returns chosen columns of elements as a compact table: a header, then one row of strings per element (its guid, then each column: Element ID, type, layer, story, renovation status or any property). It reads the given elements, or the elements GetAllElements lists with the same filters, narrowed by type, story, layer and property value like GetElementsByCriteria, a page at a time (offset, limit, nextOffset), so a schedule, an export or an AI assistant gets many elements' data without the per-element objects of GetPropertyValuesOfElements.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "columns": {
+      "type": "array",
+      "description": "The columns of the table after the element's guid, in this order, at most 50: a field of every element, or a property.",
+      "items": {
+       "oneOf": [
+        {
+         "type": "object",
+         "properties": {
+          "field": {
+           "type": "string",
+           "description": "ElementID, the element's type (its non-localized name, as GetModelSummary gives it), its layer's name, its home story's name (its floor index when the story has no name) or its renovation status.",
+           "enum": [
+            "ElementID",
+            "ElementType",
+            "Layer",
+            "Story",
+            "RenovationStatus"
+           ]
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "field"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "propertyId": {
+           "$ref": "#/PropertyId",
+           "description": "A property, its value as Archicad displays it (GetPropertyIds finds the id)."
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "propertyId"
+         ]
+        }
+       ]
+      },
+      "minItems": 1,
+      "maxItems": 50
+     },
+     "elements": {
+      "$ref": "#/Elements",
+      "description": "The elements to list, for example the selection, in this order. Without it the elements of the current database, or of the given databases, are listed as GetAllElements lists them, with the filters."
+     },
+     "filters": {
+      "type": "array",
+      "description": "Without elements: list only the elements that pass every filter, as GetAllElements lists them.",
+      "items": {
+       "$ref": "#/ElementFilter"
+      },
+      "minItems": 1
+     },
+     "databases": {
+      "$ref": "#/Databases",
+      "description": "Without elements: the databases to list, together. Default: the current database. An element in several of them is listed once."
+     },
+     "filter": {
+      "$ref": "#/ElementTypeFloorLayerFilter",
+      "description": "List only the elements of these types, home stories and layers. It narrows the given elements too."
+     },
+     "propertyCriteria": {
+      "type": "array",
+      "description": "List only the elements that match all of these conditions on property values (as GetElementsByCriteria takes them). It narrows the given elements too.",
+      "items": {
+       "$ref": "#/PropertyCriterion"
+      },
+      "minItems": 1
+     },
+     "offset": {
+      "type": "integer",
+      "description": "Skip this many rows: the nextOffset of the previous page. Default: 0.",
+      "minimum": 0
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Return at most this many rows. Default: 500.",
+      "minimum": 1,
+      "maximum": 5000
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "columns"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "columns": {
+      "type": "array",
+      "description": "The header of the table: guid, then the field name or the property's name of each given column.",
+      "items": {
+       "type": "string"
+      }
+     },
+     "rows": {
+      "type": "array",
+      "description": "One row per element of this page: its guid, then the value of each column as a string, in the order of columns. A value is empty when the element has none or the property is not available for it.",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "totalRowCount": {
+      "type": "integer",
+      "description": "The number of listed elements, on every page."
+     },
+     "nextOffset": {
+      "type": "integer",
+      "description": "Only when more rows follow: the offset of the next page."
+     },
+     "executionResultForDatabases": {
+      "type": "array",
+      "description": "Only with databases: whether each database could be read, in the order given.",
+      "items": {
+       "$ref": "#/ExecutionResult"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "columns",
+     "rows",
+     "totalRowCount"
+    ]
+   },
+   "grasshopperComponents": [
+    "GetElementTableComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/GetElementTable.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementTable.py",
+    "description": "Prints the Element ID, layer and story of the walls of the project as a table, 100 rows at a time, then the walls whose Element ID is empty.",
+    "code": "\"\"\"Prints the Element ID, layer and story of the walls of the project as a table, 100 rows at a time, then the\nwalls whose Element ID is empty.\"\"\"\nimport aclib\n\ncolumns = [{'field': 'ElementID'}, {'field': 'Layer'}, {'field': 'Story'}]\nwalls = {'types': ['Wall']}\noffset = 0\nwhile True:\n    table = aclib.RunTapirCommand ('GetElementTable', {'columns': columns, 'filter': walls, 'offset': offset, 'limit': 100})\n    if offset == 0:\n        print ('{} walls'.format (table['totalRowCount']))\n        print ('\\t'.join (table['columns']))\n    for row in table['rows']:\n        print ('\\t'.join (row))\n    if 'nextOffset' not in table:\n        break\n    offset = table['nextOffset']\n\npropertyIds = aclib.RunCommand ('API.GetPropertyIds', {'properties': [{'type': 'BuiltIn', 'nonLocalizedName': 'General_ElementID'}]})\nwithoutId = aclib.RunTapirCommand ('GetElementTable', {\n    'columns': [{'field': 'Layer'}, {'field': 'Story'}],\n    'filter': walls,\n    'propertyCriteria': [{'propertyId': propertyIds['properties'][0]['propertyId'], 'operator': 'equals', 'value': ''}]\n})\nprint ('{} walls without an Element ID'.format (withoutId['totalRowCount']))\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#GetElementTable"
+  },
+  {
    "name": "CaptureElementState",
    "group": "Element Commands",
    "version": "1.8.0",
-   "description": "Captures the current state of the elements of the project and returns a stateId for it, so that GetElementChangesSince can later list what was created, modified and deleted since. The optional type selects how changes are detected (modification stamps by default, or the 3D model). The state is kept in a file in the temporary folder for the Archicad session only: it is lost when the project is closed or Archicad restarts, and ReleaseElementState frees it earlier.",
+   "description": "Captures the current state of the elements of the project and returns a stateId for it, so that GetElementChangesSince can later list what was created, modified and deleted since. The optional type selects how changes are detected (modification stamps by default, or the 3D model, which works only while the 3D window is the current window). The state is kept in a file in the temporary folder for the Archicad session only: it is lost when the project is closed or Archicad restarts, and ReleaseElementState frees it earlier.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -625,45 +1096,7 @@
       "type": "array",
       "description": "Optional list of property evaluation criteria. All criteria must match (AND condition).",
       "items": {
-       "type": "object",
-       "properties": {
-        "propertyId": {
-         "$ref": "#/PropertyId"
-        },
-        "propertyName": {
-         "type": "string",
-         "description": "Case-insensitive property definition name, as shown in the project's language. An error is returned when it matches no property, or properties in more than one group and propertyGroupName is not given. Prefer propertyId in scripts that must work in any language."
-        },
-        "propertyGroupName": {
-         "type": "string",
-         "description": "Case-insensitive property group name, to choose between properties of the same name in different groups."
-        },
-        "operator": {
-         "type": "string",
-         "description": "Evaluation operator. Default is 'equals'. hasValue (alias hasAnyValue) matches a property with a value, isUserUndefined (alias isUndefined) one set to undefined by the user, isNotAvailable one that does not apply to the element. isDefault matches a property whose value comes from its default, hasCustomValue one whose value was set on the element (also to undefined). Archicad gives the default status only together with the evaluated value, so isDefault and hasCustomValue take as long as reading the value, also for expression properties.",
-         "enum": [
-          "equals",
-          "notEquals",
-          "contains",
-          "greaterThan",
-          "lessThan",
-          "greaterOrEqual",
-          "lessOrEqual",
-          "hasValue",
-          "hasAnyValue",
-          "isUndefined",
-          "isUserUndefined",
-          "isNotAvailable",
-          "isDefault",
-          "hasCustomValue"
-         ]
-        },
-        "value": {
-         "type": "string",
-         "description": "Expected value as a string. Required for the comparison operators. For number, integer, length, area, volume and angle properties, equals, notEquals and the range operators compare numbers in internal units (m, m², m³, rad) written with a decimal point, independent of the project's display settings; other properties compare the displayed text, case-insensitively."
-        }
-       },
-       "additionalProperties": false
+       "$ref": "#/PropertyCriterion"
       }
      },
      "countOnly": {
@@ -831,7 +1264,7 @@
    "name": "SetDetailsOfElements",
    "group": "Element Commands",
    "version": "1.0.7",
-   "description": "Sets the details of the given elements. Every element type: Element ID (id), story (floorIndex), layer (layerIndex) and display order (drawIndex). In typeSpecificDetails: Wall - start and end point, height, base offset, and the start and end thickness of a trapezoid wall; Zone - the ZoneSettings fields (the same as ModifyZones); Line - start and end point, pen, line type, room separator; Arc and Circle - origin, radius, angle, ratio, start and end angle (arcs only), reflected, pen, line type, room separator; Polyline - points and arcs, pen, line type, room separator; Spline - pen, line type, room separator; Hatch - outline, holes, contour pen, fill pen and background pen or colors, fill or building material, area display, room special, fill orientation, fill category and contour line type; Hotspot - position, height, pen; Text - text, position, angle, height, justification; Label - the text of a text label; Drawing - position, angle, ratio, model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale in Autotext, border, title library part, pen table (penTableUsageMode, penTableIndex), colorMode, isTransparentBackground, rasterizeDPI, the anchor (anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's update type (manualUpdate). Not written, because the Archicad API does not take them: the geometry of a Spline, the source of a Drawing (use ChangeDrawingLink), the Drawing Manager's stored in project, and often a placed Drawing's drawingScale, which comes from its source view (the element's result then names the kept value). Other wall, slab, column, beam, stair and object settings are written by their Modify commands, and the name, ID and clip polygon of Detail and Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail the item, and nothing of it is changed. An element Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason; a Drawing setting Archicad kept unchanged is named in a failed execution result too.",
+   "description": "Sets the details of the given elements. Every element type: Element ID (id), story (floorIndex), layer (layerIndex) and display order (drawIndex). In typeSpecificDetails: Wall - start and end point, height, base offset, and the start and end thickness of a trapezoid wall; Zone - the ZoneSettings fields (the same as ModifyZones); Line - start and end point, pen, line type, room separator; Arc and Circle - origin, radius, angle, ratio, start and end angle (arcs only), reflected, pen, line type, room separator; Polyline - points and arcs, pen, line type, room separator; Spline - pen, line type, room separator; Hatch - outline, holes, contour pen, fill pen and background pen or colors, fill or building material, area display, room special, fill orientation, fill category and contour line type; Hotspot - position, height, pen; Text - text, position, angle, height, justification; Label - the text of a text label; Drawing - position, angle, ratio, model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale in Autotext, border, title library part, pen table (penTableUsageMode, penTableIndex), colorMode, isTransparentBackground, rasterizeDPI, the anchor (anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's update type (manualUpdate). Not written, because the Archicad API does not take them: the geometry of a Spline, the source of a Drawing (use ChangeDrawingLink), the Drawing Manager's stored in project, and often a placed Drawing's drawingScale, which comes from its source view (the element's result then names the kept value). Other wall, slab, column, beam, stair and object settings are written by their Modify commands, and the name, ID and clip polygon of Detail and Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail the item, and nothing of it is changed. An element of another database than the current one (a 3D Document, a worksheet, a detail, a layout ...) is changed in its own database, and the front window stays as it is; when Archicad cannot switch to that database, the item fails and nothing of it is changed. An element Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason; a Drawing setting Archicad kept unchanged is named in a failed execution result too.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -863,7 +1296,8 @@
            "type": "number"
           },
           "drawIndex": {
-           "type": "number"
+           "type": "number",
+           "description": "The element's level in Archicad's Display Order (Bring Forward, Send Backward): a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front), or 0 to reset the element to the default level of its type (Reset Display Order), e.g. 6 for a fill. Only the level changes; among the elements of the same level the element keeps its place. Doors, windows and skylights cannot go below level 7 or below their wall or roof. Any other value (15, -1, 2.5) gives an error item and changes nothing of the element."
           },
           "typeSpecificDetails": {
            "$ref": "#/TypeSpecificSettings"
@@ -920,6 +1354,7 @@
     "RoofsComponent",
     "SetDetailsOfTextsComponent",
     "SetDetailsOfWallsComponent",
+    "SetDrawOrderComponent",
     "SlabsComponent",
     "SplinesComponent",
     "TextsComponent",
@@ -1184,7 +1619,9 @@
      "executionResults"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "SetCategoryValuesOfDefaultsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/SetCategoryValuesOfDefaults.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetCategoryValuesOfDefaults.py",
@@ -1549,7 +1986,9 @@
      "polygonVertexIdsOfElements"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "GetPolygonVertexIdsOfElementsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/GetPolygonVertexIdsOfElements.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetPolygonVertexIdsOfElements.py",
@@ -2308,7 +2747,7 @@
    "name": "GetSurfaceTypesOfElements",
    "group": "Element Commands",
    "version": "1.8.0",
-   "description": "Gets the surface type of every polygon of the 3D model of the given elements, as ACAPI_Polygon_PolygonId2SurfaceType returns it: for each element its polygons with their body index, polygon index, polygon id and the numeric API_SurfaceTypeID value. The model is generated with separate components in a temporary sight, so the 3D window is not changed. The output is aligned with the input array of elements. Available from Archicad 28.",
+   "description": "Gets the surface type of every polygon of the 3D model of the given elements, as ACAPI_Polygon_PolygonId2SurfaceType returns it: for each element its polygons with their body index, polygon index, polygon id and the numeric API_SurfaceTypeID value; 0 (not specified) for the polygons of a window, door or other GDL-based element, which have no surface type. The model is generated with separate components in a temporary sight, so the 3D window is not changed, and from the floor plan when a section, elevation or other 2D window is active. The output is aligned with the input array of elements. Available from Archicad 28.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2736,7 +3175,9 @@
      "railings"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "GetRailingSegmentPatternsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/GetRailingSegmentPatterns.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetRailingSegmentPatterns.py",
@@ -2841,7 +3282,9 @@
      "fields"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "GetElementFieldDefinitionsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/GetElementFieldDefinitions.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementFieldDefinitions.py",
@@ -2898,7 +3341,9 @@
      "elementFields"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "GetElementFieldsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/GetElementFields.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetElementFields.py",
@@ -2947,7 +3392,9 @@
      "executionResults"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "SetElementFieldsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/SetElementFields.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetElementFields.py",
@@ -3008,7 +3455,9 @@
      "fieldsOfElementDefaults"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "GetFieldsOfElementDefaultsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/GetFieldsOfElementDefaults.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetFieldsOfElementDefaults.py",
@@ -3057,7 +3506,9 @@
      "executionResults"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "SetFieldsOfElementDefaultsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/SetFieldsOfElementDefaults.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetFieldsOfElementDefaults.py",
@@ -3134,7 +3585,7 @@
    "name": "GetConnectedElements",
    "group": "Element Commands",
    "version": "1.1.4",
-   "description": "Gets the elements hosted by (connected to) the given owner elements, filtered to the given element type: for example the Windows or Doors of a Wall, the frames, panels, junctions and accessories of a Curtain Wall, the risers, treads and structures of a Stair, or the posts, rails and panels of a Railing.",
+   "description": "Gets the elements hosted by (connected to) the given owner elements, filtered to the given element type: for example the Windows or Doors of a Wall, the frames, panels, junctions and accessories of a Curtain Wall, the risers, treads and structures of a Stair, or the posts, rails and panels of a Railing, or the segments of a Beam or Column. The subelements of a Curtain Wall, Stair, Railing, Beam or Column are the ones GetSubelementsOfHierarchicalElements lists, of the given type.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -4216,7 +4667,7 @@
    "name": "MoveElements",
    "group": "Element Commands",
    "version": "1.0.2",
-   "description": "Moves elements with a given vector. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently.",
+   "description": "Moves elements with a given vector. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently. A hotlink instance is refused with a failed execution result: move, rotate or mirror it with ChangeHotlinkInstances.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -4543,7 +4994,7 @@
    "name": "ElevateElements",
    "group": "Element Commands",
    "version": "2.0.0",
-   "description": "Moves elements vertically by a given offset in meters, like Edit > Move > Elevate. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently.",
+   "description": "Moves elements vertically by a given offset in meters, like Edit > Move > Elevate. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently. A hotlink instance is refused with a failed execution result: move, rotate or mirror it with ChangeHotlinkInstances.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -4605,7 +5056,7 @@
    "name": "RotateElements",
    "group": "Element Commands",
    "version": "1.5.3",
-   "description": "Rotates elements around a reference point. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently.",
+   "description": "Rotates elements around a reference point. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently. A hotlink instance is refused with a failed execution result: move, rotate or mirror it with ChangeHotlinkInstances.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -4687,7 +5138,7 @@
    "name": "MirrorElements",
    "group": "Element Commands",
    "version": "1.7.3",
-   "description": "Mirrors elements across an axis given by two points on the floor plan, optionally as a copy. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently.",
+   "description": "Mirrors elements across an axis given by two points on the floor plan, optionally as a copy. An element that cannot be edited (its layer is hidden or locked, it is locked, or it is not available in teamwork) gets a failed execution result naming the reason instead of being skipped silently. A hotlink instance is refused with a failed execution result: move, rotate or mirror it with ChangeHotlinkInstances.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -4949,7 +5400,7 @@
     "properties": {
      "elements": {
       "$ref": "#/Elements",
-      "description": "The elements to delete, of any database (the floor plan, a section, a worksheet, a layout, ...): each is deleted in the database that contains it, whichever window is the current one, and the current window stays. The zones among them are deleted before all the others, so an automatic zone deleted together with its bounding elements is gone before its boundary is. Deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found around the clicked point' dialog, which blocks the command until someone clicks it in Archicad."
+      "description": "The elements to delete, of any database (the floor plan, a section, a worksheet, a layout, ...): each is deleted in the database that contains it, whichever window is the current one, and the current window stays. The zones among them are deleted before all the others, so an automatic zone deleted together with its bounding elements is gone before its boundary is; likewise the cameras are deleted before the other elements, so a Camera Set can be deleted together with its cameras. Deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found around the clicked point' dialog, which blocks the command until someone clicks it in Archicad."
      },
      "dryRun": {
       "$ref": "#/DryRun"
@@ -5273,7 +5724,7 @@
    "name": "GetMarkerParametersOfElements",
    "group": "Element Commands",
    "version": "1.7.1",
-   "description": "Gets the marker library part and the marker's GDL parameters (name, type, value) of the given Window, Door and Change Marker elements. The marker of an opening is the stamp drawn next to it on the floor plan; its parameters are separate from the opening's own GDL parameters, which GetGDLParametersOfElements returns. The marker of a Change Marker is its marker head, e.g. with the texts typed into it; a Change Marker with only a cloud has no marker and gets an error. GetDetailsOfElements gives the Change a Change Marker is linked to.",
+   "description": "Gets the marker library part and the marker's GDL parameters (name, type, value) of the given Window, Door, Skylight and Change Marker elements. The marker of an opening is the stamp drawn next to it on the floor plan; its parameters are separate from the opening's own GDL parameters, which GetGDLParametersOfElements returns. The marker of a Change Marker is its marker head, e.g. with the texts typed into it; a Change Marker with only a cloud has no marker and gets an error. GetDetailsOfElements gives the Change a Change Marker is linked to.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -5291,7 +5742,7 @@
     "properties": {
      "markerParametersOfElements": {
       "type": "array",
-      "description": "The marker of each given element, in the order of the input, or an error for an element that is not a window, a door or a change marker, or has no marker (a change marker with only a cloud).",
+      "description": "The marker of each given element, in the order of the input, or an error for an element that is not a window, a door, a skylight or a change marker, or has no marker (a change marker with only a cloud).",
       "items": {
        "type": "object",
        "oneOf": [
@@ -5342,7 +5793,7 @@
    "name": "SetMarkerParametersOfElements",
    "group": "Element Commands",
    "version": "1.7.1",
-   "description": "Sets the given GDL parameters of the marker of the given Window, Door and Change Marker elements (the marker head of a Change Marker). The element's own settings and the other marker parameters are left as they are. An element from a hotlinked module is refused: its marker can only be changed in the module's source file.",
+   "description": "Sets the given GDL parameters of the marker of the given Window, Door, Skylight and Change Marker elements (the marker head of a Change Marker). The element's own settings and the other marker parameters are left as they are. The marker of a Skylight is read back, and a value Archicad does not keep gives a failed execution result naming it. An element from a hotlinked module is refused: its marker can only be changed in the module's source file.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -5630,7 +6081,9 @@
      "stamp"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "GetZoneStampOfDefaultsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/GetZoneStampOfDefaults.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetZoneStampOfDefaults.py",
@@ -5678,7 +6131,9 @@
      "executionResult"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "SetZoneStampOfDefaultsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/SetZoneStampOfDefaults.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/SetZoneStampOfDefaults.py",
@@ -5874,13 +6329,13 @@
    "name": "SetMarkerLibraryPartOfElements",
    "group": "Element Commands",
    "version": "2.0.0",
-   "description": "Changes which library part the marker of the given Window and Door elements uses, given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted. A Window or Door without a marker gets one, with this library part and the other marker settings of the tool's defaults; an error is returned when Archicad does not add it. The marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change afterwards; the opening's own settings are left as they are. An element from a hotlinked module is refused: its marker can only be changed in the module's source file.",
+   "description": "Changes which library part the marker of the given Window, Door and Skylight elements uses, given by its name (find the available ones with GetAvailableLibraryParts); only a marker library part for the opening's type is accepted. A Window, Door or Skylight without a marker gets one, with this library part and the other marker settings of the tool's defaults; an error is returned when Archicad does not add it or the marker read back does not use the library part. The marker gets the new library part's default parameters, which SetMarkerParametersOfElements can change afterwards; the opening's own settings are left as they are. An element from a hotlinked module is refused: its marker can only be changed in the module's source file.",
    "inputSchema": {
     "type": "object",
     "properties": {
      "elementsWithMarkerLibraryPart": {
       "type": "array",
-      "description": "The elements with the library part their marker should use. A Window or Door without a marker gets one with this library part.",
+      "description": "The elements with the library part their marker should use. A Window, Door or Skylight without a marker gets one with this library part.",
       "items": {
        "type": "object",
        "properties": {
@@ -5889,7 +6344,7 @@
         },
         "libraryPartName": {
          "type": "string",
-         "description": "The name of the library part the marker should use, as GetMarkerParametersOfElements and GetAvailableLibraryParts report it. It has to be a marker library part: Archicad's marker parent for windows or doors, or a library part derived from it. Any other library part is refused."
+         "description": "The name of the library part the marker should use, as GetMarkerParametersOfElements and GetAvailableLibraryParts report it. It has to be a marker library part: Archicad's marker parent for the element's type (window, door or skylight), or a library part derived from it. Any other library part is refused."
         }
        },
        "additionalProperties": false,
@@ -5990,6 +6445,9 @@
         "id": {
          "type": "string",
          "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
         },
         "layerIndex": {
          "type": "integer",
@@ -6179,6 +6637,9 @@
          "type": "string",
          "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
         },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
         "layerIndex": {
          "type": "integer",
          "minimum": 1,
@@ -6236,7 +6697,22 @@
         },
         "geometryType": {
          "$ref": "#/WallModificationGeometryType",
-         "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal is not settable here; it is read-only via GetDetailsOfElements. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on."
+         "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. A wall with windows or doors cannot become polygonal. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again). ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted; send Straight or Trapezoid to change its outline to one of those. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on."
+        },
+        "polygonOutline": {
+         "type": "array",
+         "description": "The outline of a Polygonal wall (geometryType), at least 3 points, as GetDetailsOfElements returns it: a closing point that repeats the first one is dropped. Replaces the outline of a polygonal wall in ModifyWalls; its begCoordinate and endCoordinate (the item's, or else the wall's own) must be the two ends of one of its straight edges, in its order.",
+         "items": {
+          "$ref": "#/Coordinate2D"
+         },
+         "minItems": 3
+        },
+        "polygonArcs": {
+         "type": "array",
+         "description": "The curved edges of polygonOutline, 0-based as GetDetailsOfElements returns them: an arc goes from point begIndex to point begIndex + 1, and on the closing edge of n points from n - 1 to n. Only with polygonOutline; the edge that carries the reference line must be straight.",
+         "items": {
+          "$ref": "#/PolyArc"
+         }
         },
         "begThickness": {
          "type": "number",
@@ -6444,6 +6920,9 @@
          "type": "string",
          "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
         },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
         "layerIndex": {
          "type": "integer",
          "minimum": 1,
@@ -6628,6 +7107,9 @@
         "id": {
          "type": "string",
          "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
         },
         "layerIndex": {
          "type": "integer",
@@ -7172,6 +7654,9 @@
         "id": {
          "type": "string",
          "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
         },
         "layerIndex": {
          "type": "integer",
@@ -8116,7 +8601,7 @@
          "Linked",
          "NotLinked"
         ],
-        "description": "Whether the opening's width and height are linked. While they are linked, giving both width and height makes a square of the height; give NotLinked with them to get a different width and height."
+        "description": "Whether the opening's width and height are linked. While they are linked, setting one sets the other to the same size, and a width and a height that differ are refused with an error item (or error) that changes nothing; give NotLinked with them to get a different width and height. The given linkedStatus counts, else the opening's (for PlaceOpenings, the Opening tool's)."
        },
        "shapeType": {
         "type": "string",
@@ -8397,7 +8882,7 @@
             "Linked",
             "NotLinked"
            ],
-           "description": "Whether the opening's width and height are linked. While they are linked, giving both width and height makes a square of the height; give NotLinked with them to get a different width and height."
+           "description": "Whether the opening's width and height are linked. While they are linked, setting one sets the other to the same size, and a width and a height that differ are refused with an error item (or error) that changes nothing; give NotLinked with them to get a different width and height. The given linkedStatus counts, else the opening's (for PlaceOpenings, the Opening tool's)."
           },
           "shapeType": {
            "type": "string",
@@ -9597,7 +10082,7 @@
             "Linked",
             "NotLinked"
            ],
-           "description": "Whether the opening's width and height are linked. While they are linked, giving both width and height makes a square of the height; give NotLinked with them to get a different width and height."
+           "description": "Whether the opening's width and height are linked. While they are linked, setting one sets the other to the same size, and a width and a height that differ are refused with an error item (or error) that changes nothing; give NotLinked with them to get a different width and height. The given linkedStatus counts, else the opening's (for PlaceOpenings, the Opening tool's)."
           },
           "shapeType": {
            "type": "string",
@@ -10052,6 +10537,9 @@
         "id": {
          "type": "string",
          "description": "Optional Element ID of the new element. When omitted the element gets the next automatic ID of its tool."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
         },
         "shellClass": {
          "$ref": "#/ShellClass",
@@ -10596,6 +11084,9 @@
          "type": "string",
          "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
         },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
         "templateElementId": {
          "$ref": "#/ElementId",
          "description": "Optional existing Railing whose settings the new railing takes instead of the tool defaults (or the favorite): its node and segment settings, from which the posts, rails, handrails, toprails, panels and balusters are generated, its story visibility, pens, bottom offset, layer, home story and renovation status. floorIndex, bottomOffset and height given here override them. The reference line of a railing cannot be changed through the Archicad API, so a railing is given a new reference line by creating it again with itself as templateElementId and deleting the old one."
@@ -10781,6 +11272,9 @@
          "type": "string",
          "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
         },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
         "coordinates": {
          "type": "array",
          "description": "The 2D coordinates of the reference line of the curtain wall on the floor plan. Each pair of consecutive coordinates becomes one straight segment, so two coordinates give a single-segment curtain wall.",
@@ -10947,7 +11441,7 @@
         },
         "textPlacement": {
          "$ref": "#/DimensionTextPlacement",
-         "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+         "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422)."
         },
         "defaultWitnessForm": {
          "type": "string",
@@ -10966,7 +11460,7 @@
         },
         "staticDimension": {
          "type": "boolean",
-         "description": "Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). A new dimension is not static without it, whatever favoriteName or the Dimension tool defaults say. The witness points are written as given either way (by elementId or by coordinate)."
+         "description": "Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one."
         },
         "onlyDimensionText": {
          "type": "boolean",
@@ -10982,11 +11476,11 @@
         },
         "layeredElementDimensions": {
          "$ref": "#/LayeredElementDimensions",
-         "description": "Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+         "description": "Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings."
         },
         "textBox": {
          "$ref": "#/DimensionNote",
-         "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item."
+         "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
         },
         "textFillOrder": {
          "type": "string",
@@ -11022,7 +11516,8 @@
          "items": {
           "$ref": "#/AssociativeWitnessPoint"
          },
-         "minItems": 2
+         "minItems": 1,
+         "description": "The witness points: at least 2, or 1 for an Elevation dimension (appearance Elevation), a single level mark as Archicad places one by hand (#3551)."
         }
        },
        "additionalProperties": false,
@@ -11138,7 +11633,7 @@
         },
         "textPlacement": {
          "$ref": "#/DimensionTextPlacement",
-         "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+         "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422)."
         },
         "defaultWitnessForm": {
          "type": "string",
@@ -11157,7 +11652,7 @@
         },
         "staticDimension": {
          "type": "boolean",
-         "description": "Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). A new dimension is not static without it, whatever favoriteName or the Dimension tool defaults say. The witness points are written as given either way (by elementId or by coordinate)."
+         "description": "Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one."
         },
         "onlyDimensionText": {
          "type": "boolean",
@@ -11173,11 +11668,11 @@
         },
         "layeredElementDimensions": {
          "$ref": "#/LayeredElementDimensions",
-         "description": "Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+         "description": "Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings."
         },
         "textBox": {
          "$ref": "#/DimensionNote",
-         "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item."
+         "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
         },
         "textFillOrder": {
          "type": "string",
@@ -11361,7 +11856,7 @@
         },
         "textPlacement": {
          "$ref": "#/DimensionTextPlacement",
-         "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+         "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422)."
         },
         "defaultWitnessForm": {
          "type": "string",
@@ -11380,7 +11875,7 @@
         },
         "staticDimension": {
          "type": "boolean",
-         "description": "Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). A new dimension is not static without it, whatever favoriteName or the Dimension tool defaults say. The witness points are written as given either way (by elementId or by coordinate)."
+         "description": "Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one."
         },
         "onlyDimensionText": {
          "type": "boolean",
@@ -11396,11 +11891,11 @@
         },
         "layeredElementDimensions": {
          "$ref": "#/LayeredElementDimensions",
-         "description": "Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+         "description": "Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings."
         },
         "textBox": {
          "$ref": "#/DimensionNote",
-         "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item."
+         "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
         },
         "textFillOrder": {
          "type": "string",
@@ -11473,7 +11968,7 @@
    "name": "ModifyAssociativeDimensions",
    "group": "Element Commands",
    "version": "2.0.0",
-   "description": "Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the opening heights and the layered element dimensioning, with the same keys as the dimension creation commands. The text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which can contain the measured value), superscript, the text position and the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys. witnessPointCoordinates moves single static witness points (not attached to an element), while the other points of the chain stay. The dimension is read back, and a setting Archicad did not keep fails the item. Not written: the witness points attached to elements, the dimension line position and direction (use MoveElements).",
+   "description": "Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the opening heights and the layered element dimensioning, with the same keys as the dimension creation commands. The text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which can contain the measured value), superscript, the text position and the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys. witnessPointCoordinates moves single static witness points (not attached to an element), while the other points of the chain stay. The dimension is read back, and a setting Archicad did not keep fails the item. Archicad does not keep (#3422): staticDimension, which follows the witness points (static when they are all coordinates); layeredElementDimensions; textPlacement.advanced without the Centered method; and textBox.textAngle, arrowVisible and anchorAtTextEnd on the texts Archicad places itself. Not written: the witness points attached to elements, the dimension line position and direction (use MoveElements).",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -11572,7 +12067,7 @@
         },
         "textPlacement": {
          "$ref": "#/DimensionTextPlacement",
-         "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them)."
+         "description": "Optional text placement method of the dimension texts, as in the Dimension Settings; give any of its fields. The others stay as they are (on creation: as favoriteName or the Dimension tool defaults give them). advanced belongs to the Centered method: give method Centered with it, as Archicad 29 did not keep it on a dimension with the Flexible method (#3422)."
         },
         "defaultWitnessForm": {
          "type": "string",
@@ -11591,7 +12086,7 @@
         },
         "staticDimension": {
          "type": "boolean",
-         "description": "Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). A new dimension is not static without it, whatever favoriteName or the Dimension tool defaults say. The witness points are written as given either way (by elementId or by coordinate)."
+         "description": "Optional Static dimension checkbox of the Dimension Settings (API defStaticDim). The witness points are written as given either way (by elementId or by coordinate), and Archicad sets this checkbox from them: on Archicad 26, 28 and 29 a dimension whose witness points are all coordinates read back static and one attached to elements not static, whatever was given, and ModifyAssociativeDimensions could not change it, so an item that gives the other value fails (#3422). Give coordinates for a static dimension and elements for an associative one."
         },
         "onlyDimensionText": {
          "type": "boolean",
@@ -11607,11 +12102,11 @@
         },
         "layeredElementDimensions": {
          "$ref": "#/LayeredElementDimensions",
-         "description": "Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
+         "description": "Optional automatic dimensioning of layered (composite) elements. Give any of the three; the others stay as they are. On Archicad 26, 28 and 29 Archicad kept neither a value given on creation nor a change: a new dimension had the Dimension tool's setting whatever was given, and ModifyAssociativeDimensions fails an item that changes it (#3422). Read the value back with GetDetailsOfElements, and change it in Archicad's Dimension Settings."
         },
         "textBox": {
          "$ref": "#/DimensionNote",
-         "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item."
+         "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
         },
         "textFillOrder": {
          "type": "string",
@@ -11863,6 +12358,9 @@
          "type": "number",
          "description": "Optional story index of the new zone. An automatic zone (geometry.referencePosition) is found around its reference point on this story, which is made active in the floor plan while the zone is created; the previously active story is restored afterwards."
         },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
         "layerIndex": {
          "type": "integer",
          "minimum": 1,
@@ -12026,6 +12524,9 @@
          "type": "number",
          "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
         },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
         "layerIndex": {
          "type": "integer",
          "description": "Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used."
@@ -12070,7 +12571,7 @@
         },
         "coordinates": {
          "type": "array",
-         "description": "The 2D coordinates of the polyline.",
+         "description": "The 2D coordinates of the polyline. Two consecutive points must not be the same point: such a polyline is refused with an error naming them (RegularizePolylines removes them).",
          "items": {
           "$ref": "#/Coordinate2D"
          },
@@ -12173,7 +12674,7 @@
         },
         "coordinates": {
          "type": "array",
-         "description": "The new points of the polyline, replacing all of its points, as CreatePolylines takes them and GetDetailsOfElements returns them. Optional parameter.",
+         "description": "The new points of the polyline, replacing all of its points, as CreatePolylines takes them and GetDetailsOfElements returns them; two consecutive points must not be the same point. Optional parameter.",
          "items": {
           "$ref": "#/Coordinate2D"
          },
@@ -12215,7 +12716,9 @@
      "executionResults"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "ModifyPolylinesComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/ModifyPolylines.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyPolylines.py",
@@ -12251,6 +12754,9 @@
          "type": "number",
          "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
         },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
         "layerIndex": {
          "type": "integer",
          "description": "Layer attribute index to place the line on. Optional parameter, by default the current layer is used."
@@ -12275,15 +12781,15 @@
         },
         "roomSeparator": {
          "type": "boolean",
-         "description": "Is this a zone boundary line? Optional, defaults to false."
+         "description": "Is this a zone boundary line (the Zone Boundary setting of the tool)? Optional; when omitted, the setting of the favorite given by favoriteName, or else of the tool defaults, is kept, so the new element may be a zone boundary. Give false to make sure it is not."
         },
         "linePenIndex": {
          "type": "integer",
-         "description": "Optional pen index. By default the current pen is used."
+         "description": "Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used."
         },
         "lineTypeId": {
          "$ref": "#/AttributeId",
-         "description": "Optional line type attribute. By default the current line type is used."
+         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
         }
        },
        "additionalProperties": false,
@@ -12354,6 +12860,9 @@
          "type": "number",
          "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
         },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
         "layerIndex": {
          "type": "integer",
          "description": "Layer attribute index to place the arc on. Optional parameter, by default the current layer is used."
@@ -12404,15 +12913,15 @@
         },
         "roomSeparator": {
          "type": "boolean",
-         "description": "Is this a zone boundary line? Optional, defaults to false."
+         "description": "Is this a zone boundary line (the Zone Boundary setting of the tool)? Optional; when omitted, the setting of the favorite given by favoriteName, or else of the tool defaults, is kept, so the new element may be a zone boundary. Give false to make sure it is not."
         },
         "linePenIndex": {
          "type": "integer",
-         "description": "Optional pen index. By default the current pen is used."
+         "description": "Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used."
         },
         "lineTypeId": {
          "$ref": "#/AttributeId",
-         "description": "Optional line type attribute. By default the current line type is used."
+         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
         }
        },
        "additionalProperties": false,
@@ -12485,6 +12994,9 @@
          "type": "number",
          "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
         },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
         "layerIndex": {
          "type": "integer",
          "description": "Layer attribute index to place the circle on. Optional parameter, by default the current layer is used."
@@ -12497,15 +13009,15 @@
         },
         "roomSeparator": {
          "type": "boolean",
-         "description": "Is this a zone boundary line? Optional, defaults to false."
+         "description": "Is this a zone boundary line (the Zone Boundary setting of the tool)? Optional; when omitted, the setting of the favorite given by favoriteName, or else of the tool defaults, is kept, so the new element may be a zone boundary. Give false to make sure it is not."
         },
         "linePenIndex": {
          "type": "integer",
-         "description": "Optional pen index. By default the current pen is used."
+         "description": "Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used."
         },
         "lineTypeId": {
          "$ref": "#/AttributeId",
-         "description": "Optional line type attribute. By default the current line type is used."
+         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
         }
        },
        "additionalProperties": false,
@@ -12575,6 +13087,9 @@
         "floorInd": {
          "type": "number",
          "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
         },
         "layerIndex": {
          "type": "integer",
@@ -12702,6 +13217,9 @@
          "type": "number",
          "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
         },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
         "layerIndex": {
          "type": "integer",
          "minimum": 1,
@@ -12736,7 +13254,9 @@
      "elements"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "CreatePicturesComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/CreatePictures.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreatePictures.py",
@@ -12771,6 +13291,9 @@
         "floorInd": {
          "type": "number",
          "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
         },
         "layerIndex": {
          "type": "integer",
@@ -13013,7 +13536,9 @@
      "executionResults"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "ModifyHatchesComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/ModifyHatches.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyHatches.py",
@@ -13049,6 +13574,9 @@
          "type": "number",
          "description": "The identifier of the floor. Optional parameter, by default the current floor is used."
         },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
         "layerIndex": {
          "type": "integer",
          "description": "Layer attribute index to place the spline on. Optional parameter, by default the current layer is used."
@@ -13079,15 +13607,15 @@
         },
         "roomSeparator": {
          "type": "boolean",
-         "description": "Is this a zone boundary line? Optional, defaults to false."
+         "description": "Is this a zone boundary line (the Zone Boundary setting of the tool)? Optional; when omitted, the setting of the favorite given by favoriteName, or else of the tool defaults, is kept, so the new element may be a zone boundary. Give false to make sure it is not."
         },
         "linePenIndex": {
          "type": "integer",
-         "description": "Optional pen index. By default the current pen is used."
+         "description": "Optional pen index. By default the pen of the favorite given by favoriteName, or else of the tool defaults, is used."
         },
         "lineTypeId": {
          "$ref": "#/AttributeId",
-         "description": "Optional line type attribute. By default the current line type is used."
+         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
         }
        },
        "additionalProperties": false,
@@ -13240,6 +13768,9 @@
          "items": {
           "$ref": "#/ElementGDLParameterData"
          }
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
         },
         "layerIndex": {
          "type": "integer",
@@ -13405,6 +13936,9 @@
          "items": {
           "$ref": "#/ElementGDLParameterData"
          }
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
         },
         "layerIndex": {
          "type": "integer",
@@ -13831,7 +14365,7 @@
   {
    "name": "CreateMeshes",
    "group": "Element Commands",
-   "version": "1.1.9",
+   "version": "1.2.0",
    "description": "Creates Mesh elements based on the given parameters.",
    "inputSchema": {
     "type": "object",
@@ -13850,6 +14384,9 @@
         "id": {
          "type": "string",
          "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
         },
         "layerIndex": {
          "type": "integer",
@@ -14018,6 +14555,9 @@
         "id": {
          "type": "string",
          "description": "Optional Element ID of the new element (the ID field of the Settings dialog, shown in schedules and labels; the same string GetDetailsOfElements returns as id). When omitted the element gets the next automatic ID of its tool."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
         },
         "layerIndex": {
          "type": "integer",
@@ -14191,6 +14731,9 @@
          "type": "integer",
          "description": "Optional floor index. If omitted, derived from the coordinate's z value."
         },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
         "layerIndex": {
          "type": "integer",
          "description": "Optional layer attribute index. If omitted, the Text tool default layer is used."
@@ -14286,6 +14829,9 @@
         "floorIndex": {
          "type": "integer",
          "description": "The index of the floor to place the dimension on. Optional parameter, by default the floor of the parent element, otherwise the current floor is used."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
         },
         "layerIndex": {
          "type": "integer",
@@ -14480,6 +15026,9 @@
          "type": "integer",
          "description": "The index of the floor to place the dimension on, when it is created on the floor plan. Optional parameter, by default the current floor is used."
         },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
+        },
         "layerIndex": {
          "type": "integer",
          "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Angle Dimension tool default is used."
@@ -14577,7 +15126,9 @@
      "elements"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "CreateAngleDimensionsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/CreateAngleDimensions.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateAngleDimensions.py",
@@ -14628,6 +15179,9 @@
         "ownerElementLine": {
          "type": "boolean",
          "description": "Optional. Whether the dimension is linked to the line of the element (base.base.line: the arc or the circle itself, the wall's line) rather than to a node, as GetDetailsOfElements returns it. true when not given."
+        },
+        "drawIndex": {
+         "$ref": "#/NewElementDrawIndex"
         },
         "layerIndex": {
          "type": "integer",
@@ -14735,7 +15289,9 @@
      "elements"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "CreateRadialDimensionsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/CreateRadialDimensions.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/CreateRadialDimensions.py",
@@ -14859,7 +15415,9 @@
      "executionResults"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "ModifyRadialDimensionsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/ModifyRadialDimensions.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyRadialDimensions.py",
@@ -14976,7 +15534,9 @@
      "executionResults"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "ModifyAngleDimensionsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/ModifyAngleDimensions.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyAngleDimensions.py",
@@ -14989,7 +15549,7 @@
    "name": "ModifyLevelDimensions",
    "group": "Element Commands",
    "version": "2.0.0",
-   "description": "Changes existing Level Dimension elements: the position of the marker and the settings CreateLevelDimensions takes (pen, text height, pen, font and style, marker type and size, plus sign, angle, origin, text content (measured or custom text with Autotext keys) and text box (textBox, secondTextBox) of both texts, and from Archicad 29 hide with associated element), with the same keys, and the static level, the Static checkbox (staticLevel) and the owner element (parentElementId, or ownerElementId as GetDetailsOfElements reads it, which does not change the Static checkbox).",
+   "description": "Changes existing Level Dimension elements: the position of the marker and the settings CreateLevelDimensions takes (pen, text height, pen, font and style, marker type and size, plus sign, angle, origin, text content (measured or custom text with Autotext keys) and text box (textBox, secondTextBox) of both texts, and from Archicad 29 hide with associated element), with the same keys, and the static level, the Static checkbox (staticLevel) and the owner element (parentElementId, or ownerElementId as GetDetailsOfElements reads it, which does not change the Static checkbox). Archicad does not make an associative level dimension static through the API: level and staticLevel true fail for one with an owner element that is not static yet, before anything is changed; customText shows a fixed value on it instead.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -15008,11 +15568,11 @@
         },
         "level": {
          "type": "number",
-         "description": "New fixed level value in meters (absolute, from the project zero), as CreateLevelDimensions takes it. The dimension becomes static (the Static checkbox on) and shows this value; an owner element is kept, so staticLevel false later shows its height again. Cannot be given with parentElementId or with staticLevel false. Optional parameter."
+         "description": "New fixed level value in meters (absolute, from the project zero), as CreateLevelDimensions takes it. The dimension becomes static (the Static checkbox on) and shows this value. Only for a level dimension without an owner element, or one that is already static: Archicad does not make an associative level dimension static through the API, so the item then fails and nothing is changed; to show a fixed value on an associative one, give textContent Custom with the value in customText. Cannot be given with parentElementId or with staticLevel false. Optional parameter."
         },
         "staticLevel": {
          "type": "boolean",
-         "description": "The Static checkbox. true fixes the value the dimension shows now; false makes it associative again, so it shows the height of its owner element at the position, or the floor level when it has none. Optional parameter."
+         "description": "The Static checkbox. true fixes the value the dimension shows now, for a level dimension without an owner element (Archicad does not make an associative level dimension static through the API, so the item then fails and nothing is changed); false makes it associative again, so it shows the height of its owner element at the position, or the floor level when it has none. Optional parameter."
         },
         "parentElementId": {
          "$ref": "#/ElementId",
@@ -15020,7 +15580,7 @@
         },
         "ownerElementId": {
          "$ref": "#/ElementId",
-         "description": "The owner element as GetDetailsOfElements reads it (ownerElementId, the same Archicad field parentElementId writes), so a level dimension read can be sent back. Sets the owner like parentElementId, but does not change the Static checkbox (staticLevel) itself, so it can be sent back together with the staticLevel read with it. In tests on Archicad 29, staticLevel true failed for a level dimension with an owner, so the round trip is for associative level dimensions. Cannot name another element than a parentElementId given with it. Optional parameter."
+         "description": "The owner element as GetDetailsOfElements reads it (ownerElementId, the same Archicad field parentElementId writes), so a level dimension read can be sent back. Sets the owner like parentElementId, but does not change the Static checkbox (staticLevel) itself, so it can be sent back together with the staticLevel read with it. staticLevel true with an owner is refused for a level dimension that is not static yet, so the round trip is for associative level dimensions and ones already static. Cannot name another element than a parentElementId given with it. Optional parameter."
         },
         "pen": {
          "type": "integer",
@@ -15181,10 +15741,12 @@
          "$ref": "#/ElementId"
         },
         "begCoordinate": {
-         "$ref": "#/Coordinate2D"
+         "$ref": "#/Coordinate2D",
+         "description": "The start of the wall's reference line. On a Polygonal wall it is the start of its reference edge, and a new value is only taken together with polygonOutline (the item fails otherwise)."
         },
         "endCoordinate": {
-         "$ref": "#/Coordinate2D"
+         "$ref": "#/Coordinate2D",
+         "description": "The end of the wall's reference line. On a Polygonal wall it is the end of its reference edge, and a new value is only taken together with polygonOutline (the item fails otherwise)."
         },
         "arcAngle": {
          "type": "number",
@@ -15239,7 +15801,22 @@
         },
         "geometryType": {
          "$ref": "#/WallModificationGeometryType",
-         "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal is not settable here; it is read-only via GetDetailsOfElements. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on."
+         "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. A wall with windows or doors cannot become polygonal. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again). ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted; send Straight or Trapezoid to change its outline to one of those. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on."
+        },
+        "polygonOutline": {
+         "type": "array",
+         "description": "The outline of a Polygonal wall (geometryType), at least 3 points, as GetDetailsOfElements returns it: a closing point that repeats the first one is dropped. Replaces the outline of a polygonal wall in ModifyWalls; its begCoordinate and endCoordinate (the item's, or else the wall's own) must be the two ends of one of its straight edges, in its order.",
+         "items": {
+          "$ref": "#/Coordinate2D"
+         },
+         "minItems": 3
+        },
+        "polygonArcs": {
+         "type": "array",
+         "description": "The curved edges of polygonOutline, 0-based as GetDetailsOfElements returns them: an arc goes from point begIndex to point begIndex + 1, and on the closing edge of n points from n - 1 to n. Only with polygonOutline; the edge that carries the reference line must be straight.",
+         "items": {
+          "$ref": "#/PolyArc"
+         }
         },
         "begThickness": {
          "type": "number",
@@ -16842,7 +17419,7 @@
         },
         "sideMaterial": {
          "$ref": "#/OverriddenMaterial",
-         "description": "Overrides the surface of the sides of the roof; overridden false clears the override. Edges with a custom surface (edgeSideMaterials) keep theirs."
+         "description": "Overrides the surface of the sides of the roof; overridden false clears the override. It goes to every edge without a custom surface (edgeSideMaterials), which then reads back with this surface; edges with a custom surface keep theirs. Kept when edgeSideMaterials is given too."
         },
         "bottomMaterial": {
          "$ref": "#/OverriddenMaterial",
@@ -16854,7 +17431,7 @@
         },
         "edgeSideMaterials": {
          "type": "array",
-         "description": "The custom surface of each edge of the roof's polygon (single-plane roofs) or contour (multi-plane roofs, the polygonOutline and holes of GetDetailsOfElements, not the pivot polygon), one item per edge in the order GetDetailsOfElements reports them in edgeSideMaterials (the outline, then each hole). An overridden item sets the edge's custom surface, overridden false clears it so the edge shows the roof's side surface. Send every edge; the other edges keep their surface when sent as read. The roof is read back after writing, and the item fails when an edge does not have the surface given for it. Cannot be combined with polygonOutline, holes or contourPolygon, nor, on a multi-plane roof, with eavesOverhang, pivotEdges, segmentType, segmentsByArc or segmentsByCircle, which make the contour again.",
+         "description": "The custom surface of each edge of the roof's polygon (single-plane roofs) or contour (multi-plane roofs, the polygonOutline and holes of GetDetailsOfElements, not the pivot polygon), one item per edge in the order GetDetailsOfElements reports them in edgeSideMaterials (the outline, then each hole). An overridden item sets the edge's custom surface, overridden false clears it so the edge shows the roof's side surface. Send every edge; the other edges keep their surface when sent as read. On a single-plane roof, GetDetailsOfElements reports every edge with the surface it shows, so an edge that shows the roof's side surface reads back overridden with it, and the roof's side surface override is kept (Archicad would otherwise drop it as soon as one edge has no surface of its own). The roof is read back after writing, and the item fails when an edge does not have the surface given for it. Cannot be combined with polygonOutline, holes or contourPolygon, nor, on a multi-plane roof, with eavesOverhang, pivotEdges, segmentType, segmentsByArc or segmentsByCircle, which make the contour again.",
          "items": {
           "$ref": "#/OverriddenMaterial"
          }
@@ -17767,7 +18344,7 @@
     "properties": {
      "objectsWithDetails": {
       "type": "array",
-      "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is.",
+      "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
       "items": {
        "type": "object",
        "properties": {
@@ -17898,7 +18475,7 @@
     "properties": {
      "lampsWithDetails": {
       "type": "array",
-      "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is.",
+      "description": "Array of elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. The element is read back: a field of 'visibility' or 'isAutoOnStoryVisibility' given that Archicad did not keep makes the item's result fail and is named in it with the value read back (e.g. 'showAllBelow' true with 'showAllAbove' false, #3417); the other details given are applied.",
       "items": {
        "type": "object",
        "properties": {
@@ -18036,7 +18613,7 @@
     "properties": {
      "textsWithDetails": {
       "type": "array",
-      "description": "Array of Text elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. A change of the text, the runs, or a run-level style field (pen, font, faces, height, effects) rebuilds the content (one paragraph per line, as SetDetailsOfElements does), and on a multi-run text applies that style to every run; a text that wraps keeps its wrap width through the rebuild unless the same item gives a width. The other style fields and a width leave the content as it is.",
+      "description": "Array of Text elements to modify, with the fields to change. Only provided fields are changed; omitted fields are left as-is. A change of the text, the runs, a run-level style field (pen, font, faces, height, effects), or the justification or spacing, which Archicad reads from the paragraphs, rebuilds the content (one paragraph per line, as SetDetailsOfElements does), and on a multi-run text applies that style to every run and paragraph; a text that wraps keeps its wrap width through the rebuild unless the same item gives a width. The other style fields and a width leave the content as it is. A style field Archicad does not apply (it reads back unchanged, e.g. a text frame field) fails the item, naming the field; a spacing outside -10.0 to -1.0 and a textFrameShape other than Rectangle are refused.",
       "items": {
        "type": "object",
        "properties": {
@@ -18205,7 +18782,9 @@
      "elements"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "ModifyPicturesComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/ModifyPictures.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyPictures.py",
@@ -18610,7 +19189,9 @@
      "executionResults"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "ModifyCurtainWallPanelsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/ModifyCurtainWallPanels.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyCurtainWallPanels.py",
@@ -18618,6 +19199,141 @@
     "code": "\"\"\"Assigns a panel class to the first panel of a new curtain wall with ModifyCurtainWallPanels, then reads its class back.\n\nThe panel is found by its GUID, which GetSubelementsOfHierarchicalElements returns. classIndex 1 is the\nfirst panel class of the curtain wall, 2 the second and so on, as listed in its Curtain Wall Settings.\n\"\"\"\nimport aclib\n\ncurtainWall = aclib.RunTapirCommand ('CreateCurtainWalls', {'curtainWallsData': [{\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 6.0, 'y': 0.0}],\n    'zCoordinate': 0.0,\n    'height': 3.0,\n    'primaryPattern': {'sizes': [1.5]}\n}]})['elements'][0]\n\nsubelements = aclib.RunTapirCommand ('GetSubelementsOfHierarchicalElements', {'elements': [curtainWall]})\npanel = subelements['subelements'][0]['cWallPanels'][0]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyCurtainWallPanels', {'panelsWithDetails': [{\n    'panelId': panel['elementId'],\n    'classIndex': 1\n}]}))\n\ndetails = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [panel]})['detailsOfElements'][0]['details']\nprint (details['classIndex'], details['className'])\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyCurtainWallPanels"
+  },
+  {
+   "name": "ModifyCurtainWallClasses",
+   "group": "Element Commands",
+   "version": "2.2.0",
+   "description": "Edits the frame and panel class defaults of Curtain Walls, picked by classIndex or className: the frame contour of a custom frame class (a 60 mm frame is a1 and a2 of 0.03), and the thickness and the outer, inner and edge surfaces of a panel class. The frames and panels of the class take the new values. Written through the class memo of the curtain wall, as the DevKit's Element_Test does, and read back; GetDetailsOfElements lists the classes of a curtain wall.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "curtainWallsWithClasses": {
+      "type": "array",
+      "description": "Curtain Walls whose class defaults to edit, with the classes to change. GetDetailsOfElements lists the frameClasses and panelClasses of a curtain wall. Only the given classes and fields are changed. The frames and panels of a changed class take its new values; frames and panels whose settings were customized apart from their class are left as they are.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "elementId": {
+         "$ref": "#/ElementId"
+        },
+        "frameClasses": {
+         "type": "array",
+         "description": "Custom frame classes to change, each picked by classIndex or className (when both are given they must name the same class).",
+         "items": {
+          "type": "object",
+          "properties": {
+           "classIndex": {
+            "type": "integer",
+            "minimum": 4,
+            "description": "The frame class to change: 4 is the first custom frame class of the curtain wall, 5 the second and so on (the classIndex of its frameClasses in GetDetailsOfElements). The built-in classes 0 to 3 have no class defaults here."
+           },
+           "className": {
+            "type": "string",
+            "description": "The name of the frame class to change, as the Curtain Wall Settings list it."
+           },
+           "frameContour": {
+            "type": "object",
+            "description": "The contour of the frames of the class. Only the given keys are changed. a1 and a2 are each half of the frame width (a 60 mm wide frame has a1 and a2 of 0.03), b2 is the depth outside and b1 + b2 the whole depth.",
+            "properties": {
+             "a1": {
+              "type": "number",
+              "minimum": 0.0,
+              "description": "Contour width inside."
+             },
+             "a2": {
+              "type": "number",
+              "minimum": 0.0,
+              "description": "Contour width outside."
+             },
+             "b1": {
+              "type": "number",
+              "minimum": 0.0,
+              "description": "Contour length inside."
+             },
+             "b2": {
+              "type": "number",
+              "minimum": 0.0,
+              "description": "Contour length outside."
+             }
+            },
+            "additionalProperties": false
+           }
+          },
+          "additionalProperties": false
+         }
+        },
+        "panelClasses": {
+         "type": "array",
+         "description": "Panel classes to change, each picked by classIndex or className (when both are given they must name the same class).",
+         "items": {
+          "type": "object",
+          "properties": {
+           "classIndex": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The panel class to change: 1 is the first panel class of the curtain wall, 2 the second and so on (the classIndex of its panelClasses in GetDetailsOfElements, and of a panel)."
+           },
+           "className": {
+            "type": "string",
+            "description": "The name of the panel class to change, as the Curtain Wall Settings list it."
+           },
+           "thickness": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "description": "The new thickness of the panels of the class (a 35 mm panel is 0.035)."
+           },
+           "outerSurfaceId": {
+            "$ref": "#/AttributeId",
+            "description": "The surface for the outer side of the panels; it overrides the surface of their building material."
+           },
+           "innerSurfaceId": {
+            "$ref": "#/AttributeId",
+            "description": "The surface for the inner side of the panels; it overrides the surface of their building material."
+           },
+           "edgeSurfaceId": {
+            "$ref": "#/AttributeId",
+            "description": "The surface for the edges of the panels; it overrides the surface of their building material."
+           }
+          },
+          "additionalProperties": false
+         }
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "elementId"
+       ]
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "curtainWallsWithClasses"
+    ]
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "executionResults": {
+      "$ref": "#/ExecutionResults"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "executionResults"
+    ]
+   },
+   "grasshopperComponents": [
+    "ModifyCurtainWallClassesComponent"
+   ],
+   "example": {
+    "path": "archicad-addon/Examples/Element/ModifyCurtainWallClasses.py",
+    "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/ModifyCurtainWallClasses.py",
+    "description": "Edits the class defaults of a new curtain wall with ModifyCurtainWallClasses: a 60 mm wide first frame class and a 35 mm first panel class. GetDetailsOfElements lists the frameClasses and panelClasses of a curtain wall; a class is picked by its classIndex or className. a1 and a2 of a frame contour are each half of the frame width. The frames and panels of a changed class take the new values.",
+    "code": "\"\"\"Edits the class defaults of a new curtain wall with ModifyCurtainWallClasses: a 60 mm wide first frame class and a 35 mm first panel class.\n\nGetDetailsOfElements lists the frameClasses and panelClasses of a curtain wall; a class is picked by\nits classIndex or className. a1 and a2 of a frame contour are each half of the frame width. The frames\nand panels of a changed class take the new values.\n\"\"\"\nimport aclib\n\ncurtainWall = aclib.RunTapirCommand ('CreateCurtainWalls', {'curtainWallsData': [{\n    'coordinates': [{'x': 0.0, 'y': 0.0}, {'x': 6.0, 'y': 0.0}],\n    'zCoordinate': 0.0,\n    'height': 3.0,\n    'primaryPattern': {'sizes': [1.5]}\n}]})['elements'][0]\n\ndetails = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [curtainWall]})['detailsOfElements'][0]['details']\nframeClasses = details.get ('frameClasses', [])\npanelClasses = details.get ('panelClasses', [])\n\nchange = {'elementId': curtainWall['elementId']}\nif frameClasses:\n    change['frameClasses'] = [{'classIndex': frameClasses[0]['classIndex'], 'frameContour': {'a1': 0.03, 'a2': 0.03}}]\nif panelClasses:\n    change['panelClasses'] = [{'className': panelClasses[0]['className'], 'thickness': 0.035}]\n\naclib.PrintJson (aclib.RunTapirCommand ('ModifyCurtainWallClasses', {'curtainWallsWithClasses': [change]}))\n\ndetails = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [curtainWall]})['detailsOfElements'][0]['details']\naclib.PrintJson ({'frameClasses': details.get ('frameClasses'), 'panelClasses': details.get ('panelClasses')})\n"
+   },
+   "docsUrl": "https://archicad-api.com/archicad-addon/#ModifyCurtainWallClasses"
   },
   {
    "name": "ModifyStairs",
@@ -19119,7 +19835,9 @@
      "results"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "RecreateCurtainWallsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/RecreateCurtainWalls.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateCurtainWalls.py",
@@ -19195,7 +19913,9 @@
      "results"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "RecreateRailingsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/RecreateRailings.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateRailings.py",
@@ -19363,7 +20083,9 @@
      "results"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "RecreateWindowsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/RecreateWindows.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateWindows.py",
@@ -19426,7 +20148,9 @@
      "results"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "RecreateDoorsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/RecreateDoors.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateDoors.py",
@@ -19488,7 +20212,9 @@
      "results"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "RecreateSkylightsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/RecreateSkylights.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateSkylights.py",
@@ -19550,7 +20276,9 @@
      "results"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "RecreateZonesComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/RecreateZones.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateZones.py",
@@ -19618,7 +20346,9 @@
      "results"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "RecreateAngleDimensionsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/RecreateAngleDimensions.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/RecreateAngleDimensions.py",
@@ -20066,7 +20796,7 @@
    "name": "GetModelExtent",
    "group": "Element Commands",
    "version": "2.0.0",
-   "description": "Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in Window would show.",
+   "description": "Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in Window would show. Archicad gives it from the 3D window; from other windows, such as the floor plan, the command reads it from the 3D model database without changing the visible window, and fails, saying so, when Archicad still refuses.",
    "inputSchema": null,
    "outputSchema": {
     "$ref": "#/BoundingBox3D"
@@ -20439,7 +21169,9 @@
      "profileValuesOfElements"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "GetProfileValuesOfElementsComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Element/GetProfileValuesOfElements.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Element/GetProfileValuesOfElements.py",
@@ -20756,7 +21488,7 @@
   },
   "ElementStateType": {
    "type": "string",
-   "description": "How GetElementChangesSince finds the changed elements between this state and another one. ModificationStamp (the default) compares the modification stamps of the elements, so any change to a tracked element counts. 3DModel compares the 3D model of the elements, so only a change that alters the 3D model counts, and capturing it generates the 3D model of the project. Two states can only be compared when they were captured with the same type. With either type the changes come from Archicad's element difference generator, which tracks the model elements: 2D elements such as texts, labels and hatches can be missing from the result even when they were created, modified or deleted.",
+   "description": "How GetElementChangesSince finds the changed elements between this state and another one. ModificationStamp (the default) compares the modification stamps of the elements, so any change to a tracked element counts. 3DModel compares the 3D model of the elements, so only a change that alters the 3D model counts, and capturing it generates the 3D model of the project; Archicad only sees the 3D model while the 3D window is the current window, so a 3DModel state can only be captured, and compared with the current project, from the 3D window, and the commands fail from other windows. Two states can only be compared when they were captured with the same type. With either type the changes come from Archicad's element difference generator, which tracks the model elements: 2D elements such as texts, labels and hatches can be missing from the result even when they were created, modified or deleted.",
    "enum": [
     "ModificationStamp",
     "3DModel"
@@ -21748,15 +22480,21 @@
    "properties": {
     "red": {
      "type": "number",
-     "description": "Red value between 0.0 and 1.0"
+     "description": "Red value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
     },
     "green": {
      "type": "number",
-     "description": "Green value between 0.0 and 1.0"
+     "description": "Green value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
     },
     "blue": {
      "type": "number",
-     "description": "Blue value between 0.0 and 1.0"
+     "description": "Blue value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
     }
    },
    "additionalProperties": false,
@@ -22399,7 +23137,8 @@
    "type": "string",
    "enum": [
     "Straight",
-    "Trapezoid"
+    "Trapezoid",
+    "Polygonal"
    ],
    "description": "The wall's plan outline shape, distinct from its cross section shape."
   },
@@ -22509,7 +23248,7 @@
     "Modified",
     "Unknown"
    ],
-   "description": "The Drawing Manager's Status column: UpToDate (OK) when the drawing matches its source, Modified when the source changed since the drawing was last updated, Unknown when the status cannot be determined (e.g. a missing external source)."
+   "description": "The Drawing Manager's Status column: UpToDate (OK) when the drawing matches its source, Modified when the source changed since the drawing was last updated, Unknown when the status cannot be determined (e.g. a missing external source). Unknown also covers a status Archicad has not worked out yet, as right after the project is opened or after a model change; opening the Drawing Manager (or its Check Status button) works it out without opening a layout. Opening a layout (ChangeWindow) updates its auto-update drawings, so a read afterwards shows them UpToDate, not their real status."
   },
   "DrawingLinkType": {
    "type": "string",
@@ -22642,7 +23381,7 @@
   },
   "AssociativeWitnessPoint": {
    "type": "object",
-   "description": "A witness point of a dimension. Give elementId (with line, inIndex, special, nodeType, nodeStatus and nodeId as needed, or on a polygon element vertexIndex instead of inIndex and nodeId) for a point associated with an element, or only coordinate for a static point that is not associated with any element, like a point added by hand on empty space. elementId together with coordinate gives an associative point at that location on the element. Points on wall faces (line true) only work on a dimension whose direction is perpendicular to the faces: Archicad rejects or removes a dimension that is even slightly oblique to them (#2505).",
+   "description": "A witness point of a dimension. Give elementId (with line, inIndex, special, nodeType, nodeStatus and nodeId as needed, or on a polygon element vertexIndex instead of inIndex and nodeId) for a point associated with an element, or only coordinate (or coordinate3D) for a static point that is not associated with any element, like a point added by hand on empty space. elementId together with coordinate gives an associative point at that location on the element. Points on wall faces (line true) only work on a dimension whose direction is perpendicular to the faces: Archicad rejects or removes a dimension that is even slightly oblique to them (#2505).",
    "properties": {
     "elementId": {
      "$ref": "#/ElementId"
@@ -22650,6 +23389,10 @@
     "coordinate": {
      "$ref": "#/Coordinate2D",
      "description": "Without elementId: the position of a static (non-associative) witness point; the other fields are ignored for a static point. With elementId: the location of the associative point on the referenced element (written to its base location), e.g. where the dimension line crosses a long or oblique wall face; without it Archicad chooses the point, e.g. the middle of a wall edge. Archicad does not keep it on wall faces (line true): it moves the point to the middle of the face (reported in Archicad 30, #2505). Whether it is kept on other kinds of base is not verified."
+    },
+    "coordinate3D": {
+     "$ref": "#/Coordinate3D",
+     "description": "Instead of coordinate, only for a static point (without elementId): its position in 3D, written to the point's 3D location (API_Base loc3D, which GetDimensionData returns as coordinate3D) and its x and y to its plan position. A level mark placed by hand in a 3D Document stores the 3D point it measures this way (#3551). Not together with coordinate. When Archicad does not keep it, the command reports an error instead of creating the dimension."
     },
     "line": {
      "type": "boolean",
@@ -22849,6 +23592,137 @@
    "required": [
     "guid"
    ]
+  },
+  "PropertyIdArrayItem": {
+   "type": "object",
+   "description": "A wrapper containing the property identifier.",
+   "properties": {
+    "propertyId": {
+     "$ref": "#/PropertyId"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "propertyId"
+   ]
+  },
+  "PropertyValueSummary": {
+   "type": "object",
+   "description": "The values a property has across a set of elements, as Archicad displays them in the project's units: the distinct values with their counts, the blanks, and the elements the property does not apply to.",
+   "properties": {
+    "propertyId": {
+     "$ref": "#/PropertyId"
+    },
+    "elementCount": {
+     "type": "integer",
+     "description": "The number of elements read."
+    },
+    "notAvailableCount": {
+     "type": "integer",
+     "description": "The number of elements the property is not available for (it does not apply to them, or Archicad could not evaluate it)."
+    },
+    "blank": {
+     "type": "object",
+     "description": "The elements whose value is empty.",
+     "properties": {
+      "count": {
+       "type": "integer"
+      },
+      "sampleElements": {
+       "$ref": "#/Elements",
+       "description": "A few of them, when samples were asked for."
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "count"
+     ]
+    },
+    "distinctValueCount": {
+     "type": "integer",
+     "description": "The number of different non-empty values."
+    },
+    "values": {
+     "type": "array",
+     "description": "The values, the most frequent first.",
+     "items": {
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "string",
+        "description": "The value as Archicad displays it."
+       },
+       "count": {
+        "type": "integer",
+        "description": "The number of elements with this value."
+       },
+       "sampleElements": {
+        "$ref": "#/Elements",
+        "description": "A few elements with this value, when samples were asked for."
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "value",
+       "count"
+      ]
+     }
+    },
+    "valuesTruncated": {
+     "type": "boolean",
+     "description": "True when more values qualified than were listed."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "propertyId",
+    "elementCount",
+    "notAvailableCount",
+    "blank",
+    "distinctValueCount",
+    "values"
+   ]
+  },
+  "PropertyCriterion": {
+   "type": "object",
+   "properties": {
+    "propertyId": {
+     "$ref": "#/PropertyId"
+    },
+    "propertyName": {
+     "type": "string",
+     "description": "Case-insensitive property definition name, as shown in the project's language. An error is returned when it matches no property, or properties in more than one group and propertyGroupName is not given. Prefer propertyId in scripts that must work in any language."
+    },
+    "propertyGroupName": {
+     "type": "string",
+     "description": "Case-insensitive property group name, to choose between properties of the same name in different groups."
+    },
+    "operator": {
+     "type": "string",
+     "description": "Evaluation operator. Default is 'equals'. hasValue (alias hasAnyValue) matches a property with a value, isUserUndefined (alias isUndefined) one set to undefined by the user, isNotAvailable one that does not apply to the element. isDefault matches a property whose value comes from its default, hasCustomValue one whose value was set on the element (also to undefined). Archicad gives the default status only together with the evaluated value, so isDefault and hasCustomValue take as long as reading the value, also for expression properties.",
+     "enum": [
+      "equals",
+      "notEquals",
+      "contains",
+      "greaterThan",
+      "lessThan",
+      "greaterOrEqual",
+      "lessOrEqual",
+      "hasValue",
+      "hasAnyValue",
+      "isUndefined",
+      "isUserUndefined",
+      "isNotAvailable",
+      "isDefault",
+      "hasCustomValue"
+     ]
+    },
+    "value": {
+     "type": "string",
+     "description": "Expected value as a string. Required for the comparison operators. For number, integer, length, area, volume and angle properties, equals, notEquals and the range operators compare numbers in internal units (m, m², m³, rad) written with a decimal point, independent of the project's display settings; other properties compare the displayed text, case-insensitively."
+    }
+   },
+   "additionalProperties": false
   },
   "DefaultCategoryValues": {
    "type": "object",
@@ -23097,6 +23971,49 @@
     "object"
    ],
    "description": "The JSON type of the field's value: object for an OverriddenPen or OverriddenAttribute (see ElementFieldOptionalValue)."
+  },
+  "ClassificationSystemId": {
+   "type": "object",
+   "description": "The identifier of a classification system.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ClassificationItemId": {
+   "type": "object",
+   "description": "The identifier of a classification item.",
+   "properties": {
+    "guid": {
+     "$ref": "#/Guid"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "guid"
+   ]
+  },
+  "ClassificationId": {
+   "type": "object",
+   "description": "The element classification identifier.",
+   "properties": {
+    "classificationSystemId": {
+     "$ref": "#/ClassificationSystemId"
+    },
+    "classificationItemId": {
+     "$ref": "#/ClassificationItemId",
+     "description": "The element's classification in the given system. If no value is specified here, the element is Unclassified in this system."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "classificationSystemId"
+   ]
   },
   "ElementPropertyObjects": {
    "type": "object",
@@ -23632,7 +24549,7 @@
     "Unknown"
    ]
   },
-  "DrawingPrimitiveRenovationStatus": {
+  "RenovationStatus": {
    "type": "string",
    "enum": [
     "Undefined",
@@ -23775,7 +24692,7 @@
     },
     "surfaceType": {
      "type": "integer",
-     "description": "The surface type of the polygon: the numeric value of API_SurfaceTypeID as ACAPI_Polygon_PolygonId2SurfaceType returns it."
+     "description": "The surface type of the polygon: the numeric value of API_SurfaceTypeID as ACAPI_Polygon_PolygonId2SurfaceType returns it. 0 (APISurfaceType_NotSpecified) for a polygon Archicad has no surface type for: surface types exist only for beams, columns, slabs, walls, shells and roofs, so every polygon of a window, door or other GDL-based element has 0."
     }
    },
    "additionalProperties": false,
@@ -24811,6 +25728,12 @@
   "CurtainWallFlexibleIndex": {
    "type": "integer",
    "minimum": 0
+  },
+  "NewElementDrawIndex": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 14,
+   "description": "Optional Display Order level (1 to 14) of the new element, the drawIndex GetDetailsOfElements returns and SetDetailsOfElements sets. The element is moved to it right after it is created, in the same undo step. When omitted the new element stays where Archicad puts it: on the default level of its type, on top of the elements already there. When Archicad does not keep the level, the new element is deleted again and the item fails, naming the level it got."
   },
   "ShellClass": {
    "type": "string",
@@ -25916,7 +26839,7 @@
     },
     "customAngle": {
      "type": "number",
-     "description": "The angle of a Custom cut in radians (45 degrees is 0.785398), as Archicad stores it. Only with cutType Custom: a write gives it exactly then, and a read returns it only then. Read a beam or column whose end you cut by hand in Archicad to see which angle gives which cut."
+     "description": "The angle of a Custom cut in radians (45 degrees is 0.785398), as Archicad stores it. Only with cutType Custom: a write gives it exactly then, and a read returns it only then. Read a beam or column whose end you cut by hand in Archicad to see which angle gives which cut. For a column, the Column Settings dialog (End Cuts and Axis) shows 90 degrees plus this angle: 0.392699 (22.5 degrees) shows 112.50 degrees, and a negative angle tilts the cut the other way (-22.5 degrees shows 67.50 degrees)."
     }
    },
    "additionalProperties": false,
@@ -28362,6 +29285,20 @@
     "aboveViewLineTypeId": {
      "$ref": "#/AttributeId",
      "description": "Line type of the curtain wall's view above the cut plane on the floor plan, the overhead lines (API_CurtainWallType::overheadLineType). Omitted when not set."
+    },
+    "frameClasses": {
+     "type": "array",
+     "description": "The custom frame classes of the curtain wall (API_ElementMemo::cWallFrameDefaults), as ModifyCurtainWallClasses changes them. Omitted when Archicad cannot return them.",
+     "items": {
+      "$ref": "#/CurtainWallFrameClass"
+     }
+    },
+    "panelClasses": {
+     "type": "array",
+     "description": "The panel classes of the curtain wall (API_ElementMemo::cWallPanelDefaults), as ModifyCurtainWallClasses changes them. Omitted when Archicad cannot return them.",
+     "items": {
+      "$ref": "#/CurtainWallPanelClass"
+     }
     }
    },
    "additionalProperties": false,
@@ -28387,6 +29324,91 @@
     "pen",
     "belowViewLinePen",
     "aboveViewLinePen"
+   ]
+  },
+  "CurtainWallFrameClass": {
+   "type": "object",
+   "description": "A custom frame class of a curtain wall: the defaults its frames of that class take.",
+   "properties": {
+    "classIndex": {
+     "type": "integer",
+     "description": "The number of the frame class, as the frames and the cells of CreateCurtainWalls and ModifyCurtainWallFrames number it: 4 is the first custom frame class of the curtain wall, 5 the second and so on (0 to 3 are the built-in Deleted, Division, Corner and Boundary classes, which are not listed)."
+    },
+    "className": {
+     "type": "string",
+     "description": "The name of the frame class, as the Curtain Wall Settings list it and GetDetailsOfElements returns it for a frame."
+    },
+    "frameContour": {
+     "type": "object",
+     "description": "The contour of the frames of the class. a1 and a2 are equal and add up to the width of the frame in its Frame Settings (a 60 mm wide frame has a1 and a2 of 0.03); b2 is its depth outside (h) and b1 + b2 its whole depth (b).",
+     "properties": {
+      "a1": {
+       "type": "number",
+       "description": "Contour width inside: half of the frame width."
+      },
+      "a2": {
+       "type": "number",
+       "description": "Contour width outside: half of the frame width."
+      },
+      "b1": {
+       "type": "number",
+       "description": "Contour length inside: the frame depth minus b2."
+      },
+      "b2": {
+       "type": "number",
+       "description": "Contour length outside."
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "a1",
+      "a2",
+      "b1",
+      "b2"
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "classIndex",
+    "className",
+    "frameContour"
+   ]
+  },
+  "CurtainWallPanelClass": {
+   "type": "object",
+   "description": "A panel class of a curtain wall: the defaults its panels of that class take.",
+   "properties": {
+    "classIndex": {
+     "type": "integer",
+     "description": "The number of the panel class, as the panels, the cells of CreateCurtainWalls and ModifyCurtainWallPanels number it: 1 is the first panel class of the curtain wall, 2 the second and so on."
+    },
+    "className": {
+     "type": "string",
+     "description": "The name of the panel class, as the Curtain Wall Settings list it and GetDetailsOfElements returns it for a panel."
+    },
+    "thickness": {
+     "type": "number",
+     "description": "The thickness of the panels of the class."
+    },
+    "outerSurfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface on the outer side of the panels (API_CWPanelType::outerSurfaceMaterial). Omitted when the class does not override it, so the panels show the surface of their building material."
+    },
+    "innerSurfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface on the inner side of the panels (API_CWPanelType::innerSurfaceMaterial). Omitted when the class does not override it."
+    },
+    "edgeSurfaceId": {
+     "$ref": "#/AttributeId",
+     "description": "The surface of the edges of the panels (API_CWPanelType::cutSurfaceMaterial). Omitted when the class does not override it."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "classIndex",
+    "className",
+    "thickness"
    ]
   },
   "CurtainWallSegmentDetails": {
@@ -30112,7 +31134,7 @@
     },
     "advanced": {
      "type": "boolean",
-     "description": "Centered method: use the advanced logic (API advanced)."
+     "description": "Centered method: use the advanced logic (API advanced). Give it with method Centered: Archicad 29 did not keep it on a linear dimension with the Flexible method (#3422)."
     }
    },
    "additionalProperties": false
@@ -33034,7 +34056,7 @@
   },
   "ZoneCoverFill": {
    "type": "object",
-   "description": "The cover fill of a zone on the floor plan. GetDetailsOfElements returns every field; when setting, only the given fields are changed.",
+   "description": "The cover fill of a zone on the floor plan. GetDetailsOfElements returns every field; when setting, only the given fields are changed. ModifyZones and SetDetailsOfElements read the zone back: a useLocalOrigo, locOrigo or fillAngle that Archicad did not keep makes the item fail and is named in it; the other details given are applied (#3409).",
    "properties": {
     "use": {
      "type": "boolean",
@@ -36037,7 +37059,8 @@
      "type": "number"
     },
     "drawIndex": {
-     "type": "number"
+     "type": "number",
+     "description": "The element's level in Archicad's Display Order: a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front). Among the elements of the same level the order is the placing order. Set it with drawIndex of SetDetailsOfElements."
     },
     "hotlinkId": {
      "$ref": "#/ElementId",
@@ -36385,7 +37408,7 @@
      "type": "integer"
     },
     "renovationStatus": {
-     "$ref": "#/DrawingPrimitiveRenovationStatus"
+     "$ref": "#/RenovationStatus"
     },
     "lineType": {
      "$ref": "#/AttributeIdArrayItem",
@@ -37141,7 +38164,8 @@
      "type": "number"
     },
     "drawIndex": {
-     "type": "number"
+     "type": "number",
+     "description": "The element's level in Archicad's Display Order: a whole number from 1 to 14, where an element of a higher level is drawn over one of a lower level (1 is the back, 14 the front). Among the elements of the same level the order is the placing order. Set it with drawIndex of SetDetailsOfElements."
     },
     "hotlinkId": {
      "$ref": "#/ElementId",
@@ -37451,15 +38475,15 @@
     },
     "showLineAtBeginning": {
      "type": "boolean",
-     "description": "Show line at the beginning point."
+     "description": "Show line at the beginning point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
     },
     "showLineAtMiddle": {
      "type": "boolean",
-     "description": "Show line at the middle point."
+     "description": "Show line at the middle point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
     },
     "showLineAtEnd": {
      "type": "boolean",
-     "description": "Show line at the end point."
+     "description": "Show line at the end point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
     },
     "textSize": {
      "type": "number",
