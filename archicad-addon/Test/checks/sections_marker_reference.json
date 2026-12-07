@@ -242,6 +242,31 @@
       ]
     },
     {
+      "id": "case linked to a view: link the unlinked second section's marker to the view",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${s2}" }, "details": { "markerReference": { "markerType": "Linked", "referringLevel": "View", "referredId": { "guid": "${view}" } } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no error from Archicad (unlinked to linked)" },
+        { "path": "executionResults[0].success", "eq": true, "name": "kept by Archicad (unlinked to linked)" }
+      ]
+    },
+    {
+      "id": "case linked to a view: read back the second section",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s2}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].markerReference.markerType", "eq": "Linked", "name": "second section linked" },
+        { "path": "detailsOfElements[0].markerReference.referringLevel", "eq": "View", "name": "second section refers to a view" },
+        { "path": "detailsOfElements[0].markerReference.referredId.guid", "eq": "${view}", "name": "second section refers to the view" }
+      ]
+    },
+    {
       "id": "case linked to a view: a third section",
       "command": "CreateSections",
       "params": {
@@ -264,6 +289,7 @@
         ]
       },
       "expect": [
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no error from Archicad (source to linked)" },
         { "path": "executionResults[0].success", "eq": true, "name": "kept by Archicad" }
       ]
     },
