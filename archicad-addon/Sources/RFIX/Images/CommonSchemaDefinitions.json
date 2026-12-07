@@ -17152,7 +17152,7 @@
     },
     "RailingDefaultNode": {
         "type": "object",
-        "description": "The default node of the railing (API_RailingType::defNode): the node model Archicad makes the nodes of the railing from, with the models of their post and rail ends. The nodes the railing already has keep their own settings (nodes); ModifyRailings changes the model with defaultNode.",
+        "description": "The default node of the railing (API_RailingType::defNode): the node model Archicad makes the nodes of the railing from, with the models of their post, rail ends and top rail ends. The nodes the railing already has keep their own settings (nodes); ModifyRailings changes the model with defaultNode.",
         "properties": {
             "visible": {
                 "type": "boolean",
@@ -17187,6 +17187,10 @@
             "railConnection": {
                 "$ref": "#/RailingRailConnectionDetails",
                 "description": "The model of the rail connections of the default node (API_RailingNodeType::defRailConnection), with the settings of a RailingRailConnection. It has no owner or library part of its own."
+            },
+            "toprailEnd": {
+                "$ref": "#/RailingRailEndDetails",
+                "description": "The model of the top rail ends of the default node (API_RailingNodeType::defToprailEnd), with the settings of a RailingToprailEnd. It has no owner or library part of its own."
             }
         },
         "additionalProperties": false,
@@ -17196,7 +17200,8 @@
             "isStatic",
             "post",
             "railEnd",
-            "railConnection"
+            "railConnection",
+            "toprailEnd"
         ]
     },
     "RailingDefaultNodeChange": {
@@ -17213,7 +17218,7 @@
             },
             "isStatic": {
                 "type": "boolean",
-                "description": "Whether the nodes made from the model are static, not associated with the element the railing was placed on (API_RailingNodeType::isStatic)."
+                "description": "Whether the nodes made from the model are static, not associated with the element the railing was placed on (API_RailingNodeType::isStatic). Archicad keeps it true on a railing that is not placed on an element; asking for false there returns an error."
             },
             "post": {
                 "type": "object",
@@ -17235,6 +17240,10 @@
             "railConnection": {
                 "$ref": "#/RailingRailConnectionChange",
                 "description": "Changes to the model of the rail connections of the default node (API_RailingNodeType::defRailConnection)."
+            },
+            "toprailEnd": {
+                "$ref": "#/RailingRailEndChange",
+                "description": "Changes to the model of the top rail ends of the default node (API_RailingNodeType::defToprailEnd)."
             }
         },
         "additionalProperties": false
