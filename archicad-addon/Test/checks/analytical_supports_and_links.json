@@ -21,7 +21,7 @@
           {
             "begCoordinate": { "x": 640.0, "y": 600.0 },
             "endCoordinate": { "x": 646.0, "y": 600.0 },
-            "zCoordinate": 3.0,
+            "zCoordinate": 2.5,
             "floorIndex": 0,
             "anchorPoint": "Center",
             "circleBased": false,
@@ -32,7 +32,7 @@
           {
             "begCoordinate": { "x": 640.0, "y": 602.0 },
             "endCoordinate": { "x": 646.0, "y": 602.0 },
-            "zCoordinate": 3.0,
+            "zCoordinate": 2.5,
             "floorIndex": 0,
             "anchorPoint": "Center",
             "circleBased": false,
@@ -59,7 +59,7 @@
           {
             "coordinates": { "x": 650.0, "y": 600.0, "z": 0.0 },
             "floorIndex": 0,
-            "height": 3.0,
+            "height": 2.5,
             "coreAnchor": "Center",
             "circleBased": false,
             "isWidthAndHeightLinked": false,

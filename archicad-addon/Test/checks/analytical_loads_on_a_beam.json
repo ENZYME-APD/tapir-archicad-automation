@@ -5,6 +5,15 @@
   "requiresEmpty": ["Wall", "Slab", "Stair", "Roof", "Zone", "Beam", "Column"],
   "steps": [
     {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
       "id": "load group",
       "command": "CreateAnalyticalLoadGroups",
       "creates": false,
@@ -36,7 +45,7 @@
       "command": "CreateBeams",
       "params": {
         "beamsData": [
-          { "begCoordinate": { "x": 700.0, "y": 700.0 }, "endCoordinate": { "x": 706.0, "y": 700.0 }, "zCoordinate": 3.0,
+          { "begCoordinate": { "x": 700.0, "y": 700.0 }, "endCoordinate": { "x": 706.0, "y": 700.0 }, "zCoordinate": 2.5, "floorIndex": 0,
             "width": 0.3, "height": 0.5, "isWidthAndHeightLinked": false, "anchorPoint": "TopCenter" }
         ]
       },
