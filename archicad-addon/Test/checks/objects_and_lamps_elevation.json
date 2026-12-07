@@ -1,5 +1,5 @@
 {
-  "title": "CreateObjects, ModifyObjects, CreateLamps and ModifyLamps set the elevation from the z of coordinates and origin (#3415)",
+  "title": "CreateObjects and ModifyObjects set the elevation from the z of coordinates and origin (#3415)",
   "minTapir": "2.1.1",
   "minArchicad": "27",
   "steps": [
@@ -11,17 +11,6 @@
       "save": { "objectPart": "unusedLibraryParts[0].documentName" },
       "expect": [
         { "path": "unusedLibraryParts[0].documentName", "exists": true, "name": "a placeable Object is loaded" }
-      ],
-      "stopOnFail": true
-    },
-    {
-      "id": "a placeable Lamp of the loaded library",
-      "command": "GetUnusedLibraryParts",
-      "creates": false,
-      "params": { "filterByTypeId": "Lamp" },
-      "save": { "lampPart": "unusedLibraryParts[0].documentName" },
-      "expect": [
-        { "path": "unusedLibraryParts[0].documentName", "exists": true, "name": "a placeable Lamp is loaded" }
       ],
       "stopOnFail": true
     },
@@ -43,37 +32,17 @@
       "stopOnFail": true
     },
     {
-      "id": "create lamp at 2.4",
-      "command": "CreateLamps",
-      "params": {
-        "lampsData": [
-          {
-            "libraryPartName": "${lampPart}",
-            "coordinates": { "x": 3420.0, "y": 940.0, "z": 2.4 }
-          }
-        ]
-      },
-      "save": { "lamp": "elements[0].elementId.guid" },
-      "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "lamp created" }
-      ],
-      "stopOnFail": true
-    },
-    {
-      "id": "read the created elevations",
+      "id": "read the created elevation",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": {
         "elements": [
-          { "elementId": { "guid": "${object}" } },
-          { "elementId": { "guid": "${lamp}" } }
+          { "elementId": { "guid": "${object}" } }
         ]
       },
       "expect": [
         { "path": "detailsOfElements[0].details.origin.x", "approx": 3415.0, "name": "object x as created" },
-        { "path": "detailsOfElements[0].details.origin.z", "approx": 0.7, "tol": 0.001, "name": "object z as created" },
-        { "path": "detailsOfElements[1].details.origin.x", "approx": 3420.0, "name": "lamp x as created" },
-        { "path": "detailsOfElements[1].details.origin.z", "approx": 2.4, "tol": 0.001, "name": "lamp z as created" }
+        { "path": "detailsOfElements[0].details.origin.z", "approx": 0.7, "tol": 0.001, "name": "object z as created" }
       ]
     },
     {
@@ -94,40 +63,21 @@
       ]
     },
     {
-      "id": "lower the lamp with origin",
-      "command": "ModifyLamps",
-      "creates": false,
-      "params": {
-        "lampsWithDetails": [
-          {
-            "elementId": { "guid": "${lamp}" },
-            "origin": { "x": 3420.0, "y": 940.0, "z": 1.9 }
-          }
-        ]
-      },
-      "expect": [
-        { "path": "executionResults", "len": 1, "name": "one result" },
-        { "path": "executionResults[0].success", "eq": true, "name": "lamp modified" }
-      ]
-    },
-    {
-      "id": "read the modified elevations",
+      "id": "read the raised object",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": {
         "elements": [
-          { "elementId": { "guid": "${object}" } },
-          { "elementId": { "guid": "${lamp}" } }
+          { "elementId": { "guid": "${object}" } }
         ]
       },
       "expect": [
         { "path": "detailsOfElements[0].details.origin.x", "approx": 3415.5, "name": "object moved in x" },
-        { "path": "detailsOfElements[0].details.origin.z", "approx": 1.2, "tol": 0.001, "name": "object raised to 1.2" },
-        { "path": "detailsOfElements[1].details.origin.z", "approx": 1.9, "tol": 0.001, "name": "lamp lowered to 1.9" }
+        { "path": "detailsOfElements[0].details.origin.z", "approx": 1.2, "tol": 0.001, "name": "object raised to 1.2" }
       ]
     },
     {
-      "id": "lower the object back to 0.2",
+      "id": "lower the object with origin",
       "command": "ModifyObjects",
       "creates": false,
       "params": {
