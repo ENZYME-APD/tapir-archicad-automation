@@ -1195,21 +1195,40 @@ GS::Optional<GS::ObjectState> GetElementOfType (const API_Guid& elemGuid, const 
     return GS::NoValue;
 }
 
-// Creates one element of the given type from the tool defaults; setElement fills it from the support
-// or link (SetElementFromSupport and SetElementFromLink set the type and the external element data).
-// No memo is read or passed, as in the DevKit's StructuralAnalyticalModel_Test: the memo of the defaults
-// carries the default support or link in its externalElemData, which refers to no member; with that memo
-// ACAPI_Element_Create threw and the whole command failed with APIERR_COMMANDFAILED (#3606).
+// Fills a new analytical element (support, link or load) as the DevKit's StructuralAnalyticalModel_Test
+// does: setElement fills an empty element from the support, link or load (the SetElementFrom* functions
+// write the external element data), then the header gets the element type, the layer, the Existing
+// renovation status and no renovation filter. The element does not start from the tool defaults: created
+// from them (with or without their memo), ACAPI_Element_Create threw for every support and the command
+// failed with APIERR_COMMANDFAILED (#3606), and Archicad quit on a point load (#3650). Only the layer of the
+// Analytical Support, Link or Load tool's defaults is kept, so the element goes on the tool's layer.
+template <typename SetElement>
+GSErrCode FillNewAnalyticalElement (const API_Guid& classID, const SetElement& setElement, API_Element& element)
+{
+    API_Element defaults = {};
+    defaults.header.type = API_ElemType (classID);
+    const bool hasDefaults = ACAPI_Element_GetDefaults (&defaults, nullptr) == NoError;
+
+    element = {};
+    const GSErrCode err = setElement (element);
+    if (err != NoError) {
+        return err;
+    }
+    element.header.type = API_ElemType (classID);
+    element.header.layer = hasDefaults ? defaults.header.layer : ACAPI_CreateAttributeIndex (1);
+    element.header.renovationStatus = API_ExistingStatus;
+    element.header.renovationFilterGuid = APINULLGuid;
+    return NoError;
+}
+
+// Creates one element of the given type; setElement fills it from the support or link
+// (SetElementFromSupport and SetElementFromLink), see FillNewAnalyticalElement. No memo is passed, as in
+// the DevKit's example.
 template <typename SetElement>
 GS::ObjectState CreateAnalyticalElement (const API_Guid& classID, const char* typeName, const SetElement& setElement)
 {
     API_Element element = {};
-    element.header.type = API_ElemType (classID);
-    GSErrCode err = ACAPI_Element_GetDefaults (&element, nullptr);
-    if (err != NoError) {
-        return CreateErrorResponse (err, GS::UniString::Printf ("Failed to get the defaults of the %s.", typeName));
-    }
-    err = setElement (element);
+    GSErrCode err = FillNewAnalyticalElement (classID, setElement, element);
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to fill the %s element.", typeName));
     }
@@ -1746,12 +1765,10 @@ private:
 #endif
 };
 
-// Creates one load element from the tool defaults: setElement fills the element from the load (the
-// SetElementFrom* functions set the type and the external element data). The defaults are read without
-// their memo, whose externalElemData holds the tool's default load, which refers to no member: with that
-// memo ACAPI_Element_Create made Archicad exit, for a point load as well (#3650; supports, #3606). As in the
-// DevKit's StructuralAnalyticalModel_Test, only a load on a custom part (CustomEdge, CustomSurface) gets a
-// memo, a new one that setMemo fills with its custom data; any other load is created without a memo.
+// Creates one load element: setElement fills it from the load (the SetElementFrom* functions), see
+// FillNewAnalyticalElement. As in the DevKit's StructuralAnalyticalModel_Test, only a load on a custom part
+// (CustomEdge, CustomSurface) gets a memo, a new one that setMemo fills with its custom data; any other load
+// is created without a memo (the defaults' memo made Archicad quit, #3650).
 template <typename SetElement, typename SetMemo>
 GS::ObjectState CreateAnalyticalLoadElement (const API_Guid& classID, const char* typeName, const SetElement& setElement, bool hasCustomData, const SetMemo& setMemo)
 {
@@ -1759,12 +1776,7 @@ GS::ObjectState CreateAnalyticalLoadElement (const API_Guid& classID, const char
     API_ElementMemo memo = {};
     const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
 
-    element.header.type = API_ElemType (classID);
-    GSErrCode err = ACAPI_Element_GetDefaults (&element, nullptr);
-    if (err != NoError) {
-        return CreateErrorResponse (err, GS::UniString::Printf ("Failed to get the defaults of the %s.", typeName));
-    }
-    err = setElement (element);
+    GSErrCode err = FillNewAnalyticalElement (classID, setElement, element);
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to fill the %s element.", typeName));
     }

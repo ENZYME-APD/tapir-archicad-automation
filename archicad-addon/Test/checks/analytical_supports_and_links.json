@@ -112,7 +112,7 @@
       ]
     },
     {
-      "id": "point support at the start of the first beam, line support along the second, pin support at the column's end vertex as GetAnalyticalSupports returns it",
+      "id": "point support at the start of the first beam",
       "command": "CreateAnalyticalSupports",
       "params": {
         "supports": [
@@ -126,7 +126,21 @@
               "coordinateSystem": "Global"
             },
             "supportedMemberPartRef": { "elemGuid": { "guid": "${b1}" }, "partRefType": "BegVertex" }
-          },
+          }
+        ]
+      },
+      "save": {
+        "s1": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "point support created" }
+      ]
+    },
+    {
+      "id": "line support along the second beam",
+      "command": "CreateAnalyticalSupports",
+      "params": {
+        "supports": [
           {
             "supportSettings": {
               "supportType": "SingleLine",
@@ -137,7 +151,21 @@
               "coordinateSystem": "Local"
             },
             "supportedMemberPartRef": { "elemGuid": { "guid": "${b2}" }, "partRefType": "Edge" }
-          },
+          }
+        ]
+      },
+      "save": {
+        "s2": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "line support created" }
+      ]
+    },
+    {
+      "id": "pin support at the column's end vertex, as GetAnalyticalSupports returns it (#3606)",
+      "command": "CreateAnalyticalSupports",
+      "params": {
+        "supports": [
           {
             "supportSettings": {
               "supportType": "SimplePoint",
@@ -158,14 +186,10 @@
         ]
       },
       "save": {
-        "s1": "elements[0].elementId.guid",
-        "s2": "elements[1].elementId.guid",
-        "s3": "elements[2].elementId.guid"
+        "s3": "elements[0].elementId.guid"
       },
       "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "point support created" },
-        { "path": "elements[1].elementId.guid", "exists": true, "name": "line support created" },
-        { "path": "elements[2].elementId.guid", "exists": true, "name": "pin support on the column created (#3606)" }
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "pin support on the column created (#3606)" }
       ]
     },
     {
