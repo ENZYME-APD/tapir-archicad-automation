@@ -17165,7 +17165,7 @@
             },
             "isStatic": {
                 "type": "boolean",
-                "description": "Whether the nodes made from the model are static, not associated with the element the railing was placed on (API_RailingNodeType::isStatic)."
+                "description": "Whether the nodes made from the model are static, not associated with the element the railing was placed on (API_RailingNodeType::isStatic). Archicad keeps it true on a railing that is not placed on an element; asking for false there returns an error."
             },
             "post": {
                 "type": "object",
