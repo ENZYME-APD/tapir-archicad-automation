@@ -912,10 +912,14 @@ static GS::Optional<GS::ObjectState> CreateFavoriteFromRoutingElement (const API
     ACAPI::MEP::RoutingElementDefault routingElementDefault = routingElement->PickUpDefault ();
     const ACAPI::MEP::RoutingSegmentDefault segmentDefault = routingElement->GetRoutingSegmentDefaultParameters ();
     const ACAPI::MEP::RoutingNodeDefault nodeDefault = routingElement->GetRoutingNodeDefaultParameters ();
-    routingElementDefault.Modify ([&] (ACAPI::MEP::RoutingElementDefault::Modifier& modifier) {
+    const ACAPI::Result<void> modified = routingElementDefault.Modify ([&] (ACAPI::MEP::RoutingElementDefault::Modifier& modifier) {
         modifier.SetRoutingSegmentDefault (segmentDefault);
         modifier.SetRoutingNodeDefault (nodeDefault);
     });
+    if (modified.IsErr ()) {
+        return CreateFailedExecutionResult (modified.UnwrapErr ().kind,
+            GS::UniString::Printf ("Failed to take over the segment and node settings of the route: %s", modified.UnwrapErr ().text.c_str ()));
+    }
 
     const auto created = manager.CreateFavorite (name, *folder, routingElementDefault);
     if (created.IsErr ()) {
