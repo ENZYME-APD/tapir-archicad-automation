@@ -93,7 +93,7 @@ docs/                    Generated docs (archicad-addon command reference),
                          the copies for AI assistants (llms.txt, llms-full.txt, commands.json,
                          commands.md, <page>/index.md, sitemap.xml, robots.txt; generated,
                          never hand-edited), assets/share/ (the link preview images, drawn from the
-                         pages); .nojekyll, so Pages serves the files as they are
+                         pages), assets/fonts/ (the fonts, served by the site itself); .nojekyll, so Pages serves the files as they are
 tools/                   Version bump scripts (update_version.py), package_info.json,
                          Add-On docs generator (generate_addon_docs.py),
                          expanded-schema dump and compare (expand_schemas.py),
@@ -124,6 +124,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          site copies for AI assistants (generate_llm_files.py),
                          the link preview images (render_share_images.js, Node and Playwright,
                          run by hand),
+                         the website's fonts, copied from Google Fonts into docs/assets/fonts/ so
+                         the pages load nothing from Google (self_host_fonts.py, run by hand),
                          release notes summary (release_notes.py)
   discord-issue-bot/     Discord -> GitHub issue bot (run by .github/workflows/discord_issue_bot.yml)
     triage-command/      The Discord /triage slash command (Cloudflare Worker that starts that workflow;
