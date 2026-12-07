@@ -16872,6 +16872,18 @@
                 "type": "boolean",
                 "description": "True if the area text is shown."
             },
+            "areaTextPen": {
+                "type": "integer",
+                "description": "The pen index of the area text."
+            },
+            "areaTextSize": {
+                "type": "number",
+                "description": "The height of the area text's characters, in millimeters on paper."
+            },
+            "areaTextLeaderLine": {
+                "type": "boolean",
+                "description": "Whether the area text is drawn with a leader line."
+            },
             "fillOrientation": {
                 "$ref": "#/HatchOrientation",
                 "description": "Orientation, origin and distortion of the fill pattern."
@@ -20187,6 +20199,18 @@
             "stairId": {
                 "$ref": "#/ElementId",
                 "description": "The stair the tread belongs to."
+            },
+            "libraryPartGuid": {
+                "$ref": "#/Guid",
+                "description": "The GUID of the library part the tread is built from (API_StairTreadType::libId). Read only: Archicad sets it when it builds the stair."
+            },
+            "stepNumber": {
+                "type": "integer",
+                "description": "The number of the step the tread belongs to (API_StairTreadType::sequenceNumber). Read only."
+            },
+            "subelementId": {
+                "type": "integer",
+                "description": "The identifier of the tread among the subelements of its stair (API_StairTreadType::subElemId). Read only."
             }
         },
         "additionalProperties": false,
@@ -20200,7 +20224,10 @@
             "offset",
             "thickness",
             "zOffset",
-            "stairId"
+            "stairId",
+            "libraryPartGuid",
+            "stepNumber",
+            "subelementId"
         ]
     },
     "StairRiserDetails": {
@@ -20239,6 +20266,18 @@
             "stairId": {
                 "$ref": "#/ElementId",
                 "description": "The stair the riser belongs to."
+            },
+            "libraryPartGuid": {
+                "$ref": "#/Guid",
+                "description": "The GUID of the library part the riser is built from (API_StairRiserType::libId). Read only: Archicad sets it when it builds the stair."
+            },
+            "stepNumber": {
+                "type": "integer",
+                "description": "The number of the step the riser belongs to (API_StairRiserType::sequenceNumber). Read only."
+            },
+            "subelementId": {
+                "type": "integer",
+                "description": "The identifier of the riser among the subelements of its stair (API_StairRiserType::subElemId). Read only."
             }
         },
         "additionalProperties": false,
@@ -20250,7 +20289,10 @@
             "angle",
             "offset",
             "thickness",
-            "stairId"
+            "stairId",
+            "libraryPartGuid",
+            "stepNumber",
+            "subelementId"
         ]
     },
     "StairDetails": {
@@ -20759,6 +20801,22 @@
             },
             "sideStair": {
                 "$ref": "#/StairSideStructure"
+            },
+            "libraryPartGuid": {
+                "$ref": "#/Guid",
+                "description": "Only for a StairStructure subelement: the GUID of the library part it is built from (API_StairStructureType::libId). Read only: Archicad sets it when it builds the stair."
+            },
+            "stepNumber": {
+                "type": "integer",
+                "description": "Only for a StairStructure subelement: the number of the step it belongs to (API_StairStructureType::sequenceNumber). Read only."
+            },
+            "subelementId": {
+                "type": "integer",
+                "description": "Only for a StairStructure subelement: its identifier among the subelements of its stair (API_StairStructureType::subElemId). Read only."
+            },
+            "isLanding": {
+                "type": "boolean",
+                "description": "Only for a StairStructure subelement: whether it is the structure of a landing (API_StairStructureType::isLanding). Read only."
             }
         },
         "additionalProperties": false,
@@ -23605,6 +23663,21 @@
             },
             "showArea": {
                 "type": "boolean"
+            },
+            "areaTextPen": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255,
+                "description": "The pen index of the area text."
+            },
+            "areaTextSize": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "The height of the area text's characters, in millimeters on paper."
+            },
+            "areaTextLeaderLine": {
+                "type": "boolean",
+                "description": "Whether the area text is drawn with a leader line. The leader line keeps the points Archicad stored for it (note.begC, note.midC, note.endC, which GetElementFields reads and SetElementFields writes)."
             },
             "fillOrientation": {
                 "$ref": "#/HatchOrientation",

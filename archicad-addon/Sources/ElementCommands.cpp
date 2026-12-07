@@ -1135,6 +1135,16 @@ static void AddStairStructureDetails (const API_StairStructureType& structure, A
     }
 }
 
+// What identifies a tread, riser or structure subelement within its stair (#3693): the library part
+// Archicad built it from, the number of the step it belongs to and its subelement id. Archicad sets
+// them when it builds the stair, so they are read only.
+static void AddStairSubelementIdentity (const API_Guid& libId, UInt32 sequenceNumber, UInt32 subElemId, GS::ObjectState& os)
+{
+    os.Add ("libraryPartGuid", APIGuidToString (libId));
+    os.Add ("stepNumber", static_cast<Int64> (sequenceNumber));
+    os.Add ("subelementId", static_cast<Int64> (subElemId));
+}
+
 // The structure settings of every part and side of a stair (API_StairType::structure), in the
 // order Run LeftSide, RightSide, UnderSide, then the same for Landing.
 static void AddStairStructures (const API_StairType& stair, GS::ObjectState& os)
@@ -5572,6 +5582,9 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("buildingMaterialId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_BuildingMaterialID, elem.hatch.buildingMaterial)));
                 typeSpecificDetails.Add ("roomSpecial", (Int32) elem.hatch.roomSpecial);
                 typeSpecificDetails.Add ("showArea", elem.hatch.showArea);
+                typeSpecificDetails.Add ("areaTextPen", (Int32) elem.hatch.note.notePen);
+                typeSpecificDetails.Add ("areaTextSize", elem.hatch.note.noteSize);
+                typeSpecificDetails.Add ("areaTextLeaderLine", elem.hatch.note.useLeaderLine);
                 typeSpecificDetails.Add ("fillOrientation", CreateHatchOrientationObjectState (elem.hatch.hatchOrientation));
                 typeSpecificDetails.Add ("fillCategory", HatchFillCategoryToString (elem.hatch.determination));
                 typeSpecificDetails.Add ("contourLineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, elem.hatch.ltypeInd)));
@@ -6103,6 +6116,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("thickness", elem.stairTread.thickness);
                 typeSpecificDetails.Add ("zOffset", elem.stairTread.zOffset);
                 typeSpecificDetails.Add ("stairId", CreateGuidObjectState (elem.stairTread.owner));
+                AddStairSubelementIdentity (elem.stairTread.libId, elem.stairTread.sequenceNumber, elem.stairTread.subElemId, typeSpecificDetails);
                 break;
 
             case API_RiserID:
@@ -6114,6 +6128,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("offset", elem.stairRiser.offset);
                 typeSpecificDetails.Add ("thickness", elem.stairRiser.thickness);
                 typeSpecificDetails.Add ("stairId", CreateGuidObjectState (elem.stairRiser.owner));
+                AddStairSubelementIdentity (elem.stairRiser.libId, elem.stairRiser.sequenceNumber, elem.stairRiser.subElemId, typeSpecificDetails);
                 break;
 
             case API_StairID: {
@@ -6228,6 +6243,8 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 // A structure subelement of a stair (#2866), with the keys of the stair's
                 // structures: the values Archicad solved for this part.
                 AddStairStructureDetails (elem.stairStructure, elem.stairStructure.role, elem.stairStructure.side, typeSpecificDetails);
+                AddStairSubelementIdentity (elem.stairStructure.libId, elem.stairStructure.sequenceNumber, elem.stairStructure.subElemId, typeSpecificDetails);
+                typeSpecificDetails.Add ("isLanding", elem.stairStructure.isLanding);
                 break;
 
             case API_CutPlaneID: {
@@ -7553,6 +7570,18 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 }
                 if (typeSpecificDetails->Get ("showArea", elem.hatch.showArea)) {
                     ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, showArea);
+                    hasElementChanges = true;
+                }
+                if (typeSpecificDetails->Get ("areaTextPen", elem.hatch.note.notePen)) {
+                    ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note.notePen);
+                    hasElementChanges = true;
+                }
+                if (typeSpecificDetails->Get ("areaTextSize", elem.hatch.note.noteSize)) {
+                    ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note.noteSize);
+                    hasElementChanges = true;
+                }
+                if (typeSpecificDetails->Get ("areaTextLeaderLine", elem.hatch.note.useLeaderLine)) {
+                    ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, note.useLeaderLine);
                     hasElementChanges = true;
                 }
                 GS::ObjectState fillOrientationOs;
