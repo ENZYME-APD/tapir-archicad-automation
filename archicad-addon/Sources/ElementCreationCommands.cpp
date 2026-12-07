@@ -9739,6 +9739,25 @@ GSErrCode CreateLabelsCommand::AfterCreate (const API_Element& requestedElement,
     return err;
 }
 
+// Archicad refuses a label with nothing but an error code: APIERR_BADINDEX in an empty project of an
+// Archicad 30 German template (#3719) for a Text label without layerIndex, while the same label with
+// a layerIndex was created. Without layerIndex the label is on the layer of the Label tool defaults
+// (or the favorite), so the error says whether that layer exists, and names it.
+GS::UniString CreateLabelsCommand::GetCreateFailureContext (const API_Element& requestedElement, const GS::ObjectState& parameters) const
+{
+    const GS::UniString source = parameters.Contains ("layerIndex") ? GS::UniString (" The layer of layerIndex") : GS::UniString (" The layer of the Label tool defaults");
+    const Int32 layerIndex = GetAttributeIndex (requestedElement.header.layer);
+    GS::UniString layerName;
+    API_Attribute layer = {};
+    layer.header.typeID = API_LayerID;
+    layer.header.index = requestedElement.header.layer;
+    layer.header.uniStringNamePtr = &layerName;
+    if (layerIndex <= 0 || ACAPI_Attribute_Get (&layer) != NoError) {
+        return source + GS::UniString::Printf (" (index %d) is not a layer of the project: give an existing layerIndex.", static_cast<int> (layerIndex));
+    }
+    return source + " '" + layerName + GS::UniString::Printf ("' (index %d) exists.", static_cast<int> (layerIndex));
+}
+
 CreateTextsCommand::CreateTextsCommand () :
     CreateElementsCommandBase ("CreateTexts", API_TextID, "textsData")
 {

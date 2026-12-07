@@ -1,0 +1,140 @@
+{
+  "title": "CreateLabels without layerIndex puts a Text label on the layer of the Label tool defaults: that layer exists, a label on another layer and one with that layer's layerIndex first, the reported batch last (#3719)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "the layer of the Label tool defaults",
+      "command": "GetLayerOfElementDefaults",
+      "creates": false,
+      "params": { "elementTypes": [ "Label" ] },
+      "save": { "defaultLayer": "layersOfElementDefaults[0].layerId.guid" },
+      "expect": [
+        { "path": "layersOfElementDefaults[0].error", "exists": false, "name": "no error: the Label tool default layer is a layer of the project" },
+        { "path": "layersOfElementDefaults[0].layerName", "exists": true, "name": "it has a name" }
+      ]
+    },
+    {
+      "id": "a layer of the check",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": {
+        "layerDataArray": [
+          { "name": "Tapir check label layer 3719", "isHidden": false, "isLocked": false }
+        ],
+        "overwriteExisting": false
+      },
+      "save": { "layer": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer created" }
+      ]
+    },
+    {
+      "id": "the indices of both layers",
+      "command": "GetLayers",
+      "creates": false,
+      "params": { "attributeIds": [ { "attributeId": { "guid": "${layer}" } }, { "attributeId": { "guid": "${defaultLayer}" } } ] },
+      "save": { "layerIndex": "layers[0].index", "defaultLayerIndex": "layers[1].index" },
+      "expect": [
+        { "path": "layers[0].index", "gt": 1, "name": "the check's layer has an index" },
+        { "path": "layers[1].index", "gt": 0, "name": "the default layer has an index" }
+      ]
+    },
+    {
+      "id": "Text label on the check's layer (layerIndex)",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          {
+            "labelClass": "Text", "text": "Tapir check 3719 A", "layerIndex": "${layerIndex}", "floorInd": 0,
+            "begCoordinate": { "x": 900.0, "y": 900.0 }, "midCoordinate": { "x": 901.0, "y": 901.0 }, "endCoordinate": { "x": 903.0, "y": 901.0 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "label created" }
+      ]
+    },
+    {
+      "id": "Text label with the layerIndex of the Label tool default layer",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          {
+            "labelClass": "Text", "text": "Tapir check 3719 B", "layerIndex": "${defaultLayerIndex}", "floorInd": 0,
+            "begCoordinate": { "x": 910.0, "y": 900.0 }, "midCoordinate": { "x": 911.0, "y": 901.0 }, "endCoordinate": { "x": 913.0, "y": 901.0 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error (an error names the layer and whether it exists)" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "label created" }
+      ]
+    },
+    {
+      "id": "Text label without layerIndex, alone",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          {
+            "labelClass": "Text", "text": "Tapir check 3719 C", "floorInd": 0,
+            "begCoordinate": { "x": 920.0, "y": 900.0 }, "midCoordinate": { "x": 921.0, "y": 901.0 }, "endCoordinate": { "x": 923.0, "y": 901.0 }
+          }
+        ]
+      },
+      "save": { "alone": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error (an error names the Label tool default layer and whether it exists)" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "label created" }
+      ]
+    },
+    {
+      "id": "reported case: [Text label with layerIndex, Text label without layerIndex]",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          {
+            "labelClass": "Text", "text": "Tapir check 3719 D", "layerIndex": "${layerIndex}", "floorInd": 0,
+            "begCoordinate": { "x": 930.0, "y": 900.0 }, "midCoordinate": { "x": 931.0, "y": 901.0 }, "endCoordinate": { "x": 933.0, "y": 901.0 }
+          },
+          {
+            "labelClass": "Text", "text": "Tapir check 3719 E", "floorInd": 0,
+            "begCoordinate": { "x": 940.0, "y": 900.0 }, "midCoordinate": { "x": 941.0, "y": 901.0 }, "endCoordinate": { "x": 943.0, "y": 901.0 }
+          }
+        ]
+      },
+      "save": { "second": "elements[1].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 2, "name": "one result per label" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "label with layerIndex created" },
+        { "path": "elements[1].error.message", "exists": false, "name": "no error (an error names the Label tool default layer and whether it exists)" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "label without layerIndex created" }
+      ]
+    },
+    {
+      "id": "the labels without layerIndex are on the Label tool default layer",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${alone}" } }, { "elementId": { "guid": "${second}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].layerIndex", "eq": "${defaultLayerIndex}", "name": "the label alone is on the default layer" },
+        { "path": "detailsOfElements[1].layerIndex", "eq": "${defaultLayerIndex}", "name": "the second label of the batch is on the default layer" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layer}" } } } ] }
+    }
+  ]
+}
