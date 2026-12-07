@@ -2560,6 +2560,38 @@ static const char* LineFamilySettingsSchemaProperties = R"(
                         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
                     })";
 
+// The line category of Arc/Circle creation (API_ArcType::determination), after LineFamilySettingsSchemaProperties.
+static const char* ArcLineCategorySchemaProperty = R"(,
+                    "lineCategory": {
+                        "$ref": "#/LineCategory",
+                        "description": "Optional line category. By default the line category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
+                    })";
+
+static void SetArcLineCategoryParameter (const GS::ObjectState& parameters, API_ArcType& arc)
+{
+    GS::UniString lineCategory;
+    if (parameters.Get ("lineCategory", lineCategory)) {
+        LineCategoryFromString (lineCategory, arc.determination);
+    }
+}
+
+// The lineCategory of a new Arc or Circle Archicad did not keep (#3671), for GetSettingsNotKept.
+static GS::UniString GetArcLineCategoryNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters)
+{
+    if (!parameters.Contains ("lineCategory")) {
+        return {};
+    }
+    API_Element created = {};
+    created.header.guid = newElementGuid;
+    if (ACAPI_Element_Get (&created) != NoError) {
+        return " lineCategory (the new element could not be read back).";
+    }
+    if (created.arc.determination != requestedElement.arc.determination) {
+        return " lineCategory (it is " + LineCategoryToString (created.arc.determination) + " instead of " + LineCategoryToString (requestedElement.arc.determination) + ").";
+    }
+    return {};
+}
+
 // The arrowheads of Line/PolyLine/Arc/Spline creation (not Circle, which has no ends).
 static const char* LineArrowsSchemaProperties = R"(
                     "startArrow": {
@@ -3386,7 +3418,7 @@ GS::Optional<GS::UniString> CreateArcsCommand::GetInputParametersSchema () const
                     "reflected": {
                         "type": "boolean",
                         "description": "Optional: is the ellipse reflected onto its smaller axis? By default the tool's (or the favorite's) setting is kept."
-                    },)") + LineArrowsSchemaProperties + LineFamilySettingsSchemaProperties + R"(
+                    },)") + LineArrowsSchemaProperties + LineFamilySettingsSchemaProperties + ArcLineCategorySchemaProperty + R"(
                 },
                 "additionalProperties": false,
                 "required": [
@@ -3432,8 +3464,14 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
     parameters.Get ("endAngle", element.arc.endAng);
 
     SetLineFamilySettingsParameters (parameters, element.arc.linePen, element.arc.ltypeInd, element.arc.roomSeparator);
+    SetArcLineCategoryParameter (parameters, element.arc);
 
     return SetLineArrowsParameters (parameters, GetLineArrows (element.arc));
+}
+
+GS::UniString CreateArcsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    return GetArcLineCategoryNotKept (requestedElement, newElementGuid, parameters);
 }
 
 CreateCirclesCommand::CreateCirclesCommand () :
@@ -3477,7 +3515,7 @@ GS::Optional<GS::UniString> CreateCirclesCommand::GetInputParametersSchema () co
                     },
                     "radius": {
                         "type": "number"
-                    },)") + LineFamilySettingsSchemaProperties + R"(
+                    },)") + LineFamilySettingsSchemaProperties + ArcLineCategorySchemaProperty + R"(
                 },
                 "additionalProperties": false,
                 "required": [
@@ -3516,8 +3554,14 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     element.circle.ratio = 1.0;
 
     SetLineFamilySettingsParameters (parameters, element.circle.linePen, element.circle.ltypeInd, element.circle.roomSeparator);
+    SetArcLineCategoryParameter (parameters, element.circle);
 
     return {};
+}
+
+GS::UniString CreateCirclesCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    return GetArcLineCategoryNotKept (requestedElement, newElementGuid, parameters);
 }
 
 CreateHotspotsCommand::CreateHotspotsCommand () :
