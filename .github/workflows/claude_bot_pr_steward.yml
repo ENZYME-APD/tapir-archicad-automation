@@ -141,9 +141,24 @@ name: Claude Bot PR Steward
 #
 # Authenticates like the issue bot: CLAUDE_CODE_OAUTH_TOKEN.
 
+# When the sweep runs. The hourly schedule alone left the bot's pull requests
+# standing for hours: GitHub drops most scheduled runs when it is busy (on
+# 6-7 Dec 2026 five of thirty hourly sweeps ran), and the next step of a pull
+# request whose builds just finished - its review, its test build links, a
+# fix round for a failed build - waits for a sweep. So a build check that
+# finishes on a claude/ branch of this repository starts one too
+# (workflow_run, whatever its conclusion: a failed build needs its fix round
+# as much as a green one its review). Several builds finishing together
+# collapse into one pending sweep (concurrency), and the sweeps still start
+# BOT_PR_SWEEP_SPACING minutes apart, so it adds no load the spacing does not
+# allow. The sweep checks out nothing and runs no model, so the event's data
+# only decides whether it runs.
 on:
   schedule:
     - cron: '17 * * * *'
+  workflow_run:
+    workflows: ["Archicad Add-On Build Check", "Grasshopper Plugin Build Check", "Tapir Installer Build Check"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       pr_number:
@@ -166,7 +181,11 @@ jobs:
   sweep:
     if: >
       vars.BOT_PR_STEWARD != 'false' &&
-      (github.event_name == 'schedule' || inputs.pr_number == '')
+      (github.event_name == 'schedule' ||
+       (github.event_name == 'workflow_dispatch' && inputs.pr_number == '') ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        startsWith(github.event.workflow_run.head_branch, 'claude/')))
     runs-on: ubuntu-latest
     # About half a minute per pull request it starts work on or has to wait
     # for, so a full batch of BOT_PR_SWEEP_BATCH needs more than 15, plus up
@@ -193,7 +212,8 @@ jobs:
       MAX_EMPTY: ${{ vars.BOT_PR_MAX_EMPTY_REVIEWS || '8' }}
       BATCH: ${{ vars.BOT_PR_SWEEP_BATCH || '15' }}
     steps:
-      # The issue bot, the review and every fix run start a sweep, so on a busy
+      # The issue bot, the review, every fix run and every finished build of a
+      # claude/ branch start a sweep, so on a busy
       # day sweeps ran every few minutes, each reading every bot pull request
       # with several REST calls: on 5 Dec 2026 that used up the GITHUB_TOKEN
       # limit every workflow shares. A sweep therefore starts at least

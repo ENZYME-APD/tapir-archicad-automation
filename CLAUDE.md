@@ -749,7 +749,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   turns it off.
 - `claude_bot_pr_steward.yml` — drives the issue bot's PRs to mergeable without a
   maintainer (their `GITHUB_TOKEN` pushes start no runs): an hourly sweep, also
-  started by the issue bot and the review (sweeps start at least `BOT_PR_SWEEP_SPACING`,
+  started by the issue bot, the review and every build check that finishes on a `claude/` branch,
+  as GitHub drops most of the hourly runs (sweeps start at least `BOT_PR_SWEEP_SPACING`,
   default 20, minutes apart: a later start waits, so the shared API limit holds; a sweep reads all
   open pull requests in one GraphQL query per 25, their head's statuses and check suites included,
   so one that is green, reviewed and has its test build links (or built no add-on to link), which
