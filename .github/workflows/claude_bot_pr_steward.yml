@@ -1392,15 +1392,17 @@ jobs:
           # main's workflow changes, never undoes one, and adds nothing there.
           base=$(git merge-base "$OLD" "$MAIN")
           paths=(.github tools archicad-addon/Tools archicad-addon/Installer)
-          while IFS= read -r f; do
-            blob() { git rev-parse --verify --quiet "$1:$f" || echo none; }
+          # An entry is the file's mode, type and id, so a changed mode or a
+          # file made a link counts as a change; -z keeps unusual names exact.
+          while IFS= read -r -d '' f; do
+            blob() { e=$(git ls-tree "$1" -- "$f" | cut -f1); echo "${e:-none}"; }
             b=$(blob "$base"); m=$(blob "$MAIN"); o=$(blob "$OLD")
             if [ "$m" != "$b" ] && [ "$o" != "$b" ] && [ "$m" != "$o" ]; then
               refuse "$f was changed both on main and in the pull request"
             fi
             if [ "$m" != "$b" ]; then want=$m; else want=$o; fi
             [ "$(blob "$NEW")" = "$want" ] || refuse "$f is not what merging main gives"
-          done < <(for c in "$NEW" "$MAIN" "$OLD" "$base"; do git ls-tree -r --name-only "$c" -- "${paths[@]}"; done | sort -u)
+          done < <(for c in "$NEW" "$MAIN" "$OLD" "$base"; do git ls-tree -r -z --name-only "$c" -- "${paths[@]}"; done | sort -zu)
           remote=$(git ls-remote "https://github.com/$REPO.git" "refs/heads/$BRANCH" | cut -f1)
           [ "$remote" = "$OLD" ] || refuse "the branch moved on while the fix ran"
           # Not a force push: the remote branch is the old head, an ancestor.
