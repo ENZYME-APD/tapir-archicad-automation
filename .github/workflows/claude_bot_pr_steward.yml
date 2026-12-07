@@ -1371,10 +1371,16 @@ jobs:
             echo "reason=its fix run merged main, which brings workflow changes, but the merge was not pushed: $1 - merge main into it with Update branch or by hand, then remove the label" >> "$GITHUB_OUTPUT"
             exit 0
           }
+          # Any other failure hands the pull request over too, with its line.
+          trap 'refuse "the relay failed at line $LINENO"' ERR
           [[ "$BRANCH" =~ ^claude/[A-Za-z0-9._/-]+$ ]] || refuse "'$BRANCH' is not a branch of the bot"
           for sha in "$OLD" "$MAIN" "$NEW"; do
             [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || refuse "'$sha' is not a commit id"
           done
+          # The old head, a prerequisite of the bundle (the checkout above
+          # fetches every branch already; this makes sure, without credentials).
+          git -c core.hooksPath=/dev/null fetch --no-tags origin "+refs/heads/$BRANCH:refs/relay/old"
+          [ "$(git rev-parse refs/relay/old)" = "$OLD" ] || refuse "the branch moved on while the fix ran"
           git -c core.hooksPath=/dev/null fetch --no-tags "$BUNDLE" HEAD
           [ "$(git rev-parse FETCH_HEAD)" = "$NEW" ] || refuse "the bundle does not hold the head the fix run made"
           git merge-base --is-ancestor "$MAIN" origin/main || refuse "the commit it merged is not one of main's"
