@@ -1,5 +1,5 @@
 {
-  "title": "CreateAnalyticalLoads puts a point and an edge load on a beam's curve member without Archicad exiting (#3650), GetAnalyticalLoads reads them back, and both fail on bad input",
+  "title": "CreateAnalyticalLoads puts a point and an edge load on a beam's curve member without Archicad exiting, each created from an empty element as in the DevKit's example (#3650), GetAnalyticalLoads reads them back, and both fail on bad input",
   "minTapir": "1.8.1",
   "minArchicad": "27",
   "requiresEmpty": ["Wall", "Slab", "Stair", "Roof", "Zone", "Beam", "Column"],
@@ -78,7 +78,7 @@
       }
     },
     {
-      "id": "[point load on the start vertex]",
+      "id": "[point load on the start vertex, in a step of its own, as it made Archicad quit (#3650)]",
       "command": "CreateAnalyticalLoads",
       "params": {
         "loads": [
