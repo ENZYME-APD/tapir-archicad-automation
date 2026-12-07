@@ -6518,6 +6518,63 @@ GS::Optional<GS::UniString> PreparePolygonalWall (
     return {};
 }
 
+// The corners of the first contour of a polygonal wall's memo, without the closing point.
+GS::Array<API_Coord> GetWallOutlineCorners (const API_ElementMemo& memo)
+{
+    GS::Array<API_Coord> corners;
+    if (memo.coords == nullptr || memo.pends == nullptr) {
+        return corners;
+    }
+    const Int32 nCoords = static_cast<Int32> (BMGetHandleSize (reinterpret_cast<GSHandle> (memo.coords)) / sizeof (API_Coord)) - 1;
+    const Int32 nPends = static_cast<Int32> (BMGetHandleSize (reinterpret_cast<GSHandle> (memo.pends)) / sizeof (Int32));
+    const Int32 end = nPends > 1 ? std::min ((*memo.pends)[1], nCoords) : nCoords;
+    for (Int32 i = 1; i < end; ++i) {
+        corners.Push ((*memo.coords)[i]);
+    }
+    return corners;
+}
+
+// ModifyWalls' read back of a polygonal wall's new outline (#3742): the same corners (in any
+// starting point, as Archicad may start the contour elsewhere) and the reference line on the edge
+// it was given. Otherwise the item fails instead of reporting a change that did not happen.
+GS::Optional<GS::UniString> CheckWallOutlineTakesEffect (
+    const API_Element& changedWall,
+    const GS::Array<API_Coord>& requestedOutline,
+    const API_Coord& requestedBegC,
+    const API_Coord& requestedEndC)
+{
+    API_ElementMemo storedMemo = {};
+    const GS::OnExit memoGuard ([&storedMemo] () { ACAPI_DisposeElemMemoHdls (&storedMemo); });
+    const GSErrCode err = ACAPI_Element_GetMemo (changedWall.header.guid, &storedMemo, APIMemoMask_Polygon);
+    if (err != NoError) {
+        return GS::UniString ("Failed to read the outline of the wall back after changing it.");
+    }
+    const GS::Array<API_Coord> stored = GetWallOutlineCorners (storedMemo);
+    bool same = stored.GetSize () == requestedOutline.GetSize ();
+    for (const API_Coord& corner : requestedOutline) {
+        if (!same) {
+            break;
+        }
+        same = false;
+        for (const API_Coord& storedCorner : stored) {
+            if (IsSame2DCoordinate (corner, storedCorner)) {
+                same = true;
+                break;
+            }
+        }
+    }
+    if (!same) {
+        return GS::UniString::Printf ("Archicad reported the outline as changed, but the wall has %d corners that are not the %d given in polygonOutline. Undo the command (Edit > Undo Modify Walls) to get the wall back.",
+            (int) stored.GetSize (), (int) requestedOutline.GetSize ());
+    }
+    if (!IsSame2DCoordinate (changedWall.wall.begC, requestedBegC) || !IsSame2DCoordinate (changedWall.wall.endC, requestedEndC)) {
+        return GS::UniString::Printf ("The outline was changed, but Archicad put the reference line from (%.4f, %.4f) to (%.4f, %.4f) instead of the edge from (%.4f, %.4f) to (%.4f, %.4f). Undo the command (Edit > Undo Modify Walls) to get the wall back.",
+            changedWall.wall.begC.x, changedWall.wall.begC.y, changedWall.wall.endC.x, changedWall.wall.endC.y,
+            requestedBegC.x, requestedBegC.y, requestedEndC.x, requestedEndC.y);
+    }
+    return {};
+}
+
 // Called after ApplyWallDetails (#2973). The DevKit (API_WallReferenceLineLocationID) says an
 // offset cannot be specified when the reference line is Center or CoreCenter: Archicad keeps
 // offset 0 there while the command reports success. A non-zero offset on such a wall, after
@@ -10228,7 +10285,7 @@ void AddMorphBodyFromMemo (const API_Element& elem, GS::ObjectState& typeSpecifi
 // ApplyWallDetails, declared once so that the two schemas cannot drift apart. Each line
 // ends with a comma, so the fragment is followed by at least one more property.
 static const char* WallSharedSettingsSchemaProperties = R"(
-                        "geometryType": { "$ref": "#/WallModificationGeometryType", "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. A wall with windows or doors cannot become polygonal. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again). ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted; send Straight or Trapezoid to change its outline to one of those. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on." },
+                        "geometryType": { "$ref": "#/WallModificationGeometryType", "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again) or, in ModifyWalls, did not take the new outline. ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted, and cannot switch an existing wall between Polygonal and Straight or Trapezoid, which the Archicad API does not allow: such an item fails and nothing is written; create the new wall with CreateWalls instead. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on." },
                         "polygonOutline": {
                             "type": "array",
                             "description": "The outline of a Polygonal wall (geometryType), at least 3 points, as GetDetailsOfElements returns it: a closing point that repeats the first one is dropped. Replaces the outline of a polygonal wall in ModifyWalls; its begCoordinate and endCoordinate (the item's, or else the wall's own) must be the two ends of one of its straight edges, in its order.",
@@ -20557,8 +20614,8 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             const double previousSlantAlpha = element.wall.slantAlpha;
             const double previousSlantBeta = element.wall.slantBeta;
-            const bool wasPolygonal = element.wall.type == APIWtyp_Poly;
-            const bool hasOpenings = element.wall.hasWindow || element.wall.hasDoor;
+            const API_WallTypeID previousType = element.wall.type;
+            const bool wasPolygonal = previousType == APIWtyp_Poly;
             const API_Coord previousBegC = element.wall.begC;
             const API_Coord previousEndC = element.wall.endC;
             bool changed = ApplyWallDetails (element, mask, item);
@@ -20587,13 +20644,15 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "'begCoordinate' and 'endCoordinate' of a Polygonal wall are the ends of its reference edge: send them with 'polygonOutline' in the same item to move them. Nothing was written."));
                 continue;
             }
-            // Archicad cannot put an opening into a polygonal wall (see IsPolygonalWall), so what
-            // would happen to the ones a wall has is not tried.
-            if (isPolygonal && !wasPolygonal && hasOpenings) {
-                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "The wall has windows or doors, which a Polygonal wall cannot have: delete them first."));
+            // ACAPI_Element_Change "cannot switch between polygon-based and non-polygon-based wall
+            // types" (ACAPinc.h, API_WallID, AC27-AC30); Archicad 29 refused every such change of
+            // a wall with APIERR_BADPOLY (#3742). Refused before anything is written.
+            if (isPolygonal != wasPolygonal) {
+                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString ("The wall is ") + WallGeometryTypeName (previousType) +
+                    ", and the Archicad API cannot switch a wall between Polygonal and the other geometry types. Create the new wall with CreateWalls and delete this one with DeleteElements. Nothing was written."));
                 continue;
             }
-            changed = changed || outlineGiven || (isPolygonal && !wasPolygonal);
+            changed = changed || outlineGiven;
             auto slantError = CheckWallSlantTakesEffect (element, previousSlantAlpha, previousSlantBeta, item);
             if (slantError.HasValue ()) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, slantError.Get ()));
@@ -20615,14 +20674,45 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
                 continue;
             }
 
-            // A new outline: changed with the Wall tool default on a Basic structure, as a new
-            // polygonal wall is created (#1914), and read back.
+            // A new outline of a polygonal wall: changed with the Wall tool default on a Basic
+            // structure, as a new polygonal wall is created (#1914), and read back.
+            // ACAPI_Element_Change takes type, begC, endC and angle "for non-polygonal walls only"
+            // (ACAPinc.h, API_WallID, AC27-AC30), and Archicad 29 answered APIERR_BADPOLY to every
+            // outline change that sent them, even the wall's own outline (#3742). They are left
+            // out: the reference line follows from the outline and rLinInd. When Archicad still
+            // refuses the change, the outline is written with ACAPI_Element_ChangeMemo ("you can
+            // change only the polygon data of polygonal elements") and then the rest of the item.
+            ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_WallType, type);
+            ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_WallType, begC);
+            ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_WallType, endC);
+            ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_WallType, angle);
+            const GS::Array<API_Coord> requestedOutline = GetWallOutlineCorners (memo);
+            const API_Coord requestedBegC = element.wall.begC;
+            const API_Coord requestedEndC = element.wall.endC;
+            GSErrCode changeErr = NoError;
+            GSErrCode changeMemoErr = NoError;
             {
                 const WallDefaultBasicStructureScope basicStructureDefault;
-                err = ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_Polygon, true);
+                API_Element elementToChange = element;
+                changeErr = ACAPI_Element_Change (&elementToChange, &mask, &memo, APIMemoMask_Polygon, true);
+                if (changeErr != NoError) {
+                    API_Guid guid = element.header.guid;
+                    changeMemoErr = ACAPI_Element_ChangeMemo (guid, APIMemoMask_Polygon, &memo);
+                    if (changeMemoErr == NoError) {
+                        // The polygon is written now; the rest of the item follows without it.
+                        ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_WallType, poly);
+                        elementToChange = element;
+                        err = ACAPI_Element_Change (&elementToChange, &mask, nullptr, 0, true);
+                        if (err != NoError) {
+                            results.Push (CreateFailedExecutionResult (err, "The outline of the polygonal wall was changed, but Archicad refused the rest of the item. Undo the command (Edit > Undo Modify Walls) to get the wall back."));
+                            continue;
+                        }
+                    }
+                }
             }
-            if (err != NoError) {
-                results.Push (CreateFailedExecutionResult (err, "Failed to change the outline of the polygonal wall."));
+            if (changeErr != NoError && changeMemoErr != NoError) {
+                results.Push (CreateFailedExecutionResult (changeErr, GS::UniString::Printf (
+                    "Archicad refused to change the outline of the polygonal wall (ACAPI_Element_Change error %d, ACAPI_Element_ChangeMemo error %d). Nothing was written.", (int) changeErr, (int) changeMemoErr)));
                 continue;
             }
             API_Element changedWall = {};
@@ -20635,6 +20725,11 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
             if (changedWall.wall.type != APIWtyp_Poly) {
                 results.Push (CreateFailedExecutionResult (APIERR_GENERAL,
                     GS::UniString ("Archicad made a ") + WallGeometryTypeName (changedWall.wall.type) + " wall instead of the Polygonal one. Undo the command (Edit > Undo Modify Walls) to get the wall back."));
+                continue;
+            }
+            auto readBackError = CheckWallOutlineTakesEffect (changedWall, requestedOutline, requestedBegC, requestedEndC);
+            if (readBackError.HasValue ()) {
+                results.Push (CreateFailedExecutionResult (APIERR_GENERAL, readBackError.Get ()));
                 continue;
             }
             results.Push (CreateSuccessfulExecutionResult ());
