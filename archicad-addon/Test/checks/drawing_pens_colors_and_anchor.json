@@ -4,14 +4,18 @@
   "minArchicad": "27",
   "steps": [
     {
-      "id": "Layout Book before",
+      "id": "Layout Book before: the Layout Map root holds the Layout Book item, which holds the subsets",
       "command": "GetNavigatorItemTree",
       "creates": false,
+      "stopOnFail": true,
       "params": { "navigatorMapId": "LayoutBook" },
       "save": {
-        "bookRoot": "navigatorItemTree.navigatorItemId.guid",
-        "bookFirst": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid"
-      }
+        "bookRoot": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid",
+        "bookFirst": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        { "path": "navigatorItemTree.children[0].navigatorItem.type", "eq": "BookItem", "name": "the Layout Book item" }
+      ]
     },
     {
       "id": "subset for the layout",
@@ -55,6 +59,7 @@
         "polylinesData": [ { "coordinates": [ { "x": 0, "y": 0 }, { "x": 2, "y": 0 }, { "x": 2, "y": 1 } ] } ]
       },
       "expect": [
+        { "path": "elements[0].error", "exists": false, "name": "no error item (its message, if any)" },
         { "path": "elements[0].elementId.guid", "exists": true }
       ]
     },
@@ -80,9 +85,10 @@
       "command": "GetNavigatorItemTree",
       "creates": false,
       "params": { "navigatorMapId": "LayoutBook" },
-      "save": { "layout": "navigatorItemTree.children[1].navigatorItem.children[0].navigatorItem.navigatorItemId.guid" },
+      "save": { "layout": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.navigatorItemId.guid" },
       "expect": [
-        { "path": "navigatorItemTree.children[1].navigatorItem.children[0].navigatorItem.name", "contains": "Tapir check drawing settings layout" }
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.navigatorItemId.guid", "eq": "${subset}", "name": "the moved subset" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.name", "contains": "Tapir check drawing settings layout" }
       ]
     },
     {

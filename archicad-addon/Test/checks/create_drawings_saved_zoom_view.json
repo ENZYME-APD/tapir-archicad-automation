@@ -4,16 +4,24 @@
   "minArchicad": "27",
   "steps": [
     {
-      "id": "Layout Book before",
+      "id": "Layout Book before: the Layout Map root holds the Layout Book item, which holds the subsets",
       "command": "GetNavigatorItemTree",
       "creates": false,
+      "stopOnFail": true,
       "params": {
         "navigatorMapId": "LayoutBook"
       },
       "save": {
-        "bookRoot": "navigatorItemTree.navigatorItemId.guid",
-        "bookFirst": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid"
-      }
+        "bookRoot": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid",
+        "bookFirst": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.type",
+          "eq": "BookItem",
+          "name": "the Layout Book item"
+        }
+      ]
     },
     {
       "id": "subset for the layout",
@@ -96,6 +104,11 @@
         ]
       },
       "expect": [
+        {
+          "path": "elements[0].error",
+          "exists": false,
+          "name": "no error item (its message, if any)"
+        },
         {
           "path": "elements[0].elementId.guid",
           "exists": true
@@ -320,11 +333,16 @@
         "navigatorMapId": "LayoutBook"
       },
       "save": {
-        "layout": "navigatorItemTree.children[1].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+        "layout": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
       },
       "expect": [
         {
-          "path": "navigatorItemTree.children[1].navigatorItem.children[0].navigatorItem.name",
+          "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.navigatorItemId.guid",
+          "eq": "${subset}",
+          "name": "the moved subset"
+        },
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.name",
           "contains": "Tapir check saved zoom layout"
         }
       ]
