@@ -83,7 +83,7 @@ bool GetAttributeTypeOfField (const std::string& name, API_AttrTypeID& typeID, c
     } else if (has ("buildingmaterial")) {
         typeID = API_BuildingMaterialID;    noun = "building material";
     } else if (lower == "composite") {
-        typeID = API_CompositeID;           noun = "composite";
+        typeID = API_CompWallID;            noun = "composite";
     } else if (lower == "profileattr") {
         typeID = API_ProfileID;             noun = "profile";
     } else if (lower == "catind") {
