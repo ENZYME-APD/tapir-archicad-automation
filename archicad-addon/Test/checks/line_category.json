@@ -10,6 +10,18 @@
       "params": { "windowType": "FloorPlan", "storyIndex": 0 }
     },
     {
+      "id": "a plain line, without lineCategory",
+      "command": "CreateLineElements",
+      "params": {
+        "linesData": [
+          { "begCoordinate": { "x": 1900.0, "y": 1890.0 }, "endCoordinate": { "x": 1906.0, "y": 1890.0 }, "floorInd": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "a line is created at all, before any lineCategory" }
+      ]
+    },
+    {
       "id": "a cut line",
       "command": "CreateLineElements",
       "params": {
