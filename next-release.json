@@ -3,7 +3,11 @@
  "since": "2.2.0",
  "date": "2026-12-14",
  "groups": [],
- "fixes": [],
+ "fixes": [
+  "MergeFile now merges a file whose hotlink was created but never placed, GetHotlinks lists such hotlinks, and DeleteHotlinkNodes says when Archicad keeps one instead of reporting success.",
+  "When an element is locked with Locking in the Edit menu, the Modify commands, SetDetailsOfElements, MoveElements and DeleteElements now say the element itself is locked, not its layer.",
+  "SetDetailsOfElements reports an error instead of success when Archicad does not keep the drawIndex asked for, such as a door below its host wall."
+ ],
  "newScripts": [],
  "newCommands": []
 }
