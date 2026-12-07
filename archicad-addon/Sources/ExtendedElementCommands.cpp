@@ -28213,22 +28213,25 @@ static GS::ObjectState SetOneInteriorElevationDetails (const GS::ObjectState& it
             return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf (
                 "The interior elevation had %d segment(s) before the change and %d after it, so the change was undone.", static_cast<int> (nSegments), static_cast<int> (nStored)));
         }
-        GS::Array<GS::UniString> segmentProblems;
+        // The segments and fields come first in the message, so that a short view of it (the
+        // community test runner shows 120 characters) still says what Archicad changed.
+        GS::UniString segmentProblems;
         for (GSSize i = 0; i < nSegments; ++i) {
             const bool listed = segmentMasks.find (static_cast<Int32> (i)) != segmentMasks.end ();
             const GS::Array<GS::UniString> differences = GetSectionSegmentDifferences (wantedSegments[i], storedMemo.intElevSegments[i]);
             if (differences.IsEmpty ()) {
                 continue;
             }
-            const int index = static_cast<int> (i);
-            segmentProblems.Push ((listed
-                ? GS::UniString::Printf ("segment %d differs from what was asked in: ", index)
-                : GS::UniString::Printf ("segment %d, which was not asked for, changed in: ", index)) + JoinWithCommas (differences));
+            if (!segmentProblems.IsEmpty ()) {
+                segmentProblems += "; ";
+            }
+            segmentProblems += GS::UniString::Printf (listed ? "segment %d (asked for) not as asked in: " : "segment %d (not asked for) changed in: ", static_cast<int> (i))
+                + JoinWithCommas (differences);
         }
         if (!segmentProblems.IsEmpty ()) {
             rollBack = true;
-            return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not change only the segments asked for (") + JoinWithCommas (segmentProblems)
-                + "), so the change to this interior elevation was undone and nothing of it was kept.");
+            return CreateFailedExecutionResult (APIERR_GENERAL, segmentProblems
+                + ". Archicad did not change only the segments asked for, so the change to this interior elevation was undone and nothing of it was kept.");
         }
     }
 

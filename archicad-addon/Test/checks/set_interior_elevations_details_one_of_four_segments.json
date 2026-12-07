@@ -92,7 +92,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "applied to segment 2 only (a change to another segment is reported and undone)" }
+        { "path": "executionResults[0].success", "eq": true, "name": "applied to segment 2 only (a change to another segment is reported and undone)" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no error (else it starts with the segments and fields Archicad changed)" }
       ]
     },
     {
@@ -115,7 +116,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "applied to segment 2 only (a change to another segment is reported and undone)" }
+        { "path": "executionResults[0].success", "eq": true, "name": "applied to segment 2 only (a change to another segment is reported and undone)" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no error (else it starts with the segments and fields Archicad changed)" }
       ]
     },
     {
