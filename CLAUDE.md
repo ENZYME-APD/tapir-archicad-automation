@@ -721,7 +721,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (it searches the `test-blocker` label), or a new one it writes, which its `verdict` job (no
   model) opens with that label and hands to the issue bot. That job then parks the PR with the
   steward's `steward-fix` status "waits for #N" and says so on it (at most two issues per PR, then
-  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). The steward merges `main` into it
+  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). Never on the issue the PR itself fixes
+  (`Fixes #N`): that failure is the PR's own, so the verdict job records it as blocking, lifts such a
+  park and the steward starts a fix round. The steward merges `main` into it
   with Update branch once #N is closed as fixed, so the testers test the fix with the change, and
   hands it over when #N is closed without one. It does so without re-posting open findings, and resolves the threads it
   opened once the change or the discussion settles them. Automatic events skip
