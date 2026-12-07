@@ -10753,29 +10753,28 @@ GS::ObjectState GetCollisionsCommand::Execute (const GS::ObjectState& parameters
     const bool mayChangeRenovationFilter = !GetNonAutoRebuildViewpointOfCurrentWindow ().HasValue ();
     API_DatabaseInfo currentDatabase = startingDatabase;
     API_Guid planFilter = APINULLGuid;
-    bool renovationFilterChanged = false;
+    bool hasPlanFilter = false;
     GS::Array<API_Guid> allIds = elemIds1;
     allIds.Append (elemIds2);
     if (hasStartingDatabase && !allIds.IsEmpty ()) {
         ChangeToContainingDatabase (allIds.GetFirst (), currentDatabase);
-        if (mayChangeRenovationFilter && ACAPI_Renovation_GetActualRenovationFilter (&planFilter) == NoError) {
+        hasPlanFilter = mayChangeRenovationFilter && ACAPI_Renovation_GetActualRenovationFilter (&planFilter) == NoError;
+        if (hasPlanFilter) {
             ShowByRenovationFilter (allIds, APINULLGuid);
-            API_Guid filterNow = APINULLGuid;
-            renovationFilterChanged = ACAPI_Renovation_GetActualRenovationFilter (&filterNow) != NoError || filterNow != planFilter;
         }
     }
 
     GS::Array<GS::Pair<API_CollisionElem, API_CollisionElem>> resultArray;
     GSErrCode err = ACAPI_Element_GetCollisions (elemIds1, elemIds2, resultArray, collisionSettings);
 
-    if (renovationFilterChanged) {
+    // Each filter is set back only when it differs, as setting one also changes the front window's.
+    API_Guid filterNow = APINULLGuid;
+    if (hasPlanFilter && ACAPI_Renovation_GetActualRenovationFilter (&filterNow) == NoError && filterNow != planFilter) {
         ACAPI_Renovation_SetActualRenovationFilter (&planFilter);
     }
     if (hasStartingDatabase) {
         ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
-        API_Guid filterNow = APINULLGuid;
-        if (renovationFilterChanged && hasFrontWindowFilter &&
-            ACAPI_Renovation_GetActualRenovationFilter (&filterNow) == NoError && filterNow != frontWindowFilter) {
+        if (hasFrontWindowFilter && ACAPI_Renovation_GetActualRenovationFilter (&filterNow) == NoError && filterNow != frontWindowFilter) {
             ACAPI_Renovation_SetActualRenovationFilter (&frontWindowFilter);
         }
     }
@@ -15711,12 +15710,22 @@ static API_Guid ShowByRenovationFilter (const GS::Array<API_Guid>& guids, const 
     if (ACAPI_Renovation_GetRenovationFilters (&filters) != NoError) {
         return APINULLGuid;
     }
+    // The filter in force is tested without setting it again: setting a filter of the plan also
+    // changes the filter of the 3D window or Layout in front.
+    API_Guid active = APINULLGuid;
+    ACAPI_Renovation_GetActualRenovationFilter (&active);
     for (const API_Guid& filter : filters) {
         if (filter == ownFilter) {
             continue;
         }
         API_Guid candidate = filter;
-        if (ACAPI_Renovation_SetActualRenovationFilter (&candidate) == NoError && allShown ()) {
+        if (filter != active) {
+            if (ACAPI_Renovation_SetActualRenovationFilter (&candidate) != NoError) {
+                continue;
+            }
+            active = filter;
+        }
+        if (allShown ()) {
             return filter;
         }
     }
