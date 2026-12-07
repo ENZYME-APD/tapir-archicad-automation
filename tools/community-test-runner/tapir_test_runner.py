@@ -1502,27 +1502,33 @@ def format_outcome(result: dict, as_brief: bool) -> str:
 #   <!-- test-bundle: {"built": "<UTC time>", "commit": "<its own commit>", "members": {"<number>": "<head sha>", ...},
 #        "left": [<number>, ...]} -->
 # (one commit on main with every member's changes, so the body, written after the push, names the commit it
-# describes: a body that names another commit is out of date and not used).
+# describes: a body that names another commit is out of date and not used). Any job with the repository's
+# token can write such a pull request, a bot's model run too, so the runner trusts the body only when the
+# workflow vouched for it: the commit status `test-bundle` on its commit, set by github-actions[bot] and
+# naming the body's SHA-256 (only jobs that run no model hold statuses: write, as for ", trusted tester"),
+# and it posts only on members that are labelled to test now, at the head the body names.
 # The runner tests that one build with the checks of all its members (every check when a member has none
 # of its own) in one Archicad session per version, instead of one session per pull request. It posts the
-# whole report on the combined pull request, and on each member its own rows as a result for the member's
-# head, so archicad_test_status.yml and auto-merge treat it as that head's test. What waits:
+# whole report on the combined pull request, and on each member whose own rows all passed those rows as a
+# result for the member's head, so archicad_test_status.yml and auto-merge treat it as that head's test. A
+# member with a failure gets no result from it and is tested alone in the same pass, so a failure is always
+# one of its own build, never one another member's code caused. What waits:
 # - a member at the head the combined build holds is not tested alone until the combined build is tested
 #   here (or its build failed);
 # - a pull request it left out (it conflicted, or could not be built with the others) is tested alone;
-# - a member the combined result cannot judge (its checks did not run because Archicad stopped, or a
-#   failure no check file can be blamed for, such as Archicad not quitting; a member run with every
-#   check, whenever Archicad stopped) is tested alone after it;
+# - a member the combined result does not pass (a failure of its own, its checks did not run because
+#   Archicad stopped, a failure no check file can be blamed for, such as Archicad not quitting; a member
+#   run with every check, whenever Archicad stopped) is tested alone after it;
 # - a newer pull request or head, made after the combined build, waits for the next one.
 # Nothing waits for a combined build more than BUNDLE_FRESH_HOURS old (test_bundle.yml stopped), one whose
 # build failed, or one with no build check run BUNDLE_BUILD_HOURS after it was made.
-# A failure in a member's own check goes to that member only; a member without checks of its own (run with
-# every check) gets the rows of the checks no member changed and the passes of the others. A crash goes to
-# the member whose check Archicad was running.
+# A member's rows: its own checks; a member without checks of its own (run with every check) gets the
+# rows of the checks no member changed and the passes of the others.
 
 BUNDLE_BRANCH = "test-bundle"
 BUNDLE_AUTHOR = "github-actions[bot]"
 BUNDLE_MARKER = re.compile(r"<!-- test-bundle: (\{.*?\}) -->", re.S)
+BUNDLE_STATUS = "test-bundle"
 BUNDLE_FRESH_HOURS = 26
 BUNDLE_BUILD_HOURS = 2  # a combined build with no build check run this long after it was made gets none
 
@@ -1548,7 +1554,19 @@ def bundle_manifest(cfg: dict, pull: dict) -> dict | None:
         return None
     if commit != pull["head"]["sha"]:
         return None
-    return {"number": pull["number"], "sha": pull["head"]["sha"], "members": members, "left": left, "built": built}
+    return {"number": pull["number"], "sha": pull["head"]["sha"], "members": members, "left": left, "built": built,
+            "digest": hashlib.sha256(match.group(1).encode("utf-8")).hexdigest()}
+
+
+def bundle_vouched(gh: GitHub, bundle: dict) -> bool:
+    """Whether test_bundle.yml vouched for this body: its status on the commit names the body's SHA-256."""
+    try:
+        statuses = gh._pages(f"commits/{bundle['sha']}/statuses?per_page=100")
+    except (OSError, ValueError, RuntimeError):
+        return False
+    return any(st.get("context") == BUNDLE_STATUS and st.get("state") == "success"
+               and (st.get("creator") or {}).get("login") == BUNDLE_AUTHOR
+               and bundle["digest"] in (st.get("description") or "") for st in statuses)
 
 
 def hours_since(stamp: str, now: datetime.datetime | None = None) -> float:
@@ -1584,7 +1602,7 @@ def waits_for_bundle(gh: GitHub, cfg: dict, pull: dict, bundles: list[dict], sta
 
 def bundle_results(rows: list[dict], members: list[int], owners: dict[str, set[int]],
                    whole: list[int]) -> dict[int, list[dict]]:
-    """Each member's rows, for the members the combined result judges (see above)."""
+    """The members the combined result passes, with their rows (see above)."""
     own: dict[int, list[dict]] = {n: [] for n in members}
     unblamed = False
     for row in rows:
@@ -1596,11 +1614,13 @@ def bundle_results(rows: list[dict], members: list[int], owners: dict[str, set[i
         targets = (holders if row["ok"] is False else holders | set(whole)) if holders else set(whole)
         for n in targets:
             own[n].append(row)
-    # A member run with every check is judged only when they all ran, or it failed one anyway.
+    # Only passes count: a member with a failure, one whose checks may not all have run (a member run with
+    # every check when Archicad stopped), or any member when a failure belongs to no check, is tested
+    # alone instead.
     stopped = any(r["what"] in ("connection", "crash") and r["ok"] is False for r in rows)
     return {n: rs for n, rs in own.items()
-            if any(r["ok"] is not None for r in rs)
-            and not ((unblamed or (stopped and n in whole)) and all(r["ok"] is not False for r in rs))}
+            if any(r["ok"] is not None for r in rs) and all(r["ok"] is not False for r in rs)
+            and not unblamed and not (stopped and n in whole)}
 
 
 def member_comment(rows: list[dict], label: str, version: str, sha: str, bundle: int, bundle_sha: str,
@@ -1621,9 +1641,14 @@ def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login
         return outcome(pull, ac, "skipped", f"nothing to test in {sha[:7]} ({why})")
     folder = cfg.get("checkFolder", DEFAULTS["checkFolder"])
     control.report(phase="downloading", number=number, ac=ac["version"])
-    members = sorted(bundle["members"])
+    if not bundle_vouched(gh, bundle):
+        return outcome(pull, ac, "skipped", f"test_bundle.yml has not vouched for #{number}'s list of pull requests "
+                       f"(no '{BUNDLE_STATUS}' status naming it on {sha[:7]})")
+    labelled = {p["number"]: p["head"]["sha"] for p in gh.pulls_to_test(cfg.get("label", DEFAULTS["label"]))
+                if fork_owner(cfg, p) is None}
+    members = sorted(n for n, head in bundle["members"].items() if labelled.get(n) == head)
     if not members:
-        return outcome(pull, ac, "skipped", "the combined build holds no pull request")
+        return outcome(pull, ac, "skipped", "the combined build holds no pull request that is labelled to test at that head")
     owners: dict[str, set[int]] = {}
     for n in members:
         for path in gh.check_paths(n, folder):
@@ -1651,8 +1676,8 @@ def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login
         gh.comment(number, comment_body(rows, label, version, sha))
         for n, own in judged.items():
             gh.comment(n, member_comment(own, label, version, bundle["members"][n], number, sha, len(members) - 1))
-    text = body.splitlines()[0] + (f"; a result for #{', #'.join(map(str, sorted(judged)))}" if judged
-                                   else "; no member could be judged, they are tested alone")
+    text = body.splitlines()[0] + (f"; passed for #{', #'.join(map(str, sorted(judged)))}" if judged
+                                   else "; no member passed, they are tested alone")
     return outcome(pull, ac, "tested", text, rows, body, label)
 
 

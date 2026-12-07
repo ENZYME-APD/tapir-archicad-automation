@@ -75,26 +75,46 @@ class ManifestTest(unittest.TestCase):
 class ResultsTest(unittest.TestCase):
     OWNERS = {"a.json": {1}, "b.json": {2}}
 
-    def test_a_failure_goes_to_the_member_whose_check_it_is(self):
+    def test_only_members_whose_own_rows_all_passed_get_a_result(self):
         rows = [row("a.json", True), row("b.json", False), row("main.json", True)]
         judged = r.bundle_results(rows, [1, 2, 3], self.OWNERS, [3])
+        self.assertEqual(sorted(judged), [1, 3])  # 2 failed: tested alone, on its own build
         self.assertEqual([x["ok"] for x in judged[1]], [True])
-        self.assertEqual([x["ok"] for x in judged[2]], [False])
         # the member without checks of its own: every check's passes, not the other member's failure
         self.assertEqual([(x["file"], x["ok"]) for x in judged[3]], [("a.json", True), ("main.json", True)])
 
-    def test_a_crash_goes_to_the_check_archicad_was_running_and_later_checks_are_not_judged(self):
-        rows = [row("a.json", True), row("a.json", False, "connection"), row("a.json", False, "crash")]
-        judged = r.bundle_results(rows, [1, 2], self.OWNERS, [])
-        self.assertEqual(sorted(judged), [1])
-        self.assertFalse(all(x["ok"] for x in judged[1]))
+    def test_after_a_crash_only_checks_that_finished_pass(self):
+        rows = [row("a.json", True), row("b.json", False, "connection"), row("b.json", False, "crash")]
+        self.assertEqual(sorted(r.bundle_results(rows, [1, 2], self.OWNERS, [])), [1])
+        # a member run with every check never passes when Archicad stopped
+        self.assertEqual(sorted(r.bundle_results(rows, [1, 2, 3], self.OWNERS, [3])), [1])
 
-    def test_a_failure_no_check_is_blamed_for_judges_only_members_that_failed_anyway(self):
-        rows = [row("a.json", True), row("b.json", False), row(None, False, "quit")]
-        self.assertEqual(sorted(r.bundle_results(rows, [1, 2], self.OWNERS, [])), [2])
+    def test_a_failure_no_check_is_blamed_for_passes_nobody(self):
+        rows = [row("a.json", True), row("b.json", True), row(None, False, "quit")]
+        self.assertEqual(r.bundle_results(rows, [1, 2], self.OWNERS, []), {})
 
-    def test_skipped_rows_alone_judge_nothing(self):
+    def test_skipped_rows_alone_pass_nothing(self):
         self.assertEqual(r.bundle_results([row("a.json", None)], [1], self.OWNERS, []), {})
+
+
+class VouchTest(unittest.TestCase):
+    def status(self, bundle, **change):
+        st = {"context": r.BUNDLE_STATUS, "state": "success", "creator": {"login": r.BUNDLE_AUTHOR},
+              "description": f"made by test_bundle.yml, list {bundle['digest']}"}
+        st.update(change)
+        gh = mock.Mock()
+        gh._pages.return_value = [st]
+        return gh
+
+    def test_only_the_workflows_status_naming_this_body_vouches(self):
+        bundle = r.bundle_manifest(CFG, bundle_pull())
+        self.assertTrue(r.bundle_vouched(self.status(bundle), bundle))
+        self.assertFalse(r.bundle_vouched(self.status(bundle, creator={"login": "someone"}), bundle))
+        self.assertFalse(r.bundle_vouched(self.status(bundle, description="list 0123"), bundle))
+        self.assertFalse(r.bundle_vouched(self.status(bundle, state="pending"), bundle))
+        # an edited body has another digest
+        edited = r.bundle_manifest(CFG, bundle_pull(left=[7]))
+        self.assertFalse(r.bundle_vouched(self.status(bundle), edited))
 
 
 class WaitTest(StateDir):
@@ -136,41 +156,48 @@ class WaitTest(StateDir):
 
 
 class TestBundleTest(StateDir):
-    def gh(self):
+    def gh(self, labelled=((1, A), (2, B), (3, W))):
         gh = mock.Mock()
         gh.already_reported.return_value = False
         gh.check_paths.side_effect = lambda number, folder: {1: ["x/a.json"], 2: ["x/b.json"], 3: []}[number]
+        gh.pulls_to_test.return_value = [member(n, sha) for n, sha in labelled]
         return gh
 
-    def test_one_session_and_each_member_gets_its_own_result_for_its_own_head(self):
-        gh = self.gh()
-        gh.check_files.return_value = [Path("a.json"), Path("b.json"), Path("main.json")]
-        rows = [row("a.json", True), row("b.json", False), row("main.json", True)]
-        with mock.patch.object(r, "fetch_build", return_value=(Path("b.apx"), "")), \
+    def run_bundle(self, gh, rows, files=("a.json", "b.json", "main.json"), vouched=True):
+        gh.check_files.return_value = [Path(f) for f in files]
+        with mock.patch.object(r, "bundle_vouched", return_value=vouched), \
+                mock.patch.object(r, "fetch_build", return_value=(Path("b.apx"), "")), \
                 mock.patch.object(r, "run_installed", return_value=(rows, "2.2.2", "30 GER")) as run:
             result = r.test_bundle(gh, CFG, bundle_pull(), r.bundle_manifest(CFG, bundle_pull()), AC30, "me", True)
+        return result, run, {c.args[0]: c.args[1] for c in gh.comment.call_args_list}
+
+    def test_one_session_and_each_passing_member_gets_a_result_for_its_own_head(self):
+        gh = self.gh()
+        result, run, posted = self.run_bundle(gh, [row("a.json", True), row("b.json", False), row("main.json", True)])
         run.assert_called_once()
         # a member has no checks of its own, so every check of the folder runs
         self.assertTrue(gh.check_files.call_args.args[4])
-        posted = {c.args[0]: c.args[1] for c in gh.comment.call_args_list}
-        self.assertEqual(sorted(posted), [1, 2, 3, 9])
-        for number, sha, verdict in ((1, A, "PASS"), (2, B, "FAIL"), (3, W, "PASS")):
+        self.assertEqual(sorted(posted), [1, 3, 9])  # 2 failed: no result, tested alone
+        for number, sha in ((1, A), (3, W)):
             first = posted[number].splitlines()[0]
             match = STATUS_LINE.match(first)
             self.assertIsNotNone(match, first)
-            self.assertEqual((match.group(3), match.group(6)), (verdict, sha[:7]))
+            self.assertEqual((match.group(3), match.group(6)), ("PASS", sha[:7]))
             self.assertIn("combined build #9", posted[number])
         self.assertEqual(STATUS_LINE.match(posted[9]).group(6), BUNDLE_SHA[:7])
-        self.assertIn("a result for #1, #2, #3", result["text"])
+        self.assertIn("passed for #1, #3", result["text"])
 
-    def test_a_member_whose_checks_did_not_run_gets_no_result(self):
+    def test_a_list_the_workflow_did_not_vouch_for_starts_nothing(self):
         gh = self.gh()
-        gh.check_files.return_value = [Path("a.json"), Path("b.json")]
-        rows = [row("a.json", True), row("a.json", False, "connection")]
-        with mock.patch.object(r, "fetch_build", return_value=(Path("b.apx"), "")), \
-                mock.patch.object(r, "run_installed", return_value=(rows, "2.2.2", "30")):
-            r.test_bundle(gh, CFG, bundle_pull(), r.bundle_manifest(CFG, bundle_pull()), AC30, "me", True)
-        self.assertEqual(sorted(c.args[0] for c in gh.comment.call_args_list), [1, 9])
+        result, run, posted = self.run_bundle(gh, [row("a.json", True)], vouched=False)
+        run.assert_not_called()
+        self.assertEqual(posted, {})
+        self.assertIn("not vouched", result["text"])
+
+    def test_only_members_labelled_to_test_at_that_head_get_a_result(self):
+        gh = self.gh(labelled=((1, A), (2, "e" * 40)))  # 2 has a newer head, 3 is no longer labelled
+        _, _, posted = self.run_bundle(gh, [row("a.json", True), row("b.json", True)], files=("a.json", "b.json"))
+        self.assertEqual(sorted(posted), [1, 9])
 
 
 class PassTest(StateDir):

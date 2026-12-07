@@ -14,13 +14,16 @@ name: Combined test build
 #   - keeps one pull request open from test-bundle, labelled needs-test (the runners test it) and
 #     do-not-merge (auto-merge never merges it), whose body names its commit, members and left-out ones:
 #       <!-- test-bundle: {"built": ..., "commit": ..., "members": {"<n>": "<head sha>"}, "left": [...]} -->
+#   - vouches for that body with the commit status `test-bundle` on its commit, naming the SHA-256 of the
+#     manifest: any job with the repository's token can open such a pull request, a bot's model run too,
+#     but only jobs that run no model hold statuses: write, so the runner trusts no other list;
 #   - dispatches the add-on build check on test-bundle (a GITHUB_TOKEN push starts none).
 #
 # The runner (tools/community-test-runner, test_bundle) tests that build with the checks of all members,
-# posts the whole report on the combined pull request and each member's own rows on the member, as a
-# result for the member's head, so archicad_test_status.yml and auto-merge treat it as that head's test.
-# Members wait for the combined build instead of being tested alone; left-out ones and those the
-# combined result cannot judge are tested alone, as before. Without members the pull request is closed.
+# posts the whole report on the combined pull request and, on each member whose own rows all passed,
+# those rows as a result for the member's head, so archicad_test_status.yml and auto-merge treat it as
+# that head's test. Members wait for the combined build instead of being tested alone; left-out ones and
+# those it does not pass (a failure is always confirmed on the member's own build) are tested alone. Without members the pull request is closed.
 # The review bot skips it (claude_pr_review.yml). TEST_BUNDLE=false turns this off.
 #
 # Security: no model; it checks out and merges pull request code but never runs it (the build check
@@ -45,7 +48,7 @@ jobs:
       pull-requests: write   # open, edit or close its pull request
       issues: write          # its labels
       actions: write         # dispatch the build check
-      statuses: read
+      statuses: write        # the test-bundle status that vouches for the list (this job runs no model)
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
@@ -163,6 +166,7 @@ jobs:
             echo
             echo "<!-- test-bundle: $manifest -->"
           } > body.md
+          digest=$(printf '%s' "$manifest" | sha256sum | cut -d' ' -f1)
           if [ -n "$number" ]; then
             gh api -X PATCH "repos/$REPO/pulls/$number" -F body=@body.md >/dev/null
           else
@@ -170,6 +174,8 @@ jobs:
               -F body=@body.md --jq .number)
           fi
           gh api "repos/$REPO/issues/$number/labels" -f "labels[]=$LABEL" -f "labels[]=do-not-merge" >/dev/null
+          gh api "repos/$REPO/statuses/$COMMIT" -f state=success -f context=test-bundle \
+            -f description="made by test_bundle.yml, list $digest" >/dev/null
           echo "#$number holds $COUNT pull request(s) at $COMMIT"
           gh workflow run archicad_addon_build_check.yml --repo "$REPO" --ref "$BRANCH" \
             || echo "::warning::could not start the build check on $BRANCH"

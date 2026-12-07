@@ -864,11 +864,14 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   under `.github/`, a conflict with those before it, more than `TEST_BUNDLE_MAX`, default 40) into `main`,
   pushes the result as one commit with `main` as its only parent to the `test-bundle` branch, keeps one
   pull request open for it (*Combined test build*, labelled `needs-test` and `do-not-merge`, its body a
-  `<!-- test-bundle: {...} -->` manifest naming its commit, members and left-out ones) and dispatches the
-  build check on it; without members it closes that pull request. The community test runner tests it
-  first, in one Archicad session per version, and posts each member's own rows on the member as a result
-  for the member's head (`test_bundle` in the runner), so `archicad_test_status.yml` and auto-merge work as
-  for a test of its own; members wait for it, and what it left out or could not judge is tested alone. The
+  `<!-- test-bundle: {...} -->` manifest naming its commit, members and left-out ones), vouches for that
+  manifest with the commit status `test-bundle` naming its SHA-256 (only jobs without a model hold
+  `statuses: write`, so a list a model run wrote is not trusted) and dispatches the build check on it;
+  without members it closes that pull request. The community test runner tests it first, in one Archicad
+  session per version, and posts on each member labelled `needs-test` at the listed head whose own rows
+  all passed those rows as a result for its head (`test_bundle` in the runner), so
+  `archicad_test_status.yml` and auto-merge work as for a test of its own; members wait for it, and what it
+  left out or did not pass is tested alone, so a failure is always one of the member's own build. The
   review skips it. No model; `TEST_BUNDLE=false` turns it off.
 - `try_again_notice.yml` — after the add-on build check of a new head succeeds (`workflow_run`), hourly
   and by hand: on every open, non-draft pull request labelled `needs-try` that someone tried, when no
