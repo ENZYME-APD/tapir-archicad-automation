@@ -18395,7 +18395,7 @@
             },
             "surfaceId": {
                 "$ref": "#/AttributeId",
-                "description": "The surface of the frames (API_CWFrameType::material); it shows when useOwnSurface is true."
+                "description": "The surface of the frames (API_CWFrameType::material); it shows when useOwnSurface is true. Send useOwnSurface true with it: while it is false, Archicad may not keep the surface (the corner frames in Archicad 28 and 30 did not), and the item then fails saying surfaceId was not applied."
             },
             "useOwnSurface": {
                 "type": "boolean",
