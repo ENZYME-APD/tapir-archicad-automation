@@ -1,5 +1,5 @@
 {
-  "title": "ModifyLabels moves a label with or without a leader line by the offset given to its coordinates, with no extra end - begin offset, and moves the text alone with endCoordinate (#3234)",
+  "title": "ModifyLabels moves a label with or without a leader line by the offset given to its coordinates, with no extra end - begin offset, and refuses to move the text alone with endCoordinate without changing the label (#3234)",
   "minTapir": "2.2.1",
   "steps": [
     {
@@ -22,8 +22,8 @@
             "floorInd": 0,
             "leaderLine": { "hasLeaderLine": false },
             "begCoordinate": { "x": 1422.0, "y": 1402.0 },
-            "midCoordinate": { "x": 1422.5, "y": 1402.5 },
-            "endCoordinate": { "x": 1423.0, "y": 1402.5 }
+            "midCoordinate": { "x": 1422.0, "y": 1402.0 },
+            "endCoordinate": { "x": 1422.0, "y": 1402.0 }
           }
         ]
       },
@@ -113,7 +113,7 @@
       ]
     },
     {
-      "id": "move the text of the leader label alone with endCoordinate",
+      "id": "endCoordinate alone on the leader label: refused, as the text cannot be moved apart",
       "command": "ModifyLabels",
       "creates": false,
       "params": {
@@ -122,7 +122,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "text moved" }
+        { "path": "executionResults[0].success", "eq": false, "name": "text alone refused" },
+        { "path": "executionResults[0].error.message", "contains": "cannot be moved apart", "name": "the refusal says why" }
       ]
     },
     {
@@ -132,11 +133,13 @@
       "params": { "elements": [ { "elementId": { "guid": "${withLeader}" } } ] },
       "save": {
         "w2MidX": "detailsOfElements[0].details.midCoordinate.x",
-        "w2MidY": "detailsOfElements[0].details.midCoordinate.y"
+        "w2MidY": "detailsOfElements[0].details.midCoordinate.y",
+        "w2EndX": "detailsOfElements[0].details.endCoordinate.x",
+        "w2EndY": "detailsOfElements[0].details.endCoordinate.y"
       },
       "expect": [
-        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 1404.0, "name": "end x where asked" },
-        { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 1403.0, "name": "end y where asked" },
+        { "expr": "${w2EndX} - ${w1EndX}", "approx": 0.0, "name": "end x kept" },
+        { "expr": "${w2EndY} - ${w1EndY}", "approx": 0.0, "name": "end y kept" },
         { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1401.791, "name": "begin x kept" },
         { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1401.589, "name": "begin y kept" },
         { "expr": "${w2MidX} - ${w1MidX}", "approx": 0.0, "name": "mid x kept" },
