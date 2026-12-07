@@ -89,6 +89,12 @@ name: Claude Bot PR Steward
 #                      holds auto-merge back) and the sweep leaves the pull
 #                      request alone, without a label, until #N is merged,
 #                      then carries on (#N closed unmerged hands it over).
+# The review's verdict job sets the same status for an issue: a failed
+# community test whose cause the review found outside the change (see
+# claude_pr_review.yml) waits for the issue that failure belongs to. Once that
+# issue is closed as fixed, the sweep merges main in with Update branch, so
+# the testers test the fix with the change; closed without a fix, or main
+# not mergeable here, hands the pull request over.
 #   merge-blocked    - the conflict with main cannot be resolved there.
 #   stuck, or none   - anything else.
 # The last two hand the pull request over at once, as before: another round
@@ -171,7 +177,7 @@ jobs:
       group: bot-pr-sweep
       cancel-in-progress: false
     permissions:
-      contents: read
+      contents: write        # Update branch of a pull request whose test-blocker issue is fixed (no checkout, no model)
       pull-requests: write   # the needs-maintainer label, the test build comment
       issues: write          # creating that label, and its comment
       checks: read
@@ -506,15 +512,20 @@ jobs:
               echo "a fix run is queued or running"
               echo "::endgroup::"; continue
             fi
-            # A fix run said this head waits for another pull request (an
-            # earlier part) to be merged: leave it alone, without a label,
-            # until that one is merged, then carry on. Only the steward's
-            # jobs, which run no model, set the steward-fix status.
+            # This head waits for #N: another pull request (an earlier part,
+            # which a fix run said it needs) or an issue (a failed community
+            # test that the review traced to something outside the change,
+            # see claude_pr_review.yml's verdict job). Leave it alone, without
+            # a label, until #N is merged or fixed, then carry on. Only jobs
+            # that run no model set the steward-fix status.
             waitsFor=$(statusOf steward-fix | sed -n 's/^pending //p')
             waitsRe='^waits for #([0-9]+)'
             if [[ "$waitsFor" =~ $waitsRe ]]; then
               dep=${BASH_REMATCH[1]}
-              depState=$(gh pr view "$dep" --repo "$REPO" --json state --jq '.state' 2>/dev/null) || depState=UNKNOWN
+              # The issues API answers for pull requests too.
+              depState=$(gh api "repos/$REPO/issues/$dep" --jq 'if .pull_request then
+                  (if .pull_request.merged_at then "MERGED" elif .state == "closed" then "CLOSED" else "OPEN" end)
+                else "ISSUE_" + (.state | ascii_upcase) + "_" + ((.state_reason // "") | ascii_upcase) end' 2>/dev/null) || depState=UNKNOWN
               case "$depState" in
                 MERGED)
                   echo "#$dep is merged - carrying on"
@@ -525,8 +536,27 @@ jobs:
                   handOver "$pr" "it waits for #$dep, which was closed without being merged"
                   echo "::endgroup::"; continue
                   ;;
+                ISSUE_CLOSED_COMPLETED)
+                  # Fixed: main brings the fix into the build the testers
+                  # test. The merge is GitHub's Update branch, made with this
+                  # job's token (no checkout, no model); the new head starts
+                  # no run, so a later sweep builds it, and the runners test it.
+                  if err=$(gh api -X PUT "repos/$REPO/pulls/$pr/update-branch" -f expected_head_sha="$head" 2>&1 >/dev/null); then
+                    echo "#$dep is fixed - merged main in for a new test"
+                    gh api "repos/$REPO/statuses/$head" -f state=success -f context=steward-fix \
+                      -f description="#$dep is fixed, main merged in for a new test" >/dev/null || echo "::warning::could not update the steward-fix status of #$pr"
+                    busy=$((busy + 1))
+                  else
+                    handOver "$pr" "it waited for #$dep, which is fixed now, but main could not be merged into it here ($(tr '\n' ' ' <<<"$err" | cut -c1-200)) - merge main into it with Update branch or by hand, then remove the label"
+                  fi
+                  echo "::endgroup::"; continue
+                  ;;
+                ISSUE_CLOSED_*)
+                  handOver "$pr" "it waits for #$dep, which was closed without a fix (${depState#ISSUE_CLOSED_}), so the failed test that parked it still stands"
+                  echo "::endgroup::"; continue
+                  ;;
                 *)
-                  echo "waits for #$dep to be merged ($depState)"
+                  echo "waits for #$dep ($depState)"
                   echo "::endgroup::"; continue
                   ;;
               esac
