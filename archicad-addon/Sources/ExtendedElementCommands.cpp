@@ -33305,6 +33305,7 @@ struct RailingDefaultNodeChange {
     GS::Optional<UInt32>                postBottomRailIndex;
     GS::Optional<UInt32>                postTopRailIndex;
     GS::Optional<RailingRailEndChange>  railEnd;
+    GS::Optional<RailingRailEndChange>  toprailEnd;
 };
 
 // Reads the defaultNode object of a ModifyRailings item. Returns an error text, or nothing.
@@ -33345,8 +33346,18 @@ GS::Optional<GS::UniString> ReadRailingDefaultNodeChange (const GS::ObjectState&
         }
         change.railEnd = railEndChange;
     }
+    GS::ObjectState toprailEnd;
+    if (os.Get ("toprailEnd", toprailEnd)) {
+        RailingRailEndChange toprailEndChange;
+        GS::Optional<GS::UniString> error = ReadRailingRailEndChange (toprailEnd, "defaultNode: toprailEnd: ", toprailEndChange);
+        if (error.HasValue ()) {
+            return error;
+        }
+        change.toprailEnd = toprailEndChange;
+    }
     if (!change.visible.HasValue () && !change.unifyPatterns.HasValue () && !change.isStatic.HasValue () &&
-        !change.postBottomRailIndex.HasValue () && !change.postTopRailIndex.HasValue () && !change.railEnd.HasValue ()) {
+        !change.postBottomRailIndex.HasValue () && !change.postTopRailIndex.HasValue () && !change.railEnd.HasValue () &&
+        !change.toprailEnd.HasValue ()) {
         return GS::UniString ("defaultNode: no fields to modify.");
     }
     result = change;
@@ -33379,6 +33390,9 @@ void ApplyRailingDefaultNodeChange (API_Element& element, API_Element& mask, con
     if (change.railEnd.HasValue ()) {
         ApplyRailingRailEndChange (element.railing.defNode.defRailEnd, mask.railing.defNode.defRailEnd, change.railEnd.Get ());
     }
+    if (change.toprailEnd.HasValue ()) {
+        ApplyRailingRailEndChange (element.railing.defNode.defToprailEnd, mask.railing.defNode.defToprailEnd, change.toprailEnd.Get ());
+    }
 }
 
 // Compares the default node read back after the command with the change asked for, and appends what
@@ -33402,6 +33416,9 @@ void AppendRailingDefaultNodeNotApplied (GS::UniString& notApplied, const Railin
     if (change.railEnd.HasValue ()) {
         AppendRailingRailEndNotApplied (notApplied, "the rail end model of the default node", change.railEnd.Get (), got.defNode.defRailEnd, tolerance);
     }
+    if (change.toprailEnd.HasValue ()) {
+        AppendRailingRailEndNotApplied (notApplied, "the top rail end model of the default node", change.toprailEnd.Get (), got.defNode.defToprailEnd, tolerance);
+    }
 }
 
 struct RailingCheck {
@@ -33424,7 +33441,7 @@ struct RailingCheck {
 
 // The fields of the railing element itself are changed first, without its memo: the reference line,
 // posts and rails stay as they are. So is its default node (defNode, #3669), the node model with its
-// post and rail end models. The height goes to defSegment.height, as the DevKit's Element_Test
+// post, rail end and top rail end models. The height goes to defSegment.height, as the DevKit's Element_Test
 // (Do_Railing_Edit) changes it, and to every segment as a subelement. Then single segments and nodes are
 // changed as subelements (ChangeRailingSegment, ChangeRailingNode), and so are the top rail, rails and
 // handrails of a segment (ChangeRailingComponent, #2572), its inner posts, panels and baluster sets and
