@@ -12464,7 +12464,7 @@ GS::Optional<GS::UniString> CreateShellsCommand::GetInputParametersSchema () con
                     },
                     "junctionOrder": {
                         "type": "integer",
-                        "description": "Optional Junction Order of the shell: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. From the Shell tool defaults (or favoriteName) by default. GetDetailsOfElements reads it with the same key."
+                        "description": "Optional Junction Order of the shell: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. The value Archicad keeps (API_ShellBaseType::compositionPriority), as GetDetailsOfElements reads it with the same key, not the number the dialog shows: a shell of the default settings reads 5200. From the Shell tool defaults (or favoriteName) by default."
                     }
                 },
                 "additionalProperties": false,
@@ -24846,7 +24846,7 @@ GS::Optional<GS::UniString> ModifyShellsCommand::GetInputParametersSchema () con
                         },
                         "junctionOrder": {
                             "type": "integer",
-                            "description": "The new Junction Order of the shell: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. As GetDetailsOfElements returns it. The item fails when Archicad does not keep it."
+                            "description": "The new Junction Order of the shell: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. The value Archicad keeps (API_ShellBaseType::compositionPriority), as GetDetailsOfElements returns it, not the number the dialog shows: a shell of the default settings reads 5200. The item fails when Archicad does not keep it."
                         },)") + ShellBaseFloorPlanAndSectionSchemaProperties + R"(
                     },
                     "additionalProperties": false,

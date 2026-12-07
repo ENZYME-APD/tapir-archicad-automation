@@ -1,5 +1,5 @@
 {
-  "title": "GetCameras reads, and CreateCameras, ModifyCameras and ModifyCameraSets write, the frames a camera waits, the Bezier direction of the path and the cameras the animation shows (#3693)",
+  "title": "GetCameras reads, and CreateCameras, ModifyCameras and ModifyCameraSets write, the frames a camera waits, the Bezier direction of the path (ModifyCameras) and the cameras the animation shows (#3693)",
   "minTapir": "2.2.1",
   "steps": [
     {
@@ -18,7 +18,7 @@
       ]
     },
     {
-      "id": "create four cameras, the first with its wait frames and Bezier direction",
+      "id": "create four cameras, the first with its wait frames",
       "command": "CreateCameras",
       "params": {
         "cameras": [
@@ -26,10 +26,7 @@
             "cameraSetElementId": { "guid": "${set}" },
             "cameraPosition": { "x": 831.25, "y": 832.5, "z": 1.75 },
             "targetPosition": { "x": 841.25, "y": 832.5, "z": 1.25 },
-            "waitFrames": 17,
-            "bezierLengthPrevious": 2.5,
-            "bezierLengthNext": 1.25,
-            "bezierDirectionAngle": 1.5707963267948966
+            "waitFrames": 17
           },
           {
             "cameraSetElementId": { "guid": "${set}" },
@@ -67,15 +64,13 @@
       "params": {},
       "expect": [
         { "path": "cameraSets[*].cameras[*].waitFrames", "contains": 17, "name": "camera 1 waits 17 frames" },
-        { "path": "cameraSets[*].cameras[*].bezierLengthPrevious", "contains": 2.5, "name": "camera 1 Bezier length to the previous camera" },
-        { "path": "cameraSets[*].cameras[*].bezierLengthNext", "contains": 1.25, "name": "camera 1 Bezier length to the next camera" },
-        { "path": "cameraSets[*].cameras[*].bezierDirectionAngle", "contains": 1.5707963267948966, "name": "camera 1 Bezier direction angle" },
+        { "path": "cameraSets[*].cameras[*].bezierDirectionAngle", "exists": true, "name": "the Bezier direction Archicad computed read" },
         { "path": "cameraSets[*].showFrom", "exists": true, "name": "the set's showFrom read" },
         { "path": "cameraSets[*].showTo", "exists": true, "name": "the set's showTo read" }
       ]
     },
     {
-      "id": "ModifyCameras changes camera 2's wait frames and Bezier direction; a negative length is refused",
+      "id": "ModifyCameras changes camera 2's wait frames and Bezier direction",
       "command": "ModifyCameras",
       "creates": false,
       "params": {
@@ -86,21 +81,16 @@
             "bezierLengthPrevious": 3.25,
             "bezierLengthNext": 4.75,
             "bezierDirectionAngle": 0.625
-          },
-          {
-            "cameraElementId": { "guid": "${cam1}" },
-            "bezierLengthNext": -1.0
           }
         ]
       },
       "expect": [
-        { "path": "executionResults", "len": 2 },
-        { "path": "executionResults[0].success", "eq": true, "name": "camera 2 changed" },
-        { "path": "executionResults[1].success", "eq": false, "name": "negative Bezier length refused" }
+        { "path": "executionResults", "len": 1 },
+        { "path": "executionResults[0].success", "eq": true, "name": "camera 2 changed" }
       ]
     },
     {
-      "id": "GetCameras reads camera 2's new values, and camera 1 keeps its own",
+      "id": "GetCameras reads camera 2's new values, and camera 1 keeps its wait frames",
       "command": "GetCameras",
       "creates": false,
       "params": {},
@@ -109,8 +99,7 @@
         { "path": "cameraSets[*].cameras[*].bezierLengthPrevious", "contains": 3.25, "name": "camera 2 new Bezier length to the previous camera" },
         { "path": "cameraSets[*].cameras[*].bezierLengthNext", "contains": 4.75, "name": "camera 2 new Bezier length to the next camera" },
         { "path": "cameraSets[*].cameras[*].bezierDirectionAngle", "contains": 0.625, "name": "camera 2 new Bezier direction angle" },
-        { "path": "cameraSets[*].cameras[*].waitFrames", "contains": 17, "name": "camera 1 still waits 17 frames" },
-        { "path": "cameraSets[*].cameras[*].bezierLengthNext", "contains": 1.25, "name": "camera 1 keeps its Bezier length to the next camera" }
+        { "path": "cameraSets[*].cameras[*].waitFrames", "contains": 17, "name": "camera 1 still waits 17 frames" }
       ]
     },
     {

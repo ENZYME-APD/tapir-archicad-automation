@@ -15079,7 +15079,7 @@
             },
             "junctionOrder": {
                 "type": "integer",
-                "description": "The Junction Order of the shell (API_ShellBaseType::compositionPriority): which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. CreateShells and ModifyShells take the same key."
+                "description": "The Junction Order of the shell (API_ShellBaseType::compositionPriority): which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. It is the value Archicad keeps, not the number the dialog shows: a shell of the default settings reads 5200. CreateShells and ModifyShells take the same key."
             },
             "linkToSettings": {
                 "$ref": "#/LinkToSettings",

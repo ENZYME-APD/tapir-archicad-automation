@@ -2967,7 +2967,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateCamerasCommand> (
             navigatorCommands, "2.0.1",
-            "Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and target positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen, the frames the animation waits at the camera and the Bezier direction of the path at it; the rest comes from the Camera tool defaults. Returns their element ids, which GetCameras lists. Delete them with DeleteElements."
+            "Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and target positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera; the rest comes from the Camera tool defaults, and Archicad computes the Bezier direction of the path at the camera, which ModifyCameras changes. Returns their element ids, which GetCameras lists. Delete them with DeleteElements."
         );
         err |= RegisterCommand<ModifyCamerasCommand> (
             navigatorCommands, "2.0.1",

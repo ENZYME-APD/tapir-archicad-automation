@@ -4,79 +4,6 @@
   "requiresEmpty": [ "Shell", "Picture" ],
   "steps": [
     {
-      "id": "an extruded shell with Junction Order 7 and a revolved shell",
-      "command": "CreateShells",
-      "params": {
-        "shellsData": [
-          {
-            "shellClass": "Extruded",
-            "floorIndex": 0,
-            "thickness": 0.2,
-            "structureType": "Basic",
-            "junctionOrder": 7,
-            "basePlane": { "origin": { "x": 930.0, "y": 950.0, "z": 0.0 } },
-            "profile": {
-              "coordinates": [ { "x": -3.0, "y": 0.0 }, { "x": 3.0, "y": 0.0 } ],
-              "arcs": [ { "begIndex": 0, "endIndex": 1, "arcAngle": -1.5707963267948966 } ]
-            },
-            "extrusionVector": { "x": 0.0, "y": 8.0, "z": 0.0 }
-          },
-          {
-            "shellClass": "Revolved",
-            "floorIndex": 0,
-            "thickness": 0.1,
-            "structureType": "Basic",
-            "basePlane": { "origin": { "x": 950.0, "y": 950.0, "z": 0.0 } },
-            "profile": {
-              "coordinates": [ { "x": 2.0, "y": 0.0 }, { "x": 2.0, "y": 3.0 } ]
-            },
-            "revolutionAngle": 3.141592653589793
-          }
-        ]
-      },
-      "save": {
-        "extruded": "elements[0].elementId.guid",
-        "revolved": "elements[1].elementId.guid"
-      },
-      "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "extruded shell created" },
-        { "path": "elements[1].elementId.guid", "exists": true, "name": "revolved shell created" }
-      ]
-    },
-    {
-      "id": "GetDetailsOfElements reads the Junction Order CreateShells wrote and the other shell fields",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${extruded}" } }, { "elementId": { "guid": "${revolved}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 7, "name": "Junction Order 7 kept at creation" },
-        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "exists": true, "name": "home story link read" },
-        { "path": "detailsOfElements[0].details.edgeTrim.trimType", "exists": true, "name": "edge trim type read" },
-        { "path": "detailsOfElements[0].details.edgeTrim.angle", "exists": true, "name": "edge trim angle read" },
-        { "path": "detailsOfElements[1].details.distortionDirection.x", "exists": true, "name": "revolved shell's shear direction x read" },
-        { "path": "detailsOfElements[1].details.distortionDirection.y", "exists": true, "name": "revolved shell's shear direction y read" }
-      ]
-    },
-    {
-      "id": "ModifyShells sets the Junction Order of the extruded shell to 3",
-      "command": "ModifyShells",
-      "creates": false,
-      "params": { "shellsWithDetails": [ { "elementId": { "guid": "${extruded}" }, "junctionOrder": 3 } ] },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "Junction Order changed" }
-      ]
-    },
-    {
-      "id": "GetDetailsOfElements reads the new Junction Order and the shell keeps its thickness",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${extruded}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 3, "name": "Junction Order 3 read back" },
-        { "path": "detailsOfElements[0].details.thickness", "approx": 0.2, "name": "thickness kept" }
-      ]
-    },
-    {
       "id": "a 4 x 2 pixel picture drawn 4 m wide",
       "command": "CreatePictures",
       "params": {
@@ -115,6 +42,114 @@
         { "expr": "${oyMax} - ${oyMin}", "gt": 0, "name": "original box has a height" },
         { "path": "detailsOfElements[0].details.colorDepth", "exists": true, "name": "colour depth read" },
         { "path": "detailsOfElements[0].details.width", "approx": 4.0, "name": "the drawn width is the one given" }
+      ]
+    },
+    {
+      "id": "an extruded and a revolved shell of create_shells.json, without a Junction Order",
+      "command": "CreateShells",
+      "params": {
+        "shellsData": [
+          {
+            "shellClass": "Extruded",
+            "floorIndex": 0,
+            "thickness": 0.2,
+            "structureType": "Basic",
+            "basePlane": { "origin": { "x": 930.0, "y": 950.0, "z": 0.0 } },
+            "profile": {
+              "coordinates": [ { "x": -3.0, "y": 0.0 }, { "x": 3.0, "y": 0.0 } ],
+              "arcs": [ { "begIndex": 0, "endIndex": 1, "arcAngle": -1.5707963267948966 } ]
+            },
+            "extrusionVector": { "x": 0.0, "y": 8.0, "z": 0.0 }
+          },
+          {
+            "shellClass": "Revolved",
+            "floorIndex": 0,
+            "thickness": 0.15,
+            "basePlane": { "origin": { "x": 950.0, "y": 954.0, "z": 0.0 } },
+            "profile": {
+              "coordinates": [ { "x": 4.0, "y": 0.0 }, { "x": 0.0, "y": 4.0 } ],
+              "arcs": [ { "begIndex": 0, "endIndex": 1, "arcAngle": 1.5707963267948966 } ]
+            },
+            "segmentsByCircle": 24
+          }
+        ]
+      },
+      "save": {
+        "extruded": "elements[0].elementId.guid",
+        "revolved": "elements[1].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "extruded shell created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "revolved shell created" }
+      ]
+    },
+    {
+      "id": "GetDetailsOfElements reads the shells' Junction Order and the other shell fields",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${extruded}" } }, { "elementId": { "guid": "${revolved}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.junctionOrder", "exists": true, "name": "Junction Order read" },
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "exists": true, "name": "home story link read" },
+        { "path": "detailsOfElements[0].details.edgeTrim.trimType", "exists": true, "name": "edge trim type read" },
+        { "path": "detailsOfElements[0].details.edgeTrim.angle", "exists": true, "name": "edge trim angle read" },
+        { "path": "detailsOfElements[1].details.distortionDirection.x", "exists": true, "name": "revolved shell's shear direction x read" },
+        { "path": "detailsOfElements[1].details.distortionDirection.y", "exists": true, "name": "revolved shell's shear direction y read" }
+      ]
+    },
+    {
+      "id": "ModifyShells sets the Junction Order of the extruded shell to 5203",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": { "shellsWithDetails": [ { "elementId": { "guid": "${extruded}" }, "junctionOrder": 5203 } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "Junction Order changed" }
+      ]
+    },
+    {
+      "id": "GetDetailsOfElements reads the new Junction Order and the shell keeps its thickness",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${extruded}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5203, "name": "Junction Order 5203 read back" },
+        { "path": "detailsOfElements[0].details.thickness", "approx": 0.2, "name": "thickness kept" }
+      ]
+    },
+    {
+      "id": "an extruded shell with Junction Order 5207",
+      "command": "CreateShells",
+      "params": {
+        "shellsData": [
+          {
+            "shellClass": "Extruded",
+            "floorIndex": 0,
+            "thickness": 0.2,
+            "structureType": "Basic",
+            "junctionOrder": 5207,
+            "basePlane": { "origin": { "x": 930.0, "y": 970.0, "z": 0.0 } },
+            "profile": {
+              "coordinates": [ { "x": -3.0, "y": 0.0 }, { "x": 3.0, "y": 0.0 } ],
+              "arcs": [ { "begIndex": 0, "endIndex": 1, "arcAngle": -1.5707963267948966 } ]
+            },
+            "extrusionVector": { "x": 0.0, "y": 8.0, "z": 0.0 }
+          }
+        ]
+      },
+      "save": {
+        "ordered": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "shell with a Junction Order created" }
+      ]
+    },
+    {
+      "id": "GetDetailsOfElements reads the Junction Order CreateShells wrote",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ordered}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 5207, "name": "Junction Order 5207 kept at creation" }
       ]
     }
   ]

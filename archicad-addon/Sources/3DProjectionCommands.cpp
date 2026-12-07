@@ -315,15 +315,15 @@ GS::Optional<GS::UniString> GetCamerasCommand::GetRawResponseSchema () const
                                 },
                                 "bezierLengthPrevious": {
                                     "type": "number",
-                                    "description": "The length of the Bezier direction of the path towards the previous camera, in meters (API_PerspCamPars::lenPrev). It shapes the path when the Camera Set's path is a Bezier curve. CreateCameras and ModifyCameras take the same key."
+                                    "description": "The length of the Bezier direction of the path towards the previous camera, in meters (API_PerspCamPars::lenPrev). It shapes the path when the Camera Set's path is a Bezier curve. Archicad computes it when a camera is added to the path; ModifyCameras takes the same key."
                                 },
                                 "bezierLengthNext": {
                                     "type": "number",
-                                    "description": "The length of the Bezier direction of the path towards the next camera, in meters (API_PerspCamPars::lenNext). CreateCameras and ModifyCameras take the same key."
+                                    "description": "The length of the Bezier direction of the path towards the next camera, in meters (API_PerspCamPars::lenNext). Archicad computes it when a camera is added to the path; ModifyCameras takes the same key."
                                 },
                                 "bezierDirectionAngle": {
                                     "type": "number",
-                                    "description": "The angle of the Bezier direction of the path at this camera, in radians (API_PerspCamPars::dirAng). CreateCameras and ModifyCameras take the same key."
+                                    "description": "The angle of the Bezier direction of the path at this camera, in radians (API_PerspCamPars::dirAng). Archicad computes it when a camera is added to the path; ModifyCameras takes the same key."
                                 },
                                 "perspective": {
                                     "$ref": "#/PerspectiveProjectionParameters",
@@ -1074,20 +1074,6 @@ GS::Optional<GS::UniString> CreateCamerasCommand::GetInputParametersSchema () co
                         "description": "The number of frames the animation of the path waits at this camera, as GetCameras returns it.",
                         "minimum": 0,
                         "maximum": 32767
-                    },
-                    "bezierLengthPrevious": {
-                        "type": "number",
-                        "description": "The length of the Bezier direction of the path towards the previous camera, in meters, as GetCameras returns it. It shapes the path when the Camera Set's path is a Bezier curve.",
-                        "minimum": 0
-                    },
-                    "bezierLengthNext": {
-                        "type": "number",
-                        "description": "The length of the Bezier direction of the path towards the next camera, in meters, as GetCameras returns it.",
-                        "minimum": 0
-                    },
-                    "bezierDirectionAngle": {
-                        "type": "number",
-                        "description": "The angle of the Bezier direction of the path at this camera, in radians, as GetCameras returns it."
                     }
                 },
                 "additionalProperties": false,
@@ -1303,6 +1289,18 @@ static bool IsSameCameraLength (double a, double b)
     return std::abs (a - b) < 1e-6;
 }
 
+// Whether two angles in radians are the same direction: Archicad may keep an angle in another turn.
+static bool IsSameCameraAngle (double a, double b)
+{
+    const double pi = 3.14159265358979323846;
+    const double twoPi = 2.0 * pi;
+    double diff = std::fmod (std::abs (a - b), twoPi);
+    if (diff > pi) {
+        diff = twoPi - diff;
+    }
+    return diff < 1e-6;
+}
+
 GS::ObjectState ModifyCamerasCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> cameras;
@@ -1443,7 +1441,7 @@ GS::ObjectState ModifyCamerasCommand::Execute (const GS::ObjectState& parameters
             if (data.Contains ("bezierLengthNext") && !IsSameCameraLength (storedCam.lenNext, wantedCam.lenNext)) {
                 notChanged.Push ("bezierLengthNext");
             }
-            if (data.Contains ("bezierDirectionAngle") && !IsSameCameraLength (storedCam.dirAng, wantedCam.dirAng)) {
+            if (data.Contains ("bezierDirectionAngle") && !IsSameCameraAngle (storedCam.dirAng, wantedCam.dirAng)) {
                 notChanged.Push ("bezierDirectionAngle");
             }
             if (!notChanged.IsEmpty ()) {
