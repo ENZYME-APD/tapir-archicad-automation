@@ -9,7 +9,8 @@
    One card per group (its count, its title and its lines, the highlights in bold), one for the fixes. The
    lines are the release notes' own, in English; every text around them is in the page's HTML and translated
    like the rest of the page (assets/i18n/README.md), so the section is filled once the translation is
-   applied (TapirI18n.ready). Anything missing or not as expected leaves the section hidden. */
+   applied (TapirI18n.ready). Anything missing or not as expected leaves the section hidden; a file with no
+   line at all shows the section with its "nothing listed yet" sentence and no cards. */
 (function () {
     'use strict';
 
@@ -126,12 +127,13 @@
             cards.push (card (counted (holder, 'fix', fixes.length), holder.getAttribute ('data-fixed'),
                 fixes.map (function (text) { return { text: text, highlight: false }; })));
         }
-        if (!cards.length) {
-            return;
-        }
+        // Nothing listed yet (just after a release, or only changes without a line for the notes): the
+        // section says so rather than vanishing, so the page never looks broken.
         cards.forEach (function (article) { holder.appendChild (article); });
+        holder.hidden = !cards.length;
         var when = byId ('next-when');
-        when.textContent = format (when.getAttribute ('data-text'), { version: data.since, date: formatDate (data.date) });
+        when.textContent = format (when.getAttribute (cards.length ? 'data-text' : 'data-empty'),
+            { version: data.since, date: formatDate (data.date) });
         byId ('next-release').hidden = false;
         byId ('next-dim').hidden = false;
     }

@@ -49,6 +49,7 @@
     'Coming next': 'Demnächst',
     'Coming <em>on Monday.</em>': 'Kommt <em>am Montag.</em>',
     'Merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': 'Seit Version {version} übernommen und in der Version vom {date} enthalten. Jede Zeile ist die der Versionshinweise, auf Englisch.',
+    'Nothing merged since version {version} is listed for the release on {date} yet. A change shows here within an hour of being merged, with the line the release notes will carry.': 'Für die Version vom {date} ist seit Version {version} noch nichts eingetragen. Eine Änderung erscheint hier innerhalb einer Stunde nach der Übernahme, mit der Zeile der Versionshinweise.',
     'For scripts and AI assistants': 'Für Skripte und KI-Assistenten',
     'Fixed': 'Behoben',
     'What changes': 'Was sich ändert',

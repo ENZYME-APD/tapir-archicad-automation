@@ -165,12 +165,13 @@
 
         <!-- Filled by next-release.js from next-release.json (site-data branch), written hourly by
              tools/release_notes.py --json: the lines of the next release's notes, by group. Hidden when
-             the file cannot be read or the next release brings nothing yet. -->
+             the file cannot be read; when nothing merged since the last release has a line yet, it says so. -->
         <div class="dim" aria-hidden="true" id="next-dim" hidden><i></i><span data-i18n>Coming next</span><i></i></div>
         <section aria-labelledby="next" id="next-release" hidden>
             <div class="sec-head">
                 <h2 id="next" data-i18n>Coming <em>on Monday.</em></h2>
-                <p id="next-when" data-text="Merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English." data-i18n-attrs="data-text"></p>
+                <p id="next-when" data-text="Merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English."
+                   data-empty="Nothing merged since version {version} is listed for the release on {date} yet. A change shows here within an hour of being merged, with the line the release notes will carry." data-i18n-attrs="data-text data-empty"></p>
             </div>
             <div class="two" id="next-groups"
                  data-archicad="In Archicad" data-scripts="Scripts" data-grasshopper="Grasshopper" data-commands="For scripts and AI assistants" data-fixed="Fixed"
