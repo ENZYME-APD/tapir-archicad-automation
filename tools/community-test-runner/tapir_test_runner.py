@@ -619,17 +619,17 @@ def stock_template(ac: dict) -> str:
 
 
 def stock_picked(ac: dict) -> bool:
-    """Whether the configured template is one setup picked: none, or one in the Archicad's own defaults folder.
-    Those follow the current rule (an older runner gave a German Archicad 30 a special template, whose defaults
-    made nearly every element fail with APIERR_BADINDEX); a template anywhere else is the tester's choice."""
+    """Whether the configured template is setup's pick and may follow the current rule: none, or the one an
+    older runner's rule picked (the first with "template" in its name, else the shortest path), which gave a
+    German Archicad 30 a special template whose defaults made nearly every element fail with APIERR_BADINDEX.
+    Any other template, also another one of the defaults folder, is the tester's choice and stays."""
     template = ac.get("blankTemplate") or ""
     if not template:
         return True
     try:
-        Path(template).relative_to(archicad_folder(ac))
-    except (KeyError, ValueError, IndexError):
+        return template == runner_windows.legacy_template(archicad_folder(ac))
+    except (KeyError, OSError, IndexError):
         return False
-    return True
 
 
 def template_name(ac: dict) -> str:

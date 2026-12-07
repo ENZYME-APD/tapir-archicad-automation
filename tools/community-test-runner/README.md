@@ -152,8 +152,8 @@ it, start that Archicad yourself by double-clicking the template the log names; 
 changed with `blankTemplate` in the configuration. Setup picks the stock template in the Archicad's
 defaults folder in any language (a name with the word template, "Vorlage", "Modèle", ...; then Graphisoft's
 numbering), not a special one (MEP, landscape) whose defaults may lack what the checks place, as a German
-Archicad 30 got (#3709, #3718); a template from that folder is picked again by that rule every time the runner
-starts, one from anywhere else is yours and stays. Every posted result names the template under its table. An Archicad that answers on its port but not with Tapir
+Archicad 30 got (#3709, #3718); a template the older rule had picked is replaced by that rule when the runner
+starts; one you chose, from that folder or anywhere else, stays. Every posted result names the template under its table. An Archicad that answers on its port but not with Tapir
 (the test build did not load) stops the start after a minute, on both systems: the log then says
 what Archicad answered and that its Add-On Manager shows whether TapirAddOn is listed and loaded,
 not that a dialog waits.

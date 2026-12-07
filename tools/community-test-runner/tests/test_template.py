@@ -62,9 +62,11 @@ class StockTemplateTest(unittest.TestCase):
         self.assertEqual(Path(self.config("")["blankTemplate"]).name, "01 Archicad Vorlage.tpl")
 
     def test_a_template_of_the_tester_s_own_stays(self):
-        self.templates("01 Archicad Vorlage.tpl")
+        self.templates("01 Archicad Vorlage.tpl", "MEP.tpl", "02 Archicad Vorlage Landschaft.tpl")
         own = str(Path(self.tmp.name) / "Office" / "Büro.tpl")
         self.assertEqual(self.config(own)["blankTemplate"], own)
+        chosen = str(self.folder / "Grundeinstellungen" / "Archicad" / "02 Archicad Vorlage Landschaft.tpl")
+        self.assertEqual(self.config(chosen)["blankTemplate"], chosen)  # another of the folder, chosen by a person
 
 
 class TemplateInResultTest(unittest.TestCase):
