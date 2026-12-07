@@ -750,7 +750,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   turns it off.
 - `claude_bot_pr_steward.yml` — drives the issue bot's PRs to mergeable without a
   maintainer (their `GITHUB_TOKEN` pushes start no runs): an hourly sweep, also
-  started by the issue bot, the review and every build check that finishes on a `claude/` branch,
+  started by the issue bot, the review and every build check that finishes on a `claude/` branch
+  (its last job, `start_steward`, dispatches the sweep, which waits for that run to end: GitHub
+  starts no `workflow_run` for a run `GITHUB_TOKEN` started, and the steward starts these builds),
   as GitHub drops most of the hourly runs (sweeps start at least `BOT_PR_SWEEP_SPACING`,
   default 20, minutes apart: a later start waits, so the shared API limit holds; a sweep reads all
   open pull requests in one GraphQL query per 25, their head's statuses and check suites included,
@@ -956,7 +958,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (`<!-- field-coverage-left: ... -->`) and a comment for a person, and later issues skip them. An issue
   a pull request closed (`Fixes #n`, or auto-merge after the last part) gets that list too. It runs
   after a merge on a `claude/issue-` branch (`pull_request_target` for a person's, a dispatch from
-  `.github/scripts/auto_merge.sh` for auto-merge's), after every API coverage run, and by hand; when an
+  `.github/scripts/auto_merge.sh` for auto-merge's), after every API coverage run (its own through `api_coverage.yml`'s `follow`
+  job, for the same reason), and by hand; when an
   issue only waits for a coverage of its merges, it starts the API coverage run itself (only when the
   last one started before the merge, and none is on its way), so the next issue follows a merge within
   minutes. No model; it checks out only the script from `main`; `FIELD_COVERAGE_ISSUES=false` turns it off.
