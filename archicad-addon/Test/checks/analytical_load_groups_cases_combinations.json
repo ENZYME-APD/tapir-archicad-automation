@@ -135,7 +135,7 @@
       "creates": false,
       "params": {
         "loadCombinations": [
-          { "name": "Tapir check combination", "description": "Tapir check combination description", "category": "SLS",
+          { "name": "Tapir check combination", "description": "Tapir check combination description", "category": "ANS",
             "nationalStandard": "ENSLSFrequent",
             "loadFactors": [ { "loadCaseId": { "guid": "${case1}" }, "factor": 1.5, "multiplier": 2.0 } ] },
           { "name": "Tapir check combination X", "description": "", "category": "ULS",
@@ -167,12 +167,28 @@
         { "path": "loadCombinations[1].error", "exists": true, "name": "nonexistent combination: error item" },
         { "path": "loadCombinations[0].name", "eq": "Tapir check combination" },
         { "path": "loadCombinations[0].description", "eq": "Tapir check combination description" },
-        { "path": "loadCombinations[0].category", "eq": "SLS" },
-        { "path": "loadCombinations[0].nationalStandard", "eq": "ENSLSFrequent" },
+        { "path": "loadCombinations[0].category", "eq": "ANS", "name": "category ANS (According National Standard)" },
+        { "path": "loadCombinations[0].nationalStandard", "eq": "ENSLSFrequent", "name": "category ANS keeps its nationalStandard (#3712)" },
         { "path": "loadCombinations[0].loadFactors", "len": 1, "name": "one load factor" },
         { "path": "loadCombinations[0].loadFactors[0].loadCaseId.guid", "eq": "${case1}", "name": "of case 1" },
         { "path": "loadCombinations[0].loadFactors[0].factor", "approx": 1.5 },
         { "path": "loadCombinations[0].loadFactors[0].multiplier", "approx": 2.0 }
+      ]
+    },
+    {
+      "id": "combination of category SLS with a nationalStandard: an error item, not an id whose nationalStandard is gone (#3712)",
+      "command": "CreateAnalyticalLoadCombinations",
+      "creates": false,
+      "params": {
+        "loadCombinations": [
+          { "name": "Tapir check combination SLS", "description": "", "category": "SLS",
+            "nationalStandard": "ENSLSFrequent",
+            "loadFactors": [ { "loadCaseId": { "guid": "${case1}" }, "factor": 1.0, "multiplier": 1.0 } ] }
+        ]
+      },
+      "expect": [
+        { "path": "loadCombinationIds", "len": 1, "name": "one item per combination" },
+        { "path": "loadCombinationIds[0].error", "exists": true, "name": "Archicad drops the nationalStandard of category SLS: error item in place of the id (#3712)" }
       ]
     },
     {
