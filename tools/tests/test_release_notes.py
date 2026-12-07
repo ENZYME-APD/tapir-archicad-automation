@@ -4,6 +4,7 @@ Release-highlight:, Release-note: and Release-fix: trailers of the commits betwe
     python -m unittest discover tools/tests
 """
 
+import json
 import os
 import pathlib
 import subprocess
@@ -163,9 +164,20 @@ class ReleaseType (unittest.TestCase):
         self.write (release_notes.REGISTRATIONS, '        err |= RegisterCommand<GetAddOnVersionCommand> (\n')
         self.write (release_notes.COMPONENTS_FOLDER + '/Project/GetAddOnVersionComponent.cs', '')
         self.write ('marketplace/old-script/listing.json', '{"name": "Old script"}')
+        self.write (release_notes.COMPONENTS_FOLDER + '/Project/GetProjectInfoComponent.cs',
+                    '    public override Guid ComponentGuid =>\n        new Guid("11111111-2222-3333-4444-555555555555");\n')
+        self.writeDocs ({'type': 'object', 'properties': {'name': {'type': 'string'}, 'scope': {
+            'type': 'object', 'properties': {'story': {'type': 'integer'}}}}, 'additionalProperties': False},
+            {'type': 'object', 'properties': {'version': {'type': 'string'}, 'build': {'type': 'integer'}}})
         self.commit ('Release 1')
         git ('tag', 'v1', cwd=self.root)
         os.chdir (self.root)
+
+    def writeDocs (self, inputSchema, outputSchema, folder='docs/archicad-addon'):
+        commands = [{'name': 'Application Commands', 'commands': [
+            {'name': 'GetAddOnVersion', 'inputScheme': inputSchema, 'outputScheme': outputSchema}]}]
+        self.write (folder + '/command_definitions.js', 'var gCommands = ' + json.dumps (commands) + ';')
+        self.write (folder + '/common_schema_definitions.js', 'var gSchemaDefinitions = {};')
 
     def write (self, path, text):
         file = self.root / path
@@ -199,6 +211,48 @@ class ReleaseType (unittest.TestCase):
         self.commit ('A component and a script')
         self.assertEqual (release_notes.ReleaseType ('v1', 'HEAD'), ('minor', [
             '1 new Grasshopper component: GetModelSummaryComponent', '1 new marketplace script: "New script"']))
+
+    def test_a_removed_command_makes_it_major (self):
+        self.write (release_notes.REGISTRATIONS, '')
+        self.commit ('Remove GetAddOnVersion')
+        kind, why = release_notes.ReleaseType ('v1', 'HEAD')
+        self.assertEqual ((kind, why[0]), ('major', '1 removal: command GetAddOnVersion'))
+
+    def test_a_component_counts_as_removed_by_its_guid (self):
+        folder = release_notes.COMPONENTS_FOLDER
+        git ('mv', folder + '/Project/GetProjectInfoComponent.cs', folder + '/Project/ProjectInfoComponent.cs', cwd=self.root)
+        self.commit ('Rename a component, keeping its GUID')
+        self.assertEqual (release_notes.ReleaseType ('v1', 'HEAD')[0], 'minor')
+        self.write (folder + '/Project/ProjectInfoComponent.cs', '')
+        self.commit ('Remove it')
+        self.assertEqual (release_notes.ReleaseType ('v1', 'HEAD')[:2][0], 'major')
+        self.assertIn ('Grasshopper component GetProjectInfoComponent', release_notes.BreakingChanges ('v1', 'HEAD')[0])
+
+    def test_a_removed_parameter_or_answer_field_makes_it_major_from_the_generated_reference (self):
+        self.write (release_notes.REGISTRATIONS, '        err |= RegisterCommand<GetAddOnVersionCommand> (\n// fixed\n')
+        self.commit ('A fix')
+        current = self.root / 'generated'
+        self.writeDocs ({'type': 'object', 'properties': {'name': {'type': 'string'}}, 'additionalProperties': False},
+                        {'type': 'object', 'properties': {'version': {'type': 'string'}}}, folder='generated')
+        kind, why = release_notes.ReleaseType ('v1', 'HEAD', str (current))
+        self.assertEqual (kind, 'major')
+        self.assertEqual (release_notes.BreakingChanges ('v1', 'HEAD', str (current)),
+                          (['GetAddOnVersion input scope', 'GetAddOnVersion answer field build'], []))
+        # Without the generated reference the committed one of HEAD is read, which has not changed.
+        self.assertEqual (release_notes.ReleaseType ('v1', 'HEAD')[0], 'patch')
+
+    def test_a_newly_required_input_is_listed_but_not_major (self):
+        self.write (release_notes.REGISTRATIONS, '        err |= RegisterCommand<GetAddOnVersionCommand> (\n// fixed\n')
+        self.writeDocs ({'type': 'object', 'properties': {'name': {'type': 'string'}, 'scope': {
+            'type': 'object', 'properties': {'story': {'type': 'integer'}}}, 'extra': {
+            'type': 'object', 'properties': {'a': {'type': 'string'}}, 'required': ['a']}},
+            'required': ['name'], 'additionalProperties': False},
+            {'type': 'object', 'properties': {'version': {'type': 'string'}, 'build': {'type': 'integer'}}})
+        self.commit ('name is required now; a new optional object with a required field of its own')
+        self.assertEqual (release_notes.BreakingChanges ('v1', 'HEAD'), ([], ['GetAddOnVersion now requires name']))
+        kind, why = release_notes.ReleaseType ('v1', 'HEAD')
+        self.assertEqual (kind, 'patch')
+        self.assertIn ('1 tightened input: GetAddOnVersion now requires name (listed in the notes, not a major release)', why)
 
 
 if __name__ == '__main__':
