@@ -86,6 +86,28 @@ def graphisoft_folder(root: Path) -> list[tuple[str, Path]]:
             if (match := re.fullmatch(r"Archicad (\d+)", folder.name))]
 
 
+# "Template" in the languages Archicad ships in: the defaults folder holds the stock template and special ones
+# (MEP, landscape, ...), and only the stock template's name says template in a German or French Archicad, where
+# "Template" never appears ("Vorlage", "Modèle"). Picking by name length alone gave a German Archicad 30 a special
+# template, whose defaults made nearly every element fail with APIERR_BADINDEX.
+TEMPLATE_WORDS = ("template", "vorlage", "modèle", "modele", "gabarit", "plantilla", "modello", "sjabloon", "mall",
+                  "šablona", "sablona", "szablon", "sablon", "шаблон", "テンプレート", "模板", "範本", "템플릿")
+
+
+def template_rank(path: Path) -> tuple:
+    """Stock template first: a name with the word template, then Graphisoft's own order (its names start with
+    "00", "01", ...), then the shortest name, as a special template adds to the stock one's name."""
+    name = path.stem.lower()
+    number = re.match(r"\d+", name)
+    return (not any(word in name for word in TEMPLATE_WORDS), int(number.group()) if number else 10 ** 6, len(name), name)
+
+
+def stock_template(folder: Path) -> str:
+    """The stock template of an Archicad folder (in its localized defaults folder), or "" when it has none."""
+    templates = sorted(folder.glob("*/Archicad/*.tpl"), key=template_rank)
+    return str(templates[0]) if templates else ""
+
+
 def find_archicads(root: str | None = None) -> list[dict]:
     """Installed Archicads, newest first: version, executable and a stock template."""
     found, seen = [], set()
@@ -95,9 +117,7 @@ def find_archicads(root: str | None = None) -> list[dict]:
             continue
         seen.add(version)
         # The defaults folder is localized ("Defaults", "Grundeinstellungen", ...); the layout below it is not.
-        templates = sorted(folder.glob("*/Archicad/*.tpl"), key=lambda p: ("template" not in p.name.lower(), len(str(p))))
-        found.append({"version": version, "archicadExe": str(exe),
-                      "blankTemplate": str(templates[0]) if templates else ""})
+        found.append({"version": version, "archicadExe": str(exe), "blankTemplate": stock_template(folder)})
     return sorted(found, key=lambda a: -int(a["version"]))
 
 

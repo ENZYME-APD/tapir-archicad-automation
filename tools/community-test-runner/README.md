@@ -149,7 +149,11 @@ waits). The runner writes what the dialog says and which template it opened into
 that Archicad by force (its untitled project is never saved) and puts your add-on back, as it does
 after `startTimeout`: a dialog on the runner's hidden desktop could not be answered anyway. To see
 it, start that Archicad yourself by double-clicking the template the log names; a wrong template is
-changed with `blankTemplate` in the configuration. An Archicad that answers on its port but not with Tapir
+changed with `blankTemplate` in the configuration. Setup picks the stock template in the Archicad's
+defaults folder in any language (a name with the word template, "Vorlage", "Modèle", ...; then Graphisoft's
+numbering), not a special one (MEP, landscape) whose defaults may lack what the checks place, as a German
+Archicad 30 got (#3709, #3718); a template from that folder is picked again by that rule every time the runner
+starts, one from anywhere else is yours and stays. Every posted result names the template under its table. An Archicad that answers on its port but not with Tapir
 (the test build did not load) stops the start after a minute, on both systems: the log then says
 what Archicad answered and that its Add-On Manager shows whether TapirAddOn is listed and loaded,
 not that a dialog waits.
