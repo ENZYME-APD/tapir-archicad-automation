@@ -5727,6 +5727,15 @@ GS::Optional<GS::UniString> ApplyMeshFloorPlanAndSection (API_Element& element, 
     if (idError.HasValue ()) {
         return idError;
     }
+    // floorFill.use3DHatching is read only (#3693): the DevKit marks API_MeshType::use3DHatching
+    // reserved for internal use, and ModifyMeshes could not change it in Archicad 27. The value the
+    // mesh (or the tool default) already has is accepted, so a floorFill read by GetDetailsOfElements
+    // can be written back; a different value is refused.
+    const GS::ObjectState* givenFloorFill = details.Get ("floorFill");
+    bool use3DHatching = false;
+    if (givenFloorFill != nullptr && givenFloorFill->Get ("use3DHatching", use3DHatching) && use3DHatching != element.mesh.use3DHatching) {
+        return GS::UniString ("'floorFill.use3DHatching' is read only: the Archicad API does not let an add-on change it.");
+    }
 
     API_MeshType& mesh = element.mesh;
 
@@ -5832,25 +5841,9 @@ GS::Optional<GS::UniString> ApplyMeshFloorPlanAndSection (API_Element& element, 
             mesh.fillAngle = angle;
             ACAPI_ELEMENT_MASK_SET (mask, API_MeshType, fillAngle);
         }
-        // The fill of the surface material as the cover fill (#3693); CreateMeshes and ModifyMeshes
-        // read it back with GetMeshUse3DHatchingNotKept.
-        if (floorFillOs.Get ("use3DHatching", flag)) {
-            mesh.use3DHatching = flag;
-            ACAPI_ELEMENT_MASK_SET (mask, API_MeshType, use3DHatching);
-        }
         changed = true;
     }
     return {};
-}
-
-GS::UniString GetMeshUse3DHatchingNotKept (const API_MeshType& stored, const GS::ObjectState& details)
-{
-    const GS::ObjectState* floorFillOs = details.Get ("floorFill");
-    bool wanted = false;
-    if (floorFillOs == nullptr || !floorFillOs->Get ("use3DHatching", wanted) || stored.use3DHatching == wanted) {
-        return {};
-    }
-    return stored.use3DHatching ? " floorFill.use3DHatching is true." : " floorFill.use3DHatching is false.";
 }
 
 namespace {
@@ -6688,19 +6681,6 @@ GS::Optional<GS::UniString> ApplyRoofDetails (
         }
     }
 
-    // The Junction Order (#3693); CreateRoofs and ModifyRoofs read it back with GetRoofJunctionOrderNotKept.
-    if (details.Contains ("junctionOrder")) {
-        Int32 junctionOrder = 0;
-        if (!details.Get ("junctionOrder", junctionOrder)) {
-            return GS::UniString ("'junctionOrder' must be an integer.");
-        }
-        element.roof.shellBase.compositionPriority = junctionOrder;
-        if (mask != nullptr) {
-            ACAPI_ELEMENT_MASK_SET ((*mask), API_RoofType, shellBase.compositionPriority);
-        }
-        changed = true;
-    }
-
     auto eavesOverhang = GetOptionalDouble (details, "eavesOverhang");
 
     if (eavesOverhang.HasValue ()) {
@@ -6714,24 +6694,6 @@ GS::Optional<GS::UniString> ApplyRoofDetails (
     }
 
     return ApplyRoofLevels (element, mask, details, changed);
-}
-
-// The junctionOrder that details gives and the roof read back does not have (#3693).
-static GS::Optional<GS::UniString> GetRoofJunctionOrderNotKept (const API_Guid& roofGuid, const GS::ObjectState& details)
-{
-    Int32 wanted = 0;
-    if (!details.Get ("junctionOrder", wanted)) {
-        return {};
-    }
-    API_Element stored = {};
-    stored.header.guid = roofGuid;
-    if (ACAPI_Element_Get (&stored) != NoError) {
-        return GS::UniString ("Failed to read the roof back to check junctionOrder.");
-    }
-    if (stored.roof.shellBase.compositionPriority != wanted) {
-        return GS::UniString::Printf ("Archicad did not keep junctionOrder %d; the roof has %d.", static_cast<int> (wanted), static_cast<int> (stored.roof.shellBase.compositionPriority));
-    }
-    return {};
 }
 
 bool ApplyColumnDetails (API_Element& element, API_Element& mask, const GS::ObjectState& details, const Stories& stories)
@@ -19357,10 +19319,6 @@ GS::Optional<GS::UniString> CreateRoofsCommand::GetInputParametersSchema () cons
                             "description": "Slope angle of the single-plane roof in radians, the value GetDetailsOfElements returns as angle. Only valid together with 'pivotLine'. 0 makes a flat roof and a negative angle slopes the roof down from the pivot line. Archicad keeps angles from -89 to 89 degrees (-1.5533430342749532 to 1.5533430342749532); a roof with a steeper angle is refused with an error item, the other roofs of the call are still created."
                         },
                         "eavesOverhang": { "type": "number" },
-                        "junctionOrder": {
-                            "type": "integer",
-                            "description": "The Junction Order of the roof, as GetDetailsOfElements returns it: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. From the roof tool default when omitted. Read back; a value Archicad does not keep fails the item and the roof is not created."
-                        },
                         "fitSkylightToCurve": {
                             "type": "boolean",
                             "description": "Multi-plane roofs only: whether skylights are placed tangentially to the curved surfaces of the roof rather than parallel to its individual segments, as GetDetailsOfElements reports it. When omitted the new roof gets the value of the roof tool default."
@@ -19573,14 +19531,6 @@ GS::ObjectState CreateRoofsCommand::Execute (const GS::ObjectState& parameters, 
                     elements.Push (CreateErrorResponse (err, edgeError));
                     continue;
                 }
-            }
-
-            // A junctionOrder Archicad did not keep deletes the new roof again (#3693).
-            const GS::Optional<GS::UniString> junctionOrderError = GetRoofJunctionOrderNotKept (element.header.guid, data);
-            if (junctionOrderError.HasValue ()) {
-                ACAPI_Element_Delete ({ element.header.guid });
-                elements.Push (CreateErrorResponse (APIERR_GENERAL, junctionOrderError.Get () + " The roof was not created."));
-                continue;
             }
 
             // Per-item "id", as in CreateElementsCommandBase::Execute: an id that cannot be
@@ -23965,10 +23915,6 @@ GS::Optional<GS::UniString> ModifyRoofsCommand::GetInputParametersSchema () cons
                             "type": "number",
                             "description": "Multi-plane roofs only: one eaves overhang for the whole roof, the distance of the roof's contour outside the pivot polygon. Switches the roof to an overhang offset from the pivot polygon (overhangType Offset), which replaces a manual contour. Per-edge overhangs are set with pivotEdges. Cannot be combined with contourPolygon."
                         },
-                        "junctionOrder": {
-                            "type": "integer",
-                            "description": "The Junction Order of the roof, as GetDetailsOfElements returns it: which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. Read back; the item fails when Archicad does not keep it."
-                        },
                         "contourPolygon": {
                             "$ref": "#/RoofContourPolygonUpdate"
                         },
@@ -24206,10 +24152,6 @@ GS::ObjectState ModifyRoofsCommand::Execute (const GS::ObjectState& parameters, 
                     if (checkError.HasValue ()) {
                         return CreateFailedExecutionResult (APIERR_GENERAL, checkError.Get ());
                     }
-                }
-                const auto junctionOrderError = GetRoofJunctionOrderNotKept (roofGuid, item);
-                if (junctionOrderError.HasValue ()) {
-                    return CreateFailedExecutionResult (APIERR_GENERAL, junctionOrderError.Get ());
                 }
                 if (fitSkylightGiven) {
                     API_Element readBack = {};
@@ -29409,19 +29351,6 @@ GS::ObjectState ModifyMeshesCommand::Execute (const GS::ObjectState& parameters,
                 if (heightError.HasValue ()) {
                     changeReporter.MarkChanged (elem.header.guid);
                     executionResults (CreateFailedExecutionResult (heightErr != NoError ? heightErr : APIERR_GENERAL, heightError.Get ()));
-                    continue;
-                }
-            }
-
-            // A given floorFill.use3DHatching Archicad did not keep fails the item (#3693).
-            const GS::ObjectState* floorFillOs = meshData->Get ("floorFill");
-            if (floorFillOs != nullptr && floorFillOs->Contains ("use3DHatching")) {
-                API_Element stored = {};
-                stored.header.guid = elem.header.guid;
-                const GS::UniString notKept = ACAPI_Element_Get (&stored) == NoError ? GetMeshUse3DHatchingNotKept (stored.mesh, *meshData) : GS::UniString (" The mesh could not be read back.");
-                if (!notKept.IsEmpty ()) {
-                    changeReporter.MarkChanged (elem.header.guid);
-                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not keep every given setting of the mesh; the other given fields were changed.") + notKept));
                     continue;
                 }
             }

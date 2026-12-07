@@ -94,9 +94,6 @@ GS::Optional<GS::UniString> ApplyMeshStructureAndSurfaces (API_Element& element,
 // fill (floorFill, #/MeshFloorFill), shared by CreateMeshes and ModifyMeshes. Only the given keys
 // and fields change. Returns an error, before anything is written, when a given fill does not exist.
 GS::Optional<GS::UniString> ApplyMeshFloorPlanAndSection (API_Element& element, API_Element& mask, const GS::ObjectState& details, bool& changed);
-// Names floorFill.use3DHatching (starting with a space) when details gives it and the stored mesh
-// does not have it (#3693); empty otherwise.
-GS::UniString GetMeshUse3DHatchingNotKept (const API_MeshType& stored, const GS::ObjectState& details);
 
 // The extrusion body of an Opening element, in world coordinates: the outline lies in the plane through
 // anchorPoint spanned by xAxis and yAxis, as a box from profileXMin to profileXMax along xAxis and from

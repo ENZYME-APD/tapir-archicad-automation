@@ -6847,21 +6847,6 @@ GS::Optional<GS::ObjectState> CreateMeshesCommand::SetTypeSpecificParameters (AP
     return {};
 }
 
-// A given floorFill.use3DHatching Archicad did not keep fails the item (#3693).
-GS::UniString CreateMeshesCommand::GetSettingsNotKept (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
-{
-    const GS::ObjectState* floorFillOs = parameters.Get ("floorFill");
-    if (floorFillOs == nullptr || !floorFillOs->Contains ("use3DHatching")) {
-        return {};
-    }
-    API_Element created = {};
-    created.header.guid = newElementGuid;
-    if (ACAPI_Element_Get (&created) != NoError) {
-        return " The new mesh could not be read back to check floorFill.use3DHatching.";
-    }
-    return GetMeshUse3DHatchingNotKept (created.mesh, parameters);
-}
-
 CreateRailingsCommand::CreateRailingsCommand () :
     CreateElementsCommandBase ("CreateRailings", API_RailingID, "railingsData")
 {

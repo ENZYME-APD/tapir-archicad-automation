@@ -93,7 +93,8 @@ static void AddRoofDetails (const API_RoofType& roof, const API_Guid& guid, shor
     os.Add ("thickness", base.thickness);
     os.Add ("level", base.level);
     os.Add ("zCoordinate", GetZPos (floorInd, base.level, stories));
-    // The Junction Order (#3693), which CreateRoofs and ModifyRoofs write, and the home story link.
+    // The Junction Order (read only: Archicad does not keep a written value as given) and the
+    // home story link (#3693).
     os.Add ("junctionOrder", static_cast<Int32> (base.compositionPriority));
     os.Add ("linkToSettings", CreateLinkToSettingsObjectState (base.linkToSettings));
     if (base.modelElemStructureType == API_CompositeStructure) {

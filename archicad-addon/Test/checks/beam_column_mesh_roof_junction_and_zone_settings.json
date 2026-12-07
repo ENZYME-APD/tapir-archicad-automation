@@ -1,5 +1,5 @@
 {
-  "title": "Beams, columns, meshes and roofs: CreateColumns and ModifyColumns zoneRel, CreateMeshes and ModifyMeshes floorFill.use3DHatching, CreateRoofs and ModifyRoofs junctionOrder, each read back with GetDetailsOfElements, which also reports a beam's junctionSequence (read only), their linkToSettings and the segments' relativeHomeStoryLevel (#3693)",
+  "title": "Beams, columns, meshes and roofs: CreateColumns and ModifyColumns zoneRel, read back with GetDetailsOfElements, which also reports a beam's junctionSequence, a roof's junctionOrder and a mesh's floorFill.use3DHatching (all read only), their linkToSettings and the segments' relativeHomeStoryLevel (#3693)",
   "minTapir": "2.2.1",
   "requiresEmpty": [ "Beam", "Column", "Mesh", "Roof" ],
   "steps": [
@@ -118,14 +118,14 @@
       ]
     },
     {
-      "id": "mesh with the surface fill as its cover fill",
+      "id": "a mesh with a cover fill",
       "command": "CreateMeshes",
       "params": {
         "meshesData": [
           {
             "floorIndex": 0,
             "level": 0.0,
-            "floorFill": { "use": true, "use3DHatching": true },
+            "floorFill": { "use": true },
             "polygonCoordinates": [
               { "x": 900.0, "y": 920.0, "z": 0.0 },
               { "x": 904.0, "y": 920.0, "z": 0.2 },
@@ -146,40 +146,17 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${m1}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.floorFill.use3DHatching", "eq": true, "name": "use3DHatching true kept at creation" },
+        { "path": "detailsOfElements[0].details.floorFill.use3DHatching", "exists": true, "name": "mesh use3DHatching read" },
         { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "exists": true, "name": "mesh home story link read" }
       ]
     },
     {
-      "id": "ModifyMeshes use3DHatching false",
-      "command": "ModifyMeshes",
-      "creates": false,
-      "params": {
-        "meshesData": [
-          { "elementId": { "guid": "${m1}" }, "meshData": { "floorFill": { "use3DHatching": false } } }
-        ]
-      },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "ModifyMeshes reports success" }
-      ]
-    },
-    {
-      "id": "read the modified mesh",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${m1}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.floorFill.use3DHatching", "eq": false, "name": "use3DHatching false read back" }
-      ]
-    },
-    {
-      "id": "roof with junctionOrder 7",
+      "id": "a roof",
       "command": "CreateRoofs",
       "params": {
         "roofsData": [
           {
             "level": 3.0, "floorIndex": 0, "thickness": 0.2, "structureType": "Basic", "eavesOverhang": 0.6,
-            "junctionOrder": 7,
             "levels": [ { "levelHeight": 10.0, "levelAngle": 0.5235988 } ],
             "polygonCoordinates": [ { "x": 900, "y": 930 }, { "x": 908, "y": 930 }, { "x": 908, "y": 936 }, { "x": 900, "y": 936 } ]
           }
@@ -196,26 +173,8 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r1}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 7, "name": "junctionOrder 7 kept at creation" },
+        { "path": "detailsOfElements[0].details.junctionOrder", "exists": true, "name": "roof junctionOrder read" },
         { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "exists": true, "name": "roof home story link read" }
-      ]
-    },
-    {
-      "id": "ModifyRoofs junctionOrder 3",
-      "command": "ModifyRoofs",
-      "creates": false,
-      "params": { "roofsWithDetails": [ { "elementId": { "guid": "${r1}" }, "junctionOrder": 3 } ] },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "ModifyRoofs reports success" }
-      ]
-    },
-    {
-      "id": "read the modified roof",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${r1}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.junctionOrder", "eq": 3, "name": "junctionOrder 3 read back" }
       ]
     }
   ]

@@ -14689,7 +14689,7 @@
             },
             "junctionOrder": {
                 "type": "integer",
-                "description": "The Junction Order of the roof (API_ShellBaseType::compositionPriority): which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. CreateRoofs and ModifyRoofs take the same key."
+                "description": "The Junction Order of the roof (API_ShellBaseType::compositionPriority): which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. Read only: Archicad does not keep a written value as given (it stores a multiple of it), so CreateRoofs and ModifyRoofs do not take it."
             },
             "linkToSettings": {
                 "$ref": "#/LinkToSettings",
@@ -25256,7 +25256,7 @@
             },
             "use3DHatching": {
                 "type": "boolean",
-                "description": "Use the fill of the surface material (Vectorial 3D Hatch) as the cover fill (API_MeshType::use3DHatching). CreateMeshes and ModifyMeshes fail the item when Archicad does not keep it."
+                "description": "Use the fill of the surface material (Vectorial 3D Hatch) as the cover fill (API_MeshType::use3DHatching). Read only: the Archicad API reserves it for internal use, so CreateMeshes and ModifyMeshes refuse an item that gives a value other than the one the mesh (or the tool default) has."
             }
         },
         "additionalProperties": false
