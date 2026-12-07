@@ -2,11 +2,36 @@
  "version": 1,
  "since": "2.2.0",
  "date": "2026-12-14",
- "groups": [],
+ "groups": [
+  {
+   "key": "commands",
+   "lines": [
+    {
+     "text": "ModifyRailings sets the default node of a railing (whether its nodes are shown, continue the pattern or are static, the rails its post stands between, and the shape of its rail ends), and GetDetailsOfElements reads it as defaultNode.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyRailings sets the rail connection model of a railing's default node (connection type, base connection, offsets, extrusion lengths and fillets), and GetDetailsOfElements reads it.",
+     "highlight": false
+    },
+    {
+     "text": "CreateCameras, ModifyCameras and ModifyCameraSets set the frames the animation waits at a camera, the Bezier direction of the path and the cameras the animation shows, and CreateShells and ModifyShells set a shell's Junction Order.",
+     "highlight": false
+    },
+    {
+     "text": "CreateCameras and ModifyCameras set the frames the animation waits at a camera, GetCameras also reads the Bezier direction of the path and the cameras the animation shows, and CreateShells and ModifyShells set a shell's Junction Order.",
+     "highlight": false
+    }
+   ],
+   "count": 0
+  }
+ ],
  "fixes": [
   "MergeFile now merges a file whose hotlink was created but never placed, GetHotlinks lists such hotlinks, and DeleteHotlinkNodes says when Archicad keeps one instead of reporting success.",
   "When an element is locked with Locking in the Edit menu, the Modify commands, SetDetailsOfElements, MoveElements and DeleteElements now say the element itself is locked, not its layer.",
-  "SetDetailsOfElements reports an error instead of success when Archicad does not keep the drawIndex asked for, such as a door below its host wall."
+  "SetDetailsOfElements reports an error instead of success when Archicad does not keep the drawIndex asked for, such as a door below its host wall.",
+  "When Archicad refuses to create an element, the Create commands now name the layer, attribute or library part the project does not have, and whether it came from the tool defaults or the request, instead of only \"Failed to create new Line\".",
+  "CreateObjects, ModifyObjects, CreateLamps and ModifyLamps keep the height (z) you give instead of leaving the object at level 0."
  ],
  "newScripts": [],
  "newCommands": []
