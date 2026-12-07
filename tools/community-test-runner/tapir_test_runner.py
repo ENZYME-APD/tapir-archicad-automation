@@ -1088,8 +1088,11 @@ UPDATE_PAGE = "https://archicad-api.com/test/#download"
 
 
 def git_blob_sha(data: bytes) -> str:
-    """The id git gives a file with this content. Windows line ends count as \n, as git stores them."""
-    data = data.replace(b"\r\n", b"\n")
+    """The id git gives a file with this content. In a text file Windows line ends count as \n, as git
+    stores them; a binary file (a NUL in its first 8000 bytes, git's own test) is taken as it is, as
+    a PNG starts with \r\n and never matched, which stopped every 'Update the runner'."""
+    if b"\0" not in data[:8000]:
+        data = data.replace(b"\r\n", b"\n")
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 

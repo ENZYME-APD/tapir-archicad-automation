@@ -1,6 +1,7 @@
 """Tests for the notice that main has a newer runner (runner_update_notice); no network needed."""
 from __future__ import annotations
 
+import hashlib
 import sys
 import tempfile
 import unittest
@@ -37,6 +38,12 @@ class UpdateNoticeTest(unittest.TestCase):
 
     def test_windows_line_ends_count_as_the_same_file(self):
         self.assertEqual(r.git_blob_sha(b"a\r\nb\r\n"), r.git_blob_sha(b"a\nb\n"))
+
+    def test_a_binary_file_keeps_its_line_ends(self):
+        # A PNG starts with \r\n and holds NUL bytes; git stores it as it is, so tapir_icon.png never
+        # matched GitHub's id and stopped every update.
+        png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR"
+        self.assertEqual(r.git_blob_sha(png), hashlib.sha1(b"blob %d\0" % len(png) + png).hexdigest())
 
     def test_same_files_are_up_to_date(self):
         main = listing(a_py=b"print('a')\n", b_py=b"print('b')\n")
