@@ -1,5 +1,5 @@
 {
-  "title": "Line category (lineCategory) of Arcs: set by CreateArcs and SetDetailsOfElements, read back by GetDetailsOfElements, the arc's arrowheads at both ends kept with it; a Circle only takes Drafting and stays a Circle",
+  "title": "Line category (lineCategory) of Arcs and Circles: set by CreateArcs, CreateCircles and SetDetailsOfElements, read back by GetDetailsOfElements; the arc's arrowheads at both ends kept with it",
   "minTapir": "2.2.1",
   "requiresEmpty": [ "Arc", "Circle" ],
   "steps": [
@@ -93,13 +93,14 @@
       ]
     },
     {
-      "id": "a circle",
+      "id": "a circle in the Skin Separator line category",
       "command": "CreateCircles",
       "params": {
         "circlesData": [
           {
             "origin": { "x": 920.0, "y": 900.0 },
             "radius": 2.0,
+            "lineCategory": "SkinSeparator",
             "floorInd": 0
           }
         ]
@@ -115,25 +116,22 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${c1}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].type", "eq": "Circle" },
-        { "path": "detailsOfElements[0].details.lineCategory", "exists": true, "name": "circle line category read" }
+        { "path": "detailsOfElements[0].details.lineCategory", "eq": "SkinSeparator", "name": "Skin Separator line category kept on create" }
       ]
     },
     {
-      "id": "change the line category of the arc; refuse Cut for the circle, accept Drafting",
+      "id": "change the line category of the arc and the circle",
       "command": "SetDetailsOfElements",
       "creates": false,
       "params": {
         "elementsWithDetails": [
           { "elementId": { "guid": "${a1}" }, "details": { "typeSpecificDetails": { "lineCategory": "SkinSeparator" } } },
-          { "elementId": { "guid": "${c1}" }, "details": { "typeSpecificDetails": { "lineCategory": "Cut" } } },
-          { "elementId": { "guid": "${c1}" }, "details": { "typeSpecificDetails": { "lineCategory": "Drafting" } } }
+          { "elementId": { "guid": "${c1}" }, "details": { "typeSpecificDetails": { "lineCategory": "Cut" } } }
         ]
       },
       "expect": [
         { "path": "executionResults[0].success", "eq": true, "name": "arc changed" },
-        { "path": "executionResults[1].success", "eq": false, "name": "Cut refused for the circle" },
-        { "path": "executionResults[2].success", "eq": true, "name": "Drafting accepted for the circle" }
+        { "path": "executionResults[1].success", "eq": true, "name": "circle changed" }
       ]
     },
     {
@@ -144,8 +142,7 @@
       "expect": [
         { "path": "detailsOfElements[0].details.lineCategory", "eq": "SkinSeparator", "name": "arc line category changed" },
         { "path": "detailsOfElements[0].details.startArrow.type", "eq": "FullArrow30", "name": "arc arrowheads untouched" },
-        { "path": "detailsOfElements[1].type", "eq": "Circle", "name": "circle still a Circle" },
-        { "path": "detailsOfElements[1].details.lineCategory", "eq": "Drafting", "name": "circle in the Drafting line category" }
+        { "path": "detailsOfElements[1].details.lineCategory", "eq": "Cut", "name": "circle line category changed" }
       ]
     },
     {

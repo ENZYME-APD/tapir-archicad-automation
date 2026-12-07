@@ -23468,7 +23468,7 @@
             },
             "lineCategory": {
                 "$ref": "#/LineCategory",
-                "description": "Optional line category of the Arc. It is read back, and an item fails when Archicad did not keep it. A Circle only takes Drafting, as Archicad turns a Circle in another line category into an Arc."
+                "description": "Optional line category of the Arc or Circle. It is read back, and an item fails when Archicad did not keep it."
             }
         },
         "additionalProperties": false,

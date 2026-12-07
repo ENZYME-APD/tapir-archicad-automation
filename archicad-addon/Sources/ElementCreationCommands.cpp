@@ -2560,16 +2560,15 @@ static const char* LineFamilySettingsSchemaProperties = R"(
                         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
                     })";
 
-// The line category of Arc creation (API_ArcType::determination), after LineFamilySettingsSchemaProperties.
-// CreateCircles has none: Archicad turns a Circle in another category than Drafting into an Arc (#3671).
+// The line category of Arc/Circle creation (API_ArcType::determination), after LineFamilySettingsSchemaProperties.
 static const char* ArcLineCategorySchemaProperty = R"(,
                     "lineCategory": {
                         "$ref": "#/LineCategory",
                         "description": "Optional line category. By default the line category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
                     })";
 
-// Refuses an unknown lineCategory before the Arc is created. Its category is written by
-// ApplyArcLineCategory after the create: ACAPI_Element_Create refused a new arc whose
+// Refuses an unknown lineCategory before the Arc or Circle is created. The category itself is
+// written by ApplyArcLineCategory after the create: ACAPI_Element_Create refused a new arc whose
 // determination was set (APIERR_BADINDEX in Archicad 30, #3671).
 static GS::Optional<GS::ObjectState> CheckArcLineCategoryParameter (const GS::ObjectState& parameters)
 {
@@ -2581,8 +2580,8 @@ static GS::Optional<GS::ObjectState> CheckArcLineCategoryParameter (const GS::Ob
     return {};
 }
 
-// Writes the lineCategory of a new Arc with ACAPI_Element_Change, for AfterCreateWithReason, and
-// reads it back; one Archicad refuses or does not keep fails the item (#3671).
+// Writes the lineCategory of a new Arc or Circle with ACAPI_Element_Change and reads it back, for
+// AfterCreateWithReason: one Archicad refuses or does not keep fails the item (#3671).
 static GSErrCode ApplyArcLineCategory (const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason)
 {
     GS::UniString lineCategory;
@@ -3549,7 +3548,7 @@ GS::Optional<GS::UniString> CreateCirclesCommand::GetInputParametersSchema () co
                     },
                     "radius": {
                         "type": "number"
-                    },)") + LineFamilySettingsSchemaProperties + R"(
+                    },)") + LineFamilySettingsSchemaProperties + ArcLineCategorySchemaProperty + R"(
                 },
                 "additionalProperties": false,
                 "required": [
@@ -3588,8 +3587,12 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     element.circle.ratio = 1.0;
 
     SetLineFamilySettingsParameters (parameters, element.circle.linePen, element.circle.ltypeInd, element.circle.roomSeparator);
+    return CheckArcLineCategoryParameter (parameters);
+}
 
-    return {};
+GSErrCode CreateCirclesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    return ApplyArcLineCategory (newElementGuid, parameters, failureReason);
 }
 
 CreateHotspotsCommand::CreateHotspotsCommand () :
