@@ -6,14 +6,25 @@ name: Weekly Release
 #
 #   1. Skip when nothing changed since the last release tag, or when the
 #      previous release went out less than MIN_RELEASE_INTERVAL_SECONDS ago.
-#   2. Pick the release type, which decides the version number. main
-#      carries the next patch version (1.6.1 after 1.6.0), so:
-#        patch - every week:           1.6.1 ships as 1.6.1
-#        minor - the first release of
-#                a calendar month:     1.6.1 ships as 1.7.0
-#        major - a PR merged since the
-#                last release carries
-#                the MAJOR_RELEASE_LABEL: 1.6.1 ships as 2.0.0
+#   2. Pick the release type, which decides the version number, by what
+#      the release changes (semantic versioning, release_notes.py
+#      --release-type). main carries the next patch version (1.6.1 after
+#      1.6.0), so:
+#        major - it removes a command,
+#                a Grasshopper component
+#                (by GUID), an input
+#                parameter or a field of
+#                an answer, or a PR
+#                merged since the last
+#                release carries the
+#                MAJOR_RELEASE_LABEL:  1.6.1 ships as 2.0.0
+#        minor - it adds a JSON command,
+#                a Grasshopper component
+#                or a marketplace script: 1.6.1 ships as 1.7.0
+#        patch - fixes only:           1.6.1 ships as 1.6.1
+#      An input that is now required or no longer takes a value mostly
+#      fixes a call that never worked: the notes list it ("May need your
+#      scripts updated"), but it does not make the release major.
 #      A manual run can force the type with the release_type input. For a
 #      minor or major release, set that version in the version files. For
 #      every release, set it as the "introduced in" version of the commands
@@ -84,7 +95,7 @@ on:
   workflow_dispatch:
     inputs:
       release_type:
-        description: "Which version to release: auto picks major, minor or patch as the schedule does (see the header of this file)"
+        description: "Which version to release: auto picks major (something removed, or the major-release label), minor (a new command, Grasshopper component or marketplace script) or patch (fixes only), as the schedule does"
         type: choice
         options: [auto, patch, minor, major]
         default: auto
@@ -366,10 +377,31 @@ jobs:
                 if [ -n "$MAJOR_PRS" ]; then
                   RELEASE_TYPE=major
                   echo "Merged with the $MAJOR_RELEASE_LABEL label since $LAST_TAG: $MAJOR_PRS."
-                elif [ "$(date -u -d "$LAST_RELEASE_AT" +%Y-%m)" != "$(date -u +%Y-%m)" ]; then
-                  RELEASE_TYPE=minor
-                  echo "$LAST_TAG went out in an earlier month - this is the month's minor release."
+                # Otherwise by what the release changes (semantic versioning):
+                # major when it removes a command, a Grasshopper component,
+                # an input parameter or a field of an answer, minor when it
+                # adds a command, a component or a marketplace script, patch
+                # with fixes only. The schemas come from the command
+                # reference generated now, in a folder of its own: the one in
+                # docs/ is regenerated only after this decision. A failure
+                # never stops the release: without the reference only removed
+                # commands and components count, and when the script fails
+                # it ships as a patch, which keeps the version main carries.
+                elif CURRENT_DOCS=$(mktemp -d) \
+                     && { if python3 tools/generate_addon_docs.py > /dev/null; then
+                            cp docs/archicad-addon/command_definitions.js docs/archicad-addon/common_schema_definitions.js "$CURRENT_DOCS/"
+                          else
+                            echo "::warning::generate_addon_docs.py failed; only removed commands and components can make this release major."
+                            CURRENT_DOCS=''
+                          fi
+                          git checkout -q -- docs/archicad-addon; git clean -fdq -- docs/archicad-addon; true; } \
+                     && KIND=$(python3 tools/release_notes.py --previous "$LAST_TAG" --current HEAD --release-type \
+                                 ${CURRENT_DOCS:+--current-docs "$CURRENT_DOCS"}); then
+                  RELEASE_TYPE=$(printf '%s\n' "$KIND" | head -n 1)
+                  { echo "**${RELEASE_TYPE}** release, by what it adds since $LAST_TAG:"
+                    printf '%s\n' "$KIND" | tail -n +2 | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
                 else
+                  echo "::warning::tools/release_notes.py --release-type failed; releasing as a patch."
                   RELEASE_TYPE=patch
                 fi
               fi

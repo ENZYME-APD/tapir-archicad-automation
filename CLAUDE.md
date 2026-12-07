@@ -493,16 +493,28 @@ in, as the second argument to `RegisterCommand<>` in `AddOnMain.cpp`: use the ve
 `main` currently carries (in `tools/package_info.json`).
 
 `main` always carries the next patch version (1.6.1 after 1.6.0). The weekly release
-ships it as a patch release, except that the first release of a calendar month is a
-minor release (1.6.1 ships as 1.7.0), and a release after a merged PR labeled
-`major-release` is a major one (1.6.1 ships as 2.0.0). For those two the release
+decides its kind by what it changes since the last release (semantic versioning,
+`tools/release_notes.py --release-type`, which also says why in the run's summary): a major
+release (1.6.1 ships as 2.0.0) when it removes something people use, a JSON command, a
+Grasshopper component (by its GUID, so a moved or renamed one is fine), an input parameter or a
+field of an answer (compared in the expanded schemas of the last tag's command reference and one
+generated for the release), or after a merged PR labeled `major-release`; a minor release (1.6.1
+ships as 1.7.0) when it adds a JSON command (a new `RegisterCommand<>` in `AddOnMain.cpp`), a
+Grasshopper component (a new `*Component.cs`) or a marketplace script; a patch release (1.6.1
+ships as 1.6.1) when it only fixes and changes what was there. An input that is now required or
+no longer takes a value mostly fixes a call that never worked (#3114): the release notes list it
+under "May need your scripts updated", with what was removed, but it does not make the release
+major. So a change that removes a command, component, parameter or answer field makes the next
+release major, also a component that was hidden for a release first (*Archicad tool
+components*); a component that keeps its GUID may move or be renamed. A version set by hand on
+`main` that already has the form of the kind (2.2.0 for a minor) ships as it is. For a minor
+or a major release the
 workflow rewrites the version files, so new commands keep using the version `main`
 carries. Every release also gives the commands it is the first to contain its own
 version (`tools/update_version.py --introduced-in <version> <previous tag>`), whatever
 they were registered with: a pull request written before a minor release and merged
-after it still carries the skipped version. Label a PR
-`major-release` only for a significant change, not for a new command or
-Grasshopper component.
+after it still carries the skipped version. The `major-release` label is optional; it forces a
+major release for a change the rules above do not see.
 
 ## Release notes
 

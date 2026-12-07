@@ -2,6 +2,16 @@
 
     python tools/release_notes.py --previous 1.8.0 --current HEAD --version 2.0.0 \
         --generated generated.md > summary.md
+    python tools/release_notes.py --previous 2.1.0 --current HEAD --release-type
+
+--release-type decides the kind of the next release by what it changes (ReleaseType), on the first
+line, and why on the lines after it: "major" when it removes something people use (a JSON command, a
+Grasshopper component, an input parameter or a field of an answer; BreakingChanges), "minor" when it
+adds a JSON command, a Grasshopper component or a marketplace script, else "patch". The schemas of the
+release being decided come from --current-docs, the generator's output for it (the reference in the
+repository is regenerated only at the release). A tightened input (newly required, a value no longer
+accepted) mostly fixes calls that never worked: it is listed, in the notes too ("May need your scripts
+updated"), but does not make the release major. The major-release label still forces one.
 
 GitHub's generated notes list every merged pull request, which runs to hundreds of lines for
 a busy week. This writes a summary instead, from what changed between the two refs:
@@ -28,6 +38,7 @@ import argparse
 import collections
 import datetime
 import json
+import os
 import re
 import subprocess
 import sys
@@ -174,6 +185,151 @@ def MarketplaceAt (ref):
     return scripts
 
 
+REGISTRATIONS = 'archicad-addon/Sources/AddOnMain.cpp'
+REGISTERED = re.compile (r'^\s*err\s*\|=\s*RegisterCommand<\s*(\w+?)(?:Command)?\s*>', re.M)
+
+
+def RegisteredCommandsAt (ref):
+    """The commands registered at ref, by class name without "Command". Read from the sources, not
+    from the generated reference, which the release regenerates only after it has decided its kind."""
+    return set (REGISTERED.findall (FileAt (ref, REGISTRATIONS) or ''))
+
+
+COMPONENT_GUID = re.compile (r'^(?:[^:\n]*:)?(?P<path>[^:\n]+?\.cs)[:-].*?Guid\s*\(\s*"(?P<guid>[0-9a-fA-F-]{36})"', re.M)
+
+
+def ComponentGuidsAt (ref):
+    """{guid: component name} of the Grasshopper components at ref. A saved definition finds a component
+    by its GUID, so a component that keeps it may move or be renamed without breaking anything."""
+    try:
+        out = Git ('grep', '-E', '-A2', r'Guid\s+ComponentGuid', ref, '--', COMPONENTS_FOLDER)
+    except subprocess.CalledProcessError:
+        return {}
+    return {match.group ('guid').lower (): os.path.basename (match.group ('path'))[:-len ('.cs')]
+            for match in COMPONENT_GUID.finditer (out)}
+
+
+def ReadJsVariableText (text):
+    text = text.strip ()
+    return json.loads (text[text.index ('=') + 1:].rstrip (';'))
+
+
+def ExpandedSchemas (commandsText, definitionsText):
+    """{command: {'input': schema, 'output': schema}} with the shared definitions expanded."""
+    import expand_schemas
+    definitions = ReadJsVariableText (definitionsText)
+    schemas = {}
+    for group in ReadJsVariableText (commandsText):
+        for command in group['commands']:
+            schemas[command['name']] = {part: expand_schemas.Expand (command.get (key), definitions, [], True)
+                                        for part, key in (('input', 'inputScheme'), ('output', 'outputScheme'))}
+    return schemas
+
+
+def SchemaFacts (node, path='', facts=None):
+    """{'fields': paths, 'required': paths, 'values': path=value} of a schema, through its alternatives."""
+    facts = facts if facts is not None else {'fields': set (), 'required': set (), 'values': set ()}
+    if not isinstance (node, dict):
+        return facts
+    for key in ('oneOf', 'anyOf', 'allOf'):
+        for alternative in node.get (key) or []:
+            SchemaFacts (alternative, path, facts)
+    if 'items' in node:
+        SchemaFacts (node['items'], path + '[]', facts)
+    for name, sub in (node.get ('properties') or {}).items ():
+        facts['fields'].add (path + '.' + name)
+        SchemaFacts (sub, path + '.' + name, facts)
+    for name in node.get ('required') or []:
+        facts['required'].add (path + '.' + name)
+    for value in node.get ('enum') or []:
+        facts['values'].add (path + ' = ' + json.dumps (value))
+    return facts
+
+
+def Outermost (paths):
+    """paths without those under another one of them: a removed object, not each of its fields."""
+    return sorted (p for p in paths if not any (p != q and p.startswith (q) and p[len (q)] in '.[' for q in paths))
+
+
+def BreakingChanges (previous, current, currentDocs=None):
+    """(removed, tightened): what a release of current after previous takes away from scripts and
+    Grasshopper definitions written for previous, and the inputs it accepts less of. Removed: a command
+    (its registration), a Grasshopper component (its GUID), an input parameter or a field of an answer.
+    Tightened: an input now required in an object that was there, a value no longer accepted. The
+    schemas of previous are its tag's reference; those of current come from currentDocs (a folder with
+    the generator's command_definitions.js and common_schema_definitions.js) or else from current."""
+    removed = ['command ' + name for name in sorted (RegisteredCommandsAt (previous) - RegisteredCommandsAt (current))]
+    guidsBefore, guidsAfter = ComponentGuidsAt (previous), ComponentGuidsAt (current)
+    removed += ['Grasshopper component ' + guidsBefore[guid] for guid in sorted (set (guidsBefore) - set (guidsAfter),
+                                                                                 key=guidsBefore.get)]
+    tightened = []
+    names = ('command_definitions.js', 'common_schema_definitions.js')
+    textsBefore = [FileAt (previous, 'docs/archicad-addon/' + name) for name in names]
+    if currentDocs:
+        textsAfter = []
+        for name in names:
+            with open (os.path.join (currentDocs, name), encoding='utf-8') as file:
+                textsAfter.append (file.read ())
+    else:
+        textsAfter = [FileAt (current, 'docs/archicad-addon/' + name) for name in names]
+    if None in textsBefore or None in textsAfter:
+        return removed, tightened
+    before, after = ExpandedSchemas (*textsBefore), ExpandedSchemas (*textsAfter)
+    for command in sorted (set (before) & set (after)):
+        inBefore, inAfter = SchemaFacts (before[command]['input']), SchemaFacts (after[command]['input'])
+        outBefore, outAfter = SchemaFacts (before[command]['output']), SchemaFacts (after[command]['output'])
+        removed += ['{} input {}'.format (command, path.lstrip ('.'))
+                    for path in Outermost (inBefore['fields'] - inAfter['fields'])]
+        removed += ['{} answer field {}'.format (command, path.lstrip ('.'))
+                    for path in Outermost (outBefore['fields'] - outAfter['fields'])]
+        # Required inside an object that was there already; a new optional object's own required
+        # fields take nothing from a call written before it.
+        existed = {path.replace ('[]', '') for path in inBefore['fields']} | {''}
+        tightened += ['{} now requires {}'.format (command, path.lstrip ('.'))
+                      for path in sorted (inAfter['required'] - inBefore['required'])
+                      if path.rsplit ('.', 1)[0].replace ('[]', '') in existed]
+        # A value dropped from a field that is still there (a removed field is listed above).
+        fields = {path.replace ('[]', '') for path in inAfter['fields']} | {''}
+        tightened += ['{} no longer accepts {}'.format (command, value.lstrip ('.'))
+                      for value in sorted (inBefore['values'] - inAfter['values'])
+                      if value.split (' = ')[0].replace ('[]', '') in fields]
+    return removed, tightened
+
+
+def Listed (items, word, plural=None, quote=False):
+    shown = ', '.join (('"{}"'.format (i) if quote else i) for i in items[:8]) + (', ...' if len (items) > 8 else '')
+    return '{}: {}'.format (Plural (len (items), word, plural), shown)
+
+
+def ReleaseType (previous, current, currentDocs=None):
+    """('major', 'minor' or 'patch', [why]) for a release of current after the release previous: major
+    when it removes something people use (BreakingChanges), minor when it adds a JSON command, a
+    Grasshopper component or a marketplace script, patch when it only changes what was there. Added
+    components count by file name, so a moved one is not new, and removed ones by GUID; a command by
+    its class, so a command whose class was renamed counts as removed and new."""
+    for ref in (previous, current):
+        if subprocess.run (['git', 'rev-parse', '--verify', '--quiet', ref + '^{commit}'], capture_output=True).returncode != 0:
+            raise SystemExit ('release_notes.py: unknown ref ' + ref)
+    removed, tightened = BreakingChanges (previous, current, currentDocs)
+    commands = sorted (RegisteredCommandsAt (current) - RegisteredCommandsAt (previous))
+    names = lambda ref: {os.path.basename (path)[:-len ('.cs')] for path in ComponentsAt (ref)}
+    components = sorted (names (current) - names (previous))
+    scriptsBefore, scriptsAfter = MarketplaceAt (previous), MarketplaceAt (current)
+    # Quoted: a script's name may hold a comma ("Story Level, Keep Model").
+    scripts = [scriptsAfter[slug] for slug in sorted (set (scriptsAfter) - set (scriptsBefore))]
+    added = []
+    for items, word, quote in ((commands, 'new command', False), (components, 'new Grasshopper component', False),
+                               (scripts, 'new marketplace script', True)):
+        if items:
+            added.append (Listed (items, word, quote=quote))
+    notMajor = [Listed (tightened, 'tightened input') + ' (listed in the notes, not a major release)'] if tightened else []
+    if removed:
+        return 'major', [Listed (removed, 'removal')] + added + notMajor
+    if added:
+        return 'minor', added + notMajor
+    return 'patch', ['no new command, Grasshopper component or marketplace script since ' + previous] + notMajor
+
+
 def ReadGenerated (path):
     """(pull requests as (title, login), the New Contributors section or '') of GitHub's notes."""
     if not path:
@@ -244,6 +400,17 @@ def Summary (previous, current, version, generatedPath):
         if fixes[MAX_FIXES:]:
             lines += ['', '<details><summary>And {}</summary>'.format (Plural (len (fixes) - MAX_FIXES, 'more fix', 'more fixes')), '']
             lines += ['- ' + fix for fix in fixes[MAX_FIXES:]]
+            lines += ['', '</details>']
+    removed, tightened = BreakingChanges (previous, current)
+    if removed or tightened:
+        # What a script or definition written for the previous release may trip over: what was removed,
+        # and the inputs that are now required or no longer take a value.
+        lines += ['', '## May need your scripts updated', '']
+        lines += ['- Removed: ' + item for item in removed[:MAX_FIXES]] + ['- ' + item for item in tightened[:MAX_FIXES]]
+        rest = removed[MAX_FIXES:] + tightened[MAX_FIXES:]
+        if rest:
+            lines += ['', '<details><summary>And {}</summary>'.format (Plural (len (rest), 'more')), '']
+            lines += ['- ' + item for item in rest]
             lines += ['', '</details>']
     if added:
         # The new commands by name, per group, folded: a busy week adds dozens, and the command
@@ -329,7 +496,15 @@ def main ():
     parser.add_argument ('--version', help='the version being released, for the compare link (not needed with --json)')
     parser.add_argument ('--generated', help="GitHub's generated release notes (releases/generate-notes), as a file")
     parser.add_argument ('--json', action='store_true', help='write what the next release brings as JSON, for the website')
+    parser.add_argument ('--release-type', action='store_true',
+                         help='write "major", "minor" or "patch" for the next release, then why, one reason a line')
+    parser.add_argument ('--current-docs', help='with --release-type: the folder where generate_addon_docs.py wrote the '
+                         'command reference of --current (default: the one committed at --current)')
     args = parser.parse_args ()
+    if args.release_type:
+        kind, why = ReleaseType (args.previous, args.current, args.current_docs)
+        sys.stdout.write ('\n'.join ([kind] + why) + '\n')
+        return
     if args.json:
         json.dump (NextRelease (args.previous, args.current), sys.stdout, ensure_ascii=False, indent=1)
         sys.stdout.write ('\n')
