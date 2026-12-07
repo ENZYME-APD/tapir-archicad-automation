@@ -481,6 +481,15 @@ public:
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
 };
 
+// The image formats the Picture tool takes (API_PictureFormat), told apart by their first bytes.
+enum class PictureFileFormat { Unknown, Bitmap, GIF, TIFF, JPEG, PNG };
+
+// Reads the format and the size in pixels from the header of an image file. Returns false when
+// the data is none of PNG, JPEG, GIF, TIFF and BMP or its size cannot be found. Only the header is
+// read: the image itself is decoded by Archicad. CreatePictures needs the size to keep the
+// proportions when only the width or only the height is given; GetCurrentViewImage reports it.
+bool GetPictureFileInfo (const unsigned char* data, UInt64 size, PictureFileFormat& format, UInt32& width, UInt32& height);
+
 // Shared helpers for Text/Label style, content and leader-line fields - declared here so
 // GetDetailsOfElementsCommand (ElementCommands.cpp) can read them back via AddXDetails.
 namespace TextLabelDetails {

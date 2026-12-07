@@ -3623,9 +3623,6 @@ GS::Optional<GS::ObjectState> CreateHotspotsCommand::SetTypeSpecificParameters (
     return {};
 }
 
-// The image formats the Picture tool takes (API_PictureFormat), told apart by their first bytes.
-enum class PictureFileFormat { Unknown, Bitmap, GIF, TIFF, JPEG, PNG };
-
 static UInt32 ReadPictureUInt16 (const unsigned char* p, bool bigEndian)
 {
     return bigEndian ? ((UInt32) p[0] << 8) | p[1] : ((UInt32) p[1] << 8) | p[0];
@@ -3638,11 +3635,7 @@ static UInt32 ReadPictureUInt32 (const unsigned char* p, bool bigEndian)
         : ((UInt32) p[3] << 24) | ((UInt32) p[2] << 16) | ((UInt32) p[1] << 8) | p[0];
 }
 
-// Reads the format and the size in pixels from the header of an image file. Returns false when
-// the data is none of PNG, JPEG, GIF, TIFF and BMP or its size cannot be found. Only the header is
-// read: the image itself is decoded by Archicad. The size is needed to keep the proportions when
-// only the width or only the height is given.
-static bool GetPictureFileInfo (const unsigned char* data, UInt64 size, PictureFileFormat& format, UInt32& width, UInt32& height)
+bool GetPictureFileInfo (const unsigned char* data, UInt64 size, PictureFileFormat& format, UInt32& width, UInt32& height)
 {
     format = PictureFileFormat::Unknown;
     width = 0;
