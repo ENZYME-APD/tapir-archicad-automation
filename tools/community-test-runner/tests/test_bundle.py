@@ -208,6 +208,8 @@ class PassTest(StateDir):
         gh.login.return_value = "me"
         gh.already_reported.return_value = False
         gh.build_state.return_value = {"state": "building", "versions": [], "run": 1}
+        gh.open_blockers.return_value = set()
+        gh.baseline_issue.return_value = None
         cfg = {"repo": "o/r", "archicads": [AC30]}
         with mock.patch.object(r, "get_token", return_value="t"), \
                 mock.patch.object(r, "GitHub", return_value=gh), \
