@@ -2714,7 +2714,7 @@ GS::Optional<GS::UniString> CreateRadialDimensionsCommand::GetInputParametersSch
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Optional. Layer attribute index to place the dimension on. By default the layer of the favorite or the Radial Dimension tool default is used."
+                        "description": "Optional. Layer attribute index to place the dimension on. By default the layer of the favorite or the Radial Dimension tool default is used, or the Archicad layer when that layer is not in the project."
                     },)") + RadialDimensionSettingsSchemaProperties + R"(
                 },
                 "additionalProperties": false,
@@ -10287,7 +10287,7 @@ GS::Optional<GS::UniString> CreateWallsCommand::GetInputParametersSchema () cons
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "begCoordinate": { "$ref": "#/Coordinate2D" },
                         "endCoordinate": { "$ref": "#/Coordinate2D" },
@@ -10595,7 +10595,7 @@ GS::Optional<GS::UniString> CreateBeamsCommand::GetInputParametersSchema () cons
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "begCoordinate": { "$ref": "#/Coordinate2D" },
                         "endCoordinate": { "$ref": "#/Coordinate2D" },
@@ -11148,7 +11148,7 @@ GS::Optional<GS::UniString> CreateStairsCommand::GetInputParametersSchema () con
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "baseLinePoints": {
                             "type": "array",
@@ -16201,7 +16201,7 @@ static GS::UniString WindowOrDoorIdAndLayerSchemaFields ()
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },)";
 }
 
@@ -16452,6 +16452,7 @@ static GS::ObjectState CreateWindowsOrDoors (const GS::ObjectState& parameters,
                 elements.Push (*layerError);
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
             if (libInd > 0) {
                 err = ApplyWindowOrDoorLibraryPart (libInd, element, memo);
                 if (err != NoError) {
@@ -17806,6 +17807,7 @@ GS::ObjectState CreateOpeningsCommand::Execute (const GS::ObjectState& parameter
                 elements.Push (CreateErrorResponse (err, "Failed to prepare opening defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             element.opening.owner = GetGuidFromObjectState (*data.Get ("ownerElementId"));
             element.opening.extrusionGeometryData.frame.basePoint = basePoint;
@@ -18846,7 +18848,7 @@ GS::Optional<GS::UniString> CreateMorphsCommand::GetInputParametersSchema () con
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "basePoint": { "$ref": "#/Coordinate3D", "description": "Origin of the morph (the corner of a size box, the (0, 0, 0) of a body). Its z is absolute, measured from the project zero, unless level is given, which then decides the height instead." },
                         "size": {
@@ -19022,6 +19024,7 @@ GS::ObjectState CreateMorphsCommand::Execute (const GS::ObjectState& parameters,
                 elements.Push (CreateErrorResponse (err, "Failed to prepare morph defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             if (data.Get ("basePoint") == nullptr) {
                 elements.Push (CreateErrorResponse (APIERR_BADPARS, "Missing required 'basePoint' field."));
@@ -19290,7 +19293,7 @@ GS::Optional<GS::UniString> CreateRoofsCommand::GetInputParametersSchema () cons
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "level": {
                             "type": "number",
@@ -19388,6 +19391,7 @@ GS::ObjectState CreateRoofsCommand::Execute (const GS::ObjectState& parameters, 
                 elements.Push (CreateErrorResponse (err, "Failed to prepare roof defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             GS::Array<GS::ObjectState> roofLevels;
             if (isSinglePlane && (data.Get ("levels", roofLevels) || GetOptionalDouble (data, "eavesOverhang").HasValue () || data.Contains ("fitSkylightToCurve"))) {
@@ -19579,7 +19583,7 @@ GS::Optional<GS::UniString> CreateAssociativeDimensionsCommand::GetInputParamete
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults."
+                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults, or the Archicad layer when that layer is not in the project."
                         },)") + DimensionSettingsSchemaProperties + R"(,
                         "referencePoint": { "$ref": "#/Coordinate2D" },
                         "direction": { "$ref": "#/Coordinate2D" },
@@ -19698,6 +19702,7 @@ GS::ObjectState CreateAssociativeDimensionsCommand::Execute (const GS::ObjectSta
                 elements.Push (*layerError);
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
 
             auto error = PopulateAssociativeDimensionMemo (witnessPoints, element, memo);
             if (error.HasValue ()) {
@@ -19776,7 +19781,7 @@ GS::Optional<GS::UniString> CreateAssociativeDimensionsOnSectionCommand::GetInpu
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults."
+                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults, or the Archicad layer when that layer is not in the project."
                         },)") + DimensionSettingsSchemaProperties + R"(,
                         "sectionElementId": {
                             "$ref": "#/ElementId",
@@ -19901,6 +19906,7 @@ GS::ObjectState CreateAssociativeDimensionsOnSectionCommand::Execute (const GS::
                 elements.Push (*layerError);
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
 
             auto error = PopulateAssociativeDimensionMemo (witnessPoints, element, memo);
 
@@ -19966,7 +19972,7 @@ GS::Optional<GS::UniString> CreateWallThicknessDimensionsCommand::GetInputParame
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults."
+                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults, or the Archicad layer when that layer is not in the project."
                         },)") + DimensionSettingsSchemaProperties + R"(,
                         "wallId": { "$ref": "#/ElementId" },
                         "referencePoint": { "$ref": "#/Coordinate2D" },
@@ -20057,6 +20063,7 @@ GS::ObjectState CreateWallThicknessDimensionsCommand::Execute (const GS::ObjectS
                 elements.Push (*layerError);
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
             element.dimension.nDimElem = 2;
 
             memo.dimElems = reinterpret_cast<API_DimElem**> (BMhAllClear (element.dimension.nDimElem * sizeof (API_DimElem)));
@@ -27265,6 +27272,7 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
                 elements.Push (CreateErrorResponse (err, "Failed to prepare section defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             GS::Array<API_Coord> mainCoords;
             const GS::Optional<GS::UniString> coordsError = GetSectionMainCoordinates (data, mainCoords);
@@ -27978,6 +27986,7 @@ GS::ObjectState CreateElevationsCommand::Execute (const GS::ObjectState& paramet
                 elements.Push (CreateErrorResponse (err, "Failed to prepare elevation defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             if (data.Get ("startCoordinate") == nullptr || data.Get ("endCoordinate") == nullptr) {
                 elements.Push (CreateErrorResponse (APIERR_BADPARS, "Missing required 'startCoordinate' or 'endCoordinate' field."));
@@ -28649,6 +28658,7 @@ static GS::ObjectState CreateInteriorElevationsOnActiveStory (const GS::Array<GS
                 elements.Push (CreateErrorResponse (err, "Failed to prepare interior elevation defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             // The marker's parameters come from the marker's OWN library part, not from a
             // separately resolved marker parent: taking them from anywhere else pairs a
@@ -30683,6 +30693,7 @@ static GS::ObjectState ExecuteCreateDetailMarkers (const GS::ObjectState& parame
                 elements.Push (CreateErrorResponse (err, "Failed to read the marker defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             GS::Array<GS::ObjectState> clipPolygon;
             GS::Array<GS::ObjectState> clipPolygonArcs;

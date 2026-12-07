@@ -477,6 +477,7 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
                 elements (*os);
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
 
             // Archicad creates an element on a hidden layer (the layer of the tool defaults, a
             // favorite or layerIndex), but then refuses to write its id and to delete it again,
@@ -660,7 +661,7 @@ GS::Optional<GS::UniString> CreateColumnsCommand::GetInputParametersSchema () co
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "coordinates": {
                             "type": "object",
@@ -936,7 +937,7 @@ GS::Optional<GS::UniString> CreateSlabsCommand::GetInputParametersSchema () cons
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                     },
                     "level": {
                         "type": "number",
@@ -2068,7 +2069,7 @@ GS::Optional<GS::UniString> CreateZonesCommand::GetInputParametersSchema () cons
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                     },
                     "name": {
                         "type": "string",
@@ -2668,7 +2669,7 @@ GS::Optional<GS::UniString> CreatePolylinesCommand::GetInputParametersSchema () 
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description" : "Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used."
+                        "description" : "Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
 )") + PolylineSettingsSchemaProperties + LineArrowsSchemaProperties + R"(
                     "penWeightMm": {
@@ -3268,7 +3269,7 @@ GS::Optional<GS::UniString> CreateLineElementsCommand::GetInputParametersSchema 
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the line on. Optional parameter, by default the current layer is used."
+                        "description": "Layer attribute index to place the line on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
                     "begCoordinate": {
                         "$ref": "#/Coordinate2D"
@@ -3352,7 +3353,7 @@ GS::Optional<GS::UniString> CreateArcsCommand::GetInputParametersSchema () const
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the arc on. Optional parameter, by default the current layer is used."
+                        "description": "Layer attribute index to place the arc on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
                     "origin": {
                         "$ref": "#/Coordinate2D"
@@ -3464,7 +3465,7 @@ GS::Optional<GS::UniString> CreateCirclesCommand::GetInputParametersSchema () co
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the circle on. Optional parameter, by default the current layer is used."
+                        "description": "Layer attribute index to place the circle on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
                     "origin": {
                         "$ref": "#/Coordinate2D"
@@ -3548,7 +3549,7 @@ GS::Optional<GS::UniString> CreateHotspotsCommand::GetInputParametersSchema () c
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the hotspot on. Optional parameter, by default the current layer is used."
+                        "description": "Layer attribute index to place the hotspot on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
                     "position": {
                         "$ref": "#/Coordinate2D"
@@ -3840,7 +3841,7 @@ GS::Optional<GS::UniString> CreatePicturesCommand::GetInputParametersSchema () c
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Layer attribute index to place the picture on. Optional parameter, by default the layer of the Picture tool defaults is used."
+                        "description": "Layer attribute index to place the picture on. Optional parameter, by default the layer of the Picture tool defaults is used, or the Archicad layer when that layer is not in the project."
                     }
                 },
                 "additionalProperties": false,
@@ -4084,7 +4085,7 @@ GS::Optional<GS::UniString> CreateHatchesCommand::GetInputParametersSchema () co
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used."
+                        "description": "Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
                     "coordinates": {
                         "type": "array",
@@ -4642,7 +4643,7 @@ GS::Optional<GS::UniString> CreateSplinesCommand::GetInputParametersSchema () co
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the spline on. Optional parameter, by default the current layer is used."
+                        "description": "Layer attribute index to place the spline on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
                     "coordinates": {
                         "type": "array",
@@ -4816,7 +4817,7 @@ static GS::UniString BuildLibraryPartBasedSchema (const char* arrayFieldName,
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         }
                     },
                     "additionalProperties": false,
@@ -6690,7 +6691,7 @@ GS::Optional<GS::UniString> CreateMeshesCommand::GetInputParametersSchema () con
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                     },
                     "floorIndex": {
                         "type": "integer"
@@ -8050,7 +8051,7 @@ GS::Optional<GS::UniString> CreateLabelsCommand::GetInputParametersSchema () con
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                     },
                     "parentElementId": {
                         "$ref": "#/ElementId",
@@ -9877,7 +9878,7 @@ GS::Optional<GS::UniString> CreateTextsCommand::GetInputParametersSchema () cons
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Optional layer attribute index. If omitted, the Text tool default layer is used."
+                        "description": "Optional layer attribute index. If omitted, the Text tool default layer is used, or the Archicad layer when that layer is not in the project."
                     }
                 },
                 "additionalProperties": false,
@@ -10465,7 +10466,7 @@ GS::Optional<GS::UniString> CreateLevelDimensionsCommand::GetInputParametersSche
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Level Dimension tool default is used."
+                        "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Level Dimension tool default is used, or the Archicad layer when that layer is not in the project."
                     },)") + LevelDimensionSettingsSchemaProperties + R"(
                 },
                 "additionalProperties": false,
@@ -10656,7 +10657,7 @@ GS::Optional<GS::UniString> CreateAngleDimensionsCommand::GetInputParametersSche
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Angle Dimension tool default is used."
+                        "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Angle Dimension tool default is used, or the Archicad layer when that layer is not in the project."
                     },
                     "pen": {
                         "type": "integer",

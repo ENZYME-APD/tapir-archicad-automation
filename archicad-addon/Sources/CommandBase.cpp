@@ -2483,6 +2483,23 @@ GSErrCode GetLayerChangeError (const API_AttributeIndex& layer, GS::UniString& r
     return NoError;
 }
 
+bool UseArchicadLayerForMissingDefaultLayer (API_Elem_Head& header, const GS::ObjectState* item)
+{
+    Int32 requestedLayer = 0;
+    if (item != nullptr && item->Get ("layerIndex", requestedLayer) && requestedLayer > 0) {
+        return false;
+    }
+    API_Attribute layerAttr = {};
+    layerAttr.header.typeID = API_LayerID;
+    layerAttr.header.index = header.layer;
+    if (ACAPI_Attribute_Get (&layerAttr) == NoError) {
+        DisposeAttribute (layerAttr);
+        return false;
+    }
+    header.layer = ACAPI_CreateAttributeIndex (1);
+    return true;
+}
+
 
 // Inverts the affine transformation of a 3x4 API_Tranmat (rotation/scale part plus translation).
 bool InvertTranmat (const API_Tranmat& tranmat, API_Tranmat& inverse)
