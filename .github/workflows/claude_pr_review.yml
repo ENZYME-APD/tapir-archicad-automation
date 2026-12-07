@@ -209,7 +209,12 @@ jobs:
           fi
           # Proves that a verdict marker was written by this run's review.
           echo "nonce=$(openssl rand -hex 16)" >> "$GITHUB_OUTPUT"
-          if [ "$(jq -r '.state' <<<"$info")" != "OPEN" ] ||
+          # The combined test build of test_bundle.yml is never merged: a tester's
+          # result on it goes to its members, whose own results start their reviews.
+          if jq -e '.headRefName == "test-bundle" and (.isCrossRepository | not)' <<<"$info" >/dev/null; then
+            echo "The combined test build (test_bundle.yml) - nothing to review."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ "$(jq -r '.state' <<<"$info")" != "OPEN" ] ||
              { [ "$(jq -r '.isDraft' <<<"$info")" = "true" ] && [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]; }; then
             echo "Not open, or draft without an explicit dispatch - nothing to review."
             echo "skip=true" >> "$GITHUB_OUTPUT"
