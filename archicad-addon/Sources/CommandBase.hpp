@@ -303,6 +303,11 @@ void ApplyHatchFillOrientation (const GS::ObjectState& os, API_HatchOrientation&
 GS::UniString HatchFillCategoryToString (short determination);
 bool HatchFillCategoryFromString (const GS::UniString& str, short& determination);
 
+// The Line Category of a Line, PolyLine, Arc, Circle or Spline (their determination,
+// APILine_DetOrigin/DetContourLine/DetInnerLine): Drafting, Cut or SkinSeparator (definition LineCategory).
+GS::UniString LineCategoryToString (short determination);
+bool LineCategoryFromString (const GS::UniString& str, short& determination);
+
 // ACAPI_ELEMENT_MASK_SET marks only the first byte of a field, so masking a whole
 // API_HatchOrientation would let only its type through: every member is masked on its own.
 #define TAPIR_MASK_SET_HATCH_ORIENTATION(mask, typ, varnam)         \

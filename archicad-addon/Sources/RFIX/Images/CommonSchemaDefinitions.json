@@ -16543,6 +16543,9 @@
             "lineTypeId": {
                 "$ref": "#/AttributeId"
             },
+            "lineCategory": {
+                "$ref": "#/LineCategory"
+            },
             "drawSegmentMode": {
                 "$ref": "#/PolylineDrawSegmentMode"
             },
@@ -16574,6 +16577,15 @@
         "enum": [
             "SegmentBySegment",
             "Continuous"
+        ]
+    },
+    "LineCategory": {
+        "type": "string",
+        "description": "The Line Category of a Line, Polyline, Arc, Circle or Spline (API determination). Drafting (the default, APILine_DetOrigin): not affected by the Line Weight and Section Fill settings of the Model View Options. Cut (APILine_DetContourLine): drawn bold when 'Bold Cut Line' is chosen in the Line Weight menu. SkinSeparator (APILine_DetInnerLine): separates the skins of composite structures, hidden or shown with the Cut Fill type of the Model View Options.",
+        "enum": [
+            "Drafting",
+            "Cut",
+            "SkinSeparator"
         ]
     },
     "LinkedArrowAttributes": {
@@ -16659,6 +16671,9 @@
             "lineTypeId": {
                 "$ref": "#/AttributeId"
             },
+            "lineCategory": {
+                "$ref": "#/LineCategory"
+            },
             "startArrow": {
                 "$ref": "#/LineArrowhead",
                 "description": "The arrowhead at the start."
@@ -16721,6 +16736,9 @@
             "lineTypeId": {
                 "$ref": "#/AttributeId"
             },
+            "lineCategory": {
+                "$ref": "#/LineCategory"
+            },
             "startArrow": {
                 "$ref": "#/LineArrowhead",
                 "description": "The arrowhead at the start. Only present for Arc, not Circle."
@@ -16769,7 +16787,7 @@
     },
     "SplineDetails": {
         "type": "object",
-        "description": "Geometry of a Spline element. Geometry is read-only: Archicad's own API does not support modifying Spline geometry via ACAPI_Element_Change. The settings fields (roomSeparator/linePenIndex/lineTypeId/startArrow/endArrow) ARE modifiable via SET.",
+        "description": "Geometry of a Spline element. Geometry is read-only: Archicad's own API does not support modifying Spline geometry via ACAPI_Element_Change. The settings fields (roomSeparator/linePenIndex/lineTypeId/lineCategory/startArrow/endArrow/linkedArrowAttributes) ARE modifiable via SET.",
         "properties": {
             "coordinates": {
                 "type": "array",
@@ -16790,6 +16808,9 @@
             },
             "lineTypeId": {
                 "$ref": "#/AttributeId"
+            },
+            "lineCategory": {
+                "$ref": "#/LineCategory"
             },
             "startArrow": {
                 "$ref": "#/LineArrowhead",
@@ -23392,6 +23413,10 @@
             "lineTypeId": {
                 "$ref": "#/AttributeId"
             },
+            "lineCategory": {
+                "$ref": "#/LineCategory",
+                "description": "Optional Line Category of the line. Read back after the change: a category Archicad did not keep fails the item."
+            },
             "startArrow": {
                 "$ref": "#/LineArrowhead",
                 "description": "Optional arrowhead at the start. Given, it is shown unless its visible is false; only the keys given are changed."
@@ -23442,6 +23467,10 @@
             "lineTypeId": {
                 "$ref": "#/AttributeId"
             },
+            "lineCategory": {
+                "$ref": "#/LineCategory",
+                "description": "Optional Line Category of the Arc or Circle. Read back after the change: a category Archicad did not keep fails the item."
+            },
             "startArrow": {
                 "$ref": "#/LineArrowhead",
                 "description": "Optional arrowhead at the start of an Arc. Given, it is shown unless its visible is false; only the keys given are changed."
@@ -23488,6 +23517,10 @@
             "lineTypeId": {
                 "$ref": "#/AttributeId"
             },
+            "lineCategory": {
+                "$ref": "#/LineCategory",
+                "description": "Optional Line Category of the spline. Read back after the change: a category Archicad did not keep fails the item."
+            },
             "startArrow": {
                 "$ref": "#/LineArrowhead",
                 "description": "Optional arrowhead at the start. Given, it is shown unless its visible is false; only the keys given are changed."
@@ -23529,6 +23562,10 @@
             },
             "lineTypeId": {
                 "$ref": "#/AttributeId"
+            },
+            "lineCategory": {
+                "$ref": "#/LineCategory",
+                "description": "Optional Line Category of the polyline. Read back after the change: a category Archicad did not keep fails the item."
             },
             "drawSegmentMode": {
                 "$ref": "#/PolylineDrawSegmentMode"

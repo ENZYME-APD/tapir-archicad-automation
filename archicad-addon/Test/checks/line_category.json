@@ -1,0 +1,208 @@
+{
+  "title": "Line Category (lineCategory: Drafting, Cut, SkinSeparator) of Lines, Polylines, Arcs, Circles and Splines: set by CreateLineElements, CreatePolylines, CreateArcs, CreateCircles, CreateSplines, ModifyPolylines and SetDetailsOfElements, read back by GetDetailsOfElements (#3693)",
+  "minTapir": "2.2.1",
+  "requiresEmpty": [ "Line", "PolyLine", "Arc", "Circle", "Spline" ],
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "a cut line",
+      "command": "CreateLineElements",
+      "params": {
+        "linesData": [
+          { "begCoordinate": { "x": 1900.0, "y": 1900.0 }, "endCoordinate": { "x": 1906.0, "y": 1900.0 }, "lineCategory": "Cut", "floorInd": 0 }
+        ]
+      },
+      "save": { "l1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "line created" }
+      ]
+    },
+    {
+      "id": "a skin separator polyline",
+      "command": "CreatePolylines",
+      "params": {
+        "polylinesData": [
+          {
+            "coordinates": [ { "x": 1900.0, "y": 1910.0 }, { "x": 1904.0, "y": 1910.0 }, { "x": 1904.0, "y": 1913.0 } ],
+            "lineCategory": "SkinSeparator",
+            "floorInd": 0
+          }
+        ]
+      },
+      "save": { "p1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "polyline created" }
+      ]
+    },
+    {
+      "id": "a cut arc",
+      "command": "CreateArcs",
+      "params": {
+        "arcsData": [
+          {
+            "origin": { "x": 1920.0, "y": 1900.0 },
+            "radius": 3.0,
+            "begAngle": 0.0,
+            "endAngle": 1.5707963267948966,
+            "lineCategory": "Cut",
+            "floorInd": 0
+          }
+        ]
+      },
+      "save": { "a1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "arc created" }
+      ]
+    },
+    {
+      "id": "a skin separator circle",
+      "command": "CreateCircles",
+      "params": {
+        "circlesData": [ { "origin": { "x": 1930.0, "y": 1900.0 }, "radius": 1.0, "lineCategory": "SkinSeparator", "floorInd": 0 } ]
+      },
+      "save": { "c1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "circle created" }
+      ]
+    },
+    {
+      "id": "a cut spline",
+      "command": "CreateSplines",
+      "params": {
+        "splinesData": [
+          {
+            "coordinates": [ { "x": 1940.0, "y": 1900.0 }, { "x": 1942.0, "y": 1902.0 }, { "x": 1944.0, "y": 1900.0 } ],
+            "lineCategory": "Cut",
+            "floorInd": 0
+          }
+        ]
+      },
+      "save": { "s1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "spline created" }
+      ]
+    },
+    {
+      "id": "read the created categories back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${l1}" } },
+          { "elementId": { "guid": "${p1}" } },
+          { "elementId": { "guid": "${a1}" } },
+          { "elementId": { "guid": "${c1}" } },
+          { "elementId": { "guid": "${s1}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Line" },
+        { "path": "detailsOfElements[0].details.lineCategory", "eq": "Cut", "name": "line: Cut kept by CreateLineElements" },
+        { "path": "detailsOfElements[1].type", "eq": "PolyLine" },
+        { "path": "detailsOfElements[1].details.lineCategory", "eq": "SkinSeparator", "name": "polyline: SkinSeparator kept by CreatePolylines" },
+        { "path": "detailsOfElements[2].type", "eq": "Arc" },
+        { "path": "detailsOfElements[2].details.lineCategory", "eq": "Cut", "name": "arc: Cut kept by CreateArcs" },
+        { "path": "detailsOfElements[3].type", "eq": "Circle" },
+        { "path": "detailsOfElements[3].details.lineCategory", "eq": "SkinSeparator", "name": "circle: SkinSeparator kept by CreateCircles" },
+        { "path": "detailsOfElements[4].type", "eq": "Spline" },
+        { "path": "detailsOfElements[4].details.lineCategory", "eq": "Cut", "name": "spline: Cut kept by CreateSplines" }
+      ]
+    },
+    {
+      "id": "change every category with SetDetailsOfElements",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${l1}" }, "details": { "typeSpecificDetails": { "lineCategory": "SkinSeparator" } } },
+          { "elementId": { "guid": "${p1}" }, "details": { "typeSpecificDetails": { "lineCategory": "Cut" } } },
+          { "elementId": { "guid": "${a1}" }, "details": { "typeSpecificDetails": { "lineCategory": "SkinSeparator" } } },
+          { "elementId": { "guid": "${c1}" }, "details": { "typeSpecificDetails": { "lineCategory": "Cut" } } },
+          { "elementId": { "guid": "${s1}" }, "details": { "typeSpecificDetails": { "lineCategory": "SkinSeparator" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "line changed" },
+        { "path": "executionResults[1].success", "eq": true, "name": "polyline changed" },
+        { "path": "executionResults[2].success", "eq": true, "name": "arc changed" },
+        { "path": "executionResults[3].success", "eq": true, "name": "circle changed" },
+        { "path": "executionResults[4].success", "eq": true, "name": "spline changed" }
+      ]
+    },
+    {
+      "id": "read the changed categories back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${l1}" } },
+          { "elementId": { "guid": "${p1}" } },
+          { "elementId": { "guid": "${a1}" } },
+          { "elementId": { "guid": "${c1}" } },
+          { "elementId": { "guid": "${s1}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.lineCategory", "eq": "SkinSeparator", "name": "line: SkinSeparator kept" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 1906.0, "name": "line: geometry kept" },
+        { "path": "detailsOfElements[1].details.lineCategory", "eq": "Cut", "name": "polyline: Cut kept" },
+        { "path": "detailsOfElements[1].details.coordinates", "len": 3, "name": "polyline: geometry kept" },
+        { "path": "detailsOfElements[2].details.lineCategory", "eq": "SkinSeparator", "name": "arc: SkinSeparator kept" },
+        { "path": "detailsOfElements[3].details.lineCategory", "eq": "Cut", "name": "circle: Cut kept" },
+        { "path": "detailsOfElements[4].details.lineCategory", "eq": "SkinSeparator", "name": "spline: SkinSeparator kept" }
+      ]
+    },
+    {
+      "id": "the spline also takes an arrowhead with SetDetailsOfElements",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${s1}" }, "details": { "typeSpecificDetails": { "lineCategory": "Drafting", "endArrow": { "type": "FullArrow30", "size": 3.0 } } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "spline category and arrowhead accepted" }
+      ]
+    },
+    {
+      "id": "read the spline back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.lineCategory", "eq": "Drafting", "name": "spline: back to Drafting" },
+        { "path": "detailsOfElements[0].details.endArrow.visible", "eq": true, "name": "spline: end arrowhead shown" },
+        { "path": "detailsOfElements[0].details.endArrow.type", "eq": "FullArrow30", "name": "spline: end arrowhead type applied" }
+      ]
+    },
+    {
+      "id": "ModifyPolylines changes the category back to Drafting",
+      "command": "ModifyPolylines",
+      "creates": false,
+      "params": {
+        "polylinesWithDetails": [
+          { "elementId": { "guid": "${p1}" }, "lineCategory": "Drafting" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "change accepted and read back by the command" }
+      ]
+    },
+    {
+      "id": "read the polyline back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${p1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.lineCategory", "eq": "Drafting", "name": "polyline: Drafting kept by ModifyPolylines" },
+        { "path": "detailsOfElements[0].details.coordinates", "len": 3, "name": "polyline: geometry kept" }
+      ]
+    }
+  ]
+}

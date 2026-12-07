@@ -2558,6 +2558,10 @@ static const char* LineFamilySettingsSchemaProperties = R"(
                     "lineTypeId": {
                         "$ref": "#/AttributeId",
                         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
+                    },
+                    "lineCategory": {
+                        "$ref": "#/LineCategory",
+                        "description": "Optional Line Category. By default the category of the favorite given by favoriteName, or else of the tool defaults, is used."
                     })";
 
 // The arrowheads of Line/PolyLine/Arc/Spline creation (not Circle, which has no ends).
@@ -2585,8 +2589,13 @@ static GS::Optional<GS::ObjectState> SetLineArrowsParameters (const GS::ObjectSt
     return {};
 }
 
-static void SetLineFamilySettingsParameters (const GS::ObjectState& parameters, API_ExtendedPenType& linePen, API_AttributeIndex& ltypeInd, bool& roomSeparator)
+// Returns the error response of an unknown lineCategory.
+static GS::Optional<GS::ObjectState> SetLineFamilySettingsParameters (const GS::ObjectState& parameters, API_ExtendedPenType& linePen, API_AttributeIndex& ltypeInd, bool& roomSeparator, short& determination)
 {
+    GS::UniString lineCategory;
+    if (parameters.Get ("lineCategory", lineCategory) && !LineCategoryFromString (lineCategory, determination)) {
+        return CreateErrorResponse (APIERR_BADPARS, "lineCategory must be Drafting, Cut or SkinSeparator.");
+    }
     short penIndex = 0;
     if (parameters.Get ("linePenIndex", penIndex)) {
         linePen.penIndex = penIndex;
@@ -2597,6 +2606,7 @@ static void SetLineFamilySettingsParameters (const GS::ObjectState& parameters, 
         ltypeInd = GetAttributeIndexFromGuid (API_LinetypeID, GetGuidFromObjectState (*lineTypeId));
     }
     parameters.Get ("roomSeparator", roomSeparator);
+    return {};
 }
 
 // The settings CreatePolylines and ModifyPolylines both take beside the polygon and the
@@ -2623,6 +2633,10 @@ static const char* PolylineSettingsSchemaProperties = R"(
                     "roomSeparator": {
                         "type": "boolean",
                         "description": "Is this a zone boundary line? Optional parameter."
+                    },
+                    "lineCategory": {
+                        "$ref": "#/LineCategory",
+                        "description": "Optional Line Category of the polyline."
                     },
                     "drawSegmentMode": {
                         "$ref": "#/PolylineDrawSegmentMode"
@@ -2820,6 +2834,16 @@ static GS::Optional<GS::ObjectState> ApplyPolylineSettings (const GS::ObjectStat
 
     if (parameters.Get ("roomSeparator", polyLine.roomSeparator) && mask != nullptr) {
         ACAPI_ELEMENT_MASK_SET (*mask, API_PolyLineType, roomSeparator);
+    }
+
+    GS::UniString lineCategory;
+    if (parameters.Get ("lineCategory", lineCategory)) {
+        if (!LineCategoryFromString (lineCategory, polyLine.determination)) {
+            return CreateErrorResponse (APIERR_BADPARS, "lineCategory must be Drafting, Cut or SkinSeparator.");
+        }
+        if (mask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET (*mask, API_PolyLineType, determination);
+        }
     }
 
     GS::UniString drawSegmentMode;
@@ -3185,6 +3209,9 @@ static GS::ObjectState ModifyOnePolyline (const GS::ObjectState& item)
     if (item.Contains ("roomSeparator") && kept.roomSeparator != given.roomSeparator) {
         notApplied += " roomSeparator";
     }
+    if (item.Contains ("lineCategory") && kept.determination != given.determination) {
+        notApplied += " lineCategory";
+    }
     if (item.Contains ("drawSegmentMode") && kept.drawSegmentMode != given.drawSegmentMode) {
         notApplied += " drawSegmentMode";
     }
@@ -3319,7 +3346,10 @@ GS::Optional<GS::ObjectState> CreateLineElementsCommand::SetTypeSpecificParamete
     parameters.Get ("endCoordinate", endCoordinate);
     element.line.endC = Get2DCoordinateFromObjectState (endCoordinate);
 
-    SetLineFamilySettingsParameters (parameters, element.line.linePen, element.line.ltypeInd, element.line.roomSeparator);
+    const GS::Optional<GS::ObjectState> settingsError = SetLineFamilySettingsParameters (parameters, element.line.linePen, element.line.ltypeInd, element.line.roomSeparator, element.line.determination);
+    if (settingsError.HasValue ()) {
+        return settingsError;
+    }
 
     return SetLineArrowsParameters (parameters, GetLineArrows (element.line));
 }
@@ -3431,7 +3461,10 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
     parameters.Get ("begAngle", element.arc.begAng);
     parameters.Get ("endAngle", element.arc.endAng);
 
-    SetLineFamilySettingsParameters (parameters, element.arc.linePen, element.arc.ltypeInd, element.arc.roomSeparator);
+    const GS::Optional<GS::ObjectState> settingsError = SetLineFamilySettingsParameters (parameters, element.arc.linePen, element.arc.ltypeInd, element.arc.roomSeparator, element.arc.determination);
+    if (settingsError.HasValue ()) {
+        return settingsError;
+    }
 
     return SetLineArrowsParameters (parameters, GetLineArrows (element.arc));
 }
@@ -3515,9 +3548,7 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     element.circle.angle = 0.0;
     element.circle.ratio = 1.0;
 
-    SetLineFamilySettingsParameters (parameters, element.circle.linePen, element.circle.ltypeInd, element.circle.roomSeparator);
-
-    return {};
+    return SetLineFamilySettingsParameters (parameters, element.circle.linePen, element.circle.ltypeInd, element.circle.roomSeparator, element.circle.determination);
 }
 
 CreateHotspotsCommand::CreateHotspotsCommand () :
@@ -4704,7 +4735,10 @@ GS::Optional<GS::ObjectState> CreateSplinesCommand::SetTypeSpecificParameters (A
         (*memo.coords)[i] = Get2DCoordinateFromObjectState (coordinates[i]);
     }
 
-    SetLineFamilySettingsParameters (parameters, element.spline.linePen, element.spline.ltypeInd, element.spline.roomSeparator);
+    const GS::Optional<GS::ObjectState> settingsError = SetLineFamilySettingsParameters (parameters, element.spline.linePen, element.spline.ltypeInd, element.spline.roomSeparator, element.spline.determination);
+    if (settingsError.HasValue ()) {
+        return settingsError;
+    }
 
     return SetLineArrowsParameters (parameters, GetLineArrows (element.spline));
 }

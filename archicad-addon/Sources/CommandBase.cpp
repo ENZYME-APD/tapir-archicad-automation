@@ -949,6 +949,24 @@ bool HatchFillCategoryFromString (const GS::UniString& str, short& determination
     return false;
 }
 
+GS::UniString LineCategoryToString (short determination)
+{
+    switch (determination) {
+        case APILine_DetContourLine: return "Cut";
+        case APILine_DetInnerLine:   return "SkinSeparator";
+        case APILine_DetOrigin:
+        default:                     return "Drafting";
+    }
+}
+
+bool LineCategoryFromString (const GS::UniString& str, short& determination)
+{
+    if (str == "Drafting")      { determination = APILine_DetOrigin;      return true; }
+    if (str == "Cut")           { determination = APILine_DetContourLine; return true; }
+    if (str == "SkinSeparator") { determination = APILine_DetInnerLine;   return true; }
+    return false;
+}
+
 GS::UniString DrawingNameTypeToString (API_NameTypeValues nameType)
 {
     switch (nameType) {
