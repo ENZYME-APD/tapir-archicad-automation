@@ -21298,7 +21298,7 @@ GS::Optional<GS::UniString> ModifyCurtainWallsCommand::GetInputParametersSchema 
         "properties": {
             "curtainWallsWithDetails": {
                 "type": "array",
-                "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth and the corner frame settings (cornerFrame), so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
+                "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth and the corner and boundary frame settings (cornerFrame, boundaryFrame), so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
                 "items": {
                     "type": "object",
                     "properties": {
@@ -21340,6 +21340,10 @@ GS::Optional<GS::UniString> ModifyCurtainWallsCommand::GetInputParametersSchema 
                         "cornerFrame": {
                             "$ref": "#/CurtainWallFrameSettings",
                             "description": "The new settings of the curtain wall's corner frames, the frames where two of its segments meet (API_CurtainWallType::cornerFrameData, the cornerFrame value GetDetailsOfElements returns). Only the given keys are changed; at least one must be given."
+                        },
+                        "boundaryFrame": {
+                            "$ref": "#/CurtainWallFrameSettings",
+                            "description": "The new settings of the curtain wall's boundary frames, the frames along its outer edges (API_CurtainWallType::boundaryFrameData, the boundaryFrame value GetDetailsOfElements returns). Only the given keys are changed; at least one must be given."
                         },
                         "primaryPattern": {
                             "$ref": "#/CurtainWallPattern",
@@ -21725,7 +21729,7 @@ GS::UniString CheckCurtainWallDisplay (const GS::ObjectState& item, const API_Cu
     return notApplied;
 }
 
-// The settings of a curtain wall's default frame (cornerFrameData, #3671) under the names of the
+// The settings of a curtain wall's default frame (cornerFrameData or boundaryFrameData, #3671) under the names of the
 // CurtainWallFrameSettings definition, which GetDetailsOfElements reads them with. Writes the given
 // ones into frame and their flags into maskFrame (the same member of the mask); returns an error
 // text and leaves the curtain wall unchanged when one of them is not valid.
@@ -21936,10 +21940,18 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
     if (displayError.HasValue ()) {
         return CreateFailedExecutionResult (APIERR_BADPARS, displayError.Get ());
     }
-    // The settings of the corner frames (cornerFrameData, #3671), read back with the others below.
+    // The settings of the corner and boundary frames (cornerFrameData, boundaryFrameData, #3671),
+    // read back with the others below.
     const GS::ObjectState* cornerFrame = item.Get ("cornerFrame");
     if (cornerFrame != nullptr) {
         const auto frameError = ApplyCurtainWallFrameSettings (*cornerFrame, "cornerFrame", element.curtainWall.cornerFrameData, mask.curtainWall.cornerFrameData, changed);
+        if (frameError.HasValue ()) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, frameError.Get ());
+        }
+    }
+    const GS::ObjectState* boundaryFrame = item.Get ("boundaryFrame");
+    if (boundaryFrame != nullptr) {
+        const auto frameError = ApplyCurtainWallFrameSettings (*boundaryFrame, "boundaryFrame", element.curtainWall.boundaryFrameData, mask.curtainWall.boundaryFrameData, changed);
         if (frameError.HasValue ()) {
             return CreateFailedExecutionResult (APIERR_BADPARS, frameError.Get ());
         }
@@ -22141,6 +22153,12 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
             const GS::UniString frameNotApplied = CheckCurtainWallFrameSettings (*cornerFrame, "cornerFrame", element.curtainWall.cornerFrameData, readBack.curtainWall.cornerFrameData);
             if (!frameNotApplied.IsEmpty ()) {
                 return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not apply every corner frame setting to the curtain wall:") + frameNotApplied);
+            }
+        }
+        if (boundaryFrame != nullptr) {
+            const GS::UniString frameNotApplied = CheckCurtainWallFrameSettings (*boundaryFrame, "boundaryFrame", element.curtainWall.boundaryFrameData, readBack.curtainWall.boundaryFrameData);
+            if (!frameNotApplied.IsEmpty ()) {
+                return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not apply every boundary frame setting to the curtain wall:") + frameNotApplied);
             }
         }
     }

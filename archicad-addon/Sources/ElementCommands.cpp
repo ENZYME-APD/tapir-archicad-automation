@@ -4293,7 +4293,7 @@ static void AddCurtainWallPatternCells (const API_Element& elem, const API_Eleme
     }
 }
 
-// A default frame of a curtain wall (cornerFrameData, #3671): its settings under the names of the
+// A default frame of a curtain wall (cornerFrameData and boundaryFrameData, #3671): its settings under the names of the
 // CurtainWallFrameSettings definition, as ModifyCurtainWalls writes them, and what Archicad keeps
 // of the frame besides under those of CurtainWallFrameInfo, read only.
 static void AddCurtainWallDefaultFrame (const API_CWFrameType& frame, const char* settingsKey, const char* infoKey, GS::ObjectState& typeSpecificDetails)
@@ -5836,6 +5836,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("offset", elem.curtainWall.offset);
                 typeSpecificDetails.Add ("nominalWidth", elem.curtainWall.nominalWidth);
                 AddCurtainWallDefaultFrame (elem.curtainWall.cornerFrameData, "cornerFrame", "cornerFrameInfo", typeSpecificDetails);
+                AddCurtainWallDefaultFrame (elem.curtainWall.boundaryFrameData, "boundaryFrame", "boundaryFrameInfo", typeSpecificDetails);
                 AddCurtainWallPatterns (elem, typeSpecificDetails);
                 typeSpecificDetails.Add ("displayOption", ElemDisplayOptionToString (elem.curtainWall.displayOption));
                 typeSpecificDetails.Add ("viewDepthLimitation", ViewDepthLimitationToString (elem.curtainWall.viewDepthLimitation));

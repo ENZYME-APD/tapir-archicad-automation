@@ -17973,6 +17973,14 @@
                 "$ref": "#/CurtainWallFrameInfo",
                 "description": "What Archicad keeps of the curtain wall's corner frame data besides its settings (API_CurtainWallType::cornerFrameData). Read only."
             },
+            "boundaryFrame": {
+                "$ref": "#/CurtainWallFrameSettings",
+                "description": "The settings of the curtain wall's boundary frames, the frames along its outer edges (API_CurtainWallType::boundaryFrameData), as ModifyCurtainWalls takes them in boundaryFrame. Every key is given, except an attribute Archicad reports as none."
+            },
+            "boundaryFrameInfo": {
+                "$ref": "#/CurtainWallFrameInfo",
+                "description": "What Archicad keeps of the curtain wall's boundary frame data besides its settings (API_CurtainWallType::boundaryFrameData). Read only."
+            },
             "primaryPattern": {
                 "$ref": "#/CurtainWallPattern",
                 "description": "The column pattern of the curtain wall (the primary grid), as CreateCurtainWalls and ModifyCurtainWalls take it in primaryPattern, so it can be written back as it is. It is the curtain wall's own pattern (API_ElementMemo::cWSegPrimaryPattern of the curtain wall): those commands write one pattern for the whole curtain wall, and Archicad builds every segment from it. A segment whose scheme was changed on its own in Archicad may differ, and writing this pattern back applies it to every segment again. flexibleIndices is always given, because those commands rewrite it each time. Omitted when the pattern has no sizes or uses the number-of-divisions logic, which those commands cannot write; writing the details back without it keeps the pattern."
@@ -18373,7 +18381,7 @@
     },
     "CurtainWallFrameSettings": {
         "type": "object",
-        "description": "The settings of a kind of default frame of a curtain wall (an API_CWFrameType of the curtain wall itself, such as cornerFrameData), which GetDetailsOfElements reads and ModifyCurtainWalls writes. Lengths are in meters. When written, only the given keys are changed.",
+        "description": "The settings of a kind of default frame of a curtain wall (an API_CWFrameType of the curtain wall itself, cornerFrameData or boundaryFrameData), which GetDetailsOfElements reads and ModifyCurtainWalls writes. Lengths are in meters. When written, only the given keys are changed.",
         "properties": {
             "cutLinePen": {
                 "type": "integer",
@@ -18440,7 +18448,7 @@
     },
     "CurtainWallFrameInfo": {
         "type": "object",
-        "description": "What Archicad keeps in a default frame of a curtain wall (an API_CWFrameType of the curtain wall itself, such as cornerFrameData) besides its settings: the frame class, the library part and the fields that describe one placed frame, which the default frame does not use. Read only: ModifyCurtainWalls does not take them.",
+        "description": "What Archicad keeps in a default frame of a curtain wall (an API_CWFrameType of the curtain wall itself, cornerFrameData or boundaryFrameData) besides its settings: the frame class, the library part and the fields that describe one placed frame, which the default frame does not use. Read only: ModifyCurtainWalls does not take them.",
         "properties": {
             "pen": {
                 "type": "integer",
