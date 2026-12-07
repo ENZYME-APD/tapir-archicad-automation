@@ -4,8 +4,7 @@
     'Archicad Grasshopper live connection | Tapir': 'Archicad और Grasshopper का live connection | Tapir',
     'Connect Grasshopper live to a running Archicad with the Tapir plugin: read, change and create Archicad elements from Rhino geometry, without writing code.':
         'Tapir plugin से Grasshopper को चल रहे Archicad से live जोड़ें: Rhino geometry से Archicad elements पढ़ें, बदलें और बनाएँ, बिना code लिखे।',
-    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Grasshopper':
-        '<a href="../">Tapir</a> / <a href="../docs/">दस्तावेज़</a> / Grasshopper',
+    '<a href="../">Tapir</a> / Grasshopper': '<a href="../">Tapir</a> / Grasshopper',
     'Grasshopper, <em>visually.</em>': 'Grasshopper, <em>दृश्य रूप में।</em>',
     'The Tapir plugin connects Grasshopper to a running Archicad: read elements and their settings, change them, and create new ones from Rhino geometry, without writing code.':
         'Tapir plugin, Grasshopper को चल रहे Archicad से जोड़ता है: elements और उनकी settings पढ़ें, उन्हें बदलें, और Rhino geometry से नए elements बनाएँ, बिना code लिखे।',
@@ -91,5 +90,20 @@
     'Videos': 'वीडियो',
     'Watch it work': 'इसे काम करते देखें',
     'The Archicad and Grasshopper tutorials.': 'Archicad और Grasshopper के ट्यूटोरियल।',
-    'Watch the tutorials': 'ट्यूटोरियल देखें'
+    'Watch the tutorials': 'ट्यूटोरियल देखें',
+
+    // The drawn definition of the first wall
+    'The definition: two Point parameters go to StartPoint and EndPoint of the Walls component, a Panel to its GeometryAndPositioning_JSON input; Create makes a 5 m wall in Archicad':
+        'Definition: दो Point parameters, Walls component के StartPoint और EndPoint से जुड़ते हैं, और एक Panel उसके GeometryAndPositioning_JSON input से; Create, Archicad में 5 m की दीवार बनाता है',
+
+    // The drawing of what Refresh, Execute and Create do
+    'Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall':
+        'Refresh, Archicad की दीवार को Walls component में पढ़ता है, Execute settings को उसी दीवार में वापस लिखता है, और Create एक नई दीवार बनाता है',
+    // Drawings
+    'Rhino\'s Package Manager':
+        'Rhino का Package Manager',
+    '<strong>Rhino\'s Package Manager.</strong> On the <em>Online</em> tab, search for <span class="mono">tapir</span>, pick it and click <em>Install</em>; then restart Rhino.':
+        '<strong>Rhino का Package Manager।</strong> <em>Online</em> टैब में <span class="mono">tapir</span> खोजिए, उसे चुनिए और <em>Install</em> पर क्लिक कीजिए; फिर Rhino को दोबारा शुरू कीजिए।',
+    // What to do with each code box
+    'Type into a Panel connected to GeometryAndPositioning_JSON': 'GeometryAndPositioning_JSON से जुड़े Panel में लिखें'
 });

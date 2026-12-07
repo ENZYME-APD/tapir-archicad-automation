@@ -18,7 +18,10 @@ Select a polyline and the doors, zones or objects to number. Each one gets its E
 
 Changes the model `SetPropertyValuesOfElements`
 
-[Automatic Numbering Based on Polyline](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/AutomaticNumberingBasedOnPolyline.py)
+In the palette: *AutomaticNumberingBasedOnPolyline.py*
+
+[How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/AutomaticNumberingBasedOnPolyline.py)
+
 - Built-in script
 
 ### Colour the model by a property
@@ -27,7 +30,10 @@ Pick a property; every element gets a colour for its value, with a legend of the
 
 Read only `HighlightElements`
 
-[Property Highlighter](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/PropertyHighlighter.py)
+In the palette: *PropertyHighlighter.py*
+
+[How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/PropertyHighlighter.py)
+
 - Built-in script
 
 ### Check a project before it goes out
@@ -36,7 +42,10 @@ Lists elements without an ID, zones with the same number, unclassified and dupli
 
 Read only `GetClassificationsOfElements`
 
-[Project Health Check](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/ProjectHealthCheck.py)
+In the palette: *ProjectHealthCheck.py*
+
+[How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/ProjectHealthCheck.py)
+
 - Built-in script
 
 ### Publish on a schedule
@@ -45,7 +54,10 @@ Publishes the chosen Publisher Sets now or on a schedule, every few hours or dai
 
 Writes files `PublishPublisherSet`
 
-[Batch Publisher](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/BatchPublisher.py)
+In the palette: *BatchPublisher.py*
+
+[How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/BatchPublisher.py)
+
 - Built-in script
 
 ### Tidy up the View Map
@@ -54,15 +66,87 @@ Finds the views that are neither placed on a layout nor published, and moves the
 
 Changes the model `API.MoveNavigatorItem`
 
-[Unused View Cleaner](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/UnusedViewCleaner.py)
+In the palette: *UnusedViewCleaner.py*
 
-**Opening soon** The scripts move to this page, and the list appears here as soon as the first ones are in. Until then, the scripts shared so far are on the [current marketplace](https://tapir-marketplace.vercel.app/), and you can [share your own](https://archicad-api.com/scripts/share/).
+[How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/UnusedViewCleaner.py)
+
+## Every *script.*
+
+Every script shared so far, by category. Open one to see what it does, its screenshots and its code.
+
+### Quality assurance
+
+- [Electrical and Plumbing Check](https://archicad-api.com/scripts/?s=electrical-plumbing-check) Lists electrical symbols with an empty circuit, board or number, devices not on a circuit, empty circuits and sanitary objects outside every zone.
+- [Label Finder](https://archicad-api.com/scripts/?s=label-finder) Finds labels by text in the current view, whole project or selection, lists them, highlights chosen rows in red and selects them in Archicad.
+- [Wall Clearance](https://archicad-api.com/scripts/?s=wall-clearance) Finds doors, windows and objects too close to a wall, column or curtain wall and moves them just enough to keep the margin.
+
+### Quantities and scheduling
+
+- [Distribution Board Schedule](https://archicad-api.com/scripts/?s=distribution-board-schedule) Lists the circuits of every distribution board with their loads and phase balance, flags overloads, and saves the schedule as CSV or Excel.
+- [Material Take-Off](https://archicad-api.com/scripts/?s=material-take-off) Totals the volume and projected area of every building material of walls, columns, beams, slabs, roofs and shells, per story, for Excel or CSV.
+- [Object Counter](https://archicad-api.com/scripts/?s=object-counter) Counts placed objects, lamps, doors, windows and electrical devices by library part, per story and zone, and saves the table as CSV or Excel.
+- [Room Finishes Schedule](https://archicad-api.com/scripts/?s=room-finishes-schedule) Lists the floor, wall and ceiling finish areas of every zone, the walls split by surface, and saves the table as CSV or Excel.
+- [Run Lengths](https://archicad-api.com/scripts/?s=run-lengths) Totals the lengths of MEP pipe, duct and cable runs and of the 2D lines drawn for them, side by side, and saves the table as CSV or Excel.
+
+### Documentation and layouts
+
+- [Drawing Status Report](https://archicad-api.com/scripts/?s=drawing-status-report) Lists every drawing on the layouts and master layouts with its Drawing Manager status, source and path, exports the list and updates the drawings you choose.
+- [Find and Replace in Texts](https://archicad-api.com/scripts/?s=text-find-replace) Finds a word in the Texts and text Labels and replaces it in the matches you check, keeping the styles and autotexts of the rest of the text.
+- [Relink Drawing, Keep Placement](https://archicad-api.com/scripts/?s=relink-drawing-keep-placement) Relinks a Drawing on a layout to another view and keeps it exactly where it was: same displayed scale, orientation and frame.
+- [Sheet Index Export](https://archicad-api.com/scripts/?s=sheet-index-export) Lists every layout of the Layout Book with its subset, number, name, paper size and current revision, and saves it as Excel or CSV.
+- [Symbol Legend](https://archicad-api.com/scripts/?s=symbol-legend) Draws a legend of the objects and lamps placed on a story in a new worksheet: one symbol each, with its name or description and optionally its count.
+
+### Zones and areas
+
+- [Zone Area Check](https://archicad-api.com/scripts/?s=zone-area-check) Compares the area of every zone with a target area property within a tolerance, and highlights the zones over, under and on target.
+- [Zone Area Dashboard](https://archicad-api.com/scripts/?s=zone-area-dashboard) Zone areas grouped by name, category, story, property or classification as cards, a table and charts; highlights groups in Archicad, exports to Excel or CSV.
+
+### Element data and properties
+
+- [Copy Settings to Selection](https://archicad-api.com/scripts/?s=copy-settings-to-selection) Copies the settings of one element to the selected elements of the same type, keeping their geometry, ID and the sizes you choose.
+- [Door and Window Numbering by Zone](https://archicad-api.com/scripts/?s=door-window-numbering-by-zone) Gives every door and window an ID built from its zone, such as 1.04-D1, numbered clockwise within each zone, in the Element ID or a property.
+- [Electrical and Plumbing Symbol Numbering](https://archicad-api.com/scripts/?s=symbol-numbering-by-circuit-and-zone) Numbers electrical and plumbing symbols by board, circuit and zone, such as DB1.3-04, writes the numbers to the Element ID or a parameter and can label them.
+
+### Modeling and geometry
+
+- [Assign Home Story](https://archicad-api.com/scripts/?s=assign-home-story) Gives the selected elements the home story they sit on in 3D, by the centre, bottom or most of their height, and keeps them in place.
+- [ContourMesh](https://archicad-api.com/scripts/?s=contour-mesh) Creates one Archicad terrain mesh from a DXF file with 3D contour lines, with every contour as a ridge line of the mesh.
+- [Hatch to 3D](https://archicad-api.com/scripts/?s=hatch-to-3d) Turns selected floor plan hatches into Morph volumes, with each height taken from the hatch's foreground fill pen or its Element ID.
+- [Place Symbols in Rooms](https://archicad-api.com/scripts/?s=place-symbols-in-rooms) Places an object or lamp in the chosen zones, along the boundary (sockets) or in a grid (lights), with a preview before anything is placed.
+- [Reduce Polyline Points](https://archicad-api.com/scripts/?s=reduce-polyline-points) Reduces the number of points of the selected polylines, e.g. contour lines, with a live preview; can smooth them and turn them into splines.
+- [Room Finishes from Zones](https://archicad-api.com/scripts/?s=room-finishes-from-zones) Adds the floor finish, the ceiling with an optional cove and the wall finishes of the selected zones from favorites or materials; a re-run replaces them.
+- [Story Level, Keep Model](https://archicad-api.com/scripts/?s=story-level-keep-model) Changes the level of one story and keeps the 3D model where it was: its elements are moved back and story-linked tops keep their height.
+- [Zones to Walls and Slabs](https://archicad-api.com/scripts/?s=zones-to-walls-and-slabs) Turns selected zones into walls and slabs: partitions on shared edges, external walls elsewhere, a slab per story, terrace balustrades and doors between rooms.
+
+### Classifications and attributes
+
+- [Building Material Property Audit](https://archicad-api.com/scripts/?s=building-material-property-audit) Lists a custom property of every Building Material so the empty values stand out, exports the list and fills in a value for the materials you choose.
+- [Classification Overview](https://archicad-api.com/scripts/?s=classification-overview) Counts the elements classified with each item of a classification system, shows the unclassified ones, highlights or selects them and exports the counts.
+
+### Navigator and views
+
+- [Bulk View Renamer](https://archicad-api.com/scripts/?s=bulk-view-renamer) Renames the views of the View Map or the Project Map, or of one folder, in one go: find and replace, prefix and suffix, or a pattern with a counter.
+
+### Libraries and objects
+
+- [Missing Library Parts](https://archicad-api.com/scripts/?s=missing-library-parts) Lists the library parts placed objects, lamps, windows and doors use but the loaded libraries lack, and replaces them with loaded ones.
+
+### Import and export
+
+- [Property Value Exporter](https://archicad-api.com/scripts/?s=property-value-exporter) Writes the values of the properties you choose into an Excel or CSV file, one row per element, with its Element ID, type and story.
+- [Property Value Importer](https://archicad-api.com/scripts/?s=property-value-importer) Reads a CSV or Excel file from the Property Value Exporter and writes its values into the elements' properties, after a preview.
+- [Stories to STL for 3D printing](https://archicad-api.com/scripts/?s=stories-to-stl) Exports what is visible in the 3D window as one closed STL per story, cut just below each story level, ready to 3D print a model that comes apart.
+
+### Utilities
+
+- [Story Setup](https://archicad-api.com/scripts/?s=story-setup) Sets up the stories of the project from a pasted table or a CSV file, shows what changes first, and refuses to delete a story with elements on it.
+- [Tapir Note](https://archicad-api.com/scripts/?s=tapir-note) Hands the manual steps of a task to a team member as an Archicad Issue: one comment per step, the selected elements attached, BCF export.
 
 Install
 
-### Install a script
+### [Install a script](https://archicad-api.com/start/#marketplace)
 
-Open a script here and follow its *Install in Tapir* steps. In short: download it into a folder and add that folder to the Tapir palette. The website is for browsing; scripts run in Archicad.
+In Archicad, choose *Tapir > Script Manager...*: its *Get scripts* tab lists the scripts of this page, and *Install* puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.
 
 [Step by step in Get started](https://archicad-api.com/start/#marketplace)
 

@@ -4,31 +4,55 @@ Automation for Archicad
 
 # Archicad, on *autopilot.*
 
-Number every door along a line. Colour the model by any property. Check a project before it goes out. Tapir adds hundreds of commands to Archicad and a palette that runs scripts in one click.
+Number every door along a line. Colour the model by any property. Check a project before it goes out. Tapir adds hundreds of commands to Archicad and a palette that runs scripts in one click, and lets AI assistants such as Claude work in your model.
 
 [Download Windows](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Win.exe) [Download macOS](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Mac.zip)
+
+Then run the installer, start Archicad and follow [Get started](https://archicad-api.com/start/) to your first script, in about ten minutes.
 
 100% free Open source (MIT) [Watch the tutorials](https://archicad-api.com/tutorials/) [All downloads](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest)
 
 **Automatic Numbering Based on Polyline** · 6 doors numbered D01–D06
 
-**Mon** [A new release every week](https://github.com/ENZYME-APD/tapir-archicad-automation/releases)
+**Weekly** [A new release every Monday](https://github.com/ENZYME-APD/tapir-archicad-automation/releases)
+
+## How it *works.*
+
+Tapir is an add-on that runs inside Archicad. Grasshopper, Python scripts and AI assistants send it commands, and it carries them out in the open project.
+
+**Grasshopper**The tapir components
+
+**Python scripts**The palette, or your own
+
+**AI and MCP**Assistants and MCP servers
+
+**Tapir Add-On**A stateless JSON layer: one command per request
+
+**Archicad**The BIM model and its C++ API
 
 ## Start where you *already work.*
 
-Two of the three need no programming. All of them use the same commands.
+Three of the four need no programming. All of them use the same commands.
 
 For architects
 
-### Scripts in the palette
+### [Scripts in the palette](https://archicad-api.com/scripts/)
 
 Open the Tapir palette, pick a script and press Run Script. The built-in scripts are there from the start, and more are shared by the community.
 
 [Browse scripts](https://archicad-api.com/scripts/)
 
+For everyone
+
+### [An AI assistant](https://archicad-api.com/ai/#mcp-servers)
+
+Connect Claude, Codex, Antigravity or a local model through the Tapir MCP server, then ask in plain words: list the walls, fill in properties, check the model.
+
+[Connect an AI assistant](https://archicad-api.com/ai/#mcp-servers)
+
 For computational designers
 
-### Grasshopper
+### [Grasshopper](https://archicad-api.com/grasshopper/)
 
 The tapir package in Rhino's Package Manager. Walls, doors, windows and more as components that read and change the model, with the names of Archicad's settings dialogs.
 
@@ -36,7 +60,7 @@ The tapir package in Rhino's Package Manager. Walls, doors, windows and more as 
 
 For developers
 
-### Python and the JSON API
+### [Python and the JSON API](https://archicad-api.com/archicad-addon/)
 
 Every command answers on port 19723, each with a schema and an example. Python's standard library is enough.
 
@@ -54,7 +78,10 @@ Select a polyline and the doors, zones or objects to number. Each one gets its E
 
 Changes the model `SetPropertyValuesOfElements`
 
-[Automatic Numbering Based on Polyline](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/AutomaticNumberingBasedOnPolyline.py)
+In the palette: *AutomaticNumberingBasedOnPolyline.py*
+
+[How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/AutomaticNumberingBasedOnPolyline.py)
+
 - Built-in script
 
 ### Colour the model by a property
@@ -63,7 +90,10 @@ Pick a property; every element gets a colour for its value, with a legend of the
 
 Read only `HighlightElements`
 
-[Property Highlighter](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/PropertyHighlighter.py)
+In the palette: *PropertyHighlighter.py*
+
+[How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/PropertyHighlighter.py)
+
 - Built-in script
 
 ### Check a project before it goes out
@@ -72,7 +102,10 @@ Lists elements without an ID, zones with the same number, unclassified and dupli
 
 Read only `GetClassificationsOfElements`
 
-[Project Health Check](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/ProjectHealthCheck.py)
+In the palette: *ProjectHealthCheck.py*
+
+[How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/ProjectHealthCheck.py)
+
 - Built-in script
 
 ### Publish on a schedule
@@ -81,7 +114,10 @@ Publishes the chosen Publisher Sets now or on a schedule, every few hours or dai
 
 Writes files `PublishPublisherSet`
 
-[Batch Publisher](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/BatchPublisher.py)
+In the palette: *BatchPublisher.py*
+
+[How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/BatchPublisher.py)
+
 - Built-in script
 
 ### Tidy up the View Map
@@ -90,7 +126,10 @@ Finds the views that are neither placed on a layout nor published, and moves the
 
 Changes the model `API.MoveNavigatorItem`
 
-[Unused View Cleaner](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/UnusedViewCleaner.py)
+In the palette: *UnusedViewCleaner.py*
+
+[How to run it](https://archicad-api.com/start/#palette)[Its code](https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/UnusedViewCleaner.py)
+
 - Workflow
 
 ### Export the model to OBJ
@@ -103,93 +142,101 @@ Writes files `Get3DGeometryOfElements`
 
 ## What you can do *today.*
 
-Twelve kinds of work offices automate with Tapir, from a palette script to a Grasshopper definition.
+Twelve kinds of work offices automate with Tapir, from a palette script to a Grasshopper definition. Each leads to its tutorial, script or guide.
 
-### Property management
+### [Property management](https://archicad-api.com/tutorials/export-properties-to-excel/)
 
 Read and update the properties of hundreds of elements in seconds.
 
-### Geometry generation
+### [Geometry generation](https://archicad-api.com/archicad-addon/#group-element-commands)
 
 Create walls, slabs and beams from Python, with the settings you choose.
 
-### Quantity take-offs
+### [Quantity take-offs](https://archicad-api.com/scripts/?s=material-take-off)
 
 Material and element quantities for reports, straight from the model.
 
-### AI assistants (MCP)
+### [AI assistants (MCP)](https://archicad-api.com/ai/)
 
 Let an AI assistant read and change your model through a Tapir MCP server.
 
-### BCF issue tracking
+### [BCF issue tracking](https://archicad-api.com/archicad-addon/#group-issue-management-commands)
 
 Create and track issues and exchange them as BCF files from Python.
 
-### Classification mapping
+### [Classification mapping](https://archicad-api.com/archicad-addon/#group-classification-commands)
 
 Classify elements by naming conventions or by rules on their geometry.
 
-### Views and layouts
+### [Views and layouts](https://archicad-api.com/archicad-addon/#group-navigator-commands)
 
 Script views, sections and the Layout Book.
 
-### Model checking
+### [Model checking](https://archicad-api.com/start/#palette)
 
 Find missing values and elements that break the office's standards.
 
-### Office workflows
+### [Office workflows](https://archicad-api.com/scripts/)
 
 Python scripts made for your office's standards, run from the palette.
 
-### Grasshopper links
+### [Grasshopper links](https://archicad-api.com/grasshopper/)
 
 Connect Rhino and Grasshopper definitions to native Archicad elements.
 
-### Element filtering
+### [Element filtering](https://archicad-api.com/tutorials/#find)
 
 Select elements by type, layer, classification or nested properties.
 
-### Bulk renaming
+### [Bulk renaming](https://archicad-api.com/tutorials/batch-rename-views/)
 
 Rename views, layouts and Publisher Sets to match the project's standards.
 
-## One file, *no packages.*
+## One file, *run from the palette.*
 
-With a project open, Archicad answers JSON commands on `http://127.0.0.1:19723`. Tapir's commands go through Archicad's `API.ExecuteAddOnCommand`. Save this as `walls.py` and run it with any Python 3.
+Save this as `CountWalls.py` in `Documents/Tapir/custom-scripts`, pick it in the Tapir palette and click *Run Script*. It uses `multiconn_archicad`, Tapir's official Python client, which the palette installs for you on the first run.
 
-With several Archicads open, the next ones answer on 19724, 19725 and so on.
+No package, or another language? Every command is plain JSON on `http://127.0.0.1:19723`: [Get started](https://archicad-api.com/start/#without-packages) shows how.
 
-[Your first Python script, step by step](https://archicad-api.com/start/#python)
+[Your first Python script, step by step](https://archicad-api.com/tutorials/first-python-script/)
 
-walls.pyport 19723
+Save as CountWalls.py in Documents/Tapir/custom-scriptsPython
 
 ```
-import json
-import urllib.request
+# /// script
+# requires-python = ">=3.12,<3.15"
+# dependencies = ["multiconn_archicad"]
+# ///
 
-def run_tapir_command(command, parameters=None):
-    body = json.dumps({
-        'command': 'API.ExecuteAddOnCommand',
-        'parameters': {
-            'addOnCommandId': {'commandNamespace': 'TapirCommand', 'commandName': command},
-            'addOnCommandParameters': parameters or {}
-        }
-    }).encode('utf-8')
-    request = urllib.request.Request('http://127.0.0.1:19723', body, {'Content-Type': 'application/json'})
-    with urllib.request.urlopen(request) as response:
-        result = json.loads(response.read())
-    if not result['succeeded']:
-        raise RuntimeError(result['error'])
-    return result['result']['addOnCommandResponse']
+# /// tapir
+# changes = "read-only"
+# ///
 
-print(run_tapir_command('GetAddOnVersion'))
-walls = run_tapir_command('GetElementsByType', {'elementType': 'Wall'})['elements']
-print(len(walls),'walls')
+"""
+Count Walls
+
+Prints how many walls the project has.
+"""
+
+from multiconn_archicad import UnifiedApi
+from multiconn_archicad.models.official.types import ElementType
+
+api = UnifiedApi()
+walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
+print(f"{len(walls)} walls in the project.")
 ```
 
 ## Where to go *next.*
 
-The reference, sharing your own scripts, and the people who build Tapir.
+Your first script, the reference, sharing your own scripts, and the people who build Tapir.
+
+New here?
+
+### [Your first script in ten minutes](https://archicad-api.com/start/)
+
+Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.
+
+Get started
 
 Docs
 

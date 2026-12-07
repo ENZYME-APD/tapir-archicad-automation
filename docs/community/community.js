@@ -602,6 +602,8 @@
         return key === 'claude' || /\[bot\]$/.test (key);
     }
 
+    // How many of the top contributors the page lists (community.json carries more).
+    var TOP_CONTRIBUTORS = 12;
     // What a contributor is counted for, in the order they are shown.
     var CONTRIBUTIONS = ['commits', 'reports', 'tests'];
     // A GitHub login: letters, digits and single hyphens, at most 39 characters.
@@ -659,7 +661,7 @@
             return total (person) > 0;
         }).sort (function (a, b) {
             return total (b) - total (a) || a.name.localeCompare (b.name, LOCALE);
-        }).slice (0, 5);
+        }).slice (0, TOP_CONTRIBUTORS);
     }
 
     // "44 commits", "1 report": the page's text for one count, in the singular for 1.
@@ -729,12 +731,13 @@
         LOCALE = document.documentElement.lang || 'en';
         monthNames = (section.getAttribute ('data-months') || '').split (/\s+/);
         monthLabelPattern = section.getAttribute ('data-month-label') || monthLabelPattern;
-        fetch (COMMUNITY_URL, { cache: 'no-cache' }).then (function (response) {
+        // Through site.js's reader (TapirData), which turns to jsDelivr's copy when GitHub is slow.
+        (window.TapirData ? window.TapirData.read (COMMUNITY_URL, 'json') : fetch (COMMUNITY_URL, { cache: 'no-cache' }).then (function (response) {
             if (!response.ok) {
                 throw new Error (String (response.status));
             }
             return response.json ();
-        }).then (function (data) {
+        })).then (function (data) {
             try {
                 renderMomentum (data);
             } catch (e) {

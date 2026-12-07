@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n>Tapir – free Archicad automation: Python, JSON API, Grasshopper</title>
+<title data-i18n>Tapir – free Archicad add-on: Python scripts, AI and Grasshopper</title>
 <meta name="description" data-i18n-attrs="content" content="Tapir is a free, open-source Archicad add-on: hundreds of extra JSON commands, a palette that runs scripts in one click, and a Grasshopper plugin.">
 <link rel="canonical" href="https://archicad-api.com/">
 <!-- For AI assistants and search engines: the site as Markdown (tools/generate_llm_files.py) and what Tapir is. -->
@@ -40,25 +40,27 @@
 <!-- link-preview: the preview of a link to this page shared on Discord, WhatsApp and the like -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tapir">
-<meta property="og:title" content="Tapir – free Archicad automation: Python, JSON API, Grasshopper">
+<meta property="og:title" content="Tapir – free Archicad add-on: Python scripts, AI and Grasshopper">
 <meta property="og:description" content="Tapir is a free, open-source Archicad add-on: hundreds of extra JSON commands, a palette that runs scripts in one click, and a Grasshopper plugin.">
 <meta property="og:url" content="https://archicad-api.com/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://archicad-api.com/assets/share/default.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" data-i18n-attrs="content" content="Tapir: Automation for Archicad">
+<meta name="twitter:card" content="summary_large_image">
 <!-- site-assets -->
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#11161D" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#FFFFFF">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="assets/site.css">
-<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', x = t === 'contrast', s = d.style === 'legacy' && !x, a = !x && (d.accent === 'blue' || d.accent === 'purple' || d.accent === 'orange') ? d.accent : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = x ? ['#FFFFFF', '#FFFFFF'] : s ? ['#2D3A30', '#2D3A30'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = s && !f ? ['font-legacy', 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,900;1,9..144,500;1,9..144,700&display=swap'] : f === 'readable' ? ['font-readable', 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap'] : null; if (s) h.setAttribute ('data-style', 'legacy'); if (t) h.setAttribute ('data-theme', t); if (a) h.setAttribute ('data-accent', a); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
+<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = t === 'contrast' ? ['#FFFFFF', '#FFFFFF'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = f === 'readable' ? ['font-readable', 'assets/fonts/readable.css'] : null; if (t) h.setAttribute ('data-theme', t); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
 <script>try { var l = /[?&]lang=([A-Za-z]{2})(?:[&#]|$)/.exec (location.search); l = l ? l[1].toLowerCase () : localStorage.getItem ('tapir-lang') || (navigator.language || '').slice (0, 2).toLowerCase (); if (l && l !== 'en') { document.documentElement.setAttribute ('data-i18n-loading', ''); setTimeout (function () { document.documentElement.removeAttribute ('data-i18n-loading'); }, 2000); } } catch (e) {}</script>
 <script src="assets/site.js" defer></script>
 <link rel="stylesheet" href="assets/motion.css"><script src="assets/motion.js" defer></script>
-<script>try { var h = document.documentElement, v = h.getAttribute ('data-motion'); if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && v !== 'reduced' && (v === 'full' || !matchMedia ('(prefers-reduced-motion: reduce)').matches)) { h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : h.getAttribute ('data-style') === 'legacy' ? '900 56px Fraunces' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-legacy') || document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
+<script>try { var h = document.documentElement, v = h.getAttribute ('data-motion'); if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && v !== 'reduced' && (v === 'full' || !matchMedia ('(prefers-reduced-motion: reduce)').matches)) { h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
 <!-- /site-assets -->
 <link rel="stylesheet" href="home.css">
 <script src="home.js" defer></script>
@@ -71,11 +73,11 @@
         <a class="brand" href="./"><img src="assets/tapir_mark_cream.svg" alt="" width="30" height="30"><img class="brand-tile" src="assets/tapir_mark_moss.svg" alt="" width="30" height="30">Tapir</a>
         <nav class="site-nav" aria-label="Site"><ul>
             <li><a href="start/">Get started</a></li>
-            <li><a href="docs/">Docs</a></li>
             <li><a href="scripts/">Scripts</a></li>
-            <li><a href="scripts/share/">Share</a></li>
+            <li><a href="grasshopper/">Grasshopper</a></li>
+            <li><a href="ai/">AI</a></li>
+            <li><a href="docs/">Docs</a></li>
             <li><a href="community/">Community</a></li>
-            <li><a href="about/">About</a></li>
         </ul></nav>
         <div class="right">
             <button class="toggle display-button" id="display-button" type="button" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4.5h7M13 4.5h1M2 11.5h1M7 11.5h7"/><circle cx="11" cy="4.5" r="2"/><circle cx="5" cy="11.5" r="2"/></g></svg><span class="visually-hidden">Display</span></button>
@@ -95,12 +97,13 @@
                 <h1 data-i18n>Archicad, on <em>autopilot.</em></h1>
                 <p class="lead" data-i18n>
                     Number every door along a line. Colour the model by any property. Check a project before it goes out.
-                    Tapir adds hundreds of commands to Archicad and a palette that runs scripts in one click.
+                    Tapir adds hundreds of commands to Archicad and a palette that runs scripts in one click, and lets AI assistants such as Claude work in your model.
                 </p>
                 <div class="ctas" id="install" role="group" aria-label="Download the Tapir Installer" data-i18n-attrs="aria-label">
                     <a class="btn btn-primary" href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Win.exe" data-i18n>Download <span class="os">Windows</span></a>
                     <a class="btn btn-ghost" href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest/download/TapirInstaller_Mac.zip" data-i18n>Download <span class="os">macOS</span></a>
                 </div>
+                <p class="then" data-i18n>Then run the installer, start Archicad and follow <a href="start/">Get started</a> to your first script, in about ten minutes.</p>
                 <!-- The version and the Archicad versions are read live and left out when they can't be read. -->
                 <p class="meta">
                     <span data-live="release" hidden>v<span data-live-value="release"></span><span class="sep" aria-hidden="true">·</span></span><span data-live="archicad-range" hidden>Archicad <span data-live-value="archicad-range"></span><span class="sep" aria-hidden="true">·</span></span><span data-i18n>100% free</span><span class="sep" aria-hidden="true">·</span><span data-i18n>Open source (MIT)</span><span class="sep" aria-hidden="true">·</span><a href="tutorials/" data-i18n>Watch the tutorials</a><span class="sep" aria-hidden="true">·</span><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest" data-i18n>All downloads</a>
@@ -275,42 +278,73 @@
                     <strong data-live-value="coverage"></strong>
                     <span><a href="api-coverage/" data-i18n>Of the Archicad API</a></span>
                 </div>
+                <div data-live="fields" hidden>
+                    <strong data-live-value="fields"></strong>
+                    <span><a href="field-coverage/" data-i18n>Of element settings named by a command</a></span>
+                </div>
                 <div data-live="scripts" hidden>
                     <strong data-live-value="scripts"></strong>
                     <span><a href="scripts/" data-i18n>Scripts to install</a></span>
                 </div>
                 <div>
-                    <strong data-i18n>Mon</strong>
-                    <span><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases" data-i18n>A new release every week</a></span>
+                    <strong data-i18n data-count-from="Yearly|Monthly|Biweekly" data-i18n-attrs="data-count-from">Weekly</strong>
+                    <span><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases" data-i18n>A new release every Monday</a></span>
                 </div>
             </div>
         </section>
 
-        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Three ways in</span><i></i></div>
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>How it works</span><i></i></div>
+        <section aria-labelledby="how-it-works">
+            <div class="sec-head">
+                <h2 id="how-it-works" data-i18n>How it <em>works.</em></h2>
+                <p data-i18n>Tapir is an add-on that runs inside Archicad. Grasshopper, Python scripts and AI assistants send it commands, and it carries them out in the open project.</p>
+            </div>
+            <!-- The same drawing as on the Docs page (docs/docs/index.html), styled by .stack in site.css. -->
+            <div class="stack" role="img" aria-label="Grasshopper, Python scripts and AI tools send JSON over HTTP to the Tapir Add-On, which calls Archicad's C++ API on the BIM model." data-i18n-attrs="aria-label">
+                <div class="clients">
+                    <div class="box" data-i18n><strong>Grasshopper</strong><span>The tapir components</span></div>
+                    <div class="box" data-i18n><strong>Python scripts</strong><span>The palette, or your own</span></div>
+                    <div class="box" data-i18n><strong>AI and MCP</strong><span>Assistants and MCP servers</span></div>
+                </div>
+                <p class="wire" aria-hidden="true" data-i18n>&darr; JSON over HTTP &darr;</p>
+                <div class="box addon" data-i18n><strong>Tapir Add-On</strong><span>A stateless JSON layer: one command per request</span></div>
+                <p class="wire" aria-hidden="true">&darr;</p>
+                <div class="box archicad" data-i18n><strong>Archicad</strong><span>The BIM model and its C++ API</span></div>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Four ways in</span><i></i></div>
         <section aria-labelledby="ways">
             <div class="sec-head">
                 <h2 id="ways" data-i18n>Start where you <em>already work.</em></h2>
-                <p data-i18n>Two of the three need no programming. All of them use the same commands.</p>
+                <p data-i18n>Three of the four need no programming. All of them use the same commands.</p>
             </div>
-            <div class="ways">
+            <div class="ways four">
                 <article class="way">
-                    <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="8" width="36" height="28" rx="2"/><line x1="4" y1="16" x2="40" y2="16"/><rect x="10" y="22" width="16" height="4"/><rect x="10" y="29" width="10" height="3"/><circle cx="33" cy="26" r="4" class="accent" stroke="none"/></svg>
+                    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="8" width="36" height="28" rx="2"/><line x1="4" y1="16" x2="40" y2="16"/><rect x="10" y="22" width="16" height="4"/><rect x="10" y="29" width="10" height="3"/><circle cx="33" cy="26" r="4" class="accent" stroke="none"/></svg>
                     <span class="who" data-i18n>For architects</span>
-                    <h3 data-i18n>Scripts in the palette</h3>
+                    <h3><a href="scripts/" data-i18n>Scripts in the palette</a></h3>
                     <p data-i18n>Open the Tapir palette, pick a script and press Run Script. The built-in scripts are there from the start, and more are shared by the community.</p>
                     <a href="scripts/" data-i18n>Browse scripts</a>
                 </article>
                 <article class="way">
-                    <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="12" height="10" rx="2"/><rect x="28" y="24" width="12" height="10" rx="2"/><path d="M16 15 C 24 15, 20 29, 28 29"/><circle cx="16" cy="15" r="2.5" class="accent" stroke="none"/><circle cx="28" cy="29" r="2.5" class="accent" stroke="none"/></svg>
+                    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8 H38 A2 2 0 0 1 40 10 V28 A2 2 0 0 1 38 30 H18 L10 37 V30 H6 A2 2 0 0 1 4 28 V10 A2 2 0 0 1 6 8 Z"/><circle cx="14" cy="19" r="2.5" fill="currentColor" stroke="none"/><circle cx="22" cy="19" r="2.5" class="accent" stroke="none"/><circle cx="30" cy="19" r="2.5" fill="currentColor" stroke="none"/></svg>
+                    <span class="who" data-i18n>For everyone</span>
+                    <h3><a href="ai/#mcp-servers" data-i18n>An AI assistant</a></h3>
+                    <p data-i18n>Connect Claude, Codex, Antigravity or a local model through the Tapir MCP server, then ask in plain words: list the walls, fill in properties, check the model.</p>
+                    <a href="ai/#mcp-servers" data-i18n>Connect an AI assistant</a>
+                </article>
+                <article class="way">
+                    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="12" height="10" rx="2"/><rect x="28" y="24" width="12" height="10" rx="2"/><path d="M16 15 C 24 15, 20 29, 28 29"/><circle cx="16" cy="15" r="2.5" class="accent" stroke="none"/><circle cx="28" cy="29" r="2.5" class="accent" stroke="none"/></svg>
                     <span class="who" data-i18n>For computational designers</span>
-                    <h3 data-i18n>Grasshopper</h3>
+                    <h3><a href="grasshopper/" data-i18n>Grasshopper</a></h3>
                     <p data-i18n>The <span class="mono">tapir</span> package in Rhino's Package Manager. Walls, doors, windows and more as components that read and change the model, with the names of Archicad's settings dialogs.</p>
                     <a href="grasshopper/" data-i18n>Grasshopper guide</a>
                 </article>
                 <article class="way">
-                    <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="12,14 4,22 12,30"/><polyline points="32,14 40,22 32,30"/><line x1="25" y1="10" x2="19" y2="34" class="accent-line"/></svg>
+                    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="12,14 4,22 12,30"/><polyline points="32,14 40,22 32,30"/><line x1="25" y1="10" x2="19" y2="34" class="accent-line"/></svg>
                     <span class="who" data-i18n>For developers</span>
-                    <h3 data-i18n>Python and the JSON API</h3>
+                    <h3><a href="archicad-addon/" data-i18n>Python and the JSON API</a></h3>
                     <p data-i18n>Every command answers on port 19723, each with a schema and an example. Python's standard library is enough.</p>
                     <a href="archicad-addon/" data-i18n>Command reference</a>
                 </article>
@@ -325,41 +359,76 @@
             </div>
             <ul class="uses">
                 <li class="way">
+                    <figure class="ui-ba" aria-hidden="true">
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><rect class="paper" x="14" y="16" width="12" height="12"/><rect class="paper" x="46" y="10" width="12" height="12"/><rect class="paper" x="82" y="20" width="12" height="12"/><rect class="paper" x="84" y="54" width="12" height="12"/><rect class="paper" x="28" y="52" width="12" height="12"/><text x="29" y="25">?</text><text x="61" y="19">?</text><text x="97" y="29">?</text><text x="99" y="63">?</text><text x="43" y="61">?</text></svg><span data-i18n>Before</span></div>
+                        <b>&rarr;</b>
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><rect class="tint" x="14" y="16" width="12" height="12"/><rect class="thin" x="14" y="16" width="12" height="12"/><rect class="tint" x="46" y="10" width="12" height="12"/><rect class="thin" x="46" y="10" width="12" height="12"/><rect class="tint" x="82" y="20" width="12" height="12"/><rect class="thin" x="82" y="20" width="12" height="12"/><rect class="tint" x="84" y="54" width="12" height="12"/><rect class="thin" x="84" y="54" width="12" height="12"/><rect class="tint" x="28" y="52" width="12" height="12"/><rect class="thin" x="28" y="52" width="12" height="12"/><path class="dash" d="M8 30 C14 22 18 22 20 22 S44 14 52 16 S80 22 88 26 S100 50 90 60 S50 64 34 58 S18 52 14 50"/><circle class="hi" cx="8" cy="30" r="2.5"/><text class="label" x="14" y="13">01</text><text class="label" x="46" y="7">02</text><text class="label" x="82" y="17">03</text><text class="label" x="84" y="51">04</text><text class="label" x="28" y="49">05</text></svg><span data-i18n>After</span></div>
+                    </figure>
                     <span class="who" data-i18n>Built-in script</span>
                     <h3 data-i18n>Number elements along a line</h3>
                     <p data-i18n>Select a polyline and the doors, zones or objects to number. Each one gets its Element ID in the order the polyline passes it.</p>
                     <p class="meta"><span class="pill chg" data-i18n>Changes the model</span> <code>SetPropertyValuesOfElements</code></p>
-                    <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/AutomaticNumberingBasedOnPolyline.py">Automatic Numbering Based on Polyline</a>
+                    <p><span data-i18n>In the palette:</span> <em>AutomaticNumberingBasedOnPolyline.py</em></p>
+                    <p class="go-links"><a href="start/#palette" data-i18n>How to run it</a><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/AutomaticNumberingBasedOnPolyline.py" data-i18n>Its code</a></p>
                 </li>
                 <li class="way">
+                    <figure class="ui-ba" aria-hidden="true">
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><rect class="ink" x="10" y="8" width="34" height="26"/><rect class="ink" x="44" y="8" width="32" height="26"/><rect class="ink" x="76" y="8" width="34" height="26"/><rect class="ink" x="10" y="34" width="46" height="28"/><rect class="ink" x="56" y="34" width="26" height="28"/><rect class="ink" x="82" y="34" width="28" height="28"/></svg><span data-i18n>Before</span></div>
+                        <b>&rarr;</b>
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><rect class="hi" fill-opacity="0.25" x="10" y="8" width="34" height="26"/><rect class="hi" fill-opacity="0.55" x="44" y="8" width="32" height="26"/><rect class="hi" fill-opacity="0.25" x="76" y="8" width="34" height="26"/><rect class="hi" fill-opacity="0.9" x="10" y="34" width="46" height="28"/><rect class="hi" fill-opacity="0.55" x="56" y="34" width="26" height="28"/><rect class="hi" fill-opacity="0.25" x="82" y="34" width="28" height="28"/><rect class="ink" x="10" y="8" width="34" height="26"/><rect class="ink" x="44" y="8" width="32" height="26"/><rect class="ink" x="76" y="8" width="34" height="26"/><rect class="ink" x="10" y="34" width="46" height="28"/><rect class="ink" x="56" y="34" width="26" height="28"/><rect class="ink" x="82" y="34" width="28" height="28"/><rect class="hi" fill-opacity="0.25" x="12" y="69" width="8" height="8"/><text x="23" y="76">3</text><rect class="hi" fill-opacity="0.55" x="46" y="69" width="8" height="8"/><text x="57" y="76">2</text><rect class="hi" fill-opacity="0.9" x="80" y="69" width="8" height="8"/><text x="91" y="76">1</text></svg><span data-i18n>After</span></div>
+                    </figure>
                     <span class="who" data-i18n>Built-in script</span>
                     <h3 data-i18n>Colour the model by a property</h3>
                     <p data-i18n>Pick a property; every element gets a colour for its value, with a legend of the values and how many elements have each. Number values can be grouped into ranges.</p>
                     <p class="meta"><span class="pill ro" data-i18n>Read only</span> <code>HighlightElements</code></p>
-                    <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/PropertyHighlighter.py">Property Highlighter</a>
+                    <p><span data-i18n>In the palette:</span> <em>PropertyHighlighter.py</em></p>
+                    <p class="go-links"><a href="start/#palette" data-i18n>How to run it</a><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/PropertyHighlighter.py" data-i18n>Its code</a></p>
                 </li>
                 <li class="way">
+                    <figure class="ui-ba" aria-hidden="true">
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><rect class="ink" x="10" y="10" width="100" height="62"/><path class="ink" d="M58 10v26M10 36h48M58 50v22"/><rect class="paper" x="18" y="16" width="14" height="8"/><rect class="paper" x="72" y="16" width="20" height="10"/><rect class="paper" x="22" y="46" width="12" height="12"/><rect class="paper" x="76" y="56" width="16" height="10"/><text x="14" y="33">1.01</text><text x="80" y="47">1.01</text></svg><span data-i18n>Before</span></div>
+                        <b>&rarr;</b>
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><rect class="ink" x="10" y="10" width="100" height="62"/><path class="ink" d="M58 10v26M10 36h48M58 50v22"/><rect class="paper" x="18" y="16" width="14" height="8"/><rect class="paper" x="72" y="16" width="20" height="10"/><rect class="paper" x="22" y="46" width="12" height="12"/><rect class="paper" x="76" y="56" width="16" height="10"/><text x="14" y="33">1.01</text><text x="80" y="47">1.01</text><path class="warn" d="M38 10 l6 10 h-12 z"/><text class="on-hi" x="36.4" y="19">!</text><path class="warn" d="M106 34 l6 10 h-12 z"/><text class="on-hi" x="104.4" y="43">!</text><path class="warn" d="M40 40 l6 10 h-12 z"/><text class="on-hi" x="38.4" y="49">!</text></svg><span data-i18n>After</span></div>
+                    </figure>
                     <span class="who" data-i18n>Built-in script</span>
                     <h3 data-i18n>Check a project before it goes out</h3>
                     <p data-i18n>Lists elements without an ID, zones with the same number, unclassified and duplicate elements, empty stories and unused layers. Export the list to Excel or turn it into Issues.</p>
                     <p class="meta"><span class="pill ro" data-i18n>Read only</span> <code>GetClassificationsOfElements</code></p>
-                    <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/ProjectHealthCheck.py">Project Health Check</a>
+                    <p><span data-i18n>In the palette:</span> <em>ProjectHealthCheck.py</em></p>
+                    <p class="go-links"><a href="start/#palette" data-i18n>How to run it</a><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/ProjectHealthCheck.py" data-i18n>Its code</a></p>
                 </li>
                 <li class="way">
+                    <figure class="ui-ba" aria-hidden="true">
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><rect class="paper" x="14" y="14" width="34" height="24"/><path class="thin" d="M38 14v24M38 30h10"/><rect class="tint" x="18" y="18" width="16" height="16"/><rect class="paper" x="26" y="26" width="34" height="24"/><path class="thin" d="M50 26v24M50 42h10"/><rect class="tint" x="30" y="30" width="16" height="16"/><rect class="paper" x="38" y="38" width="34" height="24"/><path class="thin" d="M62 38v24M62 54h10"/><rect class="tint" x="42" y="42" width="16" height="16"/></svg><span data-i18n>Before</span></div>
+                        <b>&rarr;</b>
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><circle class="ink" cx="26" cy="42" r="16"/><path class="ink" d="M26 42v-10M26 42l-8 -4"/><circle class="hi" cx="26" cy="42" r="2"/><text class="label" x="14" y="72">22:00</text><path class="paper" d="M54 14h14l6 6v20h-20z"/><path class="thin" d="M68 14v6h6"/><text class="label" x="56" y="34">PDF</text><path class="paper" d="M80 14h14l6 6v20h-20z"/><path class="thin" d="M94 14v6h6"/><text class="label" x="82" y="34">PDF</text><path class="paper" d="M67 46h14l6 6v20h-20z"/><path class="thin" d="M81 46v6h6"/><text class="label" x="69" y="66">PDF</text></svg><span data-i18n>After</span></div>
+                    </figure>
                     <span class="who" data-i18n>Built-in script</span>
                     <h3 data-i18n>Publish on a schedule</h3>
                     <p data-i18n>Publishes the chosen Publisher Sets now or on a schedule, every few hours or daily at a set time. It can receive the Teamwork changes and update the drawings first, and logs every run.</p>
                     <p class="meta"><span class="pill" data-i18n>Writes files</span> <code>PublishPublisherSet</code></p>
-                    <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/BatchPublisher.py">Batch Publisher</a>
+                    <p><span data-i18n>In the palette:</span> <em>BatchPublisher.py</em></p>
+                    <p class="go-links"><a href="start/#palette" data-i18n>How to run it</a><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/BatchPublisher.py" data-i18n>Its code</a></p>
                 </li>
                 <li class="way">
+                    <figure class="ui-ba" aria-hidden="true">
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><path class="paper" d="M8 5h5l2 2h7v8h-14z"/><rect class="paper" x="18" y="18" width="7" height="6"/><rect class="tint" x="28" y="19" width="46" height="4"/><rect class="thin" x="28" y="19" width="46" height="4"/><rect class="warn" x="18" y="28" width="7" height="6"/><rect class="warn" fill-opacity=".35" x="28" y="29" width="38" height="4"/><rect class="paper" x="18" y="38" width="7" height="6"/><rect class="tint" x="28" y="39" width="52" height="4"/><rect class="thin" x="28" y="39" width="52" height="4"/><rect class="paper" x="18" y="48" width="7" height="6"/><rect class="tint" x="28" y="49" width="30" height="4"/><rect class="thin" x="28" y="49" width="30" height="4"/><rect class="warn" x="18" y="58" width="7" height="6"/><rect class="warn" fill-opacity=".35" x="28" y="59" width="44" height="4"/><rect class="paper" x="18" y="68" width="7" height="6"/><rect class="tint" x="28" y="69" width="40" height="4"/><rect class="thin" x="28" y="69" width="40" height="4"/></svg><span data-i18n>Before</span></div>
+                        <b>&rarr;</b>
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><path class="paper" d="M8 5h5l2 2h7v8h-14z"/><rect class="paper" x="18" y="18" width="7" height="6"/><rect class="tint" x="28" y="19" width="46" height="4"/><rect class="thin" x="28" y="19" width="46" height="4"/><rect class="paper" x="18" y="28" width="7" height="6"/><rect class="tint" x="28" y="29" width="52" height="4"/><rect class="thin" x="28" y="29" width="52" height="4"/><rect class="paper" x="18" y="38" width="7" height="6"/><rect class="tint" x="28" y="39" width="30" height="4"/><rect class="thin" x="28" y="39" width="30" height="4"/><rect class="paper" x="18" y="48" width="7" height="6"/><rect class="tint" x="28" y="49" width="40" height="4"/><rect class="thin" x="28" y="49" width="40" height="4"/><path class="paper" d="M8 57h5l2 2h7v8h-14z"/><text class="label" x="26" y="65">Unused Views</text><rect class="paper" x="26" y="68" width="7" height="6"/><rect class="tint" x="36" y="69" width="38" height="4"/><rect class="thin" x="36" y="69" width="38" height="4"/><rect class="paper" x="26" y="76" width="7" height="6"/><rect class="tint" x="36" y="77" width="44" height="4"/><rect class="thin" x="36" y="77" width="44" height="4"/><rect class="paper" x="26" y="78" width="7" height="0"/></svg><span data-i18n>After</span></div>
+                    </figure>
                     <span class="who" data-i18n>Built-in script</span>
                     <h3 data-i18n>Tidy up the View Map</h3>
                     <p data-i18n>Finds the views that are neither placed on a layout nor published, and moves the ones you choose into a separate folder that keeps their folder structure.</p>
                     <p class="meta"><span class="pill chg" data-i18n>Changes the model</span> <code>API.MoveNavigatorItem</code></p>
-                    <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/UnusedViewCleaner.py">Unused View Cleaner</a>
+                    <p><span data-i18n>In the palette:</span> <em>UnusedViewCleaner.py</em></p>
+                    <p class="go-links"><a href="start/#palette" data-i18n>How to run it</a><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/UnusedViewCleaner.py" data-i18n>Its code</a></p>
                 </li>
                 <li class="way">
+                    <figure class="ui-ba" aria-hidden="true">
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><path class="tint" d="M58 22l31.32 18.0v34l-31.32 -18.0z"/><path class="ink" d="M58 22l31.32 18.0v34l-31.32 -18.0z"/><path class="paper" d="M58 22l-29.58 17.0v34l29.58 -17.0z"/><path class="ink" d="M58 22l-29.58 17.0v34l29.58 -17.0z"/><path class="tint" d="M40 44l17.4 10.0v14l-17.4 -10.0z"/><path class="ink" d="M40 44l17.4 10.0v14l-17.4 -10.0z"/><path class="paper" d="M40 44l-13.92 8.0v14l13.92 -8.0z"/><path class="ink" d="M40 44l-13.92 8.0v14l13.92 -8.0z"/></svg><span data-i18n>Before</span></div>
+                        <b>&rarr;</b>
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><path class="paper" d="M14 14h22l8 8v40h-30z"/><path class="thin" d="M36 14v8h8"/><text class="label" x="18" y="58">OBJ</text><path class="thin" d="M60 30l40 -12l12 30l-40 20zM60 30l52 18M100 18l-28 50M60 30l12 38"/><circle class="hi" cx="60" cy="30" r="2"/><circle class="hi" cx="100" cy="18" r="2"/><circle class="hi" cx="112" cy="48" r="2"/><circle class="hi" cx="72" cy="68" r="2"/></svg><span data-i18n>After</span></div>
+                    </figure>
                     <span class="who" data-i18n>Workflow</span>
                     <h3 data-i18n>Export the model to OBJ</h3>
                     <p data-i18n>Writes the 3D model, or only the selected elements, to a Wavefront OBJ file, one object per element, for Blender and other tools.</p>
@@ -373,59 +442,59 @@
         <section aria-labelledby="today">
             <div class="sec-head">
                 <h2 id="today" data-i18n>What you can do <em>today.</em></h2>
-                <p data-i18n>Twelve kinds of work offices automate with Tapir, from a palette script to a Grasshopper definition.</p>
+                <p data-i18n>Twelve kinds of work offices automate with Tapir, from a palette script to a Grasshopper definition. Each leads to its tutorial, script or guide.</p>
             </div>
             <ul class="uses-grid">
-                <li><h3 data-i18n>Property management</h3><p data-i18n>Read and update the properties of hundreds of elements in seconds.</p></li>
-                <li><h3 data-i18n>Geometry generation</h3><p data-i18n>Create walls, slabs and beams from Python, with the settings you choose.</p></li>
-                <li><h3 data-i18n>Quantity take-offs</h3><p data-i18n>Material and element quantities for reports, straight from the model.</p></li>
-                <li><h3 data-i18n>AI assistants (MCP)</h3><p data-i18n>Let an AI assistant read and change your model through a Tapir MCP server.</p></li>
-                <li><h3 data-i18n>BCF issue tracking</h3><p data-i18n>Create and track issues and exchange them as BCF files from Python.</p></li>
-                <li><h3 data-i18n>Classification mapping</h3><p data-i18n>Classify elements by naming conventions or by rules on their geometry.</p></li>
-                <li><h3 data-i18n>Views and layouts</h3><p data-i18n>Script views, sections and the Layout Book.</p></li>
-                <li><h3 data-i18n>Model checking</h3><p data-i18n>Find missing values and elements that break the office's standards.</p></li>
-                <li><h3 data-i18n>Office workflows</h3><p data-i18n>Python scripts made for your office's standards, run from the palette.</p></li>
-                <li><h3 data-i18n>Grasshopper links</h3><p data-i18n>Connect Rhino and Grasshopper definitions to native Archicad elements.</p></li>
-                <li><h3 data-i18n>Element filtering</h3><p data-i18n>Select elements by type, layer, classification or nested properties.</p></li>
-                <li><h3 data-i18n>Bulk renaming</h3><p data-i18n>Rename views, layouts and Publisher Sets to match the project's standards.</p></li>
+                <li><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="24" height="20" rx="2"/><path d="M4 12h24M4 19h24M13 6v20"/><rect x="14" y="13" width="13" height="5" class="accent" stroke="none"/></svg><h3><a href="tutorials/export-properties-to-excel/" data-i18n>Property management</a></h3><p data-i18n>Read and update the properties of hundreds of elements in seconds.</p></li>
+                <li><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22V11l11-6 11 6v11l-11 6z"/><path d="M5 11l11 6 11-6M16 17v11"/><path d="M16 17l11-6v11l-11 6z" class="accent" stroke="none" opacity=".35"/></svg><h3><a href="archicad-addon/#group-element-commands" data-i18n>Geometry generation</a></h3><p data-i18n>Create walls, slabs and beams from Python, with the settings you choose.</p></li>
+                <li><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 27h22"/><rect x="7" y="16" width="4" height="11"/><rect x="14" y="10" width="4" height="17" class="accent" stroke="none"/><rect x="21" y="5" width="4" height="22"/></svg><h3><a href="scripts/?s=material-take-off" data-i18n>Quantity take-offs</a></h3><p data-i18n>Material and element quantities for reports, straight from the model.</p></li>
+                <li><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h22v14H14l-6 5v-5H5z"/><circle cx="11" cy="14" r="1.5" fill="currentColor" stroke="none"/><circle cx="16" cy="14" r="1.5" class="accent" stroke="none"/><circle cx="21" cy="14" r="1.5" fill="currentColor" stroke="none"/></svg><h3><a href="ai/" data-i18n>AI assistants (MCP)</a></h3><p data-i18n>Let an AI assistant read and change your model through a Tapir MCP server.</p></li>
+                <li><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="24" height="18" rx="2"/><path d="M4 18h10v9"/><path d="M20 4v10"/><path d="M20 4h7l-2 3 2 3h-7" class="accent" stroke="none"/></svg><h3><a href="archicad-addon/#group-issue-management-commands" data-i18n>BCF issue tracking</a></h3><p data-i18n>Create and track issues and exchange them as BCF files from Python.</p></li>
+                <li><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="10" height="7" rx="1.5"/><path d="M9 11v14h5M9 18h5"/><rect x="14" y="15" width="13" height="6" rx="1.5" class="accent" stroke="none"/><rect x="14" y="22" width="13" height="6" rx="1.5"/></svg><h3><a href="archicad-addon/#group-classification-commands" data-i18n>Classification mapping</a></h3><p data-i18n>Classify elements by naming conventions or by rules on their geometry.</p></li>
+                <li><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="24" height="22" rx="2"/><path d="M21 5v22M21 20h7"/><rect x="7" y="8" width="11" height="8" class="accent" stroke="none"/><rect x="7" y="19" width="11" height="5"/></svg><h3><a href="archicad-addon/#group-navigator-commands" data-i18n>Views and layouts</a></h3><p data-i18n>Script views, sections and the Layout Book.</p></li>
+                <li><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="8"/><path d="M20 20l7 7"/><path d="M10 14l3 3 5-6" stroke-width="2.25" class="accent-line"/></svg><h3><a href="start/#palette" data-i18n>Model checking</a></h3><p data-i18n>Find missing values and elements that break the office's standards.</p></li>
+                <li><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="9" height="7" rx="1.5"/><rect x="19" y="18" width="9" height="7" rx="1.5"/><path d="M13 10.5h3a2 2 0 0 1 2 2v6a2 2 0 0 0 2 2"/><path d="M8 14v6l3-2 3 2" class="accent" stroke="none"/><circle cx="23.5" cy="10" r="3.5" class="accent" stroke="none"/></svg><h3><a href="scripts/" data-i18n>Office workflows</a></h3><p data-i18n>Python scripts made for your office's standards, run from the palette.</p></li>
+                <li><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="10" height="8" rx="2"/><rect x="19" y="18" width="10" height="8" rx="2"/><path d="M13 10c6 0 0 12 6 12"/><circle cx="13" cy="10" r="2" class="accent" stroke="none"/><circle cx="19" cy="22" r="2" class="accent" stroke="none"/></svg><h3><a href="grasshopper/" data-i18n>Grasshopper links</a></h3><p data-i18n>Connect Rhino and Grasshopper definitions to native Archicad elements.</p></li>
+                <li><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h24l-9 10v8l-6 3V16z"/><path d="M8 6h16l-6 7h-4z" class="accent" stroke="none" opacity=".35"/></svg><h3><a href="tutorials/#find" data-i18n>Element filtering</a></h3><p data-i18n>Select elements by type, layer, classification or nested properties.</p></li>
+                <li><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h14M5 16h10M5 23h12"/><path d="M22 6l5 5-9 9h-5v-5z" class="accent" stroke="none" opacity=".35"/><path d="M22 6l5 5-9 9h-5v-5z"/></svg><h3><a href="tutorials/batch-rename-views/" data-i18n>Bulk renaming</a></h3><p data-i18n>Rename views, layouts and Publisher Sets to match the project's standards.</p></li>
             </ul>
         </section>
 
         <div class="dim" aria-hidden="true"><i></i><span data-i18n>Your first script</span><i></i></div>
         <section class="try" aria-labelledby="python">
             <div class="prose">
-                <h2 id="python" data-i18n>One file, <em>no packages.</em></h2>
+                <h2 id="python" data-i18n>One file, <em>run from the palette.</em></h2>
                 <p data-i18n>
-                    With a project open, Archicad answers JSON commands on <code>http://127.0.0.1:19723</code>.
-                    Tapir's commands go through Archicad's <code>API.ExecuteAddOnCommand</code>. Save this as
-                    <code>walls.py</code> and run it with any Python 3.
+                    Save this as <code>CountWalls.py</code> in <code>Documents/Tapir/custom-scripts</code>, pick it in the Tapir
+                    palette and click <em>Run Script</em>. It uses <code>multiconn_archicad</code>, Tapir's official Python client,
+                    which the palette installs for you on the first run.
                 </p>
-                <p data-i18n>With several Archicads open, the next ones answer on 19724, 19725 and so on.</p>
-                <p><a href="start/#python" data-i18n>Your first Python script, step by step</a></p>
+                <p data-i18n>No package, or another language? Every command is plain JSON on <code>http://127.0.0.1:19723</code>: <a href="start/#without-packages">Get started</a> shows how.</p>
+                <p><a href="tutorials/first-python-script/" data-i18n>Your first Python script, step by step</a></p>
             </div>
             <div class="term">
-                <div class="bar"><span>walls.py</span><span>port 19723</span></div>
-<pre><code><span class="k">import</span> json
-<span class="k">import</span> urllib.request
+                <div class="bar"><span data-i18n>Save as CountWalls.py in Documents/Tapir/custom-scripts</span><span>Python</span></div>
+<pre><code><span class="c"># /// script</span>
+<span class="c"># requires-python = "&gt;=3.12,&lt;3.15"</span>
+<span class="c"># dependencies = ["multiconn_archicad"]</span>
+<span class="c"># ///</span>
 
-<span class="k">def</span> <span class="b">run_tapir_command</span>(command, parameters=None):
-    body = json.dumps({
-        <span class="s">'command'</span>: <span class="s">'API.ExecuteAddOnCommand'</span>,
-        <span class="s">'parameters'</span>: {
-            <span class="s">'addOnCommandId'</span>: {<span class="s">'commandNamespace'</span>: <span class="s">'TapirCommand'</span>, <span class="s">'commandName'</span>: command},
-            <span class="s">'addOnCommandParameters'</span>: parameters <span class="k">or</span> {}
-        }
-    }).encode(<span class="s">'utf-8'</span>)
-    request = urllib.request.Request(<span class="s">'http://127.0.0.1:19723'</span>, body, {<span class="s">'Content-Type'</span>: <span class="s">'application/json'</span>})
-    <span class="k">with</span> urllib.request.urlopen(request) <span class="k">as</span> response:
-        result = json.loads(response.read())
-    <span class="k">if not</span> result[<span class="s">'succeeded'</span>]:
-        <span class="k">raise</span> <span class="b">RuntimeError</span>(result[<span class="s">'error'</span>])
-    <span class="k">return</span> result[<span class="s">'result'</span>][<span class="s">'addOnCommandResponse'</span>]
+<span class="c"># /// tapir</span>
+<span class="c"># changes = "read-only"</span>
+<span class="c"># ///</span>
 
-<span class="b">print</span>(run_tapir_command(<span class="s">'GetAddOnVersion'</span>))
-walls = run_tapir_command(<span class="s">'GetElementsByType'</span>, {<span class="s">'elementType'</span>: <span class="s">'Wall'</span>})[<span class="s">'elements'</span>]
-<span class="b">print</span>(<span class="b">len</span>(walls),<span class="s">'walls'</span>)</code></pre>
+<span class="s">"""
+Count Walls
+
+Prints how many walls the project has.
+"""</span>
+
+<span class="k">from</span> multiconn_archicad <span class="k">import</span> UnifiedApi
+<span class="k">from</span> multiconn_archicad.models.official.types <span class="k">import</span> ElementType
+
+api = UnifiedApi()
+walls = api.official.element_listing.get_elements_by_type(ElementType.WALL)
+<span class="b">print</span>(<span class="s">f"{len(walls)} walls in the project."</span>)</code></pre>
             </div>
         </section>
 
@@ -433,16 +502,22 @@ walls = run_tapir_command(<span class="s">'GetElementsByType'</span>, {<span cla
         <section aria-labelledby="docs">
             <div class="sec-head">
                 <h2 id="docs" data-i18n>Where to go <em>next.</em></h2>
-                <p data-i18n>The reference, sharing your own scripts, and the people who build Tapir.</p>
+                <p data-i18n>Your first script, the reference, sharing your own scripts, and the people who build Tapir.</p>
             </div>
-            <div class="teasers">
+            <div class="doc-grid">
+                <a class="teaser dark" href="start/">
+                    <span class="tagline" data-i18n>New here?</span>
+                    <h3 data-i18n>Your first script in ten minutes</h3>
+                    <p data-i18n>Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.</p>
+                    <span class="go" data-i18n>Get started</span>
+                </a>
                 <a class="teaser" href="docs/">
                     <span class="tagline" data-i18n>Docs</span>
                     <h3 data-i18n>The reference</h3>
                     <p data-i18n>Every command with its schema and an example, the Grasshopper guide, and what Tapir covers of the Archicad API.</p>
                     <span class="go" data-i18n>Open the docs</span>
                 </a>
-                <a class="teaser dark" href="scripts/share/">
+                <a class="teaser" href="scripts/share/">
                     <span class="tagline" data-i18n>Share</span>
                     <h3 data-i18n>Send yours in</h3>
                     <p data-i18n>Post a script on Discord or as a pull request. It is checked, adapted for any office and listed with your name. No GitHub account needed.</p>
@@ -475,7 +550,8 @@ walls = run_tapir_command(<span class="s">'GetElementsByType'</span>, {<span cla
                     <li><a href="start/">Get started</a></li>
                     <li><a href="scripts/">Scripts</a></li>
                     <li><a href="scripts/share/">Share a script</a></li>
-                    <li><a href="grasshopper/">Grasshopper</a></li>
+                    <li><a href="grasshopper/">Grasshopper guide</a></li>
+                    <li><a href="grasshopper-components/">Grasshopper components</a></li>
                     <li><a href="ai/">Tapir and AI</a></li>
                 </ul>
             </div>
@@ -484,8 +560,10 @@ walls = run_tapir_command(<span class="s">'GetElementsByType'</span>, {<span cla
                 <ul>
                     <li><a href="docs/">All docs</a></li>
                     <li><a href="archicad-addon/">Commands</a></li>
+                    <li><a href="tutorials/">Tutorials</a></li>
                     <li><a href="api-coverage/">API coverage</a></li>
                     <li><a href="gh-coverage/">Grasshopper coverage</a></li>
+                    <li><a href="field-coverage/">Field coverage</a></li>
                     <li><a href="limits/">API limits</a></li>
                 </ul>
             </div>
@@ -494,9 +572,10 @@ walls = run_tapir_command(<span class="s">'GetElementsByType'</span>, {<span cla
                 <ul>
                     <li><a href="https://discord.gg/NAnSennmpY">Discord</a></li>
                     <li><a href="https://github.com/ENZYME-APD/tapir-archicad-automation">GitHub</a></li>
-                    <li><a href="tutorials/">Tutorials</a></li>
                     <li><a href="community/#bots">How fixes happen</a></li>
                     <li><a href="roadmap/">Roadmap</a></li>
+                    <li><a href="test/">Help test</a></li>
+                    <li><a href="downloads/">Downloads</a></li>
                     <li><a href="about/">About Tapir</a></li>
                 </ul>
             </div>

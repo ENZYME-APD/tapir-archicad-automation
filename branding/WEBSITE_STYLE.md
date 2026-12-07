@@ -9,33 +9,31 @@ the same pull request.
 The words **must** and **never** are rules; **prefer** is the default, which a page may leave with a reason
 written in a comment next to the code.
 
-Contents: [1. The looks](#1-the-looks) · [2. Files and the page skeleton](#2-files-and-the-page-skeleton) ·
+Contents: [1. The look](#1-the-look) · [2. Files and the page skeleton](#2-files-and-the-page-skeleton) ·
 [3. Colour](#3-colour) · [4. Type](#4-type) · [5. Spacing and layout](#5-spacing-and-layout) ·
 [6. Page structure](#6-page-structure) · [7. Components](#7-components) · [8. Numbering and labels](#8-numbering-and-labels) ·
 [9. Writing](#9-writing) · [10. Links, buttons and calls to action](#10-links-buttons-and-calls-to-action) ·
 [11. Accessibility](#11-accessibility) · [12. Translation](#12-translation) · [13. Motion](#13-motion) ·
 [14. Checklist for a change](#14-checklist-for-a-change) · [15. Known inconsistencies](#15-known-inconsistencies)
 
-## 1. The looks
+## 1. The look
 
-The site has one default look and one optional one. Both must keep working.
+The site has one look, **Standard** ("the standard theme of today"): white surfaces, Inter for all
+text, JetBrains Mono only for code and command names, no textures, thin light lines, soft shadows, 8 px
+corners on controls and 12 px on cards, and green as its one accent colour. The Legacy look (the old
+architect's drawing set) and the Display menu's Accent colours were removed in December 2026.
 
-- **Standard** (the default, "the standard theme of today"): white surfaces, Inter for all text,
-  JetBrains Mono only for code and command names, no textures, thin light lines, soft shadows, 8 px
-  corners on controls and 12 px on cards. Its rules are the last part of `site.css`, each starting with
-  `:root:not([data-style="legacy"])`, and the last part of each page's own stylesheet.
-- **Legacy** (`data-style="legacy"` on `<html>`, chosen in the Display menu): the old architect's
-  drawing set: cream paper with a 24 px grid, Fraunces headings, moss page heads, ochre accents, ink
-  lines and hard offset shadows. It is the first part of `site.css`. Nothing new is designed for Legacy
-  first; it only has to stay readable.
+`site.css` and the page stylesheets still begin with base rules from the old drawing set; the look's own
+rules come after them, each starting with `:root:root` (the weight they had over the base rules when
+they were written for Standard only), and override them. A new rule is written once, as Standard looks;
+it needs no `:root:root` unless it must win over a base rule.
 
 On top of the look, the **Display menu** (`assets/site.js`) sets attributes on `<html>` that every page
 must respect:
 
 | Attribute | Values | What it changes |
 | --- | --- | --- |
-| `data-theme` | none (follows the system), `light`, `dark`, `contrast` | Mode. `contrast` is High contrast: black on white, one look, no accent. |
-| `data-accent` | none (green in Standard, ochre in Legacy), `blue`, `purple`, `orange` | The accent colour of links, buttons, focus and badges. |
+| `data-theme` | none (follows the system), `light`, `dark`, `contrast` | Mode. `contrast` is High contrast: black on white, no accent colour. |
 | `data-size` | none (100 %), `90`, `115`, `130` | The root font size; every text size scales with it. |
 | `data-font` | none, `system`, `readable` | The font stacks (`--body`, `--mono`, `--display`). |
 | `data-spacing` | none, `compact` | The row padding of the long lists only. |
@@ -44,7 +42,7 @@ must respect:
 
 So a page **must**: take every colour, font and shadow from a custom property (section 3), size text in
 `rem` (section 4), give its own colours for dark mode and High contrast when it has any, and check its
-new parts in Light, Dark and High contrast, in both looks, and at Text size 130 %.
+new parts in Light, Dark and High contrast, and at Text size 130 %.
 
 ## 2. Files and the page skeleton
 
@@ -57,18 +55,19 @@ new parts in Light, Dark and High contrast, in both looks, and at Text size 130 
 - **Never** use a `style="…"` attribute in a page's HTML, and never a `<style>` element. The only
   exceptions are SVG drawing attributes (`fill`, `font-size` and the like on SVG elements) and
   `display: none` on an SVG group a script shows later.
-- A page stylesheet follows the order of `site.css`: its Legacy rules first, then a block commented
-  "The Standard look (see the end of site.css)", then its rules for the Display menu (Accent, High
-  contrast, Font, Spacing, Motion) when it has any. Every rule that draws a line, a corner, a colour, a
-  font or a label case in the Legacy part has its Standard counterpart there.
+- A page stylesheet follows the order of `site.css`: its base rules first, then its `:root:root` rules
+  (the look), then its rules for the Display menu (High contrast, Font, Spacing, Motion) when it has
+  any.
 - Every page repeats, byte for byte, the blocks between these comments, copied from an existing page
   (paths adjusted with `../`):
   - `<!-- site-assets -->` … `<!-- /site-assets -->` in the head: the favicons (`favicon.ico` at the
     site root with `sizes="32x32"`, then `assets/favicon.svg`, then `apple-touch-icon.png` at the site
     root; the ICO and the PNG are for browsers that cannot show an SVG favicon, #2967), the two `theme-color`
-    metas (`#11161D` for dark first, then `#FFFFFF`), the Google Fonts link for Inter (400, 500, 600, 700)
-    and JetBrains Mono (400, 500, 700), `site.css`, the inline Display script, the inline translation
-    script, `site.js`, `motion.css` with `motion.js`, and the inline splash script.
+    metas (`#11161D` for dark first, then `#FFFFFF`), the link to `assets/fonts/fonts.css` (Inter and
+    JetBrains Mono, served from the site itself, never from Google or another host, so a visitor's browser
+    contacts no one else for them; `tools/self_host_fonts.py` writes the folder), `site.css`, the inline
+    Display script, the inline translation script, `site.js`, `motion.css` with `motion.js`, and the
+    inline splash script.
   - `<!-- site-header -->` … `<!-- /site-header -->`: the skip link, the brand with both marks, the six
     nav links (the current section's link has `aria-current="true"`), the Display button and the
     Download button.
@@ -77,7 +76,18 @@ new parts in Light, Dark and High contrast, in both looks, and at Text size 130 
 - The head also has, in this order: `charset`, `viewport`, `<title data-i18n>`, the `description` meta
   (with `data-i18n-attrs="content"`), the `canonical` link, the `BreadcrumbList` JSON-LD matching the
   crumb, and the link-preview metas (`og:type`, `og:site_name`, `og:title` equal to the title,
-  `og:description` equal to the description, `og:url` equal to the canonical URL, `twitter:card`).
+  `og:description` equal to the description, `og:url` equal to the canonical URL, then the preview
+  image: `og:image` (`https://archicad-api.com/assets/share/<card>.png`), `og:image:width` 1200,
+  `og:image:height` 630, `og:image:alt` "Tapir: Automation for Archicad" with
+  `data-i18n-attrs="content"`, and `twitter:card` `summary_large_image`).
+- **Link previews:** every page shows a card of its own from `CARDS` of
+  [`tools/render_share_images.js`](../tools/render_share_images.js), so a shared link shows what the
+  page is about; only the home and 404 pages use `default.png`, the home page's floor plan. A card is a
+  drawing, chart, table or code block of the page on its light background with the Tapir mark and the
+  address, never its caption, so one image serves every language; a page without a drawing borrows a
+  related one (Macros the Scripts page's numbering, Dynamo the Grasshopper card). A new page gets a
+  card too: add it to `CARDS`, run `node tools/render_share_images.js <card>` and commit the PNG; run
+  it again when that drawing changes (the charts and coverage figures are as of their last render).
 - Indent HTML by 4 spaces, starting at `<main>`'s children (`<main>` itself and `<header>`/`<footer>`
   at column 0, their children indented once).
 - The pages' copies for AI assistants (`index.md`, `llms.txt`, `llms-full.txt`, `sitemap.xml`) are
@@ -111,9 +121,9 @@ Rules:
 
 - Text is `--fg` or `--muted`, links are `--link`. Never `--slate` or a grey literal for text.
 - An accent colour is `--link` (for text and thin marks) or `--accent-fill` (for filled shapes).
-  **Never** `--ochre`, `--moss` or another Legacy brand colour in a Standard rule: they are Legacy's and
-  ignore the Display menu's Accent. A Legacy rule that uses `--ochre` needs a Standard rule using
-  `--accent-fill` (fills) or `--link` (text, dots, bars).
+  **Never** `--ochre`, `--moss` or another of the old drawing set's colours in a new rule: a base rule
+  that uses `--ochre` is overridden by a `:root:root` rule using `--accent-fill` (fills) or `--link`
+  (text, dots, bars).
 - Text on a filled accent is `--on-accent`, never a literal `#FFFFFF` (in Dark it is near black).
 - A page's own palette (a chart's layers, the coverage ramp) is defined once per mode as properties
   (`--layer-*`, `--track`, `--done`, …) in three blocks: light, dark (both selectors, see the top of
@@ -126,9 +136,9 @@ Rules:
 ## 4. Type
 
 Fonts: `--body` (Inter) for all text and headings in Standard; `--mono` (JetBrains Mono) only for code,
-command and parameter names, keyboard keys and file names. `--display` is Fraunces in Legacy and Inter in
-Standard: use it for headings and big numbers so Legacy keeps its serif. Never name a font family in a
-rule; always use these three properties (the Display menu's Font replaces them).
+command and parameter names, keyboard keys and file names. `--display` (Inter) is for headings and big
+numbers. Never name a font family in a rule; always use these three properties (the Display menu's Font
+replaces them).
 
 Sizes are in `rem` (1 rem = 16 px at 100 %), never `px`, `em` for a whole element, or `vw` alone. The
 only `px` text is inside drawings (the floor plan, the growth chart) and the header's brand.
@@ -157,13 +167,11 @@ On phones (below 640 px) `site.css` steps the large sizes down (h1 `2.25rem`, se
 teaser and card titles `1.375rem`); a page never sets its own phone size for a shared class.
 
 Weights (Standard): 400 body, 500 labels and nav, 600 pills, chips and table cells that name a thing,
-700 headings, buttons, big numbers and step numbers. Legacy's 900 and 500-italic headings are Legacy's
-only. `em` in a heading is normal (upright) in Standard and italic in Legacy, automatically: never style
-it yourself.
+700 headings, buttons, big numbers and step numbers. `em` in a heading is normal (upright),
+automatically: never style it yourself.
 
-Case: labels are written in sentence case in the HTML. Legacy turns taglines, dimension lines, table
-heads and step labels to capitals with `text-transform`; Standard shows them as written. **Never** type
-capitals for emphasis (`READ`, `FREE`): they shout in Standard. Exceptions are real acronyms (API, JSON,
+Case: labels are written in sentence case in the HTML and shown as written. **Never** type capitals for
+emphasis (`READ`, `FREE`): they shout. Exceptions are real acronyms (API, JSON,
 MCP, IFC, BIM, CI).
 
 Numbers that are compared (figures, counts in tables) use `font-variant-numeric: tabular-nums`.
@@ -188,6 +196,12 @@ Spacing stays in `px` (so the Display menu's Text size changes text only).
 | Cell padding (`.flow`, `.uses-grid`, `.figures`, `.spec`) | 20 px | 16 px |
 | Footer | 72 px above | 40 px |
 
+**One width for text and what stands beside it.** Running text stops at 46 em (`.prose`, a step's
+`.timeline .body`, the command reference's introduction at `--text-width`), and a code box, a drawing,
+a folded `details` or a callout in the same column stops at the same edge: never text that ends while
+the block under it runs on to the card's or the page's edge. A block that needs more room is a section
+of its own at the full width (a `.two`, a grid, a schedule), not a wider child of a text column.
+
 Grids collapse to one column below 900 px (two columns for `.uses-grid`), as `site.css` does for
 `.two`, `.ways`, `.teasers`, `.doc-grid`, `.uses`, `.videos`, `.share-steps ol` and `.flow`. A new grid
 joins those lists rather than adding its own breakpoint. Breakpoints are 900, 640 and 400 px, and the
@@ -198,7 +212,7 @@ code blocks; `--radius-card` (12 px) for cards, panels, the terminal, tables in 
 999 px only for pills. Never a literal radius in a Standard rule.
 
 Lines: 1 px `--line` for cards and dividers, 1 px `--border-strong` for controls, the callout's 4 px
-accent edge. Legacy's 1.5 px ink line (`1.5px solid var(--fg)`) is Legacy's only.
+accent edge.
 
 Shadows: `--shadow-soft` (on a hovered card, through `--shadow-lift`), `--shadow-menu` for popups. None
 in Dark or High contrast (the properties are `none` there). Never a literal `box-shadow` in a Standard rule.
@@ -212,13 +226,21 @@ Every page has, in order:
    breadcrumb `<p class="crumb" data-i18n>`, exactly one `<h1>`, and one introduction `<p>` (two at
    most). The home page's `.hero` is the only other kind of page head; the scripts page's script and
    "not found" views, which are not pages of their own, use `.page-head` with an `h2 class="h1"`.
-   `.page-head.ochre` is for the Share page only (Legacy draws it hatched; Standard draws it as any other).
+   `.page-head.ochre` is for the Share page only (it is drawn as any other).
 3. `<div class="wrap page-body">` with the sections.
 4. The footer.
 
-The breadcrumb is `Tapir / <section> / <page>`, every part but the last a link, the section being the
-nav item the page sits under (the same one that has `aria-current`): Docs for the references, guides
-and limits, Community for tutorials and the roadmap. The JSON-LD `BreadcrumbList` repeats it.
+The header's six nav links are the ways into Tapir: Get started, Scripts, Grasshopper, AI, Docs and
+Community. Every page sits under one of them, which has `aria-current` (`"page"` on the section's own
+page, `"true"` on the pages under it): Scripts for the script schedule and Share, Grasshopper for the
+guide and the component reference, AI for the AI page, Docs for the references, the coverage pages,
+the limits and the tutorials, Community for the roadmap, Help test, Downloads and About. The footer lists every
+page, in its Product (Get started, Scripts, Grasshopper, AI), Docs and Community columns; a new page
+gets a footer link in the column of its section, on every page.
+
+The breadcrumb is `Tapir / <section> / <page>` (with one more part for a page under a page, as the
+tutorials are under Tutorials), every part but the last a link, the section being the nav item the page
+sits under. A section's own page is `Tapir / <section>`. The JSON-LD `BreadcrumbList` repeats it.
 
 Sections:
 
@@ -245,21 +267,24 @@ Use these from `site.css` before making a new one; a new component that a second
 | Dimension line | `.dim > i + span + i` | Between sections |
 | Teaser | `a.teaser > .tagline + h3 + p + .go` | A card that is one link to another page |
 | Next step | `div.teaser.dark > .tagline + h3 + p + .ctas` | The end of a page |
-| Way | `article.way > .who + h3 + p + a` (an icon `svg` optional) | A card with its own links or list |
-| Grids | `.ways`, `.comm`, `.teasers` (3 columns), `.doc-grid`, `.two` (2) | Cards in a row |
+| Way | `article.way > .who + h3 + p + a` (an icon `svg` optional) | A card with its own links or list. When the card is about one page, its heading is a link to it (`h3 > a`, `data-i18n` on the `a`): the whole card is then that link, its other links stay their own, and only such a card lifts on hover |
+| Grids | `.ways`, `.comm`, `.teasers` (3 columns), `.ways.four`, `.teasers.four`, `.doc-grid`, `.two` (2) | Cards in a row |
 | Uses grid | `ul.uses-grid` (4 columns) or `.uses-grid.three` | Short facts in a frame of cells |
 | Figures | `.figures > div > strong + span` | Live numbers |
-| Flow | `.flow` (5), `.flow-3`, `.flow-4` `> div > b + strong + span`; `.flow.steps` when `b` is a step number | A short sequence or a set of parallel points |
-| Timeline | `ol.timeline > li > span.n + .body` | Numbered steps with a paragraph or more each: one card per step, as the share steps' cards, the number beside the text (above it on phones) |
+| Flow | `.flow` (5), `.flow-3`, `.flow-4` `> div > b + strong + span`; `.flow.steps` when `b` is a step number; `.flow.with-icons` and a page's icon list (`--flow-icon` per cell, drawn by CSS in the link colour, so the translated text is untouched) | A short sequence or a set of parallel points |
+| Timeline | `ol.timeline > li > span.n + .body` | Numbered steps with a paragraph or more each: one card per step, as the share steps' cards, the number beside the text (above it on phones). Everything in `.body` (text, code, drawings, folded text) shares its 46 em width |
 | Share steps | `.share-steps ol > li > b + strong + span` | Three big numbered steps |
 | Schedule | `.schedule-wrap > table.schedule` | Tables; on phones each row is a card (`data-label` on each cell) |
 | Spec | `.spec > dl` | Key/value facts of one item |
 | Callout | `p.callout` with `strong.callout-label` | One note the reader must not miss |
 | Prose | `.prose` | Running text, at most 46 em wide |
-| Terminal | `.term > .bar + pre` | Code with a title bar |
+| Terminal | `.term > .bar + pre` | Code with a title bar. The bar's first span says what to do with the code and where, in words: "Paste into mcp.json", "Run once in a terminal", "Save as CountWalls.py in Documents/Tapir/custom-scripts", "Type in the chat"; the second names the app, system or format it is for. Never only a file name or "terminal" |
 | Pills, chips | `.pill`, `.chip` (a button with `aria-pressed`) | Tags, filters |
 | Keyboard | `.kbd` | A key or a button name in Archicad or Grasshopper |
 | Video | `a.video > .frame + .text` in `ul.videos` | Video links |
+| Drawn screens | `ol.ui-board > li > .ui-frame + p.ui-cap` (two frames to a row, a last odd one across the row; `.ui-board.two` puts a wide window above what it leads to); `figure.ui-chat > .ui-chat-win + .ui-chat-plan + figcaption` | What a step looks like in Archicad, drawn in the site's colours instead of a screenshot, so the reader sees it before reading it. The drawn windows (`.ui-menu`, `.ui-palette`, `.ui-win`, `.ui-pop-list`; `.ui-win.ui-alert` for one of the add-on's alerts, `.ui-win.ui-about` for its About dialog) are `aria-hidden` and keep the add-on's English labels, taken from `archicad-addon/Sources/RINT/AddOn.grc` (never invented; the test runner's window, `.ui-win.ui-runner`, from `tools/community-test-runner/runner_gui.py`; a GitHub issue form from `.github/ISSUE_TEMPLATE/`, a GitHub issue or pull request only with the labels and checks the project really uses, and a window of another program, such as Rhino's Package Manager, only with the labels its maker's help page gives). A board sits in the column of the text it belongs to: in a step, a card (`.way`) or a `.prose` block it keeps their width; the caption under each frame says the same in words and is translated. A chat's text is translated; its plan is an `svg` with a `title`, the home page's plan (hatched walls, windows, stamps, dimensions) in the page's colours, never a plan of thick blocks. Text in a drawn window is the Label step (`.75rem`), corners are `--radius` and `--radius-small`, and every `svg` has `width` and `height` attributes (a plan also its stroke and fill), so a browser that still holds the previous `site.css` for its 10 minutes draws it small, not page-wide |
+| Drawn results | `figure.ui-ba > div > svg.ui-draw + span` (before, `b` arrow, after) on a card; `section > figure.ui-result > .ui-frame + figcaption` at the top of a tutorial | What a script or a tutorial leaves in the project, drawn in the site's colours with the `.ui-draw` classes (`wall`, `ink`, `thin`, `paper`, `tint`, `hi`, `dash`, `warn`, `label`). A wall in a plan is drawn as on the home page's plan: its contour, the outer walls cross-hatched and the partitions hatched once, windows with their glazing lines and doors with leaf and swing, never a solid black bar. Text inside a drawing is only data (IDs, numbers, the names Archicad or Grasshopper shows), never words to translate; a drawing on its own has a translated `title`, one on a card is `aria-hidden` because the card says it. In a frame a drawing keeps 440 px and the frame scrolls on a phone. A tutorial's card shows its result as a 160 px high thumbnail (`.teaser > .ui-draw`, `aria-hidden`) |
+| Reveal | `details.reveal > summary > span` + the folded content | Text a reader needs only sometimes: a setup file, a command to type, a script to read. The summary says what is inside ("Show the text to paste"); the step's own words stay outside it |
 
 A component is used whole: no extra wrapper, no inline style, no page-specific restyling of a shared
 class (a page that needs a variant adds a modifier class in `site.css`).
@@ -346,9 +371,8 @@ Before a pull request that touches `docs/`:
 - [ ] No `style=` attribute or `<style>` element added; no literal colour, font, radius or shadow in a
       rule that draws.
 - [ ] Every new text size on the scale (section 4), every spacing on the 4 px scale (section 5).
-- [ ] Every Legacy rule of a new component has its Standard counterpart, and dark and High contrast
-      colours where it has its own.
-- [ ] Looked at in Light, Dark and High contrast, Standard and Legacy, 640 px wide and 130 % text.
+- [ ] Dark and High contrast colours where a new component has its own.
+- [ ] Looked at in Light, Dark and High contrast, 640 px wide and 130 % text.
 - [ ] The page skeleton blocks are identical to the other pages'.
 - [ ] Headings, titles, numbers and labels written as sections 8 and 9 say.
 - [ ] Every changed `data-i18n` key updated in all seven languages.

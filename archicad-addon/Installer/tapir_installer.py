@@ -112,6 +112,13 @@ ARCHICAD_QUIT_NOTICE_SECONDS = 5
 ARCHICAD_PROCESS_EXIT_TIMEOUT_SECONDS = 60
 ARCHICAD_POLL_INTERVAL_SECONDS = 1.0
 REPLACE_RETRY_TIMEOUT_SECONDS = 60
+# The waiting mode replaces the add-on once its Archicad process has exited:
+# a file still locked a few seconds later is held by another Archicad (or
+# for a moment by an antivirus scanner), so it gives up soon.
+WAITING_REPLACE_RETRY_TIMEOUT_SECONDS = 5
+# How often the waiting mode looks again for a running Archicad of the
+# add-on's version, once the processes it was told about have exited.
+ARCHICAD_RUNNING_POLL_SECONDS = 5
 # How long the lock of another update is waited for: the legacy update script
 # holds it while it starts the installer, and releases it right after.
 UPDATE_LOCK_WAIT_SECONDS = 3
@@ -160,6 +167,9 @@ TEXTS = {
         'statusWaitingForArchicad' : 'Waiting for Archicad...',
         'statusRestartingArchicad' : 'Restarting Archicad...',
         'statusCancelling' : 'Cancelling...',
+        'statusWaitingForOtherArchicad' : 'Waiting for another Archicad that uses this Tapir...',
+        'waitingNeedsAdministrator' : 'Tapir was not updated: replacing it needs administrator rights, which were not given. Start the update again from Archicad.',
+        'confirmCancelWaiting' : 'Cancel the update? Tapir is then not updated when Archicad closes.',
         'statusDownloaded' : 'Downloaded',
         'statusUpdated' : 'Updated',
         'statusCancelled' : 'Cancelled',
@@ -194,6 +204,12 @@ TEXTS = {
         'addOnToUpdateNotFound' : 'The Tapir Add-On to update was not found: {0}',
         'notAnAddOnBundle' : 'Not an add-on bundle: {0}',
         'notAnAddOnFile' : 'Not an add-on file (.apx): {0}',
+        # The update when Archicad closes (--waitForArchicadExit)
+        'waitingForArchicadExitHint' : 'Tapir is updated when Archicad closes. You can keep working in Archicad.',
+        'waitingCancelled' : 'The update was cancelled. Tapir is not updated; start the update again from Archicad.',
+        'waitingReplaceFailed' : ('Tapir was not updated: {0} Archicad was not started again. '
+            'The next Archicad start offers the update again.'),
+        'archicadNotStartedAgain' : 'Archicad was not started again.',
         # Installing and replacing the add-on
         'permissionDenied' : PERMISSION_DENIED_TEXT,
         'releaseInfoFailed' : 'Failed to get the latest Tapir release from GitHub: {0}',
@@ -250,6 +266,7 @@ TEXTS = {
         'dryRunQuit' : 'quit Archicad on port {0}',
         'dryRunReplace' : 'replace {0} with {1}',
         'dryRunRestart' : 'restart Archicad',
+        'dryRunWaiting' : 'Would wait for the Archicad process {0} to exit, then replace {1} with {2}',
         'dryRunStepSeparator' : ', ',
         'consoleError' : 'ERROR: {0}',
         'ignoringUnknownOptions' : 'Ignoring unknown options: {0}',
@@ -260,6 +277,8 @@ TEXTS = {
         'addOnFileCannotBeCombined' : '--addOnFile cannot be combined with --addOnsFolder, --uninstall or --mockRoot.',
         'addOnFileNeedsOneVersion' : '--addOnFile requires --versions with exactly one Archicad version.',
         'pidNeedsPort' : '--archicadPid requires --archicadPort.',
+        'waitNeedsPid' : '--waitForArchicadExit requires --archicadPid.',
+        'pendingMarkerNeedsWait' : '--pendingMarker requires --waitForArchicadExit.',
         'invalidPort' : 'Invalid --archicadPort value: {0}',
         'invalidPid' : 'Invalid --archicadPid value: {0}',
         'addOnFileNeedsPath' : '--addOnFile requires the path of the Tapir Add-On to update.',
@@ -301,6 +320,16 @@ TEXTS = {
         'statusWaitingForArchicad' : 'Warten auf Archicad...',
         'statusRestartingArchicad' : 'Archicad startet neu...',
         'statusCancelling' : 'Abbrechen...',
+        'waitingForArchicadExitHint' : 'Tapir wird aktualisiert, wenn Archicad geschlossen wird. Sie können in Archicad weiterarbeiten.',
+        'waitingCancelled' : 'Die Aktualisierung wurde abgebrochen. Tapir wurde nicht aktualisiert; starten Sie die Aktualisierung erneut aus Archicad.',
+        'waitingReplaceFailed' : 'Tapir wurde nicht aktualisiert: {0} Archicad wurde nicht erneut gestartet. Der nächste Start von Archicad bietet die Aktualisierung erneut an.',
+        'archicadNotStartedAgain' : 'Archicad wurde nicht erneut gestartet.',
+        'dryRunWaiting' : 'Würde warten, bis der Archicad-Prozess {0} beendet ist, und dann {1} durch {2} ersetzen',
+        'waitNeedsPid' : '--waitForArchicadExit erfordert --archicadPid.',
+        'pendingMarkerNeedsWait' : '--pendingMarker erfordert --waitForArchicadExit.',
+        'statusWaitingForOtherArchicad' : 'Warten auf ein anderes Archicad, das dieses Tapir verwendet...',
+        'waitingNeedsAdministrator' : 'Tapir wurde nicht aktualisiert: Das Ersetzen erfordert Administratorrechte, die nicht erteilt wurden. Starten Sie die Aktualisierung erneut aus Archicad.',
+        'confirmCancelWaiting' : 'Aktualisierung abbrechen? Tapir wird dann beim Schließen von Archicad nicht aktualisiert.',
         'statusDownloaded' : 'Heruntergeladen',
         'statusUpdated' : 'Aktualisiert',
         'statusCancelled' : 'Abgebrochen',
@@ -446,6 +475,16 @@ TEXTS = {
         'statusWaitingForArchicad' : 'Attente d\'Archicad...',
         'statusRestartingArchicad' : 'Redémarrage d\'Archicad...',
         'statusCancelling' : 'Annulation...',
+        'waitingForArchicadExitHint' : "Tapir sera mis à jour à la fermeture d'Archicad. Vous pouvez continuer à travailler dans Archicad.",
+        'waitingCancelled' : "La mise à jour a été annulée. Tapir n'est pas mis à jour ; relancez la mise à jour depuis Archicad.",
+        'waitingReplaceFailed' : "Tapir n'a pas été mis à jour : {0} Archicad n'a pas été redémarré. Le prochain démarrage d'Archicad proposera à nouveau la mise à jour.",
+        'archicadNotStartedAgain' : "Archicad n'a pas été redémarré.",
+        'dryRunWaiting' : 'Attendrait la fin du processus Archicad {0}, puis remplacerait {1} par {2}',
+        'waitNeedsPid' : '--waitForArchicadExit exige --archicadPid.',
+        'pendingMarkerNeedsWait' : '--pendingMarker exige --waitForArchicadExit.',
+        'statusWaitingForOtherArchicad' : "En attente d'un autre Archicad qui utilise ce Tapir...",
+        'waitingNeedsAdministrator' : "Tapir n'a pas été mis à jour : le remplacer exige des droits d'administrateur, qui n'ont pas été accordés. Relancez la mise à jour depuis Archicad.",
+        'confirmCancelWaiting' : "Annuler la mise à jour ? Tapir ne sera alors pas mis à jour à la fermeture d'Archicad.",
         'statusDownloaded' : 'Téléchargé',
         'statusUpdated' : 'Mis à jour',
         'statusCancelled' : 'Annulé',
@@ -591,6 +630,16 @@ TEXTS = {
         'statusWaitingForArchicad' : 'Esperando a Archicad...',
         'statusRestartingArchicad' : 'Reiniciando Archicad...',
         'statusCancelling' : 'Cancelando...',
+        'waitingForArchicadExitHint' : 'Tapir se actualizará cuando cierres Archicad. Puedes seguir trabajando en Archicad.',
+        'waitingCancelled' : 'Se canceló la actualización. Tapir no se actualizó; vuelve a iniciar la actualización desde Archicad.',
+        'waitingReplaceFailed' : 'Tapir no se actualizó: {0} Archicad no se volvió a iniciar. El próximo inicio de Archicad volverá a ofrecer la actualización.',
+        'archicadNotStartedAgain' : 'Archicad no se volvió a iniciar.',
+        'dryRunWaiting' : 'Esperaría a que termine el proceso de Archicad {0} y luego reemplazaría {1} por {2}',
+        'waitNeedsPid' : '--waitForArchicadExit requiere --archicadPid.',
+        'pendingMarkerNeedsWait' : '--pendingMarker requiere --waitForArchicadExit.',
+        'statusWaitingForOtherArchicad' : 'Esperando a otro Archicad que usa este Tapir...',
+        'waitingNeedsAdministrator' : 'Tapir no se actualizó: reemplazarlo requiere derechos de administrador, que no se concedieron. Vuelve a iniciar la actualización desde Archicad.',
+        'confirmCancelWaiting' : '¿Cancelar la actualización? Tapir no se actualizará entonces al cerrar Archicad.',
         'statusDownloaded' : 'Descargado',
         'statusUpdated' : 'Actualizado',
         'statusCancelled' : 'Cancelado',
@@ -736,6 +785,16 @@ TEXTS = {
         'statusWaitingForArchicad' : 'In attesa di Archicad...',
         'statusRestartingArchicad' : 'Riavvio di Archicad...',
         'statusCancelling' : 'Annullamento...',
+        'waitingForArchicadExitHint' : 'Tapir verrà aggiornato alla chiusura di Archicad. Puoi continuare a lavorare in Archicad.',
+        'waitingCancelled' : "L'aggiornamento è stato annullato. Tapir non è stato aggiornato; avvia di nuovo l'aggiornamento da Archicad.",
+        'waitingReplaceFailed' : "Tapir non è stato aggiornato: {0} Archicad non è stato riavviato. Il prossimo avvio di Archicad offrirà di nuovo l'aggiornamento.",
+        'archicadNotStartedAgain' : 'Archicad non è stato riavviato.',
+        'dryRunWaiting' : 'Attenderebbe la fine del processo di Archicad {0}, poi sostituirebbe {1} con {2}',
+        'waitNeedsPid' : '--waitForArchicadExit richiede --archicadPid.',
+        'pendingMarkerNeedsWait' : '--pendingMarker richiede --waitForArchicadExit.',
+        'statusWaitingForOtherArchicad' : 'In attesa di un altro Archicad che usa questo Tapir...',
+        'waitingNeedsAdministrator' : "Tapir non è stato aggiornato: sostituirlo richiede diritti di amministratore, che non sono stati concessi. Avvia di nuovo l'aggiornamento da Archicad.",
+        'confirmCancelWaiting' : "Annullare l'aggiornamento? Tapir non verrà quindi aggiornato alla chiusura di Archicad.",
         'statusDownloaded' : 'Scaricato',
         'statusUpdated' : 'Aggiornato',
         'statusCancelled' : 'Annullato',
@@ -881,6 +940,16 @@ TEXTS = {
         'statusWaitingForArchicad' : '正在等待 Archicad...',
         'statusRestartingArchicad' : '正在重启 Archicad...',
         'statusCancelling' : '正在取消...',
+        'waitingForArchicadExitHint' : 'Tapir 将在 Archicad 关闭时更新。你可以继续在 Archicad 中工作。',
+        'waitingCancelled' : '更新已取消。Tapir 未更新；请从 Archicad 重新开始更新。',
+        'waitingReplaceFailed' : 'Tapir 未更新：{0} Archicad 未重新启动。下次启动 Archicad 时会再次提供更新。',
+        'archicadNotStartedAgain' : 'Archicad 未重新启动。',
+        'dryRunWaiting' : '将等待 Archicad 进程 {0} 退出，然后用 {2} 替换 {1}',
+        'waitNeedsPid' : '--waitForArchicadExit 需要 --archicadPid。',
+        'pendingMarkerNeedsWait' : '--pendingMarker 需要 --waitForArchicadExit。',
+        'statusWaitingForOtherArchicad' : '正在等待另一个使用此 Tapir 的 Archicad...',
+        'waitingNeedsAdministrator' : 'Tapir 未更新：替换它需要管理员权限，但未获得授权。请从 Archicad 重新开始更新。',
+        'confirmCancelWaiting' : '取消更新？这样 Archicad 关闭时 Tapir 将不会更新。',
         'statusDownloaded' : '已下载',
         'statusUpdated' : '已更新',
         'statusCancelled' : '已取消',
@@ -1019,6 +1088,16 @@ TEXTS = {
         'statusWaitingForArchicad' : 'Archicad を待機中...',
         'statusRestartingArchicad' : 'Archicad を再起動中...',
         'statusCancelling' : 'キャンセル中...',
+        'waitingForArchicadExitHint' : 'Tapir は Archicad を閉じたときに更新されます。Archicad での作業を続けられます。',
+        'waitingCancelled' : '更新はキャンセルされました。Tapir は更新されていません。Archicad から更新をもう一度開始してください。',
+        'waitingReplaceFailed' : 'Tapir は更新されませんでした: {0} Archicad は再起動されませんでした。次回 Archicad を起動すると、更新が再度案内されます。',
+        'archicadNotStartedAgain' : 'Archicad は再起動されませんでした。',
+        'dryRunWaiting' : 'Archicad のプロセス {0} の終了を待ち、{1} を {2} で置き換えます',
+        'waitNeedsPid' : '--waitForArchicadExit には --archicadPid が必要です。',
+        'pendingMarkerNeedsWait' : '--pendingMarker には --waitForArchicadExit が必要です。',
+        'statusWaitingForOtherArchicad' : 'この Tapir を使用している別の Archicad を待っています...',
+        'waitingNeedsAdministrator' : 'Tapir は更新されませんでした: 置き換えには管理者権限が必要ですが、許可されませんでした。Archicad から更新をもう一度開始してください。',
+        'confirmCancelWaiting' : '更新をキャンセルしますか? その場合、Archicad を閉じても Tapir は更新されません。',
         'statusDownloaded' : 'ダウンロード済み',
         'statusUpdated' : 'アップデート済み',
         'statusCancelled' : 'キャンセル済み',
@@ -1797,7 +1876,8 @@ class Registry:  # twin: runner_windows.Registry
 
 def manager_key(registry, version):  # twin: runner_windows.manager_key
     """The Add-On Manager key of this Archicad version (the one with the longest add-on list, if several)."""
-    names = [n for n in registry.subkeys(ARCHICAD_KEY) if n.startswith(f"Archicad {version}.")]
+    # Not by case: Archicad 25 names its key "ARCHICAD 25.0.0 GER R1", which Windows reads either way.
+    names = [n for n in registry.subkeys(ARCHICAD_KEY) if n.lower().startswith(f"archicad {version}.")]
     keys = [f"{ARCHICAD_KEY}\\{n}\\Add-On Manager" for n in names]
     keys = [k for k in keys if registry.read(k + "\\Include") or registry.read(k)]
     return max(keys, key=lambda k: len(registry.read(k + "\\Include")), default=None)
@@ -2341,12 +2421,22 @@ def GetTargetInstallations (args):
 
 class AddOnUpdateTarget:
     # The add-on that update mode replaces, and the Archicad that runs it.
-    def __init__ (self, version, addOnFilePath, archicadPort = None, archicadPid = None, restartArchicad = True):
+    def __init__ (self, version, addOnFilePath, archicadPort = None, archicadPid = None, restartArchicad = True,
+            waitForArchicadExit = False, pendingMarkerPath = None):
         self.version = version
         self.addOnFilePath = addOnFilePath
         self.archicadPort = archicadPort
         self.archicadPid = archicadPid
         self.restartArchicad = restartArchicad
+        # Waiting mode: Archicad keeps running, the add-on is replaced once
+        # the process archicadPid has exited, and Archicad is not started
+        # again. pendingMarkerPath is the marker file the Add-On wrote for
+        # the pending update; it is deleted when the update ended.
+        self.waitForArchicadExit = waitForArchicadExit
+        self.pendingMarkerPath = pendingMarkerPath
+        # Windows: the administrator prompt that replacing the add-on needs
+        # was declined (Main), so a waiting update stops at once.
+        self.administratorDeclined = False
         # Once Archicad quit, the port and the process id no longer belong to
         # the Archicad to quit (a restarted one has a new process id), so the
         # update cannot be repeated with this target.
@@ -2356,7 +2446,8 @@ class AddOnUpdateTarget:
 def IsUpdateMode (args):
     # The Archicad options alone also mean update mode, so that update mode
     # reports them as an error instead of an install silently ignoring them.
-    return args.addOnFilePath is not None or args.archicadPort is not None or args.archicadPid is not None
+    return (args.addOnFilePath is not None or args.archicadPort is not None or args.archicadPid is not None
+        or args.waitForArchicadExit or args.pendingMarkerPath is not None)
 
 
 def FindAddOnOnMappedDriveWin (addOnFilePath):
@@ -2387,7 +2478,11 @@ def GetUpdateTarget (args):
     requestedVersions = GetRequestedVersions (args)
     if requestedVersions is None or len (requestedVersions) != 1:
         raise InstallerError (GetText ('addOnFileNeedsOneVersion'))
-    if args.archicadPid is not None and args.archicadPort is None:
+    if args.waitForArchicadExit and args.archicadPid is None:
+        raise InstallerError (GetText ('waitNeedsPid'))
+    if args.pendingMarkerPath is not None and not args.waitForArchicadExit:
+        raise InstallerError (GetText ('pendingMarkerNeedsWait'))
+    if args.archicadPid is not None and args.archicadPort is None and not args.waitForArchicadExit:
         raise InstallerError (GetText ('pidNeedsPort'))
     if args.archicadPort is not None and not 0 < args.archicadPort < 65536:
         raise InstallerError (GetText ('invalidPort', args.archicadPort))
@@ -2409,7 +2504,10 @@ def GetUpdateTarget (args):
             raise InstallerError (GetText ('notAnAddOnBundle', addOnFilePath))
     elif os.path.isdir (addOnFilePath) or not addOnFilePath.lower ().endswith ('.apx'):
         raise InstallerError (GetText ('notAnAddOnFile', addOnFilePath))
-    return AddOnUpdateTarget (requestedVersions[0], addOnFilePath, args.archicadPort, args.archicadPid, not args.noRestart)
+    updateTarget = AddOnUpdateTarget (requestedVersions[0], addOnFilePath, args.archicadPort, args.archicadPid, not args.noRestart,
+        args.waitForArchicadExit, args.pendingMarkerPath)
+    updateTarget.administratorDeclined = getattr (args, 'administratorDeclined', False)
+    return updateTarget
 
 
 def GetUpdateLockFilePath (archicadPort):
@@ -2468,7 +2566,7 @@ def LockUpdateLockFile (lockFile):
 
 
 @contextlib.contextmanager
-def UpdateLock (updateTarget, dryRun):
+def UpdateLock (updateTarget, dryRun, isForReplacement = False):
     # One update per Archicad: the Add-On starts a new update also while one
     # runs, and both would quit Archicad, replace the add-on and start
     # Archicad again. Held from before Archicad is contacted until it was
@@ -2477,7 +2575,9 @@ def UpdateLock (updateTarget, dryRun):
     # unlocked. A dry run touches nothing, so it takes no lock. Yields the
     # function that tells other updates whether this one waits for Archicad
     # to quit (see QuitArchicadAndWait); without the lock it does nothing.
-    if dryRun or updateTarget.archicadPort is None:
+    # The waiting mode takes the lock only for the replacement (UpdateAddOn),
+    # not while it waits for Archicad to close.
+    if dryRun or updateTarget.archicadPort is None or (updateTarget.waitForArchicadExit and not isForReplacement):
         yield lambda isWaiting : None
         return
     try:
@@ -2853,10 +2953,14 @@ def ReplaceAddOnMac (extractedBundlePath, targetPath):
     return None
 
 
-def ReplaceAddOnWin (newFilePath, targetPath):
+def ReplaceAddOnWin (newFilePath, targetPath, retryTimeoutSeconds = None):
     # Archicad releases the lock on the loaded add-on only once its process
-    # has fully exited, which can be well after its port closed.
-    deadline = time.monotonic () + REPLACE_RETRY_TIMEOUT_SECONDS
+    # has fully exited, which can be well after its port closed. The waiting
+    # mode passes 0: the process has exited already, so a locked file means
+    # another Archicad runs, and the replacement is given up at once.
+    if retryTimeoutSeconds is None:
+        retryTimeoutSeconds = REPLACE_RETRY_TIMEOUT_SECONDS
+    deadline = time.monotonic () + retryTimeoutSeconds
     while True:
         try:
             os.replace (newFilePath, targetPath)
@@ -2869,12 +2973,424 @@ def ReplaceAddOnWin (newFilePath, targetPath):
             time.sleep (1.0)
 
 
-def ReplaceAddOn (preparedPath, targetPath):
+def ReplaceAddOn (preparedPath, targetPath, retryTimeoutSeconds = None):
     # Returns a warning text, or None.
     if IsUsingMacOS ():
         return ReplaceAddOnMac (preparedPath, targetPath)
-    ReplaceAddOnWin (preparedPath, targetPath)
+    ReplaceAddOnWin (preparedPath, targetPath, retryTimeoutSeconds)
     return None
+
+
+# The pending marker of the waiting mode (TapirPendingUpdate_<hash>.txt in
+# the temporary folder, written by the Add-On): five lines (the version, the
+# installer path, the add-on path, the Archicad process id, the Add-On
+# version that arranged the update), then 'key=value' lines that the Add-On
+# and this installer append. The Add-On treats the marker as stale when the
+# installer process it names is gone, so a killed installer leaves no update
+# pending (#2182), and process ids are compared with their start times, as
+# an id is reused once its process has exited.
+MARKER_FIXED_LINE_COUNT = 5
+MARKER_ARCHICAD_START_KEY = 'archicadStart'   # the start time of the Archicad to wait for (Add-On)
+MARKER_INSTALLER_PID_KEY = 'installerPid'     # the process that waits (this installer)
+MARKER_INSTALLER_START_KEY = 'installerStart'
+MARKER_ALSO_WAIT_FOR_KEY = 'alsoWaitFor'      # '<pid> <start time>' of another Archicad on the same add-on (Add-On)
+# Start times are whole seconds since 1970; the Add-On computes the same value.
+PROCESS_START_TIME_TOLERANCE_SECONDS = 1
+
+
+def GetProcessStartTime (pid):
+    # The start time of a process in whole seconds since 1970, or None when
+    # it is not running or the time cannot be read (then only the process id
+    # is compared). The Add-On computes the same value (TapirPalette.cpp).
+    try:
+        if IsUsingWindows ():
+            import ctypes
+            import ctypes.wintypes
+            PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+            kernel32 = ctypes.WinDLL ('kernel32', use_last_error = True)
+            kernel32.OpenProcess.argtypes = [ctypes.wintypes.DWORD, ctypes.wintypes.BOOL, ctypes.wintypes.DWORD]
+            kernel32.OpenProcess.restype = ctypes.wintypes.HANDLE
+            kernel32.CloseHandle.argtypes = [ctypes.wintypes.HANDLE]
+            fileTimes = [ctypes.wintypes.FILETIME () for _ in range (4)]
+            kernel32.GetProcessTimes.argtypes = [ctypes.wintypes.HANDLE] + [ctypes.POINTER (ctypes.wintypes.FILETIME)] * 4
+            kernel32.GetProcessTimes.restype = ctypes.wintypes.BOOL
+            processHandle = kernel32.OpenProcess (PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+            if not processHandle:
+                return None
+            try:
+                if not kernel32.GetProcessTimes (processHandle, *[ctypes.byref (fileTime) for fileTime in fileTimes]):
+                    return None
+            finally:
+                kernel32.CloseHandle (processHandle)
+            creationTime = (fileTimes[0].dwHighDateTime << 32) | fileTimes[0].dwLowDateTime
+            # 100 ns steps since 1601
+            return (creationTime - 116444736000000000) // 10000000
+        if IsUsingMacOS ():
+            import ctypes
+            import ctypes.util
+            # struct proc_bsdinfo of <sys/proc_info.h>: pbi_pid is the 32-bit
+            # field at offset 12, pbi_start_tvsec the 64-bit field at offset
+            # 120 of the 136 bytes. The pid is checked, so that a different
+            # layout gives no start time rather than a wrong one.
+            PROC_PIDTBSDINFO = 3
+            PROC_BSDINFO_SIZE = 136
+            PBI_PID_OFFSET = 12
+            PBI_START_TVSEC_OFFSET = 120
+            libproc = ctypes.CDLL (ctypes.util.find_library ('proc') or '/usr/lib/libproc.dylib', use_errno = True)
+            libproc.proc_pidinfo.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_void_p, ctypes.c_int]
+            libproc.proc_pidinfo.restype = ctypes.c_int
+            buffer = ctypes.create_string_buffer (PROC_BSDINFO_SIZE)
+            if libproc.proc_pidinfo (pid, PROC_PIDTBSDINFO, 0, buffer, PROC_BSDINFO_SIZE) != PROC_BSDINFO_SIZE:
+                return None
+            if int.from_bytes (buffer.raw[PBI_PID_OFFSET : PBI_PID_OFFSET + 4], sys.byteorder) != pid:
+                return None
+            return int.from_bytes (buffer.raw[PBI_START_TVSEC_OFFSET : PBI_START_TVSEC_OFFSET + 8], sys.byteorder)
+        # Linux (the tests): field 22 of /proc/<pid>/stat is the start in
+        # clock ticks since the boot, whose time /proc/stat gives.
+        with open ('/proc/{0}/stat'.format (pid)) as statFile:
+            startTicks = int (statFile.read ().rsplit (')', 1)[1].split ()[19])
+        with open ('/proc/stat') as systemStatFile:
+            bootTime = next (int (line.split ()[1]) for line in systemStatFile if line.startswith ('btime '))
+        return bootTime + startTicks // os.sysconf ('SC_CLK_TCK')
+    except Exception:
+        return None
+
+
+def IsSameProcessStart (pid, expectedStartTime):
+    # False when the process id now belongs to a process that started later:
+    # the expected process has exited and its id was reused. A process that
+    # reuses an id always starts after the one that had it, so an earlier or
+    # unreadable start time counts as the same process: a wrong reading can
+    # only make the installer wait longer, never replace the add-on of an
+    # Archicad that still runs.
+    if expectedStartTime is None:
+        return True
+    startTime = GetProcessStartTime (pid)
+    return startTime is None or startTime <= expectedStartTime + PROCESS_START_TIME_TOLERANCE_SECONDS
+
+
+def ReadPendingMarkerEntries (markerPath):
+    # The 'key=value' lines after the fixed lines, as (key, value) pairs; an
+    # empty list when the marker cannot be read.
+    try:
+        with open (markerPath, encoding = 'utf-8') as markerFile:
+            lines = markerFile.read ().split ('\n')
+    except (OSError, UnicodeDecodeError):
+        return []
+    entries = []
+    for line in lines[MARKER_FIXED_LINE_COUNT:]:
+        key, separator, value = line.partition ('=')
+        if separator:
+            entries.append ((key.strip (), value.strip ()))
+    return entries
+
+
+def ParseProcessEntry (value):
+    # '<pid> <start time>' (the start time may be missing) -> (pid, start time or None), or None.
+    parts = value.split ()
+    try:
+        pid = int (parts[0])
+        startTime = int (parts[1]) if len (parts) > 1 else None
+    except (IndexError, ValueError):
+        return None
+    # A start time the Add-On could not read is not one (it may write -1).
+    if startTime is not None and startTime <= 0:
+        startTime = None
+    return (pid, startTime) if pid > 0 else None
+
+
+def GetMarkerInteger (entries, key):
+    for entryKey, value in entries:
+        if entryKey == key:
+            try:
+                number = int (value)
+            except ValueError:
+                return None
+            # A value the Add-On could not read is not one (it may write -1).
+            return number if number > 0 else None
+    return None
+
+
+def AppendToPendingMarker (markerPath, entries):
+    # Appends 'key=value' lines, only to a marker that is there: one the
+    # Add-On deleted as stale is not written again.
+    if markerPath is None or not os.path.isfile (markerPath):
+        return False
+    try:
+        with open (markerPath, 'r+', encoding = 'utf-8') as markerFile:
+            content = markerFile.read ()
+            if content and not content.endswith ('\n'):
+                markerFile.write ('\n')
+            markerFile.write (''.join ('{0}={1}\n'.format (key, value) for key, value in entries))
+        return True
+    except OSError:
+        return False
+
+
+def RegisterWaitingInstaller (updateTarget):
+    # Tells the Add-On which process waits, so that it can tell a pending
+    # update from one whose installer was killed or crashed.
+    pid = os.getpid ()
+    startTime = GetProcessStartTime (pid)
+    entries = [(MARKER_INSTALLER_PID_KEY, pid)]
+    if startTime is not None:
+        entries.append ((MARKER_INSTALLER_START_KEY, startTime))
+    AppendToPendingMarker (updateTarget.pendingMarkerPath, entries)
+
+
+def WaitForProcessIdentityToExit (pid, startTime, cancelEvent = None):
+    # Returns once the process has exited, at once when the id belongs to a
+    # process that started at another time (the expected one exited and its
+    # id was reused). On Windows the process handle is opened once and held,
+    # so the id cannot be reused while it is waited for. Raises
+    # UpdateCancelledError when cancelEvent is set.
+    def CheckCancelled ():
+        if cancelEvent is not None and cancelEvent.is_set ():
+            raise UpdateCancelledError (GetText ('waitingCancelled'))
+
+    if not IsSameProcessStart (pid, startTime):
+        return
+    if IsUsingWindows ():
+        import ctypes
+        import ctypes.wintypes
+        SYNCHRONIZE = 0x00100000
+        WAIT_TIMEOUT = 0x00000102
+        kernel32 = ctypes.WinDLL ('kernel32', use_last_error = True)
+        kernel32.OpenProcess.argtypes = [ctypes.wintypes.DWORD, ctypes.wintypes.BOOL, ctypes.wintypes.DWORD]
+        kernel32.OpenProcess.restype = ctypes.wintypes.HANDLE
+        kernel32.WaitForSingleObject.argtypes = [ctypes.wintypes.HANDLE, ctypes.wintypes.DWORD]
+        kernel32.WaitForSingleObject.restype = ctypes.wintypes.DWORD
+        kernel32.CloseHandle.argtypes = [ctypes.wintypes.HANDLE]
+        processHandle = kernel32.OpenProcess (SYNCHRONIZE, False, pid)
+        if not processHandle:
+            # Gone, or not accessible: the replace then finds the add-on
+            # file locked if it still runs.
+            return
+        try:
+            while kernel32.WaitForSingleObject (processHandle, int (ARCHICAD_POLL_INTERVAL_SECONDS * 1000)) == WAIT_TIMEOUT:
+                CheckCancelled ()
+        finally:
+            kernel32.CloseHandle (processHandle)
+        return
+    while not WaitForProcessToExit (pid, ARCHICAD_POLL_INTERVAL_SECONDS):
+        CheckCancelled ()
+        if not IsSameProcessStart (pid, startTime):
+            return
+
+
+def WaitForArchicadExit (updateTarget, cancelEvent = None, reportStatus = None):
+    # Waiting mode: returns once the Archicad process has exited (at once if
+    # it is gone already), however it exited, and then every other Archicad
+    # that runs the same add-on file and added itself to the pending marker
+    # (alsoWaitFor), also one started while this one waited. Waits without a
+    # deadline, as Archicad may run for days; raises UpdateCancelledError
+    # when cancelEvent is set (the GUI's Cancel button).
+    entries = ReadPendingMarkerEntries (updateTarget.pendingMarkerPath) if updateTarget.pendingMarkerPath else []
+    WaitForProcessIdentityToExit (updateTarget.archicadPid, GetMarkerInteger (entries, MARKER_ARCHICAD_START_KEY), cancelEvent)
+    waitedProcesses = { updateTarget.archicadPid }
+    while updateTarget.pendingMarkerPath is not None:
+        otherProcesses = []
+        for key, value in ReadPendingMarkerEntries (updateTarget.pendingMarkerPath):
+            process = ParseProcessEntry (value) if key == MARKER_ALSO_WAIT_FOR_KEY else None
+            if process is not None and process[0] not in waitedProcesses:
+                otherProcesses.append (process)
+        if len (otherProcesses) == 0:
+            return
+        if reportStatus is not None:
+            reportStatus (GetText ('statusWaitingForOtherArchicad'))
+        for pid, startTime in otherProcesses:
+            WaitForProcessIdentityToExit (pid, startTime, cancelEvent)
+            waitedProcesses.add (pid)
+
+
+def GetProgramName (processPath):
+    # The lowercase file name of a program path, with either separator.
+    return re.split (r'[\\/]', processPath)[-1].lower ()
+
+
+def IsArchicadVersionRunning (version):
+    # Whether an Archicad of this version runs (by its program, on Windows and
+    # macOS): one whose version cannot be told from its path counts too. The
+    # process ids in the marker cover the Archicads that registered; this also
+    # finds one that never did, e.g. started before the update was arranged
+    # with its palette closed, or reopened at login by the system. On Windows
+    # the processes of other users or of an elevated Archicad may be missed;
+    # there the add-on file stays locked while it runs.
+    try:
+        if IsUsingWindows ():
+            processPaths = [path for path in GetRunningProcessPathsWin () if GetProgramName (path) == 'archicad.exe']
+        elif IsUsingMacOS ():
+            processPaths = [path for path in GetRunningProcessPathsMac ()
+                if '.app/contents/macos/' in path.lower () and GetProgramName (path) == 'archicad']
+        else:
+            return False
+    except Exception:
+        return False
+    for processPath in processPaths:
+        processVersion = GetArchicadVersionFromName (processPath)
+        if processVersion is None or str (processVersion) == str (version):
+            return True
+    return False
+
+
+def WaitWhileArchicadVersionRuns (updateTarget, cancelEvent = None, reportStatus = None):
+    # The last guard before the add-on is replaced: an Archicad of its
+    # version that still runs is waited for, so the add-on is never replaced
+    # under it.
+    isReported = False
+    while IsArchicadVersionRunning (updateTarget.version):
+        if not isReported and reportStatus is not None:
+            reportStatus (GetText ('statusWaitingForOtherArchicad'))
+            isReported = True
+        deadline = time.monotonic () + ARCHICAD_RUNNING_POLL_SECONDS
+        while time.monotonic () < deadline:
+            if cancelEvent is not None and cancelEvent.is_set ():
+                raise UpdateCancelledError (GetText ('waitingCancelled'))
+            time.sleep (ARCHICAD_POLL_INTERVAL_SECONDS)
+
+
+def RemovePendingMarker (updateTarget):
+    if updateTarget.pendingMarkerPath is not None:
+        RemovePathQuietly (updateTarget.pendingMarkerPath)
+
+
+# Finishing the update at the next login. Most people close Archicad by
+# shutting the computer down or logging off, which ends this waiting
+# installer too, before or while Archicad exits. So that the update is not
+# lost then, the waiting installer asks the system to run it again at the
+# next login with --finishUpdate: on Windows through a RunOnce value of the
+# user (registered when the wait starts, as a process that is ended gets no
+# warning, and removed when the wait ends), on macOS through a LaunchAgent,
+# registered when the system asks the installer to quit while it waits (a
+# logout), which removes itself when it runs. --finishUpdate reads the add-on
+# and version from a small file next to the pending marker, deletes it, and
+# runs update mode without an Archicad to quit.
+FINISH_UPDATE_RUN_ONCE_KEY = r'Software\Microsoft\Windows\CurrentVersion\RunOnce'
+FINISH_UPDATE_LAUNCH_AGENT_PREFIX = 'com.enzyme-apd.tapir.'
+FINISH_UPDATE_RUN_ONCE_MAX_LENGTH = 260
+
+
+def GetFinishUpdateName (updateTarget):
+    # 'TapirFinishUpdate_<hash>' from the marker 'TapirPendingUpdate_<hash>.txt',
+    # so that each add-on file has its own; None without a marker.
+    if updateTarget.pendingMarkerPath is None:
+        return None
+    markerName = os.path.splitext (os.path.basename (updateTarget.pendingMarkerPath))[0]
+    return 'TapirFinishUpdate_' + markerName.rsplit ('_', 1)[-1]
+
+
+def GetFinishUpdateRequestPath (updateTarget):
+    name = GetFinishUpdateName (updateTarget)
+    if name is None:
+        return None
+    return os.path.join (os.path.dirname (os.path.abspath (updateTarget.pendingMarkerPath)), name + '.json')
+
+
+def WriteFinishUpdateRequest (updateTarget):
+    # Returns the path of the request file, or None.
+    requestPath = GetFinishUpdateRequestPath (updateTarget)
+    if requestPath is None:
+        return None
+    request = { 'addOnFile' : updateTarget.addOnFilePath, 'version' : updateTarget.version }
+    with open (requestPath, 'w', encoding = 'utf-8') as requestFile:
+        json.dump (request, requestFile)
+    return requestPath
+
+
+def ReadFinishUpdateRequest (requestPath):
+    # The request of --finishUpdate, deleted once read, or None when it is
+    # not there (the update was finished or given up already).
+    try:
+        with open (requestPath, encoding = 'utf-8') as requestFile:
+            request = json.load (requestFile)
+    except (OSError, ValueError):
+        return None
+    RemovePathQuietly (requestPath)
+    if not isinstance (request, dict) or not isinstance (request.get ('addOnFile'), str) or not request.get ('version'):
+        return None
+    return request
+
+
+def GetFinishUpdateArguments (request, language = None):
+    # The update mode options that finish the update of a request.
+    arguments = ['--addOnFile', request['addOnFile'], '--versions', str (request['version'])]
+    if language is not None:
+        arguments += ['--language', language]
+    return arguments
+
+
+def GetFinishUpdateCommandLine (requestPath):
+    program, programArguments = GetOwnCommandLine (['--finishUpdate', requestPath])
+    return subprocess.list2cmdline ([program] + programArguments)
+
+
+def RegisterFinishAtNextLoginWin (updateTarget):
+    # Returns True when registered.
+    if not IsUsingWindows ():
+        return False
+    try:
+        import winreg
+        requestPath = WriteFinishUpdateRequest (updateTarget)
+        if requestPath is None:
+            return False
+        commandLine = GetFinishUpdateCommandLine (requestPath)
+        if len (commandLine) >= FINISH_UPDATE_RUN_ONCE_MAX_LENGTH:
+            # Windows does not run a longer RunOnce command.
+            RemovePathQuietly (requestPath)
+            return False
+        with winreg.CreateKey (winreg.HKEY_CURRENT_USER, FINISH_UPDATE_RUN_ONCE_KEY) as key:
+            winreg.SetValueEx (key, GetFinishUpdateName (updateTarget), 0, winreg.REG_SZ, commandLine)
+        return True
+    except Exception:
+        return False
+
+
+def UnregisterFinishAtNextLogin (updateTarget):
+    # The wait ended here (updated, given up or cancelled): nothing is left
+    # to finish at the next login.
+    requestPath = GetFinishUpdateRequestPath (updateTarget)
+    if requestPath is not None:
+        RemovePathQuietly (requestPath)
+    if IsUsingWindows () and GetFinishUpdateName (updateTarget) is not None:
+        try:
+            import winreg
+            with winreg.OpenKey (winreg.HKEY_CURRENT_USER, FINISH_UPDATE_RUN_ONCE_KEY, 0, winreg.KEY_SET_VALUE) as key:
+                winreg.DeleteValue (key, GetFinishUpdateName (updateTarget))
+        except OSError:
+            pass
+
+
+def GetFinishUpdateLaunchAgentPath (updateTarget, launchAgentsFolderPath = None):
+    if launchAgentsFolderPath is None:
+        launchAgentsFolderPath = os.path.join (os.path.expanduser ('~'), 'Library', 'LaunchAgents')
+    return os.path.join (launchAgentsFolderPath, FINISH_UPDATE_LAUNCH_AGENT_PREFIX + GetFinishUpdateName (updateTarget) + '.plist')
+
+
+def GetFinishUpdateLaunchAgent (updateTarget, requestPath, plistPath):
+    # Runs the installer once at the next login. It deletes its own plist
+    # first, so that it never runs a second time, also when the installer is
+    # gone by then.
+    program, programArguments = GetOwnCommandLine (['--finishUpdate', requestPath])
+    return {
+        'Label' : os.path.splitext (os.path.basename (plistPath))[0],
+        'ProgramArguments' : ['/bin/sh', '-c', 'rm -f ' + shlex.quote (plistPath) + '; exec "$@"', 'sh', program] + programArguments,
+        'RunAtLoad' : True,
+    }
+
+
+def RegisterFinishAtNextLoginMac (updateTarget, launchAgentsFolderPath = None):
+    # Returns True when registered.
+    if GetFinishUpdateName (updateTarget) is None:
+        return False
+    try:
+        requestPath = WriteFinishUpdateRequest (updateTarget)
+        plistPath = GetFinishUpdateLaunchAgentPath (updateTarget, launchAgentsFolderPath)
+        os.makedirs (os.path.dirname (plistPath), exist_ok = True)
+        with open (plistPath, 'wb') as plistFile:
+            plistlib.dump (GetFinishUpdateLaunchAgent (updateTarget, requestPath, plistPath), plistFile)
+        return True
+    except Exception:
+        return False
 
 
 def GetReleaseName (releaseInfo):
@@ -2902,14 +3418,23 @@ def UpdateAddOn (updateTarget, releaseInfo, dryRun, statusCallback = None, progr
         if waitingCallback is not None:
             waitingCallback (isWaiting)
 
-    asset = FindAssetForVersion (releaseInfo, updateTarget.version)
-    if asset is None:
-        raise InstallerError (GetText ('noAddOnForVersion', updateTarget.version, releaseInfo.get ('tag_name', '?')))
     targetPath = updateTarget.addOnFilePath
     archicadPort = updateTarget.archicadPort
-    restartArchicad = archicadPort is not None and updateTarget.restartArchicad
+    isWaitingMode = updateTarget.waitForArchicadExit
+    restartArchicad = archicadPort is not None and updateTarget.restartArchicad and not isWaitingMode
+    # However a waiting update ends, nothing is pending any more afterwards;
+    # a dry run touches nothing, so it leaves the marker alone.
+    removesPendingMarker = isWaitingMode and not dryRun
     workFolderPath = tempfile.mkdtemp (prefix = 'TapirInstaller_')
     try:
+        if removesPendingMarker:
+            RegisterWaitingInstaller (updateTarget)
+            if updateTarget.administratorDeclined:
+                # Waiting days for Archicad would end in a replace that fails.
+                raise InstallerError (GetText ('waitingNeedsAdministrator'))
+        asset = FindAssetForVersion (releaseInfo, updateTarget.version)
+        if asset is None:
+            raise InstallerError (GetText ('noAddOnForVersion', updateTarget.version, releaseInfo.get ('tag_name', '?')))
         # Archicad is only quit once the download succeeded.
         try:
             downloadedFilePath = DownloadAsset (asset, workFolderPath, progressCallback)
@@ -2917,6 +3442,11 @@ def UpdateAddOn (updateTarget, releaseInfo, dryRun, statusCallback = None, progr
             raise
         except Exception as e:
             raise InstallerError (GetText ('downloadFailed', asset['name'], e))
+        if isWaitingMode:
+            if dryRun:
+                return GetText ('dryRunWaiting', updateTarget.archicadPid, targetPath, asset['name'])
+            return UpdateAddOnWhenArchicadExits (updateTarget, releaseInfo, downloadedFilePath, workFolderPath, ReportStatus, cancelEvent,
+                OnWaitingForArchicad)
         if dryRun:
             steps = [GetText ('dryRunReplace', targetPath, asset['name'])]
             if archicadPort is not None:
@@ -2971,6 +3501,56 @@ def UpdateAddOn (updateTarget, releaseInfo, dryRun, statusCallback = None, progr
         return resultText
     finally:
         shutil.rmtree (workFolderPath, ignore_errors = True)
+        if removesPendingMarker:
+            RemovePendingMarker (updateTarget)
+
+
+def UpdateAddOnWhenArchicadExits (updateTarget, releaseInfo, downloadedFilePath, workFolderPath, reportStatus, cancelEvent,
+        onWaitingForArchicad):
+    # Waiting mode of UpdateAddOn, after the download. Archicad is neither
+    # asked to quit nor started again. onWaitingForArchicad (True) while it
+    # waits makes the GUI's Cancel button (and closing its window) cancel
+    # the wait. The add-on is prepared only after the wait, inside the lock:
+    # its copy next to the add-on (<add-on>.new on Windows) is the one a
+    # regular update of the same add-on uses too, which may run meanwhile.
+    # The replacement is retried only briefly: every Archicad that runs the
+    # same add-on file and registered in the marker has exited, so if the file
+    # stays locked, an Archicad that did not register runs it, and the update
+    # is given up. While it waits, the update is registered to be finished at
+    # the next login, in case the computer is shut down with Archicad open.
+    targetPath = updateTarget.addOnFilePath
+    RegisterFinishAtNextLoginWin (updateTarget)
+    try:
+        onWaitingForArchicad (True)
+        try:
+            WaitForArchicadExit (updateTarget, cancelEvent, reportStatus)
+            WaitWhileArchicadVersionRuns (updateTarget, cancelEvent, reportStatus)
+        finally:
+            onWaitingForArchicad (False)
+        return ReplaceAddOnAfterArchicadExited (updateTarget, releaseInfo, downloadedFilePath, workFolderPath, reportStatus)
+    finally:
+        UnregisterFinishAtNextLogin (updateTarget)
+
+
+def ReplaceAddOnAfterArchicadExited (updateTarget, releaseInfo, downloadedFilePath, workFolderPath, reportStatus):
+    targetPath = updateTarget.addOnFilePath
+    reportStatus (GetText ('statusInstalling'))
+    try:
+        # One update per Archicad, held only while the add-on is replaced.
+        with UpdateLock (updateTarget, False, isForReplacement = True):
+            try:
+                preparedPath = PrepareAddOnUpdate (downloadedFilePath, targetPath, workFolderPath)
+                replaceWarningText = ReplaceAddOn (preparedPath, targetPath, WAITING_REPLACE_RETRY_TIMEOUT_SECONDS)
+            finally:
+                RemoveNewAddOnCopy (targetPath)
+    except (UpdateRunningError, InstallerError) as e:
+        raise InstallerError (GetText ('waitingReplaceFailed', str (e)))
+    except Exception as e:
+        raise InstallerError (GetText ('waitingReplaceFailed', GetText ('replaceFailed', targetPath, e)))
+    resultText = GetText ('updated', GetReleaseName (releaseInfo)) + ' ' + GetText ('archicadNotStartedAgain')
+    if replaceWarningText is not None:
+        raise InstallerWarning (resultText + ' ' + replaceWarningText)
+    return resultText
 
 
 def RunConsoleUpdate (args):
@@ -3275,6 +3855,7 @@ def EnableWindowsHighDpi ():
 def RunGuiInstaller (args):
     import tkinter
     import tkinter.font
+    import tkinter.messagebox
     import webbrowser
 
     EnableWindowsHighDpi ()
@@ -3514,6 +4095,7 @@ def RunGuiInstaller (args):
             # Set while the update waits for Archicad to quit: then the Close
             # button cancels the wait.
             self.isWaitingForArchicad = False
+            self.wasMinimizedForWaiting = False
             self.cancelEvent = None
             try:
                 self.installMode = GetInstallMode (args)
@@ -3619,7 +4201,7 @@ def RunGuiInstaller (args):
                 # Archicad closed, or the add-on half replaced.
                 self.protocol ('WM_DELETE_WINDOW', self.OnCloseRequested)
                 if IsUsingMacOS ():
-                    self.createcommand ('::tk::mac::Quit', self.OnCloseRequested)
+                    self.createcommand ('::tk::mac::Quit', self.OnMacQuitRequested)
             self.UpdateButtonStates ()
 
             threading.Thread (target = self.InitializeInBackground, daemon = True).start ()
@@ -3632,9 +4214,31 @@ def RunGuiInstaller (args):
             # the wait for Archicad, and is ignored during the rest of the work.
             self.closeButton.OnClicked ()
 
+        def IsWaitingForArchicadExit (self):
+            # The waiting mode, while it waits for Archicad to close by itself.
+            return (isUpdateMode and self.isWaitingForArchicad and len (self.rows) > 0
+                and self.rows[0].installation.waitForArchicadExit)
+
+        def OnMacQuitRequested (self):
+            # macOS asks the installer to quit when the user logs out or shuts
+            # down, often before Archicad has exited: the update is then
+            # finished at the next login, and the logout is not held up by a
+            # question.
+            if self.IsWaitingForArchicadExit () and not self.cancelEvent.is_set ():
+                RegisterFinishAtNextLoginMac (self.rows[0].installation)
+                self.destroy ()
+                return
+            self.OnCloseRequested ()
+
         def OnCloseClicked (self):
             if not self.isWorking:
                 self.destroy ()
+                return
+            # The waiting installer stays open while Archicad runs, maybe for
+            # days, so closing its window by mistake must not cancel the
+            # update without asking.
+            if self.IsWaitingForArchicadExit () and not tkinter.messagebox.askyesno (INSTALLER_TITLE, GetText ('confirmCancelWaiting'),
+                    icon = 'warning', default = 'no', parent = self):
                 return
             # The button is only enabled while waiting for Archicad to quit.
             # If Archicad quits meanwhile, the update still goes on.
@@ -3645,7 +4249,14 @@ def RunGuiInstaller (args):
         def ShowWaitingForArchicad (self, isWaiting):
             self.isWaitingForArchicad = isWaiting
             if isWaiting:
-                self.ShowResult (GetText ('waitingForArchicadHint'), 'busy')
+                # The waiting mode waits for Archicad to close by itself.
+                isWaitingForExit = isUpdateMode and len (self.rows) > 0 and self.rows[0].installation.waitForArchicadExit
+                self.ShowResult (GetText ('waitingForArchicadExitHint' if isWaitingForExit else 'waitingForArchicadHint'), 'busy')
+                if isWaitingForExit and not self.wasMinimizedForWaiting:
+                    # Out of the way while the user works on: the window only
+                    # matters once Archicad closes.
+                    self.wasMinimizedForWaiting = True
+                    self.iconify ()
             else:
                 self.resultLabel.pack_forget ()
             self.UpdateButtonStates ()
@@ -3965,6 +4576,9 @@ def RunGuiInstaller (args):
                 self.canUpdateAgain = False
             self.UpdateButtonStates ()
             self.ShowResult (resultText, kind)
+            if self.wasMinimizedForWaiting and kind != 'success':
+                # A minimized waiting installer shows what went wrong.
+                self.deiconify ()
             if isUpdateMode and kind == 'success' and not args.dryRun:
                 self.after (3000, self.destroy)
 
@@ -4023,6 +4637,9 @@ def Main ():
     parser.add_argument ('--addOnFile', dest = 'addOnFilePath', type = str, default = None, help = 'update mode: replace this Tapir Add-On (.apx file or .bundle folder) with the latest release (requires --versions with one version)')
     parser.add_argument ('--archicadPort', dest = 'archicadPort', type = int, default = None, help = 'update mode: quit the Archicad listening on this port before replacing the add-on, and start it again afterwards')
     parser.add_argument ('--archicadPid', dest = 'archicadPid', type = int, default = None, help = 'update mode: also wait for this Archicad process to exit (requires --archicadPort)')
+    parser.add_argument ('--waitForArchicadExit', dest = 'waitForArchicadExit', action = 'store_true', help = 'update mode: do not quit Archicad; replace the add-on once the --archicadPid process has exited, and do not start Archicad again')
+    parser.add_argument ('--pendingMarker', dest = 'pendingMarkerPath', type = str, default = None, help = 'update mode: the marker file of the pending update (with --waitForArchicadExit); deleted when the update ended')
+    parser.add_argument ('--finishUpdate', dest = 'finishUpdatePath', type = str, default = None, help = 'update mode: finish an update that waited for Archicad to close, from the request file the waiting installer wrote (run at the next login)')
     parser.add_argument ('--noRestart', dest = 'noRestart', action = 'store_true', help = 'update mode: do not start Archicad again after the update (for testing)')
     parser.add_argument ('--language', dest = 'language', type = str, default = None,
         help = 'the language of the texts: a code of archicad-addon/Sources/LOCALIZATION.md (e.g. INT, GER) or a language tag (e.g. de-DE); default: the language of the operating system')
@@ -4030,6 +4647,27 @@ def Main ():
     # to an older installer: the windowed executable would exit silently.
     args, unknownArgs = parser.parse_known_args ()
     SetLanguage (GetRequestedLanguage (args.language))
+    args.administratorDeclined = False
+
+    # The update that waited for Archicad to close, finished at the next
+    # login: update mode for the add-on of the request, without an Archicad
+    # to quit. The request is gone once it was used, so it runs only once.
+    if args.finishUpdatePath is not None:
+        request = ReadFinishUpdateRequest (args.finishUpdatePath)
+        # Nothing to do (and nothing shown at login) when the add-on is gone
+        # (uninstalled), or when an Archicad of its version runs already (the
+        # system reopened it at login): the add-on is never replaced under a
+        # running Archicad, and the Add-On offers the update again.
+        if (request is None or not os.path.exists (request['addOnFile'])
+                or IsArchicadVersionRunning (request['version'])):
+            return 0
+        finishArguments = GetFinishUpdateArguments (request, args.language)
+        isConsole = args.console
+        args = parser.parse_known_args (finishArguments)[0]
+        args.console = isConsole
+        args.administratorDeclined = False
+        # The administrator prompt below starts the installer with these.
+        sys.argv = sys.argv[:1] + finishArguments
 
     # Update mode shows its progress in the GUI, although --versions would
     # otherwise mean console mode.
@@ -4044,7 +4682,9 @@ def Main ():
             StartAsAdministratorWin (sys.argv[1:])
             return 0
         except InstallerError:
-            pass
+            # A waiting update reports it at once (UpdateAddOn) instead of
+            # failing when Archicad closes.
+            args.administratorDeclined = True
     if args.console or (not isUpdateMode and (args.dryRun or args.uninstall or args.versions is not None or args.addOnsFolderPath is not None)):
         TryAttachWindowsConsole ()
         ReplaceUnprintableCharacters ()

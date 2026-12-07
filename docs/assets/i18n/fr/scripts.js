@@ -8,8 +8,12 @@
     'The script <em>schedule.</em>': 'Le catalogue des <em>scripts.</em>',
     'Scripts shared by architects. Each one is checked for safety and adapted to work in any office and any Archicad language before it is listed.':
         'Des scripts partagés par des architectes. Chacun est contrôlé pour sa sécurité et adapté pour fonctionner dans toute agence et dans toute langue d\'Archicad avant d\'être publié.',
-    '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Opening soon</strong> The scripts move to this page, and the list appears here as soon as the first ones are in. Until then, the scripts shared so far are on the <a href="https://tapir-marketplace.vercel.app/">current marketplace</a>, and you can <a href="share/">share your own</a>.':
-        '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Bientôt ouvert</strong> Les scripts arrivent sur cette page, et la liste s\'affichera ici dès que les premiers y seront. En attendant, les scripts partagés jusqu\'ici sont sur la <a href="https://tapir-marketplace.vercel.app/">marketplace actuelle</a>, et vous pouvez <a href="share/">partager les vôtres</a>.',
+    // the index of every script (tools/generate_script_list.py); the category names are above
+    'Every <em>script.</em>': 'Tous les <em>scripts.</em>',
+    'Every script shared so far, by category. Open one to see what it does, its screenshots and its code.':
+        'Tous les scripts partagés jusqu\'ici, par catégorie. Ouvrez-en un pour voir ce qu\'il fait, ses captures d\'écran et son code.',
+    // the title of one script's page ({name} is the script's name, which stays as it is)
+    '{name} – free Archicad script | Tapir': '{name} – script Archicad gratuit | Tapir',
 
     // The built-in scripts, shown until the marketplace has listings
     'Built in to <em>Tapir.</em>': 'Intégrés à <em>Tapir.</em>',
@@ -51,15 +55,23 @@
     'Marketplace · sorted by author': 'Marketplace · triée par auteur',
     'Marketplace · sorted by date updated': 'Marketplace · triée par date de mise à jour',
     'Updated {date}': 'Mis à jour le {date}',
+    'or later': 'ou plus récent',
     'Sort scripts': 'Trier les scripts',
     'Sort: by category': 'Trier : par catégorie',
     'Sort: by name, A–Z': 'Trier : par nom, A–Z',
     'Sort: by author': 'Trier : par auteur',
     'Sort: recently updated': 'Trier : mis à jour récemment',
+    'Sort: most downloaded': 'Trier : les plus téléchargés',
+    'Marketplace · most downloaded first': 'Marketplace · les plus téléchargés d’abord',
+    '{count} download': '{count} téléchargement',
+    '{count} downloads': '{count} téléchargements',
     'Script': 'Script',
     'Effect': 'Effet',
     'Author': 'Auteur',
     'Changes the model': 'Modifie le modèle',
+    'In the palette:': 'Dans la palette :',
+    'How to run it': 'Comment le lancer',
+    'Its code': 'Son code',
     'Writes files': 'Écrit des fichiers',
     'Read only': 'Lecture seule',
     'Not stated': 'Non indiqué',
@@ -82,8 +94,6 @@
     'Install and share': 'Installer et partager',
     'Install': 'Installer',
     'Install a script': 'Installer un script',
-    'Open a script here and follow its <em>Install in Tapir</em> steps. In short: download it into a folder and add that folder to the Tapir palette. The website is for browsing; scripts run in Archicad.':
-        'Ouvrez un script ici et suivez ses étapes <em>Installer dans Tapir</em>. En bref : téléchargez-le dans un dossier et ajoutez ce dossier à la palette Tapir. Le site sert à parcourir ; les scripts s\'exécutent dans Archicad.',
     'Step by step in Get started': 'Pas à pas dans Démarrer',
     'Wrote a script that saves you time? Share it, and we help you make it ready for other offices. No GitHub account needed.':
         'Vous avez écrit un script qui vous fait gagner du temps ? Partagez-le, et nous vous aidons à le préparer pour d\'autres agences. Aucun compte GitHub nécessaire.',
@@ -114,10 +124,6 @@
     'Install in Tapir': 'Installer dans Tapir',
     'Check that Archicad and Tapir are new enough: see <em>Archicad</em> and <em>Tapir</em> above.':
         'Vérifiez qu\'Archicad et Tapir sont assez récents : voir <em>Archicad</em> et <em>Tapir</em> ci-dessus.',
-    'When your Tapir palette lists scripts to install, find <strong class="detail-name-ref"></strong> there and install it.':
-        'Quand votre palette Tapir proposera des scripts à installer, cherchez-y <strong class="detail-name-ref"></strong> et installez-le.',
-    'Until then, download the script into a folder and add that folder to the palette, as <a href="../start/#marketplace">Get started</a> shows.':
-        'En attendant, téléchargez le script dans un dossier et ajoutez ce dossier à la palette, comme le montre <a href="../start/#marketplace">Démarrer</a>.',
     'Open the project, select what the script asks for, and run it from the palette.':
         'Ouvrez le projet, sélectionnez ce que le script demande et lancez-le depuis la palette.',
     'This script changes the model: read what it changes under <em>What it does</em> before you run it, and try it on a copy first.':
@@ -137,5 +143,16 @@
     'Browse scripts': 'Parcourir les scripts',
     'Made one of your own?': 'Vous en avez écrit un ?',
     'Share it, and any office can install it from the palette.': 'Partagez-le, et toute agence pourra l\'installer depuis la palette.',
-    'How sharing works': 'Comment fonctionne le partage'
+    'How sharing works': 'Comment fonctionne le partage',
+
+    // Drawn before and after of the built-in scripts, the Script Manager and the folded code
+    'Before': 'Avant',
+    'After': 'Après',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>: its <em>Get scripts</em> tab lists the scripts of this page, and <em>Install</em> puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.':
+        'Dans Archicad, choisissez <em>Tapir &gt; Script Manager...</em> : son onglet <em>Get scripts</em> liste les scripts de cette page, et <em>Install</em> en place un dans la palette Tapir. Le site sert à parcourir ; les scripts s\'exécutent dans Archicad.',
+    'Show the code': 'Afficher le code',
+    'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Get scripts</em> tab and click <em>Install</em>.':
+        'Dans Archicad, choisissez <em>Tapir &gt; Script Manager...</em>, trouvez <strong class="detail-name-ref"></strong> dans l\'onglet <em>Get scripts</em> et cliquez sur <em>Install</em>.',
+    // What to do with each code box
+    'install it with the Script Manager': 'à installer avec le Script Manager'
 });

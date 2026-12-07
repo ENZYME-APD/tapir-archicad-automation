@@ -20,8 +20,6 @@
     'The <a href="../api-coverage/">API coverage</a> page lists every function of the Archicad API and whether Tapir has a command for it. Use the <em>Archicad API request</em> issue form to ask for one that is missing.':
         '<a href="../api-coverage/">API 覆盖率</a>页面列出了 Archicad API 的每个函数，以及 Tapir 是否有对应的命令。缺少的函数可以用 <em>Archicad API request</em> issue 表单来请求。',
     'The issue bot picks it up': 'issue 机器人接手',
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        '清晰且确实需要的请求会像修复一样被实现：机器人编写代码并创建 pull request，然后请你试用。大的请求会拆分成几部分。设计尚未确定时，机器人会列出可选方案，由维护者决定。',
     'It ships on a Monday': '周一发布',
     'Merged changes are released every Monday. The release notes list them, and the add-on offers to update itself.':
         '已合并的更改每周一发布。发布说明会列出它们，插件也会提示自动更新。',
@@ -47,6 +45,23 @@
         '每个版本及其说明和下载。<span class="nowrap">命令参考</span>标明了每个命令是在哪个版本中加入的。',
     'See the releases': '查看版本',
 
+    // Coming next (next-release.js)
+    'Coming next': '即将推出',
+    'Coming <em>on Monday.</em>': '<em>周一</em>发布。',
+    'Merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': '自 {version} 版本以来已合并，将在 {date} 的版本中发布。每一行都是版本说明中的原文，为英文。',
+    'Nothing merged since version {version} is listed for the release on {date} yet. A change shows here within an hour of being merged, with the line the release notes will carry.': '自 {version} 版本以来，{date} 的版本暂时还没有列出任何内容。更改合并后一小时内会显示在这里，并附上版本说明中的那一行。',
+    'For scripts and AI assistants': '面向脚本和 AI 助手',
+    'Fixed': '已修复',
+    'What changes': '变化内容',
+    '1 new script': '1 个新脚本',
+    '{count} new scripts': '{count} 个新脚本',
+    '1 new component': '1 个新组件',
+    '{count} new components': '{count} 个新组件',
+    '1 new command': '1 个新命令',
+    '{count} new commands': '{count} 个新命令',
+    '1 fix': '1 项修复',
+    '{count} fixes': '{count} 项修复',
+    'The new commands': '新命令',
     // Recently shipped
     'Recently shipped': '最近发布',
     'Already <em>here.</em>': '已经<em>实现。</em>',
@@ -92,5 +107,30 @@
     'Open an issue, or describe it on Discord and the bot files it for you.':
         '创建一个 issue，或在 Discord 上描述，机器人会替你提交。',
     'Request a feature on GitHub': '在 GitHub 上请求功能',
-    'Ask on Discord': '在 Discord 上提问'
+    'Ask on Discord': '在 Discord 上提问',
+
+    // The community test runner tries feature pull requests too
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
+        '清晰且确实需要的请求会像修复一样被实现：机器人编写代码并创建 pull request，然后请你试用，测试者的 <a href="../test/">community test runners</a> 也会这样做。大的请求会拆分成几部分。设计尚未确定时，机器人会列出可选方案，由维护者决定。',
+    // Drawings
+    'From a message to an issue':
+        '从一条消息到一个 issue',
+    'Can Tapir number the doors along a polyline I draw through the plan, in the order it passes them?':
+        'Tapir 能否沿着我在平面图中画的一条多段线，按它经过的顺序给门编号？',
+    '<strong>On Discord.</strong> Say it in your own words: what you want to do in Archicad.':
+        '<strong>在 Discord 上。</strong>用你自己的话说：你想在 Archicad 中做什么。',
+    '<strong>On GitHub.</strong> The bot files it as an issue by itself, with a link back to your message.':
+        '<strong>在 GitHub 上。</strong>机器人会自动把它建成 issue，并附上指回你消息的链接。',
+    'The issue form':
+        'issue 表单',
+    '<strong>The <em>Archicad API request</em> form.</strong> Name the functions as the API coverage page lists them, and say what you would do with them.':
+        '<strong><em>Archicad API request</em> 表单。</strong>按 API 覆盖页面列出的名称写出函数，并说明你要用它们做什么。',
+    'What a request goes through':
+        '一个请求要经过的流程',
+    '<strong>The pull request.</strong> Built for every Archicad version, reviewed, tested in real Archicads, and waiting for you to try it.':
+        '<strong>拉取请求。</strong>为每个 Archicad 版本构建、经过审查、在真实的 Archicad 中测试，等你来试用。',
+    'The update in Archicad':
+        '在 Archicad 中更新',
+    '<strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.':
+        '<strong>周一，在 Archicad 中。</strong>Tapir 会自己提示新版本，你同意后就更新并重启 Archicad。'
 });

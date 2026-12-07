@@ -1,0 +1,125 @@
+{
+  "title": "SetMarquee draws a rectangle, a rotated rectangle and a multi-story polygon marquee in the floor plan, GetMarquee reads each back, and an empty SetMarquee removes it",
+  "minTapir": "2.0.0",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "no marquee in the new project",
+      "command": "GetMarquee",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "type", "eq": "none", "name": "no marquee yet" }
+      ]
+    },
+    {
+      "id": "rectangle marquee from (700, 700) to (704, 703)",
+      "command": "SetMarquee",
+      "creates": false,
+      "params": { "box": { "xMin": 700.0, "yMin": 700.0, "xMax": 704.0, "yMax": 703.0 } },
+      "expect": [
+        { "path": "success", "eq": true, "name": "marquee set" }
+      ]
+    },
+    {
+      "id": "the rectangle read back",
+      "command": "GetMarquee",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "type", "eq": "rectangle", "name": "a rectangle" },
+        { "path": "multiStory", "eq": false, "name": "single-story by default" },
+        { "path": "box.xMin", "approx": 700.0, "name": "xMin" },
+        { "path": "box.yMin", "approx": 700.0, "name": "yMin" },
+        { "path": "box.xMax", "approx": 704.0, "name": "xMax" },
+        { "path": "box.yMax", "approx": 703.0, "name": "yMax" },
+        { "path": "polygon", "len": 4, "name": "its outline has four corners" }
+      ]
+    },
+    {
+      "id": "the same box rotated by 0.3 rad around the project origin, multi-story",
+      "command": "SetMarquee",
+      "creates": false,
+      "params": { "box": { "xMin": 700.0, "yMin": 700.0, "xMax": 704.0, "yMax": 703.0 }, "rotationAngle": 0.3, "multiStory": true },
+      "expect": [
+        { "path": "success", "eq": true, "name": "marquee set" }
+      ]
+    },
+    {
+      "id": "the rotated rectangle read back",
+      "command": "GetMarquee",
+      "creates": false,
+      "params": {},
+      "save": { "px0": "polygon[0].x", "px1": "polygon[1].x", "px2": "polygon[2].x", "px3": "polygon[3].x",
+                "py0": "polygon[0].y", "py1": "polygon[1].y", "py2": "polygon[2].y", "py3": "polygon[3].y" },
+      "expect": [
+        { "path": "type", "eq": "rotatedRectangle", "name": "a rotated rectangle" },
+        { "path": "multiStory", "eq": true, "name": "multi-story" },
+        { "path": "rotationAngle", "approx": 0.3, "tol": 0.001, "name": "rotation angle" },
+        { "path": "polygon", "len": 4, "name": "four corners" },
+        { "path": "box.xMin", "approx": 700.0, "name": "the box is kept as given, in the rotated coordinate system: xMin" },
+        { "path": "box.yMax", "approx": 703.0, "name": "the box is kept as given: yMax" },
+        { "expr": "(${px0} + ${px1} + ${px2} + ${px3}) / 4", "approx": 463.34, "tol": 0.05, "name": "the corners are centered on the box center (702, 701.5) rotated around the origin: x" },
+        { "expr": "(${py0} + ${py1} + ${py2} + ${py3}) / 4", "approx": 877.62, "tol": 0.05, "name": "the corners are centered on the box center rotated around the origin: y" }
+      ]
+    },
+    {
+      "id": "a triangle polygon marquee, multi-story",
+      "command": "SetMarquee",
+      "creates": false,
+      "params": { "polygon": [ { "x": 700, "y": 700 }, { "x": 706, "y": 700 }, { "x": 706, "y": 704 } ], "multiStory": true },
+      "expect": [
+        { "path": "success", "eq": true, "name": "marquee set" }
+      ]
+    },
+    {
+      "id": "the polygon read back",
+      "command": "GetMarquee",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "type", "eq": "polygon", "name": "a polygon" },
+        { "path": "multiStory", "eq": true, "name": "multi-story" },
+        { "path": "polygon", "len": 3, "name": "three vertices" },
+        { "path": "polygon[*].x", "contains": 706.0, "name": "a vertex at x = 706" },
+        { "path": "polygon[*].y", "contains": 704.0, "name": "a vertex at y = 704" }
+      ]
+    },
+    {
+      "id": "polygon and box together are refused",
+      "command": "SetMarquee",
+      "creates": false,
+      "params": { "polygon": [ { "x": 700, "y": 700 }, { "x": 706, "y": 700 }, { "x": 706, "y": 704 } ], "box": { "xMin": 700.0, "yMin": 700.0, "xMax": 704.0, "yMax": 703.0 } },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" },
+        { "path": "error.message", "contains": "either polygon or box", "name": "says so" }
+      ]
+    },
+    {
+      "id": "without polygon and box the marquee is removed",
+      "command": "SetMarquee",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": true, "name": "marquee removed" }
+      ]
+    },
+    {
+      "id": "no marquee any more",
+      "command": "GetMarquee",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "type", "eq": "none", "name": "no marquee" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "SetMarquee", "params": {} }
+  ]
+}

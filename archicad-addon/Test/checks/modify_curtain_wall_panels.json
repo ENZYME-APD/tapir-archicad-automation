@@ -57,7 +57,11 @@
         { "path": "detailsOfElements[0].type", "eq": "CurtainWallPanel", "name": "the saved subelement is a panel" },
         { "path": "detailsOfElements[0].details.classIndex", "eq": 1, "name": "GetDetailsOfElements reports the panel class of the cells" },
         { "path": "detailsOfElements[0].details.className", "exists": true, "name": "and its name" },
-        { "path": "detailsOfElements[1].details.classIndex", "eq": 1, "name": "the second panel has class 1 too" }
+        { "path": "detailsOfElements[1].details.classIndex", "eq": 1, "name": "the second panel has class 1 too" },
+        { "path": "detailsOfElements[0].details.polygonCoordinates", "len": 5, "name": "the first panel's polygon has its 4 corners, closed" },
+        { "path": "detailsOfElements[0].details.frames", "len": 4, "name": "the first panel has the 4 frames around it" },
+        { "path": "detailsOfElements[1].details.polygonCoordinates", "len": 5, "name": "the second panel's polygon has its 4 corners, closed" },
+        { "path": "detailsOfElements[1].details.frames", "len": 4, "name": "the second panel has the 4 frames around it" }
       ]
     },
     {

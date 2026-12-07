@@ -18,10 +18,8 @@
         'Scrivilo su Discord o apri una issue su GitHub. Descrivi il compito in Archicad, non solo il comando: «numerare le porte lungo una linea», «leggere la superficie di ogni zona». Un messaggio Discord che sembra una richiesta di funzionalità diventa da solo una issue su GitHub, con l\'etichetta <code>enhancement</code>.',
     'Asking for a part of the Archicad API?': 'Ti serve una parte dell\'API di Archicad?',
     'The <a href="../api-coverage/">API coverage</a> page lists every function of the Archicad API and whether Tapir has a command for it. Use the <em>Archicad API request</em> issue form to ask for one that is missing.':
-        'La pagina <a href="../api-coverage/">Copertura dell’API</a> elenca ogni funzione dell\'API di Archicad e indica se Tapir ha un comando per essa. Usa il modulo di issue <em>Archicad API request</em> per chiederne una che manca.',
+        'La pagina <a href="../api-coverage/">Copertura dell\'API</a> elenca ogni funzione dell\'API di Archicad e indica se Tapir ha un comando per essa. Usa il modulo di issue <em>Archicad API request</em> per chiederne una che manca.',
     'The issue bot picks it up': 'Il bot delle issue la prende in carico',
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        'Una richiesta chiara e voluta viene realizzata come una correzione: il bot la scrive e apre una pull request, e ti viene chiesto di provarla. Una richiesta grande viene divisa in parti. Quando il progetto è aperto, il bot descrive le scelte e decide un maintainer.',
     'It ships on a Monday': 'Esce di lunedì',
     'Merged changes are released every Monday. The release notes list them, and the add-on offers to update itself.':
         'Le modifiche unite vengono pubblicate ogni lunedì. Le note di rilascio le elencano, e l\'add-on si offre di aggiornarsi da solo.',
@@ -47,6 +45,23 @@
         'Ogni versione, con le sue note e i download. Il <span class="nowrap">riferimento dei comandi</span> mostra la versione in cui è arrivato ogni comando.',
     'See the releases': 'Vedi le versioni',
 
+    // Coming next (next-release.js)
+    'Coming next': 'In arrivo',
+    'Coming <em>on Monday.</em>': 'Arriva <em>lunedì.</em>',
+    'Merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': 'Integrato dalla versione {version} e disponibile nella versione di {date}. Ogni riga è quella delle note di rilascio, in inglese.',
+    'Nothing merged since version {version} is listed for the release on {date} yet. A change shows here within an hour of being merged, with the line the release notes will carry.': 'Per la versione di {date} non è ancora elencato nulla di integrato dalla versione {version}. Una modifica compare qui entro un\'ora dall\'integrazione, con la riga delle note di rilascio.',
+    'For scripts and AI assistants': 'Per script e assistenti IA',
+    'Fixed': 'Corretto',
+    'What changes': 'Cosa cambia',
+    '1 new script': '1 nuovo script',
+    '{count} new scripts': '{count} nuovi script',
+    '1 new component': '1 nuovo componente',
+    '{count} new components': '{count} nuovi componenti',
+    '1 new command': '1 nuovo comando',
+    '{count} new commands': '{count} nuovi comandi',
+    '1 fix': '1 correzione',
+    '{count} fixes': '{count} correzioni',
+    'The new commands': 'I nuovi comandi',
     // Recently shipped
     'Recently shipped': 'Uscito di recente',
     'Already <em>here.</em>': 'Già <em>qui.</em>',
@@ -92,5 +107,30 @@
     'Open an issue, or describe it on Discord and the bot files it for you.':
         'Apri una issue, oppure descrivilo su Discord e il bot la apre per te.',
     'Request a feature on GitHub': 'Chiedi una funzionalità su GitHub',
-    'Ask on Discord': 'Chiedi su Discord'
+    'Ask on Discord': 'Chiedi su Discord',
+
+    // The community test runner tries feature pull requests too
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
+        'Una richiesta chiara e voluta viene realizzata come una correzione: il bot la scrive e apre una pull request, e ti viene chiesto di provarla, come fanno i <a href="../test/">community test runners</a> dei tester. Una richiesta grande viene divisa in parti. Quando il progetto è aperto, il bot descrive le scelte e decide un maintainer.',
+    // Drawings
+    'From a message to an issue':
+        'Da un messaggio a una issue',
+    'Can Tapir number the doors along a polyline I draw through the plan, in the order it passes them?':
+        'Tapir può numerare le porte lungo una polilinea che disegno nella pianta, nell\'ordine in cui le attraversa?',
+    '<strong>On Discord.</strong> Say it in your own words: what you want to do in Archicad.':
+        '<strong>Su Discord.</strong> Dillo con parole tue: cosa vuoi fare in Archicad.',
+    '<strong>On GitHub.</strong> The bot files it as an issue by itself, with a link back to your message.':
+        '<strong>Su GitHub.</strong> Il bot ne fa una issue da solo, con un link al tuo messaggio.',
+    'The issue form':
+        'Il modulo della issue',
+    '<strong>The <em>Archicad API request</em> form.</strong> Name the functions as the API coverage page lists them, and say what you would do with them.':
+        '<strong>Il modulo <em>Archicad API request</em>.</strong> Indica le funzioni come le elenca la pagina della copertura dell\'API, e di\' cosa ci faresti.',
+    'What a request goes through':
+        'Il percorso di una richiesta',
+    '<strong>The pull request.</strong> Built for every Archicad version, reviewed, tested in real Archicads, and waiting for you to try it.':
+        '<strong>La pull request.</strong> Compilata per ogni versione di Archicad, revisionata, provata in Archicad veri e pronta perché tu la provi.',
+    'The update in Archicad':
+        'L\'aggiornamento in Archicad',
+    '<strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.':
+        '<strong>Il lunedì, in Archicad.</strong> Tapir ti propone la nuova versione, poi si aggiorna e riavvia Archicad se accetti.'
 });

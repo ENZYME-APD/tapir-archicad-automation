@@ -22,22 +22,44 @@ not exist yet. Its list of scripts is built when Archicad starts and again when 
   }
   ```
 
-  Every file below `relativeLoc` in the repository's default branch is downloaded into a temporary
-  folder, keeping its path, so a script finds the files next to it. The scripts are listed as
-  `<file name> (<displayName>)`, or `<file name> (<repoOwner>/<repoName>)` without a `displayName`.
+  This entry is not downloaded: the add-on carries the files of this folder, packed into it when it
+  is built, and writes them out to a temporary folder, keeping their paths, so a script finds the
+  files next to it. They are written only when the files there are not the add-on's (the first
+  start, after a Tapir update, or when the system emptied its temporary folder), and Tapir asks
+  GitHub nothing for them. So the built-in scripts are the ones of your Tapir release, which use the
+  commands it has, and a script changed here reaches you with the next Tapir update. Remove the
+  entry to hide them. To keep one script as it is when Tapir is updated, tick *Keep this version*
+  for it in the Script Manager: a copy is installed like a marketplace script and listed in its
+  place (#3047); *Use Tapir's version* goes back to the built-in one.
+
+  Every file below `relativeLoc` of any other repository, in its default branch, is downloaded into
+  the same temporary folder, keeping its path. The download runs in the background, so Archicad
+  never waits for GitHub: the palette first lists the files downloaded the last time, and lists them
+  again once the new download is done. Only what changed is downloaded: one request asks GitHub
+  whether the folder changed since the last download, and when it did, only the changed subfolders
+  are listed and only the new and changed files downloaded (a file deleted from the temporary folder
+  is downloaded again). A repository that cannot be reached keeps its earlier files. The scripts are
+  listed as `<file name> (<displayName>)`, or `<file name> (<repoOwner>/<repoName>)` without a
+  `displayName`.
 - **`localFolders`:** folders on your computer or a network drive (`displayName`, `path`). The
   scripts run from where they are; nothing is copied.
+
+  The Script Manager's *Add scripts...* button adds either for you (*A folder of scripts...*,
+  *A GitHub repository...*), keeping every other key of `config.json`; right-click the folder or
+  repository in its *My scripts* tab to take it out of the list again (nothing is deleted).
 - The `Documents/Tapir/custom-scripts` folder and the scripts added with the Script Manager's
-  *Add Script* button. To organize your scripts, put them in subfolders of `custom-scripts`:
+  *Add scripts... > A script file...* (or dropped on its list). *New script...* writes a new
+  script there, the website's first tutorial script, and opens it in your editor. To organize your scripts, put them in subfolders of `custom-scripts`:
   the `.py` files directly in each subfolder are listed after the folder's own files, under a
   bold heading with the subfolder's name, by folder and file name. Only one level is read, and
   folders whose name starts with `.` or `_` and `utilities` folders (helper modules) are skipped.
-  The *Scripts folder* button at the top right of the Script Manager's Scripts tab opens
-  `custom-scripts` in Explorer or the Finder (and creates it when it is missing); scripts put
-  there are listed after *Reload scripts...*.
+  *Add scripts... > Open my scripts folder* in the Script Manager opens `custom-scripts` in
+  Explorer or the Finder (and creates it when it is missing); scripts put there are listed after
+  *Reload scripts...*. A file deleted in the Script Manager goes to `Documents/Tapir/removed-scripts`,
+  and *Undo* puts it back until Archicad is started again.
 
 By default only the `.py` files directly in `relativeLoc` (or the local folder) are listed; files in
-subfolders, like `utilities/` here, are downloaded but not listed. That is how helper modules and
+subfolders, like `utilities/` here, are downloaded (here: written out) but not listed. That is how helper modules and
 [template/TEMPLATE.py](template/TEMPLATE.py) stay out of the list. A repository or local folder can
 change this with patterns, which are regular expressions that must match the whole path:
 
@@ -45,7 +67,11 @@ change this with patterns, which are regular expressions that must match the who
 | --- | --- | --- |
 | `excludePattern` | The path in the repository, including `relativeLoc` (`builtin-scripts/Foo.py`); in a local folder, the path relative to the folder (`Foo.py`) | Every file that does not match is listed, `.py` or not, in subfolders too |
 | `includePattern` | The same | Only the matching files are listed; ignored when `excludePattern` is set |
-| `excludeFromDownloadPattern` (repositories only) | `<repoOwner>/<repoName>/<path in the repository>` | The matching files are not downloaded |
+| `excludeFromDownloadPattern` (repositories only) | `<repoOwner>/<repoName>/<path in the repository>` | The matching files are not downloaded (for the built-in scripts: not written out) |
+
+A wildcard is not a regular expression: for all `.py` files write `.*[.]py` (or `.*\\.py` in the JSON file), not
+`*.py`. A pattern that is not a regular expression is ignored, as if the key were missing, and the Report window
+says so each time the scripts are listed.
 
 A repository entry can also have a `token` (a GitHub token for a private repository; it is sent to
 GitHub and passed to the scripts as `--token`), and both kinds of entry a `uvProject` (the folder of
@@ -54,6 +80,28 @@ project instead of as standalone scripts.
 
 The tooltip of the script list and of the *Run Script* button shows the selected script's summary
 and what it changes, both read from the script itself (see [Writing a script](#writing-a-script)).
+
+## When Tapir goes online
+
+Tapir goes online by itself for two things only: it looks up the latest Tapir release (for the
+update button and *Check for Updates...*), and it downloads the repositories you added to
+`repositories` and, when you installed a marketplace script, the marketplace's list of scripts (to
+mark the scripts that have an update). Both run in the background; Archicad never waits for them.
+The built-in scripts are never downloaded. When it does that is the `onlineChecks` key of
+`config.json`, which the Tapir menu also sets (*Check Online at Every Start*, *Check Online Once a
+Day*, *Check Online Only When I Ask*):
+
+| `onlineChecks` | Tapir goes online by itself |
+| --- | --- |
+| `"everyStart"` | at every Archicad start |
+| `"daily"` (the default, also when the key is missing) | at the first start of a day: when it last did so successfully 20 hours ago or more |
+| `"onRequest"` | never |
+
+At a start that does not go online, the palette lists the files downloaded the last time, and the
+update button shows what the last lookup in that Archicad version found (each Archicad version looks
+for its own add-on file, so each keeps its own result). What you ask for always goes online, whatever the
+setting: *Check for Updates...*, *Reload scripts...*, and opening the Script Manager. When each last
+succeeded is kept in `Documents/Tapir/online-checks.json`; delete it to make the next start go online.
 
 ## How a script runs
 

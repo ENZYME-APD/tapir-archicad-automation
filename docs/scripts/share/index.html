@@ -24,22 +24,24 @@
 <meta property="og:title" content="Share an Archicad script | Tapir">
 <meta property="og:description" content="Share an Archicad script you wrote: send it on Discord or as a pull request, and it is checked, adapted to work in any office and listed with your name.">
 <meta property="og:url" content="https://archicad-api.com/scripts/share/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://archicad-api.com/assets/share/share-a-script.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" data-i18n-attrs="content" content="Tapir: Automation for Archicad">
+<meta name="twitter:card" content="summary_large_image">
 <!-- site-assets -->
 <link rel="icon" href="../../favicon.ico" sizes="32x32">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <meta name="theme-color" content="#11161D" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#FFFFFF">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap">
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../assets/site.css">
-<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', x = t === 'contrast', s = d.style === 'legacy' && !x, a = !x && (d.accent === 'blue' || d.accent === 'purple' || d.accent === 'orange') ? d.accent : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = x ? ['#FFFFFF', '#FFFFFF'] : s ? ['#2D3A30', '#2D3A30'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = s && !f ? ['font-legacy', 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,900;1,9..144,500;1,9..144,700&display=swap'] : f === 'readable' ? ['font-readable', 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap'] : null; if (s) h.setAttribute ('data-style', 'legacy'); if (t) h.setAttribute ('data-theme', t); if (a) h.setAttribute ('data-accent', a); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
+<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = t === 'contrast' ? ['#FFFFFF', '#FFFFFF'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = f === 'readable' ? ['font-readable', '../../assets/fonts/readable.css'] : null; if (t) h.setAttribute ('data-theme', t); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
 <script>try { var l = /[?&]lang=([A-Za-z]{2})(?:[&#]|$)/.exec (location.search); l = l ? l[1].toLowerCase () : localStorage.getItem ('tapir-lang') || (navigator.language || '').slice (0, 2).toLowerCase (); if (l && l !== 'en') { document.documentElement.setAttribute ('data-i18n-loading', ''); setTimeout (function () { document.documentElement.removeAttribute ('data-i18n-loading'); }, 2000); } } catch (e) {}</script>
 <script src="../../assets/site.js" defer></script>
 <link rel="stylesheet" href="../../assets/motion.css"><script src="../../assets/motion.js" defer></script>
-<script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : h.getAttribute ('data-style') === 'legacy' ? '900 56px Fraunces' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-legacy') || document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
+<script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
 <!-- /site-assets -->
 <link rel="stylesheet" href="../scripts.css">
 </head>
@@ -51,11 +53,11 @@
         <a class="brand" href="../../"><img src="../../assets/tapir_mark_cream.svg" alt="" width="30" height="30"><img class="brand-tile" src="../../assets/tapir_mark_moss.svg" alt="" width="30" height="30">Tapir</a>
         <nav class="site-nav" aria-label="Site"><ul>
             <li><a href="../../start/">Get started</a></li>
+            <li><a href="../../scripts/" aria-current="true">Scripts</a></li>
+            <li><a href="../../grasshopper/">Grasshopper</a></li>
+            <li><a href="../../ai/">AI</a></li>
             <li><a href="../../docs/">Docs</a></li>
-            <li><a href="../../scripts/">Scripts</a></li>
-            <li><a href="../../scripts/share/" aria-current="page">Share</a></li>
             <li><a href="../../community/">Community</a></li>
-            <li><a href="../../about/">About</a></li>
         </ul></nav>
         <div class="right">
             <button class="toggle display-button" id="display-button" type="button" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4.5h7M13 4.5h1M2 11.5h1M7 11.5h7"/><circle cx="11" cy="4.5" r="2"/><circle cx="5" cy="11.5" r="2"/></g></svg><span class="visually-hidden">Display</span></button>
@@ -95,13 +97,13 @@
                 </article>
                 <article class="way">
                     <span class="who" data-i18n>Easiest today</span>
-                    <h3 data-i18n>On Discord</h3>
+                    <h3><a href="https://discord.gg/NAnSennmpY" data-i18n>On Discord</a></h3>
                     <p data-i18n>Post the script in the <code>#share-a-script</code> channel, with a few words on what it does and which Archicad version you use.</p>
                     <a href="https://discord.gg/NAnSennmpY" data-i18n>Join Discord</a>
                 </article>
                 <article class="way">
                     <span class="who" data-i18n>If you use GitHub</span>
-                    <h3 data-i18n>As a pull request</h3>
+                    <h3><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/marketplace" data-i18n>As a pull request</a></h3>
                     <p data-i18n>Add a folder <code>marketplace/&lt;name&gt;/</code> with the script, a <code>listing.json</code> and a README, as the marketplace README describes.</p>
                     <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/marketplace" data-i18n>The marketplace folder</a>
                 </article>
@@ -133,7 +135,22 @@
                 <h2 id="what-changes" data-i18n>What the AI <em>changes.</em></h2>
                 <p data-i18n>It keeps what your script does. It changes how, so the script is safe and works in other offices, and lists every change in plain words in the pull request.</p>
             </div>
-            <div class="two">
+            <!-- The window on the right is the real one of marketplace/door-window-numbering-by-zone (its Numbering group); the copy on the left is an example. -->
+            <ol class="ui-board" aria-label="An example of what changes" data-i18n-attrs="aria-label">
+                <li>
+                    <div class="ui-frame" aria-hidden="true">
+                        <div class="ui-win ui-script"><div class="ui-win-title">number_doors.py</div><div class="ui-console"><span class="muted"># Your office's names, typed in</span><span>ELEMENTS = "Ground Floor"</span><span>DOOR_ID = "T-{n}"</span><span>WINDOW_ID = "F-{n}"</span><span>WRITE_TO = "Türnummer"</span></div></div>
+                    </div>
+                    <p class="ui-cap" data-i18n><strong>Your copy.</strong> Your story, your ID patterns and your own property, typed into the script.</p>
+                </li>
+                <li>
+                    <div class="ui-frame" aria-hidden="true">
+                        <div class="ui-win ui-script"><div class="ui-win-title">Door and Window Numbering by Zone</div><div class="ui-win-body"><div class="ui-group"><span class="ui-legend">Numbering</span><div class="ui-form"><span>Elements:</span><span class="ui-input">Current story &#9662;</span><span>Zone side first:</span><span class="ui-input">To zone &#9662;</span><span>Doors:</span><span class="ui-input">{zone}-D{n}</span><span>Start at:</span><span class="ui-input">1</span><span>Windows:</span><span class="ui-input">{zone}-W{n}</span><span>Digits:</span><span class="ui-input">1</span></div><div class="ui-opts"><span>Write to:</span><span class="ui-input">Element ID &#9662;</span></div></div><div class="ui-row"><span>&#9745; Keep on top</span><span class="ui-buttons"><span>Read elements</span><span class="primary">Rename</span></span></div></div></div>
+                    </div>
+                    <p class="ui-cap" data-i18n><strong>The shared copy.</strong> The same choices, as fields of its window, so every office picks its own.</p>
+                </li>
+            </ol>
+            <div class="two gap-top-sm">
                 <article class="way">
                     <span class="who" data-i18n>Made safe</span>
                     <h3 data-i18n>Removed, or flagged for a maintainer</h3>
@@ -219,7 +236,8 @@
                     <li><a href="../../start/">Get started</a></li>
                     <li><a href="../../scripts/">Scripts</a></li>
                     <li><a href="../../scripts/share/">Share a script</a></li>
-                    <li><a href="../../grasshopper/">Grasshopper</a></li>
+                    <li><a href="../../grasshopper/">Grasshopper guide</a></li>
+                    <li><a href="../../grasshopper-components/">Grasshopper components</a></li>
                     <li><a href="../../ai/">Tapir and AI</a></li>
                 </ul>
             </div>
@@ -228,8 +246,10 @@
                 <ul>
                     <li><a href="../../docs/">All docs</a></li>
                     <li><a href="../../archicad-addon/">Commands</a></li>
+                    <li><a href="../../tutorials/">Tutorials</a></li>
                     <li><a href="../../api-coverage/">API coverage</a></li>
                     <li><a href="../../gh-coverage/">Grasshopper coverage</a></li>
+                    <li><a href="../../field-coverage/">Field coverage</a></li>
                     <li><a href="../../limits/">API limits</a></li>
                 </ul>
             </div>
@@ -238,9 +258,10 @@
                 <ul>
                     <li><a href="https://discord.gg/NAnSennmpY">Discord</a></li>
                     <li><a href="https://github.com/ENZYME-APD/tapir-archicad-automation">GitHub</a></li>
-                    <li><a href="../../tutorials/">Tutorials</a></li>
                     <li><a href="../../community/#bots">How fixes happen</a></li>
                     <li><a href="../../roadmap/">Roadmap</a></li>
+                    <li><a href="../../test/">Help test</a></li>
+                    <li><a href="../../downloads/">Downloads</a></li>
                     <li><a href="../../about/">About Tapir</a></li>
                 </ul>
             </div>

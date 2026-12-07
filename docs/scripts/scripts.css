@@ -1,8 +1,20 @@
 /* The scripts pages (/scripts/, one script at /scripts/?s=<slug>, and /scripts/share/), on top of
    ../assets/site.css, which has the schedule, the pills, the chips and the .detail/.spec layout. */
 
-/* The built-in scripts, above the "Opening soon" box until the marketplace has listings */
+/* The built-in scripts, above the index of every script until the schedule appears */
 #builtin-scripts { margin-bottom: 40px }
+
+/* The index of every script (tools/generate_script_list.py): plain links by category, seen by search
+   engines and by a browser that cannot load the catalogue; hidden when the schedule appears. */
+#script-index { margin-bottom: 40px }
+/* Columns, not a grid: the groups differ in length, so each column packs its groups without gaps. */
+.script-index { columns: 3 300px; column-gap: 40px }
+.script-index > div { break-inside: avoid; margin-bottom: 32px }
+.script-index h3 { font-size: 1.0625rem; margin-bottom: 12px }
+.script-index ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px }
+.script-index li { font-size: .875rem; line-height: 1.5 }
+.script-index li a { font-weight: 600 }
+.script-index li span { display: block; color: var(--muted) }
 
 /* The schedule's filters */
 .script-search { flex: 1 1 320px; max-width: 520px; padding: 9px 16px; font-size: .875rem }
@@ -33,6 +45,7 @@
 .page-body > #scripts-browser { padding-top: 32px }
 .script-count { margin: 4px 0 16px; color: var(--muted); font-size: .875rem }
 .schedule .cell-script { min-width: 240px }
+.schedule .cell-tapir { white-space: nowrap }
 
 /* One script */
 .detail h2 { font-size: 2.125rem; margin-bottom: 12px }
@@ -74,11 +87,11 @@
 .spec .install #detail-report { font-weight: 700 }
 
 /* The Standard look (see the end of site.css): light lines and 12 px corners, labels in normal case. */
-:root:not([data-style="legacy"]) .screenshots a, :root:not([data-style="legacy"]) .script-versions { border: 1px solid var(--line); border-radius: var(--radius-card) }
-:root:not([data-style="legacy"]) .script-versions { overflow: hidden }
-:root:not([data-style="legacy"]) .filters-toggle[aria-expanded="true"], :root:not([data-style="legacy"]) .active-filter,
-:root:not([data-style="legacy"]) .active-filter:hover { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent) }
-:root:not([data-style="legacy"]) .readme .readme-table td[data-label]::before { font-family: var(--body); font-weight: 600; letter-spacing: normal; text-transform: none }
+:root:root .screenshots a, :root:root .script-versions { border: 1px solid var(--line); border-radius: var(--radius-card) }
+:root:root .script-versions { overflow: hidden }
+:root:root .filters-toggle[aria-expanded="true"], :root:root .active-filter,
+:root:root .active-filter:hover { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent) }
+:root:root .readme .readme-table td[data-label]::before { font-family: var(--body); font-weight: 600; letter-spacing: normal; text-transform: none }
 
 /* The Display menu's Spacing Compact (see the end of ../assets/site.css): the schedule's rows about
    30 % shorter, on phones its cards. A README's tables keep their spacing. */

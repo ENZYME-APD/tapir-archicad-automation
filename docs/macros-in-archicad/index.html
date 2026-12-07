@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" data-copy="Copy" data-copied="Copied" data-i18n-pages="macros">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n>Macros in Archicad? What to use instead of a recorder | Tapir</title>
+<meta name="description" data-i18n-attrs="content" content="Archicad has no macro recorder. How to automate a task you repeat: a script you run from the Tapir palette or on a key of your own, shared by others, written by you or by an AI.">
+<link rel="canonical" href="https://archicad-api.com/macros-in-archicad/">
+<!-- search engines: the page's place in the site, as the crumb above its heading shows it -->
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tapir", "item": "https://archicad-api.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://archicad-api.com/docs/" },
+        { "@type": "ListItem", "position": 3, "name": "Macros in Archicad", "item": "https://archicad-api.com/macros-in-archicad/" }
+    ]
+}
+</script>
+<!-- link-preview: the preview of a link to this page shared on Discord, WhatsApp and the like -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tapir">
+<meta property="og:title" content="Macros in Archicad? What to use instead of a recorder | Tapir">
+<meta property="og:description" content="Archicad has no macro recorder. How to automate a task you repeat: a script you run from the Tapir palette or on a key of your own, shared by others, written by you or by an AI.">
+<meta property="og:url" content="https://archicad-api.com/macros-in-archicad/">
+<meta property="og:image" content="https://archicad-api.com/assets/share/macros.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" data-i18n-attrs="content" content="Tapir: Automation for Archicad">
+<meta name="twitter:card" content="summary_large_image">
+<!-- site-assets -->
+<link rel="icon" href="../favicon.ico" sizes="32x32">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#11161D" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = t === 'contrast' ? ['#FFFFFF', '#FFFFFF'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = f === 'readable' ? ['font-readable', '../assets/fonts/readable.css'] : null; if (t) h.setAttribute ('data-theme', t); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
+<script>try { var l = /[?&]lang=([A-Za-z]{2})(?:[&#]|$)/.exec (location.search); l = l ? l[1].toLowerCase () : localStorage.getItem ('tapir-lang') || (navigator.language || '').slice (0, 2).toLowerCase (); if (l && l !== 'en') { document.documentElement.setAttribute ('data-i18n-loading', ''); setTimeout (function () { document.documentElement.removeAttribute ('data-i18n-loading'); }, 2000); } } catch (e) {}</script>
+<script src="../assets/site.js" defer></script>
+<link rel="stylesheet" href="../assets/motion.css"><script src="../assets/motion.js" defer></script>
+<script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
+<!-- /site-assets -->
+</head>
+<body>
+<!-- site-header -->
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+    <div class="wrap nav">
+        <a class="brand" href="../"><img src="../assets/tapir_mark_cream.svg" alt="" width="30" height="30"><img class="brand-tile" src="../assets/tapir_mark_moss.svg" alt="" width="30" height="30">Tapir</a>
+        <nav class="site-nav" aria-label="Site"><ul>
+            <li><a href="../start/">Get started</a></li>
+            <li><a href="../scripts/">Scripts</a></li>
+            <li><a href="../grasshopper/">Grasshopper</a></li>
+            <li><a href="../ai/">AI</a></li>
+            <li><a href="../docs/" aria-current="true">Docs</a></li>
+            <li><a href="../community/">Community</a></li>
+        </ul></nav>
+        <div class="right">
+            <button class="toggle display-button" id="display-button" type="button" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4.5h7M13 4.5h1M2 11.5h1M7 11.5h7"/><circle cx="11" cy="4.5" r="2"/><circle cx="5" cy="11.5" r="2"/></g></svg><span class="visually-hidden">Display</span></button>
+            <a class="btn btn-primary btn-sm" href="../start/#install">Download</a>
+        </div>
+    </div>
+</header>
+<!-- /site-header -->
+
+<main id="main">
+    <div class="page-head">
+        <div class="wrap">
+            <p class="crumb" data-i18n><a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Macros in Archicad</p>
+            <h1 data-i18n>Macros in <em>Archicad?</em></h1>
+            <p data-i18n>Archicad has no macro recorder: it cannot record what you click and play it back, and Graphisoft lists macro recording as a wish. What does the job instead is a script. It works on the project&rsquo;s data, not on the screen, so it does the same on any screen and on a thousand elements as on one.</p>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <section aria-labelledby="macro-to-script">
+            <div class="sec-head">
+                <h2 id="macro-to-script" data-i18n>From macro <em>to script.</em></h2>
+                <p data-i18n>What you would record, and what does it in Archicad.</p>
+            </div>
+            <div class="schedule-wrap">
+                <table class="schedule">
+                    <caption data-i18n>Instead of a macro</caption>
+                    <thead><tr><th scope="col" data-i18n>What you would record</th><th scope="col" data-i18n>What does it in Archicad</th><th scope="col" data-i18n>Start here</th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <td class="cell-script" data-label="What you would record" data-i18n-attrs="data-label"><div class="nm" data-i18n>The same steps on many elements: renumber, rename, fill in a property</div></td>
+                            <td class="cell-wide" data-label="What does it in Archicad" data-i18n data-i18n-attrs="data-label">A script from the Tapir palette: pick it and press Run. Many tasks people repeat already have one.</td>
+                            <td data-label="Start here" data-i18n-attrs="data-label"><a href="../scripts/" data-i18n>Browse the scripts</a></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What you would record" data-i18n-attrs="data-label"><div class="nm" data-i18n>One key that runs it</div></td>
+                            <td class="cell-wide" data-label="What does it in Archicad" data-i18n data-i18n-attrs="data-label"><em>Tapir &gt; Manage Script Shortcuts...</em> puts up to six scripts in the Tapir menu. Give each a key in <em>Options &gt; Work Environment &gt; Keyboard Shortcuts</em>.</td>
+                            <td data-label="Start here" data-i18n-attrs="data-label"><a href="../start/#palette" data-i18n>Run your first script</a></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What you would record" data-i18n-attrs="data-label"><div class="nm" data-i18n>Steps no script does yet</div></td>
+                            <td class="cell-wide" data-label="What does it in Archicad" data-i18n data-i18n-attrs="data-label">Describe them to an AI assistant and let it write the script, or write it yourself in Python. The palette runs it like any other.</td>
+                            <td data-label="Start here" data-i18n-attrs="data-label"><a href="../ai/#scripts" data-i18n>Let an AI write a script</a></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What you would record" data-i18n-attrs="data-label"><div class="nm" data-i18n>The same settings on more elements</div></td>
+                            <td class="cell-wide" data-label="What does it in Archicad" data-i18n data-i18n-attrs="data-label">Archicad&rsquo;s Favorites, and its Pick Up and Inject Parameters. A script copies them to a whole selection at once.</td>
+                            <td data-label="Start here" data-i18n-attrs="data-label"><a href="../scripts/?s=copy-settings-to-selection" data-i18n>Copy Settings to Selection</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Good to know</span><i></i></div>
+        <section aria-labelledby="macro-notes">
+            <div class="sec-head">
+                <h2 id="macro-notes" data-i18n>Why a <em>script.</em></h2>
+                <p data-i18n>Three things to know before you choose.</p>
+            </div>
+            <div class="ways">
+                <article class="way">
+                    <h3 data-i18n>Recorded clicks break</h3>
+                    <p data-i18n>Tools that record the mouse and keyboard, such as AutoHotkey, replay positions on the screen. A moved palette or another zoom breaks them, so keep them for small tasks where a mistake is harmless.</p>
+                </article>
+                <article class="way">
+                    <h3 data-i18n>See it before it changes</h3>
+                    <p data-i18n>Many of the shared scripts show what they will change and wait for you to confirm, which a recorded macro cannot do.</p>
+                </article>
+                <article class="way">
+                    <h3 data-i18n>Yours to change</h3>
+                    <p data-i18n>Each script is a short Python file you can open, read and change, or hand to an AI assistant to change for you.</p>
+                </article>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Next step</span><i></i></div>
+        <section aria-labelledby="macros-next-step">
+            <div class="teaser dark">
+                <span class="tagline" data-i18n>Free and open source</span>
+                <h3 id="macros-next-step" data-i18n>Install Tapir</h3>
+                <p data-i18n>The installer finds every Archicad on the computer and sets Tapir up in each. Your first script runs in about ten minutes.</p>
+                <div class="ctas">
+                    <a class="btn btn-primary btn-sm" href="../start/" data-i18n>Get started</a>
+                    <a class="btn btn-ghost btn-sm" href="../scripts/" data-i18n>Browse the scripts</a>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<!-- site-footer -->
+<footer class="site-footer">
+    <div class="wrap">
+        <div class="tblock">
+            <div>
+                <span class="lab">Project</span>
+                <span class="proj">Tapir</span>
+                <p class="note">Open-source automation for Archicad. 100% free and open source (MIT). Maintained by Enzyme APD and the community.</p>
+                <p class="note">Contact: <span class="nowrap">tapir@weareenzyme.com</span></p>
+            </div>
+            <div>
+                <span class="lab">Product</span>
+                <ul>
+                    <li><a href="../start/">Get started</a></li>
+                    <li><a href="../scripts/">Scripts</a></li>
+                    <li><a href="../scripts/share/">Share a script</a></li>
+                    <li><a href="../grasshopper/">Grasshopper guide</a></li>
+                    <li><a href="../grasshopper-components/">Grasshopper components</a></li>
+                    <li><a href="../ai/">Tapir and AI</a></li>
+                </ul>
+            </div>
+            <div>
+                <span class="lab">Docs</span>
+                <ul>
+                    <li><a href="../docs/">All docs</a></li>
+                    <li><a href="../archicad-addon/">Commands</a></li>
+                    <li><a href="../tutorials/">Tutorials</a></li>
+                    <li><a href="../api-coverage/">API coverage</a></li>
+                    <li><a href="../gh-coverage/">Grasshopper coverage</a></li>
+                    <li><a href="../field-coverage/">Field coverage</a></li>
+                    <li><a href="../limits/">API limits</a></li>
+                </ul>
+            </div>
+            <div>
+                <span class="lab">Community</span>
+                <ul>
+                    <li><a href="https://discord.gg/NAnSennmpY">Discord</a></li>
+                    <li><a href="https://github.com/ENZYME-APD/tapir-archicad-automation">GitHub</a></li>
+                    <li><a href="../community/#bots">How fixes happen</a></li>
+                    <li><a href="../roadmap/">Roadmap</a></li>
+                    <li><a href="../test/">Help test</a></li>
+                    <li><a href="../downloads/">Downloads</a></li>
+                    <li><a href="../about/">About Tapir</a></li>
+                </ul>
+            </div>
+            <div>
+                <div class="rev" data-live="release" hidden>
+                    <span class="lab">Revision</span>
+                    <a class="val" href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest" data-live-value="release"></a>
+                </div>
+                <span class="lab">Licence</span>
+                <a class="val" href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/LICENSE">MIT</a>
+            </div>
+        </div>
+        <p class="fine">Not affiliated with Graphisoft. Archicad is a trademark of Graphisoft SE.</p>
+    </div>
+</footer>
+<!-- /site-footer -->
+</body>
+</html>

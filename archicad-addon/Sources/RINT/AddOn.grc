@@ -29,6 +29,13 @@
 /* [  1] */        "Check for Updates...^E3^ES^EE^EI^ED^EL^EW^ET^EM^32510"
 }
 
+'STR#' ID_ADDON_MENU_FOR_ONLINE_CHECKS "Add-On Menu" {
+/* [   ] */        "Tapir"
+/* [  1] */        "Check Online at Every Start^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+/* [  2] */        "Check Online Once a Day^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+/* [  3] */        "Check Online Only When I Ask^E3^ES^EE^EI^ED^EL^EW^ET^EM"
+}
+
 'STR#' ID_ADDON_MENU_FOR_SHORTCUTS "Add-On Menu" {
 /* [   ] */        "Tapir"
 /* [  1] */        "Manage Script Shortcuts...^E3^ES^EE^EI^ED^EL^EW^ET^EM"
@@ -152,6 +159,11 @@
 /* [  2] */ "Remove from favourites"
 }
 
+'STR#' ID_PALETTE_EDIT_STRINGS "Tapir Palette Edit Strings" {
+/* [  1] */ "Edit the script (in VS Code when it is installed)"
+/* [  2] */ "Only your own scripts can be edited here: this one comes from a repository and is replaced when it updates"
+}
+
 'STR#' ID_LOCAL_SCRIPT_STRINGS "Tapir Script Manager Scripts Tab Strings" {
 /* [  1] */ "Built-in"
 /* [  2] */ "Marketplace"
@@ -186,7 +198,7 @@
 'STR#' ID_AUTOUPDATE_STRINGS "Tapir Update Strings" {
 /* [  1] */ "Tapir Update"
 /* [  2] */ "You are using Tapir version %s. A new version %T is available."
-/* [  3] */ "Would you like to update to the latest version for the best experience?"
+/* [  3] */ "Archicad loads Add-Ons only when it starts. Install the update when you close Archicad, without interrupting your work, or restart Archicad now."
 /* [  4] */ "Update and Restart Archicad"
 /* [  5] */ "Continue with this version"
 /* [  6] */ "Tapir Update"
@@ -237,6 +249,11 @@
 /* [ 51] */ "If it has changes to keep, cancel and save it with File > Save As before updating."
 /* [ 52] */ "Failed to save the project (error %d). Tapir was not updated."
 /* [ 53] */ "Failed to send the changes to the Teamwork project (error %d). Tapir was not updated."
+/* [ 54] */ "Update when Archicad closes"
+/* [ 55] */ "Tapir %T will be installed when you close Archicad. Your work is not interrupted."
+/* [ 56] */ "Tapir %T is ready and will be installed when you close Archicad (every Archicad that uses this Tapir)."
+/* [ 57] */ "You are using Tapir %s."
+/* [ 58] */ "Failed to arrange the update."
 }
 
 'STR#' ID_SCRIPT_MANAGER_STRINGS "Tapir Script Manager Strings" {
@@ -253,7 +270,7 @@
 /* [ 11] */ "Classification / attributes"
 /* [ 12] */ "Batch automation"
 /* [ 13] */ "Utilities"
-/* [ 14] */ "Available (%d)"
+/* [ 14] */ "Get scripts (%d)"
 /* [ 15] */ "Installed (%d)"
 /* [ 16] */ "Updates (%d)"
 /* [ 17] */ "Catalogue checked %T"
@@ -297,11 +314,91 @@
 /* [ 55] */ "Loading the README..."
 /* [ 56] */ "The README could not be loaded. It is on https://archicad-api.com/scripts/ too."
 /* [ 57] */ "Screenshots"
-/* [ 58] */ "Scripts (%d)"
+/* [ 58] */ "My scripts (%d)"
 /* [ 59] */ "Source"
 /* [ 60] */ "Source"
 /* [ 61] */ "File"
 /* [ 62] */ "All sources"
+/* [ 63] */ "By name, A-Z"
+/* [ 64] */ "By category"
+/* [ 65] */ "By author"
+/* [ 66] */ "Recently updated"
+/* [ 67] */ "Category"
+/* [ 68] */ "Author"
+/* [ 69] */ "Updated"
+/* [ 70] */ "All my scripts"
+/* [ 71] */ "Updates available"
+/* [ 72] */ "Hidden"
+/* [ 73] */ "New"
+/* [ 74] */ "Not installed"
+/* [ 75] */ "Status"
+/* [ 76] */ "Update to %T"
+/* [ 77] */ "Kept at %T"
+/* [ 78] */ "%T - %T"
+/* [ 79] */ "%T (newest)"
+/* [ 80] */ "%T (installed)"
+/* [ 81] */ "%T (not made for this Archicad)"
+/* [ 82] */ "Update to %T"
+/* [ 83] */ "Go back to %T"
+/* [ 84] */ "Install %T"
+/* [ 85] */ "Uninstall"
+/* [ 86] */ "Delete"
+/* [ 87] */ "Remove from list"
+/* [ 88] */ "Edit"
+/* [ 89] */ "Make my own copy"
+/* [ 90] */ "Show in folder"
+/* [ 91] */ "Open on GitHub"
+/* [ 92] */ "Update all (%d)"
+/* [ 93] */ "%T was uninstalled."
+/* [ 94] */ "%T was deleted."
+/* [ 95] */ "Tapir: %T was moved to %T; it is kept there until Archicad quits"
+/* [ 96] */ "Tapir: a copy of %T was written to %T"
+/* [ 97] */ "A script file..."
+/* [ 98] */ "A folder of scripts..."
+/* [ 99] */ "A GitHub repository..."
+/* [100] */ "Open my scripts folder"
+/* [101] */ "Remove %T from the list"
+/* [102] */ "Remove %T from the list?"
+/* [103] */ "Its scripts leave the Tapir Palette. Nothing is deleted: only its entry in %T goes."
+/* [104] */ "New script"
+/* [105] */ "The name of the new script. It is written to Documents/Tapir/custom-scripts and opened in your editor."
+/* [106] */ "%T is in the custom-scripts folder already."
+/* [107] */ "Add a GitHub repository"
+/* [108] */ "The repository's address, like https://github.com/owner/name or https://github.com/owner/name/tree/main/scripts. Its .py files are listed in the Tapir Palette."
+/* [109] */ "%T is not the address of a GitHub repository."
+/* [110] */ "Choose a folder of scripts"
+/* [111] */ "%T is in the list already."
+/* [112] */ "%T could not be changed."
+/* [113] */ "A copy of Tapir's built-in script, kept at this version"
+/* [114] */ "Use Tapir's version"
+/* [115] */ "%T could not be copied to %T."
+/* [116] */ "%T could not be moved to %T."
+/* [117] */ "%T %T: "
+/* [118] */ "Script: %T %T\nTapir %T, Archicad %d\n\nWhat happened, and what did you expect?\n"
+/* [119] */ "%T could not be read."
+/* [120] */ "Keep this version, also when Tapir is updated"
+/* [121] */ "Show in the Tapir palette"
+/* [122] */ "Hide in the Tapir palette"
+/* [123] */ "by %T - from the marketplace"
+/* [124] */ "Kept"
+/* [125] */ "Favourites"
+/* [126] */ "All creators"
+/* [127] */ "By status"
+/* [128] */ "Only list the scripts made for Archicad %d and Tapir %T"
+/* [129] */ "The script is not running"
+/* [130] */ "The script is running: Stop stops it"
+/* [131] */ "This version is installed: choose another one above to update or go back"
+/* [132] */ "The catalogue has no download for this version"
+/* [133] */ "by %T - %T installed (latest)"
+/* [134] */ "Apply changes"
+/* [135] */ "Apply changes (%d)"
+/* [136] */ "Install %d and uninstall %d scripts?"
+/* [137] */ "Install: %T"
+/* [138] */ "Uninstall: %T"
+/* [139] */ "Apply"
+/* [140] */ "To install"
+/* [141] */ "To uninstall"
+/* [142] */ "Tick or untick scripts first: Apply changes installs the ticked ones and uninstalls the unticked ones"
 }
 
 'STR#' ID_UV_STRINGS "Tapir uv Strings" {
@@ -358,6 +455,7 @@
 /* [ 22] */ "Tapir: Failed to list %T/%T on GitHub: HTTP status %d"
 /* [ 23] */ "Tapir: Using the scripts of %T/%T downloaded before."
 /* [ 24] */ "Tapir: Failed to download %T: HTTP status %d"
+/* [ 25] */ "Tapir: The %T of %T is not a regular expression, so it is ignored: %T (%T). For all .py files write .*[.]py, not *.py"
 }
 
 'GDLG' ID_ABOUT_DIALOG Modal     40   40  280  237  "Tapir" {
@@ -374,12 +472,13 @@
 4    ""        VersionText
 }
 
-'GDLG' ID_PALETTE Palette | leftCaption | close   0   0  382  28  "Tapir Palette"  {
+'GDLG' ID_PALETTE Palette | leftCaption | close   0   0  410  28  "Tapir Palette"  {
 /* [  1] */ IconButton                 0   0  28  28    ID_TAPIR_LOGO_MINI noFrame
 /* [  2] */ PopupControl              28   3 270  22    80  3
 /* [  3] */ IconButton               298   0  28  28    ID_RUN_BUTTON_ICON noFrame
 /* [  4] */ IconButton               326   0  28  28    ID_STAR_BUTTON_ICON noFrame
-/* [  5] */ IconButton               354   0  28  28    ID_SCRIPTMANAGER_BUTTON_ICON noFrame
+/* [  5] */ IconButton               382   0  28  28    ID_SCRIPTMANAGER_BUTTON_ICON noFrame
+/* [  6] */ IconButton               354   0  28  28    ID_EDIT_BUTTON_ICON noFrame
 }
 
 'DLGH' ID_PALETTE Tapir_Palette {
@@ -388,21 +487,22 @@
 3    "Run Script"          RunButton
 4    ""        FavouriteButton
 5    "Script Manager"                  ScriptManagerButton
+6    ""        EditButton
 }
 
 'GDLG' ID_SCRIPT_MANAGER Palette | topCaption | close | grow   0   0  480  620  "Tapir Script Manager"  {
-/* [  1] */ TextEdit                  10  10 220  22    LargePlain  128
-/* [  2] */ RadioButton              350  12 108  18    LargePlain  1  "Available"
-/* [  3] */ RadioButton              460  12 108  18    LargePlain  1  "Installed"
-/* [  4] */ RadioButton              570  12 108  18    LargePlain  1  "Updates"
+/* [  1] */ TextEdit                  58  10 172  22    LargePlain  128
+/* [  2] */ RadioButton              382  12 140  18    LargePlain  1  "Get scripts"
+/* [  3] */ Button                   640 400 143  24    LargePlain  "Make my own copy"
+/* [  4] */ CheckBox                 640 190 290  18    LargePlain  "Keep this version"
 /* [  5] */ LeftText                 684  12 142  18    SmallPlain  vCenter  ""
 /* [  6] */ Button                   830   9 100  24    LargePlain  "Refresh"
 /* [  7] */ SingleSelList             10  44 200 446    LargePlain  PartialItems  18
-/* [  8] */ CheckBox                 220  44 410  18    LargePlain  "Fits this Archicad"
+/* [  8] */ CheckBox                 220  44 410  18    LargePlain  "Compatible scripts only"
 /* [  9] */ SingleSelList            220  66 410 424    LargePlain  PartialItems  18  HasHeader  20
 /* [ 10] */ LeftText                 640  44 290  20    LargeBold   ""
 /* [ 11] */ LeftText                 640  66 290  32    SmallPlain  ""
-/* [ 12] */ LeftText                 640 100 290  48    SmallPlain  ""
+/* [ 12] */ LeftText                 640 100 290  64    LargePlain  ""
 /* [ 13] */ LeftText                 640 152 100  18    SmallPlain  vCenter  "What it changes"
 /* [ 14] */ LeftText                 745 152 185  18    LargeBold   vCenter  ""
 /* [ 15] */ LeftText                 640 172 100  18    SmallPlain  vCenter  "Archicad"
@@ -416,29 +516,41 @@
 /* [ 23] */ Button                    10 500 140  24    LargePlain  "Share a script..."
 /* [ 24] */ Button                   160 500 200  24    LargePlain  "Open the Scripts page"
 /* [ 25] */ Button                   830 500 100  24    LargePlain  "Close"
-/* [ 26] */ CheckBox                 640 444 290  18    LargePlain  "Enabled in the Tapir Palette"
+/* [ 26] */ CheckBox                 640 444 290  18    LargePlain  "Show in the Tapir palette"
 /* [ 27] */ Button                   830 466 100  24    LargePlain  "Install"
 /* [ 28] */ Button                   830 466 100  24    LargePlain  "Remove"
 /* [ 29] */ Button                   720 466 100  24    LargePlain  "Update"
 /* [ 30] */ Button                   510 500 120  24    LargePlain  "Update all"
 /* [ 31] */ Browser                  640 312 290 126
-/* [ 32] */ RadioButton              240  12 108  18    LargePlain  1  "Scripts"
+/* [ 32] */ RadioButton              240  12 140  18    LargePlain  1  "My scripts"
 /* [ 33] */ LeftText                 640 444 290  18    SmallPlain  vCenter  ""
 /* [ 34] */ Button                   640 466  64  24    LargePlain  "Run"
 /* [ 35] */ Button                   708 466  64  24    LargePlain  "Stop"
 /* [ 36] */ Button                   776 466  70  24    LargePlain  "Details"
 /* [ 37] */ Button                   640 500 170  24    LargePlain  "Report a problem"
-/* [ 38] */ Button                   510 500 120  24    LargePlain  "Add script..."
+/* [ 38] */ Button                   510 500 120  24    LargePlain  "Add scripts..."
 /* [ 39] */ PopupControl               10  62 270  22    80  3
-/* [ 40] */ Button                   800   9 130  24    LargePlain  "Scripts folder"
-/* [ 41] */ PopupControl               10  44 200  22    80  3
+/* [ 40] */ Button                    10 500 110  24    LargePlain  "New script..."
+/* [ 41] */ PopupControl              745 166 185  22    80  3
+/* [ 42] */ LeftText                  10  12  46  18    LargePlain  vCenter  "Search"
+/* [ 43] */ PopupControl              440  42 190  22    80  3
+/* [ 44] */ LeftText                 640 168 100  18    SmallPlain  vCenter  "Version"
+/* [ 45] */ Button                   640 466 143  24    LargePlain  "Show in folder"
+/* [ 46] */ Button                   787 466 143  24    LargePlain  "Report a problem"
+/* [ 47] */ LeftText                 220  44 260  18    SmallPlain  vCenter  ""
+/* [ 48] */ Button                   484  41  70  24    LargePlain  "Undo"
+/* [ 49] */ SingleSelList             10 330 200 160    LargePlain  PartialItems  18
+/* [ 50] */ PopupControl              180 456 170  22    80  3
+/* [ 51] */ CheckBox                 860  66  70  18    LargePlain  "Follow"
+/* [ 52] */ Button                   516 500 150  24    LargePlain  "Apply changes"
+/* [ 53] */ Button                   432 500  80  24    LargePlain  "Discard"
 }
 
 'DLGH' ID_SCRIPT_MANAGER Tapir_Script_Manager {
-1    "Search name, tag or author"      SearchEdit
-2    ""                                AvailableTab
-3    ""                                InstalledTab
-4    "Updates of the installed scripts" UpdatesTab
+1    "Search the names, what the scripts do, their tags and authors"      SearchEdit
+2    "Scripts shared by Tapir users: install them to add them to the Tapir Palette"   AvailableTab
+3    ""                                CopyButton
+4    "No update is offered for this version" KeepCheckBox
 5    ""                                CatalogueTimeText
 6    "Fetch the catalogue again"       RefreshButton
 7    ""                                CategoryList
@@ -460,22 +572,48 @@
 23   "Share a script on archicad-api.com" ShareButton
 24   "Open https://archicad-api.com/scripts/" ScriptsPageButton
 25   ""                                CloseButton
-26   "Untick to keep the script installed but leave it out of the list of the Tapir Palette" EnabledCheckBox
-27   "Download the newest version, check it and install it" InstallButton
-28   "Delete the installed script" RemoveButton
-29   "Download the newest version made for this Archicad and Tapir, check it and replace the installed one" UpdateButton
-30   "Update every script listed" UpdateAllButton
+26   "Untick to leave the script out of the Tapir Palette's list; it stays here and its shortcut still runs it" EnabledCheckBox
+27   "Download the version chosen above, check it and install it" InstallButton
+28   ""                                RemoveButton
+29   "Download the version chosen above, check it and replace the installed one" UpdateButton
+30   "Update every script that has an update" UpdateAllButton
 31   ""                                ReadmeBrowser
-32   "Every script of the Tapir Palette: run them, see what they do"   ScriptsTab
+32   "The scripts in your Tapir Palette: run them, update them, hide them, make your own"   ScriptsTab
 33   ""                                ResultText
 34   "Run the selected script"         RunButton
 35   "Stop the selected script and the processes it started"   StopButton
 36   "Show the last lines of the script's output"              OutputButton
 37   ""                                FixButton
-38   "Add Python scripts of your own to the list"   AddScriptButton
-39   "Show the scripts of one category"             CategoryPopUp
-40   "Open the custom-scripts folder: the Python scripts put in it are listed in the Tapir Palette"   ScriptsFolderButton
-41   "Show the scripts of one source: built-in, marketplace, your own, or an added folder or repository"   SourcePopUp
+38   "Add a script file, a folder of scripts or a GitHub repository to the list"   AddScriptButton
+39   "Show the scripts of one source or category"   CategoryPopUp
+40   "Write a new script to Documents/Tapir/custom-scripts and open it in your editor"   NewScriptButton
+41   "The versions of the script: pick one to install it, update to it or go back to it"   VersionPopUp
+42   ""                                SearchLabel
+43   "The order of the list: the orders of the Scripts page on archicad-api.com"   SortPopUp
+44   ""                                VersionLabel
+45   ""                                FolderButton
+46   "Open a new issue on GitHub about this script"   ReportButton
+47   ""                                UndoText
+48   "Put the script back"             UndoButton
+49   "Show the scripts of one creator; the creators you follow come first"   CreatorList
+50   "Show the scripts of one creator"   CreatorPopUp
+51   "Follow this creator: they come first in the creators list, and a script they publish later is New until you select it"   FollowCheckBox
+52   "Install the ticked scripts and uninstall the unticked ones"   ApplyButton
+53   "Set the tick boxes back to what is installed"   DiscardButton
+}
+
+'GDLG' ID_SCRIPT_MANAGER_INPUT_DIALOG Modal | noGrow    80   80  440  124  "" {
+/* [  1] */ Button                   240  90  90  24    LargePlain  "OK"
+/* [  2] */ Button                   340  90  90  24    LargePlain  "Cancel"
+/* [  3] */ LeftText                  10  10 420  44    LargePlain  ""
+/* [  4] */ TextEdit                  10  60 420  22    LargePlain  512
+}
+
+'DLGH' ID_SCRIPT_MANAGER_INPUT_DIALOG Tapir_Script_Manager_Input {
+1    ""        OkButton
+2    ""        CancelButton
+3    ""        PromptText
+4    ""        InputEdit
 }
 
 'GDLG' ID_SCRIPTUI_PALETTE Palette | leftCaption | close | grow   0   0  600  450  "Tapir Script UI"  {

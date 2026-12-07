@@ -1,0 +1,60 @@
+name: Name the merges a failed build of main holds
+description: >-
+  For a build check that failed on a push to main: lists, in the run's job
+  summary and as an annotation, every pull request merged since the last
+  successful run of the same workflow on main. A newer push to main cancels
+  the run of the older one (the build checks' concurrency), so one failing
+  run can hold several merges; this names them on the failing run itself.
+  Needs no checkout; the job needs `actions: read` and `contents: read`.
+
+inputs:
+  workflow:
+    description: "The build check's workflow file, e.g. archicad_addon_build_check.yml."
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: List the merges since the last green build of main
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        HEAD_SHA: ${{ github.sha }}
+        WORKFLOW: ${{ inputs.workflow }}
+        SERVER: ${{ github.server_url }}
+      run: |
+        base=$(gh api "repos/$REPO/actions/workflows/$WORKFLOW/runs?branch=main&event=push&status=success&per_page=1" \
+          --jq '.workflow_runs[0].head_sha // empty') || base=""
+        {
+          echo "### Merges since the last green build of main"
+          if [ -z "$base" ]; then
+            echo "No successful run of this workflow on main was found to compare with."
+          else
+            # main's own commits since then (first parents only: the commits of a merged branch are
+            # not merges of main), each a merge commit "Merge pull request #N" or a squash "Title (#N)".
+            numbers="" sha="$HEAD_SHA" steps=0
+            while [ -n "$sha" ] && [ "$sha" != "$base" ] && [ "$steps" -lt 60 ]; do
+              line=$(gh api "repos/$REPO/commits/$sha" --jq '"\(.parents[0].sha // "") \(.commit.message | split("\n")[0])"') || break
+              sha=${line%% *}
+              n=$(printf '%s' "${line#* }" | grep -oE '^Merge pull request #[0-9]+|\(#[0-9]+\)$' | grep -oE '[0-9]+' | head -n 1) || true
+              [ -n "$n" ] && numbers="$n $numbers"
+              steps=$((steps + 1))
+            done
+            echo "Last green build: \`${base:0:8}\`, this build: \`${HEAD_SHA:0:8}\` ([compare]($SERVER/$REPO/compare/$base...$HEAD_SHA))."
+            echo
+            if [ -z "$numbers" ]; then
+              echo "No merged pull request found between them."
+            else
+              echo "One of these broke the build, or two of them together. To tell which, re-run the cancelled run of an earlier merge: it builds exactly that commit."
+              echo
+              for n in $numbers; do
+                entry=$(gh api "repos/$REPO/pulls/$n" --jq '"- [#\(.number)](\(.html_url)) \(.title) (@\(.user.login))"' 2>/dev/null) || entry="- #$n"
+                echo "$entry"
+              done
+            fi
+          fi
+          echo
+          echo "A job that failed before it started (no runner, as the annotations then say) is not a merge's fault: re-run it."
+        } | tee -a "$GITHUB_STEP_SUMMARY"
+        [ -n "${numbers:-}" ] && echo "::error title=Merges since the last green build of main::$(printf '#%s ' $numbers)- see this job's summary." || true

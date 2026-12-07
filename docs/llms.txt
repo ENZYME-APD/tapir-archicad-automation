@@ -1,7 +1,7 @@
 # Tapir
 
 > Tapir is a free, open-source (MIT) add-on for Graphisoft Archicad 25–30, by
-> ENZYME-APD and its community. It adds 836 JSON commands to Archicad's own JSON API, a palette
+> ENZYME-APD and its community. It adds 842 JSON commands to Archicad's own JSON API, a palette
 > that runs Python scripts in one click and a Grasshopper plugin (package `tapir` on the Rhino Package
 > Manager); community MCP servers let AI assistants drive Archicad through it. A new release ships
 > every Monday.
@@ -32,15 +32,17 @@ plugin send the same JSON. Every command is listed in [commands.md](https://arch
 
 ## Docs
 
-- [Tapir – free Archicad automation: Python, JSON API, Grasshopper](https://archicad-api.com/index.md): Tapir is a free, open-source Archicad add-on: hundreds of extra JSON commands, a palette that runs scripts in one click, and a Grasshopper plugin.
+- [Tapir – free Archicad add-on: Python scripts, AI and Grasshopper](https://archicad-api.com/index.md): Tapir is a free, open-source Archicad add-on: hundreds of extra JSON commands, a palette that runs scripts in one click, and a Grasshopper plugin.
 - [Automate Archicad with Python – get started | Tapir](https://archicad-api.com/start/index.md): Install Tapir, run a script from the Tapir palette in Archicad, add more scripts, write a first Python script and install the Grasshopper plugin.
-- [Archicad automation docs | Tapir](https://archicad-api.com/docs/index.md): Tapir's documentation: every JSON command, the Grasshopper guide, the Archicad API coverage and the Grasshopper coverage, and how a call to Tapir works.
+- [Archicad automation docs | Tapir](https://archicad-api.com/docs/index.md): Tapir's documentation: guides and tutorials, every JSON command, the Grasshopper components, the Python client, what Tapir covers of the Archicad API, and how a call to Tapir works.
 - [Free Archicad Python scripts | Tapir](https://archicad-api.com/scripts/index.md): Free Python scripts for the Tapir palette in Archicad, shared by architects, each one reviewed and adapted to work in any office before it is listed.
 - [Share an Archicad script | Tapir](https://archicad-api.com/scripts/share/index.md): Share an Archicad script you wrote: send it on Discord or as a pull request, and it is checked, adapted to work in any office and listed with your name.
 - [Archicad Grasshopper live connection | Tapir](https://archicad-api.com/grasshopper/index.md): Connect Grasshopper live to a running Archicad with the Tapir plugin: read, change and create Archicad elements from Rhino geometry, without writing code.
-- [Control Archicad with AI assistants (MCP) | Tapir](https://archicad-api.com/ai/index.md): Control Archicad with Claude and other AI assistants through Tapir: the Tapir MCP servers, a prompt to start with, and how to let an AI write a script.
-- [Archicad automation tutorials | Tapir](https://archicad-api.com/tutorials/index.md): Videos that show Tapir at work in Archicad and Grasshopper: installing it, selecting elements, columns, Grasshopper, spreadsheet sync and filtering.
+- [Use Claude, ChatGPT and other AI assistants in Archicad (MCP) | Tapir](https://archicad-api.com/ai/index.md): Control Archicad with Claude, ChatGPT, Codex, Antigravity or a local model (LM Studio, Ollama) through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.
+- [Archicad automation tutorials | Tapir](https://archicad-api.com/tutorials/index.md): Tutorials for automating Archicad with Tapir, found by task: export properties to Excel, rename views, number doors and windows, connect Grasshopper, write a first Python script, with videos on YouTube.
+- [Dynamo or pyRevit for Archicad? What to use instead | Tapir](https://archicad-api.com/dynamo-for-archicad/index.md): Archicad has no Dynamo. What Revit users do with Dynamo, Dynamo Player and pyRevit, and what does the same job in Archicad: Grasshopper, PARAM-O, Python scripts and Tapir.
 - [What the Archicad API can't do | Tapir](https://archicad-api.com/limits/index.md): What people ask for that Graphisoft's Archicad API does not offer, such as undo or the clipboard, each with what to do instead and the DevKit evidence.
+- [Macros in Archicad? What to use instead of a recorder | Tapir](https://archicad-api.com/macros-in-archicad/index.md): Archicad has no macro recorder. How to automate a task you repeat: a script you run from the Tapir palette or on a key of your own, shared by others, written by you or by an AI.
 - [Batch rename views in Archicad | Tapir](https://archicad-api.com/tutorials/batch-rename-views/index.md): Rename the views of the Archicad View Map in one go with a Tapir script: find and replace, a prefix and a suffix, or a pattern with a counter, checked first.
 - [Connect Grasshopper to Archicad | Tapir](https://archicad-api.com/tutorials/connect-grasshopper-to-archicad/index.md): Install the Tapir Add-On and the tapir package for Rhino, then build a first Grasshopper definition that reads an Archicad wall and changes its height.
 - [Export Archicad element properties to Excel with Python | Tapir](https://archicad-api.com/tutorials/export-properties-to-excel/index.md): Write the property values of Archicad elements into an Excel or CSV file, one row per element, with a Tapir script; edit them in Excel and read them back.
@@ -52,16 +54,17 @@ plugin send the same JSON. Every command is listed in [commands.md](https://arch
 - [Archicad automation community | Tapir](https://archicad-api.com/community/index.md): Ask on Discord, report a bug, test a fix in your Archicad: how Tapir's community and its bots turn a report into a release, and how the project grew.
 - [Archicad automation roadmap | Tapir](https://archicad-api.com/roadmap/index.md): How to ask for a feature in Tapir, the Archicad add-on, what people are asking for now, what shipped from the old list and which ideas are still open.
 - [Help test Tapir in your own Archicad | Tapir](https://archicad-api.com/test/index.md): Set up the Tapir test runner on Windows: it tries new Tapir features and fixes in your own Archicad while it is closed, puts your Tapir back and posts the result on GitHub.
+- [Download Tapir for Archicad | Tapir](https://archicad-api.com/downloads/index.md): Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: live, and per day, per file, per Archicad version and per Tapir version.
 - [About the open-source Archicad add-on | Tapir](https://archicad-api.com/about/index.md): Why the open-source Archicad add-on Tapir exists, how it grew from Enzyme's R&D and Tibor Lorántfy's JSON template, who builds it and how to support it.
 
 ## Reference
 
 - [Command index in Markdown](https://archicad-api.com/commands.md): every command by group, one line each, linking the group files.
 - [Command index as JSON](https://archicad-api.com/commands.json): the same index, machine-readable.
-- [Application Commands](https://archicad-api.com/commands/application.md) ([JSON](https://archicad-api.com/commands/application.json)): 42 commands with their parameters, results, Grasshopper components and examples.
+- [Application Commands](https://archicad-api.com/commands/application.md) ([JSON](https://archicad-api.com/commands/application.json)): 43 commands with their parameters, results, Grasshopper components and examples.
 - [Project Commands](https://archicad-api.com/commands/project.md) ([JSON](https://archicad-api.com/commands/project.json)): 70 commands with their parameters, results, Grasshopper components and examples.
 - [Custom Data Commands](https://archicad-api.com/commands/custom-data.md) ([JSON](https://archicad-api.com/commands/custom-data.json)): 2 commands with their parameters, results, Grasshopper components and examples.
-- [Element Commands](https://archicad-api.com/commands/element.md) ([JSON](https://archicad-api.com/commands/element.json)): 202 commands with their parameters, results, Grasshopper components and examples.
+- [Element Commands](https://archicad-api.com/commands/element.md) ([JSON](https://archicad-api.com/commands/element.json)): 206 commands with their parameters, results, Grasshopper components and examples.
 - [Element grouping Commands](https://archicad-api.com/commands/element-grouping.md) ([JSON](https://archicad-api.com/commands/element-grouping.json)): 15 commands with their parameters, results, Grasshopper components and examples.
 - [Favorites Commands](https://archicad-api.com/commands/favorites.md) ([JSON](https://archicad-api.com/commands/favorites.json)): 27 commands with their parameters, results, Grasshopper components and examples.
 - [Property Commands](https://archicad-api.com/commands/property.md) ([JSON](https://archicad-api.com/commands/property.json)): 32 commands with their parameters, results, Grasshopper components and examples.
@@ -81,9 +84,9 @@ plugin send the same JSON. Every command is listed in [commands.md](https://arch
 - [Analytical Commands](https://archicad-api.com/commands/analytical.md) ([JSON](https://archicad-api.com/commands/analytical.json)): 35 commands with their parameters, results, Grasshopper components and examples.
 - [Solid Element Operation Commands](https://archicad-api.com/commands/solid-element-operation.md) ([JSON](https://archicad-api.com/commands/solid-element-operation.json)): 11 commands with their parameters, results, Grasshopper components and examples.
 - [Script UI Commands](https://archicad-api.com/commands/script-ui.md) ([JSON](https://archicad-api.com/commands/script-ui.json)): 12 commands with their parameters, results, Grasshopper components and examples.
-- [Developer Commands](https://archicad-api.com/commands/developer.md) ([JSON](https://archicad-api.com/commands/developer.json)): 1 commands with their parameters, results, Grasshopper components and examples.
+- [Developer Commands](https://archicad-api.com/commands/developer.md) ([JSON](https://archicad-api.com/commands/developer.json)): 2 commands with their parameters, results, Grasshopper components and examples.
 - [archicad-addon](https://archicad-api.com/archicad-addon/): The command reference, also as Markdown and JSON: commands.md and commands.json (the index) and one file per command group under commands/.
-- [api-coverage](https://archicad-api.com/api-coverage/): Which parts of the Archicad API Tapir uses, updated hourly; data: https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/api-coverage.md
+- [api-coverage](https://archicad-api.com/api-coverage/): Which parts of the Archicad API Tapir uses, updated several times a day; data: https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/api-coverage.md
 - [gh-coverage](https://archicad-api.com/gh-coverage/): Which Tapir commands have a Grasshopper component; data: https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/gh-coverage.md
 - [field-coverage](https://archicad-api.com/field-coverage/): Which settings of each Archicad element type a Tapir command has a key of its own for, and which only GetElementFields / SetElementFields reach; data: https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/field-coverage.md
 - [grasshopper-components](https://archicad-api.com/grasshopper-components/): Every Grasshopper component with its inputs, outputs, Tapir commands and JSON keys; data: https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/main/docs/grasshopper-components/components.js

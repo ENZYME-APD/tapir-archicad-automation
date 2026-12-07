@@ -60,6 +60,10 @@
     'Move the lines or the arc of an angle dimension': 'किसी angle dimension की lines या arc को खिसकाना',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'उसे हटाएँ और <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> से फिर से बनाएँ।',
+    'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
+        'किसी linear dimension का Static dimension checkbox या layered element options (total, core, reference line) बदलना',
+    'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
+        'Static dimension के लिए <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a> में witness points के रूप में coordinates दें; associative dimension के लिए elements दें। Layered element options को Archicad में, चुने गए dimensions की Dimension Settings में बदलें।',
     'Set the position or the offset of a stair\'s walking line': 'किसी stair की walking line की position या offset सेट करना',
     'Anchor the sill or header of a window or door to the project zero or to a reference level':
         'Window या door के sill या header को project zero या किसी reference level से anchor करना',
@@ -112,6 +116,10 @@
     'Change, rename or create a stored Model View Options combination': 'Model View Options का कोई saved combination बदलना, उसका नाम बदलना या नया बनाना',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         'Combinations को <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a> से पढ़ें; मौजूदा window के options <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a> से बदलें।',
+    'Create, change or import a dimension standard (Options &gt; Project Preferences &gt; Dimensions)':
+        'Dimension standard बनाना, बदलना या import करना (Options &gt; Project Preferences &gt; Dimensions)',
+    'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
+        'Dimension standards को <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> से पढ़ें (Archicad 27 से) और उन्हें Archicad में हाथ से बनाएँ। कोई view किसी मौजूदा standard को उसके नाम से <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> के ज़रिए लेता है।',
     'Make a 3D style the current one': 'किसी 3D style को current style बनाना',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         '<a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) से किसी view को वह 3D style दें और <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, Archicad 27 से) से वह view खोलें।',
@@ -227,5 +235,21 @@
 
 
     'Found something else the Archicad API cannot do? Say so in an issue, with the DevKit headers you checked, and it is added here. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">Open an issue</a>':
-        'कुछ और मिला जो Archicad API नहीं कर सकता? जाँचे गए DevKit headers के साथ एक issue में बताएँ, और उसे यहाँ जोड़ा जाएगा। <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">Issue खोलें</a>'
+        'कुछ और मिला जो Archicad API नहीं कर सकता? जाँचे गए DevKit headers के साथ एक issue में बताएँ, और उसे यहाँ जोड़ा जाएगा। <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">Issue खोलें</a>',
+    'Be told cheaply that the model was edited, without reacting to zooming, orbiting or selecting':
+        'Zoom, orbit या select पर प्रतिक्रिया दिए बिना, कम खर्च में जानना कि model edit हुआ है',
+    'Poll <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> with a stamp from <a href="../archicad-addon/#CaptureElementState">CaptureElementState</a>, or have the changes of just the elements you need sent to you with <a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a> (<code>elementsToObserve</code>); its <code>notifyOnNewElement</code> reports new elements on a model of any size.':
+        '<a href="../archicad-addon/#CaptureElementState">CaptureElementState</a> के stamp के साथ <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> को बार-बार चलाएँ, या <a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a> (<code>elementsToObserve</code>) से केवल उन elements के बदलाव मँगाएँ जिनकी आपको ज़रूरत है; इसका <code>notifyOnNewElement</code> किसी भी आकार के model पर नए elements बताता है।',
+    'Save a picture of a window at a chosen resolution or line weight, so thin dotted and dashed lines stay visible':
+        'Window की picture चुने हुए resolution या line weight पर save करना, ताकि पतली dotted और dashed lines दिखती रहें',
+    'Zoom in first with <a href="../archicad-addon/#SetZoom">SetZoom</a> or <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, or make the Archicad window larger, then save with <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
+        'पहले <a href="../archicad-addon/#SetZoom">SetZoom</a> या <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a> से zoom in करें, या Archicad window बड़ी करें, फिर <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a> से save करें; print quality के लिए <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a> से image या PDF publish करें।',
+    'Read the Drawing Manager status of a drawing placed on a master layout':
+        'master layout पर रखी drawing का Drawing Manager status पढ़ना',
+    'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
+        'इसे Archicad के Drawing Manager में देखें। <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> drawing का source और path फिर भी पढ़ता है, और उसका <code>status</code> छोड़ देता है।',
+    'Read the voltage drop of an electrical circuit in volts or percent':
+        'किसी electrical circuit का voltage drop volts या percent में पढ़ना',
+    'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':
+        'इसे खुद निकालें: <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> से circuit का <code>demandLoad</code>, <code>voltage</code> और <code>estimatedCableLength</code>, और <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a> से उसके wiring type का <code>crossSectionalArea</code> लें; single phase में copper के लिए लगभग 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts। Archicad जो <code>voltageDrop</code> देता है, वह voltage drop नहीं है।'
 });

@@ -4,21 +4,18 @@
    labels are data-copy and data-copied on the <html> element), or, for the menus it builds (the
    phone menu's button, the Display panel and the search panel), English here, translated by common.js like the rest.
 
-   Display: the visitor's look (Standard or Legacy), mode (System, Light, Dark or High contrast),
-   accent (the look's own, Blue, Purple or Orange), text size (100, 115, 130 or 90 %), font (the
-   look's own, System or Readable), spacing (Comfortable or Compact) and motion (System, Reduced or
-   Full), kept in localStorage under tapir-display as an object of the settings that differ from the
-   default, e.g. {"style":"legacy","theme":"dark","size":"115"}, and applied as data-style,
-   data-theme, data-accent, data-size, data-font, data-spacing and data-motion on <html> (no attribute
-   for a default). High contrast is one look, the same whichever Look and Accent are chosen: with it,
-   neither data-style nor data-accent is set (the stored choices stay, for the other modes), and the
-   panel's Accent is disabled; the other settings apply in it too. motion.js and home.js read
+   Display: the visitor's mode (System, Light, Dark or High contrast), text size (100, 115, 130 or
+   90 %), font (Inter, System or Readable), spacing (Comfortable or Compact), motion (System, Reduced
+   or Full) and the Measure tool, kept in localStorage under tapir-display as an object of the
+   settings that differ from the default, e.g. {"theme":"dark","size":"115"}, and applied as
+   data-theme, data-size, data-font, data-spacing, data-motion and data-measure on <html> (no
+   attribute for a default). A stored setting the site no longer has (the Look and the Accent, both
+   removed) is ignored and dropped the next time the settings are stored. motion.js and home.js read
    data-motion, and follow a change of it (tapir-display-change). The head's inline script applies
    them before the first paint, moves an old tapir-theme choice into tapir-display, sets the
-   theme-color metas and loads Fraunces for Legacy's own font only and Atkinson Hyperlegible for
-   Readable only; this script does the same when the choice changes. Keep the two in step
-   (DISPLAY_SETTINGS, THEME_COLORS, LEGACY_FONTS, READABLE_FONTS). A page that draws with colours
-   listens for tapir-display-change on document and draws again.
+   theme-color metas and loads Atkinson Hyperlegible for Readable only; this script does the same
+   when the choice changes. Keep the two in step (DISPLAY_SETTINGS, THEME_COLORS, READABLE_FONTS).
+   A page that draws with colours listens for tapir-display-change on document and draws again.
 
    Translations: the English stays in the HTML. In another language, the inner HTML of every element
    marked data-i18n, and the attributes an element names in data-i18n-attrs="<attribute> ...", are
@@ -41,36 +38,45 @@
        archicad-count   the number of supported Archicad versions  } from archicad-addon/devkits.json
        archicad-range   e.g. "25–30"                               } on main
        coverage         the Archicad API coverage, e.g. "99%", from the coverage workflow's badge
+       fields           the share of element settings with a command key of their own, e.g. "76%", from the
+                        field coverage badge the same workflow publishes
        release          the latest release, e.g. "1.8.0", from shields.io's release badge
        scripts          the number of scripts in the marketplace catalogue (site-data branch)
-   The values read are kept for an hour in sessionStorage, so moving between pages reads them once. */
+   The values read are kept for an hour in sessionStorage, so moving between pages reads them once.
+
+   Data: window.TapirData.read (url, 'json' | 'text' | 'arrayBuffer') reads a file and resolves with its content. A file on
+   raw.githubusercontent.com (the site-data and api-coverage branches, main, a commit) is also read from
+   jsDelivr's copy (cdn.jsdelivr.net/gh/<repository>@<branch>/<path>) when GitHub has failed or not
+   answered within three seconds, and the first good answer is used: some visitors' networks reach
+   GitHub's raw files very slowly. jsDelivr keeps a branch's file for up to 12 hours, so it is only the
+   second source. The live figures and the pages that read data from the repository use it; a page
+   script that runs before this one (the coverage pages' own scripts) waits for DOMContentLoaded. */
 (function () {
     'use strict';
 
     var DISPLAY_KEY = 'tapir-display';
     var OLD_THEME_KEY = 'tapir-theme';
     // Each setting: its key in tapir-display, the <html> attribute, the panel's legend, and its options
-    // (value, label, and the label in Legacy when it differs), the default first, which sets no
-    // attribute. inContrast: false for the settings High contrast sets no attribute for.
+    // (value and label), the default first, which sets no attribute.
     var DISPLAY_SETTINGS = [
-        { key: 'style', attribute: 'data-style', legend: 'Look', inContrast: false, options: [['standard', 'Standard'], ['legacy', 'Legacy']] },
-        { key: 'theme', attribute: 'data-theme', legend: 'Mode', inContrast: true, options: [['system', 'System'], ['light', 'Light'], ['dark', 'Dark'], ['contrast', 'High contrast']] },
-        { key: 'accent', attribute: 'data-accent', legend: 'Accent', inContrast: false, options: [['look', 'Green', 'Ochre'], ['blue', 'Blue'], ['purple', 'Purple'], ['orange', 'Orange']] },
-        { key: 'size', attribute: 'data-size', legend: 'Text size', inContrast: true, options: [['100', '100%'], ['115', '115%'], ['130', '130%'], ['90', '90%']] },
-        { key: 'font', attribute: 'data-font', legend: 'Font', inContrast: true, options: [['look', 'Inter', 'Fraunces & Inter'], ['system', 'System'], ['readable', 'Readable']] },
-        { key: 'spacing', attribute: 'data-spacing', legend: 'Spacing', inContrast: true, options: [['comfortable', 'Comfortable'], ['compact', 'Compact']] },
-        { key: 'motion', attribute: 'data-motion', legend: 'Motion', inContrast: true, options: [['system', 'System'], ['reduced', 'Reduced'], ['full', 'Full']] },
+        { key: 'theme', attribute: 'data-theme', legend: 'Mode', options: [['system', 'System'], ['light', 'Light'], ['dark', 'Dark'], ['contrast', 'High contrast']] },
+        { key: 'size', attribute: 'data-size', legend: 'Text size', options: [['100', '100%'], ['115', '115%'], ['130', '130%'], ['90', '90%']] },
+        { key: 'font', attribute: 'data-font', legend: 'Font', options: [['look', 'Inter'], ['system', 'System'], ['readable', 'Readable']] },
+        { key: 'spacing', attribute: 'data-spacing', legend: 'Spacing', options: [['comfortable', 'Comfortable'], ['compact', 'Compact']] },
+        { key: 'motion', attribute: 'data-motion', legend: 'Motion', options: [['system', 'System'], ['reduced', 'Reduced'], ['full', 'Full']] },
         // The M key's Measure tool (#2779); Off turns the single-key shortcut off (WCAG 2.1.4).
-        { key: 'measure', attribute: 'data-measure', legend: 'Measure tool (M key)', inContrast: true, options: [['on', 'On'], ['off', 'Off']] }
+        { key: 'measure', attribute: 'data-measure', legend: 'Measure tool (M key)', options: [['on', 'On'], ['off', 'Off']] }
     ];
     // The browser bar colour (the header's): [under prefers-color-scheme: dark, otherwise].
-    var THEME_COLORS = { legacy: ['#2D3A30', '#2D3A30'], contrast: ['#FFFFFF', '#FFFFFF'], standard: { system: ['#11161D', '#FFFFFF'], light: ['#FFFFFF', '#FFFFFF'], dark: ['#11161D', '#11161D'] } };
-    var LEGACY_FONTS = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,900;1,9..144,500;1,9..144,700&display=swap';
-    var READABLE_FONTS = 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap';
+    var THEME_COLORS = { contrast: ['#FFFFFF', '#FFFFFF'], system: ['#11161D', '#FFFFFF'], light: ['#FFFFFF', '#FFFFFF'], dark: ['#11161D', '#11161D'] };
+    // The fonts are served from the site itself (tools/self_host_fonts.py), so that a visitor's browser
+    // contacts no one else for them; these are paths under the site's root.
+    var READABLE_FONTS = 'assets/fonts/readable.css';
     var CACHE_KEY = 'tapir-live-v1';
     var CACHE_MS = 60 * 60 * 1000;
     var REPO = 'ENZYME-APD/tapir-archicad-automation';
     var RAW_BASE = 'https://raw.githubusercontent.com/' + REPO + '/';
+    var MIRROR_AFTER_MS = 3000;
     var SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
     var root = document.documentElement;
     var darkQuery = window.matchMedia ? window.matchMedia ('(prefers-color-scheme: dark)') : null;
@@ -95,9 +101,9 @@
         { code: 'it', tag: 'it', name: 'Italiano' },
         { code: 'zh', tag: 'zh-Hans', name: '中文 (简体)' },
         { code: 'ja', tag: 'ja', name: '日本語' },
-        // Fraunces and Inter have no Devanagari: the font stacks in site.css fall back to these, loaded
-        // only for Hindi (fonts is a Google Fonts css2 query).
-        { code: 'hi', tag: 'hi', name: 'हिन्दी', fonts: 'family=Noto+Serif+Devanagari:wght@500;700;900&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap' }
+        // Inter has no Devanagari: the font stacks in site.css fall back to these, loaded
+        // only for Hindi (fonts is a stylesheet under the site's root).
+        { code: 'hi', tag: 'hi', name: 'हिन्दी', fonts: 'assets/fonts/devanagari.css' }
     ];
     // The header and footer every page shares, translated as if they were marked data-i18n.
     var SHARED_TEXT = '.skip-link, .site-nav a, .site-header .btn, .site-header .visually-hidden, ' +
@@ -174,12 +180,12 @@
 
     // Loads the fonts a language's script needs and the site's own fonts lack.
     function loadLanguageFonts (language) {
-        if (!language.fonts) {
+        if (!language.fonts || !siteRoot) {
             return;
         }
         var link = document.createElement ('link');
         link.rel = 'stylesheet';
-        link.href = 'https://fonts.googleapis.com/css2?' + language.fonts;
+        link.href = siteRoot + language.fonts;
         document.head.appendChild (link);
     }
 
@@ -320,6 +326,8 @@
 
     var language = currentLanguage ();
 
+    window.TapirData = { read: readData };
+
     window.TapirI18n = {
         language: language.code,
         t: function (text) {
@@ -399,27 +407,22 @@
     }
 
     function applyDisplay (settings) {
-        var contrast = settings.theme === 'contrast';
         DISPLAY_SETTINGS.forEach (function (setting) {
-            if (settings[setting.key] && (setting.inContrast || !contrast)) {
+            if (settings[setting.key]) {
                 root.setAttribute (setting.attribute, settings[setting.key]);
             } else {
                 root.removeAttribute (setting.attribute);
             }
         });
-        var legacy = settings.style === 'legacy' && !contrast;
-        var colors = contrast ? THEME_COLORS.contrast : legacy ? THEME_COLORS.legacy : THEME_COLORS.standard[settings.theme || 'system'];
+        var colors = THEME_COLORS[settings.theme || 'system'];
         var metas = document.querySelectorAll ('meta[name="theme-color"]');
         for (var i = 0; i < metas.length && i < colors.length; i++) {
             metas[i].setAttribute ('content', colors[i]);
         }
-        // Fraunces is only for Legacy's own font, Atkinson Hyperlegible only for Readable; once loaded, a
-        // font stays, unused, if the visitor chooses something else.
-        if (legacy && !settings.font) {
-            loadFonts ('font-legacy', LEGACY_FONTS);
-        }
-        if (settings.font === 'readable') {
-            loadFonts ('font-readable', READABLE_FONTS);
+        // Atkinson Hyperlegible is only for Readable; once loaded, it stays, unused, if the visitor
+        // chooses something else.
+        if (settings.font === 'readable' && siteRoot) {
+            loadFonts ('font-readable', siteRoot + READABLE_FONTS);
         }
         var event;
         try {
@@ -480,19 +483,11 @@
         panel.appendChild (head);
 
         var inputs = [];
-        // The labels that differ in Legacy (the accent's own: Green or Ochre; the font's own: Inter or
-        // Fraunces & Inter): [text node, label, Legacy's].
-        var lookLabels = [];
-        // The fieldsets of the settings High contrast leaves out of the page, disabled while it is chosen.
-        var notInContrast = [];
         DISPLAY_SETTINGS.forEach (function (setting) {
             var fieldset = document.createElement ('fieldset');
             var legend = document.createElement ('legend');
             legend.textContent = text (setting.legend);
             fieldset.appendChild (legend);
-            if (setting.key === 'accent') {
-                notInContrast.push (fieldset);
-            }
             var options = document.createElement ('div');
             options.className = 'display-options';
             setting.options.forEach (function (option) {
@@ -503,11 +498,7 @@
                 input.value = option[0];
                 input.tapirSetting = setting;
                 label.appendChild (input);
-                var labelText = document.createTextNode (text (option[1]));
-                label.appendChild (labelText);
-                if (option[2]) {
-                    lookLabels.push ([labelText, text (option[1]), text (option[2])]);
-                }
+                label.appendChild (document.createTextNode (text (option[1])));
                 options.appendChild (label);
                 inputs.push (input);
                 input.addEventListener ('change', function () {
@@ -536,21 +527,12 @@
         document.body.appendChild (panel);
 
         // Checks the radio button of each setting's current value (a label shows it checked, also in
-        // browsers without :has), names the accent's own after the chosen look, and disables Accent
-        // in High contrast, where it does not apply.
+        // browsers without :has).
         function update () {
             inputs.forEach (function (input) {
                 var current = settings[input.tapirSetting.key] || input.tapirSetting.options[0][0];
                 input.checked = input.value === current;
                 input.parentNode.classList.toggle ('checked', input.checked);
-            });
-            // High contrast draws Standard's fonts whatever the Look, so the font's own is Inter there.
-            var legacyShown = settings.style === 'legacy' && settings.theme !== 'contrast';
-            lookLabels.forEach (function (entry) {
-                entry[0].nodeValue = legacyShown ? entry[2] : entry[1];
-            });
-            notInContrast.forEach (function (fieldset) {
-                fieldset.disabled = settings.theme === 'contrast';
             });
         }
 
@@ -742,12 +724,14 @@
             entry.titleLower = entry.title.toLowerCase ();
             entry.contextLower = entry.context.toLowerCase ();
             entry.textLower = entry.text.toLowerCase ();
+            entry.getStarted = entry.url.indexOf (base + 'start/') === 0;
         });
         return entries;
     }
 
     // The entries that have every word of the query, best first: a title that is the query, then one
-    // that starts with it, then by where the words were found (title, page or group, text).
+    // that starts with it, then by where the words were found (title, page or group, text); a title
+    // on Get started that has the query is raised above the same title elsewhere.
     function searchEntries (entries, query) {
         var phrase = query.toLowerCase ().replace (/\s+/g, ' ').trim ();
         var words = phrase.split (' ').filter (function (word) {
@@ -772,12 +756,20 @@
                     return;
                 }
             }
+            var titleHasPhrase = true;
             if (entry.titleLower === phrase || entry.titleLower === squashed) {
                 score += 100;
             } else if (entry.titleLower.indexOf (phrase) === 0 || entry.titleLower.indexOf (squashed) === 0) {
                 score += 40;
             } else if (entry.titleLower.indexOf (phrase) !== -1 || entry.titleLower.indexOf (squashed) !== -1) {
                 score += 20;
+            } else {
+                titleHasPhrase = false;
+            }
+            // A beginner's first stop: a Get started heading with the query in it comes before a
+            // same-named one elsewhere ("install" finds Install Tapir before the Grasshopper guide's Install).
+            if (titleHasPhrase && entry.getStarted) {
+                score += 70;
             }
             if (entry.kind === 'Page') {
                 score += 2;
@@ -1289,11 +1281,71 @@
     }
 
     function fetchJson (url) {
-        return fetch (url, { cache: 'no-cache' }).then (function (response) {
-            if (!response.ok) {
-                throw new Error (String (response.status));
+        return readData (url, 'json');
+    }
+
+    // The jsDelivr copy of a file on raw.githubusercontent.com (the same repository, branch or commit,
+    // and path), or null for any other address.
+    function mirrorOf (url) {
+        var match = /^https:\/\/raw\.githubusercontent\.com\/([^\/]+\/[^\/]+)\/([^\/]+)\/(.+)$/.exec (url);
+        return match ? 'https://cdn.jsdelivr.net/gh/' + match[1] + '@' + match[2] + '/' + match[3] : null;
+    }
+
+    // Reads a file as 'json', 'text' or 'arrayBuffer'. A file on raw.githubusercontent.com is also read from jsDelivr
+    // once GitHub has failed or not answered within MIRROR_AFTER_MS, and the first good answer wins;
+    // the other read is stopped. Some networks reach GitHub's raw files slowly. jsDelivr keeps a branch's
+    // file for up to 12 hours, so its copy can be older, which is why it is only the second source.
+    function readData (url, type) {
+        var as = type === 'text' || type === 'arrayBuffer' ? type : 'json';
+        var mirror = mirrorOf (url);
+        var reads = [];
+        function read (address) {
+            var stop = window.AbortController ? new AbortController () : null;
+            reads.push (stop);
+            return fetch (address, { cache: 'no-cache', signal: stop ? stop.signal : undefined }).then (function (response) {
+                if (!response.ok) {
+                    throw new Error (String (response.status));
+                }
+                return response[as] ();
+            });
+        }
+        if (!mirror) {
+            return read (url);
+        }
+        return new Promise (function (resolve, reject) {
+            var done = false;
+            var failed = 0;
+            var timer = 0;
+            function win (value) {
+                if (done) {
+                    return;
+                }
+                done = true;
+                clearTimeout (timer);
+                reads.forEach (function (stop) {
+                    if (stop) {
+                        stop.abort ();
+                    }
+                });
+                resolve (value);
             }
-            return response.json ();
+            function lose (error) {
+                failed++;
+                if (reads.length < 2) {
+                    readMirror ();
+                } else if (failed === 2 && !done) {
+                    done = true;
+                    reject (error);
+                }
+            }
+            function readMirror () {
+                clearTimeout (timer);
+                if (!done && reads.length < 2) {
+                    read (mirror).then (win, lose);
+                }
+            }
+            read (url).then (win, lose);
+            timer = setTimeout (readMirror, MIRROR_AFTER_MS);
         });
     }
 
@@ -1359,6 +1411,13 @@
                 return match ? { coverage: match[1] + '%' } : null;
             });
         },
+        fields: function () {
+            // The field coverage badge, e.g. "76 % (2828/3704)".
+            return fetchJson (RAW_BASE + 'api-coverage/field-coverage-badge.json').then (function (data) {
+                var match = data && typeof data.message === 'string' ? /^\s*(\d{1,3}(?:\.\d+)?)\s*%/.exec (data.message) : null;
+                return match ? { fields: match[1] + '%' } : null;
+            });
+        },
         release: function () {
             return fetchJson ('https://img.shields.io/github/v/release/' + REPO + '.json').then (function (data) {
                 var match = data && typeof data.value === 'string' ? /^v?(\d+\.\d+\.\d+)$/.exec (data.value.trim ()) : null;
@@ -1383,7 +1442,7 @@
             });
         }
     };
-    var SOURCE_OF = { 'commands': 'commands', 'archicad-count': 'archicad', 'archicad-range': 'archicad', 'coverage': 'coverage', 'release': 'release', 'scripts': 'scripts' };
+    var SOURCE_OF = { 'commands': 'commands', 'archicad-count': 'archicad', 'archicad-range': 'archicad', 'coverage': 'coverage', 'fields': 'fields', 'release': 'release', 'scripts': 'scripts' };
 
     function setUpLiveFigures () {
         var elements = Array.prototype.slice.call (document.querySelectorAll ('[data-live]'));

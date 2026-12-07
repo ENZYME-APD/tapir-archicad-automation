@@ -20,8 +20,6 @@
     'The <a href="../api-coverage/">API coverage</a> page lists every function of the Archicad API and whether Tapir has a command for it. Use the <em>Archicad API request</em> issue form to ask for one that is missing.':
         'La página <a href="../api-coverage/">Cobertura de la API</a> enumera cada función de la API de Archicad e indica si Tapir tiene un comando para ella. Use el formulario de issue <em>Archicad API request</em> para pedir una que falte.',
     'The issue bot picks it up': 'El bot de issues se encarga',
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        'Una petición clara y deseada se desarrolla como una corrección: el bot la escribe y abre un pull request, y se le pide a usted que la pruebe. Una grande se divide en partes. Cuando el diseño está abierto, el bot describe las opciones y decide un mantenedor.',
     'It ships on a Monday': 'Sale un lunes',
     'Merged changes are released every Monday. The release notes list them, and the add-on offers to update itself.':
         'Los cambios fusionados se publican cada lunes. Las notas de la versión los enumeran, y el add-on ofrece actualizarse solo.',
@@ -47,6 +45,23 @@
         'Cada versión, con sus notas y descargas. La <span class="nowrap">referencia de comandos</span> muestra la versión en la que llegó cada comando.',
     'See the releases': 'Ver las versiones',
 
+    // Coming next (next-release.js)
+    'Coming next': 'Próximamente',
+    'Coming <em>on Monday.</em>': 'Llega <em>el lunes.</em>',
+    'Merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': 'Incorporado desde la versión {version} y disponible en la versión del {date}. Cada línea es la de las notas de la versión, en inglés.',
+    'Nothing merged since version {version} is listed for the release on {date} yet. A change shows here within an hour of being merged, with the line the release notes will carry.': 'Todavía no hay nada incorporado desde la versión {version} para la versión del {date}. Un cambio aparece aquí en menos de una hora tras incorporarse, con la línea de las notas de la versión.',
+    'For scripts and AI assistants': 'Para scripts y asistentes de IA',
+    'Fixed': 'Corregido',
+    'What changes': 'Qué cambia',
+    '1 new script': '1 script nuevo',
+    '{count} new scripts': '{count} scripts nuevos',
+    '1 new component': '1 componente nuevo',
+    '{count} new components': '{count} componentes nuevos',
+    '1 new command': '1 comando nuevo',
+    '{count} new commands': '{count} comandos nuevos',
+    '1 fix': '1 corrección',
+    '{count} fixes': '{count} correcciones',
+    'The new commands': 'Los comandos nuevos',
     // Recently shipped
     'Recently shipped': 'Publicado recientemente',
     'Already <em>here.</em>': 'Ya <em>está aquí.</em>',
@@ -92,5 +107,30 @@
     'Open an issue, or describe it on Discord and the bot files it for you.':
         'Abra un issue, o descríbalo en Discord y el bot lo crea por usted.',
     'Request a feature on GitHub': 'Pedir una función en GitHub',
-    'Ask on Discord': 'Preguntar en Discord'
+    'Ask on Discord': 'Preguntar en Discord',
+
+    // The community test runner tries feature pull requests too
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
+        'Una petición clara y deseada se desarrolla como una corrección: el bot la escribe y abre un pull request, y se le pide a usted que la pruebe, como hacen los <a href="../test/">community test runners</a> de los testers. Una grande se divide en partes. Cuando el diseño está abierto, el bot describe las opciones y decide un mantenedor.',
+    // Drawings
+    'From a message to an issue':
+        'De un mensaje a una issue',
+    'Can Tapir number the doors along a polyline I draw through the plan, in the order it passes them?':
+        '¿Puede Tapir numerar las puertas a lo largo de una polilínea que dibujo en la planta, en el orden en que pasa por ellas?',
+    '<strong>On Discord.</strong> Say it in your own words: what you want to do in Archicad.':
+        '<strong>En Discord.</strong> Dilo con tus propias palabras: qué quieres hacer en Archicad.',
+    '<strong>On GitHub.</strong> The bot files it as an issue by itself, with a link back to your message.':
+        '<strong>En GitHub.</strong> El bot la convierte en una issue por sí solo, con un enlace a tu mensaje.',
+    'The issue form':
+        'El formulario de issue',
+    '<strong>The <em>Archicad API request</em> form.</strong> Name the functions as the API coverage page lists them, and say what you would do with them.':
+        '<strong>El formulario <em>Archicad API request</em>.</strong> Nombra las funciones como las lista la página de cobertura de la API, y di qué harías con ellas.',
+    'What a request goes through':
+        'Lo que recorre una petición',
+    '<strong>The pull request.</strong> Built for every Archicad version, reviewed, tested in real Archicads, and waiting for you to try it.':
+        '<strong>La pull request.</strong> Compilada para cada versión de Archicad, revisada, probada en Archicads reales y lista para que la pruebes.',
+    'The update in Archicad':
+        'La actualización en Archicad',
+    '<strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.':
+        '<strong>El lunes, en Archicad.</strong> Tapir te ofrece la nueva versión, y se actualiza y reinicia Archicad cuando aceptas.'
 });

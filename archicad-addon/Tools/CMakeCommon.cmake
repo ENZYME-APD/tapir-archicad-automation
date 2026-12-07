@@ -6,7 +6,7 @@ function (SetGlobalCompilerDefinitions acVersion)
     else ()
         add_definitions (-Dmacintosh=1)
         if (${acVersion} GREATER_EQUAL 26)
-            set (CMAKE_OSX_ARCHITECTURES "x86_64;arm64" PARENT_SCOPE CACHE STRING "" FORCE)
+            set (CMAKE_OSX_ARCHITECTURES "x86_64;arm64" CACHE STRING "" FORCE)
         endif ()
     endif ()
     add_definitions (-DACExtension)
@@ -28,9 +28,13 @@ function (SetCompilerOptions target acVersion)
             /Zc:wchar_t-
             /wd4499
             /EHsc
-            /MP   # compile the .cpp files in parallel, as Xcode does: MSVC builds one at a time without it
             -D_CRT_SECURE_NO_WARNINGS
         )
+        if (CMAKE_GENERATOR MATCHES "^Visual Studio")
+            # Compile the .cpp files in parallel, as Xcode does: MSBuild builds one at a time without
+            # it. Ninja (the build check's compiler cache) runs them in parallel itself.
+            target_compile_options (${target} PUBLIC /MP)
+        endif ()
     else ()
         target_compile_options (${target} PUBLIC -Wall -Wextra -Werror
             -fvisibility=hidden
@@ -115,6 +119,13 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
     file (GLOB AddOnSchemaFiles CONFIGURE_DEPENDS
         ${addOnResourcesFolder}/RFIX/Images/*.json
     )
+    # The built-in scripts, which CompileResources.py packs into the 'FILE' resource ID_BUILTIN_SCRIPTS_FILE
+    # (PackBuiltInScripts.py): a changed script compiles the resources again.
+    get_filename_component (BuiltInScriptsFolder "${CMAKE_CURRENT_LIST_DIR}/../builtin-scripts" ABSOLUTE)
+    file (GLOB_RECURSE AddOnBuiltInScriptFiles CONFIGURE_DEPENDS
+        ${BuiltInScriptsFolder}/*.py
+        ${BuiltInScriptsFolder}/*.md
+    )
     if (WIN32)
         file (GLOB AddOnResourceFiles CONFIGURE_DEPENDS
             ${addOnResourcesFolder}/R${addOnLanguage}/*.grc
@@ -148,7 +159,7 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
     if (WIN32)
         add_custom_command (
             OUTPUT ${ResourceStampFile}
-            DEPENDS ${AddOnResourceFiles} ${AddOnImageFiles} ${AddOnSchemaFiles} ${AddOnVersionFile}
+            DEPENDS ${AddOnResourceFiles} ${AddOnImageFiles} ${AddOnSchemaFiles} ${AddOnVersionFile} ${AddOnBuiltInScriptFiles}
             COMMENT "Compiling resources..."
             COMMAND ${CMAKE_COMMAND} -E make_directory "${ResourceObjectsDir}"
             COMMAND ${Python_EXECUTABLE} "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/CompileResources.py" "${addOnLanguage}" "${acVersion}" "${devKitDir}" "${AddOnSourcesFolderAbsolute}" "${AddOnResourcesFolderAbsolute}" "${ResourceObjectsDir}" "${ResourceObjectsDir}/${addOnName}.res"
@@ -157,7 +168,7 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
     else ()
         add_custom_command (
             OUTPUT ${ResourceStampFile}
-            DEPENDS ${AddOnResourceFiles} ${AddOnImageFiles} ${AddOnSchemaFiles}
+            DEPENDS ${AddOnResourceFiles} ${AddOnImageFiles} ${AddOnSchemaFiles} ${AddOnBuiltInScriptFiles}
             COMMENT "Compiling resources..."
             COMMAND ${CMAKE_COMMAND} -E make_directory "${ResourceObjectsDir}"
             COMMAND ${Python_EXECUTABLE} "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/CompileResources.py" "${addOnLanguage}" "${acVersion}" "${devKitDir}" "${AddOnSourcesFolderAbsolute}" "${AddOnResourcesFolderAbsolute}" "${ResourceObjectsDir}" "${CMAKE_BINARY_DIR}/$<CONFIG>/${addOnName}.bundle/Contents/Resources"
@@ -258,6 +269,19 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
 
             LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>"
         )
+        # The Xcode attribute above sets the oldest macOS for Xcode builds only; Ninja builds
+        # (the build check's compiler cache) get it as a compiler and linker option.
+        if (NOT CMAKE_GENERATOR STREQUAL "Xcode")
+            target_compile_options (${target} PRIVATE -mmacosx-version-min=${lsMinimumSystemVersion})
+            target_link_options (${target} PRIVATE -mmacosx-version-min=${lsMinimumSystemVersion})
+            # No build time in the precompiled header, so ccache can reuse what was compiled with it.
+            target_compile_options (${target} PRIVATE "SHELL:-Xclang -fno-pch-timestamp")
+            # Xcode signs the bundle ad hoc ("Sign to Run Locally"); do the same.
+            add_custom_command (TARGET ${target} POST_BUILD
+                COMMAND codesign --force --sign - "$<TARGET_BUNDLE_DIR:${target}>"
+                VERBATIM
+            )
+        endif ()
     endif ()
 
     target_include_directories (${target} SYSTEM PUBLIC ${devKitDir}/Inc)

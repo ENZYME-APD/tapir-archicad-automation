@@ -20,8 +20,6 @@
     'The <a href="../api-coverage/">API coverage</a> page lists every function of the Archicad API and whether Tapir has a command for it. Use the <em>Archicad API request</em> issue form to ask for one that is missing.':
         'Die Seite <a href="../api-coverage/">API-Abdeckung</a> listet jede Funktion der Archicad-API auf und ob Tapir einen Befehl dafür hat. Fragen Sie eine fehlende mit dem Issue-Formular <em>Archicad API request</em> an.',
     'The issue bot picks it up': 'Der Issue-Bot nimmt es auf',
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        'Eine klare, gewünschte Anfrage wird wie eine Korrektur umgesetzt: Der Bot schreibt sie und eröffnet einen Pull Request, und Sie werden gebeten, sie auszuprobieren. Eine große wird in Teile aufgeteilt. Ist der Entwurf offen, beschreibt der Bot die Möglichkeiten und ein Maintainer entscheidet.',
     'It ships on a Monday': 'Sie erscheint an einem Montag',
     'Merged changes are released every Monday. The release notes list them, and the add-on offers to update itself.':
         'Übernommene Änderungen werden jeden Montag veröffentlicht. Die Versionshinweise führen sie auf, und das Add-On bietet an, sich selbst zu aktualisieren.',
@@ -47,6 +45,23 @@
         'Jede Version mit ihren Hinweisen und Downloads. Die <span class="nowrap">Befehlsreferenz</span> zeigt, mit welcher Version jeder Befehl kam.',
     'See the releases': 'Die Versionen ansehen',
 
+    // Coming next (next-release.js)
+    'Coming next': 'Demnächst',
+    'Coming <em>on Monday.</em>': 'Kommt <em>am Montag.</em>',
+    'Merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': 'Seit Version {version} übernommen und in der Version vom {date} enthalten. Jede Zeile ist die der Versionshinweise, auf Englisch.',
+    'Nothing merged since version {version} is listed for the release on {date} yet. A change shows here within an hour of being merged, with the line the release notes will carry.': 'Für die Version vom {date} ist seit Version {version} noch nichts eingetragen. Eine Änderung erscheint hier innerhalb einer Stunde nach der Übernahme, mit der Zeile der Versionshinweise.',
+    'For scripts and AI assistants': 'Für Skripte und KI-Assistenten',
+    'Fixed': 'Behoben',
+    'What changes': 'Was sich ändert',
+    '1 new script': '1 neues Skript',
+    '{count} new scripts': '{count} neue Skripte',
+    '1 new component': '1 neue Komponente',
+    '{count} new components': '{count} neue Komponenten',
+    '1 new command': '1 neuer Befehl',
+    '{count} new commands': '{count} neue Befehle',
+    '1 fix': '1 Fehlerbehebung',
+    '{count} fixes': '{count} Fehlerbehebungen',
+    'The new commands': 'Die neuen Befehle',
     // Recently shipped
     'Recently shipped': 'Zuletzt erschienen',
     'Already <em>here.</em>': 'Schon <em>da.</em>',
@@ -92,5 +107,30 @@
     'Open an issue, or describe it on Discord and the bot files it for you.':
         'Eröffnen Sie ein Issue oder beschreiben Sie es auf Discord, und der Bot legt es für Sie an.',
     'Request a feature on GitHub': 'Eine Funktion auf GitHub anfragen',
-    'Ask on Discord': 'Auf Discord fragen'
+    'Ask on Discord': 'Auf Discord fragen',
+
+    // The community test runner tries feature pull requests too
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
+        'Eine klare, gewünschte Anfrage wird wie eine Korrektur umgesetzt: Der Bot schreibt sie und eröffnet einen Pull Request, und Sie werden gebeten, sie auszuprobieren, wie es auch die <a href="../test/">community test runners</a> von Testern tun. Eine große wird in Teile aufgeteilt. Ist der Entwurf offen, beschreibt der Bot die Möglichkeiten und ein Maintainer entscheidet.',
+    // Drawings
+    'From a message to an issue':
+        'Von der Nachricht zum Issue',
+    'Can Tapir number the doors along a polyline I draw through the plan, in the order it passes them?':
+        'Kann Tapir die Türen entlang einer Polylinie nummerieren, die ich durch den Grundriss zeichne, in der Reihenfolge, in der sie sie kreuzt?',
+    '<strong>On Discord.</strong> Say it in your own words: what you want to do in Archicad.':
+        '<strong>Auf Discord.</strong> Sagen Sie es mit Ihren eigenen Worten: was Sie in Archicad tun möchten.',
+    '<strong>On GitHub.</strong> The bot files it as an issue by itself, with a link back to your message.':
+        '<strong>Auf GitHub.</strong> Der Bot legt daraus selbst ein Issue an, mit einem Link zurück zu Ihrer Nachricht.',
+    'The issue form':
+        'Das Issue-Formular',
+    '<strong>The <em>Archicad API request</em> form.</strong> Name the functions as the API coverage page lists them, and say what you would do with them.':
+        '<strong>Das Formular <em>Archicad API request</em>.</strong> Nennen Sie die Funktionen so, wie die Seite zur API-Abdeckung sie aufführt, und sagen Sie, was Sie damit tun würden.',
+    'What a request goes through':
+        'Was eine Anfrage durchläuft',
+    '<strong>The pull request.</strong> Built for every Archicad version, reviewed, tested in real Archicads, and waiting for you to try it.':
+        '<strong>Der Pull Request.</strong> Für jede Archicad-Version gebaut, geprüft, in echten Archicads getestet und bereit, dass Sie ihn ausprobieren.',
+    'The update in Archicad':
+        'Das Update in Archicad',
+    '<strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.':
+        '<strong>Am Montag, in Archicad.</strong> Tapir bietet die neue Version selbst an, aktualisiert sich und startet Archicad neu, wenn Sie zustimmen.'
 });

@@ -73,6 +73,21 @@ repository for the GitHub token.
    it once more with the `applications.commands` scope added (*OAuth2 → URL
    Generator*); otherwise Discord does not show the command.
 
+## The hourly downloads count
+
+The same Worker has a Cron Trigger (`[triggers]` in [`wrangler.toml`](wrangler.toml),
+minute 41 of every hour, UTC) that starts `site_data.yml` with `downloads_only`:
+the hourly count of the release downloads that the website's Downloads page
+starts from. GitHub's own schedules are dropped or hours late when GitHub is
+busy (on 6 Dec 2026 the hourly one did not run once in seven hours); a
+dispatch is not. The workflow keeps its hourly schedule as a fallback, so a
+missed or doubled run does no harm.
+
+It uses the same `GITHUB_TOKEN` (Actions: Read and write) and needs nothing
+new but a deploy after the change: `npx wrangler deploy` in this folder.
+`SITE_DATA_WORKFLOW = ""` in `[vars]` turns it off. A refused dispatch is
+written to the Worker's log (*Workers → tapir-discord-triage → Logs*).
+
 ## Tests
 
 Offline, no Discord, GitHub or Cloudflare access needed (the workflow runs them
@@ -85,7 +100,7 @@ node --test worker.test.js && python -m unittest test_register_command
 
 They cover the signature check (valid, tampered, wrong key, stale), the
 allowed-role/user logic including failing closed, the dispatch request, the
-option limits and the failure messages. They do **not** run against the real
+hourly downloads count, the option limits and the failure messages. They do **not** run against the real
 Discord, GitHub or Cloudflare; the setup above is the first time those meet.
 
 ## Changing it

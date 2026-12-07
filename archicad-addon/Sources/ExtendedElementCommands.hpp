@@ -20,6 +20,23 @@ GS::Optional<GS::UniString> ChangeSlabPolygonKeepingEdges (
     const GS::Array<GS::ObjectState>& holes,
     GSErrCode& err);
 
+// The begCut and endCut of CreateBeams, ModifyBeams (#3238), CreateColumns and ModifyColumns
+// (#3299): the cut at the start and at the end of a beam, at the bottom and at the top of a
+// column, the first and the last of its nSegments + 1 cuts.
+struct EndCuts {
+    GS::Optional<API_AssemblySegmentCutData> begCut;
+    GS::Optional<API_AssemblySegmentCutData> endCut;
+
+    bool HasAny () const { return begCut.HasValue () || endCut.HasValue (); }
+};
+
+// Reads begCut and endCut of an item; returns an error text for a wrong one.
+GS::Optional<GS::UniString> GetEndCuts (const GS::ObjectState& item, EndCuts& cuts);
+
+// Writes the given end cuts into a Beam or a Column and reads them back; a cut Archicad did not
+// keep returns APIERR_REFUSEDPAR with errorMessage naming the value sent and read back.
+GSErrCode ApplyEndCuts (const API_Guid& elemGuid, const EndCuts& cuts, GS::UniString& errorMessage);
+
 void BuildMeshSublinesMemoFromGeometry (
     API_Element& elem,
     API_ElementMemo& memo,
@@ -115,7 +132,9 @@ class CreateWallsCommand : public CreateElementsCommandBase
 public:
     CreateWallsCommand ();
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
-    virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;    virtual GSErrCode AfterCreate (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
+    virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
+    virtual GS::Optional<GS::ObjectState> CreateElement (API_Element& element, API_ElementMemo& memo, const GS::ObjectState& parameters) const override;
+    virtual GSErrCode AfterCreate (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
 };
 
 class CreateBeamsCommand : public CreateElementsCommandBase
@@ -158,6 +177,8 @@ public:
     CreateSkylightsCommand ();
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
+    virtual GSErrCode AfterCreate (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
+    virtual GS::UniString GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
 };
 
 class CreateRadialDimensionsCommand : public CreateElementsCommandBase
@@ -441,6 +462,16 @@ class ModifyCurtainWallPanelsCommand : public CommandBase
 {
 public:
     ModifyCurtainWallPanelsCommand ();
+    virtual GS::String GetName () const override;
+    virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
+    virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
+    virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
+};
+
+class ModifyCurtainWallClassesCommand : public CommandBase
+{
+public:
+    ModifyCurtainWallClassesCommand ();
     virtual GS::String GetName () const override;
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;

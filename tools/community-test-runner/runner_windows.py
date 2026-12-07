@@ -86,6 +86,34 @@ def graphisoft_folder(root: Path) -> list[tuple[str, Path]]:
             if (match := re.fullmatch(r"Archicad (\d+)", folder.name))]
 
 
+# "Template" in the languages Archicad ships in: the defaults folder holds the stock template and special ones
+# (MEP, landscape, ...), and only the stock template's name says template in a German or French Archicad, where
+# "Template" never appears ("Vorlage", "Modèle"). Picking by name length alone gave a German Archicad 30 a special
+# template, whose defaults made nearly every element fail with APIERR_BADINDEX.
+TEMPLATE_WORDS = ("template", "vorlage", "modèle", "modele", "gabarit", "plantilla", "modello", "sjabloon",
+                  "šablona", "sablona", "szablon", "sablon", "шаблон", "テンプレート", "模板", "範本", "템플릿")
+
+
+def template_rank(path: Path) -> tuple:
+    """Stock template first: a name with the word template, then Graphisoft's own order (its names start with
+    "00", "01", ...), then the shortest name, as a special template adds to the stock one's name."""
+    name = path.stem.lower()
+    number = re.match(r"\d+", name)
+    return (not any(word in name for word in TEMPLATE_WORDS), int(number.group()) if number else 10 ** 6, len(name), name)
+
+
+def legacy_template(folder: Path) -> str:
+    """The template the runner picked before stock_template: what a configuration may hold without a person."""
+    templates = sorted(folder.glob("*/Archicad/*.tpl"), key=lambda p: ("template" not in p.name.lower(), len(str(p))))
+    return str(templates[0]) if templates else ""
+
+
+def stock_template(folder: Path) -> str:
+    """The stock template of an Archicad folder (in its localized defaults folder), or "" when it has none."""
+    templates = sorted(folder.glob("*/Archicad/*.tpl"), key=template_rank)
+    return str(templates[0]) if templates else ""
+
+
 def find_archicads(root: str | None = None) -> list[dict]:
     """Installed Archicads, newest first: version, executable and a stock template."""
     found, seen = [], set()
@@ -95,9 +123,7 @@ def find_archicads(root: str | None = None) -> list[dict]:
             continue
         seen.add(version)
         # The defaults folder is localized ("Defaults", "Grundeinstellungen", ...); the layout below it is not.
-        templates = sorted(folder.glob("*/Archicad/*.tpl"), key=lambda p: ("template" not in p.name.lower(), len(str(p))))
-        found.append({"version": version, "archicadExe": str(exe),
-                      "blankTemplate": str(templates[0]) if templates else ""})
+        found.append({"version": version, "archicadExe": str(exe), "blankTemplate": stock_template(folder)})
     return sorted(found, key=lambda a: -int(a["version"]))
 
 
@@ -153,10 +179,18 @@ REG_SZ = 1  # winreg.REG_SZ, also when winreg is missing
 
 def manager_key(registry: Registry, version: str) -> str | None:
     """The Add-On Manager key of this Archicad version (the one with the longest add-on list, if several)."""
-    names = [n for n in registry.subkeys(ARCHICAD_KEY) if n.startswith(f"Archicad {version}.")]
+    # Not by case: a key named "ARCHICAD 25.0.0 GER R1" is Archicad 25's too, and Windows reads it either way.
+    names = [n for n in registry.subkeys(ARCHICAD_KEY) if n.lower().startswith(f"archicad {version}.")]
     keys = [f"{ARCHICAD_KEY}\\{n}\\Add-On Manager" for n in names]
     keys = [k for k in keys if registry.read(k + "\\Include") or registry.read(k)]
     return max(keys, key=lambda k: len(registry.read(k + "\\Include")), default=None)
+
+
+def no_manager(version: str) -> str:
+    """The error when this Archicad has no add-on list yet. Starting Archicad need not write one, so the
+    tester opens the Add-On Manager once (an Archicad 25 that starts fine still had none)."""
+    return (f"Archicad {version} has no Add-On Manager settings yet: start it, open Options > Add-On Manager "
+            "once and close it, quit Archicad, then run the runner again")
 
 
 def entries(values: dict[str, list]) -> list[str]:
@@ -188,7 +222,7 @@ class AddOnList:
     def key(self) -> str:
         key = manager_key(self.registry, self.version)
         if key is None:
-            raise RuntimeError(f"Archicad {self.version} has no Add-On Manager settings yet; start it once, then run the runner again")
+            raise RuntimeError(no_manager(self.version))
         return key
 
     def tapirs(self) -> list[Path]:
@@ -222,7 +256,8 @@ class AddOnList:
 
     def install(self, addon: Path) -> None:
         if self.backup_file.exists():
-            raise RuntimeError(f"{self.backup_file} exists: a previous test did not finish; run 'restore' first")
+            raise RuntimeError(f"{self.backup_file} exists: a previous test did not finish; "
+                               "click 'Put my add-on back' (on the command line: restore) first")
         swap = ", ".join(str(p) for p in self.swap_files())
         if swap:
             raise RuntimeError(

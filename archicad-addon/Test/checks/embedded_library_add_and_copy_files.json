@@ -1,0 +1,215 @@
+{
+  "title": "AddFilesToEmbeddedLibrary adds an image file to the embedded library under a relative path (refusing a path that already holds an item unless overwriteExisting replaces it) and refuses a missing file, and CopyFilesIntoEmbeddedLibrary copies files, keeping their names, into a folder it creates, replaces them with overwriteIfExists and refuses the whole call for a missing file",
+  "minTapir": "2.1.1",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "params": { "folderTypes": ["Temporary"] },
+      "save": { "tmp": "folderPaths[0].path" },
+      "expect": [{ "path": "folderPaths[0].path", "exists": true, "name": "a temporary folder" }]
+    },
+    {
+      "id": "image A: what the current window shows",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": { "imageFilePath": "${tmp}/TapirCheckEmbeddedA.png", "overwrite": true, "format": "png" },
+      "expect": [{ "path": "imageFilePath", "exists": true, "name": "the image file is written" }]
+    },
+    {
+      "id": "image B: the same window, another file",
+      "command": "SaveCurrentWindowAsImage",
+      "creates": false,
+      "params": { "imageFilePath": "${tmp}/TapirCheckEmbeddedB.png", "overwrite": true, "format": "png" },
+      "expect": [{ "path": "imageFilePath", "exists": true, "name": "the image file is written" }]
+    },
+    {
+      "id": "[image A, a file that does not exist, image A in a new subfolder]",
+      "command": "AddFilesToEmbeddedLibrary",
+      "creates": false,
+      "params": {
+        "files": [
+          {
+            "inputPath": "${tmp}/TapirCheckEmbeddedA.png",
+            "outputPath": "TapirCheckEmbedded/TapirCheckAdded.png",
+            "type": "Pict"
+          },
+          {
+            "inputPath": "${tmp}/TapirCheckNoSuchImage.png",
+            "outputPath": "TapirCheckEmbedded/TapirCheckMissing.png"
+          },
+          {
+            "inputPath": "${tmp}/TapirCheckEmbeddedA.png",
+            "outputPath": "TapirCheckEmbedded/Sub/TapirCheckAddedSub.png"
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 3, "name": "one result per file" },
+        { "path": "executionResults[0].success", "eq": true, "name": "image added" },
+        { "path": "executionResults[1].success", "eq": false, "name": "a file that does not exist is refused" },
+        { "path": "executionResults[1].error.message", "contains": "Failed to read file on the given inputPath" },
+        { "path": "executionResults[2].success", "eq": true, "name": "image added into a folder made on the way" }
+      ]
+    },
+    {
+      "id": "the added images are library parts of the embedded library",
+      "command": "FindLibraryParts",
+      "creates": false,
+      "params": { "kind": "Image", "nameContains": "TapirCheckAdded" },
+      "expect": [
+        { "path": "libraryParts", "len": 2, "name": "both added images, ignoring case" },
+        { "path": "libraryParts[0].name", "contains": "TapirCheckAdded", "name": "with their name" },
+        {
+          "path": "libraryParts[0].path",
+          "contains": "TapirCheckEmbedded",
+          "name": "in the folder they were added to"
+        }
+      ]
+    },
+    {
+      "id": "the refused file was not added",
+      "command": "FindLibraryParts",
+      "creates": false,
+      "params": { "kind": "Image", "nameContains": "TapirCheckMissing" },
+      "expect": [{ "path": "libraryParts", "len": 0 }]
+    },
+    {
+      "id": "image B over the first one, without overwriteExisting, is refused as already existing (#3517)",
+      "command": "AddFilesToEmbeddedLibrary",
+      "creates": false,
+      "params": {
+        "files": [{ "inputPath": "${tmp}/TapirCheckEmbeddedB.png", "outputPath": "TapirCheckEmbedded/TapirCheckAdded.png" }]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "an existing item is not replaced silently" },
+        { "path": "executionResults[0].error.message", "contains": "already exists", "name": "the error says the item exists" },
+        { "path": "executionResults[0].error.message", "contains": "overwriteExisting", "name": "and names overwriteExisting" }
+      ]
+    },
+    {
+      "id": "image B over the first one, with overwriteExisting",
+      "command": "AddFilesToEmbeddedLibrary",
+      "creates": false,
+      "params": {
+        "files": [{ "inputPath": "${tmp}/TapirCheckEmbeddedB.png", "outputPath": "TapirCheckEmbedded/TapirCheckAdded.png" }],
+        "overwriteExisting": true
+      },
+      "expect": [{ "path": "executionResults[0].success", "eq": true, "name": "the existing image is replaced" }]
+    },
+    {
+      "id": "still one library part for each path",
+      "command": "FindLibraryParts",
+      "creates": false,
+      "params": { "kind": "Image", "nameContains": "TapirCheckAdded" },
+      "expect": [{ "path": "libraryParts", "len": 2 }]
+    },
+    {
+      "id": "image A and image B copied into a folder that does not exist yet",
+      "command": "CopyFilesIntoEmbeddedLibrary",
+      "creates": false,
+      "params": {
+        "files": [{ "path": "${tmp}/TapirCheckEmbeddedA.png" }, { "path": "${tmp}/TapirCheckEmbeddedB.png" }],
+        "targetFolder": "TapirCheckEmbedded/Copied/Deep",
+        "overwriteIfExists": true
+      },
+      "expect": [{ "path": "success", "eq": true, "name": "copied" }]
+    },
+    {
+      "id": "the copy of image A keeps its file name, in the new folder",
+      "command": "FindLibraryParts",
+      "creates": false,
+      "params": { "kind": "Image", "nameContains": "TapirCheckEmbeddedA" },
+      "expect": [{ "path": "libraryParts", "len": 1 }, { "path": "libraryParts[0].path", "contains": "Deep" }]
+    },
+    {
+      "id": "the copy of image B too",
+      "command": "FindLibraryParts",
+      "creates": false,
+      "params": { "kind": "Image", "nameContains": "TapirCheckEmbeddedB" },
+      "expect": [{ "path": "libraryParts", "len": 1 }, { "path": "libraryParts[0].path", "contains": "Deep" }]
+    },
+    {
+      "id": "the same files again with overwriteIfExists",
+      "command": "CopyFilesIntoEmbeddedLibrary",
+      "creates": false,
+      "params": {
+        "files": [{ "path": "${tmp}/TapirCheckEmbeddedA.png" }, { "path": "${tmp}/TapirCheckEmbeddedB.png" }],
+        "targetFolder": "TapirCheckEmbedded/Copied/Deep",
+        "overwriteIfExists": true
+      },
+      "expect": [{ "path": "success", "eq": true, "name": "replaced without an error" }]
+    },
+    {
+      "id": "there is still one copy of each",
+      "command": "FindLibraryParts",
+      "creates": false,
+      "params": { "kind": "Image", "nameContains": "TapirCheckEmbedded" },
+      "expect": [{ "path": "libraryParts", "len": 2 }]
+    },
+    {
+      "id": "image A and a file that does not exist are refused as a whole",
+      "command": "CopyFilesIntoEmbeddedLibrary",
+      "creates": false,
+      "params": {
+        "files": [{ "path": "${tmp}/TapirCheckEmbeddedA.png" }, { "path": "${tmp}/TapirCheckNoSuchImage.png" }],
+        "targetFolder": "TapirCheckEmbedded/Refused"
+      },
+      "expect": [
+        { "path": "success", "eq": false },
+        { "path": "error.message", "contains": "Failed to read the file on the path" }
+      ]
+    },
+    {
+      "id": "an empty path is refused",
+      "command": "CopyFilesIntoEmbeddedLibrary",
+      "creates": false,
+      "params": { "files": [{ "path": "" }] },
+      "expect": [{ "path": "success", "eq": false }, { "path": "error.message", "eq": "Missing path parameter." }]
+    },
+    {
+      "id": "nothing was copied by the refused calls",
+      "command": "FindLibraryParts",
+      "creates": false,
+      "params": { "kind": "Image", "nameContains": "TapirCheckEmbedded" },
+      "expect": [{ "path": "libraryParts", "len": 2, "name": "still the two copies" }]
+    },
+    {
+      "id": "no files at all is refused by the schema",
+      "command": "CopyFilesIntoEmbeddedLibrary",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": { "files": [] },
+      "expect": [{ "path": "__envelopeError__", "exists": true, "name": "refused by the schema" }]
+    },
+    {
+      "id": "delete the folder with everything in it",
+      "command": "DeleteEmbeddedLibraryItems",
+      "creates": false,
+      "params": { "embeddedLibraryItems": [{ "path": "TapirCheckEmbedded" }] },
+      "expect": [{ "path": "executionResults[0].success", "eq": true }]
+    },
+    {
+      "id": "the added images are gone",
+      "command": "FindLibraryParts",
+      "creates": false,
+      "params": { "kind": "Image", "nameContains": "TapirCheckAdded" },
+      "expect": [{ "path": "libraryParts", "len": 0 }]
+    },
+    {
+      "id": "the copies are gone",
+      "command": "FindLibraryParts",
+      "creates": false,
+      "params": { "kind": "Image", "nameContains": "TapirCheckEmbedded" },
+      "expect": [{ "path": "libraryParts", "len": 0 }]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteEmbeddedLibraryItems",
+      "params": { "embeddedLibraryItems": [{ "path": "TapirCheckEmbedded" }] }
+    }
+  ]
+}

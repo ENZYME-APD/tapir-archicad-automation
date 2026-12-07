@@ -4,8 +4,7 @@
     'Archicad Grasshopper live connection | Tapir': 'Archicad 与 Grasshopper 实时连接 | Tapir',
     'Connect Grasshopper live to a running Archicad with the Tapir plugin: read, change and create Archicad elements from Rhino geometry, without writing code.':
         '用 Tapir 插件将 Grasshopper 与正在运行的 Archicad 实时连接：根据 Rhino 几何体读取、修改和创建 Archicad 构件，无需编写代码。',
-    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Grasshopper':
-        '<a href="../">Tapir</a> / <a href="../docs/">文档</a> / Grasshopper',
+    '<a href="../">Tapir</a> / Grasshopper': '<a href="../">Tapir</a> / Grasshopper',
     'Grasshopper, <em>visually.</em>': 'Grasshopper，<em>可视化。</em>',
     'The Tapir plugin connects Grasshopper to a running Archicad: read elements and their settings, change them, and create new ones from Rhino geometry, without writing code.':
         'Tapir 插件把 Grasshopper 连接到正在运行的 Archicad：读取构件及其设置、修改它们，并从 Rhino 几何体创建新构件，无需编写代码。',
@@ -90,5 +89,20 @@
     'Videos': '视频',
     'Watch it work': '看看实际效果',
     'The Archicad and Grasshopper tutorials.': 'Archicad 和 Grasshopper 教程。',
-    'Watch the tutorials': '观看教程'
+    'Watch the tutorials': '观看教程',
+
+    // The drawn definition of the first wall
+    'The definition: two Point parameters go to StartPoint and EndPoint of the Walls component, a Panel to its GeometryAndPositioning_JSON input; Create makes a 5 m wall in Archicad':
+        '定义:两个 Point 参数连到 Walls 组件的 StartPoint 和 EndPoint,一个 Panel 连到它的 GeometryAndPositioning_JSON 输入;Create 在 Archicad 中创建一面 5 米长的墙',
+
+    // The drawing of what Refresh, Execute and Create do
+    'Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall':
+        'Refresh 把 Archicad 中的墙读入 Walls 组件,Execute 把设置写回同一面墙,Create 创建一面新墙',
+    // Drawings
+    'Rhino\'s Package Manager':
+        'Rhino 的 Package Manager',
+    '<strong>Rhino\'s Package Manager.</strong> On the <em>Online</em> tab, search for <span class="mono">tapir</span>, pick it and click <em>Install</em>; then restart Rhino.':
+        '<strong>Rhino 的 Package Manager。</strong>在 <em>Online</em> 选项卡中搜索 <span class="mono">tapir</span>，选中它并点击 <em>Install</em>，然后重启 Rhino。',
+    // What to do with each code box
+    'Type into a Panel connected to GeometryAndPositioning_JSON': '输入到连接 GeometryAndPositioning_JSON 的 Panel 中'
 });

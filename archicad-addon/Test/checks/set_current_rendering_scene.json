@@ -1,0 +1,67 @@
+{
+  "title": "SetCurrentRenderingScene makes another scene the current one, refuses a scene name the project does not have, and the original scene is restored",
+  "minTapir": "1.8.0",
+  "steps": [
+    {
+      "id": "the rendering scenes as they are",
+      "command": "GetRenderingScenes",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "save": { "orig": "currentSceneName", "other": "sceneNames[1]" },
+      "expect": [
+        { "path": "currentSceneName", "exists": true, "name": "the project has a current rendering scene" },
+        { "path": "sceneNames[1]", "exists": true, "name": "and at least a second one to switch to" }
+      ]
+    },
+    {
+      "id": "make the second scene the current one",
+      "command": "SetCurrentRenderingScene",
+      "creates": false,
+      "params": { "sceneName": "${other}" },
+      "expect": [ { "path": "success", "eq": true, "name": "scene set" } ]
+    },
+    {
+      "id": "the second scene is the current one",
+      "command": "GetRenderingScenes",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentSceneName", "eq": "${other}", "name": "the scene that was set" },
+        { "path": "currentSceneName", "ne": "${orig}", "name": "no longer the original scene" }
+      ]
+    },
+    {
+      "id": "[a scene the project does not have]",
+      "command": "SetCurrentRenderingScene",
+      "creates": false,
+      "params": { "sceneName": "TapirCheck no such rendering scene" },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" },
+        { "path": "error.message", "contains": "There is no rendering scene named", "name": "and says why" }
+      ]
+    },
+    {
+      "id": "the refused call changed nothing",
+      "command": "GetRenderingScenes",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "currentSceneName", "eq": "${other}", "name": "still the second scene" } ]
+    },
+    {
+      "id": "restore the original scene",
+      "command": "SetCurrentRenderingScene",
+      "creates": false,
+      "params": { "sceneName": "${orig}" },
+      "expect": [ { "path": "success", "eq": true, "name": "scene restored" } ]
+    },
+    {
+      "id": "the original scene is the current one again",
+      "command": "GetRenderingScenes",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "currentSceneName", "eq": "${orig}", "name": "the original scene" } ]
+    }
+  ],
+  "teardown": [ { "command": "SetCurrentRenderingScene", "params": { "sceneName": "${orig}" } } ]
+}

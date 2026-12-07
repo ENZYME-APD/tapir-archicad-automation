@@ -25,7 +25,6 @@
 
     // What you need
     'What you need': 'Was Sie brauchen',
-    'Windows 10 or 11.': 'Windows 10 oder 11.',
     'Archicad 26 or newer, any versions you have installed.':
         'Archicad 26 oder neuer, alle Versionen, die Sie installiert haben.',
     'A free <a href="https://github.com/signup">GitHub account</a>.':
@@ -75,14 +74,18 @@
     'The list and the buttons': 'Die Liste und die Schaltflächen',
     '<strong>The list</strong> shows the changes (<em>pull requests</em>) waiting for a test, which Archicad versions are ready and the last results. Gray rows are ones you can\'t test; that\'s fine.':
         '<strong>Die Liste</strong> zeigt die Änderungen (<em>Pull Requests</em>), die auf einen Test warten, welche Archicad-Versionen bereit sind und die letzten Ergebnisse. Graue Zeilen können Sie nicht testen; das ist in Ordnung.',
-    '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that.':
-        '<strong>Automatisches Testen:</strong> Alle 15 Minuten testet er, was die Entwickler zum Testen markiert haben. Setzen Sie das Häkchen bei <em>Pause automatic testing</em>, um das anzuhalten.',
+    '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that. Twice a day everything marked for testing is merged into one <em>Combined test build</em>, which it tests in one go: each change gets its own result from it. Once a day it also tests the current Tapir itself with every check, so a failure that was already there is not blamed on a change.':
+        '<strong>Automatisches Testen:</strong> Alle 15 Minuten testet er, was die Entwickler zum Testen markiert haben. Setzen Sie das Häkchen bei <em>Pause automatic testing</em>, um das anzuhalten. Zweimal am Tag wird alles zum Testen Markierte zu einem <em>Combined test build</em> zusammengeführt, den er in einem Durchgang testet: Jede Änderung bekommt daraus ihr eigenes Ergebnis. Einmal am Tag testet er außerdem das aktuelle Tapir selbst mit allen Prüfungen, damit ein Fehler, den es schon vorher gab, nicht einer Änderung angelastet wird.',
     '<strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.':
         '<strong>Test selected</strong> testet die Zeilen, die Sie angeklickt haben (für mehrere Strg gedrückt halten); <strong>Test everything due</strong> testet sofort, was markiert ist.',
     '<strong>Stop now</strong> ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.':
         '<strong>Stop now</strong> beendet den laufenden Test sofort: Das Archicad, das der Runner gestartet hat, wird geschlossen, Ihr eigenes Tapir wird zurückgesetzt und nichts wird gepostet. Die Zeile daneben zeigt, was der Test gerade tut und wie weit er ist.',
     '<strong>Put my add-on back</strong> restores your own Tapir after a test that was interrupted.':
         '<strong>Put my add-on back</strong> setzt Ihr eigenes Tapir nach einem abgebrochenen Test wieder ein.',
+    '<strong>Try selected by hand</strong> is for changes an automatic test can\'t check, such as a new dialog or menu: their Checks column says <em>try</em>. Archicad starts where you can see it, with the change loaded, and the runner shows what to try. Try it, quit Archicad (your own Tapir is back at once), then click <em>It works</em> or <em>Something is wrong</em> and say what you saw.':
+        '<strong>Try selected by hand</strong> ist für Änderungen, die ein automatischer Test nicht prüfen kann, etwa einen neuen Dialog oder ein neues Menü: In ihrer Spalte Checks steht <em>try</em>. Archicad startet sichtbar für Sie, mit der Änderung geladen, und der Runner zeigt, was Sie ausprobieren sollen. Probieren Sie es aus, beenden Sie Archicad (Ihr eigenes Tapir ist sofort wieder da), klicken Sie dann auf <em>It works</em> oder <em>Something is wrong</em> und schreiben Sie, was Sie gesehen haben.',
+    '<strong>Try it again</strong> when a row\'s Last column starts with <em>try again</em>: the change was updated after you tried it, and a try counts only for what you tried. GitHub also mentions you on the pull request.':
+        '<strong>Erneut ausprobieren</strong>, wenn die Spalte Last einer Zeile mit <em>try again</em> beginnt: Die Änderung wurde aktualisiert, nachdem Sie sie ausprobiert haben, und ein Versuch zählt nur für das, was Sie ausprobiert haben. GitHub erwähnt Sie auch im Pull Request.',
     '<strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.':
         '<strong>Post results on GitHub:</strong> Entfernen Sie das Häkchen, um den Runner auszuprobieren, ohne etwas zu veröffentlichen.',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Close Archicad</strong> Tests only run while Archicad is closed. While it is open, the log says <em>AC30 is open - skipped</em>, on purpose.':
@@ -98,6 +101,8 @@
         '<code>skipped: no check files</code>: Die Änderung hat noch keine Prüfungen.',
     '<code>skipped: already reported</code>: you already tested this exact version.':
         '<code>skipped: already reported</code>: Sie haben genau diese Version schon getestet.',
+    '<code>tried AC30 WORKS</code> or <code>tried AC30 PROBLEM</code>: what someone found when they tried the change by hand.':
+        '<code>tried AC30 WORKS</code> oder <code>tried AC30 PROBLEM</code>: was jemand beim Ausprobieren der Änderung von Hand festgestellt hat.',
 
     // If something goes wrong
     'If something goes wrong': 'Wenn etwas schiefgeht',
@@ -112,10 +117,14 @@
         "<strong>Sie haben Archicad im Task-Manager beendet.</strong> Das ist in Ordnung: Klicken Sie danach auf <em>Put my add-on back</em>, damit beim nächsten Mal Ihr eigenes Tapir geladen wird.",
     "<strong>The benchmark says the project is not untitled.</strong> It only runs in a new, empty project: open Archicad, choose <em>File &gt; New</em>, and don't save it. The project's name in your language (<em>Untitled</em>, <em>Ohne Titel</em>, …) doesn't matter.":
         "<strong>Der Benchmark meldet, dass das Projekt nicht unbenannt ist.</strong> Er läuft nur in einem neuen, leeren Projekt: Öffnen Sie Archicad, wählen Sie <em>File &gt; New</em> und speichern Sie es nicht. Der Name des Projekts in Ihrer Sprache (<em>Untitled</em>, <em>Ohne Titel</em>, …) spielt keine Rolle.",
-    '<strong>Archicad asks a question when the runner starts it</strong>, for example <em>Project Recovery</em> after a crash, or a licence message. Answer it yourself, close Archicad, then click <em>Put my add-on back</em>.':
-        '<strong>Archicad stellt eine Frage, wenn der Runner es startet</strong>, zum Beispiel <em>Project Recovery</em> nach einem Absturz oder eine Lizenzmeldung. Beantworten Sie sie selbst, schließen Sie Archicad und klicken Sie dann auf <em>Put my add-on back</em>.',
+    '<strong>Archicad asks a question when the runner starts it</strong>, for example a licence message, or that it can\'t read the template. The runner closes that Archicad, puts your own Tapir back and writes the question and the template\'s file into the log. To answer it, double-click that template file, answer, and quit Archicad. <strong>After a crash</strong> Archicad keeps your unsaved work and offers to open it at its next start; declining deletes it for good. So the runner does not start an Archicad with such work waiting, and says so in a warning: start that Archicad yourself, open the recovered project and save it.':
+        '<strong>Archicad stellt eine Frage, wenn der Runner es startet</strong>, zum Beispiel eine Lizenzmeldung oder dass es die Vorlage nicht lesen kann. Der Runner schließt dieses Archicad, setzt Ihr eigenes Tapir wieder ein und schreibt die Frage und die Datei der Vorlage ins Protokoll. Um sie zu beantworten, doppelklicken Sie auf diese Vorlagendatei, antworten Sie und beenden Sie Archicad. <strong>Nach einem Absturz</strong> behält Archicad Ihre ungesicherte Arbeit und bietet beim nächsten Start an, sie zu öffnen; wer ablehnt, löscht sie endgültig. Darum startet der Runner kein Archicad, für das solche Arbeit wartet, und sagt es in einer Warnung: Starten Sie dieses Archicad selbst, öffnen Sie das wiederhergestellte Projekt und sichern Sie es.',
     '<strong>The log says "did not quit" or "stopped".</strong> Close Archicad yourself without saving the untitled project, then click <em>Put my add-on back</em>.':
         '<strong>Im Protokoll steht „did not quit“ oder „stopped“.</strong> Schließen Sie Archicad selbst, ohne das unbenannte Projekt zu speichern, und klicken Sie dann auf <em>Put my add-on back</em>.',
+    '<strong>The log says "has no Add-On Manager settings yet".</strong> Open that Archicad, choose <em>Options &gt; Add-On Manager</em>, close it and quit Archicad. The next test finds its add-on list.':
+        '<strong>Im Protokoll steht „has no Add-On Manager settings yet“.</strong> Öffnen Sie dieses Archicad, wählen Sie <em>Options &gt; Add-On Manager</em>, schließen Sie den Dialog und beenden Sie Archicad. Der nächste Test findet dann seine Add-On-Liste.',
+    '<strong>The runner seems stuck</strong>, for example on <em>Testing ...</em> while the time next to the progress bar stands still. Close the runner, start it again and click <em>Put my add-on back</em> if you can. Then attach <code>runner-log.txt</code> and any <code>hang-….txt</code> from <code>%LOCALAPPDATA%\\TapirRunner</code> (on a Mac <code>~/.local/share/TapirRunner</code>) to your report: they say what the runner was doing.':
+        '<strong>Der Runner scheint festzuhängen</strong>, etwa bei <em>Testing ...</em>, während die Zeit neben dem Fortschrittsbalken stillsteht. Schließen Sie den Runner, starten Sie ihn neu und klicken Sie auf <em>Put my add-on back</em>, wenn das geht. Hängen Sie dann <code>runner-log.txt</code> und jede <code>hang-….txt</code> aus <code>%LOCALAPPDATA%\\TapirRunner</code> (auf dem Mac <code>~/.local/share/TapirRunner</code>) an Ihre Meldung an: Sie zeigen, was der Runner gerade tat.',
     '<strong>Archicad crashed.</strong> Send the crash report if you like, then click <em>Put my add-on back</em>. The result on GitHub notes the crash.':
         '<strong>Archicad ist abgestürzt.</strong> Senden Sie den Absturzbericht, wenn Sie möchten, und klicken Sie dann auf <em>Put my add-on back</em>. Das Ergebnis auf GitHub vermerkt den Absturz.',
     '<strong>Your own Tapir is missing in Archicad.</strong> Close Archicad and click <em>Put my add-on back</em>. This always works, even after a power cut.':
@@ -149,5 +158,22 @@
     'Testers, developers and the maintainers answer there. Or open an issue on GitHub.':
         'Tester, Entwickler und die Maintainer antworten dort. Oder eröffnen Sie ein Issue auf GitHub.',
     'Join Discord': 'Discord beitreten',
-    'See what needs testing': 'Sehen, was getestet werden muss'
+    'See what needs testing': 'Sehen, was getestet werden muss',
+
+    // The drawn setup questions and the desktop of its own
+    '<strong>A desktop of its own (Windows):</strong> press Enter. Archicad then tests on a desktop of its own, so it never takes the focus or covers your work.':
+        '<strong>Ein eigener Desktop (Windows):</strong> Drücken Sie die Eingabetaste. Archicad testet dann auf einem eigenen Desktop, nimmt Ihnen also nie den Fokus und verdeckt nichts.',
+    '<strong>The setup questions.</strong> <b>⏎</b> is Enter, which takes the suggestion in square brackets; type <code>y</code> only where you want something else.':
+        '<strong>Die Fragen der Einrichtung.</strong> <b>⏎</b> ist die Eingabetaste, die den Vorschlag in eckigen Klammern übernimmt; tippen Sie <code>y</code> nur, wo Sie etwas anderes möchten.',
+    'What the setup window looks like': 'So sieht das Fenster der Einrichtung aus',
+
+    // The runner works on macOS too
+    'Windows 10 or 11, or macOS.': 'Windows 10 oder 11, oder macOS.',
+    // Drawings
+    'Where to look first':
+        'Wo Sie zuerst nachsehen',
+    '<strong>The log says what is wrong.</strong> Its last lines name the problem and the button that fixes it, most often <em>Put my add-on back</em>.':
+        '<strong>Das Protokoll sagt, was nicht stimmt.</strong> Seine letzten Zeilen nennen das Problem und die Schaltfläche, die es behebt, meist <em>Put my add-on back</em>.',
+    '<strong>On the runner\'s own desktop.</strong> <em>Show Archicad</em> takes you there to answer Archicad\'s question; this window takes you back.':
+        '<strong>Auf dem eigenen Desktop des Runners.</strong> <em>Show Archicad</em> bringt Sie dorthin, um die Frage von Archicad zu beantworten; dieses Fenster bringt Sie zurück.'
 });

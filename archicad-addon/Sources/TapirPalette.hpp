@@ -11,6 +11,7 @@
 #include "PaletteState.hpp"
 #include "ResourceIds.hpp"
 #include "LocalScripts.hpp"
+#include "RepositoryDownloadState.hpp"
 
 #include <atomic>
 #include <memory>
@@ -35,14 +36,28 @@ public:
     // What the Script Manager asks of the palette: the script list and the run and stop functions.
     LocalScriptActions GetLocalScriptActions ();
 
+    // Returns true when the update quits Archicad ("Update and Restart Archicad"), so the caller must not run a
+    // script; an update installed when Archicad closes, or none, returns false.
     bool UpdateAddOn ();
+    // True, with the version to install, while an update of this Add-On file waits for Archicad to close.
+    static bool GetPendingAddOnUpdate (GS::UniString& version);
+    // Adds this Archicad to an update of the same Add-On file that another Archicad arranged, so that the installer
+    // waits for it too. Called when the Add-On starts.
+    static void JoinPendingAddOnUpdate ();
     void SetRunButtonIcon ();   // also called once the VersionChecker's lookup completes
-    // The "Check for Updates..." menu item: updates when a newer version exists,
-    // otherwise tells why there is nothing to update to. Also offered when a script needs a newer Tapir.
+    // The "Check for Updates..." menu item and the palette's update button: tells about an update that waits for
+    // Archicad to close, else updates when a newer version exists, otherwise tells why there is nothing to update to.
+    // Also offered when a script needs a newer Tapir.
     void CheckForUpdates ();
     // Shows "Update Tapir to <version>..." on the update menu item when a newer version exists, and keeps the item
     // enabled. Needs no palette, so it is static.
     static void ApplyUpdateMenuItemState ();
+    // At Archicad's start (Initialize): looks up the latest release on its own thread when the onlineChecks setting
+    // says so (OnlineChecks), else shows what the last lookup found. Needs no palette.
+    static void StartUpdateCheckAtStart ();
+    // Looks up the latest release on its own thread; once it is done, the palette and the menu show the result, it
+    // is saved for the next starts, and with showResult CheckForUpdates runs again to tell it.
+    static void StartUpdateLookup (bool showResult);
 
     static constexpr short ScriptShortcutSlotCount = 6;
     void RunShortcutSlot (short slotIndex);   // 0-based, 0..ScriptShortcutSlotCount-1
@@ -66,6 +81,62 @@ public:
 
     static GSErrCode RegisterPaletteControlCallBack ();
 
+    // For GetAddOnStartupStatistics (#3393). The last repository download the palette made (at start-up, when the
+    // palette was opened after a failed one, or by "Reload scripts..."): false when none has finished yet. finished:
+    // how many have finished since Archicad started; running: one runs now. hadEarlierDownload: it started from what an
+    // earlier one left on disk, so it asked only for what changed; filesWritten: the files it wrote;
+    // archicadWaitedMilliseconds: the time it took on the main thread, before its thread started and while it wrote the
+    // files, which Archicad waited for (the download itself runs on its own thread).
+    struct LastRepositoryDownload
+    {
+        UInt32                   finished = 0;
+        bool                     running = false;
+        bool                     hadEarlierDownload = false;
+        UInt32                   filesWritten = 0;
+        double                   archicadWaitedMilliseconds = 0;
+        RepositoryDownloadCounts counts;
+    };
+    static bool GetLastRepositoryDownload (LastRepositoryDownload& last);
+    // One way of downloading the repositories, measured by MeasureRepositoryDownload: what it sent and got, how long
+    // it wrote the files, and how long Archicad waited for it on the main thread.
+    struct RepositoryDownloadMeasurement
+    {
+        RepositoryDownloadCounts counts;
+        double                   writeMilliseconds = 0;
+        double                   archicadWaitedMilliseconds = 0;
+    };
+    // Downloads the configured repositories twice on the calling (main) thread, into a scratch folder that is deleted
+    // afterwards; the real downloads are not touched. before3390: as the palette did before #3390, on the main thread
+    // while Archicad started, every folder listed and every file downloaded and written: Archicad waited for all of
+    // it. after3395: as it does now, at the next start after that one with nothing changed on GitHub: the state read
+    // and the files written on the main thread, the download (only what changed) on its own thread, which Archicad
+    // does not wait for.
+    // The built-in scripts, written out from the add-on (UnpackBuiltInScripts) instead of downloaded from GitHub:
+    // the last time the palette listed them. checks: how often they were listed since Archicad started.
+    struct LastBuiltInScriptsUnpack
+    {
+        UInt32 checks = 0;
+        bool   packFound = false;     // the add-on carries the pack and it could be read
+        bool   unpacked = false;      // the files were written out at the last check (else they were current)
+        bool   failed = false;        // a file could not be written: the next listing tries again
+        UInt32 files = 0;             // the files of the pack
+        UInt32 filesWritten = 0;
+        double milliseconds = 0;      // the whole check on Archicad's main thread
+    };
+    static bool GetLastBuiltInScriptsUnpack (LastBuiltInScriptsUnpack& last);
+    // Writing the built-in scripts out from the add-on, measured in a scratch folder: the first time (every file
+    // written) and the next (only the pack's id compared with what is on disk). It sends no request.
+    struct BuiltInScriptsMeasurement
+    {
+        bool   packFound = false;
+        UInt32 files = 0;
+        UInt64 bytes = 0;
+        double firstMilliseconds = 0;
+        double laterMilliseconds = 0;
+        bool   laterWroteNothing = false;
+    };
+    static void MeasureRepositoryDownload (RepositoryDownloadMeasurement& before3390, RepositoryDownloadMeasurement& after3395, BuiltInScriptsMeasurement& builtIn);
+
     // Called from FreeData: kills every script that is still running, with the processes it started, and waits for
     // their output reader threads, so that no thread outlives the add-on (Archicad crashed on quit while a palette
     // script was running).
@@ -79,17 +150,27 @@ private:
     {
         IO::Location fileLocation;
         const GS::UniString repoRelLoc;
-        const Config::Repository* repo = nullptr;
+        // The repository the script was listed from, a copy: Config::Instance () rebuilds its list when config.json
+        // changes, so a pointer into it pointed at another repository, or at freed memory, afterwards. Null for a script
+        // that is not from a repository. Run reads the token again (CurrentRepositoryToken).
+        std::shared_ptr<const Config::Repository> repo;
         GS::UniString sourceName;        // shown after the file name for scripts from a configured local folder; empty for repository and user-added scripts
         GS::UniString baseDisplayText;   // label as computed by PrepareScript, before any shortcut-slot suffix
         GS::UniString uvProjectPath;     // the folder of the uv project (uvProject in the config) the script runs in; empty: run it with --script
         GS::UniString customFolderName;  // the subfolder of the custom-scripts folder the script is in, shown as its heading; empty: directly in it
         ScriptInfo info;                 // the script's docstring summary and `# /// tapir` header, read by PrepareScript
+        // A built-in script the user keeps a copy of (Keep this version, #3047): not listed, the copy is listed in the
+        // Marketplace section instead. Set by AddScriptsFromMarketplace.
+        bool hiddenByKeptCopy = false;
+        GS::UniString localFolderPath;   // the localFolders entry's path of a local folder's script
+        GS::UniString marketplaceSlug;   // a marketplace script's slug in installed.json
+        bool marketplaceHidden = false;  // a marketplace script not "enabled" in installed.json: not in the dropdown
+        GS::UniString keptBuiltInEntry;  // a kept copy of a built-in script (#3047): the built-in script's file name
 
         explicit PopUpItemData (
             const IO::Location& _fileLocation,
             const GS::UniString& _repoRelLoc = GS::EmptyUniString,
-            const Config::Repository* _repo = nullptr)
+            const std::shared_ptr<const Config::Repository>& _repo = nullptr)
             : fileLocation(_fileLocation), repoRelLoc(_repoRelLoc), repo(_repo) {}
     };
 
@@ -98,6 +179,7 @@ private:
     DG::IconButton runScriptButton;
     DG::IconButton favouriteButton;   // the star: adds the selected script to the favourites or removes it
     DG::IconButton scriptManagerButton;   // opens the Script Manager (#2408)
+    DG::IconButton editButton;            // opens the selected script in an editor; only for the user's own scripts
 
     // A script started by the palette, until it ended or was stopped. Any number of scripts run at the same time,
     // but a script at most once: Run, and its shortcut slot, stop it while it runs (issue #1819).
@@ -129,12 +211,12 @@ private:
     // each subfolder's under a heading with its name (#2963)
     ScriptList customScripts;
     ScriptList listedScripts;   // localFolders and repositories of the config
-    ScriptList marketplaceScripts;   // the enabled scripts installed with the Script Manager, by name (#2408)
+    ScriptList marketplaceScripts;   // the scripts installed with the Script Manager, by name (#2408); the dropdown leaves out the hidden ones
     bool hasCustomScript = false;   // the custom-scripts section and its separator are shown
     bool hasAddedScript = false;    // the added section and its separator are shown
-    // A configured repository could not be listed at the last load (AddScriptsFromRepositories). The palette is
-    // created while Archicad starts, maybe before the network is up, so the load is tried once more when the palette
-    // is first opened (#2731).
+    // A configured repository could not be listed by the last repository download (StartRepositoryDownload). The
+    // palette is created while Archicad starts, maybe before the network is up, so the download is tried once more
+    // when the palette is first opened (#2731).
     bool repositoryListingFailed = false;
     bool repositoryListingRetried = false;
 
@@ -175,10 +257,18 @@ private:
     // Called on the main thread once the output reader of the script finished.
     void RemoveEndedScript (const GS::UniString& scriptId);
     bool PrepareScript (PopUpItemData& popUpData);   // sets its label and reads its info; false: the file cannot be listed
-    void AddScriptsFromRepositories ();
+    void AddScriptsFromRepositories ();   // from the files on disk; never waits for the network
+    // Downloads the configured repositories on a background thread; once it is done, their files are written and
+    // the scripts are listed again (RepositoryDownloadCompleted). Asked for while one runs, one more follows it.
+    // automatic: Tapir starts it by itself (at start, when the palette is opened after one that failed), which the
+    // onlineChecks setting may leave out (OnlineChecks); "Reload scripts..." always downloads.
+    void StartRepositoryDownload (bool automatic);
+    void RepositoryDownloadCompleted (bool allListed);   // on the main thread; allListed: every repository was listed
+    static void StopRepositoryDownloadOnQuit ();          // from StopRunningScriptOnQuit
     void AddScriptsFromLocalFolders ();
     void AddScriptsFromCustomScriptsFolder ();
-    void AddScriptsFromMarketplace ();   // fills marketplaceScripts from installed.json
+    // Fills marketplaceScripts from installed.json, and hides the built-in scripts it keeps a copy of
+    void AddScriptsFromMarketplace ();
     void LoadScriptsToPopUp ();
     // The dropdown's items for the script list. forDropdown: the favourites first. Otherwise the layout every Tapir
     // version builds, without favourites, which the item index in the preferences counts in.
@@ -195,7 +285,14 @@ private:
     GS::Ref<PopUpItemData> GetSelectedScript () const;
     void SelectedScriptChanged ();   // saves the selection and updates the buttons that depend on it
     void ToggleFavourite ();         // the star
+    // The favourites of palette.json (PaletteState): a marketplace script by its slug, any other by its path.
+    static GS::UniString GetFavouriteKey (const PopUpItemData& popUpItemData);
+    bool IsFavouriteScript (const PopUpItemData& popUpItemData) const;
+    // Adds the script to the favourites or takes it out, saves them and lists the dropdown again (the star, and the
+    // Script Manager's star column).
+    void SetFavourite (const PopUpItemData& popUpItemData, bool isFavourite);
     void SetFavouriteButtonIcon ();  // StarFilled when the selected script is a favourite, else Star
+    void SetEditButtonState ();      // enabled for a script of the user's own, not one from a repository
     ScriptList GetAllScripts () const;   // in the order of the dropdown
     // The Script Manager's accessor of the script list: every script of the dropdown, in its order, with what the
     // Scripts tab shows of it.
@@ -221,6 +318,9 @@ private:
     bool AddScriptFiles (const GS::Array<IO::Location>& files);
     // The Script Manager's Remove: removes the script from the scripts the user added.
     void RemoveAddedScript (const IO::Location& fileLocation);
+    void SetScriptHidden (const LocalScript& script, bool isHidden);
+    void ReloadAllScripts (bool download);
+    bool IsHiddenInDropdown (const PopUpItemData& popUpItemData) const;
     static GS::UniString GetScriptWebUrl (const PopUpItemData& popUpItemData);   // its page on GitHub; empty for a local file
     bool IsSelectedScriptFromGitHub () const;
     void RefreshScriptListShortcutLabels ();   // appends "  [Shortcut N]" to scripts assigned to a slot

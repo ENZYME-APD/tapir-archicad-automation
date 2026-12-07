@@ -60,6 +60,10 @@
     'Move the lines or the arc of an angle dimension': 'Spostare le linee o l’arco di una quota angolare',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Eliminatela e createla di nuovo con <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.',
+    'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
+        'Cambiare la casella «Quota statica» o le opzioni degli elementi multistrato (totale, nucleo, linea di riferimento) di una quota lineare',
+    'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
+        'Per una quota statica, date coordinate come suoi punti di quota in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; per una associativa, date elementi. Cambiate le opzioni degli elementi multistrato in Archicad, nelle Impostazioni quota delle quote selezionate.',
     'Set the position or the offset of a stair\'s walking line':
         'Impostare la posizione o lo scostamento della linea di passo di una scala',
     'Anchor the sill or header of a window or door to the project zero or to a reference level':
@@ -113,6 +117,10 @@
     'Change, rename or create a stored Model View Options combination': 'Modificare, rinominare o creare una combinazione salvata di Model View Options',
     'Read the combinations with <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; change the options of the current window with <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.':
         'Leggete le combinazioni con <a href="../archicad-addon/#GetModelViewOptionDetails">GetModelViewOptionDetails</a>; modificate le opzioni della finestra corrente con <a href="../archicad-addon/#SetViewOptions">SetViewOptions</a>.',
+    'Create, change or import a dimension standard (Options &gt; Project Preferences &gt; Dimensions)':
+        'Creare, modificare o importare uno standard di quotatura (Options &gt; Project Preferences &gt; Dimensions)',
+    'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
+        'Leggete gli standard di quotatura con <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (da Archicad 27) e createli a mano in Archicad. Una vista prende uno standard esistente per nome con <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.',
     'Make a 3D style the current one': 'Rendere corrente uno stile 3D',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         'Date lo stile 3D a una vista con <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) e aprite quella vista con <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, da Archicad 27).',
@@ -230,5 +238,21 @@
 
 
     'Found something else the Archicad API cannot do? Say so in an issue, with the DevKit headers you checked, and it is added here. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">Open an issue</a>':
-        'Avete trovato altro che l’API di Archicad non può fare? Segnalatelo in una issue, con gli header del DevKit che avete verificato, e verrà aggiunto qui. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">Apri una issue</a>'
+        'Avete trovato altro che l’API di Archicad non può fare? Segnalatelo in una issue, con gli header del DevKit che avete verificato, e verrà aggiunto qui. <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/new/choose">Apri una issue</a>',
+    'Be told cheaply that the model was edited, without reacting to zooming, orbiting or selecting':
+        'Sapere con poca spesa che il modello è stato modificato, senza reagire allo zoom, all’orbita o alla selezione',
+    'Poll <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> with a stamp from <a href="../archicad-addon/#CaptureElementState">CaptureElementState</a>, or have the changes of just the elements you need sent to you with <a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a> (<code>elementsToObserve</code>); its <code>notifyOnNewElement</code> reports new elements on a model of any size.':
+        'Interroga periodicamente <a href="../archicad-addon/#GetElementChangesSince">GetElementChangesSince</a> con un timbro di <a href="../archicad-addon/#CaptureElementState">CaptureElementState</a>, oppure fatti inviare con <a href="../archicad-addon/#SetElementNotificationClient">SetElementNotificationClient</a> (<code>elementsToObserve</code>) le modifiche dei soli elementi che ti servono; il suo <code>notifyOnNewElement</code> segnala i nuovi elementi in un modello di qualsiasi dimensione.',
+    'Save a picture of a window at a chosen resolution or line weight, so thin dotted and dashed lines stay visible':
+        'Salvare un’immagine di una finestra con una risoluzione o uno spessore di linea scelti, perché le linee sottili punteggiate e tratteggiate restino visibili',
+    'Zoom in first with <a href="../archicad-addon/#SetZoom">SetZoom</a> or <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, or make the Archicad window larger, then save with <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; for print quality, publish an image or a PDF with <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.':
+        'Prima ingrandisci con <a href="../archicad-addon/#SetZoom">SetZoom</a> o <a href="../archicad-addon/#ZoomToElements">ZoomToElements</a>, oppure allarga la finestra di Archicad, poi salva con <a href="../archicad-addon/#SaveCurrentWindowAsImage">SaveCurrentWindowAsImage</a>; per la qualità di stampa, pubblica un’immagine o un PDF con <a href="../archicad-addon/#PublishPublisherSet">PublishPublisherSet</a>.',
+    'Read the Drawing Manager status of a drawing placed on a master layout':
+        'Leggere lo stato nel Drawing Manager di un disegno posizionato su un layout master',
+    'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
+        'Controllalo nel Drawing Manager di Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> legge comunque l’origine e il percorso del disegno, e ne omette lo <code>status</code>.',
+    'Read the voltage drop of an electrical circuit in volts or percent':
+        'Leggere la caduta di tensione di un circuito elettrico in volt o in percentuale',
+    'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':
+        'Calcolala da te da <code>demandLoad</code>, <code>voltage</code> e <code>estimatedCableLength</code> del circuito in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> e dalla <code>crossSectionalArea</code> del suo tipo di cablaggio in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; in monofase, circa 2 × lunghezza × corrente (<code>demandLoad</code> / <code>voltage</code>) × 0,0175 / sezione volt per il rame. Il <code>voltageDrop</code> che dà Archicad non lo è.'
 });

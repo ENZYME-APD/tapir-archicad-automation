@@ -16,11 +16,11 @@ jobs:
     runs-on: [ windows-2022 ]
     steps:
     - name: Checkout repo
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
     - name: Setup msbuild
-      uses: microsoft/setup-msbuild@v2
+      uses: microsoft/setup-msbuild@v3
     - name: Setup nuget
-      uses: nuget/setup-nuget@v2
+      uses: nuget/setup-nuget@v3
     - name: Restore nuget packages
       run: nuget restore grasshopper-plugin/TapirGrasshopperPlugin.sln
     - name: Build release
@@ -34,6 +34,9 @@ jobs:
     - name: Build yak package
       run: yak build
       working-directory: grasshopper-plugin/YakPackage
+    # weekly_release.yml reads whether this step ran, by its name, to tell a
+    # failed release that never reached the Rhino package manager from one that
+    # may have: keep the name, or change it there too.
     - name: Deploy yak package
       # Only a tagged build may be published to the Rhino package manager.
       if: startsWith(github.ref, 'refs/tags/')

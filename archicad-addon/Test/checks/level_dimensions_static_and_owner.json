@@ -1,6 +1,6 @@
 {
   "title": "ModifyLevelDimensions: the value of a static level dimension, the Static checkbox and the owner element, read back by GetDetailsOfElements (#2656)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.1.1",
   "steps": [
     {
       "id": "static level dimension at 0.5 on floor 0",
@@ -158,17 +158,57 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "Static on accepted" }
+        { "path": "executionResults[0].success", "eq": false, "name": "Static on refused for an associative one (#3410)" },
+        { "path": "executionResults[0].error.message", "contains": "associative", "name": "the error says why" }
       ]
     },
     {
-      "id": "after Static on",
+      "id": "ModifyLevelDimensions: a fixed level for the associative one",
+      "command": "ModifyLevelDimensions",
+      "creates": false,
+      "params": {
+        "levelDimensionsWithDetails": [
+          { "elementId": { "guid": "${a}" }, "level": 3.04 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "level refused for an associative one (#3410)" },
+        { "path": "executionResults[0].error.message", "contains": "customText", "name": "the error names the alternative" }
+      ]
+    },
+    {
+      "id": "the refused Static on and level changed nothing",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${a}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.staticLevel", "eq": true, "name": "static" },
-        { "path": "detailsOfElements[0].details.level", "approx": 2.4, "tol": 0.5, "name": "keeps the upper slab's height" }
+        { "path": "detailsOfElements[0].details.staticLevel", "eq": false, "name": "still associative" },
+        { "path": "detailsOfElements[0].details.ownerElementId.guid", "eq": "${s2}", "name": "owner kept" },
+        { "path": "detailsOfElements[0].details.level", "approx": 2.4, "tol": 0.5, "name": "still shows the upper slab's height" }
+      ]
+    },
+    {
+      "id": "ModifyLevelDimensions: a fixed value as custom text on the associative one",
+      "command": "ModifyLevelDimensions",
+      "creates": false,
+      "params": {
+        "levelDimensionsWithDetails": [
+          { "elementId": { "guid": "${a}" }, "textContent": "Custom", "customText": "+3.04" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "custom text accepted" }
+      ]
+    },
+    {
+      "id": "the custom text on the associative one",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${a}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.textContent", "eq": "Custom", "name": "custom content" },
+        { "path": "detailsOfElements[0].details.customText", "eq": "+3.04", "name": "shows the fixed value" },
+        { "path": "detailsOfElements[0].details.ownerElementId.guid", "eq": "${s2}", "name": "still attached to the upper slab" }
       ]
     },
     {

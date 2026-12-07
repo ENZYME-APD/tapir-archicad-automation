@@ -66,8 +66,9 @@ Standard library only. Usage:
 
 The newest given DevKit that ElementFieldTable.cpp has a table for is used.
 
-Writes out/field-coverage.json, out/field-coverage.md and
-out/field-coverage-summary.md.
+Writes out/field-coverage.json, out/field-coverage.md,
+out/field-coverage-summary.md and out/field-coverage-badge.json (a shields.io
+endpoint badge, whose share the home page of the website shows).
 """
 
 import argparse
@@ -298,18 +299,23 @@ def scan_sources (sources, members, nested):
         for start, end in function_bodies (blank):
             head = blank.rfind ('\n\n', 0, start)
             scope = blank[max (0, head):end]
-            aliases = {}
+            # A name can be declared again with another type in the same function (two loops that each
+            # have a `data`), so an access takes the last declaration of its name before it.
+            declarations = collections.defaultdict (list)
             for m in decl_re.finditer (scope):
-                aliases[m.group (2)] = typed[m.group (1)]
+                declarations[m.group (2)].append ((m.start (), typed[m.group (1)]))
             for m in auto_re.finditer (scope):
                 prefix = chain_path (m.group (3))
-                aliases[m.group (1)] = [(s, prefix + '.' if prefix else '') for s in member_structs[m.group (2)]]
-            aliases = {a: o for a, o in aliases.items () if o}
-            if not aliases:
+                declarations[m.group (1)].append ((m.start (), [(s, prefix + '.' if prefix else '') for s in member_structs[m.group (2)]]))
+            if not declarations:
                 continue
-            alias_re = re.compile (r'(?<![\w.>])(' + '|'.join (map (re.escape, aliases)) + r')' + CHAIN)
+            for name in declarations:
+                declarations[name].sort (key=lambda d: d[0])
+            alias_re = re.compile (r'(?<![\w.>])(' + '|'.join (map (re.escape, declarations)) + r')' + CHAIN)
             for m in alias_re.finditer (scope):
-                record (aliases[m.group (1)], chain_path (m.group (2)), kind_at (scope, m.end ()))
+                before = [owners for pos, owners in declarations[m.group (1)] if pos < m.start ()]
+                if before and before[-1]:
+                    record (before[-1], chain_path (m.group (2)), kind_at (scope, m.end ()))
     return found
 
 
@@ -523,6 +529,12 @@ def write_outputs (types, version, out_dir, generated_at=None, measured_on=None)
                         + ' | '.join (str (c[s] or '') for s in STATUS_ORDER) + ' |')
     summary += ['', f'Fields of the Archicad {version} DevKit; an estimate read from the code, updated {now}.']
     (out_dir / 'field-coverage-summary.md').write_text ('\n'.join (summary) + '\n', encoding='utf-8')
+
+    # The home page's figure and a README badge: https://img.shields.io/endpoint?url=<raw URL of this file>
+    (out_dir / 'field-coverage-badge.json').write_text (json.dumps ({
+        'schemaVersion': 1, 'label': 'Field coverage',
+        'message': f'{percent (keyed (total), applicable (total))} % ({keyed (total)}/{applicable (total)})', 'color': '1c5cab',
+    }), encoding='utf-8')
 
     lines = [
         '# Archicad element field coverage',

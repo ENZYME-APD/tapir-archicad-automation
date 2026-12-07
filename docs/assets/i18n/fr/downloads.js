@@ -1,0 +1,146 @@
+/* Français: the Downloads page (downloads/index.html). See ../README.md.
+   File names, the installer's own labels (Install for me) and Windows and Mac stay English. */
+(window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
+    "Download Tapir for Archicad | Tapir":
+        "Télécharger Tapir pour Archicad | Tapir",
+    "Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: live, and per day, per file, per Archicad version and per Tapir version.":
+        "Téléchargez le Tapir Installer pour Windows ou macOS, et voyez combien de fois Tapir est téléchargé : en direct, et par jour, par fichier, par version d'Archicad et par version de Tapir.",
+    "<a href=\"../\">Tapir</a> / <a href=\"../community/\">Community</a> / Downloads":
+        "<a href=\"../\">Tapir</a> / <a href=\"../community/\">Communauté</a> / Téléchargements",
+    "Download <em>Tapir.</em>":
+        "Télécharger <em>Tapir.</em>",
+    "The installer finds every Archicad on your computer and adds Tapir to each. Below it, how often Tapir is downloaded, counted live.":
+        "L'installateur trouve chaque Archicad de votre ordinateur et y ajoute Tapir. En dessous, combien de fois Tapir est téléchargé, compté en direct.",
+    "Get Tapir":
+        "Obtenir Tapir",
+    "For Windows":
+        "Pour Windows",
+    "Windows 10 or 11. <em>Install for me</em> needs no administrator rights.":
+        "Windows 10 ou 11. <em>Install for me</em> ne demande pas de droits d'administrateur.",
+    "Download for Windows":
+        "Télécharger pour Windows",
+    "For macOS":
+        "Pour macOS",
+    "Intel and Apple silicon. Unzip the download and open the app.":
+        "Intel et Apple silicon. Décompressez le téléchargement et ouvrez l'application.",
+    "Download for macOS":
+        "Télécharger pour macOS",
+    "For Grasshopper":
+        "Pour Grasshopper",
+    "In Rhino, open the Package Manager and search for <strong>tapir</strong>.":
+        "Dans Rhino, ouvrez le Package Manager et cherchez <strong>tapir</strong>.",
+    "Read the Grasshopper guide":
+        "Lire le guide Grasshopper",
+    "Tapir <span data-live-value=\"release\"></span>, for Archicad <span data-live-value=\"archicad-range\"></span>, on Windows and macOS.":
+        "Tapir <span data-live-value=\"release\"></span>, pour Archicad <span data-live-value=\"archicad-range\"></span>, sous Windows et macOS.",
+    "Prefer one Add-On file per Archicad version? Every <a href=\"https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest\">release</a> has them, and <a href=\"../start/#install\">Get started</a> shows how to add one by hand.":
+        "Vous préférez un fichier d'Add-On par version d'Archicad ? Chaque <a href=\"https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest\">version publiée</a> les contient, et <a href=\"../start/#install\">Démarrer</a> montre comment en ajouter un à la main.",
+    "Downloads in numbers":
+        "Les téléchargements en chiffres",
+    "How often it is <em>downloaded.</em>":
+        "Combien de fois il est <em>téléchargé.</em>",
+    "Every file of every release since 2022, as GitHub counts them. A download is not a person: the Add-On's update downloads each new release again, and GitHub counts how often a file was fetched, never by whom.":
+        "Chaque fichier de chaque version depuis 2022, tels que GitHub les compte. Un téléchargement n'est pas une personne : la mise à jour de l'Add-On télécharge à nouveau chaque nouvelle version, et GitHub compte combien de fois un fichier a été récupéré, jamais par qui.",
+    "On Windows, the rest on a Mac":
+        "Sous Windows, le reste sur Mac",
+    "<i class=\"swatch win\"></i>Windows":
+        "<i class=\"swatch win\"></i>Windows",
+    "<i class=\"swatch mac\"></i>Mac":
+        "<i class=\"swatch mac\"></i>Mac",
+    "3 months":
+        "3 mois",
+    "12 months":
+        "12 mois",
+    "Since 2022":
+        "Depuis 2022",
+    "Downloads a day, on a square-root scale so the quiet months stay visible. GitHub keeps only totals, so before the first daily count a day shows the daily average of the release that was newest then.":
+        "Téléchargements par jour, sur une échelle en racine carrée pour que les mois calmes restent visibles. GitHub ne garde que des totaux : avant le premier comptage quotidien, un jour montre la moyenne quotidienne de la version la plus récente à ce moment-là.",
+    "Show the releases as a table":
+        "Afficher les versions en tableau",
+    "Release":
+        "Version",
+    "Published":
+        "Publiée",
+    "Downloads":
+        "Téléchargements",
+    "Days as the newest":
+        "Jours comme la plus récente",
+    "A day while the newest":
+        "Par jour comme la plus récente",
+    "Where they come from":
+        "D'où ils viennent",
+    "Which file is <em>downloaded.</em>":
+        "Quel fichier est <em>téléchargé.</em>",
+    "GitHub names only the file, so the file tells where a download came from.":
+        "GitHub ne nomme que le fichier : c'est donc le fichier qui dit d'où vient un téléchargement.",
+    "By file":
+        "Par fichier",
+    "Add-On files":
+        "Fichiers d'Add-On",
+    "One per Archicad version and system. The installer downloads the ones it installs, on a first install and on every update.":
+        "Un par version d'Archicad et par système. L'installateur télécharge ceux qu'il installe, à la première installation et à chaque mise à jour.",
+    "Tapir Installer":
+        "Tapir Installer",
+    "From this page, the README and the Add-On's own update, which runs the same installer.":
+        "Depuis cette page, le README et la mise à jour de l'Add-On, qui lance le même installateur.",
+    "Installers from the release page":
+        "Installateurs de la page de version",
+    "The installers with the version in their name, linked only from each release's page.":
+        "Les installateurs avec la version dans leur nom, liés seulement depuis la page de chaque version.",
+    "Other files":
+        "Autres fichiers",
+    "Files of older releases, such as the first Grasshopper plugin.":
+        "Fichiers d'anciennes versions, comme le premier plugin Grasshopper.",
+    "By Archicad version":
+        "Par version d'Archicad",
+    "The Add-On files of every release, Windows and Mac.":
+        "Les fichiers d'Add-On de toutes les versions, Windows et Mac.",
+    "Next step":
+        "Étape suivante",
+    "Get started":
+        "Démarrer",
+    "Install it and run your first script":
+        "Installez-le et lancez votre premier script",
+    "The guide goes from the installer to a script that changes your project.":
+        "Le guide va de l'installateur à un script qui modifie votre projet.",
+    "Open the guide":
+        "Ouvrir le guide",
+    "{sign}{diff} in {days} days":
+        "{sign}{diff} en {days} jours",
+    "{sign}{diff} in 1 day":
+        "{sign}{diff} en 1 jour",
+    "A day for the newest release, {tag}":
+        "Par jour pour la dernière version, {tag}",
+    "Releases since {month}":
+        "Versions depuis {month}",
+    "Downloads a day, Windows and Mac stacked, {first} to {last}. The table below lists every release.":
+        "Téléchargements par jour, Windows et Mac empilés, du {first} au {last}. Le tableau en dessous liste chaque version.",
+    "Release {tag}, {from} to {to}":
+        "Version {tag}, du {from} au {to}",
+    "{from} to {to}":
+        "Du {from} au {to}",
+    "Total":
+        "Total",
+    "Time span":
+        "Période",
+    "Downloads chart. Left and Right arrow keys read the numbers one step at a time, Home and End jump to the first and last, Esc hides them.":
+        "Graphique des téléchargements. Les flèches gauche et droite lisent les chiffres pas à pas, Début et Fin vont au premier et au dernier, Échap les masque.",
+    "Archicad {version}":
+        "Archicad {version}",
+    "Live from GitHub, read at {time}: {diff} since the count at {since}":
+        "En direct de GitHub, lu à {time} : {diff} depuis le comptage de {since}",
+    "By Tapir version":
+        "Par version de Tapir",
+    "The Windows and Mac files of each release, the newest first.":
+        "Les fichiers Windows et Mac de chaque version, la plus récente d'abord.",
+    "Show all {count} releases":
+        "Afficher les {count} versions",
+    "Show the newest {count}":
+        "Afficher les {count} plus récentes",
+    "Reading the download counts…":
+        "Lecture des chiffres de téléchargement…",
+    "The download counts could not be read. Reload the page in a minute.":
+        "Les chiffres de téléchargement n’ont pas pu être lus. Rechargez la page dans une minute.",
+    "Live from GitHub, read at {time}":
+        "En direct de GitHub, lu à {time}"
+});

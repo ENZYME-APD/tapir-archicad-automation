@@ -55,9 +55,7 @@ def find_archicads(root: str = GRAPHISOFT_FOLDER) -> list[dict]:
         exe = next(filter(None, map(executable, sorted(folder.glob("*.app")))), None)
         if not match or exe is None:
             continue
-        templates = sorted(folder.glob("*/Archicad/*.tpl"), key=lambda p: ("template" not in p.name.lower(), len(str(p))))
-        found.append({"version": match.group(1), "archicadExe": str(exe),
-                      "blankTemplate": str(templates[0]) if templates else ""})
+        found.append({"version": match.group(1), "archicadExe": str(exe), "blankTemplate": rw.stock_template(folder)})
     return sorted(found, key=lambda a: -int(a["version"]))
 
 
@@ -129,7 +127,7 @@ class AddOnList:
         """The preferences domain and its Add-On Manager settings."""
         domain = manager_domain(self.prefs, self.version)
         if domain is None:
-            raise RuntimeError(f"Archicad {self.version} has no Add-On Manager settings yet; start it once, then run the runner again")
+            raise RuntimeError(rw.no_manager(self.version))
         return domain, self.prefs.read(domain)[MANAGER]
 
     def folder_tapirs(self, disabled: set[Path]) -> list[Path]:
@@ -157,7 +155,8 @@ class AddOnList:
 
     def install(self, addon: Path) -> None:
         if self.backup_file.exists():
-            raise RuntimeError(f"{self.backup_file} exists: a previous test did not finish; run 'restore' first")
+            raise RuntimeError(f"{self.backup_file} exists: a previous test did not finish; "
+                               "click 'Put my add-on back' (on the command line: restore) first")
         swap = ", ".join(str(p) for p in self.swap_files())
         if swap:
             raise RuntimeError(

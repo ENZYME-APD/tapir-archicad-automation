@@ -13,8 +13,8 @@
     "@type": "BreadcrumbList",
     "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "Tapir", "item": "https://archicad-api.com/" },
-        { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://archicad-api.com/docs/" },
-        { "@type": "ListItem", "position": 3, "name": "Grasshopper components", "item": "https://archicad-api.com/grasshopper-components/" }
+        { "@type": "ListItem", "position": 2, "name": "Grasshopper", "item": "https://archicad-api.com/grasshopper/" },
+        { "@type": "ListItem", "position": 3, "name": "Components", "item": "https://archicad-api.com/grasshopper-components/" }
     ]
 }
 </script>
@@ -24,20 +24,22 @@
 <meta property="og:title" content="Grasshopper components reference | Tapir">
 <meta property="og:description" content="Every component of the Tapir Grasshopper plugin for Archicad: its group, what it does, its inputs and outputs, the Tapir commands it calls and the JSON keys of the tool components.">
 <meta property="og:url" content="https://archicad-api.com/grasshopper-components/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://archicad-api.com/assets/share/grasshopper.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" data-i18n-attrs="content" content="Tapir: Automation for Archicad">
+<meta name="twitter:card" content="summary_large_image">
 <!-- site-assets -->
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#11161D" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#FFFFFF">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
 <link rel="stylesheet" href="../assets/site.css">
-<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', x = t === 'contrast', s = d.style === 'legacy' && !x, a = !x && (d.accent === 'blue' || d.accent === 'purple' || d.accent === 'orange') ? d.accent : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = x ? ['#FFFFFF', '#FFFFFF'] : s ? ['#2D3A30', '#2D3A30'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = s && !f ? ['font-legacy', 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,900;1,9..144,500;1,9..144,700&display=swap'] : f === 'readable' ? ['font-readable', 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap'] : null; if (s) h.setAttribute ('data-style', 'legacy'); if (t) h.setAttribute ('data-theme', t); if (a) h.setAttribute ('data-accent', a); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
+<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = t === 'contrast' ? ['#FFFFFF', '#FFFFFF'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = f === 'readable' ? ['font-readable', '../assets/fonts/readable.css'] : null; if (t) h.setAttribute ('data-theme', t); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
 <script>try { var l = /[?&]lang=([A-Za-z]{2})(?:[&#]|$)/.exec (location.search); l = l ? l[1].toLowerCase () : localStorage.getItem ('tapir-lang') || (navigator.language || '').slice (0, 2).toLowerCase (); if (l && l !== 'en') { document.documentElement.setAttribute ('data-i18n-loading', ''); setTimeout (function () { document.documentElement.removeAttribute ('data-i18n-loading'); }, 2000); } } catch (e) {}</script>
 <script src="../assets/site.js" defer></script>
 <link rel="stylesheet" href="../assets/motion.css"><script src="../assets/motion.js" defer></script>
-<script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : h.getAttribute ('data-style') === 'legacy' ? '900 56px Fraunces' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-legacy') || document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
+<script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
 <!-- /site-assets -->
 <link rel="stylesheet" href="../assets/coverage.css">
 <link rel="stylesheet" href="style.css">
@@ -51,11 +53,11 @@
         <a class="brand" href="../"><img src="../assets/tapir_mark_cream.svg" alt="" width="30" height="30"><img class="brand-tile" src="../assets/tapir_mark_moss.svg" alt="" width="30" height="30">Tapir</a>
         <nav class="site-nav" aria-label="Site"><ul>
             <li><a href="../start/">Get started</a></li>
-            <li><a href="../docs/" aria-current="true">Docs</a></li>
             <li><a href="../scripts/">Scripts</a></li>
-            <li><a href="../scripts/share/">Share</a></li>
+            <li><a href="../grasshopper/" aria-current="true">Grasshopper</a></li>
+            <li><a href="../ai/">AI</a></li>
+            <li><a href="../docs/">Docs</a></li>
             <li><a href="../community/">Community</a></li>
-            <li><a href="../about/">About</a></li>
         </ul></nav>
         <div class="right">
             <button class="toggle display-button" id="display-button" type="button" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4.5h7M13 4.5h1M2 11.5h1M7 11.5h7"/><circle cx="11" cy="4.5" r="2"/><circle cx="5" cy="11.5" r="2"/></g></svg><span class="visually-hidden">Display</span></button>
@@ -66,7 +68,7 @@
 <!-- /site-header -->
 <div class="page-head">
     <div class="wrap">
-        <p class="crumb"><a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Grasshopper components</p>
+        <p class="crumb"><a href="../">Tapir</a> / <a href="../grasshopper/">Grasshopper</a> / Components</p>
         <h1>Grasshopper <em>components.</em></h1>
         <p>Every component of the Tapir Grasshopper plugin, with its inputs, its outputs and the Tapir commands it calls.</p>
     </div>
@@ -111,7 +113,8 @@
                     <li><a href="../start/">Get started</a></li>
                     <li><a href="../scripts/">Scripts</a></li>
                     <li><a href="../scripts/share/">Share a script</a></li>
-                    <li><a href="../grasshopper/">Grasshopper</a></li>
+                    <li><a href="../grasshopper/">Grasshopper guide</a></li>
+                    <li><a href="../grasshopper-components/">Grasshopper components</a></li>
                     <li><a href="../ai/">Tapir and AI</a></li>
                 </ul>
             </div>
@@ -120,8 +123,10 @@
                 <ul>
                     <li><a href="../docs/">All docs</a></li>
                     <li><a href="../archicad-addon/">Commands</a></li>
+                    <li><a href="../tutorials/">Tutorials</a></li>
                     <li><a href="../api-coverage/">API coverage</a></li>
                     <li><a href="../gh-coverage/">Grasshopper coverage</a></li>
+                    <li><a href="../field-coverage/">Field coverage</a></li>
                     <li><a href="../limits/">API limits</a></li>
                 </ul>
             </div>
@@ -130,9 +135,10 @@
                 <ul>
                     <li><a href="https://discord.gg/NAnSennmpY">Discord</a></li>
                     <li><a href="https://github.com/ENZYME-APD/tapir-archicad-automation">GitHub</a></li>
-                    <li><a href="../tutorials/">Tutorials</a></li>
                     <li><a href="../community/#bots">How fixes happen</a></li>
                     <li><a href="../roadmap/">Roadmap</a></li>
+                    <li><a href="../test/">Help test</a></li>
+                    <li><a href="../downloads/">Downloads</a></li>
                     <li><a href="../about/">About Tapir</a></li>
                 </ul>
             </div>
@@ -291,7 +297,41 @@
             shown += groupShown;
         }
         status.textContent = shown + ' of ' + components.filter (c => showHidden.checked || !c.hidden).length + ' components';
+        scheduleCurrentGroup ();
     }
+
+    // Highlights the group being read, as the command reference does (archicad-addon/renderer.js):
+    // the last shown group whose top has passed a reading line under the pinned toolbar. Over the
+    // last screenful of the page the line slides down to the bottom of the window, so the short
+    // groups at the end, which can never scroll up to it, still get their turn.
+    const toolbar = document.getElementById ('toolbar');
+    let spyScheduled = false;
+    function updateCurrentGroup () {
+        spyScheduled = false;
+        const top = Math.max (toolbar.getBoundingClientRect ().bottom + 16, window.innerHeight * 0.3);
+        const remaining = Math.max (0, document.documentElement.scrollHeight - window.innerHeight - window.scrollY);
+        const sweep = window.innerHeight - top;
+        const line = remaining < sweep ? top + (sweep - remaining) : top;
+        let current = null;
+        for (const group of groups) {
+            if (group.section.hidden) continue;
+            if (group.section.getBoundingClientRect ().top > line) break;
+            current = group;
+        }
+        for (const group of groups) {
+            if (group === current) group.link.setAttribute ('aria-current', 'true'); else group.link.removeAttribute ('aria-current');
+        }
+    }
+    function scheduleCurrentGroup () {
+        if (!spyScheduled) {
+            spyScheduled = true;
+            window.requestAnimationFrame (updateCurrentGroup);
+        }
+    }
+    window.addEventListener ('scroll', scheduleCurrentGroup, { passive: true });
+    window.addEventListener ('resize', scheduleCurrentGroup);
+    // A component opened or closed changes where the groups below it are.
+    list.addEventListener ('toggle', scheduleCurrentGroup, true);
     search.addEventListener ('input', apply);
     showHidden.addEventListener ('change', apply);
     apply ();

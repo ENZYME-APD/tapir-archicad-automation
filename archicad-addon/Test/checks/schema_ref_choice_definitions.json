@@ -703,8 +703,15 @@
       },
       "creates": false,
       "save": {
-        "navItem": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid"
-      }
+        "navItem": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        {
+          "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.type",
+          "eq": "StoryItem",
+          "name": "a story of the Stories folder (ChangeWindow refuses the folder itself)"
+        }
+      ]
     },
     {
       "id": "project map / Archicad still answers",
@@ -798,14 +805,7 @@
         },
         "windowType": "FloorPlan"
       },
-      "creates": false,
-      "expect": [
-        {
-          "path": "success",
-          "eq": true,
-          "name": "accepted, windowType ignored"
-        }
-      ]
+      "creates": false
     },
     {
       "id": "ChangeWindow navigator item and window type together (accepted as before #2520: the navigator item wins) / Archicad still answers",

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n>Archicad automation tutorials | Tapir</title>
-<meta name="description" data-i18n-attrs="content" content="Videos that show Tapir at work in Archicad and Grasshopper: installing it, selecting elements, columns, Grasshopper, spreadsheet sync and filtering.">
+<meta name="description" data-i18n-attrs="content" content="Tutorials for automating Archicad with Tapir, found by task: export properties to Excel, rename views, number doors and windows, connect Grasshopper, write a first Python script, with videos on YouTube.">
 <link rel="canonical" href="https://archicad-api.com/tutorials/">
 <!-- search engines: the page's place in the site, as the crumb above its heading shows it -->
 <script type="application/ld+json">
@@ -13,7 +13,7 @@
     "@type": "BreadcrumbList",
     "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "Tapir", "item": "https://archicad-api.com/" },
-        { "@type": "ListItem", "position": 2, "name": "Community", "item": "https://archicad-api.com/community/" },
+        { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://archicad-api.com/docs/" },
         { "@type": "ListItem", "position": 3, "name": "Tutorials", "item": "https://archicad-api.com/tutorials/" }
     ]
 }
@@ -22,24 +22,26 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tapir">
 <meta property="og:title" content="Archicad automation tutorials | Tapir">
-<meta property="og:description" content="Videos that show Tapir at work in Archicad and Grasshopper: installing it, selecting elements, columns, Grasshopper, spreadsheet sync and filtering.">
+<meta property="og:description" content="Tutorials for automating Archicad with Tapir, found by task: export properties to Excel, rename views, number doors and windows, connect Grasshopper, write a first Python script, with videos on YouTube.">
 <meta property="og:url" content="https://archicad-api.com/tutorials/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://archicad-api.com/assets/share/tutorials.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" data-i18n-attrs="content" content="Tapir: Automation for Archicad">
+<meta name="twitter:card" content="summary_large_image">
 <!-- site-assets -->
 <link rel="icon" href="../favicon.ico" sizes="32x32">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="theme-color" content="#11161D" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#FFFFFF">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
 <link rel="stylesheet" href="../assets/site.css">
-<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', x = t === 'contrast', s = d.style === 'legacy' && !x, a = !x && (d.accent === 'blue' || d.accent === 'purple' || d.accent === 'orange') ? d.accent : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = x ? ['#FFFFFF', '#FFFFFF'] : s ? ['#2D3A30', '#2D3A30'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = s && !f ? ['font-legacy', 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,900;1,9..144,500;1,9..144,700&display=swap'] : f === 'readable' ? ['font-readable', 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap'] : null; if (s) h.setAttribute ('data-style', 'legacy'); if (t) h.setAttribute ('data-theme', t); if (a) h.setAttribute ('data-accent', a); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
+<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = t === 'contrast' ? ['#FFFFFF', '#FFFFFF'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = f === 'readable' ? ['font-readable', '../assets/fonts/readable.css'] : null; if (t) h.setAttribute ('data-theme', t); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
 <script>try { var l = /[?&]lang=([A-Za-z]{2})(?:[&#]|$)/.exec (location.search); l = l ? l[1].toLowerCase () : localStorage.getItem ('tapir-lang') || (navigator.language || '').slice (0, 2).toLowerCase (); if (l && l !== 'en') { document.documentElement.setAttribute ('data-i18n-loading', ''); setTimeout (function () { document.documentElement.removeAttribute ('data-i18n-loading'); }, 2000); } } catch (e) {}</script>
 <script src="../assets/site.js" defer></script>
 <link rel="stylesheet" href="../assets/motion.css"><script src="../assets/motion.js" defer></script>
-<script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : h.getAttribute ('data-style') === 'legacy' ? '900 56px Fraunces' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-legacy') || document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
+<script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
 <!-- /site-assets -->
 </head>
 <body>
@@ -50,11 +52,11 @@
         <a class="brand" href="../"><img src="../assets/tapir_mark_cream.svg" alt="" width="30" height="30"><img class="brand-tile" src="../assets/tapir_mark_moss.svg" alt="" width="30" height="30">Tapir</a>
         <nav class="site-nav" aria-label="Site"><ul>
             <li><a href="../start/">Get started</a></li>
-            <li><a href="../docs/">Docs</a></li>
             <li><a href="../scripts/">Scripts</a></li>
-            <li><a href="../scripts/share/">Share</a></li>
-            <li><a href="../community/" aria-current="true">Community</a></li>
-            <li><a href="../about/">About</a></li>
+            <li><a href="../grasshopper/">Grasshopper</a></li>
+            <li><a href="../ai/">AI</a></li>
+            <li><a href="../docs/" aria-current="true">Docs</a></li>
+            <li><a href="../community/">Community</a></li>
         </ul></nav>
         <div class="right">
             <button class="toggle display-button" id="display-button" type="button" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4.5h7M13 4.5h1M2 11.5h1M7 11.5h7"/><circle cx="11" cy="4.5" r="2"/><circle cx="5" cy="11.5" r="2"/></g></svg><span class="visually-hidden">Display</span></button>
@@ -67,13 +69,83 @@
 <main id="main">
     <div class="page-head">
         <div class="wrap">
-            <p class="crumb" data-i18n><a href="../">Tapir</a> / <a href="../community/">Community</a> / Tutorials</p>
-            <h1 data-i18n>Learn by <em>watching.</em></h1>
-            <p data-i18n>Short videos that show Tapir at work in Archicad and Grasshopper, all in one playlist on YouTube.</p>
+            <p class="crumb" data-i18n><a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Tutorials</p>
+            <h1 data-i18n>Learn by <em>doing.</em></h1>
+            <p data-i18n>Written tutorials that take one task in Archicad from start to finish, and short videos of Tapir at work. Start from what you want to do.</p>
         </div>
     </div>
 
     <div class="wrap page-body">
+        <section aria-labelledby="find">
+            <div class="sec-head">
+                <h2 id="find" data-i18n>Find one by <em>task.</em></h2>
+                <p data-i18n>What you want to do in Archicad, what you use for it, and the tutorial and video that show it.</p>
+            </div>
+            <div class="schedule-wrap">
+                <table class="schedule">
+                    <caption data-i18n>Tutorials by task</caption>
+                    <thead><tr><th scope="col" data-i18n>You want to</th><th scope="col" data-i18n>You use</th><th scope="col" data-i18n>Read</th><th scope="col" data-i18n>Watch</th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <td class="cell-script" data-label="You want to" data-i18n-attrs="data-label"><div class="nm" data-i18n>Install Tapir and run a first script</div></td>
+                            <td class="cell-wide" data-label="You use" data-i18n-attrs="data-label"><span data-i18n>The Tapir palette</span></td>
+                            <td data-label="Read" data-i18n-attrs="data-label"><a href="../start/" data-i18n>Get started</a></td>
+                            <td data-label="Watch" data-i18n-attrs="data-label"><a href="https://www.youtube.com/watch?v=llWnPbS7zJU&amp;list=PLGc943dgyfjjqzeFglpYLIPrcn_HFicDn" data-i18n>Download and install</a></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="You want to" data-i18n-attrs="data-label"><div class="nm" data-i18n>Export properties to Excel and bring the edits back</div></td>
+                            <td class="cell-wide" data-label="You use" data-i18n-attrs="data-label"><span data-i18n>A script that comes with Tapir, no code</span></td>
+                            <td data-label="Read" data-i18n-attrs="data-label"><a href="export-properties-to-excel/" data-i18n>Export properties to Excel</a></td>
+                            <td data-label="Watch" data-i18n-attrs="data-label"><a href="https://www.youtube.com/watch?v=rT4gEMrYuYw&amp;list=PLGc943dgyfjjqzeFglpYLIPrcn_HFicDn" data-i18n>Excel and Airtable sync</a></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="You want to" data-i18n-attrs="data-label"><div class="nm" data-i18n>Rename many views at once</div></td>
+                            <td class="cell-wide" data-label="You use" data-i18n-attrs="data-label"><span data-i18n>A script that comes with Tapir, no code</span></td>
+                            <td data-label="Read" data-i18n-attrs="data-label"><a href="batch-rename-views/" data-i18n>Batch rename views</a></td>
+                            <td data-label="Watch" data-i18n-attrs="data-label"><span class="muted">&mdash;</span></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="You want to" data-i18n-attrs="data-label"><div class="nm" data-i18n>Number doors and windows by room</div></td>
+                            <td class="cell-wide" data-label="You use" data-i18n-attrs="data-label"><span data-i18n>A script that comes with Tapir, no code</span></td>
+                            <td data-label="Read" data-i18n-attrs="data-label"><a href="number-doors-and-windows-by-zone/" data-i18n>Number doors and windows</a></td>
+                            <td data-label="Watch" data-i18n-attrs="data-label"><span class="muted">&mdash;</span></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="You want to" data-i18n-attrs="data-label"><div class="nm" data-i18n>Write a script of your own</div></td>
+                            <td class="cell-wide" data-label="You use" data-i18n-attrs="data-label">Python</td>
+                            <td data-label="Read" data-i18n-attrs="data-label"><a href="first-python-script/" data-i18n>Your first Archicad Python script</a></td>
+                            <td data-label="Watch" data-i18n-attrs="data-label"><span class="muted">&mdash;</span></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="You want to" data-i18n-attrs="data-label"><div class="nm" data-i18n>Select and filter elements</div></td>
+                            <td class="cell-wide" data-label="You use" data-i18n-attrs="data-label"><span data-i18n>Python or Grasshopper</span></td>
+                            <td data-label="Read" data-i18n-attrs="data-label"><span class="muted">&mdash;</span></td>
+                            <td data-label="Watch" data-i18n-attrs="data-label"><a href="https://www.youtube.com/watch?v=Eh5hB756Oko&amp;list=PLGc943dgyfjjqzeFglpYLIPrcn_HFicDn" data-i18n>Selection methods</a><br><a href="https://www.youtube.com/watch?v=tfiAvH_fAJo&amp;list=PLGc943dgyfjjqzeFglpYLIPrcn_HFicDn" data-i18n>Advanced element filtering</a></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="You want to" data-i18n-attrs="data-label"><div class="nm" data-i18n>Connect Grasshopper and change an element</div></td>
+                            <td class="cell-wide" data-label="You use" data-i18n-attrs="data-label">Grasshopper</td>
+                            <td data-label="Read" data-i18n-attrs="data-label"><a href="connect-grasshopper-to-archicad/" data-i18n>Connect Grasshopper to Archicad</a></td>
+                            <td data-label="Watch" data-i18n-attrs="data-label"><a href="https://www.youtube.com/watch?v=PfivmfXDv9o&amp;list=PLGc943dgyfjjqzeFglpYLIPrcn_HFicDn" data-i18n>Archicad and Grasshopper</a></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="You want to" data-i18n-attrs="data-label"><div class="nm" data-i18n>Place columns from Grasshopper</div></td>
+                            <td class="cell-wide" data-label="You use" data-i18n-attrs="data-label">Grasshopper</td>
+                            <td data-label="Read" data-i18n-attrs="data-label"><span class="muted">&mdash;</span></td>
+                            <td data-label="Watch" data-i18n-attrs="data-label"><a href="https://www.youtube.com/watch?v=sS6Uz8qClWo&amp;list=PLGc943dgyfjjqzeFglpYLIPrcn_HFicDn" data-i18n>Column workflow</a></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="You want to" data-i18n-attrs="data-label"><div class="nm" data-i18n>Let an AI assistant read and change the model</div></td>
+                            <td class="cell-wide" data-label="You use" data-i18n-attrs="data-label"><span data-i18n>An AI assistant</span></td>
+                            <td data-label="Read" data-i18n-attrs="data-label"><a href="../ai/" data-i18n>Tapir and AI</a></td>
+                            <td data-label="Watch" data-i18n-attrs="data-label"><span class="muted">&mdash;</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Written tutorials</span><i></i></div>
         <section aria-labelledby="written">
             <div class="sec-head">
                 <h2 id="written" data-i18n>Written <em>tutorials.</em></h2>
@@ -81,30 +153,35 @@
             </div>
             <div class="doc-grid">
                 <a class="teaser" href="export-properties-to-excel/">
-                    <span class="tagline" data-i18n>Data</span>
+                    <svg class="ui-draw" width="440" height="142" viewBox="0 0 440 142" aria-hidden="true" focusable="false"><rect class="paper" x="4" y="4" width="432" height="134" rx="4"/><rect class="tint" x="4" y="4" width="432" height="20" rx="4"/><text class="label sans" x="14" y="18">Property values 2026-12-04 14-30.xlsx</text><rect class="tint" x="4" y="30" width="432" height="18"/><path class="thin" d="M4 48h432"/><path class="thin" d="M4 66h432"/><path class="thin" d="M4 84h432"/><path class="thin" d="M4 102h432"/><path class="thin" d="M4 120h432"/><text class="label" x="12" y="43">GUID</text><text class="label" x="88" y="43">Element ID</text><path class="thin" d="M84 30v108"/><text class="label" x="164" y="43">Type</text><path class="thin" d="M160 30v108"/><text class="label" x="218" y="43">Story</text><path class="thin" d="M214 30v108"/><text class="label" x="304" y="43">Doors: Fire rating</text><path class="thin" d="M300 30v108"/><text x="12" y="61">3F2A9C1E-…</text><text x="88" y="61">D01</text><text x="164" y="61">Door</text><text x="218" y="61">Ground Floor</text><text x="304" y="61">EI 30</text><text x="12" y="79">7B04D6A2-…</text><text x="88" y="79">D02</text><text x="164" y="79">Door</text><text x="218" y="79">Ground Floor</text><text x="304" y="79"></text><text x="12" y="97">91C3E870-…</text><text x="88" y="97">D03</text><text x="164" y="97">Door</text><text x="218" y="97">Ground Floor</text><text x="304" y="97">EI 60</text><text x="12" y="115">0E5F2B19-…</text><text x="88" y="115">D11</text><text x="164" y="115">Door</text><text x="218" y="115">First Floor</text><text x="304" y="115">EI 30</text><text x="12" y="133">C48A7D03-…</text><text x="88" y="133">W01</text><text x="164" y="133">Window</text><text x="218" y="133">Ground Floor</text><text x="304" y="133"></text></svg>
+                    <span class="tagline" data-i18n>No code</span>
                     <h3 data-i18n>Export Archicad element properties to Excel with Python</h3>
                     <p data-i18n>Property values to an Excel or CSV file, one row per element, and the edited values back.</p>
                     <span class="go" data-i18n>Read the tutorial</span>
                 </a>
-                <a class="teaser" href="connect-grasshopper-to-archicad/">
-                    <span class="tagline">Grasshopper</span>
-                    <h3 data-i18n>Connect Grasshopper to Archicad</h3>
-                    <p data-i18n>Install the tapir package, read a wall and change its height.</p>
-                    <span class="go" data-i18n>Read the tutorial</span>
-                </a>
                 <a class="teaser" href="batch-rename-views/">
-                    <span class="tagline">Navigator</span>
+                    <svg class="ui-draw" width="380" height="140" viewBox="0 0 380 140" aria-hidden="true" focusable="false"><path class="paper" d="M16 22h7l3 3h10v11h-20z"/><text class="label sans" x="42" y="34">Stories</text><path class="thin" d="M24 40v12h10"/><rect class="paper" x="36" y="46" width="10" height="8"/><text class="sans" x="52" y="53">Ground Floor</text><path class="thin" d="M24 62v12h10"/><rect class="paper" x="36" y="68" width="10" height="8"/><text class="sans" x="52" y="75">First Floor</text><path class="thin" d="M24 84v12h10"/><rect class="paper" x="36" y="90" width="10" height="8"/><text class="sans" x="52" y="97">Second Floor</text><path class="thin" d="M24 106v12h10"/><rect class="paper" x="36" y="112" width="10" height="8"/><text class="sans" x="52" y="119">Roof Plan</text><text class="label" x="176" y="76" text-anchor="middle">{name} {n}</text><path class="hi-line" d="M172 84l8 6-8 6"/><path class="paper" d="M232 22h7l3 3h10v11h-20z"/><text class="label sans" x="258" y="34">Stories</text><path class="thin" d="M240 40v12h10"/><rect class="paper" x="252" y="46" width="10" height="8"/><text class="label sans" x="268" y="53">Ground Floor 01</text><path class="thin" d="M240 62v12h10"/><rect class="paper" x="252" y="68" width="10" height="8"/><text class="label sans" x="268" y="75">First Floor 02</text><path class="thin" d="M240 84v12h10"/><rect class="paper" x="252" y="90" width="10" height="8"/><text class="label sans" x="268" y="97">Second Floor 03</text><path class="thin" d="M240 106v12h10"/><rect class="paper" x="252" y="112" width="10" height="8"/><text class="label sans" x="268" y="119">Roof Plan 04</text></svg>
+                    <span class="tagline" data-i18n>No code</span>
                     <h3 data-i18n>Batch rename views in Archicad</h3>
                     <p data-i18n>Find and replace, a prefix or a counter in the names of the views.</p>
                     <span class="go" data-i18n>Read the tutorial</span>
                 </a>
                 <a class="teaser" href="number-doors-and-windows-by-zone/">
-                    <span class="tagline" data-i18n>Elements</span>
+                    <svg class="ui-draw" width="400" height="200" viewBox="0 0 400 200" aria-hidden="true" focusable="false"><defs><pattern id="thumb-doors-core" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" class="gap"/><path d="M0 0V5M0 0H5" stroke="currentColor" stroke-width=".45"/></pattern><pattern id="thumb-doors-brick" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3.2" height="3.2" class="gap"/><path d="M0 0V3.2" stroke="currentColor" stroke-width=".5"/></pattern></defs><g fill="none" stroke="currentColor" stroke-width="2.4"><rect x="20" y="20" width="360" height="6"/><rect x="20" y="174" width="360" height="6"/><rect x="20" y="20" width="6" height="160"/><rect x="374" y="20" width="6" height="160"/><rect x="200" y="26" width="4" height="102"/><rect x="26" y="128" width="348" height="4"/></g><g class="gap"><rect x="20" y="20" width="360" height="6"/><rect x="20" y="174" width="360" height="6"/><rect x="20" y="20" width="6" height="160"/><rect x="374" y="20" width="6" height="160"/><rect x="200" y="26" width="4" height="102"/><rect x="26" y="128" width="348" height="4"/></g><g fill="url(#thumb-doors-core)"><rect x="20" y="20" width="360" height="6"/><rect x="20" y="174" width="360" height="6"/><rect x="20" y="20" width="6" height="160"/><rect x="374" y="20" width="6" height="160"/></g><g fill="url(#thumb-doors-brick)"><rect x="200" y="26" width="4" height="102"/><rect x="26" y="128" width="348" height="4"/></g><rect x="60" y="18.7" width="34" height="8.6" class="gap"/><g fill="none" stroke="currentColor"><path d="M60 20V26M94 20V26" stroke-width="1.3"/><path d="M60 22.1H94M60 23.9H94" stroke-width=".5"/><path d="M57 18H97" stroke-width=".7"/></g><rect x="130" y="18.7" width="34" height="8.6" class="gap"/><g fill="none" stroke="currentColor"><path d="M130 20V26M164 20V26" stroke-width="1.3"/><path d="M130 22.1H164M130 23.9H164" stroke-width=".5"/><path d="M127 18H167" stroke-width=".7"/></g><rect x="280" y="18.7" width="34" height="8.6" class="gap"/><g fill="none" stroke="currentColor"><path d="M280 20V26M314 20V26" stroke-width="1.3"/><path d="M280 22.1H314M280 23.9H314" stroke-width=".5"/><path d="M277 18H317" stroke-width=".7"/></g><rect x="150" y="126.7" width="26" height="6.6" class="gap"/><path d="M150 128V132M176 128V132" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="150" y="102" width="1.6" height="26" class="gap" stroke="currentColor" stroke-width=".8"/><path d="M176 128A26 26 0 0 0 150 102" fill="none" stroke="currentColor" stroke-width=".5"/><rect x="240" y="126.7" width="26" height="6.6" class="gap"/><path d="M240 128V132M266 128V132" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="240" y="102" width="1.6" height="26" class="gap" stroke="currentColor" stroke-width=".8"/><path d="M266 128A26 26 0 0 0 240 102" fill="none" stroke="currentColor" stroke-width=".5"/><rect x="198.7" y="60" width="6.6" height="26" class="gap"/><path d="M200 60H204M200 86H204" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="174" y="60" width="26" height="1.6" class="gap" stroke="currentColor" stroke-width=".8"/><path d="M174 60A26 26 0 0 0 200 86" fill="none" stroke="currentColor" stroke-width=".5"/><text class="label" x="60" y="38">1.04-W1</text><text class="label" x="130" y="38">1.04-W2</text><text class="label" x="280" y="38">1.05-W1</text><text class="label" x="144" y="150">1.04-D1</text><text class="label" x="234" y="150">1.05-D1</text><text class="label" x="134" y="52">1.04-D2</text><rect class="tint" x="90" y="72" width="44" height="18" rx="2"/><rect class="thin" x="90" y="72" width="44" height="18" rx="2"/><text class="label" x="98" y="84">1.04</text><rect class="tint" x="270" y="72" width="44" height="18" rx="2"/><rect class="thin" x="270" y="72" width="44" height="18" rx="2"/><text class="label" x="278" y="84">1.05</text></svg>
+                    <span class="tagline" data-i18n>No code</span>
                     <h3 data-i18n>Number doors and windows by room in Archicad</h3>
                     <p data-i18n>Element IDs such as 1.04-D1, from the zone each door or window opens into.</p>
                     <span class="go" data-i18n>Read the tutorial</span>
                 </a>
+                <a class="teaser" href="connect-grasshopper-to-archicad/">
+                    <svg class="ui-draw" width="484" height="172" viewBox="0 0 484 172" aria-hidden="true" focusable="false"><path class="ink wire" d="M164 112.0C188 112.0 172 87.0 196 87.0"/><path class="ink wire" d="M124 55.0C160.0 55.0 160.0 59.0 196 59.0"/><rect class="paper gh" x="14" y="26" width="110" height="36" rx="6"/><text class="label sans" x="69.0" y="41" text-anchor="middle">SelectedElements</text><path class="thin" d="M14 47h110"/><circle class="paper" cx="124" cy="55.0" r="3"/><text x="117" y="58.0" text-anchor="end">ElementGuids</text><rect class="tint" x="14" y="96" width="150" height="32" rx="3"/><rect class="thin" x="14" y="96" width="150" height="32" rx="3"/><text class="sans" x="20" y="108">Panel</text><text class="label" x="20" y="123">{&quot;Wall Height&quot;: 3.5}</text><circle class="paper" cx="164" cy="112.0" r="3"/><rect class="paper gh" x="196" y="30" width="176" height="64" rx="6"/><text class="label sans" x="284.0" y="45" text-anchor="middle">Walls</text><path class="thin" d="M196 51h176"/><circle class="paper" cx="196" cy="59.0" r="3"/><text x="203" y="62.0">ElementGuid</text><circle class="paper" cx="196" cy="73.0" r="3"/><text x="203" y="76.0">…</text><circle class="paper" cx="196" cy="87.0" r="3"/><text x="203" y="90.0">GeometryAndPositioning_JSON</text><rect class="paper" x="208" y="102" width="51.4" height="16" rx="8"/><text class="sans" x="233.7" y="113.5" text-anchor="middle">Refresh</text><rect class="hi" x="263.4" y="102" width="51.4" height="16" rx="8"/><text class="on-hi sans" x="289.09999999999997" y="113.5" text-anchor="middle">Execute</text><rect class="paper" x="318.79999999999995" y="102" width="45.2" height="16" rx="8"/><text class="sans" x="341.4" y="113.5" text-anchor="middle">Create</text><path class="thin" d="M404 24v140"/><text x="410" y="34">Archicad</text><path class="thin" d="M410 150h66"/><rect class="tint" x="420" y="78" width="44" height="72"/><rect class="ink" x="420" y="78" width="44" height="72"/><path class="thin" d="M420 90h44" stroke-dasharray="3 3"/><text class="label" x="426" y="72">3.50</text><text x="426" y="102">3.00</text><path class="hi-line" d="M386 80l8 6-8 6"/></svg>
+                    <span class="tagline">Grasshopper</span>
+                    <h3 data-i18n>Connect Grasshopper to Archicad</h3>
+                    <p data-i18n>Install the tapir package, read a wall and change its height.</p>
+                    <span class="go" data-i18n>Read the tutorial</span>
+                </a>
                 <a class="teaser wide" href="first-python-script/">
+                    <svg class="ui-draw" width="300" height="124" viewBox="0 0 300 124" aria-hidden="true" focusable="false"><rect class="paper" x="20" y="12" width="260" height="46" rx="4"/><rect class="tint" x="20" y="12" width="260" height="16" rx="4"/><text class="label sans" x="28" y="24">Tapir Palette</text><circle class="wall" cx="34" cy="43" r="6"/><rect class="paper" x="46" y="34" width="150" height="18" rx="3"/><text class="label sans" x="54" y="47">CountWalls.py</text><text x="184" y="47">▾</text><rect class="hi" x="202" y="34" width="18" height="18" rx="3"/><path class="on-hi" d="M208 38l8 5-8 5z"/><path class="thin" d="M240 36l2.6 6 6.4 0-5.2 4 2 6.4-5.8-3.8-5.8 3.8 2-6.4-5.2-4 6.4 0z"/><rect class="paper" x="20" y="68" width="260" height="44" rx="4"/><rect class="tint" x="20" y="68" width="260" height="16" rx="4"/><text class="label sans" x="28" y="80">Session Report</text><text class="label" x="28" y="101">[CountWalls.py] 42 walls in the project.</text></svg>
                     <span class="tagline">Python</span>
                     <h3 data-i18n>Your first Archicad Python script</h3>
                     <p data-i18n>A few lines that call one Tapir command, run from the Tapir palette.</p>
@@ -115,7 +192,10 @@
 
         <div class="dim" aria-hidden="true"><i></i><span data-i18n>Videos</span><i></i></div>
         <section aria-labelledby="videos">
-            <h2 id="videos" class="visually-hidden" data-i18n>Videos</h2>
+            <div class="sec-head">
+                <h2 id="videos" data-i18n>Watch it <em>done.</em></h2>
+                <p data-i18n>Short videos of Tapir at work in Archicad and Grasshopper, in English, all in one playlist on YouTube.</p>
+            </div>
             <ul class="videos">
                 <li>
                     <a class="video" href="https://www.youtube.com/watch?v=llWnPbS7zJU">
@@ -195,41 +275,11 @@
                      </div>
                  </a>
              </li>
-             Under a topic below, a video can also be linked as:
-             <p><a href="https://www.youtube.com/watch?v=VIDEO_ID&amp;list=PLGc943dgyfjjqzeFglpYLIPrcn_HFicDn">Video title</a></p> -->
-
-        <div class="dim" aria-hidden="true"><i></i><span data-i18n>By topic, with the written guides</span><i></i></div>
-        <section aria-label="Topics" data-i18n-attrs="aria-label">
-            <div class="doc-grid">
-                <a class="teaser" href="../start/">
-                    <span class="tagline" data-i18n>Topic</span>
-                    <h3 id="topic-install" data-i18n>Installing Tapir</h3>
-                    <p data-i18n>Install the Add-On with the Tapir Installer, load it in Archicad and open the Tapir palette.</p>
-                    <span class="go" data-i18n>Written guide: Get started</span>
-                </a>
-                <a class="teaser" href="../scripts/">
-                    <span class="tagline" data-i18n>Topic</span>
-                    <h3 id="topic-palette" data-i18n>Scripts from the palette</h3>
-                    <p data-i18n>Run the scripts that come with Tapir, and add your own, from the Tapir palette without writing code.</p>
-                    <span class="go" data-i18n>Written guide: Scripts</span>
-                </a>
-                <a class="teaser" href="../archicad-addon/">
-                    <span class="tagline" data-i18n>Topic</span>
-                    <h3 id="topic-python">Python</h3>
-                    <p data-i18n>Send Tapir commands from a Python script, read the answers and change elements.</p>
-                    <span class="go" data-i18n>Written guide: the command reference</span>
-                </a>
-                <a class="teaser" href="../grasshopper/">
-                    <span class="tagline" data-i18n>Topic</span>
-                    <h3 id="topic-grasshopper">Grasshopper</h3>
-                    <p data-i18n>Connect Grasshopper to Archicad, read elements and create them from Rhino geometry.</p>
-                    <span class="go" data-i18n>Written guide: Grasshopper</span>
-                </a>
-            </div>
-        </section>
+             If it shows a task, also link it in the Watch column of the table "Find one by task" above:
+             <a href="https://www.youtube.com/watch?v=VIDEO_ID&amp;list=PLGc943dgyfjjqzeFglpYLIPrcn_HFicDn" data-i18n>Video title</a> -->
 
         <div class="dim" aria-hidden="true"><i></i><span data-i18n>Next step</span><i></i></div>
-        <section>
+        <section aria-labelledby="tutorials-next-step">
             <div class="teaser dark">
                 <span class="tagline" data-i18n>Missing a tutorial?</span>
                 <h3 id="tutorials-next-step" data-i18n>Ask for it on Discord</h3>
@@ -259,7 +309,8 @@
                     <li><a href="../start/">Get started</a></li>
                     <li><a href="../scripts/">Scripts</a></li>
                     <li><a href="../scripts/share/">Share a script</a></li>
-                    <li><a href="../grasshopper/">Grasshopper</a></li>
+                    <li><a href="../grasshopper/">Grasshopper guide</a></li>
+                    <li><a href="../grasshopper-components/">Grasshopper components</a></li>
                     <li><a href="../ai/">Tapir and AI</a></li>
                 </ul>
             </div>
@@ -268,8 +319,10 @@
                 <ul>
                     <li><a href="../docs/">All docs</a></li>
                     <li><a href="../archicad-addon/">Commands</a></li>
+                    <li><a href="../tutorials/">Tutorials</a></li>
                     <li><a href="../api-coverage/">API coverage</a></li>
                     <li><a href="../gh-coverage/">Grasshopper coverage</a></li>
+                    <li><a href="../field-coverage/">Field coverage</a></li>
                     <li><a href="../limits/">API limits</a></li>
                 </ul>
             </div>
@@ -278,9 +331,10 @@
                 <ul>
                     <li><a href="https://discord.gg/NAnSennmpY">Discord</a></li>
                     <li><a href="https://github.com/ENZYME-APD/tapir-archicad-automation">GitHub</a></li>
-                    <li><a href="../tutorials/">Tutorials</a></li>
                     <li><a href="../community/#bots">How fixes happen</a></li>
                     <li><a href="../roadmap/">Roadmap</a></li>
+                    <li><a href="../test/">Help test</a></li>
+                    <li><a href="../downloads/">Downloads</a></li>
                     <li><a href="../about/">About Tapir</a></li>
                 </ul>
             </div>

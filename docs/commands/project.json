@@ -690,7 +690,11 @@
       "type": "number",
       "description": "The height of the new story, greater than zero. Default is the height of the story of storyIndex.",
       "minimum": 0,
-      "exclusiveMinimum": true
+      "not": {
+       "enum": [
+        0
+       ]
+      }
      },
      "dispOnSections": {
       "type": "boolean",
@@ -716,7 +720,9 @@
      "story"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "InsertStoryComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Project/InsertStory.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/InsertStory.py",
@@ -780,7 +786,9 @@
      "success"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "DeleteStoryComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Project/DeleteStory.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/DeleteStory.py",
@@ -793,7 +801,7 @@
    "name": "ModifyStory",
    "group": "Project Commands",
    "version": "2.0.1",
-   "description": "Changes the name, level, height or level line display of one story, and returns the story as GetStories reports it. It never adds or deletes a story. level moves only this story; height moves every story above with the top of this one, as in Archicad's Story Settings dialog. The elements of a moved story move with it.",
+   "description": "Changes the name, level, height or level line display of one story, and returns the story as GetStories reports it. It never adds or deletes a story. level moves only this story; height moves every story above with the top of this one, as in Archicad's Story Settings dialog. The elements of a moved story move with it. It works from any window: Archicad changes stories only in the floor plan, so the floor plan is brought to the front for the change and the window that was in front is put back afterwards.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -813,7 +821,11 @@
       "type": "number",
       "description": "The new height of the story, greater than zero. As in Archicad's Story Settings dialog, every story above moves up or down with the top of this story and keeps its height.",
       "minimum": 0,
-      "exclusiveMinimum": true
+      "not": {
+       "enum": [
+        0
+       ]
+      }
      },
      "dispOnSections": {
       "type": "boolean",
@@ -838,7 +850,9 @@
      "story"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "ModifyStoryComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Project/ModifyStory.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/ModifyStory.py",
@@ -952,7 +966,7 @@
    "name": "GetAllAutoTextKeys",
    "group": "Project Commands",
    "version": "2.0.0",
-   "description": "Retrieves every autotext key Archicad knows (not only the property-based ones returned by GetAutoTextKeys) with its current value, resolved without an element context.",
+   "description": "Retrieves the autotext keys Archicad resolves without a context (Project Info, date and similar autotexts), each with its current value. It is not a complete list: it leaves out the property-based keys (PROPERTY-...) and the autotexts that need a layout, drawing or revision context (e.g. MASTERLAYOUTNAME, CURRENTISSUEID). GetAutoTextKeys lists every key with its name; InterpretAutoTexts resolves any key, optionally for an element.",
    "inputSchema": null,
    "outputSchema": {
     "type": "object",
@@ -968,7 +982,7 @@
         },
         "value": {
          "type": "string",
-         "description": "The autotext's current value, as Archicad resolves it without an element context."
+         "description": "The autotext's current value, as Archicad resolves it without a context."
         }
        },
        "additionalProperties": false,
@@ -990,8 +1004,8 @@
    "example": {
     "path": "archicad-addon/Examples/Project/GetAllAutoTextKeys.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/GetAllAutoTextKeys.py",
-    "description": "Prints the first autotext keys Archicad knows, each with its current value, with GetAllAutoTextKeys. The values are resolved without an element context; the keys and values depend on the project, the Archicad version and the UI language.",
-    "code": "\"\"\"Prints the first autotext keys Archicad knows, each with its current value, with GetAllAutoTextKeys.\n\nThe values are resolved without an element context; the keys and values depend on the project,\nthe Archicad version and the UI language.\n\"\"\"\nimport aclib\n\nautoTexts = aclib.RunTapirCommand ('GetAllAutoTextKeys', {})['autoTexts']\nprint (f'{len (autoTexts)} autotext keys, the first ones:')\naclib.PrintJson (autoTexts[:10])\n"
+    "description": "Prints the first autotext keys Archicad resolves without a context, each with its current value, with GetAllAutoTextKeys. Property based keys and the ones that need a layout, drawing or revision context are not listed; GetAutoTextKeys lists every key. The keys and values depend on the project, the Archicad version and the UI language.",
+    "code": "\"\"\"Prints the first autotext keys Archicad resolves without a context, each with its current value, with GetAllAutoTextKeys.\n\nProperty based keys and the ones that need a layout, drawing or revision context are not listed;\nGetAutoTextKeys lists every key. The keys and values depend on the project, the Archicad version\nand the UI language.\n\"\"\"\nimport aclib\n\nautoTexts = aclib.RunTapirCommand ('GetAllAutoTextKeys', {})['autoTexts']\nprint (f'{len (autoTexts)} autotext keys, the first ones:')\naclib.PrintJson (autoTexts[:10])\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#GetAllAutoTextKeys"
   },
@@ -1228,7 +1242,7 @@
         },
         "name": {
          "type": "string",
-         "description": "Optional display name of the node. Defaults to the file name. Ignored when a node for the same file already exists."
+         "description": "Optional display name of the node, as GetHotlinks returns it. Defaults to the file name. When Archicad gives the new node another name, the node is deleted again and an error is returned. Ignored when a node for the same file already exists."
         },
         "storyRangeType": {
          "type": "string",
@@ -1380,7 +1394,7 @@
     "properties": {
      "hotlinkNodes": {
       "type": "array",
-      "description": "The hotlink nodes to update, from GetHotlinks or CreateHotlinkNodes. Each node's cached content is re-read from its source file, as the Hotlink Manager's Update button does.",
+      "description": "The hotlink nodes to update, from GetHotlinks or CreateHotlinkNodes. Each node's cached content is re-read from its source file, as the Hotlink Manager's Update button does. Each result gives the id the node has afterwards, which after a relink may be a new one.",
       "items": {
        "$ref": "#/HotlinkNodeReference"
       }
@@ -1395,7 +1409,7 @@
     "type": "object",
     "properties": {
      "executionResults": {
-      "$ref": "#/ExecutionResults"
+      "$ref": "#/HotlinkNodeChangeResults"
      }
     },
     "additionalProperties": false,
@@ -1424,7 +1438,7 @@
     "properties": {
      "hotlinkNodes": {
       "type": "array",
-      "description": "The hotlink nodes to repoint at another source file, as the Hotlink Manager's Relink button does. The placed instances stay where they are. Follow it with UpdateHotlinks on the same nodes to re-read the content from the new file.",
+      "description": "The hotlink nodes to repoint at another source file, as the Hotlink Manager's Relink button does. The placed instances stay where they are. Follow it with UpdateHotlinks to re-read the content from the new file, giving it the hotlinkNodeId each result returns: Archicad may give a relinked node a new id, and the id given then no longer has the placed instances.",
       "items": {
        "$ref": "#/HotlinkNodeChange"
       }
@@ -1439,7 +1453,7 @@
     "type": "object",
     "properties": {
      "executionResults": {
-      "$ref": "#/ExecutionResults"
+      "$ref": "#/HotlinkNodeChangeResults"
      }
     },
     "additionalProperties": false,
@@ -1453,8 +1467,8 @@
    "example": {
     "path": "archicad-addon/Examples/Project/ChangeHotlinkNodes.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/ChangeHotlinkNodes.py",
-    "description": "Relinks the first hotlink node to a copy of its source file in the temp folder with ChangeHotlinkNodes, then back. Needs at least one hotlink whose source is a file on disk.",
-    "code": "\"\"\"Relinks the first hotlink node to a copy of its source file in the temp folder with ChangeHotlinkNodes, then back.\n\nNeeds at least one hotlink whose source is a file on disk.\n\"\"\"\nimport os\nimport shutil\nimport tempfile\nimport aclib\n\nhotlinks = aclib.RunTapirCommand ('GetHotlinks')['hotlinks']\nif not hotlinks:\n    raise SystemExit ('No hotlink in the project.')\nnode = hotlinks[0]\n\ncopyPath = os.path.join (tempfile.mkdtemp (), os.path.basename (node['location']))\nshutil.copyfile (node['location'], copyPath)\n\naclib.PrintJson (aclib.RunTapirCommand ('ChangeHotlinkNodes', {\n    'hotlinkNodes': [{'hotlinkNodeId': node['hotlinkNodeId'], 'sourceLocation': copyPath}]\n}))\naclib.RunTapirCommand ('UpdateHotlinks', {'hotlinkNodes': [{'hotlinkNodeId': node['hotlinkNodeId']}]})\naclib.RunTapirCommand ('GetHotlinks')\n\naclib.PrintJson (aclib.RunTapirCommand ('ChangeHotlinkNodes', {\n    'hotlinkNodes': [{'hotlinkNodeId': node['hotlinkNodeId'], 'sourceLocation': node['location']}]\n}))\naclib.RunTapirCommand ('UpdateHotlinks', {'hotlinkNodes': [{'hotlinkNodeId': node['hotlinkNodeId']}]})\n"
+    "description": "Relinks the first hotlink node to a copy of its source file in the temp folder with ChangeHotlinkNodes, then back. Needs at least one hotlink whose source is a file on disk. Archicad may give a relinked node a new id, so each step goes on with the hotlinkNodeId the previous one returned.",
+    "code": "\"\"\"Relinks the first hotlink node to a copy of its source file in the temp folder with ChangeHotlinkNodes, then back.\n\nNeeds at least one hotlink whose source is a file on disk. Archicad may give a relinked node a new id,\nso each step goes on with the hotlinkNodeId the previous one returned.\n\"\"\"\nimport os\nimport shutil\nimport tempfile\nimport aclib\n\nhotlinks = aclib.RunTapirCommand ('GetHotlinks')['hotlinks']\nif not hotlinks:\n    raise SystemExit ('No hotlink in the project.')\nnode = hotlinks[0]\n\ncopyPath = os.path.join (tempfile.mkdtemp (), os.path.basename (node['location']))\nshutil.copyfile (node['location'], copyPath)\n\ndef Relink (nodeId, path):\n    changed = aclib.RunTapirCommand ('ChangeHotlinkNodes', {\n        'hotlinkNodes': [{'hotlinkNodeId': nodeId, 'sourceLocation': path}]\n    })\n    aclib.PrintJson (changed)\n    updated = aclib.RunTapirCommand ('UpdateHotlinks', {\n        'hotlinkNodes': [{'hotlinkNodeId': changed['executionResults'][0]['hotlinkNodeId']}]\n    })\n    return updated['executionResults'][0]['hotlinkNodeId']\n\nnodeId = Relink (node['hotlinkNodeId'], copyPath)\naclib.RunTapirCommand ('GetHotlinks')\nRelink (nodeId, node['location'])\n"
    },
    "docsUrl": "https://archicad-api.com/archicad-addon/#ChangeHotlinkNodes"
   },
@@ -1593,7 +1607,9 @@
      "elements"
     ]
    },
-   "grasshopperComponents": [],
+   "grasshopperComponents": [
+    "MergeFileComponent"
+   ],
    "example": {
     "path": "archicad-addon/Examples/Project/MergeFile.py",
     "url": "https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/archicad-addon/Examples/Project/MergeFile.py",
@@ -1706,13 +1722,13 @@
    "name": "GetHotlinkSourceStatus",
    "group": "Project Commands",
    "version": "1.8.0",
-   "description": "Tells for each hotlink source file whether it is available, missing, not accessible, incompatible or offline. Available from Archicad 27.",
+   "description": "Tells for each source file of a hotlink of the project (the locations GetHotlinks returns) whether it is available, missing, not accessible, incompatible or offline; any other path gets an error item. Available from Archicad 27.",
    "inputSchema": {
     "type": "object",
     "properties": {
      "hotlinks": {
       "type": "array",
-      "description": "The source files of hotlinks of the project, for example the location of each node GetHotlinks returns.",
+      "description": "The source files of hotlinks of the project: the location of each node GetHotlinks returns. Archicad tells the status only of these; any other path, an existing file or not, gets an error item saying it is not the source of a hotlink of this project.",
       "items": {
        "$ref": "#/HotlinkSourceReference"
       }
@@ -3219,7 +3235,7 @@
    "name": "SetPlaceSettings",
    "group": "Project Commands",
    "version": "1.8.0",
-   "description": "Changes the place settings of the project: location (longitude, latitude, altitude, north), date, time, summer time and time zone. Only the given fields change. Returns the settings read back, with the sun position Archicad calculated for them. Available from Archicad 27.",
+   "description": "Changes the place settings of the project: location (longitude and latitude in degrees, altitude in meters, north in radians), date, time, summer time and time zone. Only the given fields change. Returns the settings read back, with the sun position Archicad calculated for them. Available from Archicad 27.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3240,16 +3256,20 @@
       "description": "The place settings read back after the change. sunAngXY and sunAngZ are the sun position Archicad calculated for the place, date and time, in radians.",
       "properties": {
        "longitude": {
-        "type": "number"
+        "type": "number",
+        "description": "Longitude in degrees."
        },
        "latitude": {
-        "type": "number"
+        "type": "number",
+        "description": "Latitude in degrees."
        },
        "altitude": {
-        "type": "number"
+        "type": "number",
+        "description": "Altitude in meters."
        },
        "north": {
-        "type": "number"
+        "type": "number",
+        "description": "The direction of geographic north in the project's XY plane, in radians (not degrees, unlike longitude and latitude). Counted counterclockwise, like sunAngXY, which it turns by the same angle."
        },
        "year": {
         "type": "integer"
@@ -3279,10 +3299,12 @@
         "type": "integer"
        },
        "sunAngXY": {
-        "type": "number"
+        "type": "number",
+        "description": "The sun azimuth in radians, counted counterclockwise, not clockwise like a compass bearing: sunAngXY = north - the compass bearing of the sun (clockwise from geographic north, in radians), modulo 2 pi. CalculateSunPosition and GetSunSettings return it in degrees as azimuth."
        },
        "sunAngZ": {
-        "type": "number"
+        "type": "number",
+        "description": "The sun altitude in radians: its elevation above the horizon."
        }
       },
       "additionalProperties": false,
@@ -3617,7 +3639,7 @@
    "name": "CalculateSunPosition",
    "group": "Project Commands",
    "version": "1.8.0",
-   "description": "Calculates the sun position (azimuth and altitude in degrees) for a date and time, at the project location unless another one is given, without changing the project.",
+   "description": "Calculates the sun position (azimuth and altitude in degrees; the azimuth counted counterclockwise, not clockwise like a compass bearing, and turned by the location's north) for a date and time, at the project location unless another one is given, without changing the project.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -4034,7 +4056,7 @@
     },
     "north": {
      "type": "number",
-     "description": "The north direction in radians."
+     "description": "The direction of geographic north in the project's XY plane, in radians (not degrees, unlike longitude and latitude). Counted counterclockwise, like the sun azimuth, which it turns by the same angle."
     },
     "year": {
      "type": "integer",
@@ -4520,6 +4542,46 @@
     }
    ]
   },
+  "HotlinkNodeChanged": {
+   "type": "object",
+   "description": "The result of a successful relink or update of a hotlink node.",
+   "properties": {
+    "success": {
+     "type": "boolean",
+     "enum": [
+      true
+     ]
+    },
+    "hotlinkNodeId": {
+     "$ref": "#/HotlinkNodeId",
+     "description": "The id the node has afterwards, the one GetHotlinks lists and the commands that take a node need from now on. Archicad may give a relinked or updated node a new id and move its placed instances to it; the id given is then no longer the node."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "success",
+    "hotlinkNodeId"
+   ]
+  },
+  "HotlinkNodeChangedOrFailed": {
+   "type": "object",
+   "description": "The node's id afterwards, or why the change failed.",
+   "oneOf": [
+    {
+     "$ref": "#/HotlinkNodeChanged"
+    },
+    {
+     "$ref": "#/FailedExecutionResult"
+    }
+   ]
+  },
+  "HotlinkNodeChangeResults": {
+   "type": "array",
+   "description": "One result per requested node, in order: success with the id the node has afterwards, or why it failed.",
+   "items": {
+    "$ref": "#/HotlinkNodeChangedOrFailed"
+   }
+  },
   "HotlinkOwnersOfElement": {
    "type": "object",
    "description": "The hotlink an element comes from. Both ids are omitted when the element is not part of a hotlinked module.",
@@ -4602,15 +4664,21 @@
    "properties": {
     "red": {
      "type": "number",
-     "description": "Red value between 0.0 and 1.0"
+     "description": "Red value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
     },
     "green": {
      "type": "number",
-     "description": "Green value between 0.0 and 1.0"
+     "description": "Green value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
     },
     "blue": {
      "type": "number",
-     "description": "Blue value between 0.0 and 1.0"
+     "description": "Blue value between 0.0 and 1.0",
+     "minimum": 0,
+     "maximum": 1
     }
    },
    "additionalProperties": false,
@@ -5351,7 +5419,7 @@
     },
     "north": {
      "type": "number",
-     "description": "north direction in radians"
+     "description": "The direction of geographic north in the project's XY plane, in radians (not degrees, unlike longitude and latitude). Counted counterclockwise, like the sun azimuth, which it turns by the same angle."
     }
    },
    "additionalProperties": false,
@@ -5408,7 +5476,7 @@
     },
     "north": {
      "type": "number",
-     "description": "north direction in radians"
+     "description": "The direction of geographic north in the project's XY plane, in radians (not degrees, unlike longitude and latitude). Counted counterclockwise, like the sun azimuth, which it turns by the same angle."
     }
    },
    "additionalProperties": false,
@@ -5533,7 +5601,7 @@
    "properties": {
     "azimuth": {
      "type": "number",
-     "description": "The sun azimuth in degrees: the direction of the sun in the project's XY plane, as the 3D Projection Settings show it."
+     "description": "The sun azimuth in degrees: the direction of the sun in the project's XY plane, as the 3D Projection Settings show it. It is counted counterclockwise, not clockwise like a compass bearing: azimuth = north of the project location (converted from radians to degrees) - the compass bearing of the sun (clockwise from geographic north), modulo 360. With north 0 it is 360 - the compass bearing: a morning sun at bearing 100 (east) has azimuth 260."
     },
     "altitude": {
      "type": "number",
@@ -6247,7 +6315,7 @@
   },
   "DimensionPreferencesUpdate": {
    "type": "object",
-   "description": "The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type.",
+   "description": "The Dimensions page: the dimension standard and the format (unit, decimals, extra accuracy and zero handling) of each dimension type. The page is read back after writing; a given field Archicad kept (Archicad 29 keeps the formats of the dimension standard) fails the item, naming the field.",
    "properties": {
     "dimensionStandardIndex": {
      "type": "integer",

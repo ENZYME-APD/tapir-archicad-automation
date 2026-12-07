@@ -1,0 +1,336 @@
+{
+  "title": "CreateHotlinkInstances places a module node at an origin and refuses a missing node and layer, ChangeHotlinkInstances moves, rotates, mirrors and flags it, GetHotlinkProxyElementTable maps its wall back to the source wall",
+  "minTapir": "1.8.0",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "floor plan of the first story",
+      "command": "ChangeWindow",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [{ "path": "success", "eq": true, "name": "floor plan window" }]
+    },
+    {
+      "id": "the temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderTypes": ["Temporary"] },
+      "save": { "tmp": "folderPaths[0].path" },
+      "expect": [{ "path": "folderPaths[0].path", "exists": true, "name": "a temporary folder" }]
+    },
+    {
+      "id": "a wall to save as a module",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 1700, "y": 1700 },
+            "endCoordinate": { "x": 1704, "y": 1700 },
+            "zCoordinate": 0,
+            "height": 3.0,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": { "w1": "elements[0].elementId.guid" },
+      "expect": [{ "path": "elements[0].elementId.guid", "exists": true, "name": "wall created" }]
+    },
+    {
+      "id": "save the wall as a module",
+      "command": "SaveAsModuleFile",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "moduleFilePath": "${tmp}/TapirCheckHotlinkInstances.mod",
+        "elements": [{ "elementId": { "guid": "${w1}" } }]
+      },
+      "expect": [{ "path": "success", "eq": true, "name": "module saved" }]
+    },
+    {
+      "id": "a node for the module",
+      "command": "CreateHotlinkNodes",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "hotlinkNodes": [{ "sourceLocation": "${tmp}/TapirCheckHotlinkInstances.mod" }] },
+      "save": { "node": "hotlinkNodes[0].hotlinkNodeId.guid" },
+      "expect": [
+        { "path": "hotlinkNodes[0].hotlinkNodeId.guid", "exists": true, "name": "node created" },
+        { "path": "hotlinkNodes[0].existing", "eq": false, "name": "a new node" }
+      ]
+    },
+    {
+      "id": "place the module 20 m north; a node and a layer that do not exist are refused item by item",
+      "command": "CreateHotlinkInstances",
+      "creates": false,
+      "params": {
+        "hotlinkInstances": [
+          { "hotlinkNodeId": { "guid": "${node}" }, "origin": { "x": 0, "y": 20 } },
+          { "hotlinkNodeId": { "guid": "00000000-0000-4000-8000-0000000C1052" }, "origin": { "x": 0, "y": 20 } },
+          { "hotlinkNodeId": { "guid": "${node}" }, "origin": { "x": 0, "y": 20 }, "layerIndex": 99999 }
+        ]
+      },
+      "save": { "inst": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 3, "name": "one item per instance, in order" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "the instance is placed" },
+        {
+          "path": "elements[1].error.message",
+          "contains": "not a hotlink node",
+          "name": "an unknown node is refused"
+        },
+        {
+          "path": "elements[2].error.message",
+          "contains": "not a layer of the project",
+          "name": "an unknown layer is refused"
+        }
+      ]
+    },
+    {
+      "id": "the node lists the instance",
+      "command": "GetHotlinks",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "hotlinks", "len": 1, "name": "one node" },
+        { "path": "hotlinks[0].hotlinkNodeId.guid", "eq": "${node}", "name": "the new node" },
+        { "path": "hotlinks[0].instances", "len": 1, "name": "one placed instance" },
+        {
+          "path": "hotlinks[0].instances[0].elementId.guid",
+          "eq": "${inst}",
+          "name": "the instance CreateHotlinkInstances returned"
+        }
+      ]
+    },
+    {
+      "id": "details of the instance as placed",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${inst}" } }] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Hotlink", "name": "a Hotlink element" },
+        { "path": "detailsOfElements[0].details.hotlinkType", "eq": "Module", "name": "a module" },
+        { "path": "detailsOfElements[0].details.hotlinkNodeId.guid", "eq": "${node}", "name": "placed from the node" },
+        { "path": "detailsOfElements[0].details.origin.x", "approx": 0, "name": "origin x" },
+        { "path": "detailsOfElements[0].details.origin.y", "approx": 20, "name": "origin y" },
+        { "path": "detailsOfElements[0].details.origin.z", "approx": 0, "name": "z defaults to 0" },
+        { "path": "detailsOfElements[0].details.rotationAngle", "approx": 0, "name": "not rotated" },
+        { "path": "detailsOfElements[0].details.mirrored", "eq": false, "name": "not mirrored" }
+      ]
+    },
+    {
+      "id": "the proxy elements of the instance; an element that is no instance and an unknown element give error items",
+      "command": "GetHotlinkProxyElementTable",
+      "creates": false,
+      "params": {
+        "hotlinkInstances": [
+          { "elementId": { "guid": "${inst}" } },
+          { "elementId": { "guid": "${w1}" } },
+          { "elementId": { "guid": "00000000-0000-4000-8000-0000000C1053" } }
+        ]
+      },
+      "save": { "proxy": "proxyElementTables[0].proxyElements[0].proxyElementId.guid" },
+      "expect": [
+        { "path": "proxyElementTables", "len": 3, "name": "one item per requested instance, in order" },
+        {
+          "path": "proxyElementTables[0].proxyElements[*].sourceElementId.guid",
+          "contains": "${w1}",
+          "name": "the wall of the module is among the sources (Archicad lists other ids of the module too)"
+        },
+        {
+          "path": "proxyElementTables[0].proxyElements[0].sourceElementId.guid",
+          "eq": "${w1}",
+          "name": "the first pair is the wall's"
+        },
+        {
+          "path": "proxyElementTables[0].proxyElements[0].proxyElementId.guid",
+          "ne": "${w1}",
+          "name": "its proxy has a guid of its own"
+        },
+        {
+          "path": "proxyElementTables[1].error.message",
+          "contains": "not a hotlink instance",
+          "name": "a wall is no instance"
+        },
+        {
+          "path": "proxyElementTables[2].error.message",
+          "contains": "Failed to get the element",
+          "name": "an unknown element"
+        }
+      ]
+    },
+    {
+      "id": "the walls of the project: the source wall and its one proxy",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Wall" },
+      "expect": [
+        { "path": "elements", "len": 2, "name": "the one wall of the module has one proxy" },
+        { "path": "elements[*].elementId.guid", "contains": "${w1}", "name": "the source wall" },
+        { "path": "elements[*].elementId.guid", "contains": "${proxy}", "name": "the proxy of the table" }
+      ]
+    },
+    {
+      "id": "the proxy wall belongs to the instance, the source wall to none",
+      "command": "GetHotlinkOwnersOfElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${proxy}" } }, { "elementId": { "guid": "${w1}" } }] },
+      "expect": [
+        { "path": "hotlinkOwners[0].isInHotlink", "eq": true, "name": "the proxy is in a hotlink" },
+        { "path": "hotlinkOwners[0].hotlinkInstanceId.guid", "eq": "${inst}", "name": "in the placed instance" },
+        { "path": "hotlinkOwners[1].isInHotlink", "eq": false, "name": "the source wall is an ordinary element" }
+      ]
+    },
+    {
+      "id": "the proxy wall sits where the instance was placed",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${proxy}" } }] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Wall", "name": "the proxy is a wall" },
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1700, "name": "x as in the module" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1720, "name": "y moved by the origin" }
+      ]
+    },
+    {
+      "id": "move the instance to y 30; an element that is no instance, a missing element and a missing layer fail item by item",
+      "command": "ChangeHotlinkInstances",
+      "creates": false,
+      "params": {
+        "hotlinkInstances": [
+          { "elementId": { "guid": "${inst}" }, "origin": { "x": 0, "y": 30 } },
+          { "elementId": { "guid": "${w1}" }, "origin": { "x": 0, "y": 30 } },
+          { "elementId": { "guid": "00000000-0000-4000-8000-0000000C1054" }, "origin": { "x": 0, "y": 30 } },
+          { "elementId": { "guid": "${inst}" }, "layerIndex": 99999 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 4, "name": "one result per instance, in order" },
+        { "path": "executionResults[0].success", "eq": true, "name": "moved" },
+        { "path": "executionResults[1].success", "eq": false, "name": "a wall is refused" },
+        { "path": "executionResults[1].error.message", "contains": "not a hotlink instance", "name": "and says why" },
+        { "path": "executionResults[2].success", "eq": false, "name": "an unknown element fails" },
+        { "path": "executionResults[3].success", "eq": false, "name": "an unknown layer fails" },
+        {
+          "path": "executionResults[3].error.message",
+          "contains": "not a layer of the project",
+          "name": "and says why"
+        }
+      ]
+    },
+    {
+      "id": "the instance is at y 30 and otherwise as placed",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${inst}" } }] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.origin.x", "approx": 0, "name": "x kept" },
+        { "path": "detailsOfElements[0].details.origin.y", "approx": 30, "name": "y moved" },
+        { "path": "detailsOfElements[0].details.rotationAngle", "approx": 0, "name": "rotation kept" },
+        { "path": "detailsOfElements[0].details.mirrored", "eq": false, "name": "mirroring kept" }
+      ]
+    },
+    {
+      "id": "rotate by 90 degrees and mirror, without an origin",
+      "command": "ChangeHotlinkInstances",
+      "creates": false,
+      "params": {
+        "hotlinkInstances": [{ "elementId": { "guid": "${inst}" }, "rotationAngle": 1.5707963267948966, "mirrored": true }]
+      },
+      "expect": [{ "path": "executionResults[0].success", "eq": true, "name": "rotated and mirrored" }]
+    },
+    {
+      "id": "the instance is rotated and mirrored where it was",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${inst}" } }] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.origin.x", "approx": 0, "name": "x kept" },
+        { "path": "detailsOfElements[0].details.origin.y", "approx": 30, "name": "y kept" },
+        {
+          "path": "detailsOfElements[0].details.rotationAngle",
+          "approx": 1.5707963267948966,
+          "tol": 0.0001,
+          "name": "rotated by 90 degrees"
+        },
+        { "path": "detailsOfElements[0].details.mirrored", "eq": true, "name": "mirrored" }
+      ]
+    },
+    {
+      "id": "set two placement options and move the instance to layer 1",
+      "command": "ChangeHotlinkInstances",
+      "creates": false,
+      "params": {
+        "hotlinkInstances": [{ "elementId": { "guid": "${inst}" }, "skipNested": true, "relinkWallOpenings": false, "layerIndex": 1 }]
+      },
+      "expect": [{ "path": "executionResults[0].success", "eq": true, "name": "changed" }]
+    },
+    {
+      "id": "the options read back, the transformation is kept",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${inst}" } }] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.skipNested", "eq": true, "name": "skipNested set" },
+        {
+          "path": "detailsOfElements[0].details.relinkWallOpenings",
+          "eq": false,
+          "name": "relinkWallOpenings cleared"
+        },
+        {
+          "path": "detailsOfElements[0].details.rotationAngle",
+          "approx": 1.5707963267948966,
+          "tol": 0.0001,
+          "name": "rotation kept"
+        },
+        { "path": "detailsOfElements[0].details.mirrored", "eq": true, "name": "mirroring kept" }
+      ]
+    },
+    {
+      "id": "the other way round",
+      "command": "ChangeHotlinkInstances",
+      "creates": false,
+      "params": {
+        "hotlinkInstances": [{ "elementId": { "guid": "${inst}" }, "skipNested": false, "relinkWallOpenings": true }]
+      },
+      "expect": [{ "path": "executionResults[0].success", "eq": true, "name": "changed" }]
+    },
+    {
+      "id": "the options read back the other way",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${inst}" } }] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.skipNested", "eq": false, "name": "skipNested cleared" },
+        { "path": "detailsOfElements[0].details.relinkWallOpenings", "eq": true, "name": "relinkWallOpenings set" }
+      ]
+    },
+    {
+      "id": "the instance still has its one proxy wall",
+      "command": "GetHotlinkProxyElementTable",
+      "creates": false,
+      "params": { "hotlinkInstances": [{ "elementId": { "guid": "${inst}" } }] },
+      "expect": [
+        {
+          "path": "proxyElementTables[0].proxyElements[*].sourceElementId.guid",
+          "contains": "${w1}",
+          "name": "the wall is still mapped"
+        },
+        {
+          "path": "proxyElementTables[0].proxyElements[*].proxyElementId.guid",
+          "contains": "${proxy}",
+          "name": "by the same proxy"
+        }
+      ]
+    },
+    {
+      "id": "still two walls: the source wall and its one proxy",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Wall" },
+      "expect": [{ "path": "elements", "len": 2, "name": "one proxy wall, as placed" }]
+    }
+  ],
+  "teardown": [{ "command": "DeleteHotlinkNodes", "params": { "hotlinkNodes": [{ "hotlinkNodeId": { "guid": "${node}" } }] } }]
+}

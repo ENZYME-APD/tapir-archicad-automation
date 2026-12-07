@@ -1,6 +1,7 @@
 """'gui': a small window for testers. Lists the open pull requests with their checks, builds and
 last results; tests the selected ones or everything due; tests what is labelled every pollMinutes
-unless paused; shows what happens. Uses the same functions as the command line (tkinter, standard
+unless paused; shows what happens. 'Try selected by hand' opens a change a check cannot test (a dialog, a
+menu) in an Archicad the tester uses, and posts what they found (TryWindow). Uses the same functions as the command line (tkinter, standard
 library). Tests never touch an Archicad that is open: close it and the next test runs. Benchmark is
 the one action that uses an open Archicad, and only when its project is empty and untitled.
 """
@@ -18,6 +19,7 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 
 import runner_bench
+import runner_trace
 import tapir_test_runner as r
 
 # The Tapir icon (docs/assets/favicon.svg at 64 pixels) for the window, instead of Tk's feather (#2735).
@@ -54,19 +56,40 @@ def tapir_line(info: dict, busy: bool, number: int | None = None) -> str:
 
 
 def shown(row: dict, every: bool) -> bool:
-    """A row is listed unless its details say it has no checks of its own and every check is not run."""
-    return every or row.get("checks") != 0
+    """A row is listed unless its details say it has no checks of its own and every check is not run;
+    one labelled to try by hand is always listed, and so is one labelled to test, which then runs every check."""
+    return every or bool(row.get("try")) or bool(row.get("every")) or row.get("checks") != 0
+
+
+def last_text(row: dict) -> str:
+    """The Last column: what is due again first ("try again: new commit ..."), then the last results, each
+    marked "(older commit)" when it is for an earlier commit than the one to test now."""
+    return "; ".join(x for x in ([row["again"]] if row.get("again") else []) + row["last"]) or "-"
+
+
+def checks_text(row: dict) -> str:
+    """The Checks column: how many checks, and 'try' when the change is to be tried by hand."""
+    own = row.get("checks")
+    count = "all" if own == 0 and row.get("every") else str(own) if own or not row.get("try") else ""
+    return ", ".join(x for x in (count, "try" if row.get("try") else "") if x)
 
 
 class RunnerWindow:
     def __init__(self, root: tk.Tk, cfg: dict):
         self.root, self.cfg = root, cfg
         self.events: queue.Queue = queue.Queue()
+        # Every log line goes to runner-log.txt too, and a window or a test that stands still leaves
+        # where each thread was in a hang-<time>.txt, both in the runner's own folder.
+        self.trace_folder = r.host.state_dir()
+        self.watchdog = runner_trace.Watchdog(self.trace_folder, on_dump=lambda path, why: self.events.put(
+            ("trace", f"{why}; what the runner is doing is saved in {path}: please attach that file to your report")))
+        self.watchdog.start()
         self.busy = False
         self.stop_requested = False
         self.control: r.Control | None = None  # the running test's progress and Stop now
         self.progress: dict = {}
         self.progress_since = 0.0
+        self.trying: TryWindow | None = None  # open while a change is tried by hand: no automatic pass meanwhile
         self.rows: list[dict] = []
         self.paused = tk.BooleanVar(value=False)
         self.post = tk.BooleanVar(value=True)
@@ -100,6 +123,7 @@ class RunnerWindow:
             self.table.heading(name, text=name.capitalize() if name != "pr" else "PR")
             self.table.column(name, width=width, stretch=name in ("title", "last"))
         self.table.tag_configure("untestable", foreground="gray")
+        self.table.tag_configure("again", foreground="#b54708")  # a new commit since it was tested or tried
         self.table.pack(side="left", fill="both", expand=True)
         bar = ttk.Scrollbar(frame, orient="vertical", command=self.table.yview)
         bar.pack(side="right", fill="y")
@@ -129,10 +153,15 @@ class RunnerWindow:
         ttk.Checkbutton(options, text="Run every check, not only the change's own", variable=self.every,
                         command=lambda: self.fill(self.rows)).pack(side="left", padx=12)
         ttk.Button(options, text="Ask for a build", command=self.ask_build).pack(side="right")
+        # A change no check can test (a dialog, a menu): its build in an Archicad the tester uses (TryWindow).
+        self.try_button = ttk.Button(options, text="Try selected by hand", command=self.try_selected)
+        self.try_button.pack(side="right", padx=(0, 6))
+        self.actions.append(self.try_button)
         # Archicad on the runner's own desktop can't be seen; this switches there (Windows only).
         if any_hidden(cfg):
             ttk.Button(options, text="Show Archicad", command=self.show_archicad).pack(side="right", padx=(0, 6))
         self.offered_show = 0.0  # when the window last offered it, so a run of errors asks once
+        self.warned_autosave: set[str] = set()  # the AutoSave notes already shown, so each pass does not ask again
 
         # What the running test is doing, so a quiet Archicad never looks like a computer taken over.
         progress = ttk.Frame(root, padding=(10, 0, 10, 6))
@@ -160,6 +189,7 @@ class RunnerWindow:
             self.log("busy - wait for the current test to finish")
             return
         self.busy, self.stop_requested = True, False
+        self.watchdog.busy(True)
         self.set_buttons("disabled")
         self.events.put(("status", label))
 
@@ -175,62 +205,104 @@ class RunnerWindow:
                 self.events.put(("done", None))
         threading.Thread(target=target, daemon=True).start()
 
-    def log(self, text: str) -> None:
+    def ask(self, title: str, text: str, parent: tk.Misc | None = None) -> bool:
+        """A yes/no question. The window waits for the answer, which is no hang; the log file says what
+        was asked and answered, so a question nobody saw shows there."""
+        runner_trace.append_log(self.trace_folder, f"asked: {title}")
+        with self.watchdog.asking():
+            answer = messagebox.askyesno(title, text, parent=parent or self.root)
+        runner_trace.append_log(self.trace_folder, f"answered {'yes' if answer else 'no'}: {title}")
+        return answer
+
+    def log(self, text: str, to_file: bool = True) -> None:
+        if to_file:
+            runner_trace.append_log(self.trace_folder, text)
         self.log_box.configure(state="normal")
         self.log_box.insert("end", time.strftime("%H:%M ") + text + "\n")
         self.log_box.see("end")
         self.log_box.configure(state="disabled")
 
     def pump(self) -> None:
-        while True:
-            try:
-                kind, value = self.events.get_nowait()
-            except queue.Empty:
-                break
-            if kind == "log":
-                self.log(value)
-                if r.HIDDEN_HINT in value:
-                    self.offer_show()
-            elif kind == "status":
-                self.status.configure(text=value)
-            elif kind == "rows":
-                self.fill(value)
-            elif kind == "row":
-                self.upsert(value)
-            elif kind == "clear":
-                self.table.delete(*self.table.get_children())
-            elif kind == "progress":
-                value = dict(value)
-                tapir = value.pop("tapir", None)
-                if tapir:
-                    self.show_tapir(tapir)
-                if value:
-                    self.show_progress(value)
-            elif kind == "tapir":
-                self.show_tapir(value)
-            elif kind == "update":
-                self.update_button.pack(side="right", padx=(0, 12))
-                self.log(value)
-            elif kind == "updated":
-                self.after_update(value)
-            elif kind == "done":
-                self.busy = False
-                self.control = None
+        """Takes the worker's events every half second. It always comes back: an event that fails is said
+        in the log, never the end of the loop, which once left the window frozen
+        after every pass, its buttons off and Stop now doing nothing."""
+        try:
+            self.watchdog.window_beat()
+            while True:
+                try:
+                    kind, value = self.events.get_nowait()
+                except queue.Empty:
+                    break
+                try:
+                    self.handle(kind, value)
+                except Exception as exc:  # noqa: BLE001 - one bad event must not stop the window
+                    self.log(f"the window could not show '{kind}' ({type(exc).__name__}: {exc}); please report this")
+            if self.busy and self.progress:
+                self.progress_text.configure(text=self.progress_line())
+            if not self.busy:
+                if self.trying:
+                    self.status.configure(text="Trying a change by hand: automatic testing waits")
+                    self.next_pass = max(self.next_pass, time.monotonic() + 60)
+                elif self.paused.get():
+                    self.status.configure(text="Automatic testing paused")
+                else:
+                    left = max(0, int(self.next_pass - time.monotonic()))
+                    self.status.configure(text=f"Next automatic pass in {left // 60} min {left % 60:02d} s")
+                    if left == 0:
+                        self.test_due(automatic=True)
+        finally:
+            self.root.after(500, self.pump)
+
+    def handle(self, kind: str, value) -> None:
+        """One event of the worker (see work and run)."""
+        if kind == "trace":  # the watchdog's own line, already in the file; no sign that the test moves
+            self.log(value, to_file=False)
+            return
+        self.watchdog.work_beat()  # the test, or reading GitHub, said something: it still moves
+        if kind == "log":
+            self.log(value)
+            if r.HIDDEN_HINT in value:
+                self.offer_show()
+            if r.AUTOSAVE_NOTE in value:
+                self.warn_autosave(value)
+        elif kind == "status":
+            self.status.configure(text=value)
+        elif kind == "rows":
+            self.fill(value)
+        elif kind == "row":
+            self.upsert(value)
+        elif kind == "clear":
+            self.table.delete(*self.table.get_children())
+        elif kind == "progress":
+            if value is None:  # the pass has ended: clear the bar and the line
                 self.show_progress(None)
-                self.set_buttons("normal")
-                self.next_pass = time.monotonic() + self.cfg.get("pollMinutes", 15) * 60
-                self.read_tapir()  # what each Archicad loads now, also after a test that stopped early
-        if self.busy and self.progress:
-            self.progress_text.configure(text=self.progress_line())
-        if not self.busy:
-            if self.paused.get():
-                self.status.configure(text="Automatic testing paused")
-            else:
-                left = max(0, int(self.next_pass - time.monotonic()))
-                self.status.configure(text=f"Next automatic pass in {left // 60} min {left % 60:02d} s")
-                if left == 0:
-                    self.test_due(automatic=True)
-        self.root.after(500, self.pump)
+                return
+            value = dict(value)
+            tapir = value.pop("tapir", None)
+            if tapir:
+                self.show_tapir(tapir)
+            if value:
+                self.show_progress(value)
+        elif kind == "tapir":
+            self.show_tapir(value)
+        elif kind == "update":
+            self.update_button.pack(side="right", padx=(0, 12))
+            self.log(value)
+        elif kind == "updated":
+            self.after_update(value)
+        elif kind == "try":
+            self.open_try(value)
+        elif kind == "tried":
+            if self.trying:
+                self.trying.archicad_closed(value)
+        elif kind == "done":
+            self.busy = False
+            self.watchdog.busy(False)
+            self.control = None
+            self.show_progress(None)
+            self.set_buttons("normal")
+            self.next_pass = time.monotonic() + self.cfg.get("pollMinutes", 15) * 60
+            self.read_tapir()  # what each Archicad loads now, also after a test that stopped early
 
     def set_buttons(self, state: str) -> None:
         for button in self.actions:
@@ -254,10 +326,10 @@ class RunnerWindow:
         if it does not quit within a minute), your add-on is put back, nothing is posted."""
         if not self.control:
             return
-        if not messagebox.askyesno("Stop the test now?",
-                                   "The test stops at once. The Archicad the runner started is closed (by force "
-                                   "if it does not quit within a minute; its empty project is not saved), your own "
-                                   "Tapir is put back, and nothing is posted.\n\nStop now?", parent=self.root):
+        if not self.ask("Stop the test now?",
+                        "The test stops at once. The Archicad the runner started is closed (by force "
+                        "if it does not quit within a minute; its empty project is not saved), your own "
+                        "Tapir is put back, and nothing is posted.\n\nStop now?", parent=self.root):
             return
         if self.control:
             self.control.stop_now()
@@ -272,6 +344,7 @@ class RunnerWindow:
         "installing": "loading the build into Archicad",
         "starting": "starting Archicad with an empty project (can take a few minutes)",
         "quitting": "quitting Archicad",
+        "trying": "Archicad is yours: try the change, then quit Archicad",
         "closing": "closing Archicad",
         "restoring": "putting your add-on back",
     }
@@ -347,9 +420,9 @@ class RunnerWindow:
         if p["builds"] is None:
             checks, builds, last = "...", "...", "..."
         else:
-            checks, builds, last = p["checks"], r.builds_text(p), "; ".join(p["last"]) or "-"
+            checks, builds, last = checks_text(p), r.builds_text(p), last_text(p)
         values = (f"#{p['number']}", p["title"], p["branch"], checks, builds, last)
-        tags = () if p["testable"] else ("untestable",)
+        tags = ("untestable",) if not p["testable"] else ("again",) if p.get("again") else ()
         if self.table.exists(iid):
             self.table.item(iid, values=values, tags=tags)
         else:
@@ -373,6 +446,14 @@ class RunnerWindow:
         text = (f"{len(rows)} open pull request(s), {len(due)} marked '{label}' for you to test"
                 + ("" if due else " - automatic testing has nothing to do until a developer marks one"
                    " (you can still select a row and click Test selected)"))
+        tries = [p for p in rows if p.get("try")]
+        again = [p for p in tries if "try again" in p.get("again", "")]
+        if again:
+            text += (f". {len(again)} tried before got a new commit since, and a try counts only for its own commit:"
+                     f" try again (#{', #'.join(str(p['number']) for p in again[:5])})")
+        if tries:
+            text += (f". {len(tries)} marked '{self.cfg.get('tryLabel', 'needs-try')}' to try by hand "
+                     f"(#{', #'.join(str(p['number']) for p in tries[:5])}): select one and click Try selected by hand")
         hidden = sum(1 for p in rows if not shown(p, self.every.get()))
         if hidden:
             text += (f". {hidden} without checks of their own are not listed (nothing to test; "
@@ -394,10 +475,10 @@ class RunnerWindow:
         if self.busy:
             self.log("busy - update the runner when the current test has finished")
             return
-        if not messagebox.askyesno("Update the runner?",
-                                   "The runner downloads the files that changed on GitHub (main), checks each one, "
-                                   "and replaces them in this folder. Your settings and token stay as they are.\n\n"
-                                   "Update now?", parent=self.root):
+        if not self.ask("Update the runner?",
+                        "The runner downloads the files that changed on GitHub (main), checks each one, "
+                        "and replaces them in this folder. Your settings and token stay as they are.\n\n"
+                        "Update now?", parent=self.root):
             return
 
         def job():
@@ -412,8 +493,8 @@ class RunnerWindow:
             return
         self.log("updated: " + ", ".join(names))
         self.update_button.pack_forget()
-        if messagebox.askyesno("Runner updated", "The new version is in place. Restart the runner now to use it?",
-                               parent=self.root):
+        if self.ask("Runner updated", "The new version is in place. Restart the runner now to use it?",
+                    parent=self.root):
             subprocess.Popen([sys.executable, str(Path(r.__file__).resolve()), "gui", "--config", self.cfg["_path"]],
                              cwd=str(Path(r.__file__).resolve().parent))
             self.root.quit()  # ends mainloop; destroying the window here would leave pump() scheduling on it
@@ -466,6 +547,61 @@ class RunnerWindow:
             return
         self.run(numbers)
 
+    # --- trying a change by hand -------------------------------------------------------------------
+
+    def try_selected(self) -> None:
+        """Reads the selected pull request (off the window's thread), then opens its TryWindow."""
+        numbers = [int(i) for i in self.table.selection()]
+        if len(numbers) != 1:
+            self.log("select one pull request to try by hand")
+            return
+        if self.trying:
+            self.trying.window.lift()
+            return
+
+        def job():
+            gh = r.GitHub(self.cfg["repo"], r.get_token(self.cfg))
+            pull = gh.pull(numbers[0])
+            built = gh.built_versions(pull["head"]["sha"])
+            self.events.put(("try", {"pull": pull, "built": built, "login": gh.login()}))
+        self.work(f"Reading #{numbers[0]} ...", job)
+
+    def open_try(self, info: dict) -> None:
+        try:
+            ac = r.try_version(self.cfg, info["built"])
+        except RuntimeError as exc:
+            self.log(f"#{info['pull']['number']}: {exc}")
+            return
+        self.trying = TryWindow(self, info["pull"], info["built"], ac, info["login"])
+
+    def start_try(self, pull: dict, ac: dict) -> None:
+        """Runs the try (r.try_pull) as the window's job; its result goes back to the TryWindow."""
+        control = r.Control(progress=lambda info: self.events.put(("progress", info)))
+        self.control = control
+
+        def job():
+            gh = r.GitHub(self.cfg["repo"], r.get_token(self.cfg))
+            try:
+                result = r.try_pull(gh, self.cfg, pull, ac, control, on_ready=lambda label, version: self.events.put(
+                    ("log", f"#{pull['number']}: Archicad {label} is ready with Tapir {version}. Try the change, "
+                            "then quit Archicad (don't save): your own Tapir comes back.")))
+            except r.Stopped as exc:
+                result = r.outcome(pull, ac, "stopped", f"{exc}; your add-on is back, nothing was posted")
+            except Exception as exc:  # noqa: BLE001 - the try window has to hear of it, not only the log
+                result = r.outcome(pull, ac, "error", f"stopped - {exc}")
+            self.events.put(("log", r.format_outcome(result, True) if result["state"] != "tried"
+                             else f"#{pull['number']}: Archicad closed, your own Tapir is back"))
+            self.events.put(("tried", result))
+        self.work(f"Trying #{pull['number']} by hand ...", job)
+
+    def post_try(self, result: dict, works: bool, note: str, login: str) -> None:
+        def job():
+            gh = r.GitHub(self.cfg["repo"], r.get_token(self.cfg))
+            r.post_try(gh, result, works, note, login)
+            self.events.put(("log", f"#{result['number']}: posted what you found. Thank you!"))
+            self.rows = self.read_rows()
+        self.work("Posting ...", job)
+
     def test_due(self, automatic: bool = False) -> None:
         if automatic:
             self.next_pass = time.monotonic() + self.cfg.get("pollMinutes", 15) * 60
@@ -500,11 +636,24 @@ class RunnerWindow:
         if time.monotonic() - self.offered_show < 600:
             return
         self.offered_show = time.monotonic()
-        if messagebox.askyesno("Archicad needs you",
-                               "Archicad is open on the runner's own desktop, where you can't see it, and is most "
-                               "likely waiting at a dialog.\n\nShow it now? Answer or close it there, then click "
-                               "'Back to my desktop' and 'Put my add-on back'.", parent=self.root):
+        if self.ask("Archicad needs you",
+                    "Archicad is open on the runner's own desktop, where you can't see it, and is most "
+                    "likely waiting at a dialog.\n\nShow it now? Answer or close it there, then click "
+                    "'Back to my desktop' and 'Put my add-on back'. If it offers to open a project "
+                    "recovered after a crash, open it: declining deletes it for good.", parent=self.root):
             self.show_archicad()
+
+    def warn_autosave(self, text: str) -> None:
+        """Archicad kept unsaved work from a crash, so the runner leaves that Archicad alone: said once per
+        note, in a dialog, as a line in the log is easily missed and the work is the tester's own."""
+        start = text.rfind("Archicad", 0, text.find(r.AUTOSAVE_NOTE))
+        note = text[start:] if start >= 0 else text  # without "AC30 skipped: " in front
+        if note in self.warned_autosave:
+            return
+        self.warned_autosave.add(note)
+        runner_trace.append_log(self.trace_folder, "warned: unsaved work from a crash")
+        with self.watchdog.asking():
+            messagebox.showwarning("Unsaved work from a crash", note, parent=self.root)
 
     def help(self) -> None:
         # GitHub shows the guide formatted; a local .md often opens as plain text in Notepad
@@ -532,6 +681,102 @@ class RunnerWindow:
             path = runner_bench.run_and_save(r.Tapir(port), log=log, stop=lambda: self.stop_requested)
             webbrowser.open(path.with_suffix(".md").as_uri())
         self.work("Benchmarking ...", job)
+
+class TryWindow:
+    """One change tried by hand: the pull request's steps (r.try_steps), the Archicad to try it in, Start;
+    once that Archicad has closed, what the tester found (It works / Something is wrong, with a note),
+    posted with r.post_try, or nothing."""
+
+    def __init__(self, owner: RunnerWindow, pull: dict, built: list[str], ac: dict, login: str):
+        self.owner, self.pull, self.login = owner, pull, login
+        self.result: dict | None = None
+        number = pull["number"]
+        self.window = tk.Toplevel(owner.root)
+        self.window.title(f"Try #{number} by hand")
+        self.window.geometry("720x620")
+        self.window.protocol("WM_DELETE_WINDOW", self.close)
+        frame = ttk.Frame(self.window, padding=10)
+        frame.pack(fill="both", expand=True)
+        ttk.Label(frame, text=f"#{number} {pull.get('title', '')}", wraplength=680,
+                  font=("TkDefaultFont", 11, "bold")).pack(anchor="w")
+        steps = r.try_steps(pull.get("body"))
+        ttk.Label(frame, text="How to try it, from the pull request:" if steps else
+                  "The pull request does not say how to try it (no 'Try it' heading). Read what it changes on GitHub, "
+                  "then try that.", wraplength=680).pack(anchor="w", pady=(8, 4))
+        text = tk.Text(frame, height=14, wrap="word", padx=6, pady=4)
+        text.insert("1.0", steps or pull.get("body") or "")
+        text.configure(state="disabled")
+        text.pack(fill="both", expand=True)
+
+        start = ttk.Frame(frame)
+        start.pack(fill="x", pady=(8, 0))
+        ttk.Label(start, text="Archicad:").pack(side="left")
+        mine = [str(a["version"]) for a in owner.cfg["archicads"] if str(a["version"]) in built]
+        self.version = tk.StringVar(value=str(ac["version"]))
+        ttk.Combobox(start, textvariable=self.version, values=mine, width=6, state="readonly").pack(side="left", padx=6)
+        self.start_button = ttk.Button(start, text="Start Archicad with this build", command=self.start)
+        self.start_button.pack(side="left")
+        ttk.Button(start, text="Open on GitHub", command=lambda: webbrowser.open(
+            f"https://github.com/{owner.cfg['repo']}/pull/{number}")).pack(side="right")
+        self.state = ttk.Label(frame, text="Archicad starts with an empty project and this pull request's build. Try the "
+                                           "change, then quit Archicad (don't save): your own Tapir comes back.",
+                               wraplength=680)
+        self.state.pack(anchor="w", pady=(8, 4))
+
+        ttk.Label(frame, text="What did you do and see? (posted with your answer)").pack(anchor="w")
+        self.note = tk.Text(frame, height=5, wrap="word", padx=6, pady=4)
+        self.note.pack(fill="x")
+        answers = ttk.Frame(frame)
+        answers.pack(fill="x", pady=(8, 0))
+        self.answer_buttons = [ttk.Button(answers, text="It works", command=lambda: self.answer(True)),
+                               ttk.Button(answers, text="Something is wrong", command=lambda: self.answer(False))]
+        for button in self.answer_buttons:
+            button.pack(side="left", padx=(0, 6))
+            button.configure(state="disabled")
+        ttk.Button(answers, text="Close, post nothing", command=self.close).pack(side="right")
+
+    def start(self) -> None:
+        if self.owner.busy:
+            self.owner.log("busy - wait for the current test to finish, then click Start again")
+            return
+        ac = r.pick_archicads(self.owner.cfg, [self.version.get()])[0]
+        self.start_button.configure(state="disabled")
+        self.state.configure(text=f"Archicad {ac['version']} is starting with this build (it can take a few minutes). "
+                                  "Try the change, then quit Archicad (don't save).")
+        self.owner.start_try(self.pull, ac)
+
+    def archicad_closed(self, result: dict) -> None:
+        """The try has ended: Archicad closed and the tester's Tapir is back, or it never started."""
+        if result["state"] != "tried":
+            self.state.configure(text=f"Not tried: {result['text']}")
+            self.start_button.configure(state="normal")
+            return
+        self.result = result
+        crashed = " Archicad crashed (a crash report is open): say so below." if result.get("crashed") else ""
+        posting = "" if self.owner.post.get() else " 'Post results on GitHub' is off, so your answer is only logged."
+        self.state.configure(text=f"Your own Tapir is back. Did #{self.pull['number']} work as it says?{crashed}{posting}")
+        for button in self.answer_buttons:
+            button.configure(state="normal")
+        self.window.lift()
+
+    def answer(self, works: bool) -> None:
+        if self.result is None:
+            return
+        note = self.note.get("1.0", "end").strip()
+        if self.owner.post.get():
+            self.owner.post_try(self.result, works, note, self.login)
+        else:
+            self.owner.log(r.try_comment(works, self.result["label"], self.result.get("version", "?"),
+                                         self.result["sha"], note, self.login))
+        self.close(asked=True)
+
+    def close(self, asked: bool = False) -> None:
+        if not asked and self.owner.busy and self.result is None and self.owner.control:
+            self.owner.log("Archicad is still open with the build: quit it first, or click Stop now")
+            return
+        self.owner.trying = None
+        self.window.destroy()
+
 
 def any_hidden(cfg: dict) -> bool:
     """Whether the runner starts some Archicad on a desktop of its own (Windows only)."""

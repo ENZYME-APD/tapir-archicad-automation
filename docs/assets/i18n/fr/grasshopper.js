@@ -4,8 +4,7 @@
     'Archicad Grasshopper live connection | Tapir': 'Connexion en direct entre Archicad et Grasshopper | Tapir',
     'Connect Grasshopper live to a running Archicad with the Tapir plugin: read, change and create Archicad elements from Rhino geometry, without writing code.':
         'Reliez Grasshopper en direct à un Archicad ouvert avec le plugin Tapir : lisez, modifiez et créez des éléments Archicad à partir de géométrie Rhino, sans écrire de code.',
-    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Grasshopper':
-        '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Grasshopper',
+    '<a href="../">Tapir</a> / Grasshopper': '<a href="../">Tapir</a> / Grasshopper',
     'Grasshopper, <em>visually.</em>': 'Grasshopper, <em>visuellement.</em>',
     'The Tapir plugin connects Grasshopper to a running Archicad: read elements and their settings, change them, and create new ones from Rhino geometry, without writing code.':
         'Le plugin Tapir relie Grasshopper à un Archicad ouvert : lisez les éléments et leurs paramètres, modifiez-les et créez-en de nouveaux à partir de géométrie Rhino, sans écrire de code.',
@@ -90,5 +89,20 @@
     'Videos': 'Vidéos',
     'Watch it work': 'Le voir à l\'œuvre',
     'The Archicad and Grasshopper tutorials.': 'Les tutoriels Archicad et Grasshopper.',
-    'Watch the tutorials': 'Voir les tutoriels'
+    'Watch the tutorials': 'Voir les tutoriels',
+
+    // The drawn definition of the first wall
+    'The definition: two Point parameters go to StartPoint and EndPoint of the Walls component, a Panel to its GeometryAndPositioning_JSON input; Create makes a 5 m wall in Archicad':
+        'La définition : deux paramètres Point vont à StartPoint et EndPoint du composant Walls, un Panel à son entrée GeometryAndPositioning_JSON ; Create crée un mur de 5 m dans Archicad',
+
+    // The drawing of what Refresh, Execute and Create do
+    'Refresh reads the wall in Archicad into the Walls component, Execute writes the settings back to the same wall, and Create makes a new wall':
+        'Refresh lit le mur d\'Archicad dans le composant Walls, Execute réécrit les réglages dans ce même mur, et Create crée un nouveau mur',
+    // Drawings
+    'Rhino\'s Package Manager':
+        'Le Package Manager de Rhino',
+    '<strong>Rhino\'s Package Manager.</strong> On the <em>Online</em> tab, search for <span class="mono">tapir</span>, pick it and click <em>Install</em>; then restart Rhino.':
+        '<strong>Le Package Manager de Rhino.</strong> Dans l\'onglet <em>Online</em>, cherchez <span class="mono">tapir</span>, sélectionnez-le et cliquez sur <em>Install</em>, puis redémarrez Rhino.',
+    // What to do with each code box
+    'Type into a Panel connected to GeometryAndPositioning_JSON': 'Saisir dans un Panel relié à GeometryAndPositioning_JSON'
 });

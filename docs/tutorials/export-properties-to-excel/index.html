@@ -12,15 +12,20 @@
 <meta property="og:title" content="Export Archicad element properties to Excel with Python | Tapir">
 <meta property="og:description" content="Write the property values of Archicad elements into an Excel or CSV file, one row per element, with a Tapir script; edit them in Excel and read them back.">
 <meta property="og:url" content="https://archicad-api.com/tutorials/export-properties-to-excel/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://archicad-api.com/assets/share/export-properties-to-excel.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" data-i18n-attrs="content" content="Tapir: Automation for Archicad">
+<meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     "itemListElement": [
         {"@type": "ListItem", "position": 1, "name": "Tapir", "item": "https://archicad-api.com/"},
-        {"@type": "ListItem", "position": 2, "name": "Tutorials", "item": "https://archicad-api.com/tutorials/"},
-        {"@type": "ListItem", "position": 3, "name": "Export Archicad element properties to Excel with Python", "item": "https://archicad-api.com/tutorials/export-properties-to-excel/"}
+        {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://archicad-api.com/docs/"},
+        {"@type": "ListItem", "position": 3, "name": "Tutorials", "item": "https://archicad-api.com/tutorials/"},
+        {"@type": "ListItem", "position": 4, "name": "Export Archicad element properties to Excel with Python", "item": "https://archicad-api.com/tutorials/export-properties-to-excel/"}
     ]
 }
 </script>
@@ -43,15 +48,13 @@
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <meta name="theme-color" content="#11161D" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#FFFFFF">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap">
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../assets/site.css">
-<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', x = t === 'contrast', s = d.style === 'legacy' && !x, a = !x && (d.accent === 'blue' || d.accent === 'purple' || d.accent === 'orange') ? d.accent : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = x ? ['#FFFFFF', '#FFFFFF'] : s ? ['#2D3A30', '#2D3A30'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = s && !f ? ['font-legacy', 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,900;1,9..144,500;1,9..144,700&display=swap'] : f === 'readable' ? ['font-readable', 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap'] : null; if (s) h.setAttribute ('data-style', 'legacy'); if (t) h.setAttribute ('data-theme', t); if (a) h.setAttribute ('data-accent', a); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
+<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = t === 'contrast' ? ['#FFFFFF', '#FFFFFF'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = f === 'readable' ? ['font-readable', '../../assets/fonts/readable.css'] : null; if (t) h.setAttribute ('data-theme', t); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
 <script>try { var l = /[?&]lang=([A-Za-z]{2})(?:[&#]|$)/.exec (location.search); l = l ? l[1].toLowerCase () : localStorage.getItem ('tapir-lang') || (navigator.language || '').slice (0, 2).toLowerCase (); if (l && l !== 'en') { document.documentElement.setAttribute ('data-i18n-loading', ''); setTimeout (function () { document.documentElement.removeAttribute ('data-i18n-loading'); }, 2000); } } catch (e) {}</script>
 <script src="../../assets/site.js" defer></script>
 <link rel="stylesheet" href="../../assets/motion.css"><script src="../../assets/motion.js" defer></script>
-<script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : h.getAttribute ('data-style') === 'legacy' ? '900 56px Fraunces' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-legacy') || document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
+<script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
 <!-- /site-assets -->
 </head>
 <body>
@@ -62,11 +65,11 @@
         <a class="brand" href="../../"><img src="../../assets/tapir_mark_cream.svg" alt="" width="30" height="30"><img class="brand-tile" src="../../assets/tapir_mark_moss.svg" alt="" width="30" height="30">Tapir</a>
         <nav class="site-nav" aria-label="Site"><ul>
             <li><a href="../../start/">Get started</a></li>
-            <li><a href="../../docs/">Docs</a></li>
             <li><a href="../../scripts/">Scripts</a></li>
-            <li><a href="../../scripts/share/">Share</a></li>
-            <li><a href="../../community/" aria-current="true">Community</a></li>
-            <li><a href="../../about/">About</a></li>
+            <li><a href="../../grasshopper/">Grasshopper</a></li>
+            <li><a href="../../ai/">AI</a></li>
+            <li><a href="../../docs/" aria-current="true">Docs</a></li>
+            <li><a href="../../community/">Community</a></li>
         </ul></nav>
         <div class="right">
             <button class="toggle display-button" id="display-button" type="button" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4.5h7M13 4.5h1M2 11.5h1M7 11.5h7"/><circle cx="11" cy="4.5" r="2"/><circle cx="5" cy="11.5" r="2"/></g></svg><span class="visually-hidden">Display</span></button>
@@ -79,21 +82,34 @@
 <main id="main">
     <div class="page-head">
         <div class="wrap">
-            <p class="crumb" data-i18n><a href="../../">Tapir</a> / <a href="../">Tutorials</a> / Export properties to Excel</p>
+            <p class="crumb" data-i18n><a href="../../">Tapir</a> / <a href="../../docs/">Docs</a> / <a href="../">Tutorials</a> / Export properties to Excel</p>
             <h1 data-i18n>Export Archicad element properties to Excel with <em>Python.</em></h1>
             <p data-i18n>Tapir comes with a script for it: Property Value Exporter writes the values of the properties you choose into an Excel workbook or a CSV file, one row per element, without an Interactive Schedule. Property Value Importer reads the edited file back.</p>
         </div>
     </div>
 
     <div class="wrap page-body">
-        <section>
+        <section aria-label="The result" data-i18n-attrs="aria-label">
+            <figure class="ui-result">
+                <div class="ui-frame">
+                    <svg class="ui-draw" width="440" height="142" viewBox="0 0 440 142" role="img" aria-labelledby="result-sheet-title"><title id="result-sheet-title" data-i18n>An Excel workbook with one row per element: its GUID, Element ID, type and story, then one column per chosen property</title><rect class="paper" x="4" y="4" width="432" height="134" rx="4"/><rect class="tint" x="4" y="4" width="432" height="20" rx="4"/><text class="label sans" x="14" y="18">Property values 2026-12-04 14-30.xlsx</text><rect class="tint" x="4" y="30" width="432" height="18"/><path class="thin" d="M4 48h432"/><path class="thin" d="M4 66h432"/><path class="thin" d="M4 84h432"/><path class="thin" d="M4 102h432"/><path class="thin" d="M4 120h432"/><text class="label" x="12" y="43">GUID</text><text class="label" x="88" y="43">Element ID</text><path class="thin" d="M84 30v108"/><text class="label" x="164" y="43">Type</text><path class="thin" d="M160 30v108"/><text class="label" x="218" y="43">Story</text><path class="thin" d="M214 30v108"/><text class="label" x="304" y="43">Doors: Fire rating</text><path class="thin" d="M300 30v108"/><text x="12" y="61">3F2A9C1E-…</text><text x="88" y="61">D01</text><text x="164" y="61">Door</text><text x="218" y="61">Ground Floor</text><text x="304" y="61">EI 30</text><text x="12" y="79">7B04D6A2-…</text><text x="88" y="79">D02</text><text x="164" y="79">Door</text><text x="218" y="79">Ground Floor</text><text x="304" y="79"></text><text x="12" y="97">91C3E870-…</text><text x="88" y="97">D03</text><text x="164" y="97">Door</text><text x="218" y="97">Ground Floor</text><text x="304" y="97">EI 60</text><text x="12" y="115">0E5F2B19-…</text><text x="88" y="115">D11</text><text x="164" y="115">Door</text><text x="218" y="115">First Floor</text><text x="304" y="115">EI 30</text><text x="12" y="133">C48A7D03-…</text><text x="88" y="133">W01</text><text x="164" y="133">Window</text><text x="218" y="133">Ground Floor</text><text x="304" y="133"></text></svg>
+                </div>
+                <figcaption>
+                    <strong data-i18n>What you end up with</strong>
+                    <span data-i18n>An Excel workbook with one row per element and one column per property, which Property Value Importer can read back after you edit it.</span>
+                </figcaption>
+            </figure>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Step by step</span><i></i></div>
+        <section aria-label="Step by step" data-i18n-attrs="aria-label">
             <ol class="timeline">
                 <li>
                     <span class="n" aria-hidden="true">1</span>
                     <div class="body">
                         <h2 id="open" data-i18n>Open the script</h2>
                         <p data-i18n>Install the Tapir Add-On with the Tapir Installer, as <a href="../../start/#install">Get started</a> shows, and start Archicad with a project open. Choose <em>Tapir Palette</em> from the <em>Tapir</em> menu.</p>
-                        <p data-i18n>Property Value Exporter is a built-in script, so it is in the palette from the start: pick <em>PropertyValueExporter</em> in the palette's list and click <em>Run Script</em>. It reads every property of the project and opens its window. It is also on the Scripts page as <a href="../../scripts/?s=property-value-exporter">Property Value Exporter</a>.</p>
+                        <p data-i18n>Property Value Exporter is a marketplace script: install it once from the Script Manager (<em>Tapir &gt; Script Manager...</em>, <em>Get scripts</em> tab): select <em>Property Value Exporter</em> and click <em>Install</em>. With a Tapir whose Script Manager has no <em>Get scripts</em> tab, download it from the Scripts page, <a href="../../scripts/?s=property-value-exporter">Property Value Exporter</a>, as <a href="../../start/#marketplace">Get started</a> shows. Then pick it in the palette's list and click <em>Run Script</em>. It reads every property of the project and opens its window.</p>
                     </div>
                 </li>
                 <li>
@@ -106,6 +122,25 @@
                             <li data-i18n>Under <em>Properties</em>, find properties with <em>Search</em> and move them to the <em>Exported</em> list with <em>Add &rarr;</em> or a double-click. <em>Up</em> and <em>Down</em> set the order of the columns; <em>&larr; Remove</em> takes one out again.</li>
                             <li data-i18n>Tick <em>Precise numbers</em> to export numbers in SI units (m, m², m³, degrees) instead of the values as Archicad displays them. Leave it off for a file you want to read back in.</li>
                         </ul>
+                        <!-- Drawn from the script's own window (marketplace/<script>/, ScriptWindow in
+                             builtin-scripts/utilities/ui.py). Keep it in step when they change. -->
+                        <ol class="ui-board" aria-label="What the script's window looks like" data-i18n-attrs="aria-label">
+                            <li>
+                                <div class="ui-frame" aria-hidden="true">
+                                        <div class="ui-win ui-script">
+                                            <div class="ui-win-title">Property Value Exporter</div>
+                                            <div class="ui-win-body">
+                                                <div><span class="lead">Property Value Exporter</span><br><span class="muted ui-clamp">Writes the values of the chosen properties into Excel or CSV, one row per element, with its Element ID, type and story. Choose the element types and the properties, then press Export. Nothing in the project is changed.</span></div>
+                                                <div class="ui-group"><span class="ui-legend">Elements</span><div class="ui-opts"><span>&#9675; Selection</span><span>&#9675; Current story</span><span>&#9673; Whole project</span><span>&#9744; Only elements on visible layers</span></div><div class="ui-opts"><span>Types:</span><span>&#9744; Wall</span><span>&#9744; Column</span><span>&#9744; Slab</span><span>&#9745; Window</span><span>&#9745; Door</span><span>&#9744; Object</span><span>&#9744; Zone</span><span class="muted">…</span></div><div class="ui-buttons ui-left"><span>All types</span><span>No types</span></div></div>
+                                                <div class="ui-group"><span class="ui-legend">Properties</span><div class="ui-opts"><span>Search:</span><span class="ui-input">rating</span></div><div class="ui-cols"><div class="ui-stack"><span>Available</span><div class="ui-list"><span>Doors: Acoustic rating</span><span class="sel">Doors: Fire rating</span><span>Windows: Thermal rating</span></div></div><div class="ui-stack ui-buttons ui-moves"><span>Add &#8594;</span><span>&#8592; Remove</span><span>Up</span><span>Down</span></div><div class="ui-stack"><span>Exported, in this column order</span><div class="ui-list"><span>Doors: Fire rating</span></div></div></div></div>
+                                                <span>&#9744; Precise numbers (SI units: m, m², m³, degrees) instead of the displayed values</span>
+                                                <div class="ui-row"><span>&#9745; Keep on top</span><span class="ui-buttons"><span class="primary">Export...</span></span></div>
+                                            </div>
+                                        </div>
+                                </div>
+                                <p class="ui-cap" data-i18n><strong>Property Value Exporter.</strong> The element types and the properties to export, then <em>Export...</em>.</p>
+                            </li>
+                        </ol>
                     </div>
                 </li>
                 <li>
@@ -120,7 +155,7 @@
                     <span class="n" aria-hidden="true">4</span>
                     <div class="body">
                         <h2 id="import" data-i18n>Bring the edited values back</h2>
-                        <p data-i18n>Edit the values in Excel, then run <a href="../../scripts/?s=property-value-importer">Property Value Importer</a>. It is not built in: download it from the Scripts page into a folder of your own, with copies of the <code>utilities/</code> and <code>aclib/</code> folders of <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/tree/main/builtin-scripts"><code>builtin-scripts/</code></a> next to it. Add that folder to <code>localFolders</code> in <code>Documents/Tapir/config.json</code>, as <a href="../../start/#marketplace">Get started</a> shows, then choose <em>Reload scripts...</em> at the bottom of the palette's script list.</p>
+                        <p data-i18n>Edit the values in Excel, then run <a href="../../scripts/?s=property-value-importer">Property Value Importer</a>. It is not built in: choose <em>Tapir &gt; Script Manager...</em>, find it in the <em>Get scripts</em> tab and click <em>Install</em>, as <a href="../../start/#marketplace">Get started</a> shows. It then appears in the palette's list, under <em>Marketplace</em>.</p>
                         <ul>
                             <li data-i18n>Press <em>Open file...</em> and choose the <code>.xlsx</code> or <code>.csv</code> file. A row is matched to its element by its GUID, or by its Element ID when it has no GUID.</li>
                             <li data-i18n>The list shows each value that would change as <em>Current</em> &rarr; <em>New</em>, and in red what cannot be written, with the reason. An empty cell leaves the value as it is.</li>
@@ -136,7 +171,7 @@
                 <h2 id="commands" data-i18n>The commands <em>behind it.</em></h2>
             </div>
             <p data-i18n>Both scripts are Python that sends Tapir commands to Archicad. The exporter lists the properties with <a href="../../archicad-addon/#GetAllProperties"><code>GetAllProperties</code></a>, finds the elements with <a href="../../archicad-addon/#GetElementsByType"><code>GetElementsByType</code></a> or <a href="../../archicad-addon/#GetSelectedElements"><code>GetSelectedElements</code></a>, reads their ID, type and story with <a href="../../archicad-addon/#GetDetailsOfElements"><code>GetDetailsOfElements</code></a> and their values with <a href="../../archicad-addon/#GetPropertyValuesOfElements"><code>GetPropertyValuesOfElements</code></a>. The importer writes the values with <a href="../../archicad-addon/#SetPropertyValuesOfElements"><code>SetPropertyValuesOfElements</code></a>.</p>
-            <p data-i18n>Their code is <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/builtin-scripts/PropertyValueExporter.py"><code>builtin-scripts/PropertyValueExporter.py</code></a> and <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/marketplace/property-value-importer/PropertyValueImporter.py"><code>marketplace/property-value-importer/PropertyValueImporter.py</code></a>. Both work in Archicad 25 to 30 with Tapir 1.8.0 or later.</p>
+            <p data-i18n>Their code is <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/marketplace/property-value-exporter/PropertyValueExporter.py"><code>marketplace/property-value-exporter/PropertyValueExporter.py</code></a> and <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/blob/main/marketplace/property-value-importer/PropertyValueImporter.py"><code>marketplace/property-value-importer/PropertyValueImporter.py</code></a>. Both work in Archicad 25 to 30 with Tapir 1.8.0 or later.</p>
         </section>
 
         <div class="dim" aria-hidden="true"><i></i><span data-i18n>Next tutorial</span><i></i></div>
@@ -181,7 +216,8 @@
                     <li><a href="../../start/">Get started</a></li>
                     <li><a href="../../scripts/">Scripts</a></li>
                     <li><a href="../../scripts/share/">Share a script</a></li>
-                    <li><a href="../../grasshopper/">Grasshopper</a></li>
+                    <li><a href="../../grasshopper/">Grasshopper guide</a></li>
+                    <li><a href="../../grasshopper-components/">Grasshopper components</a></li>
                     <li><a href="../../ai/">Tapir and AI</a></li>
                 </ul>
             </div>
@@ -190,8 +226,10 @@
                 <ul>
                     <li><a href="../../docs/">All docs</a></li>
                     <li><a href="../../archicad-addon/">Commands</a></li>
+                    <li><a href="../../tutorials/">Tutorials</a></li>
                     <li><a href="../../api-coverage/">API coverage</a></li>
                     <li><a href="../../gh-coverage/">Grasshopper coverage</a></li>
+                    <li><a href="../../field-coverage/">Field coverage</a></li>
                     <li><a href="../../limits/">API limits</a></li>
                 </ul>
             </div>
@@ -200,9 +238,10 @@
                 <ul>
                     <li><a href="https://discord.gg/NAnSennmpY">Discord</a></li>
                     <li><a href="https://github.com/ENZYME-APD/tapir-archicad-automation">GitHub</a></li>
-                    <li><a href="../../tutorials/">Tutorials</a></li>
                     <li><a href="../../community/#bots">How fixes happen</a></li>
                     <li><a href="../../roadmap/">Roadmap</a></li>
+                    <li><a href="../../test/">Help test</a></li>
+                    <li><a href="../../downloads/">Downloads</a></li>
                     <li><a href="../../about/">About Tapir</a></li>
                 </ul>
             </div>

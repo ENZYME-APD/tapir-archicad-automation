@@ -1,0 +1,247 @@
+{
+  "title": "SetPlaceSettings changes only the given fields and reads them back, CalculateSunPosition follows the date, time and location it is given without changing the project, and the settings are restored",
+  "minTapir": "1.8.0",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "the place settings as they are (an empty placeInfo only reads)",
+      "command": "SetPlaceSettings",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "placeInfo": {} },
+      "save": {
+        "oLon": "placeInfo.longitude",
+        "oLat": "placeInfo.latitude",
+        "oAlt": "placeInfo.altitude",
+        "oNorth": "placeInfo.north",
+        "oYear": "placeInfo.year",
+        "oMonth": "placeInfo.month",
+        "oDay": "placeInfo.day",
+        "oHour": "placeInfo.hour",
+        "oMinute": "placeInfo.minute",
+        "oSecond": "placeInfo.second",
+        "oSum": "placeInfo.sumTime",
+        "oTz": "placeInfo.timeZoneInMinutes",
+        "oTzOff": "placeInfo.timeZoneOffset"
+      },
+      "expect": [
+        { "path": "placeInfo.latitude", "exists": true, "name": "the place settings are readable" },
+        { "path": "placeInfo.sunAngZ", "exists": true, "name": "with the sun position" }
+      ]
+    },
+    {
+      "id": "a known place and moment: 40 degrees north, on the Greenwich meridian, noon on 21 June 2030, winter time, time zone 0",
+      "command": "SetPlaceSettings",
+      "creates": false,
+      "params": {
+        "placeInfo": {
+          "longitude": 0.0,
+          "latitude": 40.0,
+          "altitude": 100.0,
+          "north": 0.5,
+          "year": 2030,
+          "month": 6,
+          "day": 21,
+          "hour": 12,
+          "minute": 0,
+          "second": 0,
+          "sumTime": false,
+          "timeZoneInMinutes": 0,
+          "timeZoneOffset": 0
+        }
+      },
+      "save": { "sunZ1": "placeInfo.sunAngZ" },
+      "expect": [
+        { "path": "placeInfo.longitude", "approx": 0, "name": "longitude read back" },
+        { "path": "placeInfo.latitude", "approx": 40, "name": "latitude read back" },
+        { "path": "placeInfo.altitude", "approx": 100, "name": "altitude read back" },
+        { "path": "placeInfo.north", "approx": 0.5, "name": "north read back" },
+        { "path": "placeInfo.year", "eq": 2030, "name": "year read back" },
+        { "path": "placeInfo.month", "eq": 6, "name": "month read back" },
+        { "path": "placeInfo.day", "eq": 21, "name": "day read back" },
+        { "path": "placeInfo.hour", "eq": 12, "name": "hour read back" },
+        { "path": "placeInfo.minute", "eq": 0, "name": "minute read back" },
+        { "path": "placeInfo.second", "eq": 0, "name": "second read back" },
+        { "path": "placeInfo.sumTime", "eq": false, "name": "summer time read back" },
+        { "path": "placeInfo.timeZoneInMinutes", "eq": 0, "name": "time zone read back" },
+        {
+          "expr": "${sunZ1} * 180 / 3.141592653589793",
+          "approx": 73.4,
+          "tol": 4,
+          "name": "the sun altitude Archicad calculated for the place, in radians: 90 - 40 + 23.4 degrees at noon on 21 June"
+        }
+      ]
+    },
+    {
+      "id": "the sun at noon on 21 June, at the project's place (nothing given)",
+      "command": "CalculateSunPosition",
+      "creates": false,
+      "params": {},
+      "save": { "altJune": "altitude" },
+      "expect": [
+        { "path": "altitude", "approx": 73.4, "tol": 4, "name": "high summer sun" },
+        { "path": "azimuth", "exists": true, "name": "with an azimuth" },
+        {
+          "expr": "${sunZ1} * 180 / 3.141592653589793 - ${altJune}",
+          "approx": 0,
+          "tol": 1,
+          "name": "the same altitude SetPlaceSettings reported, in degrees"
+        }
+      ]
+    },
+    {
+      "id": "the sun at noon on 21 December",
+      "command": "CalculateSunPosition",
+      "creates": false,
+      "params": { "dateTime": { "month": 12, "day": 21 } },
+      "save": { "altDec": "altitude" },
+      "expect": [
+        { "path": "altitude", "approx": 26.6, "tol": 4, "name": "low winter sun: 90 - 40 - 23.4 degrees" },
+        { "expr": "${altJune} - ${altDec}", "gt": 30, "name": "much lower than in June" }
+      ]
+    },
+    {
+      "id": "the sun at midnight on 21 June",
+      "command": "CalculateSunPosition",
+      "creates": false,
+      "params": { "dateTime": { "hour": 0 } },
+      "expect": [ { "path": "altitude", "lt": 0, "name": "below the horizon" } ]
+    },
+    {
+      "id": "the sun on 21 June at noon, with daylight saving on: the clock is an hour ahead of the sun",
+      "command": "CalculateSunPosition",
+      "creates": false,
+      "params": { "dateTime": { "daylightSaving": true } },
+      "save": { "altDst": "altitude" },
+      "expect": [
+        { "path": "altitude", "approx": 69.2, "tol": 3, "name": "the sun of 11:00" },
+        { "expr": "${altJune} - ${altDst}", "gt": 1, "name": "lower than without daylight saving" }
+      ]
+    },
+    {
+      "id": "the sun at 40 degrees south",
+      "command": "CalculateSunPosition",
+      "creates": false,
+      "params": { "location": { "latitude": -40.0 } },
+      "expect": [ { "path": "altitude", "approx": 26.6, "tol": 4, "name": "winter sun of the southern hemisphere" } ]
+    },
+    {
+      "id": "the sun at 90 degrees east, 6 hours ahead of the time zone",
+      "command": "CalculateSunPosition",
+      "creates": false,
+      "params": { "location": { "longitude": 90.0 } },
+      "expect": [ { "path": "altitude", "approx": 14.8, "tol": 4, "name": "low sun at 18:00 solar time" } ]
+    },
+    {
+      "id": "the sun at 9:00 on 21 June with north 0: in the east-southeast (compass bearing about 100), so the counterclockwise azimuth is about 260 (#3507)",
+      "command": "CalculateSunPosition",
+      "creates": false,
+      "params": { "dateTime": { "hour": 9 }, "location": { "north": 0.0 } },
+      "save": { "az9": "azimuth" },
+      "expect": [
+        { "path": "altitude", "approx": 48.8, "tol": 3, "name": "the morning altitude" },
+        { "path": "azimuth", "approx": 260.2, "tol": 4, "name": "azimuth = 360 - compass bearing, not the bearing (about 100)" }
+      ]
+    },
+    {
+      "id": "the same sun with north 0.5 radians: the azimuth turns by 0.5 radians (28.6 degrees) counterclockwise (#3507)",
+      "command": "CalculateSunPosition",
+      "creates": false,
+      "params": { "dateTime": { "hour": 9 }, "location": { "north": 0.5 } },
+      "save": { "az9North": "azimuth" },
+      "expect": [
+        { "expr": "${az9North} - ${az9}", "approx": 28.65, "tol": 1, "name": "north is in radians and turns the azimuth by the same angle" },
+        { "path": "altitude", "approx": 48.8, "tol": 3, "name": "the altitude does not depend on north" }
+      ]
+    },
+    {
+      "id": "the calculations changed nothing",
+      "command": "SetPlaceSettings",
+      "creates": false,
+      "params": { "placeInfo": {} },
+      "expect": [
+        { "path": "placeInfo.latitude", "approx": 40, "name": "latitude" },
+        { "path": "placeInfo.longitude", "approx": 0, "name": "longitude" },
+        { "path": "placeInfo.month", "eq": 6, "name": "month" },
+        { "path": "placeInfo.day", "eq": 21, "name": "day" },
+        { "path": "placeInfo.hour", "eq": 12, "name": "hour" },
+        { "path": "placeInfo.sumTime", "eq": false, "name": "summer time" }
+      ]
+    },
+    {
+      "id": "change only the hour, to midnight",
+      "command": "SetPlaceSettings",
+      "creates": false,
+      "params": { "placeInfo": { "hour": 0 } },
+      "save": { "sunZ2": "placeInfo.sunAngZ" },
+      "expect": [
+        { "path": "placeInfo.hour", "eq": 0, "name": "hour changed" },
+        { "path": "placeInfo.minute", "eq": 0, "name": "minute kept" },
+        { "path": "placeInfo.day", "eq": 21, "name": "day kept" },
+        { "path": "placeInfo.month", "eq": 6, "name": "month kept" },
+        { "path": "placeInfo.latitude", "approx": 40, "name": "latitude kept" },
+        { "path": "placeInfo.altitude", "approx": 100, "name": "altitude kept" },
+        { "expr": "${sunZ2}", "lt": 0, "name": "the sun is below the horizon at midnight" }
+      ]
+    },
+    {
+      "id": "restore the original place settings",
+      "command": "SetPlaceSettings",
+      "creates": false,
+      "params": {
+        "placeInfo": {
+          "longitude": "${oLon}",
+          "latitude": "${oLat}",
+          "altitude": "${oAlt}",
+          "north": "${oNorth}",
+          "year": "${oYear}",
+          "month": "${oMonth}",
+          "day": "${oDay}",
+          "hour": "${oHour}",
+          "minute": "${oMinute}",
+          "second": "${oSecond}",
+          "sumTime": "${oSum}",
+          "timeZoneInMinutes": "${oTz}",
+          "timeZoneOffset": "${oTzOff}"
+        }
+      },
+      "expect": [
+        { "path": "placeInfo.longitude", "name": "longitude restored", "approx": "${oLon}", "tol": 1e-06 },
+        { "path": "placeInfo.latitude", "name": "latitude restored", "approx": "${oLat}", "tol": 1e-06 },
+        { "path": "placeInfo.altitude", "name": "altitude restored", "approx": "${oAlt}", "tol": 1e-06 },
+        { "path": "placeInfo.north", "name": "north restored", "approx": "${oNorth}", "tol": 1e-06 },
+        { "path": "placeInfo.year", "name": "year restored", "eq": "${oYear}" },
+        { "path": "placeInfo.month", "name": "month restored", "eq": "${oMonth}" },
+        { "path": "placeInfo.day", "name": "day restored", "eq": "${oDay}" },
+        { "path": "placeInfo.hour", "name": "hour restored", "eq": "${oHour}" },
+        { "path": "placeInfo.minute", "name": "minute restored", "eq": "${oMinute}" },
+        { "path": "placeInfo.second", "name": "second restored", "eq": "${oSecond}" },
+        { "path": "placeInfo.sumTime", "name": "sumTime restored", "eq": "${oSum}" },
+        { "path": "placeInfo.timeZoneInMinutes", "name": "timeZoneInMinutes restored", "eq": "${oTz}" },
+        { "path": "placeInfo.timeZoneOffset", "name": "timeZoneOffset restored", "eq": "${oTzOff}" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "SetPlaceSettings",
+      "params": {
+        "placeInfo": {
+          "longitude": "${oLon}",
+          "latitude": "${oLat}",
+          "altitude": "${oAlt}",
+          "north": "${oNorth}",
+          "year": "${oYear}",
+          "month": "${oMonth}",
+          "day": "${oDay}",
+          "hour": "${oHour}",
+          "minute": "${oMinute}",
+          "second": "${oSecond}",
+          "sumTime": "${oSum}",
+          "timeZoneInMinutes": "${oTz}",
+          "timeZoneOffset": "${oTzOff}"
+        }
+      }
+    }
+  ]
+}

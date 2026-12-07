@@ -15,7 +15,11 @@ name: Claude Bot PR Steward
 #            them again when someone commented since); the review counts a
 #            reported problem as blocking. With those links (once per green
 #            head) it also labels the pull request `needs-test` when the pull
-#            request adds or changes a check in archicad-addon/Test/checks/.
+#            request adds or changes a check in archicad-addon/Test/checks/
+#            or changes the add-on's code (archicad-addon/Sources/; the runners
+#            run every check on one with no check of its own), and
+#            `needs-try` when it changes builtin-scripts/ or its body has a
+#            "## Try it in Archicad" section.
 #            Testers' community test runners (tools/community-test-runner)
 #            poll that label and install the pull request's built add-on in
 #            their Archicad, so a bot pull request's native code, written by a
@@ -39,8 +43,11 @@ name: Claude Bot PR Steward
 #            push nothing"), then starts the sweep again, which builds and
 #            reviews the new head.
 #
-# claude_auto_merge.yml then merges the pull request once every check is green
-# and the review's success has stood for three days (see there).
+# claude_auto_merge.yml then merges the pull request once every check is green,
+# the review passed and a trusted tester has tried the head in Archicad (its
+# community test, or a try by hand of a needs-try pull request); a change to
+# the website and docs alone merges BOT_AUTO_MERGE_DELAY_HOURS after its review,
+# and a person merges anything else no tester can run (see there).
 #
 # The bot's pushes are made with GITHUB_TOKEN, which starts no push or
 # pull_request run; the workflow_dispatch this workflow sends with the same
@@ -50,21 +57,28 @@ name: Claude Bot PR Steward
 # runs already queued on a head as started and dispatches no second one.
 #
 # Merging main. GITHUB_TOKEN may not push a commit that brings in changes
-# under .github/workflows, and main has them more often than not. There is no
-# GitHub App to push such a merge: the maintainers dropped that path (#1623) -
-# its secrets never worked, a token that may push workflow changes would be
-# one more thing to guard, and the hand-over below costs a person one click.
-# So when a pull request conflicts with main, fix first checks the merge in a
-# step that runs no model, before the model, and hands the pull request over
-# at once, without running the model, when main brings changes under
-# .github/ (which the bot's token may not push) or when the merge conflicts
-# under .github/, tools/, archicad-addon/Tools/ or archicad-addon/Installer/
-# (which the model never resolves): a person merges main into it with Update
-# branch or by hand, then removes the `needs-maintainer` label. Otherwise the
-# model merges main itself, resolves the conflicts and pushes the merge with
-# GITHUB_TOKEN. A branch whose build checks refuse a dispatch because it
-# predates their trigger is handed over the same way: merging main brings
-# that trigger, under .github/.
+# under .github/workflows, and main has them more often than not. The
+# STEWARD_MERGE_TOKEN secret (a fine-grained token of this repository only:
+# Contents, Workflows and Pull requests read and write) pushes such a merge,
+# so the bot finishes it itself; it is only ever in steps without a model and
+# without a checkout of the pull request's code. When a pull request
+# conflicts with main, fix first checks the merge in a step that runs no
+# model, before the model. A merge that conflicts under .github/, tools/,
+# archicad-addon/Tools/ or archicad-addon/Installer/ (which the model never
+# resolves) is handed over at once, without running the model: a person
+# merges main into it with Update branch or by hand, then removes the
+# `needs-maintainer` label. Otherwise the model merges main, resolves the
+# conflicts and pushes the merge with GITHUB_TOKEN; when main brings changes
+# under .github/, it only commits, and the relay job (no model) pushes its
+# commits with STEWARD_MERGE_TOKEN after checking them: the old head and the
+# main it merged are ancestors of the new head, and every file under those
+# paths is main's where main changed it since the merge base, else the old
+# head's. Without the secret such a merge is
+# handed over as before. The sweep merges main into a pull request without
+# conflicts, whose test-blocker issue is fixed or whose build checks refuse a
+# dispatch because the branch predates their trigger, with GitHub's Update
+# branch and the same token (GITHUB_TOKEN without it, which fails when main
+# brings workflow changes, and then hands it over).
 #
 # Runs that push nothing. A fix run that pushes nothing ends its comment with
 # `<!-- steward-fix-outcome: <outcome> <nonce> -->` (the nonce is the run's
@@ -82,6 +96,12 @@ name: Claude Bot PR Steward
 #                      holds auto-merge back) and the sweep leaves the pull
 #                      request alone, without a label, until #N is merged,
 #                      then carries on (#N closed unmerged hands it over).
+# The review's verdict job sets the same status for an issue: a failed
+# community test whose cause the review found outside the change (see
+# claude_pr_review.yml) waits for the issue that failure belongs to. Once that
+# issue is closed as fixed, the sweep merges main in with Update branch, so
+# the testers test the fix with the change; closed without a fix, or main
+# not mergeable here, hands the pull request over.
 #   merge-blocked    - the conflict with main cannot be resolved there.
 #   stuck, or none   - anything else.
 # The last two hand the pull request over at once, as before: another round
@@ -128,6 +148,22 @@ name: Claude Bot PR Steward
 #
 # Authenticates like the issue bot: CLAUDE_CODE_OAUTH_TOKEN.
 
+# When the sweep runs. The hourly schedule alone left the bot's pull requests
+# standing for hours: GitHub drops most scheduled runs when it is busy (on
+# 6-7 Dec 2026 five of thirty hourly sweeps ran), and the next step of a pull
+# request whose builds just finished - its review, its test build links, a
+# fix round for a failed build - waits for a sweep. So a build check that
+# finishes on a claude/ branch of this repository starts one too, whatever its
+# conclusion (a failed build needs its fix round as much as a green one its
+# review): its last job, start_steward, dispatches the sweep with after_run,
+# its own run id, and the sweep waits until that run has finished before it
+# reads the builds. Not a workflow_run trigger here: GitHub starts no
+# workflow_run for a run that GITHUB_TOKEN started, which every build of a
+# bot branch is (the sweep dispatches them), so that trigger never fired.
+# Several builds finishing together collapse into one pending sweep
+# (concurrency; the pending ones it replaces end as cancelled, which the
+# spacing does not count), and the sweeps still start BOT_PR_SWEEP_SPACING
+# minutes apart, so it adds no load the spacing does not allow.
 on:
   schedule:
     - cron: '17 * * * *'
@@ -145,6 +181,10 @@ on:
         description: Run the fix on CLAUDE_ESCALATION_MODEL instead of CLAUDE_MODEL (the sweep sets it for the last round)
         type: boolean
         default: false
+      after_run:
+        description: A build check run that started this sweep; the sweep waits until it has finished
+        type: string
+        default: ''
 
 run-name: "${{ inputs.pr_number && format('Fix bot PR #{0}', inputs.pr_number) || 'Bot PR sweep' }}"
 
@@ -153,21 +193,24 @@ jobs:
   sweep:
     if: >
       vars.BOT_PR_STEWARD != 'false' &&
-      (github.event_name == 'schedule' || inputs.pr_number == '')
+      (github.event_name == 'schedule' ||
+       (github.event_name == 'workflow_dispatch' && inputs.pr_number == ''))
     runs-on: ubuntu-latest
     # About half a minute per pull request it starts work on or has to wait
-    # for, so a full batch of BOT_PR_SWEEP_BATCH needs more than 15.
-    timeout-minutes: 30
+    # for, so a full batch of BOT_PR_SWEEP_BATCH needs more than 15, plus up
+    # to BOT_PR_SWEEP_SPACING minutes of waiting (first step) and ten for the
+    # build that started it (second step).
+    timeout-minutes: 65
     # One sweep at a time; a burst of starts collapses into one pending sweep.
     concurrency:
       group: bot-pr-sweep
       cancel-in-progress: false
     permissions:
-      contents: read
+      contents: write        # Update branch of a pull request whose test-blocker issue is fixed (no checkout, no model)
       pull-requests: write   # the needs-maintainer label, the test build comment
       issues: write          # creating that label, and its comment
       checks: read
-      statuses: write        # end the steward-fix "waits for" status
+      statuses: write        # end the steward-fix "waits for" status; mark a head steward-test-build
       actions: write         # dispatch the builds, the review and fix runs
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -179,21 +222,125 @@ jobs:
       MAX_EMPTY: ${{ vars.BOT_PR_MAX_EMPTY_REVIEWS || '8' }}
       BATCH: ${{ vars.BOT_PR_SWEEP_BATCH || '15' }}
     steps:
+      # The issue bot, the review, every fix run and every finished build of a
+      # claude/ branch start a sweep, so on a busy
+      # day sweeps ran every few minutes, each reading every bot pull request
+      # with several REST calls: on 5 Dec 2026 that used up the GITHUB_TOKEN
+      # limit every workflow shares. A sweep therefore starts at least
+      # BOT_PR_SWEEP_SPACING minutes (default 20) after the one before it. It
+      # waits rather than skips, so the event that started it is still acted
+      # on; starts during the wait collapse into one pending sweep (the
+      # concurrency group above).
+      - name: Keep the sweeps apart
+        env:
+          SPACING: ${{ vars.BOT_PR_SWEEP_SPACING || '20' }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          case "$SPACING" in ''|*[!0-9]*) SPACING=20 ;; esac
+          # Only sweeps that ran: a pending one replaced by a newer start ends as
+          # cancelled without sweeping.
+          last=$(gh api "repos/$REPO/actions/workflows/claude_bot_pr_steward.yml/runs?per_page=100" \
+            --jq "[.workflow_runs[] | select(.id != $RUN_ID and .display_title == \"Bot PR sweep\" and .status == \"completed\"
+                                        and .conclusion != \"skipped\" and .conclusion != \"cancelled\")][0].run_started_at // \"\"") || last=""
+          if [ -z "$last" ]; then
+            echo "No earlier sweep found - sweeping now."
+            exit 0
+          fi
+          wait=$(( $(date -u -d "$last" +%s) + SPACING * 60 - $(date -u +%s) ))
+          if [ "$wait" -gt 0 ]; then
+            echo "The last sweep started at $last: waiting ${wait}s, so sweeps start at least $SPACING minutes apart."
+            sleep "$wait"
+          else
+            echo "The last sweep started at $last - sweeping now."
+          fi
+      # A build check that started this sweep (its start_steward job) is still
+      # running while it dispatches, and the sweep counts a head with a build
+      # run in progress as still building: so it waits for that run to finish,
+      # at most ten minutes (a job that hangs ends the wait, not the sweep).
+      - name: Wait for the build that started the sweep
+        if: inputs.after_run != ''
+        env:
+          AFTER_RUN: ${{ inputs.after_run }}
+        run: |
+          case "$AFTER_RUN" in ''|*[!0-9]*) echo "after_run is not a run id - not waiting."; exit 0 ;; esac
+          for _ in $(seq 60); do
+            status=$(gh api "repos/$REPO/actions/runs/$AFTER_RUN" --jq .status) || status=""
+            if [ "$status" = "completed" ] || [ -z "$status" ]; then
+              echo "Run $AFTER_RUN: ${status:-not found} - sweeping."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Run $AFTER_RUN is still $status after ten minutes - sweeping anyway."
       - name: Sweep the bot's pull requests
+        env:
+          MERGE_TOKEN: ${{ secrets.STEWARD_MERGE_TOKEN }}
         run: |
           set -euo pipefail
           case "$MAX_ROUNDS" in ''|*[!0-9]*) MAX_ROUNDS=6 ;; esac
           case "$MAX_EMPTY" in ''|*[!0-9]*|0) MAX_EMPTY=8 ;; esac
           case "$BATCH" in ''|*[!0-9]*) BATCH=15 ;; esac
           busy=0
+          # Heads whose test build links are checked in one sweep: each costs
+          # a few calls, and when this status was new no head had it yet.
+          linkChecks=0 maxLinkChecks=25
 
-          prs=$(gh pr list --repo "$REPO" --state open --base main --limit 1000 \
-            --json number,isDraft,headRefName,headRefOid,author,isCrossRepository,labels,mergeable,createdAt \
-            --jq '[.[] | select((.author.login == "app/github-actions" or .author.login == "github-actions[bot]" or .author.login == "github-actions")
-                               and (.headRefName | startswith("claude/"))
-                               and (.isCrossRepository | not) and (.isDraft | not)
-                               and ([.labels[].name] | index("needs-maintainer") | not)
-                               and ([.labels[].name] | index("do-not-merge") | not))]')
+          # Every open pull request with what the steps below read about it, in
+          # one GraphQL query per 100: its labels, when `needs-maintainer` was
+          # last removed, and its head's commit statuses (claude-review,
+          # steward-fix, steward-test-build), check suites with their check runs
+          # and whether they still run, in pages of 25 (see below). A few points
+          # of GraphQL's own limit.
+          # Reading each pull request with REST calls of its own cost 8-10 calls
+          # per pull request per sweep, and with about 90 bot pull requests that
+          # used up the GITHUB_TOKEN limit every workflow shares (5 Dec 2026). A
+          # pull request that is green, reviewed and has its test build links
+          # now costs no call at all; calls go to those that need something.
+          query='
+            query($owner: String!, $name: String!, $endCursor: String) {
+              rateLimit { cost remaining }
+              repository(owner: $owner, name: $name) {
+                pullRequests(states: OPEN, baseRefName: "main", first: 25, after: $endCursor) {
+                  pageInfo { hasNextPage endCursor }
+                  nodes {
+                    number isDraft headRefName headRefOid isCrossRepository mergeable createdAt body
+                    author { login }
+                    labels(first: 50) { nodes { name } }
+                    timelineItems(itemTypes: [UNLABELED_EVENT], last: 20) {
+                      nodes { ... on UnlabeledEvent { createdAt label { name } } } }
+                    commits(last: 1) { nodes { commit { oid committedDate
+                      status { contexts { context state description } }
+                      checkSuites(last: 10) { totalCount nodes {
+                        status
+                        workflowRun { workflow { name } }
+                        checkRuns(last: 50) { totalCount nodes { databaseId name status conclusion } } } } } } }
+                  }
+                }
+              }
+            }'
+          # 25 pull requests per page: with their check suites and runs, a page
+          # of 100 took GitHub too long and failed with HTTP 502. A failed read
+          # is tried again twice before the run gives up.
+          pages=""
+          for try in 1 2 3; do
+            if out=$(gh api graphql --paginate -F owner="${REPO%/*}" -F name="${REPO#*/}" -f query="$query"); then
+              pages=$(jq -s '.' <<<"$out")
+              break
+            fi
+            echo "::warning::reading the open pull requests failed (try $try of 3)"
+            [ "$try" -eq 3 ] || sleep $((try * 20))
+          done
+          if [ -z "$pages" ]; then
+            echo "::error::could not read the open pull requests"
+            exit 1
+          fi
+          echo "Read the open pull requests in $(jq length <<<"$pages") GraphQL quer$( [ "$(jq length <<<"$pages")" = 1 ] && echo y || echo ies), $(jq '[.[].data.rateLimit.cost] | add' <<<"$pages") points ($(jq '.[-1].data.rateLimit.remaining' <<<"$pages") left this hour)."
+          prs=$(jq '[.[].data.repository.pullRequests.nodes[]
+                     | select((.author.login == "app/github-actions" or .author.login == "github-actions[bot]" or .author.login == "github-actions")
+                              and (.headRefName | startswith("claude/"))
+                              and (.isCrossRepository | not) and (.isDraft | not)
+                              and ([.labels.nodes[].name] | index("needs-maintainer") | not)
+                              and ([.labels.nodes[].name] | index("do-not-merge") | not))]' <<<"$pages")
           if [ "$(jq length <<<"$prs")" -eq 0 ]; then
             echo "No bot pull requests to look after."
             exit 0
@@ -273,6 +420,12 @@ jobs:
             fi
           }
 
+          # GitHub's Update branch (merges main in, on GitHub, no checkout), with
+          # STEWARD_MERGE_TOKEN when it is set, as GITHUB_TOKEN may not bring
+          # main's workflow changes in. Prints the error and fails when refused.
+          updateBranch() {
+            GH_TOKEN="${MERGE_TOKEN:-$GH_TOKEN}" gh api -X PUT "repos/$REPO/pulls/$1/update-branch" -f expected_head_sha="$2" 2>&1 >/dev/null
+          }
           handOver() {
             echo "hand over: $2"
             gh label create needs-maintainer --repo "$REPO" --color D93F0B \
@@ -285,21 +438,39 @@ jobs:
           # every Archicad version and asks the issue's author to try it in
           # Archicad; a later green head updates the links in that comment.
           # What they report there, the review counts as blocking.
+          # Once the links of a head are posted (or found), a commit status
+          # steward-test-build on it says so, and later sweeps skip this whole
+          # step for that head without a call.
+          markTestBuild() {
+            gh api "repos/$REPO/statuses/$1" -f state=success -f context=steward-test-build \
+              -f description="${2:-The test build links are posted on the pull request}" >/dev/null \
+              || echo "::warning::could not set the steward-test-build status on ${1:0:7}"
+          }
           testBuild() {
-            local pr=$1 head=$2 branch=$3 links="" wf prefix run issue author kind body comments existing files
+            local pr=$1 head=$2 branch=$3 prBody=$4 links="" wf prefix run arts addOnRead=false issue author kind body comments existing files
             # A Markdown link per artifact of the successful run of each build
             # check on this head.
             for wf in archicad_addon_build_check.yml:Tapir_Add-On grasshopper_plugin_build_check.yml:Tapir_Grasshopper; do
               prefix=${wf#*:}; prefix=${prefix//_/ }
               run=$(gh run list --repo "$REPO" --workflow "${wf%%:*}" --commit "$head" \
-                --limit 20 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // ""')
+                --limit 20 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // ""') || run=""
               [ -n "$run" ] || continue
-              links+=$(gh api "repos/$REPO/actions/runs/$run/artifacts?per_page=100" \
+              arts=$(gh api "repos/$REPO/actions/runs/$run/artifacts?per_page=100" \
                 --jq '.artifacts[] | select((.expired | not) and (.name | startswith("'"$prefix"'")))
-                      | "- [\(.name)](https://github.com/'"$REPO"'/actions/runs/'"$run"'/artifacts/\(.id))"' | sort -V)$'\n'
+                      | "- [\(.name)](https://github.com/'"$REPO"'/actions/runs/'"$run"'/artifacts/\(.id))"') || continue
+              links+=$(sort -V <<<"$arts")$'\n'
+              [ "${wf%%:*}" != archicad_addon_build_check.yml ] || addOnRead=true
             done
             links=$(grep -v '^$' <<<"$links" || true)
             if ! grep -q 'Tapir Add-On' <<<"$links"; then
+              # The add-on build check passed on this head without building the
+              # add-on (build-gate skips it for a change to docs, tests or
+              # marketplace/ only), or its artifacts have expired: there is
+              # nothing to link, so later sweeps need not look again. A head
+              # whose runs could not be read is left for a later sweep.
+              if [ "$addOnRead" = true ]; then
+                markTestBuild "$head" "No add-on was built for this head, so there is nothing to link"
+              fi
               return 0
             fi
             comments=$(gh api --paginate "repos/$REPO/issues/$pr/comments" \
@@ -313,30 +484,43 @@ jobs:
                   "\(.[$i].id) \(.[$i].body | contains("<!-- " + $head + " -->")) \(any(.[$i + 1:][]; .kind == "User"))"
                 end' <<<"$comments")
             if [ "$(cut -d' ' -f2 <<<"$existing")" = "true" ]; then
+              markTestBuild "$head"
               return 0
             fi
             if [ "$(cut -d' ' -f3 <<<"$existing")" = "true" ]; then
               existing=""
             fi
-            # A new green head: built, and with a check file of its own, it goes
-            # to the community test runner (tools/community-test-runner), which
-            # tests what is labelled needs-test on testers' Archicads and
-            # comments the result. Once per head, here, so a person who removes
-            # the label is not overruled by the next sweep. Only a claude/ branch
+            # A new green head: built, and with a check file of its own or a
+            # change to the add-on's code, it goes to the community test runner
+            # (tools/community-test-runner), which tests what is labelled
+            # needs-test on testers' Archicads - the pull request's own checks,
+            # or every check when it has none - and comments the result. A
+            # change to builtin-scripts/, or one whose body has a "## Try it in
+            # Archicad" section (a dialog, the palette, a menu), is labelled
+            # needs-try, for a tester to try by hand. claude_auto_merge.yml
+            # merges a bot pull request only once a trusted tester's result
+            # says it works. Once per head, here, so a person who removes a
+            # label is not overruled by the next sweep. Only a claude/ branch
             # (the sweep only looks at those; this is a second guard).
             if [[ "$branch" == claude/* ]]; then
               files=$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" \
                 --jq '.[] | select(.status != "removed") | .filename' || true)
-              if grep -qE '^archicad-addon/Test/checks/[^/]+\.json$' <<<"$files"; then
+              if grep -qE '^archicad-addon/Test/checks/[^/]+\.json$|^archicad-addon/Sources/' <<<"$files"; then
                 gh label create needs-test --repo "$REPO" --color 0E8A16 \
                   --description "Built, with checks: the community test runner tests it in Archicad" 2>/dev/null || true
                 gh pr edit "$pr" --repo "$REPO" --add-label needs-test >/dev/null \
                   || echo "::warning::could not label #$pr needs-test"
               fi
+              if grep -qE '^builtin-scripts/' <<<"$files" || grep -qE '^#+ *Try it in Archicad' <<<"$prBody"; then
+                gh label create needs-try --repo "$REPO" --color 1D76DB \
+                  --description "Built: a tester tries it by hand in Archicad (the runner's try)" 2>/dev/null || true
+                gh pr edit "$pr" --repo "$REPO" --add-label needs-try >/dev/null \
+                  || echo "::warning::could not label #$pr needs-try"
+              fi
             fi
             # The issue this pull request fixes, from `Fixes #N` or
             # `Part k of N of #n`, and who opened it - tagged unless a bot did.
-            issue=$(gh pr view "$pr" --repo "$REPO" --json body --jq '.body' \
+            issue=$(printf '%s\n' "$prBody" \
               | grep -oiE '(fixes #[0-9]+|part [0-9]+ of [0-9]+ of #[0-9]+)' | head -n 1 | grep -oE '[0-9]+$' || true)
             author=""
             if [ -n "$issue" ]; then
@@ -353,7 +537,7 @@ jobs:
             fi
             body+="Test build of ${head:0:7} (downloading needs a GitHub login; each download is a zip - on macOS it holds another zip with the \`.bundle\`, and the Grasshopper \`.yak\` is a zip holding the \`.gha\`):"$'\n\n'"$links"$'\n\n'
             body+="In Archicad: *Options > Add-On Manager > Edit List of Available Add-Ons > Add*, pick the \`.apx\` (Windows) or \`.bundle\` (macOS) for your Archicad version, and remove or disable the installed Tapir Add-On meanwhile. "
-            body+="Then please say here whether it works and fixes your case - a problem reported here is fixed by the bot before merging. Without a report this pull request is merged automatically three days after its review comes back clean."$'\n'
+            body+="Then please say here whether it works and fixes your case - a problem reported here is fixed by the bot before merging. It is merged only once it has been tried in Archicad: automatically when a trusted tester's community test or try by hand of this build passes, otherwise by a maintainer."$'\n'
             body+="<!-- $head -->"
             if [ -n "$existing" ]; then
               # Nobody has commented since: update the links in place.
@@ -363,28 +547,44 @@ jobs:
               gh pr comment "$pr" --repo "$REPO" --body "$body" >/dev/null
               echo "posted the test build links"
             fi
+            markTestBuild "$head"
           }
 
           # Oldest first, so a backlog drains in the order it was opened.
           for row in $(jq -r 'sort_by(.number)[] | "\(.number),\(.headRefName),\(.headRefOid),\(.mergeable),\(.createdAt)"' <<<"$prs"); do
             IFS=, read -r pr branch head mergeable created <<<"$row"
             echo "::group::PR #$pr ($branch @ ${head:0:7})"
+            pj=$(jq -c --argjson n "$pr" 'first(.[] | select(.number == $n))' <<<"$prs")
+            # The head's commit statuses (the latest of each context, lower case
+            # as REST gives them) and check suites, as read above.
+            commit=$(jq -c '.commits.nodes[0].commit // {}' <<<"$pj")
+            if [ "$(jq -r '.oid // ""' <<<"$commit")" != "$head" ]; then
+              echo "could not read the head commit - left for a later sweep"
+              echo "::endgroup::"; continue
+            fi
+            statusOf() {
+              jq -r --arg c "$1" 'first(.status.contexts[]? | select(.context == $c)) | "\(.state | ascii_downcase) \(.description // "")"' <<<"$commit"
+            }
             fixTitle="Fix bot PR #$pr"
             fixActive=$(jq --arg t "$fixTitle" '[.[] | select(.displayTitle == $t and .status != "completed")] | length' <<<"$stewardRuns")
             if [ "$fixActive" -ne 0 ]; then
               echo "a fix run is queued or running"
               echo "::endgroup::"; continue
             fi
-            # A fix run said this head waits for another pull request (an
-            # earlier part) to be merged: leave it alone, without a label,
-            # until that one is merged, then carry on. Only the steward's
-            # jobs, which run no model, set the steward-fix status.
-            waitsFor=$(gh api "repos/$REPO/commits/$head/statuses?per_page=100" \
-              --jq '[.[] | select(.context == "steward-fix")][0] | select(.state == "pending") | .description // ""') || waitsFor=""
+            # This head waits for #N: another pull request (an earlier part,
+            # which a fix run said it needs) or an issue (a failed community
+            # test that the review traced to something outside the change,
+            # see claude_pr_review.yml's verdict job). Leave it alone, without
+            # a label, until #N is merged or fixed, then carry on. Only jobs
+            # that run no model set the steward-fix status.
+            waitsFor=$(statusOf steward-fix | sed -n 's/^pending //p')
             waitsRe='^waits for #([0-9]+)'
             if [[ "$waitsFor" =~ $waitsRe ]]; then
               dep=${BASH_REMATCH[1]}
-              depState=$(gh pr view "$dep" --repo "$REPO" --json state --jq '.state' 2>/dev/null) || depState=UNKNOWN
+              # The issues API answers for pull requests too.
+              depState=$(gh api "repos/$REPO/issues/$dep" --jq 'if .pull_request then
+                  (if .pull_request.merged_at then "MERGED" elif .state == "closed" then "CLOSED" else "OPEN" end)
+                else "ISSUE_" + (.state | ascii_upcase) + "_" + ((.state_reason // "") | ascii_upcase) end' 2>/dev/null) || depState=UNKNOWN
               case "$depState" in
                 MERGED)
                   echo "#$dep is merged - carrying on"
@@ -395,8 +595,28 @@ jobs:
                   handOver "$pr" "it waits for #$dep, which was closed without being merged"
                   echo "::endgroup::"; continue
                   ;;
+                ISSUE_CLOSED_COMPLETED)
+                  # Fixed: main brings the fix into the build the testers
+                  # test. The merge is GitHub's Update branch (no checkout, no
+                  # model), with STEWARD_MERGE_TOKEN, whose push starts the build
+                  # checks itself, else this job's token, whose push starts none,
+                  # so a later sweep builds it; then the runners test it.
+                  if err=$(updateBranch "$pr" "$head"); then
+                    echo "#$dep is fixed - merged main in for a new test"
+                    gh api "repos/$REPO/statuses/$head" -f state=success -f context=steward-fix \
+                      -f description="#$dep is fixed, main merged in for a new test" >/dev/null || echo "::warning::could not update the steward-fix status of #$pr"
+                    busy=$((busy + 1))
+                  else
+                    handOver "$pr" "it waited for #$dep, which is fixed now, but main could not be merged into it here ($(tr '\n' ' ' <<<"$err" | cut -c1-200)) - merge main into it with Update branch or by hand, then remove the label"
+                  fi
+                  echo "::endgroup::"; continue
+                  ;;
+                ISSUE_CLOSED_*)
+                  handOver "$pr" "it waits for #$dep, which was closed without a fix (${depState#ISSUE_CLOSED_}), so the failed test that parked it still stands"
+                  echo "::endgroup::"; continue
+                  ;;
                 *)
-                  echo "waits for #$dep to be merged ($depState)"
+                  echo "waits for #$dep ($depState)"
                   echo "::endgroup::"; continue
                   ;;
               esac
@@ -409,9 +629,7 @@ jobs:
             # or from when a person last removed `needs-maintainer` - that
             # hands it back with fresh counts. If the events cannot be read,
             # it counts from the opening, which at worst hands it over again.
-            handedBack=$(gh api --paginate "repos/$REPO/issues/$pr/events?per_page=100" \
-              --jq '.[] | select(.event == "unlabeled" and .label.name == "needs-maintainer") | .created_at' \
-              | sort | tail -n 1) || handedBack=""
+            handedBack=$(jq -r '[.timelineItems.nodes[]? | select(.label.name == "needs-maintainer") | .createdAt] | max // ""' <<<"$pj")
             since=$created
             if [[ "$handedBack" > "$since" ]]; then
               since=$handedBack
@@ -432,10 +650,20 @@ jobs:
             # attach check runs to the head too. Only the latest run of each
             # counts, and a cancelled one (a later start of the same build
             # replaced it) counts as not run, so it is started again.
-            checks=$(gh api --paginate "repos/$REPO/commits/$head/check-runs?per_page=100" \
-              --jq '.check_runs[] | {id, name, status, conclusion}
-                    | select(.name == "build" or (.name | test("^(generate_docs|build_win|build_mac|build_installer)")))' \
-              | jq -s 'group_by(.name) | map(max_by(.id))')
+            # From the check suites read above (they include the builds' own
+            # workflow_dispatch runs, unlike the status check rollup); a head
+            # with more suites or runs than the query reads is read over REST.
+            if jq -e '.checkSuites | .totalCount > 10 or any(.nodes[]; .checkRuns.totalCount > 50)' <<<"$commit" >/dev/null; then
+              checks=$(gh api --paginate "repos/$REPO/commits/$head/check-runs?per_page=100" \
+                --jq '.check_runs[] | {id, name, status, conclusion}
+                      | select(.name == "build" or (.name | test("^(generate_docs|build_win|build_mac|build_installer)")))' \
+                | jq -s 'group_by(.name) | map(max_by(.id))')
+            else
+              checks=$(jq '[.checkSuites.nodes[].checkRuns.nodes[]
+                            | {id: .databaseId, name, status: (.status | ascii_downcase), conclusion: (.conclusion // null | if . then ascii_downcase else . end)}
+                            | select(.name == "build" or (.name | test("^(generate_docs|build_win|build_mac|build_installer)")))]
+                           | group_by(.name) | map(max_by(.id))' <<<"$commit")
+            fi
             cancelled=$(jq '[.[] | select(.conclusion == "cancelled")]' <<<"$checks")
             checks=$(jq '[.[] | select(.conclusion != "cancelled")]' <<<"$checks")
             has() { jq -e --arg p "$1" 'any(.[]; .name | startswith($p))' <<<"$checks" >/dev/null; }
@@ -449,10 +677,19 @@ jobs:
             # A build run already queued or running on this head - also one
             # that a person's push started by itself (pull_request), whose
             # check runs may not exist yet - counts as started.
-            activeRuns=$(gh api "repos/$REPO/actions/runs?head_sha=$head&per_page=100" \
-              --jq '[.workflow_runs[] | select(.status != "completed") | .path | sub("^.*/"; "")]') || activeRuns='[]'
-            started=0 queued=0 dispatchFailed=0
+            activeRuns=$(jq '[.checkSuites.nodes[] | select(.status != "COMPLETED") | .workflowRun.workflow.name // empty
+                              | {"Archicad Add-On Build Check": "archicad_addon_build_check.yml",
+                                 "Grasshopper Plugin Build Check": "grasshopper_plugin_build_check.yml",
+                                 "Tapir Installer Build Check": "installer_build_check.yml"}[.] // empty]' <<<"$commit")
+            started=0 queued=0 dispatchFailed=0 activeRead=false
             dispatch() {
+              # Before starting a build, the head's runs over REST: one queued a
+              # moment ago may have no check suite yet.
+              if [ "$activeRead" = false ]; then
+                activeRuns=$(gh api "repos/$REPO/actions/runs?head_sha=$head&per_page=100" \
+                  --jq '[.workflow_runs[] | select(.status != "completed") | .path | sub("^.*/"; "")]') || activeRuns='[]'
+                activeRead=true
+              fi
               if jq -e --arg wf "$1" 'index($wf)' <<<"$activeRuns" >/dev/null; then
                 queued=1
               elif gh workflow run "$1" --repo "$REPO" --ref "$branch"; then
@@ -465,7 +702,14 @@ jobs:
             if ! jq -e 'any(.[]; .name == "build")' <<<"$checks" >/dev/null || wasCancelled '^build$'; then dispatch grasshopper_plugin_build_check.yml; fi
             if ! has build_installer || wasCancelled '^build_installer'; then dispatch installer_build_check.yml; fi
             if [ "$dispatchFailed" -eq 1 ]; then
-              handOver "$pr" "the build checks cannot be started on its branch, which predates their workflow_dispatch trigger - merge main into it with Update branch or by hand, then remove the label"
+              # Merging main brings the trigger; the new head is built by the
+              # pull_request runs the token's push starts, or by a later sweep.
+              if [ -n "${MERGE_TOKEN:-}" ] && err=$(updateBranch "$pr" "$head"); then
+                echo "the build checks predate their trigger on this branch - merged main in"
+                busy=$((busy + 1))
+              else
+                handOver "$pr" "the build checks cannot be started on its branch, which predates their workflow_dispatch trigger - merge main into it with Update branch or by hand, then remove the label"
+              fi
               echo "::endgroup::"; continue
             fi
             if [ "$started" -eq 1 ]; then
@@ -485,18 +729,22 @@ jobs:
             if jq -e 'any(.[]; .conclusion as $c | ["success","skipped","neutral"] | index($c) | not)' <<<"$checks" >/dev/null; then
               buildFailed=true
             fi
-            if [ "$buildFailed" = false ]; then
-              testBuild "$pr" "$head" "$branch" || echo "::warning::could not post the test build links on #$pr"
+            if [ "$buildFailed" = false ] && [ "$(statusOf steward-test-build | cut -d' ' -f1)" != "success" ]; then
+              if [ "$linkChecks" -lt "$maxLinkChecks" ]; then
+                linkChecks=$((linkChecks + 1))
+                testBuild "$pr" "$head" "$branch" "$(jq -r '.body // ""' <<<"$pj")" || echo "::warning::could not post the test build links on #$pr"
+              else
+                echo "the test build links are left for a later sweep ($maxLinkChecks checked in this one)"
+              fi
             fi
 
             # 2. The review's verdict on this head (newest status first).
-            review=$(gh api "repos/$REPO/commits/$head/statuses?per_page=100" \
-              --jq '[.[] | select(.context == "claude-review")][0].state // ""')
+            review=$(statusOf claude-review | cut -d' ' -f1)
             if [ -z "$review" ] && [ "$buildFailed" = false ]; then
               reviewTitle="Claude review of PR #$pr"
               active=$(jq --arg t "$reviewTitle" '[.[] | select(.displayTitle == $t and .status != "completed")] | length' <<<"$reviewRuns")
               # Reviews since this head was pushed: earlier heads got theirs.
-              headSince=$(gh api "repos/$REPO/commits/$head" --jq '.commit.committer.date') || headSince=""
+              headSince=$(jq -r '.committedDate // ""' <<<"$commit")
               if [[ "$headSince" < "$since" ]]; then headSince=$since; fi
               total=$(countRuns claude_pr_review.yml "$reviewTitle" "$headSince" success)
               failed=$(countRuns claude_pr_review.yml "$reviewTitle" "$failSince" failure)
@@ -532,6 +780,36 @@ jobs:
             echo "::endgroup::"
           done
 
+      # Each push of the issue bot also makes GitHub create a pull_request run of every build
+      # check and hold it for a maintainer's approval (the actor is github-actions[bot]). Those
+      # runs are never meant to run: the sweep above builds the bot's pull requests with its own
+      # workflow_dispatch runs. Left alone, they fill the Actions list with "approval required"
+      # next to the outside contributors' runs that really wait for a person. This removes a held
+      # run once a dispatched run of the same workflow exists for the same commit; one without
+      # that twin waits for a later sweep. Only the Actions bot's runs on claude/ branches of
+      # this repository: a fork's run that waits for approval is never touched. No model; a
+      # failure here never fails the sweep.
+      - name: Remove the bot's runs held for approval
+        if: always()
+        continue-on-error: true
+        run: |
+          removed=0
+          for workflow in archicad_addon_build_check.yml installer_build_check.yml grasshopper_plugin_build_check.yml; do
+            held=$(gh api "repos/$REPO/actions/workflows/$workflow/runs?event=pull_request&status=action_required&per_page=100" \
+              --jq ".workflow_runs[] | select(.actor.login == \"github-actions[bot]\" and (.head_branch | startswith(\"claude/\"))
+                                             and .head_repository.full_name == \"$REPO\") | \"\\(.id) \\(.head_sha)\"") || continue
+            while read -r id sha; do
+              [ -n "$id" ] || continue
+              twins=$(gh api "repos/$REPO/actions/workflows/$workflow/runs?event=workflow_dispatch&head_sha=$sha&per_page=1" --jq '.total_count') || continue
+              [ "${twins:-0}" -gt 0 ] || continue
+              if gh api -X DELETE "repos/$REPO/actions/runs/$id" >/dev/null; then
+                removed=$((removed + 1)); echo "Removed held run $id of $workflow (${sha:0:8}); its dispatched run builds it."
+              fi
+            done <<<"$held"
+          done
+          echo "Removed $removed held run(s) of the bot's pull requests."
+          echo "### Held runs of the bot's pull requests removed: $removed" >> "$GITHUB_STEP_SUMMARY"
+
   # ------------------------------------------------------------------- fix --
   fix:
     if: >
@@ -557,6 +835,10 @@ jobs:
       head: ${{ steps.pr.outputs.head }}
       outcome: ${{ steps.outcome.outputs.outcome }}
       reason: ${{ steps.merge.outputs.reason }}
+      branch: ${{ steps.pr.outputs.branch }}
+      main: ${{ steps.merge.outputs.main }}
+      relay: ${{ steps.bundle.outputs.relay }}
+      new: ${{ steps.bundle.outputs.new }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
@@ -652,12 +934,17 @@ jobs:
       # Checks the merge of main before the model runs, when the branch
       # conflicts with it (see "Merging main" in the header). Sets `mode`:
       #   blocked - a person has to merge main in; `reason` says why
-      #   model   - the model merges main itself
+      #   model   - the model merges main itself; with `relay` true it only
+      #             commits, and the relay job pushes (main brings changes
+      #             under .github/)
+      # and `main`, the commit of main the model merges.
       - name: Merge main
         id: merge
         if: >
           steps.pr.outputs.superseded != 'true' &&
           steps.pr.outputs.mergeable == 'CONFLICTING'
+        env:
+          HAS_MERGE_TOKEN: ${{ secrets.STEWARD_MERGE_TOKEN != '' }}
         run: |
           set -euo pipefail
           # What the model never resolves.
@@ -670,14 +957,19 @@ jobs:
             } >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          echo "main=$(git rev-parse origin/main)" >> "$GITHUB_OUTPUT"
           brings=$(git diff --name-only "$(git merge-base HEAD origin/main)" origin/main -- .github)
           if [ -n "$brings" ]; then
-            echo "Main brings workflow changes - handing over."
-            {
-              echo "mode=blocked"
-              echo "reason=merging main into it brings changes under .github/, which the bot's token may not push - merge main into it with Update branch or by hand, then remove the label"
-            } >> "$GITHUB_OUTPUT"
-            exit 0
+            if [ "$HAS_MERGE_TOKEN" != true ]; then
+              echo "Main brings workflow changes and there is no STEWARD_MERGE_TOKEN - handing over."
+              {
+                echo "mode=blocked"
+                echo "reason=merging main into it brings changes under .github/, which the bot's token may not push - merge main into it with Update branch or by hand, then remove the label (or set the STEWARD_MERGE_TOKEN secret, so the bot does it itself)"
+              } >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Main brings workflow changes: the model commits the merge, the relay job pushes it."
+            echo "relay=true" >> "$GITHUB_OUTPUT"
           fi
           # The merge, made in git's object store only (the working tree
           # stays as it is): exit status 1 means conflicts, listed after the
@@ -716,17 +1008,32 @@ jobs:
             archicad-addon/devkits.json
             tools/move_functions.py
             tools/code_size.py
+            tools/new_gh_component.py
+            tools/generate_addon_docs.py
+            tools/generate_gh_coverage.py
+            tools/generate_api_coverage.py
+            tools/requirements-icons.txt
           persist-credentials: false
 
       # The scripts the model may run (#3214), from the workflow's own commit, copied outside the
       # working tree before it starts, where nothing the pull request's branch brings can replace them.
+      # Also the Grasshopper component scaffolder, which renders a component's icon again when the
+      # Grasshopper build check fails on it, in a virtual environment with its renderer pinned by hash.
       - name: Copy the refactor tools out of the working tree
         if: >
           steps.pr.outputs.superseded != 'true' &&
           steps.merge.outputs.mode != 'blocked'
         run: |
           mkdir -p "$RUNNER_TEMP/tapir-tools"
-          cp archicad-addon/Build/workflow-actions/tools/move_functions.py archicad-addon/Build/workflow-actions/tools/code_size.py "$RUNNER_TEMP/tapir-tools/"
+          tools=archicad-addon/Build/workflow-actions/tools
+          cp "$tools/move_functions.py" "$tools/code_size.py" "$tools/new_gh_component.py" \
+             "$tools/generate_addon_docs.py" "$tools/generate_gh_coverage.py" "$tools/generate_api_coverage.py" \
+             "$RUNNER_TEMP/tapir-tools/"
+          # Only the icons need it: when it cannot be installed, the run goes on and the icon command says so.
+          python3 -m venv "$RUNNER_TEMP/tapir-venv"
+          "$RUNNER_TEMP/tapir-venv/bin/pip" install --quiet --only-binary :all: --require-hashes \
+            -r "$tools/requirements-icons.txt" ||
+            echo "::warning::resvg_py was not installed; new_gh_component.py cannot render icons in this run."
 
       - name: Download the DevKit headers
         if: >
@@ -791,6 +1098,7 @@ jobs:
             CONTEXT: ${{ runner.temp }}/fix-context
             MERGEABLE WITH MAIN: ${{ steps.pr.outputs.mergeable }}
             MERGE: ${{ steps.merge.outputs.mode || 'none' }}
+            PUSH: ${{ steps.merge.outputs.relay == 'true' && 'relay' || 'yourself' }}
             NONCE: ${{ steps.pr.outputs.nonce }}
 
             This pull request was opened by the issue bot of the Tapir Archicad
@@ -827,15 +1135,31 @@ jobs:
             - A command this pull request registers in AddOnMain.cpp must use
               the version in tools/package_info.json on main - the pull
               request may predate a release, so update an older one.
+            - When the Grasshopper build check fails in its "Check the
+              components' icons" step, draw each icon it names: replace
+              grasshopper-plugin/TapirGrasshopperPlugin/IconSource/<Name>.svg
+              with a 24x24 icon in the style of the others there, then run
+              `${{ runner.temp }}/tapir-venv/bin/python -I
+              ${{ runner.temp }}/tapir-tools/new_gh_component.py icon <Name>`,
+              which renders it to Resources/ and registers it.
             - Fix every failed build that this change causes, and every
               finding marked blocking or that is a real defect, and answer
               what a person asked. Keep each fix to what the failure or the
               finding needs; do not widen the pull request.
             - A finding you are sure is wrong, or that the change cannot fix:
               do not change code for it; say why in your comment, briefly.
+            - A finding that no commit has a release note line: end the
+              message of your fix commit with it, a `Release-fix:` or
+              `Release-note:` trailer of one sentence in plain words for an
+              architect, naming the command or the menu item (CLAUDE.md,
+              "Release notes"; the review suggests one). When nothing else
+              needs a change, commit it alone with `git commit --allow-empty`.
             - Commit on this branch and push it with
               `git push origin ${{ steps.pr.outputs.branch }}`. Never push
-              anywhere else, never force push, never rewrite history.
+              anywhere else, never force push, never rewrite history. When
+              PUSH is `relay`, do not push at all: main brings workflow
+              changes your token may not push, so a step after you pushes
+              your commits; commit everything and give the outcome `fixed`.
             - Post exactly one comment on the pull request with
               `gh pr comment ${{ inputs.pr_number }}`: one line per failure or
               finding, saying what you changed or why not. No preamble.
@@ -891,7 +1215,7 @@ jobs:
           claude_args: |
             --max-turns 120
             --model ${{ inputs.escalate && (vars.CLAUDE_ESCALATION_MODEL || 'best') || (vars.CLAUDE_MODEL || 'opus') }}
-            --allowedTools "${{ format('Read,Grep,Glob,Edit,Write,Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git fetch origin:*),Bash(git merge origin/main),Bash(git merge --abort),Bash(python3 -I {2}/tapir-tools/move_functions.py:*),Bash(python3 -I {2}/tapir-tools/code_size.py:*),Bash(git push origin {0}),Bash(gh pr view {1}:*),Bash(gh pr diff {1}:*),Bash(gh pr comment {1}:*)', steps.pr.outputs.branch, inputs.pr_number, runner.temp) }}"
+            --allowedTools "${{ format('Read,Grep,Glob,Edit,Write,Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git fetch origin:*),Bash(git merge origin/main),Bash(git merge --abort),Bash(python3 -I {2}/tapir-tools/move_functions.py:*),Bash(python3 -I {2}/tapir-tools/code_size.py:*),Bash({2}/tapir-venv/bin/python -I {2}/tapir-tools/new_gh_component.py:*),Bash(git push origin {0}),Bash(gh pr view {1}:*),Bash(gh pr diff {1}:*),Bash(gh pr comment {1}:*)', steps.pr.outputs.branch, inputs.pr_number, runner.temp) }}"
             --disallowedTools "Edit(./.git/**),Edit(./.github/**),Edit(./archicad-addon/Tools/**),Edit(./archicad-addon/Installer/**),Edit(./tools/**)"
 
       # What the run came to, in the job summary: the result message of its
@@ -969,13 +1293,132 @@ jobs:
             echo "outcome=$outcome"
           } >> "$GITHUB_OUTPUT"
 
+      # The commits the model made on a merge that brings workflow changes, as
+      # a git bundle (data: no hook runs, nothing is pushed here) for the relay
+      # job, which checks and pushes them with STEWARD_MERGE_TOKEN.
+      - name: Bundle the commits for the relay
+        id: bundle
+        if: >
+          steps.merge.outputs.relay == 'true' &&
+          steps.outcome.outputs.outcome == 'fixed'
+        env:
+          OLD: ${{ steps.pr.outputs.head }}
+          MAIN: ${{ steps.merge.outputs.main }}
+          BUNDLE: ${{ runner.temp }}/relay/commits.bundle
+        run: |
+          set -euo pipefail
+          new=$(git rev-parse HEAD)
+          if [ "$new" = "$OLD" ] || ! git merge-base --is-ancestor "$MAIN" HEAD; then
+            echo "Nothing to relay: the model did not commit a merge of main."
+            exit 0
+          fi
+          mkdir -p "$(dirname "$BUNDLE")"
+          git bundle create "$BUNDLE" HEAD "^$OLD" "^$MAIN"
+          echo "relay=true" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the bundle
+        if: steps.bundle.outputs.relay == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: relay-${{ inputs.pr_number }}
+          path: ${{ runner.temp }}/relay/commits.bundle
+          retention-days: 1
+          overwrite: true  # a re-run of the job uploads it again
+
+  # ----------------------------------------------------------------- relay --
+  # Pushes a merge of main that brings workflow changes, which GITHUB_TOKEN
+  # may not push, with STEWARD_MERGE_TOKEN (see "Merging main" in the header).
+  # No model, and no code of the pull request runs: a checkout of main without
+  # credentials, the bundle fetched as data, then checks before the push.
+  relay:
+    needs: fix
+    if: needs.fix.outputs.relay == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      reason: ${{ steps.push.outputs.reason }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Get the bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: relay-${{ inputs.pr_number }}
+          path: ${{ runner.temp }}/relay
+
+      - name: Check and push the commits
+        id: push
+        env:
+          MERGE_TOKEN: ${{ secrets.STEWARD_MERGE_TOKEN }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ needs.fix.outputs.branch }}
+          OLD: ${{ needs.fix.outputs.head }}
+          MAIN: ${{ needs.fix.outputs.main }}
+          NEW: ${{ needs.fix.outputs.new }}
+          BUNDLE: ${{ runner.temp }}/relay/commits.bundle
+        run: |
+          set -euo pipefail
+          refuse() {
+            echo "::error::$1"
+            echo "reason=its fix run merged main, which brings workflow changes, but the merge was not pushed: $1 - merge main into it with Update branch or by hand, then remove the label" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          # Any other failure hands the pull request over too, with its line.
+          trap 'refuse "the relay failed at line $LINENO"' ERR
+          [[ "$BRANCH" =~ ^claude/[A-Za-z0-9._/-]+$ ]] || refuse "'$BRANCH' is not a branch of the bot"
+          for sha in "$OLD" "$MAIN" "$NEW"; do
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || refuse "'$sha' is not a commit id"
+          done
+          # The old head, a prerequisite of the bundle (the checkout above
+          # fetches every branch already; this makes sure, without credentials).
+          git -c core.hooksPath=/dev/null fetch --no-tags origin "+refs/heads/$BRANCH:refs/relay/old"
+          [ "$(git rev-parse refs/relay/old)" = "$OLD" ] || refuse "the branch moved on while the fix ran"
+          git -c core.hooksPath=/dev/null fetch --no-tags "$BUNDLE" HEAD
+          [ "$(git rev-parse FETCH_HEAD)" = "$NEW" ] || refuse "the bundle does not hold the head the fix run made"
+          git merge-base --is-ancestor "$MAIN" origin/main || refuse "the commit it merged is not one of main's"
+          git merge-base --is-ancestor "$OLD" "$NEW" || refuse "the new head does not contain the old one"
+          git merge-base --is-ancestor "$MAIN" "$NEW" || refuse "the new head does not contain main"
+          # Every file under the paths the model never touches is exactly what
+          # the merge gives without the model: main's when main changed it
+          # since the merge base, else the old head's. So the push brings
+          # main's workflow changes, never undoes one, and adds nothing there.
+          base=$(git merge-base "$OLD" "$MAIN")
+          paths=(.github tools archicad-addon/Tools archicad-addon/Installer)
+          # An entry is the file's mode, type and id, so a changed mode or a
+          # file made a link counts as a change; -z keeps unusual names exact.
+          while IFS= read -r -d '' f; do
+            blob() { e=$(git ls-tree "$1" -- "$f" | cut -f1); echo "${e:-none}"; }
+            b=$(blob "$base"); m=$(blob "$MAIN"); o=$(blob "$OLD")
+            if [ "$m" != "$b" ] && [ "$o" != "$b" ] && [ "$m" != "$o" ]; then
+              refuse "$f was changed both on main and in the pull request"
+            fi
+            if [ "$m" != "$b" ]; then want=$m; else want=$o; fi
+            [ "$(blob "$NEW")" = "$want" ] || refuse "$f is not what merging main gives"
+          done < <(for c in "$NEW" "$MAIN" "$OLD" "$base"; do git ls-tree -r -z --name-only "$c" -- "${paths[@]}"; done | sort -zu)
+          remote=$(git ls-remote "https://github.com/$REPO.git" "refs/heads/$BRANCH" | cut -f1)
+          [ "$remote" = "$OLD" ] || refuse "the branch moved on while the fix ran"
+          # Not a force push: the remote branch is the old head, an ancestor.
+          # (GitHub masks the secret in the log.)
+          git -c core.hooksPath=/dev/null -c credential.helper= push \
+            "https://steward:${MERGE_TOKEN}@github.com/$REPO.git" "$NEW:refs/heads/$BRANCH" || refuse "the push was refused"
+          [ "$(git ls-remote "https://github.com/$REPO.git" "refs/heads/$BRANCH" | cut -f1)" = "$NEW" ] || refuse "the push was refused"
+          echo "Pushed ${NEW:0:7} to $BRANCH."
+
   # --------------------------------------------------------------- restart --
   # After a fix run that pushed nothing, acts on the outcome it gave (see
   # "Runs that push nothing" in the header). Then sweeps again, which builds
   # and reviews the new head (or counts the round and decides what is next).
   # Plain shell, no model.
   restart:
-    needs: fix
+    needs: [fix, relay]
     if: always() && needs.fix.result != 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -996,7 +1439,7 @@ jobs:
         env:
           HEAD: ${{ needs.fix.outputs.head }}
           OUTCOME: ${{ needs.fix.outputs.outcome }}
-          REASON: ${{ needs.fix.outputs.reason }}
+          REASON: ${{ needs.fix.outputs.reason || needs.relay.outputs.reason }}
         run: |
           set -euo pipefail
           # How often a transient-ci or review-disputed outcome may be acted

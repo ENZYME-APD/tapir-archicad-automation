@@ -20,7 +20,7 @@ It only works while Archicad is closed, and it never opens your own projects.
 
 ### What you need
 
-- Windows 10 or 11.
+- Windows 10 or 11, or macOS.
 - Archicad 26 or newer, any versions you have installed.
 - A free [GitHub account](https://github.com/signup).
 - Python, a free program the runner is written in. Step 1 installs it.
@@ -54,10 +54,13 @@ Double-click `Start Tapir Test Runner.bat` in that folder. If Windows shows *Win
 A black window asks a few questions. Press Enter to accept the suggestion shown in square brackets:
 
   - **Archicad versions:** press Enter to test every Archicad it found, or type the ones you want, for example `29,30`.
+  - **A desktop of its own (Windows):** press Enter. Archicad then tests on a desktop of its own, so it never takes the focus or covers your work.
   - **GitHub token:** press Enter to open the GitHub page and sign in. Type `Tapir test runner` as the note, choose an expiration (90 days is fine), leave only *public_repo* ticked and click *Generate token*. Copy the code that starts with `ghp_`, right-click in the black window to paste it and press Enter. Nothing appears while you paste; that is normal.
   - **Forks:** press Enter.
   - **Start with Windows:** type `y` if the runner should open by itself when you log on, so it tests whenever your computer is on and Archicad is closed.
   - **Claude Code skill:** press Enter. That one is for developers.
+
+  1. **The setup questions.** **⏎** is Enter, which takes the suggestion in square brackets; type `y` only where you want something else.
 
 Then the runner's window opens. From now on, double-clicking `Start Tapir Test Runner.bat` opens it directly.
 
@@ -72,6 +75,8 @@ A list of the changes waiting on GitHub at the top, a row of buttons, and a log 
 - **Test selected** tests the rows you clicked (hold Ctrl for several); **Test everything due** tests what is marked, now.
 - **Stop now** ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.
 - **Put my add-on back** restores your own Tapir after a test that was interrupted.
+- **Try selected by hand** is for changes an automatic test can't check, such as a new dialog or menu: their Checks column says *try*. Archicad starts where you can see it, with the change loaded, and the runner shows what to try. Try it, quit Archicad (your own Tapir is back at once), then click *It works* or *Something is wrong* and say what you saw.
+- **Try it again** when a row's Last column starts with *try again*: the change was updated after you tried it, and a try counts only for what you tried. GitHub also mentions you on the pull request.
 - **Post results on GitHub:** untick it to try the runner without posting anything.
 
 **Close Archicad** Tests only run while Archicad is closed. While it is open, the log says *AC30 is open - skipped*, on purpose.
@@ -83,17 +88,24 @@ A list of the changes waiting on GitHub at the top, a row of buttons, and a log 
 - `skipped: no finished AC30 build`: GitHub has not finished building the change for every Archicad version yet. It is tested in a later round.
 - `skipped: no check files`: the change has no checks yet.
 - `skipped: already reported`: you already tested this exact version.
+- `tried AC30 WORKS` or `tried AC30 PROBLEM`: what someone found when they tried the change by hand.
 
 ## If something goes *wrong.*
 
 Most problems are a question Archicad asks, which the runner can't answer for you.
 
+1. **The log says what is wrong.** Its last lines name the problem and the button that fixes it, most often *Put my add-on back*.
+
+2. **On the runner's own desktop.** *Show Archicad* takes you there to answer Archicad's question; this window takes you back.
+
 - **Nothing seems to happen.** Read the last line of the log. *0 marked 'needs-test'* means there is nothing to test yet; you can still select a row and click *Test selected*. *Archicad 30 is open* means the tests wait until you close it.
 - **You can't see Archicad, but Task Manager shows it running.** The runner starts Archicad on a desktop of its own, so it never covers your work. When Archicad stops there at a question, the runner asks whether to show it; you can also click *Show Archicad*. Answer or close it there, click *Back to my desktop*, then *Put my add-on back*. If you'd rather see Archicad all the time, click *Settings* and answer `n` to *Start Archicad on a desktop of its own*.
 - **You closed Archicad in Task Manager.** That's fine: click *Put my add-on back* afterwards, so your own Tapir loads next time.
 - **The benchmark says the project is not untitled.** It only runs in a new, empty project: open Archicad, choose *File > New*, and don't save it. The project's name in your language (*Untitled*, *Ohne Titel*, …) doesn't matter.
-- **Archicad asks a question when the runner starts it**, for example *Project Recovery* after a crash, or a licence message. Answer it yourself, close Archicad, then click *Put my add-on back*.
+- **Archicad asks a question when the runner starts it**, for example a licence message, or that it can't read the template. The runner closes that Archicad, puts your own Tapir back and writes the question and the template's file into the log. To answer it, double-click that template file, answer, and quit Archicad. **After a crash** Archicad keeps your unsaved work and offers to open it at its next start; declining deletes it for good. So the runner does not start an Archicad with such work waiting, and says so in a warning: start that Archicad yourself, open the recovered project and save it.
 - **The log says "did not quit" or "stopped".** Close Archicad yourself without saving the untitled project, then click *Put my add-on back*.
+- **The log says "has no Add-On Manager settings yet".** Open that Archicad, choose *Options > Add-On Manager*, close it and quit Archicad. The next test finds its add-on list.
+- **The runner seems stuck**, for example on *Testing ...* while the time next to the progress bar stands still. Close the runner, start it again and click *Put my add-on back* if you can. Then attach `runner-log.txt` and any `hang-….txt` from `%LOCALAPPDATA%\TapirRunner` (on a Mac `~/.local/share/TapirRunner`) to your report: they say what the runner was doing.
 - **Archicad crashed.** Send the crash report if you like, then click *Put my add-on back*. The result on GitHub notes the crash.
 - **Your own Tapir is missing in Archicad.** Close Archicad and click *Put my add-on back*. This always works, even after a power cut.
 - **"GitHub's request limit is used up" or "no GitHub token".** Click *Settings* and paste a new token: tokens expire after the time you chose.

@@ -21,8 +21,6 @@
     'The <a href="../api-coverage/">API coverage</a> page lists every function of the Archicad API and whether Tapir has a command for it. Use the <em>Archicad API request</em> issue form to ask for one that is missing.':
         '<a href="../api-coverage/">API कवरेज</a> पेज Archicad API का हर function दिखाता है, और यह भी कि Tapir में उसके लिए command है या नहीं। जो नहीं है, उसे माँगने के लिए <em>Archicad API request</em> issue form इस्तेमाल करें।',
     'The issue bot picks it up': 'Issue bot उसे उठा लेता है',
-    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
-        'एक साफ़ और चाहा गया request fix की तरह बनाया जाता है: bot उसे लिखता है और pull request खोलता है, और आपसे उसे आज़माने को कहा जाता है। बड़े request को हिस्सों में बाँटा जाता है। जब design तय नहीं होता, तो bot विकल्प बताता है और एक maintainer फ़ैसला करता है।',
     'It ships on a Monday': 'वह सोमवार को release होता है',
     'Merged changes are released every Monday. The release notes list them, and the add-on offers to update itself.':
         'Merge हुए बदलाव हर सोमवार release होते हैं। Release notes उनकी सूची देते हैं, और add-on ख़ुद को अपडेट करने का विकल्प देता है।',
@@ -48,6 +46,23 @@
         'हर release, उसके notes और downloads के साथ। <span class="nowrap">कमांड संदर्भ</span> दिखाता है कि हर command किस version में आया।',
     'See the releases': 'Releases देखें',
 
+    // Coming next (next-release.js)
+    'Coming next': 'जल्द आ रहा है',
+    'Coming <em>on Monday.</em>': '<em>सोमवार को</em> आ रहा है।',
+    'Merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': 'संस्करण {version} के बाद जोड़ा गया और {date} की रिलीज़ में आएगा। हर पंक्ति रिलीज़ नोट्स की ही है, अंग्रेज़ी में।',
+    'Nothing merged since version {version} is listed for the release on {date} yet. A change shows here within an hour of being merged, with the line the release notes will carry.': 'संस्करण {version} के बाद {date} की रिलीज़ के लिए अभी कुछ भी सूचीबद्ध नहीं है। कोई बदलाव जुड़ने के एक घंटे के भीतर यहाँ दिखता है, रिलीज़ नोट्स की उसी पंक्ति के साथ।',
+    'For scripts and AI assistants': 'स्क्रिप्ट और AI सहायकों के लिए',
+    'Fixed': 'ठीक किया गया',
+    'What changes': 'क्या बदलता है',
+    '1 new script': '1 नई स्क्रिप्ट',
+    '{count} new scripts': '{count} नई स्क्रिप्ट',
+    '1 new component': '1 नया कंपोनेंट',
+    '{count} new components': '{count} नए कंपोनेंट',
+    '1 new command': '1 नया कमांड',
+    '{count} new commands': '{count} नए कमांड',
+    '1 fix': '1 सुधार',
+    '{count} fixes': '{count} सुधार',
+    'The new commands': 'नए कमांड',
     // Recently shipped
     'Recently shipped': 'हाल में release हुआ',
     'Already <em>here.</em>': 'पहले से <em>मौजूद।</em>',
@@ -93,5 +108,30 @@
     'Open an issue, or describe it on Discord and the bot files it for you.':
         'एक issue खोलें, या Discord पर उसका वर्णन करें और bot आपके लिए issue बना देता है।',
     'Request a feature on GitHub': 'GitHub पर feature माँगें',
-    'Ask on Discord': 'Discord पर पूछें'
+    'Ask on Discord': 'Discord पर पूछें',
+
+    // The community test runner tries feature pull requests too
+    'A clear, wanted request is built like a fix: the bot writes it and opens a pull request, and you are asked to try it, as testers\' <a href="../test/">community test runners</a> do. A large one is split into parts. When the design is open, the bot describes the choices and a maintainer decides.':
+        'एक साफ़ और चाहा गया request fix की तरह बनाया जाता है: bot उसे लिखता है और pull request खोलता है, और आपसे उसे आज़माने को कहा जाता है, जैसा testers के <a href="../test/">community test runners</a> भी करते हैं। बड़े request को हिस्सों में बाँटा जाता है। जब design तय नहीं होता, तो bot विकल्प बताता है और एक maintainer फ़ैसला करता है।',
+    // Drawings
+    'From a message to an issue':
+        'संदेश से issue तक',
+    'Can Tapir number the doors along a polyline I draw through the plan, in the order it passes them?':
+        'क्या Tapir प्लान में मेरी खींची polyline के साथ-साथ दरवाज़ों को उसी क्रम में नंबर दे सकता है जिसमें वह उनसे गुज़रती है?',
+    '<strong>On Discord.</strong> Say it in your own words: what you want to do in Archicad.':
+        '<strong>Discord पर।</strong> अपने शब्दों में बताइए: आप Archicad में क्या करना चाहते हैं।',
+    '<strong>On GitHub.</strong> The bot files it as an issue by itself, with a link back to your message.':
+        '<strong>GitHub पर।</strong> बॉट अपने-आप इसे issue बना देता है, आपके संदेश के लिंक के साथ।',
+    'The issue form':
+        'issue फ़ॉर्म',
+    '<strong>The <em>Archicad API request</em> form.</strong> Name the functions as the API coverage page lists them, and say what you would do with them.':
+        '<strong><em>Archicad API request</em> फ़ॉर्म।</strong> functions के नाम वैसे लिखिए जैसे API coverage पेज पर हैं, और बताइए कि आप उनसे क्या करेंगे।',
+    'What a request goes through':
+        'एक अनुरोध किन चरणों से गुज़रता है',
+    '<strong>The pull request.</strong> Built for every Archicad version, reviewed, tested in real Archicads, and waiting for you to try it.':
+        '<strong>pull request।</strong> हर Archicad संस्करण के लिए build, review और असली Archicad में test होकर, आपके आज़माने की राह देखता है।',
+    'The update in Archicad':
+        'Archicad में अपडेट',
+    '<strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.':
+        '<strong>सोमवार को, Archicad में।</strong> Tapir खुद नया संस्करण पेश करता है, और आपकी सहमति पर अपडेट होकर Archicad को फिर से शुरू करता है।'
 });

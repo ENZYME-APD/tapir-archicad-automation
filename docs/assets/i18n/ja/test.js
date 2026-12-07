@@ -27,8 +27,6 @@
         '<b>公開</b><strong>結果は GitHub に</strong><span>合格・不合格を問わず、各結果をあなたの名前で GitHub に投稿するので、開発者が確認できます。</span>',
     'What you need':
         '必要なもの',
-    'Windows 10 or 11.':
-        'Windows 10 または 11。',
     'Archicad 26 or newer, any versions you have installed.':
         'Archicad 26 以降。インストール済みのどのバージョンでも構いません。',
     'A free <a href="https://github.com/signup">GitHub account</a>.':
@@ -87,14 +85,18 @@
         '一覧とボタン',
     '<strong>The list</strong> shows the changes (<em>pull requests</em>) waiting for a test, which Archicad versions are ready and the last results. Gray rows are ones you can\'t test; that\'s fine.':
         '<strong>一覧</strong>には、テストを待っている変更（<em>プルリクエスト</em>）、準備ができている Archicad バージョン、最新の結果が表示されます。灰色の行はテストできないものですが、問題ありません。',
-    '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that.':
-        '<strong>自動テスト：</strong>15 分ごとに、開発者がテスト対象としてマークしたものをテストします。止めるには <em>Pause automatic testing</em> にチェックを入れます。',
+    '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that. Twice a day everything marked for testing is merged into one <em>Combined test build</em>, which it tests in one go: each change gets its own result from it. Once a day it also tests the current Tapir itself with every check, so a failure that was already there is not blamed on a change.':
+        '<strong>自動テスト：</strong>15 分ごとに、開発者がテスト対象としてマークしたものをテストします。止めるには <em>Pause automatic testing</em> にチェックを入れます。 1 日 2 回、テスト対象としてマークされたものすべてが 1 つの <em>Combined test build</em> にまとめられ、ランナーはそれを一度にテストします。各変更はそこから個別の結果を受け取ります。 1 日 1 回、現在の Tapir そのものもすべてのチェックでテストするので、もともとあった失敗が変更のせいにされることはありません。',
     '<strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.':
         '<strong>Test selected</strong> はクリックした行をテストします（複数選ぶには Ctrl キーを押したまま）。<strong>Test everything due</strong> はマークされたものを今すぐテストします。',
     '<strong>Stop now</strong> ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.':
         '<strong>Stop now</strong> は実行中のテストをすぐに終了します。ランナーが起動した Archicad を閉じ、お使いの Tapir を元に戻し、何も投稿しません。横の行には、テストが何をしているかとどこまで進んだかが表示されます。',
     '<strong>Put my add-on back</strong> restores your own Tapir after a test that was interrupted.':
         '<strong>Put my add-on back</strong> は、中断されたテストの後に、あなたの Tapir を元に戻します。',
+    '<strong>Try selected by hand</strong> is for changes an automatic test can\'t check, such as a new dialog or menu: their Checks column says <em>try</em>. Archicad starts where you can see it, with the change loaded, and the runner shows what to try. Try it, quit Archicad (your own Tapir is back at once), then click <em>It works</em> or <em>Something is wrong</em> and say what you saw.':
+        '<strong>Try selected by hand</strong> は、新しいダイアログやメニューなど、自動テストでは確認できない変更のためのものです。その Checks 列には <em>try</em> と表示されます。Archicad が変更を読み込んだ状態で見える場所に起動し、ランナーが試す内容を表示します。試したら Archicad を終了し（ご自身の Tapir はすぐに戻ります）、<em>It works</em> または <em>Something is wrong</em> をクリックして、見た内容を書いてください。',
+    '<strong>Try it again</strong> when a row\'s Last column starts with <em>try again</em>: the change was updated after you tried it, and a try counts only for what you tried. GitHub also mentions you on the pull request.':
+        '行の Last 列が <em>try again</em> で始まっているときは<strong>もう一度試してください</strong>。試した後に変更が更新されており、試した結果はそのとき試したものにだけ有効です。GitHub のプルリクエストでもあなたにメンションが届きます。',
     '<strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.':
         '<strong>Post results on GitHub：</strong>チェックを外すと、何も投稿せずにランナーを試せます。',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Close Archicad</strong> Tests only run while Archicad is closed. While it is open, the log says <em>AC30 is open - skipped</em>, on purpose.':
@@ -111,6 +113,8 @@
         '<code>skipped: no check files</code>：その変更にはまだチェックがありません。',
     '<code>skipped: already reported</code>: you already tested this exact version.':
         '<code>skipped: already reported</code>：まったく同じバージョンをすでにテストしています。',
+    '<code>tried AC30 WORKS</code> or <code>tried AC30 PROBLEM</code>: what someone found when they tried the change by hand.':
+        '<code>tried AC30 WORKS</code> または <code>tried AC30 PROBLEM</code>：誰かが変更を手で試して確認した結果です。',
 
     // If something goes wrong
     'If something goes wrong':
@@ -127,10 +131,14 @@
         "<strong>タスク マネージャーで Archicad を終了した。</strong>問題ありません。その後 <em>Put my add-on back</em> をクリックすれば、次回はご自分の Tapir が読み込まれます。",
     "<strong>The benchmark says the project is not untitled.</strong> It only runs in a new, empty project: open Archicad, choose <em>File &gt; New</em>, and don't save it. The project's name in your language (<em>Untitled</em>, <em>Ohne Titel</em>, …) doesn't matter.":
         "<strong>ベンチマークが「プロジェクトが無題ではない」と言う。</strong>ベンチマークは新しい空のプロジェクトでのみ動きます。Archicad を開き、<em>File &gt; New</em> を選び、保存しないでください。言語ごとのプロジェクト名 (<em>Untitled</em>, <em>Ohne Titel</em>, …) は関係ありません。",
-    '<strong>Archicad asks a question when the runner starts it</strong>, for example <em>Project Recovery</em> after a crash, or a licence message. Answer it yourself, close Archicad, then click <em>Put my add-on back</em>.':
-        '<strong>ランナーが Archicad を起動したときに、Archicad が質問を出す</strong>。たとえばクラッシュ後の <em>Project Recovery</em> や、ライセンスのメッセージです。自分で答えて Archicad を閉じ、<em>Put my add-on back</em> をクリックします。',
+    '<strong>Archicad asks a question when the runner starts it</strong>, for example a licence message, or that it can\'t read the template. The runner closes that Archicad, puts your own Tapir back and writes the question and the template\'s file into the log. To answer it, double-click that template file, answer, and quit Archicad. <strong>After a crash</strong> Archicad keeps your unsaved work and offers to open it at its next start; declining deletes it for good. So the runner does not start an Archicad with such work waiting, and says so in a warning: start that Archicad yourself, open the recovered project and save it.':
+        '<strong>ランナーが Archicad を起動したときに質問が表示された</strong>：たとえばライセンスのメッセージ、テンプレートを読み込めないという表示などです。ランナーはその Archicad を閉じ、ご自身の Tapir を元に戻し、質問とテンプレートのファイルをログに書き込みます。答えるには、そのテンプレートファイルをダブルクリックし、答えてから Archicad を終了してください。<strong>クラッシュ後</strong>、Archicad は保存されていない作業を保持し、次回の起動時に開くよう提案します。断るとその作業は完全に削除されます。そのためランナーは、そのような作業が残っている Archicad を起動せず、警告で知らせます。その Archicad をご自身で起動し、復元されたプロジェクトを開いて保存してください。',
     '<strong>The log says "did not quit" or "stopped".</strong> Close Archicad yourself without saving the untitled project, then click <em>Put my add-on back</em>.':
         '<strong>ログに「did not quit」または「stopped」と表示される。</strong>名前のないプロジェクトを保存せずに自分で Archicad を閉じ、<em>Put my add-on back</em> をクリックします。',
+    '<strong>The log says "has no Add-On Manager settings yet".</strong> Open that Archicad, choose <em>Options &gt; Add-On Manager</em>, close it and quit Archicad. The next test finds its add-on list.':
+        '<strong>ログに「has no Add-On Manager settings yet」と表示される。</strong>その Archicad を開いて <em>Options &gt; Add-On Manager</em> を選び、ダイアログを閉じてから Archicad を終了します。次のテストではアドオンリストが見つかります。',
+    '<strong>The runner seems stuck</strong>, for example on <em>Testing ...</em> while the time next to the progress bar stands still. Close the runner, start it again and click <em>Put my add-on back</em> if you can. Then attach <code>runner-log.txt</code> and any <code>hang-….txt</code> from <code>%LOCALAPPDATA%\\TapirRunner</code> (on a Mac <code>~/.local/share/TapirRunner</code>) to your report: they say what the runner was doing.':
+        '<strong>Runner が止まったように見える。</strong>たとえば <em>Testing ...</em> のまま、進行状況バーの横の時間が進まない場合です。Runner を閉じて起動し直し、押せる場合は <em>Put my add-on back</em> をクリックします。そのうえで <code>%LOCALAPPDATA%\\TapirRunner</code>（Mac では <code>~/.local/share/TapirRunner</code>）にある <code>runner-log.txt</code> と <code>hang-….txt</code> をすべて報告に添付してください。Runner が何をしていたかが記録されています。',
     '<strong>Archicad crashed.</strong> Send the crash report if you like, then click <em>Put my add-on back</em>. The result on GitHub notes the crash.':
         '<strong>Archicad がクラッシュした。</strong>よければクラッシュレポートを送信してから、<em>Put my add-on back</em> をクリックします。GitHub 上の結果にはクラッシュが記録されます。',
     '<strong>Your own Tapir is missing in Archicad.</strong> Close Archicad and click <em>Put my add-on back</em>. This always works, even after a power cut.':
@@ -173,5 +181,22 @@
     'Join Discord':
         'Discord に参加',
     'See what needs testing':
-        'テストが必要なものを見る'
+        'テストが必要なものを見る',
+
+    // The drawn setup questions and the desktop of its own
+    '<strong>A desktop of its own (Windows):</strong> press Enter. Archicad then tests on a desktop of its own, so it never takes the focus or covers your work.':
+        '<strong>専用のデスクトップ(Windows):</strong>Enter を押します。Archicad は専用のデスクトップでテストするので、フォーカスを奪ったり作業を隠したりしません。',
+    '<strong>The setup questions.</strong> <b>⏎</b> is Enter, which takes the suggestion in square brackets; type <code>y</code> only where you want something else.':
+        '<strong>セットアップの質問。</strong><b>⏎</b> は Enter キーで、角かっこ内の候補を受け入れます。別の答えにしたいときだけ <code>y</code> と入力します。',
+    'What the setup window looks like': 'セットアップ画面の様子',
+
+    // The runner works on macOS too
+    'Windows 10 or 11, or macOS.': 'Windows 10 または 11、あるいは macOS。',
+    // Drawings
+    'Where to look first':
+        'まず確認するところ',
+    '<strong>The log says what is wrong.</strong> Its last lines name the problem and the button that fixes it, most often <em>Put my add-on back</em>.':
+        '<strong>ログが原因を教えてくれます。</strong>最後の数行に問題と、それを直すボタン（多くは <em>Put my add-on back</em>）が書かれています。',
+    '<strong>On the runner\'s own desktop.</strong> <em>Show Archicad</em> takes you there to answer Archicad\'s question; this window takes you back.':
+        '<strong>ランナー専用のデスクトップで。</strong><em>Show Archicad</em> でそこへ移り Archicad の質問に答えます。このウィンドウで元に戻ります。'
 });

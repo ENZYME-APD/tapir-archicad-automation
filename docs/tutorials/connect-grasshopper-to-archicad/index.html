@@ -12,15 +12,20 @@
 <meta property="og:title" content="Connect Grasshopper to Archicad | Tapir">
 <meta property="og:description" content="Install the Tapir Add-On and the tapir package for Rhino, then build a first Grasshopper definition that reads an Archicad wall and changes its height.">
 <meta property="og:url" content="https://archicad-api.com/tutorials/connect-grasshopper-to-archicad/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://archicad-api.com/assets/share/connect-grasshopper-to-archicad.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" data-i18n-attrs="content" content="Tapir: Automation for Archicad">
+<meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     "itemListElement": [
         {"@type": "ListItem", "position": 1, "name": "Tapir", "item": "https://archicad-api.com/"},
-        {"@type": "ListItem", "position": 2, "name": "Tutorials", "item": "https://archicad-api.com/tutorials/"},
-        {"@type": "ListItem", "position": 3, "name": "Connect Grasshopper to Archicad", "item": "https://archicad-api.com/tutorials/connect-grasshopper-to-archicad/"}
+        {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://archicad-api.com/docs/"},
+        {"@type": "ListItem", "position": 3, "name": "Tutorials", "item": "https://archicad-api.com/tutorials/"},
+        {"@type": "ListItem", "position": 4, "name": "Connect Grasshopper to Archicad", "item": "https://archicad-api.com/tutorials/connect-grasshopper-to-archicad/"}
     ]
 }
 </script>
@@ -43,15 +48,13 @@
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <meta name="theme-color" content="#11161D" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#FFFFFF">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap">
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../assets/site.css">
-<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', x = t === 'contrast', s = d.style === 'legacy' && !x, a = !x && (d.accent === 'blue' || d.accent === 'purple' || d.accent === 'orange') ? d.accent : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = x ? ['#FFFFFF', '#FFFFFF'] : s ? ['#2D3A30', '#2D3A30'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = s && !f ? ['font-legacy', 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,900;1,9..144,500;1,9..144,700&display=swap'] : f === 'readable' ? ['font-readable', 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap'] : null; if (s) h.setAttribute ('data-style', 'legacy'); if (t) h.setAttribute ('data-theme', t); if (a) h.setAttribute ('data-accent', a); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
+<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = t === 'contrast' ? ['#FFFFFF', '#FFFFFF'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = f === 'readable' ? ['font-readable', '../../assets/fonts/readable.css'] : null; if (t) h.setAttribute ('data-theme', t); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
 <script>try { var l = /[?&]lang=([A-Za-z]{2})(?:[&#]|$)/.exec (location.search); l = l ? l[1].toLowerCase () : localStorage.getItem ('tapir-lang') || (navigator.language || '').slice (0, 2).toLowerCase (); if (l && l !== 'en') { document.documentElement.setAttribute ('data-i18n-loading', ''); setTimeout (function () { document.documentElement.removeAttribute ('data-i18n-loading'); }, 2000); } } catch (e) {}</script>
 <script src="../../assets/site.js" defer></script>
 <link rel="stylesheet" href="../../assets/motion.css"><script src="../../assets/motion.js" defer></script>
-<script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : h.getAttribute ('data-style') === 'legacy' ? '900 56px Fraunces' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-legacy') || document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
+<script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
 <!-- /site-assets -->
 </head>
 <body>
@@ -62,11 +65,11 @@
         <a class="brand" href="../../"><img src="../../assets/tapir_mark_cream.svg" alt="" width="30" height="30"><img class="brand-tile" src="../../assets/tapir_mark_moss.svg" alt="" width="30" height="30">Tapir</a>
         <nav class="site-nav" aria-label="Site"><ul>
             <li><a href="../../start/">Get started</a></li>
-            <li><a href="../../docs/">Docs</a></li>
             <li><a href="../../scripts/">Scripts</a></li>
-            <li><a href="../../scripts/share/">Share</a></li>
-            <li><a href="../../community/" aria-current="true">Community</a></li>
-            <li><a href="../../about/">About</a></li>
+            <li><a href="../../grasshopper/">Grasshopper</a></li>
+            <li><a href="../../ai/">AI</a></li>
+            <li><a href="../../docs/" aria-current="true">Docs</a></li>
+            <li><a href="../../community/">Community</a></li>
         </ul></nav>
         <div class="right">
             <button class="toggle display-button" id="display-button" type="button" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4.5h7M13 4.5h1M2 11.5h1M7 11.5h7"/><circle cx="11" cy="4.5" r="2"/><circle cx="5" cy="11.5" r="2"/></g></svg><span class="visually-hidden">Display</span></button>
@@ -79,14 +82,27 @@
 <main id="main">
     <div class="page-head">
         <div class="wrap">
-            <p class="crumb" data-i18n><a href="../../">Tapir</a> / <a href="../">Tutorials</a> / Connect Grasshopper</p>
+            <p class="crumb" data-i18n><a href="../../">Tapir</a> / <a href="../../docs/">Docs</a> / <a href="../">Tutorials</a> / Connect Grasshopper</p>
             <h1 data-i18n>Connect Grasshopper to <em>Archicad.</em></h1>
             <p data-i18n>Grasshopper talks to Archicad through two parts of Tapir: the Tapir Add-On in Archicad and the tapir package in Rhino. Install both, then read a wall and change one of its settings, without writing code.</p>
         </div>
     </div>
 
     <div class="wrap page-body">
-        <section>
+        <section aria-label="The result" data-i18n-attrs="aria-label">
+            <figure class="ui-result">
+                <div class="ui-frame">
+                    <svg class="ui-draw" width="484" height="172" viewBox="0 0 484 172" role="img" aria-labelledby="gh-change-title"><title id="gh-change-title" data-i18n>A Grasshopper definition: SelectedElements gives the selected wall to the Walls component, a Panel gives it a Wall Height of 3.5, and Execute raises the wall in Archicad from 3.00 to 3.50 m</title><path class="ink wire" d="M164 112.0C188 112.0 172 87.0 196 87.0"/><path class="ink wire" d="M124 55.0C160.0 55.0 160.0 59.0 196 59.0"/><rect class="paper gh" x="14" y="26" width="110" height="36" rx="6"/><text class="label sans" x="69.0" y="41" text-anchor="middle">SelectedElements</text><path class="thin" d="M14 47h110"/><circle class="paper" cx="124" cy="55.0" r="3"/><text x="117" y="58.0" text-anchor="end">ElementGuids</text><rect class="tint" x="14" y="96" width="150" height="32" rx="3"/><rect class="thin" x="14" y="96" width="150" height="32" rx="3"/><text class="sans" x="20" y="108">Panel</text><text class="label" x="20" y="123">{&quot;Wall Height&quot;: 3.5}</text><circle class="paper" cx="164" cy="112.0" r="3"/><rect class="paper gh" x="196" y="30" width="176" height="64" rx="6"/><text class="label sans" x="284.0" y="45" text-anchor="middle">Walls</text><path class="thin" d="M196 51h176"/><circle class="paper" cx="196" cy="59.0" r="3"/><text x="203" y="62.0">ElementGuid</text><circle class="paper" cx="196" cy="73.0" r="3"/><text x="203" y="76.0">…</text><circle class="paper" cx="196" cy="87.0" r="3"/><text x="203" y="90.0">GeometryAndPositioning_JSON</text><rect class="paper" x="208" y="102" width="51.4" height="16" rx="8"/><text class="sans" x="233.7" y="113.5" text-anchor="middle">Refresh</text><rect class="hi" x="263.4" y="102" width="51.4" height="16" rx="8"/><text class="on-hi sans" x="289.09999999999997" y="113.5" text-anchor="middle">Execute</text><rect class="paper" x="318.79999999999995" y="102" width="45.2" height="16" rx="8"/><text class="sans" x="341.4" y="113.5" text-anchor="middle">Create</text><path class="thin" d="M404 24v140"/><text x="410" y="34">Archicad</text><path class="thin" d="M410 150h66"/><rect class="tint" x="420" y="78" width="44" height="72"/><rect class="ink" x="420" y="78" width="44" height="72"/><path class="thin" d="M420 90h44" stroke-dasharray="3 3"/><text class="label" x="426" y="72">3.50</text><text x="426" y="102">3.00</text><path class="hi-line" d="M386 80l8 6-8 6"/></svg>
+                </div>
+                <figcaption>
+                    <strong data-i18n>What you end up with</strong>
+                    <span data-i18n>A definition that reads the wall selected in Archicad and, when you press Execute, changes its height: here from 3.00 to 3.50 m.</span>
+                </figcaption>
+            </figure>
+        </section>
+
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Step by step</span><i></i></div>
+        <section aria-label="Step by step" data-i18n-attrs="aria-label">
             <ol class="timeline">
                 <li>
                     <span class="n" aria-hidden="true">1</span>
@@ -100,6 +116,15 @@
                     <div class="body">
                         <h2 id="package" data-i18n>Install the tapir package in Rhino</h2>
                         <p data-i18n>In Rhino 7 or 8, open <em>Tools &gt; Package Manager</em> (or type <code>PackageManager</code>), search for <span class="mono">tapir</span> and click <em>Install</em>. Restart Rhino.</p>
+                        <!-- Labels from Rhino 8's help page for PackageManager (docs.mcneel.com); the package from grasshopper-plugin/YakPackage/manifest.yml. -->
+                        <ol class="ui-board" aria-label="Rhino's Package Manager" data-i18n-attrs="aria-label">
+                            <li>
+                                <div class="ui-frame" aria-hidden="true">
+                                    <div class="ui-win ui-script"><div class="ui-win-title">Package Manager</div><div class="ui-win-body"><div class="ui-tabs"><span class="on">Online</span><span>Installed</span></div><span class="ui-input">tapir</span><div class="ui-list"><span class="sel"><b>Tapir</b> &middot; Enzyme APD &middot; Grasshopper components for connecting to Archicad.</span></div><div class="ui-row"><span>&#9744; Include pre-releases</span><span class="ui-buttons"><span class="ui-input">2.1.0 &#9662;</span><span class="primary">Install</span></span></div></div></div>
+                                </div>
+                                <p class="ui-cap" data-i18n><strong>Rhino's Package Manager.</strong> On the <em>Online</em> tab, search for <span class="mono">tapir</span>, pick it and click <em>Install</em>; then restart Rhino.</p>
+                            </li>
+                        </ol>
                     </div>
                 </li>
                 <li>
@@ -132,7 +157,7 @@
                             <li data-i18n>Only the keys you give are written; the other settings stay as they are. One JSON for several walls is written to all of them. The <code>Errors</code> output has a message for each wall that could not be changed.</li>
                         </ul>
                         <div class="term">
-                            <div class="bar"><span>Panel &rarr; GeometryAndPositioning_JSON</span><span>JSON</span></div>
+                            <div class="bar"><span>Type into a Panel connected to GeometryAndPositioning_JSON</span><span>Grasshopper</span></div>
 <pre><code>{<span class="s">"Wall Height"</span>: <span class="num">3.5</span>}</code></pre>
                         </div>
                         <p data-i18n>Nothing is written to Archicad until you press Execute, or Create, which makes new walls. <a href="../../grasshopper/#sample">The Grasshopper guide</a> shows how to create a wall from two points.</p>
@@ -190,7 +215,8 @@
                     <li><a href="../../start/">Get started</a></li>
                     <li><a href="../../scripts/">Scripts</a></li>
                     <li><a href="../../scripts/share/">Share a script</a></li>
-                    <li><a href="../../grasshopper/">Grasshopper</a></li>
+                    <li><a href="../../grasshopper/">Grasshopper guide</a></li>
+                    <li><a href="../../grasshopper-components/">Grasshopper components</a></li>
                     <li><a href="../../ai/">Tapir and AI</a></li>
                 </ul>
             </div>
@@ -199,8 +225,10 @@
                 <ul>
                     <li><a href="../../docs/">All docs</a></li>
                     <li><a href="../../archicad-addon/">Commands</a></li>
+                    <li><a href="../../tutorials/">Tutorials</a></li>
                     <li><a href="../../api-coverage/">API coverage</a></li>
                     <li><a href="../../gh-coverage/">Grasshopper coverage</a></li>
+                    <li><a href="../../field-coverage/">Field coverage</a></li>
                     <li><a href="../../limits/">API limits</a></li>
                 </ul>
             </div>
@@ -209,9 +237,10 @@
                 <ul>
                     <li><a href="https://discord.gg/NAnSennmpY">Discord</a></li>
                     <li><a href="https://github.com/ENZYME-APD/tapir-archicad-automation">GitHub</a></li>
-                    <li><a href="../../tutorials/">Tutorials</a></li>
                     <li><a href="../../community/#bots">How fixes happen</a></li>
                     <li><a href="../../roadmap/">Roadmap</a></li>
+                    <li><a href="../../test/">Help test</a></li>
+                    <li><a href="../../downloads/">Downloads</a></li>
                     <li><a href="../../about/">About Tapir</a></li>
                 </ul>
             </div>
