@@ -61,6 +61,12 @@ def shown(row: dict, every: bool) -> bool:
     return every or bool(row.get("try")) or bool(row.get("every")) or row.get("checks") != 0
 
 
+def last_text(row: dict) -> str:
+    """The Last column: what is due again first ("try again: new commit ..."), then the last results, each
+    marked "(older commit)" when it is for an earlier commit than the one to test now."""
+    return "; ".join(x for x in ([row["again"]] if row.get("again") else []) + row["last"]) or "-"
+
+
 def checks_text(row: dict) -> str:
     """The Checks column: how many checks, and 'try' when the change is to be tried by hand."""
     own = row.get("checks")
@@ -117,6 +123,7 @@ class RunnerWindow:
             self.table.heading(name, text=name.capitalize() if name != "pr" else "PR")
             self.table.column(name, width=width, stretch=name in ("title", "last"))
         self.table.tag_configure("untestable", foreground="gray")
+        self.table.tag_configure("again", foreground="#b54708")  # a new commit since it was tested or tried
         self.table.pack(side="left", fill="both", expand=True)
         bar = ttk.Scrollbar(frame, orient="vertical", command=self.table.yview)
         bar.pack(side="right", fill="y")
@@ -413,9 +420,9 @@ class RunnerWindow:
         if p["builds"] is None:
             checks, builds, last = "...", "...", "..."
         else:
-            checks, builds, last = checks_text(p), r.builds_text(p), "; ".join(p["last"]) or "-"
+            checks, builds, last = checks_text(p), r.builds_text(p), last_text(p)
         values = (f"#{p['number']}", p["title"], p["branch"], checks, builds, last)
-        tags = () if p["testable"] else ("untestable",)
+        tags = ("untestable",) if not p["testable"] else ("again",) if p.get("again") else ()
         if self.table.exists(iid):
             self.table.item(iid, values=values, tags=tags)
         else:
@@ -440,6 +447,10 @@ class RunnerWindow:
                 + ("" if due else " - automatic testing has nothing to do until a developer marks one"
                    " (you can still select a row and click Test selected)"))
         tries = [p for p in rows if p.get("try")]
+        again = [p for p in tries if "try again" in p.get("again", "")]
+        if again:
+            text += (f". {len(again)} tried before got a new commit since, and a try counts only for its own commit:"
+                     f" try again (#{', #'.join(str(p['number']) for p in again[:5])})")
         if tries:
             text += (f". {len(tries)} marked '{self.cfg.get('tryLabel', 'needs-try')}' to try by hand "
                      f"(#{', #'.join(str(p['number']) for p in tries[:5])}): select one and click Try selected by hand")

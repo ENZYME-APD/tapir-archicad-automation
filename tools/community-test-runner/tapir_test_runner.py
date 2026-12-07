@@ -1677,7 +1677,7 @@ def pull_rows(cfg: dict, every_open: bool = True,
                 "testable": bool(trusted), "labels": ",".join(labels) or "-",
                 "try": cfg.get("tryLabel", DEFAULTS["tryLabel"]) in labels,
                 "every": runs_every_check(cfg, pull),
-                "checks": None, "builds": None, "build": None, "last": None}
+                "checks": None, "builds": None, "build": None, "last": None, "again": ""}
 
     def detail(pull: dict) -> dict:
         row = basic(pull)
@@ -1685,9 +1685,12 @@ def pull_rows(cfg: dict, every_open: bool = True,
             build = gh.build_state(pull["head"]["sha"])
         except OSError:  # one slow or refused answer about one build does not empty the whole list
             build = {"state": "unknown", "versions": []}
+        reports = [c["body"] for c in gh.reports(pull["number"])]
         row.update(checks=len(gh.check_paths(pull["number"], cfg.get("checkFolder", DEFAULTS["checkFolder"]))),
                    builds=build["versions"], build=build["state"],
-                   last=[last_result(c["body"]) for c in gh.reports(pull["number"])][-2:])
+                   last=[last_result(body, pull["head"]["sha"]) for body in reports][-2:],
+                   again=again_text(reports, pull["head"]["sha"],
+                                    cfg.get("label", DEFAULTS["label"]) in row["labels"].split(","), bool(row["try"])))
         return row
 
     rows = {p["number"]: basic(p) for p in pulls}
@@ -1704,12 +1707,35 @@ def pull_rows(cfg: dict, every_open: bool = True,
     return [rows[p["number"]] for p in pulls]
 
 
-def last_result(body: str) -> str:
-    """A posted result's first line for the Last column: "AC28 GER PASS 12/12 ...", or "tried AC29 INT WORKS ..."."""
+def result_sha(body: str) -> str:
+    """The commit a posted result is for, as its first line names it ("build 1a2b3c4"); "" without one."""
+    first = body.splitlines()[0] if body else ""
+    found = re.search(r" build ([0-9a-f]{7,40})\b", first)
+    return found.group(1)[:7] if found else ""
+
+
+def last_result(body: str, head: str = "") -> str:
+    """A posted result's first line for the Last column: "AC28 GER PASS 12/12 ...", or "tried AC29 INT WORKS ...";
+    with the pull request's head, one for an earlier commit says so, as it no longer counts."""
     first = body.splitlines()[0] if body else ""
     if first.startswith(TRY_MARKER):
-        return "tried " + first.removeprefix(TRY_MARKER).strip()
-    return first.removeprefix(RESULT_MARKER).strip()
+        text = "tried " + first.removeprefix(TRY_MARKER).strip()
+    else:
+        text = first.removeprefix(RESULT_MARKER).strip()
+    sha = result_sha(body)
+    return text + (" (older commit)" if head and sha and sha != head[:7] else "")
+
+
+def again_text(reports: list[str], head: str, to_test: bool, to_try: bool) -> str:
+    """Why a pull request needs a tester again: it was tested or tried, and has a newer commit since, which no
+    result is for yet (a fix of the bot, or main merged in). A result counts only for the commit it names, so
+    such a change waits until someone tests or tries it again. "" when nothing is due again."""
+    def due(marker: str) -> bool:
+        shas = [result_sha(b) for b in reports if b.startswith(marker)]
+        return bool(shas) and head[:7] not in shas
+    return "; ".join(text for wanted, marker, text in (
+        (to_try, TRY_MARKER, "try again: new commit since the last try"),
+        (to_test, RESULT_MARKER, "test again: new commit since the last test")) if wanted and due(marker))
 
 
 BUILD_WORDS = {"building": "building ...", "waiting": "waits for approval", "failed": "build failed", "none": "none yet",
@@ -1726,7 +1752,8 @@ def builds_text(row: dict) -> str:
 def list_pulls(cfg: dict, every_open: bool = True) -> list[str]:
     return [f"#{p['number']} {p['branch']} | {p['sha']} | labels {p['labels']} | checks {p['checks']}"
             f" | builds {builds_text(p)}"
-            f" | last {'; '.join(p['last']) if p['last'] else '-'} | {p['title'][:60]}"
+            f" | last {'; '.join(p['last']) if p['last'] else '-'}"
+            + (f" | {p['again']}" if p.get("again") else "") + f" | {p['title'][:60]}"
             for p in pull_rows(cfg, every_open)]
 
 

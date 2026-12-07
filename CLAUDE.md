@@ -352,7 +352,10 @@ python test_examples.py
   tester can follow in an empty project, and the `needs-try` label (the steward sets it on a bot PR
   that changes `builtin-scripts/` or has that section). Testers open it with the runner's *Try selected by hand*
   (`try <number>`): its build in an Archicad they see, and what they found posted as a `tapir-try:`
-  comment, which sets no commit status and starts the review only when it says `PROBLEM`.
+  comment, which sets no commit status and starts the review only when it says `PROBLEM`. A try, like
+  a test, counts only for the commit it names: after a new commit the runner's row says *try again*
+  (results for earlier commits say *(older commit)*), and `try_again_notice.yml` (see CI) mentions
+  the people who tried it once that commit is built.
 - Tests that need no Archicad at all, all standard-library `unittest`:
   `python -m unittest discover tools/community-test-runner/tests` (the runner) and
   `python -m unittest discover tools/tests` (the tooling itself: the version rewrite rules the
@@ -846,6 +849,13 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `Fixes #<n>`) needs no test in Archicad (its green build is the fix), and its merge starts `weekly_release.yml`;
   `claude_pr_review.yml` starts auto-merge when it records a passing verdict, so the
   merge follows the review at once.
+- `try_again_notice.yml` — after the add-on build check of a new head succeeds (`workflow_run`), hourly
+  and by hand: on every open, non-draft pull request labelled `needs-try` that someone tried, when no
+  `tapir-try:` result names its head and that head has a successful build, posts one comment per
+  commit (`<!-- try-again: <sha7> -->`) mentioning the people who tried it (at most five) and asking for
+  a new try, as auto-merge counts a try only for the head. Tests need none: an automatic pass of the
+  runner tests every new head labelled `needs-test`. No checkout, no model;
+  `TRY_AGAIN_NOTICE=false` turns it off.
 - `schema_refinement.yml` — manually validate a reviewed draft against current main,
   then mark ready and merge: `gh workflow run schema_refinement.yml --ref main -f pr=123 -f merge=true`.
   For an approved list, preview `python tools/queue_schema_refinements.py 123 456`;
