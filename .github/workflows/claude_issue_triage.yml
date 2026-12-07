@@ -813,8 +813,11 @@ jobs:
     if: >
       github.event_name == 'issue_comment' &&
       !github.event.issue.pull_request &&
-      github.event.comment.user.type != 'Bot'
+      github.event.comment.user.type != 'Bot' &&
+      !startsWith(github.event.comment.body, 'tapir-test: ')
     runs-on: ubuntu-latest
+    # A community test result (the runner's results of main on the test-baseline
+    # issue) is data, not a question: it starts no reply.
     # 60 minutes of work after up to two hours of waiting for a model slot.
     timeout-minutes: 180
     concurrency:
