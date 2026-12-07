@@ -14271,6 +14271,10 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
         ACAPI_Database_ChangeCurrentDatabase (&currentDatabase);
     }
     const bool mayChangeRenovationFilter = !dryRun && !GetNonAutoRebuildViewpointOfCurrentWindow ().HasValue ();
+    // The front window's own filter, read before any change: setting the filter of another database
+    // with the 3D window in front changes the 3D window's filter too, so it is put back last.
+    API_Guid frontWindowFilter = APINULLGuid;
+    const bool hasFrontWindowFilter = hasStartingDatabase && ACAPI_Renovation_GetActualRenovationFilter (&frontWindowFilter) == NoError;
     GS::Array<API_Guid> databaseIdsOfHiddenGuids;
     GS::HashTable<API_Guid, GS::Array<API_Guid>> hiddenGuidsByDatabaseId;
     for (UIndex i = 0; i < elemGuids.GetSize (); ++i) {
@@ -14331,6 +14335,14 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
         currentDatabase = changed.database;
         ACAPI_Database_ChangeCurrentDatabase (&currentDatabase);
         ACAPI_Renovation_SetActualRenovationFilter (&changed.ownFilter);
+    }
+    if (renovationFilterChanged && hasFrontWindowFilter) {
+        currentDatabase = startingDatabase;
+        ACAPI_Database_ChangeCurrentDatabase (&currentDatabase);
+        API_Guid filterNow = APINULLGuid;
+        if (ACAPI_Renovation_GetActualRenovationFilter (&filterNow) == NoError && filterNow != frontWindowFilter) {
+            ACAPI_Renovation_SetActualRenovationFilter (&frontWindowFilter);
+        }
     }
 
     if (!dryRun) {
