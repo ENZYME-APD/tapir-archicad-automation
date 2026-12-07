@@ -14069,6 +14069,14 @@
             "anchorPoint": {
                 "$ref": "#/BeamAnchorPoint"
             },
+            "junctionSequence": {
+                "type": "integer",
+                "description": "Tie-breaker (0-999) used when two beams meet with the same priority, or when 3 or more beams meet in a junction (API_BeamType::sequence). CreateBeams and ModifyBeams take the same key."
+            },
+            "linkToSettings": {
+                "$ref": "#/LinkToSettings",
+                "description": "The link of the beam to its home story. Read only: the home story is set with floorIndex or zCoordinate."
+            },
             "visibility": {
                 "$ref": "#/StoryVisibility",
                 "description": "The stories the beam is shown on (Show On Stories). While isAutoOnStoryVisibility is true, Archicad computes it from the beam's elevation."
@@ -14679,6 +14687,14 @@
                 "type": "number",
                 "description": "Absolute elevation (from the project zero) of the pivot line (single-plane) or the pivot polygon (multi-plane): level plus the elevation of the home story. For a single-plane roof it is the elevation of the roof's underside at the pivot line, not of its top. This is the value ModifyRoofs and CreateRoofs take as 'level'."
             },
+            "junctionOrder": {
+                "type": "integer",
+                "description": "The Junction Order of the roof (API_ShellBaseType::compositionPriority): which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. CreateRoofs and ModifyRoofs take the same key."
+            },
+            "linkToSettings": {
+                "$ref": "#/LinkToSettings",
+                "description": "The link of the roof to its home story. Read only: the home story is set with floorIndex or level."
+            },
             "buildingMaterialId": {
                 "$ref": "#/AttributeId"
             },
@@ -15260,6 +15276,14 @@
                 "type": "number",
                 "description": "Non-zero links the column's top to another story instead of an explicit height - do not set together with 'height' via ModifyColumns in the same call."
             },
+            "zoneRel": {
+                "$ref": "#/WallZoneRelation",
+                "description": "The column's Relation to Zones (API_ColumnType::zoneRel): it is a zone boundary, reduces the zone area, is subtracted from the zone (Archicad 27 and later) or has no effect. CreateColumns and ModifyColumns take the same key."
+            },
+            "linkToSettings": {
+                "$ref": "#/LinkToSettings",
+                "description": "The link of the column to its home story. Read only: the home story is set with floorIndex or zCoordinate."
+            },
             "visibility": {
                 "$ref": "#/StoryVisibility",
                 "description": "The stories the column is shown on (Show On Stories). While isAutoOnStoryVisibility is true, Archicad computes it from the column's elevation."
@@ -15735,6 +15759,10 @@
             "taper": {
                 "$ref": "#/ColumnSegmentTaper"
             },
+            "relativeHomeStoryLevel": {
+                "type": "number",
+                "description": "The level of the segment relative to its Column's home story, in meters (API_AssemblySegmentData::relativeHomeStoryLevel). Archicad computes it; read only."
+            },
             "length": {
                 "$ref": "#/AssemblySegmentLength",
                 "description": "The length scheme of the segment, from its Column. Absent when Archicad does not return the Column's segment schemes."
@@ -15798,6 +15826,10 @@
             "isEndWidthAndHeightLinked": {
                 "type": "boolean",
                 "description": "Whether the end width and end height of a tapered segment are linked."
+            },
+            "relativeHomeStoryLevel": {
+                "type": "number",
+                "description": "The level of the segment relative to its Beam's home story, in meters (API_AssemblySegmentData::relativeHomeStoryLevel). Archicad computes it; read only."
             },
             "segmentIndex": {
                 "type": "integer",
@@ -18595,6 +18627,10 @@
             "level": {
                 "type": "number",
                 "description": "The Z reference level of coordinates."
+            },
+            "linkToSettings": {
+                "$ref": "#/LinkToSettings",
+                "description": "The link of the mesh to its home story. Read only: the home story is set with floorIndex."
             },
             "skirtType": {
                 "$ref": "#/MeshSkirtType"
@@ -25217,6 +25253,10 @@
             "angle": {
                 "type": "number",
                 "description": "Angle of the cover fill's reference vector in radians, used when useLocalOrigin is true."
+            },
+            "use3DHatching": {
+                "type": "boolean",
+                "description": "Use the fill of the surface material (Vectorial 3D Hatch) as the cover fill (API_MeshType::use3DHatching). CreateMeshes and ModifyMeshes fail the item when Archicad does not keep it."
             }
         },
         "additionalProperties": false
