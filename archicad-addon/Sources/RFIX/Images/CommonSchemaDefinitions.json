@@ -7210,6 +7210,14 @@
         ],
         "description": "How the drawing's pens are output (API_DrawingType::colorMode)."
     },
+    "DrawingTitlePreviewMode": {
+        "type": "string",
+        "enum": [
+            "DrawingWithTitle",
+            "TitleOnly"
+        ],
+        "description": "Whether the Title panel of Drawing Settings previews the title with the drawing or the title alone (API_DrawingTitle::previewMode)."
+    },
     "DrawingAnchorPoint": {
         "type": "string",
         "enum": [
@@ -19107,6 +19115,81 @@
             "titleElementId": {
                 "$ref": "#/ElementId",
                 "description": "Id of the drawing title, itself a placed GDL object element (font/pen/size aside, its own settings are reachable like any other element, e.g. with GetGDLParametersOfElements/SetGDLParametersOfElements). Absent if the drawing has no title object."
+            },
+            "titlePreviewMode": {
+                "$ref": "#/DrawingTitlePreviewMode"
+            },
+            "titleUseUniformTextFormat": {
+                "type": "boolean",
+                "description": "Whether the drawing title uses the font and style set on the Title panel of Drawing Settings (titleFontIndex, titleBold, titleItalic, titleUnderline, titleTextPenIndex, titleTextSize) for all its texts, instead of the title object's own (API_DrawingTitle::useUniformTextFormat)."
+            },
+            "titleFontIndex": {
+                "type": "integer",
+                "description": "Font attribute index of the drawing title's text (API_DrawingTitle::font)."
+            },
+            "titleFontName": {
+                "type": "string",
+                "description": "The name of the font titleFontIndex refers to, as the Font attributes carry it. Absent when no loaded font has that index."
+            },
+            "titleBold": {
+                "type": "boolean",
+                "description": "Whether the drawing title's text is bold."
+            },
+            "titleItalic": {
+                "type": "boolean",
+                "description": "Whether the drawing title's text is italic."
+            },
+            "titleUnderline": {
+                "type": "boolean",
+                "description": "Whether the drawing title's text is underlined."
+            },
+            "titleTextPenIndex": {
+                "type": "integer",
+                "description": "Pen index of the drawing title's text (API_DrawingTitle::textPen)."
+            },
+            "titleTextSize": {
+                "type": "number",
+                "description": "Size of the drawing title's text, as Archicad stores it for the Title panel of Drawing Settings (API_DrawingTitle::textSize; text sizes in Archicad's API are in millimeters)."
+            },
+            "titleFlipped": {
+                "type": "boolean",
+                "description": "Whether the drawing title object is flipped (API_DrawingTitle::flipped)."
+            },
+            "titleUseUniformSymbolPens": {
+                "type": "boolean",
+                "description": "Whether the drawing title uses the pen set on the Title panel of Drawing Settings (titlePenIndex) for its lines and symbol, instead of the title object's own pens (API_DrawingTitle::useUniformSymbolPens)."
+            },
+            "titlePenIndex": {
+                "type": "integer",
+                "description": "The common pen index of the drawing title's lines and symbol (API_DrawingTitle::pen)."
+            },
+            "sortIndex": {
+                "type": "integer",
+                "description": "Archicad's sort index of the drawing (API_DrawingType::sortIndex). Read-only."
+            },
+            "parentOriginalScale": {
+                "type": "number",
+                "description": "The scale of the drawing's parent when the drawing was created, which Archicad uses to update image and PDF drawings (API_DrawingType::parentOriginalScale), e.g. 0.01 for 1:100. Read-only."
+            },
+            "isScheduleAdjusted": {
+                "type": "boolean",
+                "description": "An internal flag of the Interactive Element Schedule (API_DrawingType::isScheduleAdjusted). Read-only."
+            },
+            "isMultiPageDrawing": {
+                "type": "boolean",
+                "description": "Whether the drawing is split over several layout pages, which only a drawing of an Interactive Schedule can be (API_DrawingType::isMultiPageDrawing). Read-only."
+            },
+            "pageOffset": {
+                "$ref": "#/Coordinate2D",
+                "description": "Offset of the next page's position, in meters on the layout (API_DrawingType::pageOffset). Present only when isMultiPageDrawing is true. Read-only."
+            },
+            "pageNumberX": {
+                "type": "integer",
+                "description": "Number of pages in the x direction (API_DrawingType::pageNumberX). Present only when isMultiPageDrawing is true. Read-only."
+            },
+            "pageNumberY": {
+                "type": "integer",
+                "description": "Number of pages in the y direction (API_DrawingType::pageNumberY). Present only when isMultiPageDrawing is true. Read-only."
             }
         },
         "additionalProperties": false,
@@ -23728,6 +23811,58 @@
             "manualUpdate": {
                 "type": "boolean",
                 "description": "The Drawing Manager's Update Type: true for Manual, false for Automatic (API_DrawingType::manualUpdate). The item fails when Archicad keeps the old value."
+            },
+            "titlePreviewMode": {
+                "$ref": "#/DrawingTitlePreviewMode"
+            },
+            "titleUseUniformTextFormat": {
+                "type": "boolean",
+                "description": "Whether the drawing title uses the font and style set on the Title panel of Drawing Settings (titleFontName, titleBold, titleItalic, titleUnderline, titleTextPenIndex, titleTextSize) for all its texts, instead of the title object's own (API_DrawingTitle::useUniformTextFormat). The item fails when Archicad keeps the old value, as for every title setting below."
+            },
+            "titleFontIndex": {
+                "type": "integer",
+                "description": "Font attribute index of the drawing title's text (API_DrawingTitle::font), as GetFontsByName reports it."
+            },
+            "titleFontName": {
+                "type": "string",
+                "description": "Name of the font of the drawing title's text, as the Font attributes carry it, e.g. 'Arial'. Resolved to the font's index, taking precedence over titleFontIndex; the item fails when no loaded font has the name."
+            },
+            "titleBold": {
+                "type": "boolean",
+                "description": "Whether the drawing title's text is bold. The title's other style flags are kept."
+            },
+            "titleItalic": {
+                "type": "boolean",
+                "description": "Whether the drawing title's text is italic. The title's other style flags are kept."
+            },
+            "titleUnderline": {
+                "type": "boolean",
+                "description": "Whether the drawing title's text is underlined. The title's other style flags are kept."
+            },
+            "titleTextPenIndex": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255,
+                "description": "Pen index of the drawing title's text (API_DrawingTitle::textPen)."
+            },
+            "titleTextSize": {
+                "type": "number",
+                "minimum": 0, "not": {"enum": [0]},
+                "description": "Size of the drawing title's text, as Archicad stores it for the Title panel of Drawing Settings (API_DrawingTitle::textSize; text sizes in Archicad's API are in millimeters)."
+            },
+            "titleFlipped": {
+                "type": "boolean",
+                "description": "Whether the drawing title object is flipped (API_DrawingTitle::flipped)."
+            },
+            "titleUseUniformSymbolPens": {
+                "type": "boolean",
+                "description": "Whether the drawing title uses the pen set on the Title panel of Drawing Settings (titlePenIndex) for its lines and symbol, instead of the title object's own pens (API_DrawingTitle::useUniformSymbolPens)."
+            },
+            "titlePenIndex": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255,
+                "description": "The common pen index of the drawing title's lines and symbol (API_DrawingTitle::pen)."
             }
         },
         "additionalProperties": false
