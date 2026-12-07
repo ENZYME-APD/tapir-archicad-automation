@@ -1,8 +1,16 @@
 {
   "title": "CreateHatches accepts a closed outline (last point repeating the first) and a copy made from GetDetailsOfElements' own coordinates and arcs",
-  "minTapir": "2.0.1",
-  "requiresEmpty": [ "Hatch" ],
+  "minTapir": "2.1.1",
+  "requiresEmpty": [],
   "steps": [
+    {
+      "id": "the hatches the template already has (Archicad 26 GER's has one)",
+      "command": "GetModelSummary",
+      "creates": false,
+      "params": { "filter": { "types": [ "Hatch" ] } },
+      "save": { "hatchesBefore": "elementCount" },
+      "expect": [ { "path": "elementCount", "exists": true } ]
+    },
     {
       "id": "a closed square, as in the issue, and an open one with an arc on its closing edge",
       "command": "CreateHatches",
@@ -110,11 +118,12 @@
       ]
     },
     {
-      "id": "only the four valid hatches exist",
-      "command": "GetElementsByType",
+      "id": "only the four valid hatches were added",
+      "command": "GetModelSummary",
       "creates": false,
-      "params": { "elementType": "Hatch" },
-      "expect": [ { "path": "elements", "len": 4 } ]
+      "params": { "filter": { "types": [ "Hatch" ] } },
+      "save": { "hatchesAfter": "elementCount" },
+      "expect": [ { "expr": "${hatchesAfter} - ${hatchesBefore}", "eq": 4, "name": "four hatches more than the template has" } ]
     }
   ],
   "teardown": [
