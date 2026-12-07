@@ -174,6 +174,30 @@ static LibraryPartTextSectionSetter GetLibraryPartTextSectionSetter (GSType sect
     }
     return script->set;
 }
+
+// Reads the keywords of a part changed in a file back with GSMObject::GetKeywords, the getter of what
+// SetKeywords writes: Archicad need not give the keywords of such a part as a Keywords section (#3509).
+// Returns the failure when they are not the text, else nothing.
+static GS::Optional<GS::ObjectState> ReadBackLibraryPartKeywords (const ACAPI::Library::LibraryManager& libraryManager, const GS::UniString& fileName, const GS::UniString& name, const GS::UniString& typeName, const GS::UniString& text)
+{
+    const GS::UniString failure = "The '" + typeName + "' section of the library part '" + name + "' does not have the new text after the update.";
+    auto libPart = GetLibPartByAnyName (libraryManager, fileName);
+    if (libPart.IsErr ()) {
+        return CreateFailedExecutionResult (libPart.UnwrapErr ().kind, failure);
+    }
+    auto gsmObject = libraryManager.GetGSMObjectOfLibPart (libPart.Unwrap ());
+    if (gsmObject.IsErr ()) {
+        return CreateFailedExecutionResult (gsmObject.UnwrapErr ().kind, failure);
+    }
+    auto keywords = gsmObject->GetKeywords ();
+    if (keywords.IsErr ()) {
+        return CreateFailedExecutionResult (keywords.UnwrapErr ().kind, failure);
+    }
+    if (NormalizeLineEndings (keywords.Unwrap ()) != NormalizeLineEndings (text)) {
+        return CreateFailedExecutionResult (APIERR_GENERAL, failure);
+    }
+    return GS::NoValue;
+}
 #endif
 
 // A section changed in a file, read back once the libraries are reloaded.
@@ -339,6 +363,15 @@ GS::ObjectState UpdateLibraryPartSectionsCommand::Execute (const GS::ObjectState
             });
             GS::UniString currentText;
             GSErrCode err = TAPIR_LibraryPart_GetSection (libInd, &section, &sectionHdl, &currentText);
+#ifdef ServerMainVers_2800
+            // A part changed in a file may keep its keywords where the section functions do not find
+            // them (a part CreateLibraryPartFromElements made with keywords, #3509); SetKeywords
+            // writes them there all the same, and the read-back shows whether it took effect.
+            if (err != NoError && !editableInLibrary && section.sectType == API_SectKeywords && section.subIdent == 0) {
+                executionResults (ChangeSectionInFile (section, typeName, text));
+                continue;
+            }
+#endif
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, "The library part '" + name + "' has no '" + typeName + "' section with this subIdent. Only existing sections are updated."));
                 continue;
@@ -382,7 +415,9 @@ GS::ObjectState UpdateLibraryPartSectionsCommand::Execute (const GS::ObjectState
                 results[readBack.resultIndex] = CreateFailedExecutionResult (findErr, "The library part '" + name + "' is not loaded after the libraries were reloaded, so the '" + readBack.typeName + "' section could not be read back.");
                 continue;
             }
-            GS::Optional<GS::ObjectState> readBackFailure = ReadBackLibraryPartSection (reloadedLibInd, name, readBack.section, readBack.typeName, readBack.text);
+            GS::Optional<GS::ObjectState> readBackFailure = readBack.section.sectType == API_SectKeywords && libraryManager.IsOk ()
+                ? ReadBackLibraryPartKeywords (*libraryManager, fileName, name, readBack.typeName, readBack.text)
+                : ReadBackLibraryPartSection (reloadedLibInd, name, readBack.section, readBack.typeName, readBack.text);
             if (readBackFailure.HasValue ()) {
                 results[readBack.resultIndex] = readBackFailure.Get ();
             }
