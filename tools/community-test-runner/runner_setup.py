@@ -132,6 +132,10 @@ def run(config_path: Path | str, yes: bool, claude_skill: bool) -> int:
         if ac["version"] in chosen:
             entry = dict(ac, startTimeout=300, quitTimeout=180)
             entry.update({k: v for k, v in previous.get(ac["version"], {}).items() if k not in ("archicadExe",)})
+            if r.stock_picked(entry) and entry["blankTemplate"] != ac["blankTemplate"]:
+                print(f"  Archicad {ac['version']}: the template changes from {Path(entry['blankTemplate']).name} to "
+                      f"{Path(ac['blankTemplate']).name}, its stock template.")
+                entry["blankTemplate"] = ac["blankTemplate"]
             try:
                 swap = [] if entry.get("addonFile") else host.addon_list(ac).swap_files()
             except RuntimeError:

@@ -7,6 +7,7 @@
 #include "Base64Converter.hpp"
 #include "File.hpp"
 #include "Location.hpp"
+#include "MissingIndices.hpp"
 #ifdef ServerMainVers_2900
 #include "ACAPI/Favorite.hpp"
 #include "FileSystem.hpp"
@@ -55,10 +56,15 @@ GS::Optional<GS::ObjectState> CreateElementsCommandBase::CreateElement (API_Elem
     const API_Element requestedElement = element;
     const GSErrCode err = ACAPI_Element_Create (&element, &memo);
     if (err != NoError) {
-        const GS::UniString context = GetCreateFailureContext (requestedElement, parameters);
-        return CreateErrorResponse (err, "Failed to create new " + GetElementTypeNonLocalizedName (elemTypeID) + (context.IsEmpty () ? GS::UniString () : GS::UniString (".") + context));
+        return CreateFailureResponse (err, requestedElement, memo, parameters);
     }
     return {};
+}
+
+GS::ObjectState CreateElementsCommandBase::CreateFailureResponse (GSErrCode err, const API_Element& requestedElement, const API_ElementMemo& memo, const GS::ObjectState& parameters) const
+{
+    const GS::UniString context = GetCreateFailureContext (requestedElement, parameters) + GetMissingIndicesOfNewElement (err, requestedElement, &memo, nullptr, &parameters);
+    return CreateErrorResponse (err, "Failed to create new " + GetElementTypeNonLocalizedName (elemTypeID) + (context.IsEmpty () ? GS::UniString () : GS::UniString (".") + context));
 }
 
 // The element types of these Create* commands that exist only in the model (floor plan and 3D),
@@ -2748,18 +2754,6 @@ static GS::Optional<GS::UniString> CheckPolylineRepeatedPoints (const GS::Array<
 
 // Defined with the object commands below.
 static bool ResolveAttributeIndex (const GS::ObjectState& attributeId, API_AttrTypeID attributeType, API_AttributeIndex& attributeIndex);
-
-static bool AttributeIndexExists (API_AttrTypeID attributeType, Int32 index)
-{
-    API_Attribute attribute = {};
-    attribute.header.typeID = attributeType;
-    attribute.header.index = ACAPI_CreateAttributeIndex (index);
-    if (ACAPI_Attribute_Get (&attribute) != NoError) {
-        return false;
-    }
-    DisposeAttribute (attribute);
-    return true;
-}
 
 // ACAPI_ELEMENT_MASK_SET marks a member by its first byte, so both members of an
 // API_ExtendedPenType are marked, the color override too.
@@ -7138,8 +7132,7 @@ GS::Optional<GS::ObjectState> CreateRailingsCommand::CreateElement (API_Element&
         const API_Element requestedElement = element;
         const GSErrCode err = CreateRailingFromFavoriteDefaults (railingFavoriteName, element, memo);
         if (err != NoError) {
-            const GS::UniString context = GetCreateFailureContext (requestedElement, parameters);
-            return CreateErrorResponse (err, "Failed to create new " + GetElementTypeNonLocalizedName (elemTypeID) + (context.IsEmpty () ? GS::UniString () : GS::UniString (".") + context));
+            return CreateFailureResponse (err, requestedElement, memo, parameters);
         }
         return {};
     }
