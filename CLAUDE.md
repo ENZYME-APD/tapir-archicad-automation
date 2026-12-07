@@ -960,7 +960,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
 - `field_coverage_issues.yml` — works through the field coverage's generic-only fields, a few issues
   at a time. While fewer than `FIELD_COVERAGE_PARALLEL` (default 4; the model's run limit, not the testers, sets it) issues labelled `field-coverage` are
   open, `tools/field_coverage_issue.py` picks the next fields (the element type with the most first,
-  whole types, at most six parts of `FIELD_COVERAGE_BATCH`, default 15; never a type of a family an open
+  whole types, at most six parts split by element type, the issue's Part column: one type per part, so two
+  parts rarely change the same definition, a type of more than `FIELD_COVERAGE_BATCH` fields, default 15, in
+  several of about equal size; never a type of a family an open
   issue works on (railings, stairs and curtain walls with their parts, and the other `FAMILIES` of the
   script), so two issues never change the same commands; fields the field round trip audit measured as
   refused by `SetElementFields` left out), opens an issue that asks for a key of their own in the type's
