@@ -1,0 +1,151 @@
+{
+  "title": "ModifyRailings sets the rail connection model of a railing's default node and GetDetailsOfElements reads it back (#3669)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a two-segment railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          { "coordinates": [ { "x": 640.0, "y": 540.0 }, { "x": 644.0, "y": 540.0 }, { "x": 644.0, "y": 543.0 } ], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0 }
+        ]
+      },
+      "save": { "r": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "railing created" } ]
+    },
+    {
+      "id": "GetDetailsOfElements reads the rail connection model",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.connectionType", "exists": true, "name": "connectionType of the rail connection model" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.directFillet", "exists": true, "name": "directFillet of the rail connection model" }
+      ]
+    },
+    {
+      "id": "first values: a gooseneck connection, tangential, with every length set",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "defaultNode": {
+              "railConnection": {
+                "connectionType": "GooseneckRailConnection",
+                "baseConnection": "Tangential",
+                "railEndOffset": 0.013,
+                "railEndFillet": 0.017,
+                "firstExtrusionLength": 0.071,
+                "secondExtrusionLength": 0.093,
+                "horizontalFillet": 0.023,
+                "gooseneckFillet": 0.029,
+                "gooseneckOffset": 0.031,
+                "verticalBottomFillet": 0.037,
+                "directFillet": 0.041
+              }
+            }
+          }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "first values accepted and read back by the command" } ]
+    },
+    {
+      "id": "read the first values back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.connectionType", "eq": "GooseneckRailConnection", "name": "connection type Gooseneck" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.baseConnection", "eq": "Tangential", "name": "base connection Tangential" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.railEndOffset", "approx": 0.013, "name": "railEndOffset" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.railEndFillet", "approx": 0.017, "name": "railEndFillet" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.firstExtrusionLength", "approx": 0.071, "name": "firstExtrusionLength" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.secondExtrusionLength", "approx": 0.093, "name": "secondExtrusionLength" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.horizontalFillet", "approx": 0.023, "name": "horizontalFillet" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.gooseneckFillet", "approx": 0.029, "name": "gooseneckFillet" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.gooseneckOffset", "approx": 0.031, "name": "gooseneckOffset" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.verticalBottomFillet", "approx": 0.037, "name": "verticalBottomFillet" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.directFillet", "approx": 0.041, "name": "directFillet" }
+      ]
+    },
+    {
+      "id": "second values: a direct connection, horizontal, with other lengths",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "defaultNode": {
+              "railConnection": {
+                "connectionType": "DirectRailConnection",
+                "baseConnection": "Horizontal",
+                "railEndOffset": 0.021,
+                "railEndFillet": 0.011,
+                "firstExtrusionLength": 0.083,
+                "secondExtrusionLength": 0.067,
+                "horizontalFillet": 0.019,
+                "gooseneckFillet": 0.043,
+                "gooseneckOffset": 0.047,
+                "verticalBottomFillet": 0.053,
+                "directFillet": 0.059
+              }
+            }
+          }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "second values accepted and read back by the command" } ]
+    },
+    {
+      "id": "read the second values back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.connectionType", "eq": "DirectRailConnection", "name": "connection type Direct" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.baseConnection", "eq": "Horizontal", "name": "base connection Horizontal" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.railEndOffset", "approx": 0.021, "name": "railEndOffset changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.railEndFillet", "approx": 0.011, "name": "railEndFillet changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.firstExtrusionLength", "approx": 0.083, "name": "firstExtrusionLength changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.secondExtrusionLength", "approx": 0.067, "name": "secondExtrusionLength changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.horizontalFillet", "approx": 0.019, "name": "horizontalFillet changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.gooseneckFillet", "approx": 0.043, "name": "gooseneckFillet changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.gooseneckOffset", "approx": 0.047, "name": "gooseneckOffset changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.verticalBottomFillet", "approx": 0.053, "name": "verticalBottomFillet changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.directFillet", "approx": 0.059, "name": "directFillet changed" }
+      ]
+    },
+    {
+      "id": "a change of the rail end model alone keeps the rail connection model",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          { "elementId": { "guid": "${r}" }, "defaultNode": { "railEnd": { "filletRadius": 0.027 } } }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "rail end change accepted" } ]
+    },
+    {
+      "id": "read the rail connection model after the rail end change",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.filletRadius", "approx": 0.027, "name": "rail end filletRadius changed" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.connectionType", "eq": "DirectRailConnection", "name": "connection type kept" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.railEndOffset", "approx": 0.021, "name": "railEndOffset kept" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.directFillet", "approx": 0.059, "name": "directFillet kept" }
+      ]
+    },
+    {
+      "id": "an empty railConnection is refused",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "defaultNode": { "railConnection": {} } } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": false, "name": "nothing to change is an error" } ]
+    }
+  ]
+}

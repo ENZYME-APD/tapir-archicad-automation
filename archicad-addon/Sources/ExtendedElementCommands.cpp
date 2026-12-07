@@ -33297,6 +33297,95 @@ void AppendRailingRailEndNotApplied (GS::UniString& notApplied, const char* what
     checkEnum ("secondExtrusionMode", change.secondExtrusionMode, got.secondExtrusionMode, RailEndExtrusionModeNames);
 }
 
+// The names of the settings of a rail connection, as GetDetailsOfElements gives them (AddRailingRailConnectionSettings).
+const RailingEnumName<API_RailConnectionTypeID> RailConnectionTypeNames[] = {
+    { APICT_NoRailConnection, "NoRailConnection" }, { APICT_GooseneckRailConnection, "GooseneckRailConnection" }, { APICT_DirectRailConnection, "DirectRailConnection" }
+};
+const RailingEnumName<API_RailBaseBaseConnectionID> RailConnectionBaseConnectionNames[] = {
+    { APIBB_Horizontal, "Horizontal" }, { APIBB_Tangential, "Tangential" }
+};
+constexpr UIndex RailConnectionLengthCount = 9;
+const std::pair<const char*, double API_RailingRailConnectionType::*> RailConnectionLengths[RailConnectionLengthCount] = {
+    { "railEndOffset", &API_RailingRailConnectionType::railEndOffset },
+    { "railEndFillet", &API_RailingRailConnectionType::railEndFillet },
+    { "firstExtrusionLength", &API_RailingRailConnectionType::firstExtrusionLength },
+    { "secondExtrusionLength", &API_RailingRailConnectionType::secondExtrusionLength },
+    { "horizontalFillet", &API_RailingRailConnectionType::horizontalFillet },
+    { "gooseneckFillet", &API_RailingRailConnectionType::gooseneckFillet },
+    { "gooseneckOffset", &API_RailingRailConnectionType::gooseneckOffset },
+    { "verticalBottomFillet", &API_RailingRailConnectionType::verticalBottomFillet },
+    { "directFillet", &API_RailingRailConnectionType::directFillet }
+};
+
+// A change to a rail connection model of a railing's default node (API_RailingRailConnectionType, #3669).
+// lengths holds the values of RailConnectionLengths, in its order.
+struct RailingRailConnectionChange {
+    GS::Optional<API_RailConnectionTypeID>      type;
+    GS::Optional<API_RailBaseBaseConnectionID>  baseConnection;
+    GS::Optional<double>                        lengths[RailConnectionLengthCount];
+};
+
+// Reads a RailingRailConnectionChange object. Returns an error text, or nothing.
+GS::Optional<GS::UniString> ReadRailingRailConnectionChange (const GS::ObjectState& os, const GS::UniString& prefix, RailingRailConnectionChange& change)
+{
+    GS::Optional<GS::UniString> error = ReadRailingEnum (os, "connectionType", RailConnectionTypeNames, prefix, change.type);
+    if (!error.HasValue ()) {
+        error = ReadRailingEnum (os, "baseConnection", RailConnectionBaseConnectionNames, prefix, change.baseConnection);
+    }
+    if (error.HasValue ()) {
+        return error;
+    }
+    bool hasFields = change.type.HasValue () || change.baseConnection.HasValue ();
+    for (UIndex i = 0; i < RailConnectionLengthCount; ++i) {
+        double value = 0.0;
+        if (os.Get (RailConnectionLengths[i].first, value)) {
+            change.lengths[i] = value;
+            hasFields = true;
+        }
+    }
+    if (!hasFields) {
+        return GS::UniString (prefix + "no fields to modify.");
+    }
+    return GS::NoValue;
+}
+
+// Writes a rail connection change into a rail connection model and sets the changed fields in its mask.
+void ApplyRailingRailConnectionChange (API_RailingRailConnectionType& connection, API_RailingRailConnectionType& mask, const RailingRailConnectionChange& change)
+{
+    if (change.type.HasValue ()) {
+        connection.type = change.type.Get ();
+        MaskWholeMember (mask.type);
+    }
+    if (change.baseConnection.HasValue ()) {
+        connection.baseConnection = change.baseConnection.Get ();
+        MaskWholeMember (mask.baseConnection);
+    }
+    for (UIndex i = 0; i < RailConnectionLengthCount; ++i) {
+        if (change.lengths[i].HasValue ()) {
+            connection.*RailConnectionLengths[i].second = change.lengths[i].Get ();
+            MaskWholeMember (mask.*RailConnectionLengths[i].second);
+        }
+    }
+}
+
+// Compares a rail connection model read back after the command with the change asked for, and appends
+// what differs to notApplied, the model named by what.
+void AppendRailingRailConnectionNotApplied (GS::UniString& notApplied, const char* what, const RailingRailConnectionChange& change, const API_RailingRailConnectionType& got, double tolerance)
+{
+    if (change.type.HasValue () && change.type.Get () != got.type) {
+        notApplied += GS::UniString::Printf (" connectionType of %s is %s.", what, GetRailingEnumName (got.type, RailConnectionTypeNames));
+    }
+    if (change.baseConnection.HasValue () && change.baseConnection.Get () != got.baseConnection) {
+        notApplied += GS::UniString::Printf (" baseConnection of %s is %s.", what, GetRailingEnumName (got.baseConnection, RailConnectionBaseConnectionNames));
+    }
+    for (UIndex i = 0; i < RailConnectionLengthCount; ++i) {
+        const double gotValue = got.*RailConnectionLengths[i].second;
+        if (change.lengths[i].HasValue () && std::abs (gotValue - change.lengths[i].Get ()) > tolerance) {
+            notApplied += GS::UniString::Printf (" %s of %s is %.4f.", RailConnectionLengths[i].first, what, gotValue);
+        }
+    }
+}
+
 // A change to the default node of a railing (API_RailingType::defNode, #3669).
 struct RailingDefaultNodeChange {
     GS::Optional<bool>                  visible;
@@ -33305,6 +33394,7 @@ struct RailingDefaultNodeChange {
     GS::Optional<UInt32>                postBottomRailIndex;
     GS::Optional<UInt32>                postTopRailIndex;
     GS::Optional<RailingRailEndChange>  railEnd;
+    GS::Optional<RailingRailConnectionChange> railConnection;
 };
 
 // Reads the defaultNode object of a ModifyRailings item. Returns an error text, or nothing.
@@ -33345,8 +33435,18 @@ GS::Optional<GS::UniString> ReadRailingDefaultNodeChange (const GS::ObjectState&
         }
         change.railEnd = railEndChange;
     }
+    GS::ObjectState railConnection;
+    if (os.Get ("railConnection", railConnection)) {
+        RailingRailConnectionChange railConnectionChange;
+        GS::Optional<GS::UniString> error = ReadRailingRailConnectionChange (railConnection, "defaultNode: railConnection: ", railConnectionChange);
+        if (error.HasValue ()) {
+            return error;
+        }
+        change.railConnection = railConnectionChange;
+    }
     if (!change.visible.HasValue () && !change.unifyPatterns.HasValue () && !change.isStatic.HasValue () &&
-        !change.postBottomRailIndex.HasValue () && !change.postTopRailIndex.HasValue () && !change.railEnd.HasValue ()) {
+        !change.postBottomRailIndex.HasValue () && !change.postTopRailIndex.HasValue () && !change.railEnd.HasValue () &&
+        !change.railConnection.HasValue ()) {
         return GS::UniString ("defaultNode: no fields to modify.");
     }
     result = change;
@@ -33379,6 +33479,9 @@ void ApplyRailingDefaultNodeChange (API_Element& element, API_Element& mask, con
     if (change.railEnd.HasValue ()) {
         ApplyRailingRailEndChange (element.railing.defNode.defRailEnd, mask.railing.defNode.defRailEnd, change.railEnd.Get ());
     }
+    if (change.railConnection.HasValue ()) {
+        ApplyRailingRailConnectionChange (element.railing.defNode.defRailConnection, mask.railing.defNode.defRailConnection, change.railConnection.Get ());
+    }
 }
 
 // Compares the default node read back after the command with the change asked for, and appends what
@@ -33402,6 +33505,9 @@ void AppendRailingDefaultNodeNotApplied (GS::UniString& notApplied, const Railin
     if (change.railEnd.HasValue ()) {
         AppendRailingRailEndNotApplied (notApplied, "the rail end model of the default node", change.railEnd.Get (), got.defNode.defRailEnd, tolerance);
     }
+    if (change.railConnection.HasValue ()) {
+        AppendRailingRailConnectionNotApplied (notApplied, "the rail connection model of the default node", change.railConnection.Get (), got.defNode.defRailConnection, tolerance);
+    }
 }
 
 struct RailingCheck {
@@ -33424,7 +33530,7 @@ struct RailingCheck {
 
 // The fields of the railing element itself are changed first, without its memo: the reference line,
 // posts and rails stay as they are. So is its default node (defNode, #3669), the node model with its
-// post and rail end models. The height goes to defSegment.height, as the DevKit's Element_Test
+// post, rail end and rail connection models. The height goes to defSegment.height, as the DevKit's Element_Test
 // (Do_Railing_Edit) changes it, and to every segment as a subelement. Then single segments and nodes are
 // changed as subelements (ChangeRailingSegment, ChangeRailingNode), and so are the top rail, rails and
 // handrails of a segment (ChangeRailingComponent, #2572), its inner posts, panels and baluster sets and
