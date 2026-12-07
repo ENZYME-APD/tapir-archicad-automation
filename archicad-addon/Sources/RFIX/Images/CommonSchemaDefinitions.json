@@ -25464,7 +25464,7 @@
     },
     "LabelSymbolStyleSettableDetails": {
         "type": "object",
-        "description": "Every user-configurable style setting specific to a Symbol-class Label (top-level API_LabelType fields documented as 'for symbol labels only'). Shared by CreateLabels ('symbolStyle'), ModifyLabels ('symbolStyle'), and the Get response.",
+        "description": "Every user-configurable style setting specific to a Symbol-class Label: the top-level API_LabelType fields documented as 'for symbol labels only', and the pens and attributes of the symbol itself (API_LabelType::u.symbol, with the keys an Object has for them; ModifyLabels fails the item, naming the keys, when one of these reads back other than written). Shared by CreateLabels ('symbolStyle'), ModifyLabels ('symbolStyle'), and the Get response.",
         "properties": {
             "textWay": { "$ref": "#/LabelTextDirection", "description": "The same setting as the label's own textWay, kept here for a Symbol label. Give it in one of the two places only." },
             "fontIndex": { "type": "integer", "description": "Font attribute index." },
@@ -25480,7 +25480,18 @@
             "effectStrikeout": { "type": "boolean" },
             "effectSuperscript": { "type": "boolean" },
             "effectSubscript": { "type": "boolean" },
-            "effectProtected": { "type": "boolean" }
+            "effectProtected": { "type": "boolean" },
+            "pen": { "type": "integer", "description": "Pen of the label symbol's drawing (API_LabelType::u.symbol.pen); used unless useObjectPens is true." },
+            "lineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the label symbol's lines (API_LabelType::u.symbol.ltypeInd); used unless useObjectLineTypes is true. Absent when the label has none." },
+            "surfaceId": { "$ref": "#/AttributeId", "description": "Surface of the label symbol (API_LabelType::u.symbol.mat); used unless useObjectMaterials is true. Absent when the label has none." },
+            "sectionFillId": { "$ref": "#/AttributeId", "description": "Fill of the label symbol's cut parts (API_LabelType::u.symbol.sectFill); used unless useObjectSectionAttributes is true. Absent when the label has none." },
+            "sectionFillPen": { "type": "integer", "description": "Pen of that fill (API_LabelType::u.symbol.sectFillPen)." },
+            "sectionFillBackgroundPen": { "type": "integer", "description": "Background pen of that fill (API_LabelType::u.symbol.sectBGPen)." },
+            "sectionContourPen": { "type": "integer", "description": "Contour pen of that fill (API_LabelType::u.symbol.sectContPen)." },
+            "useObjectPens": { "type": "boolean", "description": "Use the pens defined in the label's library part instead of 'pen'." },
+            "useObjectLineTypes": { "type": "boolean", "description": "Use the line types defined in the label's library part instead of 'lineTypeId'." },
+            "useObjectMaterials": { "type": "boolean", "description": "Use the surfaces defined in the label's library part instead of 'surfaceId'." },
+            "useObjectSectionAttributes": { "type": "boolean", "description": "Use the section attributes defined in the label's library part instead of 'sectionFillId'/'sectionFillPen'/'sectionFillBackgroundPen'/'sectionContourPen'." }
         },
         "additionalProperties": false
     },

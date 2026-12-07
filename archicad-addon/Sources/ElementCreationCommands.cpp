@@ -6358,6 +6358,7 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
             API_ElementMemo memo = {};
             const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
             bool contentChanged = false;
+            const GS::ObjectState* symbolStyleOS = nullptr;
 
             if (element.label.labelClass == APILblClass_Text) {
                 const GS::ObjectState* styleOS = item.Get ("style");
@@ -6404,7 +6405,7 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
 #endif
                 }
             } else {
-                const GS::ObjectState* symbolStyleOS = item.Get ("symbolStyle");
+                symbolStyleOS = item.Get ("symbolStyle");
                 if (symbolStyleOS != nullptr) {
                     auto symbolStyleErr = TextLabelDetails::ApplyLabelSymbolStyleSettableDetails (*symbolStyleOS, element.label, &mask);
                     if (symbolStyleErr.HasValue ()) {
@@ -6431,6 +6432,18 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
                 if (arrowErr.HasValue ()) {
                     executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *arrowErr));
                     continue;
+                }
+            }
+            if (err == NoError && symbolStyleOS != nullptr) {
+                // No success when Archicad kept a given symbol pen or attribute as it was.
+                API_Element readBack = {};
+                readBack.header.guid = element.header.guid;
+                if (ACAPI_Element_Get (&readBack) == NoError) {
+                    const GS::UniString notApplied = TextLabelDetails::LabelSymbolStyleFieldsNotApplied (*symbolStyleOS, element.label, readBack.label);
+                    if (!notApplied.IsEmpty ()) {
+                        executionResults (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not apply these symbolStyle fields of the Label, they read back unchanged or different: " + notApplied + ". The other given fields were applied."));
+                        continue;
+                    }
                 }
             }
             if (err == NoError && begCOS != nullptr) {
@@ -9226,6 +9239,27 @@ void AddLabelSymbolStyleDetails (GS::ObjectState& os, const API_LabelType& label
     os.Add ("effectSuperscript", (label.effectsBits & APIEffect_SuperScript) != 0);
     os.Add ("effectSubscript", (label.effectsBits & APIEffect_SubScript) != 0);
     os.Add ("effectProtected", (label.effectsBits & APIEffect_Protected) != 0);
+
+    // The symbol's own pens and attributes (API_ObjectType, "a symbol label" in its DevKit comment),
+    // with the keys an Object has for the same fields.
+    const API_ObjectType& symbol = label.u.symbol;
+    os.Add ("pen", (Int32) symbol.pen);
+    if (symbol.ltypeInd != APIInvalidAttributeIndex) {
+        os.Add ("lineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, symbol.ltypeInd)));
+    }
+    if (symbol.mat != APIInvalidAttributeIndex) {
+        os.Add ("surfaceId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_MaterialID, symbol.mat)));
+    }
+    if (symbol.sectFill != APIInvalidAttributeIndex) {
+        os.Add ("sectionFillId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_FilltypeID, symbol.sectFill)));
+    }
+    os.Add ("sectionFillPen", (Int32) symbol.sectFillPen);
+    os.Add ("sectionFillBackgroundPen", (Int32) symbol.sectBGPen);
+    os.Add ("sectionContourPen", (Int32) symbol.sectContPen);
+    os.Add ("useObjectPens", symbol.useObjPens);
+    os.Add ("useObjectLineTypes", symbol.useObjLtypes);
+    os.Add ("useObjectMaterials", symbol.useObjMaterials);
+    os.Add ("useObjectSectionAttributes", symbol.useObjSectAttrs);
 }
 
 GS::Optional<GS::ObjectState> ApplyLabelSymbolStyleSettableDetails (const GS::ObjectState& details, API_LabelType& label, API_Element* mask)
@@ -9286,7 +9320,85 @@ GS::Optional<GS::ObjectState> ApplyLabelSymbolStyleSettableDetails (const GS::Ob
         if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, effectsBits);
     }
 
+    // The symbol's own pens and attributes, as CreateObjects / ModifyObjects write them on an Object.
+    API_ObjectType& symbol = label.u.symbol;
+    Int32 penValue = 0;
+    if (details.Get ("pen", penValue)) {
+        symbol.pen = (short) penValue;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.pen);
+    }
+    const GS::ObjectState* lineTypeIdOS = details.Get ("lineTypeId");
+    if (lineTypeIdOS != nullptr) {
+        if (!ResolveAttributeIndex (*lineTypeIdOS, API_LinetypeID, symbol.ltypeInd)) {
+            return CreateErrorResponse (APIERR_BADPARS, "Invalid 'lineTypeId' line type reference.");
+        }
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.ltypeInd);
+    }
+    const GS::ObjectState* surfaceIdOS = details.Get ("surfaceId");
+    if (surfaceIdOS != nullptr) {
+        if (!ResolveAttributeIndex (*surfaceIdOS, API_MaterialID, symbol.mat)) {
+            return CreateErrorResponse (APIERR_BADPARS, "Invalid 'surfaceId' surface reference.");
+        }
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.mat);
+    }
+    const GS::ObjectState* sectionFillIdOS = details.Get ("sectionFillId");
+    if (sectionFillIdOS != nullptr) {
+        if (!ResolveAttributeIndex (*sectionFillIdOS, API_FilltypeID, symbol.sectFill)) {
+            return CreateErrorResponse (APIERR_BADPARS, "Invalid 'sectionFillId' fill reference.");
+        }
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.sectFill);
+    }
+    if (details.Get ("sectionFillPen", penValue)) {
+        symbol.sectFillPen = (short) penValue;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.sectFillPen);
+    }
+    if (details.Get ("sectionFillBackgroundPen", penValue)) {
+        symbol.sectBGPen = (short) penValue;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.sectBGPen);
+    }
+    if (details.Get ("sectionContourPen", penValue)) {
+        symbol.sectContPen = (short) penValue;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.sectContPen);
+    }
+    if (details.Get ("useObjectPens", symbol.useObjPens)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.useObjPens);
+    }
+    if (details.Get ("useObjectLineTypes", symbol.useObjLtypes)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.useObjLtypes);
+    }
+    if (details.Get ("useObjectMaterials", symbol.useObjMaterials)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.useObjMaterials);
+    }
+    if (details.Get ("useObjectSectionAttributes", symbol.useObjSectAttrs)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.useObjSectAttrs);
+    }
+
     return {};
+}
+
+GS::UniString LabelSymbolStyleFieldsNotApplied (const GS::ObjectState& symbolStyle, const API_LabelType& wanted, const API_LabelType& got)
+{
+    GS::UniString notApplied;
+    const auto check = [&] (const char* key, bool differs) {
+        if (symbolStyle.Contains (GS::String (key)) && differs) {
+            if (!notApplied.IsEmpty ()) {
+                notApplied += " ";
+            }
+            notApplied += GS::UniString (key);
+        }
+    };
+    check ("pen", got.u.symbol.pen != wanted.u.symbol.pen);
+    check ("lineTypeId", got.u.symbol.ltypeInd != wanted.u.symbol.ltypeInd);
+    check ("surfaceId", got.u.symbol.mat != wanted.u.symbol.mat);
+    check ("sectionFillId", got.u.symbol.sectFill != wanted.u.symbol.sectFill);
+    check ("sectionFillPen", got.u.symbol.sectFillPen != wanted.u.symbol.sectFillPen);
+    check ("sectionFillBackgroundPen", got.u.symbol.sectBGPen != wanted.u.symbol.sectBGPen);
+    check ("sectionContourPen", got.u.symbol.sectContPen != wanted.u.symbol.sectContPen);
+    check ("useObjectPens", got.u.symbol.useObjPens != wanted.u.symbol.useObjPens);
+    check ("useObjectLineTypes", got.u.symbol.useObjLtypes != wanted.u.symbol.useObjLtypes);
+    check ("useObjectMaterials", got.u.symbol.useObjMaterials != wanted.u.symbol.useObjMaterials);
+    check ("useObjectSectionAttributes", got.u.symbol.useObjSectAttrs != wanted.u.symbol.useObjSectAttrs);
+    return notApplied;
 }
 
 // API_LabelType::textWay is one field of the label, documented "for textual labels", and the
