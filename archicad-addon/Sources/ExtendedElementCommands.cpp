@@ -920,6 +920,9 @@ static void CopyDimensionNoteFields (const GS::ObjectState& noteOS, const API_No
     if (noteOS.Contains ("framePen")) {
         to.framePen = from.framePen;
     }
+    if (noteOS.Contains ("layerId")) {
+        to.noteLayer = from.noteLayer;
+    }
     if (noteOS.Contains ("justification")) {
         to.just = from.just;
     }
@@ -17266,6 +17269,12 @@ GS::ObjectState RecreateAngleDimensionsCommand::Execute (const GS::ObjectState& 
             }
             if (stepErr != NoError) {
                 stepError = CreateErrorResponse (stepErr, "Archicad could not create an angle dimension on the new lines with the settings of the old one. Nothing was changed.");
+                return stepErr;
+            }
+            const GS::UniString points3DNotKept = GetAngleDimensionPoints3DNotKept (createItem, element.angleDimension, created.angleDimension);
+            if (!points3DNotKept.IsEmpty ()) {
+                stepErr = APIERR_GENERAL;
+                stepError = CreateErrorResponse (stepErr, "Archicad did not apply:" + points3DNotKept + ". Nothing was changed.");
                 return stepErr;
             }
             newGuid = element.header.guid;

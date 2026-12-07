@@ -3,6 +3,8 @@
 Each line is given by two points; the dimension arc goes through arcPosition, whose side of the lines
 chooses the measured angle. The dimension is created in the current window (the floor plan, or a
 section or elevation), or in the database given by databaseId; favoriteName applies an Angle Dimension favorite.
+GetDetailsOfElements also returns the 3D location of each point (begCoordinate3D, endCoordinate3D), which
+CreateAngleDimensions takes as well.
 """
 import math
 import aclib
@@ -23,3 +25,4 @@ aclib.PrintJson (result)
 
 details = aclib.RunTapirCommand ('GetDetailsOfElements', {'elements': [result['elements'][0]]})
 print ('Measured angle: {:.1f} degrees'.format (math.degrees (details['detailsOfElements'][0]['details']['measuredAngle'])))
+print ('First point in 3D:', details['detailsOfElements'][0]['details']['firstLine']['begCoordinate3D'])

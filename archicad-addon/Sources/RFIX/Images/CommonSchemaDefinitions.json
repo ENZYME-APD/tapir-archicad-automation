@@ -19383,6 +19383,14 @@
             },
             "endCoordinate": {
                 "$ref": "#/Coordinate2D"
+            },
+            "begCoordinate3D": {
+                "$ref": "#/Coordinate3D",
+                "description": "The 3D location of the first point (API base[].loc3D), which an angle dimension drawn in a 3D Document measures; its x and y are normally those of begCoordinate. GetDetailsOfElements always returns it. Optional on input (CreateAngleDimensions, RecreateAngleDimensions): without it the point keeps the 3D location Archicad gives it; the new dimension is read back, and the item fails when Archicad does not keep it. ModifyAngleDimensions cannot change it, as it cannot change the points."
+            },
+            "endCoordinate3D": {
+                "$ref": "#/Coordinate3D",
+                "description": "The 3D location of the second point (API base[].loc3D), as begCoordinate3D for the first."
             }
         },
         "additionalProperties": false,
@@ -19817,7 +19825,7 @@
     },
     "DimensionNote": {
         "type": "object",
-        "description": "The text box of a dimension text (API_NoteType): its angle, background and frame, the alignment of a multiline text, and the style of the leader line a dimension text can have. The angle dimension, radial dimension and linear dimension commands (CreateAssociativeDimensions, CreateAssociativeDimensionsOnSection, CreateWallThicknessDimensions, ModifyAssociativeDimensions) take any of its fields as textBox, where only the fields given change, and GetDetailsOfElements always returns all of them. The texts of a level dimension (textBox and secondTextBox of the level dimension commands) have only textAngle, opaque, frame, backgroundPen and framePen: the level dimension commands refuse the other fields, and GetDetailsOfElements returns only these five for them. The leader line itself (whether the text has one, and its points) is not part of it: the DevKit gives leader lines only to angle dimensions, floor plan dimensions and hatches, and Archicad refuses them on level dimensions (#3059).",        "properties": {
+        "description": "The text box of a dimension text (API_NoteType): its angle, background and frame, the alignment of a multiline text, and the style of the leader line a dimension text can have. The angle dimension, radial dimension and linear dimension commands (CreateAssociativeDimensions, CreateAssociativeDimensionsOnSection, CreateWallThicknessDimensions, ModifyAssociativeDimensions) take any of its fields as textBox, where only the fields given change, and GetDetailsOfElements always returns all of them. The texts of a level dimension (textBox and secondTextBox of the level dimension commands) have only textAngle, opaque, frame, backgroundPen and framePen: the level dimension commands refuse the other fields (layerId too), and GetDetailsOfElements returns only these five for them. The leader line itself (whether the text has one, and its points) is not part of it: the DevKit gives leader lines only to angle dimensions, floor plan dimensions and hatches, and Archicad refuses them on level dimensions (#3059).",        "properties": {
             "textAngle": {
                 "type": "number",
                 "description": "The rotation angle of the text in radians (API noteAngle)."
@@ -19841,6 +19849,10 @@
                 "minimum": 1,
                 "maximum": 255,
                 "description": "The pen of the frame, used while frame is true (API framePen)."
+            },
+            "layerId": {
+                "$ref": "#/AttributeId",
+                "description": "The layer the DevKit stores for the dimension text (API noteLayer), apart from the layer of the dimension itself. On input it must be an existing layer; the dimension is read back, and the item fails, naming textBox.layerId, when Archicad does not keep it."
             },
             "justification": {
                 "$ref": "#/Justification",

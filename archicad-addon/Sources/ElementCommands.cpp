@@ -5492,14 +5492,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
 
             case API_AngleDimensionID: {
                 // The reference points as CreateAngleDimensions takes them, and the measured angle.
-                GS::ObjectState firstLine;
-                firstLine.Add ("begCoordinate", Create2DCoordinateObjectState (elem.angleDimension.base[0].loc));
-                firstLine.Add ("endCoordinate", Create2DCoordinateObjectState (elem.angleDimension.base[1].loc));
-                GS::ObjectState secondLine;
-                secondLine.Add ("begCoordinate", Create2DCoordinateObjectState (elem.angleDimension.base[2].loc));
-                secondLine.Add ("endCoordinate", Create2DCoordinateObjectState (elem.angleDimension.base[3].loc));
-                typeSpecificDetails.Add ("firstLine", firstLine);
-                typeSpecificDetails.Add ("secondLine", secondLine);
+                AddAngleDimensionLinesDetails (elem.angleDimension, typeSpecificDetails);
                 typeSpecificDetails.Add ("arcPosition", Create2DCoordinateObjectState (elem.angleDimension.pos));
                 typeSpecificDetails.Add ("arcCenter", Create2DCoordinateObjectState (elem.angleDimension.origo));
                 typeSpecificDetails.Add ("radius", elem.angleDimension.radius);

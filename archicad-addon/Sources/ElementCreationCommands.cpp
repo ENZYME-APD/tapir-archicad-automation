@@ -10085,7 +10085,7 @@ GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_
 // dimensions, floor plan dimensions and hatches (API_NoteType) and Archicad refuses on level
 // dimensions (#3059). A level dimension text takes textAngle, opaque, frame, backgroundPen and framePen.
 static const char* const LevelDimensionTextBoxRefusedKeys[] = {
-    "justification", "anchorRow", "anchorPoint", "anchorAtTextEnd", "leaderPen", "leaderLineTypeId",
+    "layerId", "justification", "anchorRow", "anchorPoint", "anchorAtTextEnd", "leaderPen", "leaderLineTypeId",
     "leaderShape", "arrowType", "arrowVisible", "arrowPen", "arrowSize"
 };
 
@@ -10647,6 +10647,67 @@ static GS::Optional<GS::ObjectState> GetAngleDimensionLine (const GS::ObjectStat
     return {};
 }
 
+// The keys of the 3D locations of the points of a #/AngleDimensionLine, in the order of the four
+// reference points (API base[].loc3D): firstLine's two, then secondLine's.
+static const char* const AngleDimensionLineKeys[] = { "firstLine", "secondLine" };
+static const char* const AngleDimensionPoint3DKeys[] = { "begCoordinate3D", "endCoordinate3D" };
+
+// Writes the 3D locations given in firstLine and secondLine (begCoordinate3D, endCoordinate3D) to
+// the reference points of the angle dimension (API base[].loc3D). The others keep theirs.
+static void ApplyAngleDimensionPoints3D (const GS::ObjectState& parameters, API_AngleDimensionType& angleDimension)
+{
+    for (UInt32 line = 0; line < 2; ++line) {
+        const GS::ObjectState* lineOS = parameters.Get (AngleDimensionLineKeys[line]);
+        if (lineOS == nullptr) {
+            continue;
+        }
+        for (UInt32 point = 0; point < 2; ++point) {
+            const GS::ObjectState* coordinate3D = lineOS->Get (AngleDimensionPoint3DKeys[point]);
+            if (coordinate3D != nullptr) {
+                angleDimension.base[line * 2 + point].loc3D = Get3DCoordinateFromObjectState (*coordinate3D);
+            }
+        }
+    }
+}
+
+// Names (each with a leading space) the 3D locations given in firstLine and secondLine that
+// Archicad did not keep: got is the angle dimension read back, wanted the one written. Also used by
+// RecreateAngleDimensions (ExtendedElementCommands.cpp).
+GS::UniString GetAngleDimensionPoints3DNotKept (const GS::ObjectState& parameters, const API_AngleDimensionType& wanted, const API_AngleDimensionType& got)
+{
+    const double tolerance = 1e-6;
+    GS::UniString notKept;
+    for (UInt32 line = 0; line < 2; ++line) {
+        const GS::ObjectState* lineOS = parameters.Get (AngleDimensionLineKeys[line]);
+        if (lineOS == nullptr) {
+            continue;
+        }
+        for (UInt32 point = 0; point < 2; ++point) {
+            const API_Coord3D& w = wanted.base[line * 2 + point].loc3D;
+            const API_Coord3D& g = got.base[line * 2 + point].loc3D;
+            if (lineOS->Contains (AngleDimensionPoint3DKeys[point]) &&
+                (std::abs (g.x - w.x) > tolerance || std::abs (g.y - w.y) > tolerance || std::abs (g.z - w.z) > tolerance)) {
+                notKept += GS::UniString (" ") + AngleDimensionLineKeys[line] + "." + AngleDimensionPoint3DKeys[point];
+            }
+        }
+    }
+    return notKept;
+}
+
+// The two measured lines of an angle dimension as #/AngleDimensionLine returns them, with the
+// 3D locations of their points. Used by GetDetailsOfElements (ElementCommands.cpp).
+void AddAngleDimensionLinesDetails (const API_AngleDimensionType& angleDimension, GS::ObjectState& details)
+{
+    for (UInt32 line = 0; line < 2; ++line) {
+        GS::ObjectState lineOS;
+        lineOS.Add ("begCoordinate", Create2DCoordinateObjectState (angleDimension.base[line * 2].loc));
+        lineOS.Add ("endCoordinate", Create2DCoordinateObjectState (angleDimension.base[line * 2 + 1].loc));
+        lineOS.Add ("begCoordinate3D", Create3DCoordinateObjectState (angleDimension.base[line * 2].loc3D));
+        lineOS.Add ("endCoordinate3D", Create3DCoordinateObjectState (angleDimension.base[line * 2 + 1].loc3D));
+        details.Add (AngleDimensionLineKeys[line], lineOS);
+    }
+}
+
 // Writes the two measured lines and the arc position of a static angle dimension, as
 // Do_CreateStaticAngleDimension of the DevKit's Element_Test example creates it: the four
 // reference points, the arc position and its center, the intersection of the two (infinite)
@@ -10787,6 +10848,7 @@ static GS::ObjectState CreateDimensionTextBoxObjectState (const API_NoteType& no
 GS::ObjectState CreateDimensionNoteObjectState (const API_NoteType& note)
 {
     GS::ObjectState os = CreateDimensionTextBoxObjectState (note);
+    os.Add ("layerId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LayerID, note.noteLayer)));
     os.Add ("justification", JustificationToString (note.just));
     os.Add ("anchorRow", note.rowAnchor == 1 ? "Last" : "First");
     os.Add ("anchorPoint", LabelAnchorPointToString (note.anchorPoint));
@@ -10847,6 +10909,15 @@ GS::Optional<GS::ObjectState> ApplyDimensionNote (const GS::ObjectState& noteOS,
     }
     if (given && noteMask != nullptr) {
         ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, framePen);
+    }
+    const GS::ObjectState* layerId = noteOS.Get ("layerId");
+    if (layerId != nullptr) {
+        if (!ResolveAttributeIndex (*layerId, API_LayerID, note.noteLayer)) {
+            return CreateErrorResponse (APIERR_BADPARS, "'" + path + ".layerId' is not an existing layer.");
+        }
+        if (noteMask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, noteLayer);
+        }
     }
 
     GS::UniString name;
@@ -10972,6 +11043,7 @@ GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_
     check ("frame", got.frame != wanted.frame);
     check ("backgroundPen", got.backgroundPen != wanted.backgroundPen);
     check ("framePen", got.framePen != wanted.framePen);
+    check ("layerId", got.noteLayer != wanted.noteLayer);
     check ("justification", got.just != wanted.just);
     check ("anchorRow", got.rowAnchor != wanted.rowAnchor);
     check ("anchorPoint", got.anchorPoint != wanted.anchorPoint);
@@ -11195,6 +11267,7 @@ GS::Optional<GS::ObjectState> CreateAngleDimensionsCommand::SetTypeSpecificParam
     if (geometryError.HasValue ()) {
         return geometryError;
     }
+    ApplyAngleDimensionPoints3D (parameters, element.angleDimension);
 
     Int32 floorIndex = 0;
     if (parameters.Get ("floorIndex", floorIndex)) {
@@ -11227,7 +11300,8 @@ GS::UniString CreateAngleDimensionsCommand::GetSettingsNotKept (const API_Elemen
     if (ACAPI_Element_Get (&created) != NoError) {
         return " (the new angle dimension could not be read back)";
     }
-    return GetAngleDimensionSettingsNotKept (parameters, requestedElement.angleDimension, created.angleDimension, false);
+    return GetAngleDimensionSettingsNotKept (parameters, requestedElement.angleDimension, created.angleDimension, false) +
+        GetAngleDimensionPoints3DNotKept (parameters, requestedElement.angleDimension, created.angleDimension);
 }
 
 ModifyAngleDimensionsCommand::ModifyAngleDimensionsCommand () :
