@@ -6794,5 +6794,37 @@ namespace TapirGrasshopperPlugin.Properties
                 return ((System.Drawing.Bitmap) (obj));
             }
         }
+
+        internal static System.Drawing.Bitmap GetModelSummary
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetModelSummary", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetPropertyValueSummary
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetPropertyValueSummary", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap GetElementTable
+        {
+            get {
+                object obj = ResourceManager.GetObject ("GetElementTable", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ModifyCurtainWallClasses
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ModifyCurtainWallClasses", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
     }
 }
