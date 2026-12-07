@@ -2959,19 +2959,19 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateCameraSetsCommand> (
             navigatorCommands, "2.0.1",
-            "Creates empty Camera Sets (camera paths) with the given names and optionally the first and last camera their animation shows, and makes one the active Camera Set when isActive is true. Returns their element ids, which GetCameras lists as cameraSetElementId. Delete them with DeleteElements."
+            "Creates empty Camera Sets (camera paths) with the given names, and makes one the active Camera Set when isActive is true. Returns their element ids, which GetCameras lists as cameraSetElementId. Delete them with DeleteElements."
         );
         err |= RegisterCommand<ModifyCameraSetsCommand> (
             navigatorCommands, "2.0.1",
-            "Renames Camera Sets (camera paths), changes the first and last camera their animation shows (showFrom, showTo), and makes one of them the active Camera Set (isActive true); the set active before is then no longer active. Values not given are kept."
+            "Renames Camera Sets (camera paths) and makes one of them the active Camera Set (isActive true); the set active before is then no longer active. Values not given are kept."
         );
         err |= RegisterCommand<CreateCamerasCommand> (
             navigatorCommands, "2.0.1",
-            "Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and target positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera; the rest comes from the Camera tool defaults, and Archicad computes the Bezier direction of the path at the camera, which ModifyCameras changes. Returns their element ids, which GetCameras lists. Delete them with DeleteElements."
+            "Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and target positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera; the rest comes from the Camera tool defaults, and Archicad computes the Bezier direction of the path at the camera, which GetCameras reads. Returns their element ids, which GetCameras lists. Delete them with DeleteElements."
         );
         err |= RegisterCommand<ModifyCamerasCommand> (
             navigatorCommands, "2.0.1",
-            "Changes perspective cameras: the camera and target positions (with their heights), view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen, the frames the animation waits at the camera and the Bezier direction of the path at it. Values not given are kept; each camera keeps its element id, its Camera Set and its place in the path. View cone and roll angle are in the units GetCameras returns them."
+            "Changes perspective cameras: the camera and target positions (with their heights), view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera. Values not given are kept; each camera keeps its element id, its Camera Set and its place in the path. View cone and roll angle are in the units GetCameras returns them."
         );
         err |= RegisterCommand<Get3DStylesCommand> (
             navigatorCommands, "2.0.0",

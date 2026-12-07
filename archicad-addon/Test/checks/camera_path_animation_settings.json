@@ -1,5 +1,5 @@
 {
-  "title": "GetCameras reads, and CreateCameras, ModifyCameras and ModifyCameraSets write, the frames a camera waits, the Bezier direction of the path (ModifyCameras) and the cameras the animation shows (#3693)",
+  "title": "CreateCameras and ModifyCameras write, and GetCameras reads, the frames a camera waits; GetCameras also reads the Bezier direction of the path and the cameras the animation shows (#3693)",
   "minTapir": "2.2.1",
   "steps": [
     {
@@ -70,17 +70,14 @@
       ]
     },
     {
-      "id": "ModifyCameras changes camera 2's wait frames and Bezier direction",
+      "id": "ModifyCameras changes camera 2's wait frames",
       "command": "ModifyCameras",
       "creates": false,
       "params": {
         "cameras": [
           {
             "cameraElementId": { "guid": "${cam2}" },
-            "waitFrames": 13,
-            "bezierLengthPrevious": 3.25,
-            "bezierLengthNext": 4.75,
-            "bezierDirectionAngle": 0.625
+            "waitFrames": 13
           }
         ]
       },
@@ -90,39 +87,13 @@
       ]
     },
     {
-      "id": "GetCameras reads camera 2's new values, and camera 1 keeps its wait frames",
+      "id": "GetCameras reads camera 2's new wait frames, and camera 1 keeps its own",
       "command": "GetCameras",
       "creates": false,
       "params": {},
       "expect": [
         { "path": "cameraSets[*].cameras[*].waitFrames", "contains": 13, "name": "camera 2 waits 13 frames" },
-        { "path": "cameraSets[*].cameras[*].bezierLengthPrevious", "contains": 3.25, "name": "camera 2 new Bezier length to the previous camera" },
-        { "path": "cameraSets[*].cameras[*].bezierLengthNext", "contains": 4.75, "name": "camera 2 new Bezier length to the next camera" },
-        { "path": "cameraSets[*].cameras[*].bezierDirectionAngle", "contains": 0.625, "name": "camera 2 new Bezier direction angle" },
-        { "path": "cameraSets[*].cameras[*].waitFrames", "contains": 17, "name": "camera 1 still waits 17 frames" }
-      ]
-    },
-    {
-      "id": "ModifyCameraSets sets the cameras the animation shows to the 2nd to the 3rd",
-      "command": "ModifyCameraSets",
-      "creates": false,
-      "params": {
-        "cameraSets": [
-          { "cameraSetElementId": { "guid": "${set}" }, "showFrom": 2, "showTo": 3 }
-        ]
-      },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "show range changed" }
-      ]
-    },
-    {
-      "id": "GetCameras reads the new show range",
-      "command": "GetCameras",
-      "creates": false,
-      "params": {},
-      "expect": [
-        { "path": "cameraSets[*].showFrom", "contains": 2, "name": "showFrom 2" },
-        { "path": "cameraSets[*].showTo", "contains": 3, "name": "showTo 3" },
+        { "path": "cameraSets[*].cameras[*].waitFrames", "contains": 17, "name": "camera 1 still waits 17 frames" },
         { "path": "cameraSets[*].cameraSetElementId.guid", "contains": "${set}", "name": "the set is listed" }
       ]
     }
