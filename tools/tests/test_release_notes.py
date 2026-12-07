@@ -1,5 +1,5 @@
 """Tests of tools/release_notes.py: the "What's new" and "Fixed" lines it collects from the
-Release-highlight:, Release-note: and Release-fix: trailers of the commits between two releases, and the first sentence of a new command.
+Release-highlight:, Release-note: and Release-fix: trailers of the commits between two releases (from every paragraph of trailers), and the first sentence of a new command.
 
     python -m unittest discover tools/tests
 """
@@ -253,6 +253,30 @@ class ReleaseType (unittest.TestCase):
         kind, why = release_notes.ReleaseType ('v1', 'HEAD')
         self.assertEqual (kind, 'patch')
         self.assertIn ('1 tightened input: GetAddOnVersion now requires name (listed in the notes, not a major release)', why)
+
+
+class TrailersOf (unittest.TestCase):
+    """Release trailers are read from every paragraph of trailers, not only from the last one."""
+
+    KEYS = ['Release-highlight', 'Release-note', 'Release-fix']
+
+    def test_a_trailer_set_apart_from_co_authored_by_is_read (self):
+        message = ('CreateAnalyticalLoads: no crash\n\nWhat changed.\n\n'
+                   'Release-fix: CreateAnalyticalLoads no longer makes Archicad quit.\n\n'
+                   'Co-authored-by: Someone <s@example.com>\n')
+        self.assertEqual (release_notes.TrailersOf (message, self.KEYS),
+                          [('Release-fix', 'CreateAnalyticalLoads no longer makes Archicad quit.')])
+
+    def test_a_folded_value_is_unfolded_and_keys_ignore_case (self):
+        message = 'Subject\n\nrelease-note: The palette has\n  a Script Manager.\nCo-authored-by: S <s@example.com>\n'
+        self.assertEqual (release_notes.TrailersOf (message, self.KEYS), [('Release-note', 'The palette has a Script Manager.')])
+
+    def test_prose_that_starts_like_a_trailer_and_the_subject_are_not_trailers (self):
+        message = ('Release-fix: a subject that looks like one\n\n'
+                   'The notes lead with what users can do now: a person\'s\n'
+                   'Release-highlight: lines first in bold, then the other notes,\n'
+                   'five in all.\n')
+        self.assertEqual (release_notes.TrailersOf (message, self.KEYS), [])
 
 
 if __name__ == '__main__':

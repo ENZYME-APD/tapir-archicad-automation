@@ -140,20 +140,51 @@ def UnderItsHeading (note, key):
     return note
 
 
+TRAILER_LINE = re.compile (r'^(?P<key>[A-Za-z][A-Za-z0-9-]*):\s*(?P<value>.*)$')
+
+
+def TrailersOf (message, keys):
+    """[(key, value)] of the given trailer keys in a commit message, in order, a folded value unfolded
+    (case-insensitive keys, given back as written in keys). Read from every paragraph after the subject
+    that holds only "Key: value" lines and their indented continuations, not only from the last one, as
+    git does: a blank line between a Release-note: and the Co-authored-by: lines after it hid two lines
+    of the 2.2.0 notes from git. A paragraph of prose that starts like a trailer is not one."""
+    wanted = {key.lower (): key for key in keys}
+    found = []
+    for paragraph in re.split (r'\n\s*\n', message.strip ())[1:]:
+        lines = paragraph.split ('\n')
+        entries = []
+        for line in lines:
+            match = TRAILER_LINE.match (line)
+            if match:
+                entries.append ([match.group ('key'), match.group ('value').strip ()])
+            elif line[:1] in (' ', '\t') and entries:
+                entries[-1][1] += ' ' + line.strip ()
+            else:
+                entries = None
+                break
+        for key, value in entries or []:
+            if key.lower () in wanted:
+                found.append ((wanted[key.lower ()], value))
+    return found
+
+
 def ReleaseNotesBetween (previous, current):
     """(highlights, notes, fixes): the Release-highlight:, Release-note: and Release-fix: trailers of
-    the commits after previous up to current, cleaned, oldest first, each once. Notes and fixes come
-    from the pull request's own commits; a highlight may also be in a merge commit, as a maintainer
-    may write it in the merge dialog (the repository merges with merge commits)."""
+    the commits after previous up to current (TrailersOf), cleaned, oldest first, each once. Notes and
+    fixes come from the pull request's own commits; a highlight may also be in a merge commit, as a
+    maintainer may write it in the merge dialog (the repository merges with merge commits)."""
     found = {'Release-highlight': [], 'Release-note': [], 'Release-fix': []}
-    for key, notes in found.items ():
-        merges = [] if key == 'Release-highlight' else ['--no-merges']
-        out = Git ('log', '--reverse', '--topo-order', *merges,
-                   '--format=%(trailers:key={},valueonly,unfold)'.format (key), previous + '..' + current)
-        for line in out.splitlines ():
-            note = CleanNote (line)
-            if note and note.lower () not in ('none', 'n/a') and note not in notes:
-                notes.append (note)
+    out = Git ('log', '--reverse', '--topo-order', '--format=%x01%P%x02%B', previous + '..' + current)
+    for record in out.split ('\x01')[1:]:
+        parents, message = record.split ('\x02', 1)
+        isMerge = len (parents.split ()) > 1
+        for key, value in TrailersOf (message, list (found)):
+            if isMerge and key != 'Release-highlight':
+                continue
+            note = CleanNote (value)
+            if note and note.lower () not in ('none', 'n/a') and note not in found[key]:
+                found[key].append (note)
     highlights = found['Release-highlight']
     notes = [note for note in found['Release-note'] if note not in highlights]
     return highlights, notes, [fix for fix in found['Release-fix'] if fix not in highlights and fix not in notes]

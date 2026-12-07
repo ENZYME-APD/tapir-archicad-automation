@@ -522,7 +522,8 @@ major release for a change the rules above do not see.
 
 Users read the weekly release notes to learn what they can do now. A commit that changes what
 the users of the add-on, its palette scripts or the Grasshopper plugin notice ends its message with
-a trailer, in the same last paragraph as `Co-authored-by:`: one sentence in plain words for an
+a trailer, in the same last paragraph as `Co-authored-by:` (one in a paragraph of trailers of its own is
+read too): one sentence in plain words for an
 architect, naming the command or the menu item.
 - `Release-note:` for something new or changed (a command, a setting, dialog, menu item or palette
   feature, a script): what they can do now, e.g. `Release-note: GetModelSummary counts the elements
