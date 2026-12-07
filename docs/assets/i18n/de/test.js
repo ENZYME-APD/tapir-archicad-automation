@@ -74,8 +74,8 @@
     'The list and the buttons': 'Die Liste und die Schaltflächen',
     '<strong>The list</strong> shows the changes (<em>pull requests</em>) waiting for a test, which Archicad versions are ready and the last results. Gray rows are ones you can\'t test; that\'s fine.':
         '<strong>Die Liste</strong> zeigt die Änderungen (<em>Pull Requests</em>), die auf einen Test warten, welche Archicad-Versionen bereit sind und die letzten Ergebnisse. Graue Zeilen können Sie nicht testen; das ist in Ordnung.',
-    '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that.':
-        '<strong>Automatisches Testen:</strong> Alle 15 Minuten testet er, was die Entwickler zum Testen markiert haben. Setzen Sie das Häkchen bei <em>Pause automatic testing</em>, um das anzuhalten.',
+    '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that. Twice a day everything marked for testing is merged into one <em>Combined test build</em>, which it tests in one go: each change gets its own result from it.':
+        '<strong>Automatisches Testen:</strong> Alle 15 Minuten testet er, was die Entwickler zum Testen markiert haben. Setzen Sie das Häkchen bei <em>Pause automatic testing</em>, um das anzuhalten. Zweimal am Tag wird alles zum Testen Markierte zu einem <em>Combined test build</em> zusammengeführt, den er in einem Durchgang testet: Jede Änderung bekommt daraus ihr eigenes Ergebnis.',
     '<strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.':
         '<strong>Test selected</strong> testet die Zeilen, die Sie angeklickt haben (für mehrere Strg gedrückt halten); <strong>Test everything due</strong> testet sofort, was markiert ist.',
     '<strong>Stop now</strong> ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.':
