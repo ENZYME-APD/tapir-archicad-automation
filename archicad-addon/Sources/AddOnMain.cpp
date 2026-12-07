@@ -3070,7 +3070,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<SetSectionsAndElevationsDetailsCommand> (
             navigatorCommands, "2.0.0",
-            "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: a source, linked or unlinked marker, what a linked one refers to, and whether it refers to the drawing; a change Archicad does not keep fails the item). The name and the reference ID are changed with ModifySections."
+            "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, and whether it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not keep one written through its API, and a change Archicad does not keep fails the item). The name and the reference ID are changed with ModifySections."
         );
         err |= RegisterCommand<SetInteriorElevationsDetailsCommand> (
             navigatorCommands, "2.0.1",

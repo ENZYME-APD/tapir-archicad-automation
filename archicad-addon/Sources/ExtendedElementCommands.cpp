@@ -26566,7 +26566,8 @@ static GS::ObjectState CreateSectionMarkerReference (const API_CutPlaneType& cut
 }
 
 // Applies markerReference of SectionElevationSettableDetails onto cutPlane.linkData. Only
-// SetSectionsAndElevationsDetails (mask non-null) changes the kind of a marker or what it refers to:
+// SetSectionsAndElevationsDetails (mask non-null) changes the kind of a marker, and only to an
+// unlinked one: a link to a viewpoint, view or drawing is refused, as Archicad does not keep it.
 // CreateSections and CreateElevations make source markers and take only referToDrawing, which they
 // set after the element is made (KeepCreatedSectionReferToDrawing), as Archicad 30 refused to make
 // a section with it. A marker that is not a source marker cannot be made one, as only a new Section
@@ -26601,7 +26602,7 @@ static GS::Optional<GS::UniString> ApplySectionMarkerReference (const GS::Object
         if (markerType == "Source" && levelStr.IsEmpty () && referredId == nullptr) {
             return {};
         }
-        return GS::UniString ("markerReference: a new Section or Elevation is a source marker, so only referToDrawing is taken here. Make it a linked or an unlinked marker with SetSectionsAndElevationsDetails.");
+        return GS::UniString ("markerReference: a new Section or Elevation is a source marker, so only referToDrawing is taken here. Make it an unlinked marker with SetSectionsAndElevationsDetails.");
     }
     if (markerType.IsEmpty ()) {
         markerType = SectionMarkerTypeToString (cutPlane);
@@ -26636,23 +26637,15 @@ static GS::Optional<GS::UniString> ApplySectionMarkerReference (const GS::Object
         if (guid == APINULLGuid) {
             return GS::UniString ("markerReference: referredId is not a valid guid.");
         }
-        cutPlane.linkData.sourceMarker = false;
-        cutPlane.linkData.customMarker = false;
-        cutPlane.linkData.referringLevel = level.Get ();
-        switch (level.Get ()) {
-            case API_ReferringLevel::ReferredToViewPoint:
-                cutPlane.linkData.referredPMViewPoint = guid;
-                ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referredPMViewPoint);
-                break;
-            case API_ReferringLevel::ReferredToView:
-                cutPlane.linkData.referredView = guid;
-                ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referredView);
-                break;
-            default:
-                cutPlane.linkData.referredDrawing = guid;
-                ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referredDrawing);
-                break;
+        // A linked marker's reference read back and sent unchanged changes nothing.
+        if (!cutPlane.linkData.sourceMarker && !cutPlane.linkData.customMarker &&
+            cutPlane.linkData.referringLevel == level.Get () && GetSectionMarkerReferredGuid (cutPlane) == guid) {
+            return {};
         }
+        // Archicad 28 and 30 did not keep a link written into linkData with ACAPI_Element_Change: a
+        // source marker stayed a source marker, and an unlinked one became linked to a viewpoint of
+        // its own instead of the view given (#3672). The DevKit has no other call that links a marker.
+        return GS::UniString ("markerReference: Archicad does not keep a link to a viewpoint, view or drawing written through its API, so a marker cannot be made a linked one or linked to something else here. Link it in the Marker Reference panel of the Section or Elevation settings in Archicad.");
     } else {
         return GS::UniString ("markerReference: markerType is Source, Linked or Unlinked.");
     }
