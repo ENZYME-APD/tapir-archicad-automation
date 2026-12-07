@@ -5789,6 +5789,30 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("flipped", elem.curtainWall.flipped);
                 typeSpecificDetails.Add ("offset", elem.curtainWall.offset);
                 typeSpecificDetails.Add ("nominalWidth", elem.curtainWall.nominalWidth);
+                typeSpecificDetails.Add ("zoneRel", ZoneRelToString (elem.curtainWall.zoneRel));
+                typeSpecificDetails.Add ("distanceInside", elem.curtainWall.distanceInside);
+                typeSpecificDetails.Add ("distanceOutside", elem.curtainWall.distanceOutside);
+                {
+                    const GS::Optional<GS::UniString> boundaryFramePosition = CWBoundaryFramePositionToString (elem.curtainWall.boundaryFramePosition);
+                    if (boundaryFramePosition.HasValue ()) {
+                        typeSpecificDetails.Add ("boundaryFramePosition", boundaryFramePosition.Get ());
+                    }
+                    GS::ObjectState linkOS;
+                    linkOS.Add ("homeStoryDifference", (Int32) elem.curtainWall.linkToSettings.homeStoryDifference);
+                    linkOS.Add ("newCreationMode", elem.curtainWall.linkToSettings.newCreationMode);
+                    typeSpecificDetails.Add ("linkToSettings", linkOS);
+                    typeSpecificDetails.Add ("junctionPlacement", elem.curtainWall.placementMethod == APICW_Placement_Manual ? "Manual" : "AllGridPoints");
+                    // The curtain wall's default segment data (API_CurtainWallType::segmentData); each
+                    // segment has its own, which GetDetailsOfElements reads on the segment.
+                    GS::ObjectState segmentOS;
+                    segmentOS.Add ("pen", (Int32) elem.curtainWall.segmentData.pen);
+                    segmentOS.Add ("category", elem.curtainWall.segmentData.category == APICWSeC_Custom ? "Custom" : "System");
+                    segmentOS.Add ("gridAngle", elem.curtainWall.segmentData.gridAngle);
+                    if (elem.curtainWall.segmentData.segmentType == APICWSeT_Line || elem.curtainWall.segmentData.segmentType == APICWSeT_Arc) {
+                        segmentOS.Add ("segmentType", elem.curtainWall.segmentData.segmentType == APICWSeT_Arc ? "Arc" : "Line");
+                    }
+                    typeSpecificDetails.Add ("segmentDefaults", segmentOS);
+                }
                 AddCurtainWallPatterns (elem, typeSpecificDetails);
                 typeSpecificDetails.Add ("displayOption", ElemDisplayOptionToString (elem.curtainWall.displayOption));
                 typeSpecificDetails.Add ("viewDepthLimitation", ViewDepthLimitationToString (elem.curtainWall.viewDepthLimitation));

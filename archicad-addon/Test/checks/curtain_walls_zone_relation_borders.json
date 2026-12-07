@@ -1,0 +1,158 @@
+{
+  "title": "Curtain walls: zoneRel, distanceInside, distanceOutside and boundaryFramePosition are written by ModifyCurtainWalls and read back by GetDetailsOfElements, with the read-only story link, junction placement and segment defaults (#3671)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "create a one-segment curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [
+              { "x": 960.0, "y": 960.0 },
+              { "x": 966.0, "y": 960.0 }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0
+          }
+        ]
+      },
+      "save": { "cw": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "read the new keys as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "CurtainWall", "name": "it is a curtain wall" },
+        { "path": "detailsOfElements[0].details.zoneRel", "exists": true, "name": "details report zoneRel" },
+        { "path": "detailsOfElements[0].details.distanceInside", "exists": true, "name": "details report distanceInside" },
+        { "path": "detailsOfElements[0].details.distanceOutside", "exists": true, "name": "details report distanceOutside" },
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "exists": true, "name": "details report the link to the home story" },
+        { "path": "detailsOfElements[0].details.junctionPlacement", "exists": true, "name": "details report the junction placement" },
+        { "path": "detailsOfElements[0].details.segmentDefaults.pen", "exists": true, "name": "details report the default segment pen" },
+        { "path": "detailsOfElements[0].details.segmentDefaults.category", "exists": true, "name": "details report the default segment category" },
+        { "path": "detailsOfElements[0].details.segmentDefaults.gridAngle", "exists": true, "name": "details report the default segment grid angle" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: zoneRel ReduceArea",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "zoneRel": "ReduceArea" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "zoneRel ReduceArea applied" }
+      ]
+    },
+    {
+      "id": "zoneRel read back as ReduceArea",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.zoneRel", "eq": "ReduceArea", "name": "zoneRel is ReduceArea" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: zoneRel None",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "zoneRel": "None" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "zoneRel None applied" }
+      ]
+    },
+    {
+      "id": "zoneRel read back as None",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.zoneRel", "eq": "None", "name": "zoneRel is None" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: distanceInside 0.07, distanceOutside 0.13",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "distanceInside": 0.07, "distanceOutside": 0.13 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "distanceInside and distanceOutside applied" }
+      ]
+    },
+    {
+      "id": "theoretical borders read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.distanceInside", "approx": 0.07, "name": "distanceInside is 0.07" },
+        { "path": "detailsOfElements[0].details.distanceOutside", "approx": 0.13, "name": "distanceOutside is 0.13" },
+        { "path": "detailsOfElements[0].details.zoneRel", "eq": "None", "name": "zoneRel not given, so unchanged" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: boundaryFramePosition Inside",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "boundaryFramePosition": "Inside" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "boundaryFramePosition Inside applied" }
+      ]
+    },
+    {
+      "id": "boundaryFramePosition read back as Inside",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.boundaryFramePosition", "eq": "Inside", "name": "boundaryFramePosition is Inside" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: boundaryFramePosition Outside",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "boundaryFramePosition": "Outside" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "boundaryFramePosition Outside applied" }
+      ]
+    },
+    {
+      "id": "boundaryFramePosition read back as Outside",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.boundaryFramePosition", "eq": "Outside", "name": "boundaryFramePosition is Outside" },
+        { "path": "detailsOfElements[0].details.distanceInside", "approx": 0.07, "name": "distanceInside unchanged" },
+        { "path": "detailsOfElements[0].details.height", "approx": 3.0, "name": "height unchanged" }
+      ]
+    }
+  ]
+}

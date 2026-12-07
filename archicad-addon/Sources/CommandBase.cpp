@@ -670,6 +670,40 @@ API_ZoneRelID ZoneRelFromString (const GS::UniString& str, API_ZoneRelID default
     return defaultValue;
 }
 
+// True for a zone relation ZoneRelFromString knows in this Archicad version (SubtractFromZone from
+// Archicad 27 on), so a command can refuse the others instead of writing the default.
+bool IsKnownZoneRel (const GS::UniString& str)
+{
+    if (str == "Boundary" || str == "ReduceArea" || str == "None") {
+        return true;
+    }
+#ifdef ServerMainVers_2700
+    return str == "SubtractFromZone";
+#else
+    return false;
+#endif
+}
+
+// The boundary frame position of a curtain wall (API_CurtainWallType::boundaryFramePosition), under the
+// names of the CurtainWallBoundaryFramePosition definition; nothing for APICW_Boundary_Unknown.
+GS::Optional<GS::UniString> CWBoundaryFramePositionToString (API_CWBoundaryFramePosID position)
+{
+    switch (position) {
+        case APICW_Boundary_OutSide: return GS::UniString ("Outside");
+        case APICW_Boundary_Center:  return GS::UniString ("Center");
+        case APICW_Boundary_Inside:  return GS::UniString ("Inside");
+        default:                     return {};
+    }
+}
+
+bool CWBoundaryFramePositionFromString (const GS::UniString& str, API_CWBoundaryFramePosID& position)
+{
+    if (str == "Outside") { position = APICW_Boundary_OutSide; return true; }
+    if (str == "Center")  { position = APICW_Boundary_Center;  return true; }
+    if (str == "Inside")  { position = APICW_Boundary_Inside;  return true; }
+    return false;
+}
+
 GS::ObjectState CreateStoryVisibilityObjectState (const API_StoryVisibility& visibility)
 {
     return GS::ObjectState (

@@ -6992,6 +6992,15 @@
             "FromTopLeftToBottomRight"
         ]
     },
+    "CurtainWallBoundaryFramePosition": {
+        "type": "string",
+        "description": "Where the boundary frames of a curtain wall sit on the edge of its grid (API_CurtainWallType::boundaryFramePosition): outside the grid, centered on it, or inside it.",
+        "enum": [
+            "Outside",
+            "Center",
+            "Inside"
+        ]
+    },
     "BeamAnchorPoint": {
         "type": "string",
         "description": "Anchor point of the beam cross section on a 3x3 grid.",
@@ -17964,6 +17973,57 @@
             "nominalWidth": {
                 "type": "number",
                 "description": "The nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth), as ModifyCurtainWalls takes it."
+            },
+            "zoneRel": {
+                "$ref": "#/WallZoneRelation",
+                "description": "How the curtain wall relates to the zones around it (API_CurtainWallType::zoneRel): a zone boundary, it reduces the zone's area, no relation, or subtracted from the zone (SubtractFromZone from Archicad 27 on), as ModifyCurtainWalls takes it."
+            },
+            "distanceInside": {
+                "type": "number",
+                "description": "The distance of the curtain wall's theoretical inside border from its reference line, in meters (API_CurtainWallType::distanceInside), as ModifyCurtainWalls takes it."
+            },
+            "distanceOutside": {
+                "type": "number",
+                "description": "The distance of the curtain wall's theoretical outside border from its reference line, in meters (API_CurtainWallType::distanceOutside), as ModifyCurtainWalls takes it."
+            },
+            "boundaryFramePosition": {
+                "$ref": "#/CurtainWallBoundaryFramePosition",
+                "description": "Where the boundary frames sit on the edge of the grid (API_CurtainWallType::boundaryFramePosition), as ModifyCurtainWalls takes it. Omitted when Archicad reports it as unknown."
+            },
+            "linkToSettings": {
+                "$ref": "#/LinkToSettings",
+                "description": "The link of the curtain wall to its home story (API_CurtainWallType::linkToSettings). Read only: Archicad fills homeStoryDifference from the home story, and newCreationMode is an instruction for creating an element; ModifyCurtainWalls moves a curtain wall to another story with floorIndex."
+            },
+            "junctionPlacement": {
+                "type": "string",
+                "enum": ["AllGridPoints", "Manual"],
+                "description": "Where the curtain wall's junctions are placed (API_CurtainWallType::placementMethod): at every grid point, or one by one by hand. Read only: the DevKit marks it a default-only member, kept for the Curtain Wall tool defaults."
+            },
+            "segmentDefaults": {
+                "type": "object",
+                "description": "The default segment data of the curtain wall (API_CurtainWallType::segmentData), the data its segments start from; each segment keeps its own, which GetDetailsOfElements reads on the CurtainWallSegment element. Read only.",
+                "properties": {
+                    "pen": {
+                        "type": "integer",
+                        "description": "The pen index of the segments (API_CWSegmentType::pen)."
+                    },
+                    "category": {
+                        "type": "string",
+                        "enum": ["System", "Custom"],
+                        "description": "System when the segments are generated from the curtain wall's settings, Custom when a segment has settings of its own (API_CWSegmentType::category)."
+                    },
+                    "gridAngle": {
+                        "type": "number",
+                        "description": "The angle of the rows to the columns of the grid, in radians (API_CWSegmentType::gridAngle)."
+                    },
+                    "segmentType": {
+                        "type": "string",
+                        "enum": ["Line", "Arc"],
+                        "description": "Whether the segment is straight or an arc (API_CWSegmentType::segmentType). Omitted when Archicad reports it as invalid."
+                    }
+                },
+                "additionalProperties": false,
+                "required": ["pen", "category", "gridAngle"]
             },
             "primaryPattern": {
                 "$ref": "#/CurtainWallPattern",
