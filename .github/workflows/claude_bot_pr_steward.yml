@@ -149,9 +149,10 @@ name: Claude Bot PR Steward
 # finishes on a claude/ branch of this repository starts one too
 # (workflow_run, whatever its conclusion: a failed build needs its fix round
 # as much as a green one its review). Several builds finishing together
-# collapse into one pending sweep (concurrency), and the sweeps still start
-# BOT_PR_SWEEP_SPACING minutes apart, so it adds no load the spacing does not
-# allow. The sweep checks out nothing and runs no model, so the event's data
+# collapse into one pending sweep (concurrency; the pending ones it replaces
+# end as cancelled, which the spacing does not count), and the sweeps still
+# start BOT_PR_SWEEP_SPACING minutes apart, so it adds no load the spacing
+# does not allow. The sweep checks out nothing and runs no model, so the event's data
 # only decides whether it runs.
 on:
   schedule:
@@ -159,6 +160,7 @@ on:
   workflow_run:
     workflows: ["Archicad Add-On Build Check", "Grasshopper Plugin Build Check", "Tapir Installer Build Check"]
     types: [completed]
+    branches: ['claude/**']   # builds of other branches start no run at all
   workflow_dispatch:
     inputs:
       pr_number:
@@ -227,9 +229,11 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: |
           case "$SPACING" in ''|*[!0-9]*) SPACING=20 ;; esac
-          last=$(gh api "repos/$REPO/actions/workflows/claude_bot_pr_steward.yml/runs?per_page=50" \
+          # Only sweeps that ran: a pending one replaced by a newer start ends as
+          # cancelled without sweeping.
+          last=$(gh api "repos/$REPO/actions/workflows/claude_bot_pr_steward.yml/runs?per_page=100" \
             --jq "[.workflow_runs[] | select(.id != $RUN_ID and .display_title == \"Bot PR sweep\" and .status == \"completed\"
-                                        and .conclusion != \"skipped\")][0].run_started_at // \"\"") || last=""
+                                        and .conclusion != \"skipped\" and .conclusion != \"cancelled\")][0].run_started_at // \"\"") || last=""
           if [ -z "$last" ]; then
             echo "No earlier sweep found - sweeping now."
             exit 0
