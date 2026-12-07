@@ -576,7 +576,13 @@ jobs:
               request (it fails on main too, a step or setup this pull
               request does not touch - an element the check needs that
               Archicad would not create - or something in the tester's
-              Archicad), name the issue it waits for. First look for one
+              Archicad), name the issue it waits for. Whether a failing
+              row fails on main too: the runners post their results of
+              main itself, with every check, on the open issue labelled
+              test-baseline (`gh issue list --repo ${{ github.repository }}
+              --label test-baseline`, then `gh issue view <n> --comments`);
+              the newest result of the same tester, Archicad version and
+              language that names the same check and step tells. First look for one
               that already describes that failure:
               `gh issue list --repo ${{ github.repository }} --label test-blocker --state all --limit 50`
               and `gh search issues --repo ${{ github.repository }} "<command or error message>"`.
@@ -592,7 +598,10 @@ jobs:
               with
               <!-- claude-review-test-blocker: new ${{ steps.pr.outputs.nonce }} -->
               A closed issue whose fix did not stop the same failure on this
-              head gets a new issue that names it. Write neither marker when
+              head gets a new issue that names it. Never name the issue this
+              pull request fixes (its `Fixes #<n>`): a failure that issue
+              describes is this pull request's own, and the verdict is
+              blocking. Write neither marker when
               any failing row is this pull request's fault (the verdict is
               then blocking), when the result tested an older commit, or on
               any other pull request. The marker only parks the pull request
@@ -860,13 +869,37 @@ jobs:
       VERDICT: ${{ needs.review.outputs.verdict }}
     steps:
       - name: Record the verdict
+        env:
+          BLOCKER: ${{ needs.review.outputs.blocker }}
         run: |
           set -euo pipefail
+          # A pull request's test that fails on the very issue it fixes is its
+          # own failure: parked on that issue it would wait for itself forever
+          # (#3694 waited for #3691, which it fixes). So it blocks, and the
+          # steward starts a fix round.
+          own=""
+          if [ "$VERDICT" = clean ] && [[ "$BLOCKER" =~ ^#[0-9]+$ ]]; then
+            fixes=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.body // ""' \
+              | grep -oiE '(fix(e[sd])?|close[sd]?|resolve[sd]?) +#[0-9]+' | grep -oE '[0-9]+' || true)
+            if grep -qx "${BLOCKER#\#}" <<<"$fixes"; then
+              own=$BLOCKER
+              VERDICT=blocking
+              echo "VERDICT=blocking" >> "$GITHUB_ENV"
+              echo "The test fails on $own, which this pull request fixes: blocking, not parked."
+            fi
+          fi
           case "$VERDICT" in
             clean)    state=success; text="Nothing blocking found" ;;
             blocking) state=failure; text="Changes needed, see the review" ;;
             *) echo "::error::unexpected verdict '$VERDICT'"; exit 1 ;;
           esac
+          if [ -n "$own" ]; then
+            text="Its test still fails on $own, the issue it fixes"
+            # An earlier review may have parked this head on $own: lift that.
+            gh api "repos/$REPO/statuses/$HEAD_SHA" -f state=success -f context=steward-fix \
+              -f description="Not parked: it is the fix for $own" >/dev/null
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" >/dev/null -f body="The community test of ${HEAD_SHA:0:7} still fails the way $own describes, and this pull request is the fix for $own, so the failure is its own: it is not parked on $own (it would wait for itself), and the steward starts a fix round instead."
+          fi
           gh api "repos/$REPO/statuses/$HEAD_SHA" -f state="$state" -f context=claude-review \
             -f description="$text" \
             -f target_url="https://github.com/$REPO/pull/$PR_NUMBER" >/dev/null
