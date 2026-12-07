@@ -3171,6 +3171,10 @@ GS::Optional<GS::ObjectState> GetAnalyticalLoadGroupFromObjectState (const GS::O
     if (!loadGroupOS.Get ("name", loadGroup.name)) {
         return CreateErrorResponse (APIERR_BADPARS, "name is missing.");
     }
+    // Archicad creates a load group with an empty name and answers NoError (#3662).
+    if (loadGroup.name.IsEmpty ()) {
+        return CreateErrorResponse (APIERR_BADPARS, "name is empty.");
+    }
     GS::Optional<GS::ObjectState> error = GetRequiredEnumField (loadGroupOS, "groupType", AnalyticalLoadGroupTypeNames, loadGroup.groupType);
     if (error.HasValue ()) {
         return error;
@@ -3313,6 +3317,11 @@ GS::Optional<GS::ObjectState> GetAnalyticalLoadCombinationFromObjectState (const
         error = GetAnalyticalLoadFactorFromObjectState (loadFactorOS, loadFactor);
         if (error.HasValue ()) {
             return error;
+        }
+        // Archicad creates a combination whose load factor names a load case that does not exist and answers NoError (#3662).
+        API_AnalyticalLoadCase loadCase = {};
+        if (TAPIR_GetAnalyticalLoadCase (loadFactor.loadCaseGuid, loadCase) != NoError || loadCase.loadCaseGuid != loadFactor.loadCaseGuid) {
+            return CreateErrorResponse (APIERR_BADPARS, "The load case " + APIGuidToString (loadFactor.loadCaseGuid) + " does not exist.");
         }
         loadCombination.loadFactors.Push (loadFactor);
     }
