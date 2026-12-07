@@ -1,0 +1,189 @@
+"""The next issue of element fields that get a command key of their own (field_coverage_issues.yml).
+
+The field coverage (tools/generate_field_coverage.py, https://archicad-api.com/field-coverage/)
+counts the fields of every element type that no command has a key for: "generic only", reached
+only through GetElementFields / SetElementFields. field_coverage_issues.yml hands them to the issue
+bot one issue at a time, and this script decides which fields an issue takes and what it says.
+
+    python3 tools/field_coverage_issue.py next COVERAGE CLOSED BATCH > body.md
+        The body of the next issue, or nothing when no field is left to hand out. COVERAGE is
+        field-coverage.json, CLOSED a JSON list of the bodies of the closed issues of the
+        workflow (their fields still without a key are skipped: a person looks at those).
+
+    python3 tools/field_coverage_issue.py left COVERAGE BODY
+        The fields an issue named (BODY is the file with its body) that are still generic only,
+        space-separated; "?" when the body has no list (not this workflow's issue).
+
+Which fields: the generic-only ones, except those the field round trip audit measured as refused
+by SetElementFields (Archicad did not keep the value, so a key of their own would most likely
+fail the same way) and those an earlier issue left. By element type, the type with the most such
+fields first, a whole type at a time, at most six parts (the issue bot's limit for a split issue)
+of BATCH fields each; a type with more than that gives the first of its fields, and the rest get
+the next issue.
+
+Standard library only.
+"""
+
+import json
+import re
+import sys
+
+MARKER = re.compile (r'<!-- field-coverage: ([^>]*?) -->')
+LEFT_MARKER = re.compile (r'<!-- field-coverage-left: ([^>]*?) -->')
+MAX_PARTS = 6
+
+
+def FieldId (struct, path):
+    return f'{struct}:{path}'
+
+
+def GenericOnly (coverage):
+    """Every generic-only field: {id: (type, field)}."""
+    fields = {}
+    for elementType in coverage['types']:
+        for field in elementType['fields']:
+            if field['status'] == 'generic only':
+                fields[FieldId (elementType['struct'], field['path'])] = (elementType, field)
+    return fields
+
+
+def LeftByEarlierIssues (closedBodies):
+    left = set ()
+    for body in closedBodies:
+        for match in LEFT_MARKER.finditer (body or ''):
+            left.update (match.group (1).split ())
+    return left
+
+
+def Refused (field):
+    return (field.get ('measured') or {}).get ('generic') == 'refused'
+
+
+def Choose (coverage, skip, batch):
+    """The (type, [fields]) pairs of the next issue, in the order they are worked on."""
+    cap = MAX_PARTS * batch
+    byType = []
+    for elementType in coverage['types']:
+        fields = [field for field in elementType['fields']
+                  if field['status'] == 'generic only' and not Refused (field)
+                  and FieldId (elementType['struct'], field['path']) not in skip]
+        if fields:
+            byType.append ((elementType, fields))
+    byType.sort (key=lambda item: (-len (item[1]), item[0]['struct']))
+    chosen = []
+    total = 0
+    for elementType, fields in byType:
+        if not chosen and len (fields) > cap:
+            return [(elementType, fields[:cap])]
+        if total + len (fields) <= cap:
+            chosen.append ((elementType, fields))
+            total += len (fields)
+    return chosen
+
+
+def Measured (field):
+    result = (field.get ('measured') or {}).get ('generic')
+    return 'kept by SetElementFields' if result == 'applied' else ''
+
+
+def Body (coverage, chosen, batch, available):
+    ids = [FieldId (elementType['struct'], field['path']) for elementType, fields in chosen for field in fields]
+    count = len (ids)
+    types = [elementType['struct'] for elementType, _ in chosen]
+    lines = [f'<!-- field-coverage: {" ".join (ids)} -->']
+    rest = '' if count == available else f'; this issue takes {count} of them, the rest get the next one'
+    lines.append (f'The [field coverage](https://archicad-api.com/field-coverage/) lists {available} element fields '
+                  f'that a script can reach only through `GetElementFields` / `SetElementFields`{rest}. Give each '
+                  f'field below a key of its own in the commands of its element type ({", ".join (f"`{t}`" for t in types)}), '
+                  'the way `CreateWalls` and `ModifyWalls` have `thickness`.')
+    lines.append ('')
+    lines.append ('| Element type | Field | Kind | Measured |')
+    lines.append ('| --- | --- | --- | --- |')
+    for elementType, fields in chosen:
+        for field in fields:
+            variant = f' ({field["variant"]})' if field.get ('variant') else ''
+            lines.append (f'| `{elementType["struct"]}` | `{field["path"]}`{variant} | {field["kind"]} | {Measured (field)} |')
+    lines.append ('')
+    if count > batch:
+        lines.append (f'Split this issue into parts of about {batch} fields each, in the order of the table, one element '
+                      'type per part where it fits, one pull request per part. The parts need no earlier part: start '
+                      'each from `main`. Every part follows the steps below for its own fields.')
+    else:
+        lines.append ('All in one pull request (no split):')
+    lines.append ('')
+    lines.append ('1. **Read and write it by name.** Find the commands of the element type: `GetDetailsOfElements` (its '
+                  'details definition in `CommonSchemaDefinitions.json`) reads, the type\'s `Create...` and `Modify...` '
+                  'commands write through the one apply function they share (as `ApplyWallDetails`), or '
+                  '`SetDetailsOfElements`\' case for the type when it has no Modify command. Add each field as a key '
+                  'there, named like the keys next to it (camelCase, what the setting is, not the C++ path), with a '
+                  'description that says what it does in Archicad and its unit. Read and write it with its change mask, '
+                  'like the fields next to it; never through the generic field table. A key goes into the shared '
+                  'definition, so every command that uses it gets it (CLAUDE.md, *Schemas*).')
+    lines.append ('2. **Every supported Archicad version.** The field table covers Archicad 29 and 30 only; the keys are '
+                  'for every version in `archicad-addon/devkits.json`. Check each field in the DevKit headers of every '
+                  'version under `archicad-addon/Build/DevKits/`, and guard one that an older version lacks with '
+                  '`#if ServerMainVers_...` as elsewhere, saying in the description from which Archicad on it works.')
+    lines.append ('3. **A check that proves it.** Add or extend `archicad-addon/Test/checks/<snake_case>.json`: create the '
+                  'element in its own steps, set every new key to a value other than the default, read it back with '
+                  '`GetDetailsOfElements` and expect the value written. Testers\' runners run it in Archicad before the '
+                  'pull request is merged, so make each expectation prove that Archicad kept the value. A field marked '
+                  '*kept by SetElementFields* in the table was measured to take effect in a live Archicad.')
+    lines.append ('4. **No success when nothing happened** (CLAUDE.md, *Command design*). When Archicad does not keep a '
+                  'value, the command returns an error item saying so. When the API has no way to set the field at all, '
+                  'say so in the pull request and add a row to `docs/limits/index.html` instead of a key.')
+    lines.append ('5. **A field that is not a setting.** One that describes a single placed sub-element, a count Archicad '
+                  'computes or a link to another element needs no key: add it to `notNeeded` in '
+                  '`tools/field_coverage_rules.json` with its reason and the DevKit comment it rests on. Never for a '
+                  'setting a user makes in the dialog, and never only to raise the number.')
+    lines.append ('6. The example of each command you change (`archicad-addon/Examples/`) shows one new key where it '
+                  'helps; `python3 tools/check_examples.py` and `python3 tools/check_contracts.py` must pass. Each '
+                  'pull request ends its commit with a `Release-note:` line naming the command and what a script can '
+                  'set now.')
+    lines.append ('')
+    lines.append ('Opened by `.github/workflows/field_coverage_issues.yml` after the API coverage run. It closes this '
+                  'issue once none of the fields above is generic only on `main`, or once its pull requests are '
+                  'merged or closed: the fields still without a key are then listed for a person, and the next fields '
+                  'get the next issue.')
+    return '\n'.join (lines) + '\n'
+
+
+def Next (coverage, closedBodies, batch):
+    skip = LeftByEarlierIssues (closedBodies)
+    available = len ([1 for elementType, field in GenericOnly (coverage).values ()
+                      if not Refused (field) and FieldId (elementType['struct'], field['path']) not in skip])
+    chosen = Choose (coverage, skip, batch)
+    if not chosen:
+        return ''
+    return Body (coverage, chosen, batch, available)
+
+
+def Left (coverage, body):
+    match = MARKER.search (body or '')
+    if not match:
+        return ['?']
+    open_ = GenericOnly (coverage)
+    return [fieldId for fieldId in match.group (1).split () if fieldId in open_]
+
+
+def Main (argv):
+    if len (argv) == 5 and argv[1] == 'next':
+        with open (argv[2], encoding='utf-8') as f:
+            coverage = json.load (f)
+        with open (argv[3], encoding='utf-8') as f:
+            closed = json.load (f)
+        batch = int (argv[4]) if argv[4].isdigit () and int (argv[4]) > 0 else 15
+        sys.stdout.write (Next (coverage, closed, batch))
+        return 0
+    if len (argv) == 4 and argv[1] == 'left':
+        with open (argv[2], encoding='utf-8') as f:
+            coverage = json.load (f)
+        with open (argv[3], encoding='utf-8') as f:
+            body = f.read ()
+        print (' '.join (Left (coverage, body)))
+        return 0
+    sys.stderr.write (__doc__)
+    return 2
+
+
+if __name__ == '__main__':
+    sys.exit (Main (sys.argv))

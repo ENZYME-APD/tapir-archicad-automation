@@ -1,0 +1,84 @@
+"""Tests of tools/field_coverage_issue.py: which fields the next issue takes, and which are left."""
+
+import os
+import sys
+import unittest
+
+sys.path.insert (0, os.path.join (os.path.dirname (__file__), '..'))
+
+import field_coverage_issue as fci  # noqa: E402
+
+
+def Field (path, status='generic only', measured=None):
+    field = {'path': path, 'kind': 'Real', 'readOnly': False, 'variant': None, 'status': status}
+    if measured:
+        field['measured'] = {'generic': measured}
+    return field
+
+
+def Coverage (*types):
+    return {'types': [{'struct': struct, 'members': [struct], 'fields': fields} for struct, fields in types]}
+
+
+class TestChoose (unittest.TestCase):
+
+    def test_the_type_with_most_open_fields_goes_first_and_written_fields_are_left_out (self):
+        coverage = Coverage (
+            ('API_SmallType', [Field ('a'), Field ('b', status='key, written')]),
+            ('API_BigType', [Field ('x'), Field ('y'), Field ('z', status='read only')]))
+        chosen = fci.Choose (coverage, set (), 15)
+        self.assertEqual ([(t['struct'], [f['path'] for f in fields]) for t, fields in chosen],
+                          [('API_BigType', ['x', 'y']), ('API_SmallType', ['a'])])
+
+    def test_whole_types_up_to_six_parts (self):
+        coverage = Coverage (
+            ('API_A', [Field (f'a{i}') for i in range (8)]),
+            ('API_B', [Field (f'b{i}') for i in range (5)]),
+            ('API_C', [Field (f'c{i}') for i in range (3)]))
+        # A cap of 6 x 2 = 12: A (8) fits, B (5) would not, C (3) still does.
+        chosen = fci.Choose (coverage, set (), 2)
+        self.assertEqual ([t['struct'] for t, _ in chosen], ['API_A', 'API_C'])
+
+    def test_a_type_larger_than_the_cap_gives_its_first_fields (self):
+        coverage = Coverage (('API_Huge', [Field (f'f{i}') for i in range (20)]), ('API_Small', [Field ('s')]))
+        chosen = fci.Choose (coverage, set (), 2)
+        self.assertEqual (len (chosen), 1)
+        self.assertEqual ([f['path'] for f in chosen[0][1]], [f'f{i}' for i in range (12)])
+
+    def test_refused_and_earlier_left_fields_are_skipped (self):
+        coverage = Coverage (('API_T', [Field ('kept', measured='applied'), Field ('refused', measured='refused'),
+                                        Field ('left')]))
+        chosen = fci.Choose (coverage, {'API_T:left'}, 15)
+        self.assertEqual ([f['path'] for f in chosen[0][1]], ['kept'])
+
+
+class TestBodyAndLeft (unittest.TestCase):
+
+    def test_the_body_names_its_fields_and_left_reads_them_back (self):
+        coverage = Coverage (('API_T', [Field ('one', measured='applied'), Field ('two')]))
+        body = fci.Next (coverage, [], 15)
+        self.assertTrue (body.startswith ('<!-- field-coverage: API_T:one API_T:two -->'))
+        self.assertIn ('kept by SetElementFields', body)
+        self.assertIn ('All in one pull request', body)
+        self.assertEqual (fci.Left (coverage, body), ['API_T:one', 'API_T:two'])
+        coverage['types'][0]['fields'][0]['status'] = 'key, written'
+        self.assertEqual (fci.Left (coverage, body), ['API_T:two'])
+
+    def test_a_large_issue_asks_for_parts (self):
+        coverage = Coverage (('API_T', [Field (f'f{i}') for i in range (5)]))
+        self.assertIn ('Split this issue into parts of about 2 fields', fci.Next (coverage, [], 2))
+
+    def test_a_body_without_the_list_is_not_judged (self):
+        self.assertEqual (fci.Left (Coverage (), 'written by a person'), ['?'])
+
+    def test_fields_an_earlier_issue_left_are_not_handed_out_again (self):
+        coverage = Coverage (('API_T', [Field ('a'), Field ('b')]))
+        closed = ['...\n<!-- field-coverage-left: API_T:a API_T:b -->\n']
+        self.assertEqual (fci.Next (coverage, closed, 15), '')
+
+    def test_nothing_left_gives_no_body (self):
+        self.assertEqual (fci.Next (Coverage (('API_T', [Field ('a', status='key, read')])), [], 15), '')
+
+
+if __name__ == '__main__':
+    unittest.main ()

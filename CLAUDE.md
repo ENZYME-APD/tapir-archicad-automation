@@ -110,7 +110,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          Grasshopper coverage generator (generate_gh_coverage.py,
                          gh_coverage_rules.json),
                          element field coverage generator (generate_field_coverage.py,
-                         field_coverage_rules.json),
+                         field_coverage_rules.json) and the next issue of its open fields
+                         for the issue bot (field_coverage_issue.py),
                          Archicad version list reader and updater (devkits.py),
                          Community page data (generate_community_data.py),
                          release downloads and their daily history (generate_download_data.py),
@@ -939,6 +940,19 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `GRASSHOPPER_COVERAGE_ISSUES=false` turns it off. The issue bot's `fix` job and the steward's
   `fix` job run the scaffolder from the workflow's own commit, like `move_functions.py`, with
   `resvg_py` installed by hash from `tools/requirements-icons.txt` before the model starts.
+- `field_coverage_issues.yml` — after every API coverage run (`workflow_run`, every six hours) and by
+  hand: works through the field coverage's generic-only fields one issue at a time. When no issue
+  labelled `field-coverage` is open, `tools/field_coverage_issue.py` picks the next fields (the element
+  type with the most first, whole types, at most six parts of `FIELD_COVERAGE_BATCH`, default 15; fields
+  the field round trip audit measured as refused by `SetElementFields` left out), opens an issue that
+  asks for a key of their own in the type's commands with a check that writes and reads each back, and
+  starts the issue bot on it. Its pull requests change `archicad-addon/Sources/` and add checks, so the
+  steward labels them `needs-test`, testers' runners test them and auto-merge merges them. The next run
+  after its pull requests are merged or closed (and the coverage was made after the last merge) closes
+  the issue, writes the fields still without a key into its body (`<!-- field-coverage-left: ... -->`)
+  and a comment for a person, which later issues skip, and opens the next one. An issue a pull request
+  closed (`Fixes #n`) gets that list on the next run. No model of its own; it checks out only the
+  script from `main`; `FIELD_COVERAGE_ISSUES=false` turns it off.
 - `site_data.yml` — daily, by hand and on pushes to `main` that change
   `marketplace/`, `tools/check_marketplace.py` or `tools/generate_catalogue.py`:
   `tools/generate_community_data.py` counts,
