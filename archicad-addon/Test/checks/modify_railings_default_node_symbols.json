@@ -14,60 +14,6 @@
       "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "railing created" } ]
     },
     {
-      "id": "GetDetailsOfElements reads the symbols of the models",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
-      "save": {
-        "railEndSymbol": "detailsOfElements[0].details.defaultNode.railEnd.symbolId",
-        "railEndFinish": "detailsOfElements[0].details.defaultNode.railEnd.finishSymbolId",
-        "connectionSymbol": "detailsOfElements[0].details.defaultNode.railConnection.symbolId",
-        "handrailConnection0Symbol": "detailsOfElements[0].details.defaultNode.handrailConnections[0].symbolId",
-        "handrailConnection1Symbol": "detailsOfElements[0].details.defaultNode.handrailConnections[1].symbolId"
-      },
-      "expect": [
-        { "path": "detailsOfElements[0].details.defaultNode.railEnd.symbolId", "exists": true, "name": "symbolId of the rail end model" },
-        { "path": "detailsOfElements[0].details.defaultNode.railEnd.finishSymbolId", "exists": true, "name": "finishSymbolId of the rail end model" },
-        { "path": "detailsOfElements[0].details.defaultNode.railConnection.symbolId", "exists": true, "name": "symbolId of the rail connection model" },
-        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].symbolId", "exists": true, "name": "symbolId of handrail connection model 0" },
-        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].symbolId", "exists": true, "name": "symbolId of handrail connection model 1" }
-      ]
-    },
-    {
-      "id": "write the rail end symbols back and swap the connection symbols",
-      "command": "ModifyRailings",
-      "creates": false,
-      "params": {
-        "railingsWithDetails": [
-          {
-            "elementId": { "guid": "${r}" },
-            "defaultNode": {
-              "railEnd": { "symbolId": "${railEndSymbol}", "finishSymbolId": "${railEndFinish}" },
-              "railConnection": { "symbolId": "${handrailConnection0Symbol}" },
-              "handrailConnections": [
-                { "index": 0, "settings": { "symbolId": "${connectionSymbol}" } },
-                { "index": 1, "settings": { "symbolId": "${connectionSymbol}" } }
-              ]
-            }
-          }
-        ]
-      },
-      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "symbols accepted and read back by the command" } ]
-    },
-    {
-      "id": "read the symbols back",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.defaultNode.railEnd.symbolId", "eq": "${railEndSymbol}", "name": "rail end model symbol kept" },
-        { "path": "detailsOfElements[0].details.defaultNode.railEnd.finishSymbolId", "eq": "${railEndFinish}", "name": "rail end model finish kept" },
-        { "path": "detailsOfElements[0].details.defaultNode.railConnection.symbolId", "eq": "${handrailConnection0Symbol}", "name": "rail connection model has the symbol of handrail connection model 0" },
-        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].symbolId", "eq": "${connectionSymbol}", "name": "handrail connection model 0 has the symbol of the rail connection model" },
-        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].symbolId", "eq": "${connectionSymbol}", "name": "handrail connection model 1 has the symbol of the rail connection model" }
-      ]
-    },
-    {
       "id": "a rail end symbol no railing uses is refused",
       "command": "ModifyRailings",
       "creates": false,
@@ -101,14 +47,125 @@
       "expect": [ { "path": "executionResults[0].success", "eq": false, "name": "unknown rail connection symbol is an error" } ]
     },
     {
-      "id": "the refused symbols changed nothing",
+      "id": "a handrail connection symbol no railing uses is refused",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          { "elementId": { "guid": "${r}" }, "defaultNode": { "handrailConnections": [ { "index": 0, "settings": { "symbolId": "00000000-0000-0000-0000-00000000BEEF" } } ] } }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": false, "name": "unknown handrail connection symbol is an error" } ]
+    },
+    {
+      "id": "the top rail ends of the railing",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "save": { "toprailEnd": "subelements[0].railingToprailEnds[0].elementId.guid" },
+      "expect": [ { "path": "subelements[0].railingToprailEnds[0].elementId.guid", "exists": true, "name": "the railing has a top rail end" } ]
+    },
+    {
+      "id": "the symbol of a top rail end",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${toprailEnd}" } } ] },
+      "save": { "endSymbol": "detailsOfElements[0].details.symbolId" },
+      "expect": [ { "path": "detailsOfElements[0].details.symbolId", "exists": true, "name": "the top rail end names its symbol" } ]
+    },
+    {
+      "id": "give the rail end model the symbol of the top rail end",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          { "elementId": { "guid": "${r}" }, "defaultNode": { "railEnd": { "symbolId": "${endSymbol}" } } }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "rail end symbol accepted and read back by the command" } ]
+    },
+    {
+      "id": "read the rail end model symbol back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [ { "path": "detailsOfElements[0].details.defaultNode.railEnd.symbolId", "eq": "${endSymbol}", "name": "rail end model has the symbol of the top rail end" } ]
+    },
+    {
+      "id": "the top rail connections of the railing",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "save": { "toprailConnection": "subelements[0].railingToprailConnections[0].elementId.guid" },
+      "expect": [ { "path": "subelements[0].railingToprailConnections[0].elementId.guid", "exists": true, "name": "the railing has a top rail connection at its corner" } ]
+    },
+    {
+      "id": "the symbol of a top rail connection",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${toprailConnection}" } } ] },
+      "save": { "connectionSymbol": "detailsOfElements[0].details.symbolId" },
+      "expect": [ { "path": "detailsOfElements[0].details.symbolId", "exists": true, "name": "the top rail connection names its symbol" } ]
+    },
+    {
+      "id": "give the rail connection and both handrail connection models the symbol of the top rail connection",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": { "guid": "${r}" },
+            "defaultNode": {
+              "railConnection": { "symbolId": "${connectionSymbol}" },
+              "handrailConnections": [
+                { "index": 0, "settings": { "symbolId": "${connectionSymbol}" } },
+                { "index": 1, "settings": { "symbolId": "${connectionSymbol}" } }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "connection symbols accepted and read back by the command" } ]
+    },
+    {
+      "id": "read the connection model symbols back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.defaultNode.railEnd.symbolId", "eq": "${railEndSymbol}", "name": "rail end model symbol unchanged" },
-        { "path": "detailsOfElements[0].details.defaultNode.railEnd.finishSymbolId", "eq": "${railEndFinish}", "name": "rail end model finish unchanged" },
-        { "path": "detailsOfElements[0].details.defaultNode.railConnection.symbolId", "eq": "${handrailConnection0Symbol}", "name": "rail connection model symbol unchanged" }
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.symbolId", "eq": "${connectionSymbol}", "name": "rail connection model has the symbol of the top rail connection" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[0].symbolId", "eq": "${connectionSymbol}", "name": "handrail connection model 0 has the symbol of the top rail connection" },
+        { "path": "detailsOfElements[0].details.defaultNode.handrailConnections[1].symbolId", "eq": "${connectionSymbol}", "name": "handrail connection model 1 has the symbol of the top rail connection" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.symbolId", "eq": "${endSymbol}", "name": "rail end model symbol kept" }
+      ]
+    },
+    {
+      "id": "the finish symbol of the top rail end",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${toprailEnd}" } } ] },
+      "save": { "finishSymbol": "detailsOfElements[0].details.finishSymbolId" },
+      "expect": [ { "path": "detailsOfElements[0].details.finishSymbolId", "exists": true, "name": "the top rail end names its finish symbol" } ]
+    },
+    {
+      "id": "give the rail end model the finish of the top rail end",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          { "elementId": { "guid": "${r}" }, "defaultNode": { "railEnd": { "finishSymbolId": "${finishSymbol}" } } }
+        ]
+      },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "finish symbol accepted and read back by the command" } ]
+    },
+    {
+      "id": "read the rail end model finish back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.finishSymbolId", "eq": "${finishSymbol}", "name": "rail end model has the finish of the top rail end" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.symbolId", "eq": "${endSymbol}", "name": "rail end model symbol still kept" }
       ]
     }
   ]

@@ -17134,15 +17134,15 @@
             },
             "railEnd": {
                 "$ref": "#/RailingRailEndDetails",
-                "description": "The model of the rail ends of the default node (API_RailingNodeType::defRailEnd), with the settings of a RailingRailEnd and the symbolId and finishSymbolId of the library parts it is drawn with. It has no owner of its own."
+                "description": "The model of the rail ends of the default node (API_RailingNodeType::defRailEnd), with the settings of a RailingRailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model (a new railing's rail end model has no symbolId). It has no owner of its own."
             },
             "railConnection": {
                 "$ref": "#/RailingRailConnectionDetails",
-                "description": "The model of the rail connections of the default node (API_RailingNodeType::defRailConnection), with the settings of a RailingRailConnection and the symbolId of the library part it is drawn with. It has no owner of its own."
+                "description": "The model of the rail connections of the default node (API_RailingNodeType::defRailConnection), with the settings of a RailingRailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model. It has no owner of its own."
             },
             "handrailConnections": {
                 "type": "array",
-                "description": "The two models of the handrail connections of the default node (API_RailingNodeType::defHandrailConnection), index 0 first, each with the settings of a RailingHandrailConnection and the symbolId of the library part it is drawn with. They have no owner of their own.",
+                "description": "The two models of the handrail connections of the default node (API_RailingNodeType::defHandrailConnection), index 0 first, each with the settings of a RailingHandrailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model. They have no owner of their own.",
                 "items": {
                     "$ref": "#/RailingRailConnectionDetails"
                 },
