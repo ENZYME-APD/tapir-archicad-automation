@@ -23,12 +23,13 @@ aclib.PrintJson (aclib.RunTapirCommand ('SetSectionsAndElevationsDetails', {
             'verticalRange': 'Limited',
             'verticalRangeMin': 0.5,
             'verticalRangeMax': 2.5,
-            'linePenIndex': 5
+            'linePenIndex': 5,
+            'storyHandleMarkerBold': True
         }
     }]
 }))
 
 detail = aclib.RunTapirCommand ('GetSectionsAndElevationsDetails', {'elements': [section]})['detailsOfElements'][0]
-aclib.PrintJson ({key: detail.get (key) for key in ('horizontalRange', 'verticalRange', 'verticalRangeMin', 'verticalRangeMax', 'linePenIndex')})
+aclib.PrintJson ({key: detail.get (key) for key in ('horizontalRange', 'verticalRange', 'verticalRangeMin', 'verticalRangeMax', 'linePenIndex', 'storyHandleMarkerBold')})
 
 aclib.RunTapirCommand ('DeleteElements', {'elements': [section]})
