@@ -322,20 +322,28 @@ class CheckRun:
     def run(self) -> list[dict]:
         steps = self.spec.get("steps", [])
         stopped = False
+        label = "-"
         try:
             for i, step in enumerate(steps, 1):
                 self.control.check()
                 self.control.report(step=i, steps=len(steps))
+                label = step.get("id", f"#{i}")
                 if not self._step(i, step):
                     break
         except TapirError as exc:
-            self._row("-", "connection", False, str(exc))
+            self._row(label, "connection", False, str(exc))  # the step Archicad stopped answering at
         except Stopped:
             stopped = True  # Archicad is closed next, untitled project and all: nothing to clean up
             raise
         finally:
             if not stopped:
-                self._cleanup()
+                try:
+                    self._cleanup()
+                except TapirError as exc:
+                    # Archicad no longer answers (a step timed out, or the cleanup did): this check's rows,
+                    # the step it stopped at among them, go with the error instead of being lost.
+                    exc.rows = self.rows
+                    raise
         return self.rows
 
     def _step(self, index: int, step: dict) -> bool:
@@ -419,7 +427,21 @@ def archicad_label(send: Callable[..., dict]) -> str:
     return " ".join(str(v) for v in (info.get("version", "?"), info.get("languageCode")) if v)
 
 
-def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Control = NO_CONTROL) -> tuple[list[dict], str]:
+def close_dialogs_by_themselves(send: Callable[..., dict]) -> None:
+    """Turns Tapir's dialog auto close on (SetDialogAutoClose): Archicad then answers a dialog or alert with its
+    default button instead of waiting for a person, who is not there. Archicad 26, 27 and 30 GER showed
+    'Kommentar: Sie haben einige Elemente erstellt ... auf aktuell nicht sichtbaren Geschossen' a few seconds
+    after they opened a tester's template, before or during the first check (also when the only check made
+    no element), and every later command timed out on it. Only in the Archicad the runner started: as soon
+    as Tapir answers there, and again before every check, as a check may turn it off in its teardown. A
+    build without the command answers with an error, which changes nothing."""
+    send("SetDialogAutoClose", {"enabled": True}, DEFAULT_TIMEOUT)
+
+
+def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Control = NO_CONTROL,
+               close_dialogs: bool = False) -> tuple[list[dict], str]:
+    """close_dialogs: in an Archicad the runner started, see close_dialogs_by_themselves; never in the
+    tester's own Archicad ('check'), where the tester answers them."""
     version = send("GetAddOnVersion", {}, DEFAULT_TIMEOUT).get("version", "?")
     ac = archicad_version(send)
     rows: list[dict] = []
@@ -439,11 +461,19 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
             rows.append({"check": name, "step": "-", "what": "minArchicad", "ok": None,
                          "detail": f"skipped: needs Archicad {needed}, running {ac}"})
             continue
-        ok, reason = project_is_scratch(send, spec)
-        if not ok:
-            rows.append({"check": name, "step": "-", "what": "scratch project", "ok": False, "detail": reason})
-            continue
-        rows.extend(CheckRun(send, spec, name, control).run())
+        try:
+            if close_dialogs:
+                close_dialogs_by_themselves(send)
+            ok, reason = project_is_scratch(send, spec)
+            if not ok:
+                rows.append({"check": name, "step": "-", "what": "scratch project", "ok": False, "detail": reason})
+                continue
+            rows.extend(CheckRun(send, spec, name, control).run())
+        except TapirError as exc:
+            # Archicad stopped answering: the rows so far go with the error, so the report still says
+            # which check and step it stopped at, and the Tapir version.
+            exc.rows, exc.version = rows + getattr(exc, "rows", []), version
+            raise
     return rows, version
 
 
@@ -807,7 +837,8 @@ class Installation:
         """Where to answer a dialog: the runner's desktop is never shown on its own."""
         return HIDDEN_HINT if self.hidden() else ""
 
-    def start(self, control: Control = NO_CONTROL) -> Tapir:
+    def start(self, control: Control = NO_CONTROL, close_dialogs: bool = False) -> Tapir:
+        """close_dialogs: for a test, never for a try by hand, where the tester answers them."""
         exe = self.ac["archicadExe"]
         self.before = archicad_pids(exe)
         if MACOS:
@@ -854,6 +885,10 @@ class Installation:
         if "port" not in found:
             raise RuntimeError(self.give_up("showed a dialog instead of answering with Tapir loaded"))
         tapir = Tapir(found["port"])
+        # First of all: a note Archicad shows a few seconds after it opened the template would hold up
+        # every later command (see close_dialogs_by_themselves).
+        if close_dialogs:
+            close_dialogs_by_themselves(tapir)
         running = archicad_version(tapir)
         if running != str(self.ac["version"]):
             raise RuntimeError(f"port {found['port']} answers as Archicad {running}, not {self.ac['version']}; "
@@ -996,14 +1031,15 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
     tapir: Tapir | None = None
     try:
         control.report(phase="starting")
-        tapir = install.start(control)
+        tapir = install.start(control, close_dialogs=True)
         label = archicad_label(tapir)
         rows: list[dict] = []
         version = "?"
         try:
-            rows, version = run_checks(tapir, checks, control)
+            rows, version = run_checks(tapir, checks, control, close_dialogs=True)
         except TapirError as exc:
             # An Archicad that stops answering mid-run is most often showing a dialog.
+            rows, version = list(getattr(exc, "rows", [])), getattr(exc, "version", version)
             rows.append({"check": "Archicad", "step": "-", "what": "connection", "ok": False,
                          "detail": str(exc) + (install.shown() or "; Archicad may be showing a dialog")})
         if not archicad_running(exe):

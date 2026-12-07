@@ -101,7 +101,13 @@ not tested yet. A Tapir that is only in the add-on list is no problem on any ver
 
 Ports follow the order in which Archicads start, so the runner asks each connection for its
 Archicad version and finds the right port itself. It only ever closes the Archicad a test started,
-never one you run yourself, and waits only for that one to quit. When it shows a dialog at the end
+never one you run yourself, and waits only for that one to quit. As soon as Tapir answers in that
+Archicad, and again before every check, the runner turns on Tapir's dialog auto close
+(`SetDialogAutoClose`), so a message Archicad shows by itself (Archicad 26-30 GER said a few seconds
+after opening a template that elements lie on stories that are not visible) is answered with its
+default button instead of holding up every later command; `check` in your own Archicad and a try by
+hand leave it as it is. When Archicad stops answering all the same, the report keeps the rows so far
+and names the check and step it stopped at. When it shows a dialog at the end
 of a test, or has not quit after `quitTimeout`, the runner writes what the dialog says into the
 result (a failed `quit` row) and closes that Archicad by force; its untitled project is never
 saved. Only if that fails too does the test build stay loaded: close Archicad and use **Put my
