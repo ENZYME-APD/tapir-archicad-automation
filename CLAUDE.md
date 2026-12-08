@@ -138,7 +138,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          the pages load nothing from Google (self_host_fonts.py, run by hand),
                          release notes summary (release_notes.py)
   discord-issue-bot/     Discord -> GitHub issue bot (run by .github/workflows/discord_issue_bot.yml)
-    triage-command/      The Discord /triage slash command (Cloudflare Worker that starts that workflow;
+    triage-command/      The Discord /triage slash command and the "File as issue" message command
+                         (Cloudflare Worker that starts that workflow;
                          its Cron Trigger also starts the hourly downloads count of site_data.yml)
 sandbox/                 Experiments / scratch
 .github/workflows/       CI: build checks + release pipelines for both components
@@ -974,7 +975,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   [tools/discord-issue-bot/README.md](tools/discord-issue-bot/README.md)). It is
   scheduled at :13 and :43, off the full and half hour that GitHub drops most.
   `/triage` in Discord starts it on demand through the Worker in
-  [tools/discord-issue-bot/triage-command/](tools/discord-issue-bot/triage-command/README.md).
+  [tools/discord-issue-bot/triage-command/](tools/discord-issue-bot/triage-command/README.md),
+  and *File as issue* in a message's Apps menu (same Worker, same people) files that one message
+  (the `picked_*` inputs): whatever the classifier thinks of it, as a person picked it, leaving the
+  👀 checkpoint and the daily cap alone, in a concurrency group of its own.
 - `api_coverage.yml` — keeps the Archicad API coverage checklist current: every
   six hours (which picks up the changes of `main`, pull requests and issues), on a
   release and by hand, it runs

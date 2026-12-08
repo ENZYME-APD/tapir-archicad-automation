@@ -17,6 +17,11 @@ name: Discord Issue Bot
 # issue labelled script-share holding the whole file, which the issue bot
 # turns into a marketplace pull request.
 #
+# "File as issue" in a message's Apps menu in Discord starts it for that one
+# message (the picked_* inputs, sent by the /triage Worker): it is filed
+# whatever the classifier thinks of it, as a person picked it, and the 👀
+# checkpoint stays where it is.
+#
 # Setup and tuning: tools/discord-issue-bot/README.md. Until the secrets
 # and the DISCORD_CHANNEL_IDS variable are configured, runs exit quietly
 # without doing anything.
@@ -43,9 +48,28 @@ on:
         description: Also start the Claude issue triage for these issue numbers (space-separated), e.g. to catch up on issues filed before it was dispatched automatically
         type: string
         default: ''
+      # "File as issue" in a message's Apps menu (the /triage Worker in
+      # tools/discord-issue-bot/triage-command/ sends these): file this one
+      # message instead of scanning the channels.
+      picked_channel_id:
+        description: File one message instead of scanning - its channel ID (with picked_message_id)
+        type: string
+        default: ''
+      picked_message_id:
+        description: File one message instead of scanning - its message ID (with picked_channel_id)
+        type: string
+        default: ''
+      picked_by:
+        description: Who picked the message, named in the issue
+        type: string
+        default: ''
 
+# A group keeps one waiting run, and a newer one replaces it, so a scan queued
+# behind a running one would cancel a waiting "File as issue" run: a picked
+# message has a group of its own. It may run next to a scan; the check mark and
+# the issue search for the message ID keep the two from filing it twice.
 concurrency:
-  group: discord-issue-bot
+  group: ${{ inputs.picked_message_id && format('discord-issue-bot-pick-{0}', inputs.picked_message_id) || 'discord-issue-bot' }}
   cancel-in-progress: false
 
 jobs:
@@ -129,6 +153,11 @@ jobs:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
           LOOKBACK_MINUTES: ${{ inputs.lookback_minutes }}
           CLEANUP_SEEN_MARKS: ${{ github.event_name == 'workflow_dispatch' && inputs.cleanup_seen_marks }}
+          # Through the environment, never into the command line: the script
+          # checks that both are Discord IDs.
+          PICKED_CHANNEL_ID: ${{ inputs.picked_channel_id }}
+          PICKED_MESSAGE_ID: ${{ inputs.picked_message_id }}
+          PICKED_BY: ${{ inputs.picked_by }}
 
   triage:
     # Issues created with the workflow's GITHUB_TOKEN start no workflow run,
