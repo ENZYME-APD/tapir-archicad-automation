@@ -701,25 +701,13 @@ GS::UniString DeleteUnfinishedElement (const API_Guid& elementGuid);
 // model. So the current database (not the visible window) is the floor plan while the scope
 // lives, unless the floor plan or the 3D window is current already, and the previous one is put
 // back on every exit path. GetError is the error of making the floor plan current, or NoError.
+// The constructor and destructor are defined in CommandBase.cpp, where MigrationHelper.hpp gives
+// the database calls their names before Archicad 27.
 class ModelDatabaseScope
 {
 public:
-    ModelDatabaseScope ()
-    {
-        API_DatabaseInfo currentDatabase = {};
-        if (ACAPI_Database_GetCurrentDatabase (&currentDatabase) == NoError &&
-            currentDatabase.typeID != APIWind_3DModelID)
-        {
-            error = SwitchCurrentDatabaseToFloorPlan (previousDatabase, switched);
-        }
-    }
-
-    ~ModelDatabaseScope ()
-    {
-        if (switched) {
-            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
-        }
-    }
+    ModelDatabaseScope ();
+    ~ModelDatabaseScope ();
 
     ModelDatabaseScope (const ModelDatabaseScope&) = delete;
     ModelDatabaseScope& operator= (const ModelDatabaseScope&) = delete;

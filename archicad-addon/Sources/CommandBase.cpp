@@ -2742,6 +2742,23 @@ GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementL
 
 // Whether the element is in the floor plan database (model elements and the 2D elements drawn
 // on the floor plan). False when its database cannot be determined.
+ModelDatabaseScope::ModelDatabaseScope ()
+{
+    API_DatabaseInfo currentDatabase = {};
+    if (ACAPI_Database_GetCurrentDatabase (&currentDatabase) == NoError &&
+        currentDatabase.typeID != APIWind_3DModelID)
+    {
+        error = SwitchCurrentDatabaseToFloorPlan (previousDatabase, switched);
+    }
+}
+
+ModelDatabaseScope::~ModelDatabaseScope ()
+{
+    if (switched) {
+        ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+    }
+}
+
 bool IsElementInFloorPlanDatabase (const API_Guid& elemGuid)
 {
     API_DatabaseInfo elemDb = {};
