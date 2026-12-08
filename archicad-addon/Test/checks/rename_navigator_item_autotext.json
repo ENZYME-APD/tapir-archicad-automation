@@ -16,33 +16,14 @@
       ]
     },
     {
-      "id": "View Map before",
-      "command": "GetNavigatorItemTree",
-      "creates": false,
-      "params": { "navigatorMapId": "PublicViewMap" },
-      "save": {
-        "viewRoot": "navigatorItemTree.navigatorItemId.guid",
-        "viewFirst": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid"
-      }
-    },
-    {
-      "id": "folder",
+      "id": "folder, first in the project folder of the View Map",
       "command": "CreateViewMapFolder",
       "creates": false,
+      "stopOnFail": true,
       "params": { "folderName": "TapirCheck autotext folder" },
-      "save": { "folder": "navigatorItemId.guid" }
-    },
-    {
-      "id": "folder second in the View Map",
-      "command": "MoveNavigatorItem",
-      "creates": false,
-      "params": {
-        "navigatorItemIdToMove": { "guid": "${folder}" },
-        "parentNavigatorItemId": { "guid": "${viewRoot}" },
-        "previousNavigatorItemId": { "guid": "${viewFirst}" }
-      },
+      "save": { "folder": "navigatorItemId.guid" },
       "expect": [
-        { "path": "success", "eq": true }
+        { "path": "navigatorItemId.guid", "exists": true, "name": "folder created" }
       ]
     },
     {
@@ -74,10 +55,10 @@
       "creates": false,
       "params": { "navigatorMapId": "PublicViewMap" },
       "expect": [
-        { "path": "navigatorItemTree.children[1].navigatorItem.name", "eq": "TapirCheck autotext folder", "name": "second item is the folder" },
-        { "path": "navigatorItemTree.children[1].navigatorItem.children[0].navigatorItem.customName", "eq": true },
-        { "path": "navigatorItemTree.children[1].navigatorItem.children[0].navigatorItem.name", "contains": "TapirCheck", "name": "renamed" },
-        { "path": "navigatorItemTree.children[1].navigatorItem.children[0].navigatorItem.autoTextedName", "eq": "TapirCheck <SourceItemName> view", "name": "autotext kept" }
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.name", "eq": "TapirCheck autotext folder", "name": "first item of the project folder is the folder" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.customName", "eq": true },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.name", "contains": "TapirCheck", "name": "renamed" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.autoTextedName", "eq": "TapirCheck <SourceItemName> view", "name": "autotext kept" }
       ]
     },
     {
@@ -95,8 +76,8 @@
       "creates": false,
       "params": { "navigatorMapId": "PublicViewMap" },
       "expect": [
-        { "path": "navigatorItemTree.children[1].navigatorItem.children[0].navigatorItem.name", "eq": "TapirCheck plain view" },
-        { "path": "navigatorItemTree.children[1].navigatorItem.children[0].navigatorItem.autoTextedName", "exists": false }
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.name", "eq": "TapirCheck plain view" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.autoTextedName", "exists": false }
       ]
     },
     {
@@ -114,7 +95,7 @@
       "creates": false,
       "params": { "navigatorMapId": "PublicViewMap" },
       "expect": [
-        { "path": "navigatorItemTree.children[1].navigatorItem.children[0].navigatorItem.customName", "eq": false }
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.customName", "eq": false }
       ]
     }
   ],

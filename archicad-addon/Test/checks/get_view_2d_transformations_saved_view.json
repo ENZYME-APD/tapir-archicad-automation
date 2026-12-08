@@ -26,11 +26,11 @@
       ]
     },
     {
-      "id": "open the unrotated floor plan of the story",
+      "id": "open the unrotated floor plan",
       "command": "ChangeWindow",
       "creates": false,
       "stopOnFail": true,
-      "params": { "navigatorItemId": { "guid": "${story}" } },
+      "params": { "windowType": "FloorPlan" },
       "expect": [
         { "path": "success", "eq": true }
       ]
