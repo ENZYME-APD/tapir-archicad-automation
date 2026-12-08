@@ -29,7 +29,8 @@ with (In Archicad, Scripts, Grasshopper, For scripts and AI assistants; Classify
 heading with its count of new scripts, components or commands; the rest folded. Then "Fixed", at
 most three lines from the `Release-fix:` trailers (a bug users could hit that no longer happens),
 the rest folded; the new commands by name per command group (folded), one line of thanks and the
-link to every change.
+link to every change. A later commit's `Release-withdraw: <commit>` takes back the lines of that
+commit, so a wrong one is replaced without rewriting history.
 The full list stays one click away: the summary ends with the compare link. weekly_release.yml
 adds the installer links above it and the code signing line below it. Standard library only.
 """
@@ -169,22 +170,40 @@ def TrailersOf (message, keys):
     return found
 
 
+WITHDRAW = re.compile (r'^[0-9a-f]{7,40}$')
+
+
 def ReleaseNotesBetween (previous, current):
     """(highlights, notes, fixes): the Release-highlight:, Release-note: and Release-fix: trailers of
     the commits after previous up to current (TrailersOf), cleaned, oldest first, each once. Notes and
     fixes come from the pull request's own commits; a highlight may also be in a merge commit, as a
-    maintainer may write it in the merge dialog (the repository merges with merge commits)."""
-    found = {'Release-highlight': [], 'Release-note': [], 'Release-fix': []}
-    out = Git ('log', '--reverse', '--topo-order', '--format=%x01%P%x02%B', previous + '..' + current)
+    maintainer may write it in the merge dialog (the repository merges with merge commits).
+    A later commit's `Release-withdraw: <commit>` (its hash, at least 7 characters) takes back every
+    line of that commit, so a wrong line can be replaced without rewriting a pull request's history,
+    which the bots may not do: an empty commit with the withdrawal and the right line."""
+    keys = ['Release-highlight', 'Release-note', 'Release-fix']
+    lines = []
+    withdrawn = []
+    out = Git ('log', '--reverse', '--topo-order', '--format=%x01%H %P%x02%B', previous + '..' + current)
     for record in out.split ('\x01')[1:]:
-        parents, message = record.split ('\x02', 1)
-        isMerge = len (parents.split ()) > 1
-        for key, value in TrailersOf (message, list (found)):
+        hashes, message = record.split ('\x02', 1)
+        sha, *parents = hashes.split ()
+        isMerge = len (parents) > 1
+        for key, value in TrailersOf (message, keys + ['Release-withdraw']):
+            if key == 'Release-withdraw':
+                withdrawn += [word.lower () for word in value.replace (',', ' ').split () if WITHDRAW.match (word.lower ())]
+                continue
             if isMerge and key != 'Release-highlight':
                 continue
             note = CleanNote (value)
-            if note and note.lower () not in ('none', 'n/a') and note not in found[key]:
-                found[key].append (note)
+            if note and note.lower () not in ('none', 'n/a'):
+                lines.append ((sha, key, note))
+    found = {key: [] for key in keys}
+    for sha, key, note in lines:
+        if any (sha.startswith (prefix) for prefix in withdrawn):
+            continue
+        if note not in found[key]:
+            found[key].append (note)
     highlights = found['Release-highlight']
     notes = [note for note in found['Release-note'] if note not in highlights]
     return highlights, notes, [fix for fix in found['Release-fix'] if fix not in highlights and fix not in notes]

@@ -550,6 +550,10 @@ the note's words, so a note for the plugin starts with "Grasshopper:" and one fo
 Under "Fixed" come at most three fixes, each oldest first and once, and the rest is folded, as are the
 new commands, by name per command group; links, @-mentions and HTML are taken out, and a line over 200
 characters is cut to its first sentence. Write one line per feature, not one per parameter.
+A wrong line already pushed is not fixed by rewriting history (the bots may not): a later commit
+carries `Release-withdraw: <hash of that commit>` (at least 7 characters) with the right line, and
+`release_notes.py` leaves out every line of that commit; the review asks for that, and the
+steward's fix round writes it, in an empty commit when nothing else changes.
 `release_notes.py --json` writes the same lines, groups and counts for the commits of `main` since
 the last release as `next-release.json` (`site_data.yml`, every hour), with the version the release will
 carry (`next`, by the same rules as the release; a `major-release` label is not seen), which the Roadmap page shows
