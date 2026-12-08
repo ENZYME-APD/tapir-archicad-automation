@@ -3,6 +3,7 @@
 #include "SchemaDefinitions.hpp"
 #include "MigrationHelper.hpp"
 #include "FileSystem.hpp"
+#include "MissingIndices.hpp"
 
 #include <cmath>
 
@@ -2525,6 +2526,19 @@ GSErrCode GetLayerChangeError (const API_AttributeIndex& layer, GS::UniString& r
         return APIERR_HIDDENLAY;
     }
     return NoError;
+}
+
+bool UseArchicadLayerForMissingDefaultLayer (API_Elem_Head& header, const GS::ObjectState* item)
+{
+    Int32 requestedLayer = 0;
+    if (item != nullptr && item->Get ("layerIndex", requestedLayer) && requestedLayer > 0) {
+        return false;
+    }
+    if (AttributeIndexExists (API_LayerID, GetAttributeIndex (header.layer))) {
+        return false;
+    }
+    header.layer = ACAPI_CreateAttributeIndex (1);
+    return true;
 }
 
 

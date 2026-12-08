@@ -651,6 +651,14 @@ bool DoesElementExist (const API_Guid& elementGuid, API_ElemTypeID expectedTypeI
 // is shown and unlocked.
 GSErrCode GetLayerChangeError (const API_AttributeIndex& layer, GS::UniString& reason);
 
+// The tool defaults (or a favorite) of a project opened from an office template can name a layer the
+// project does not have, and Archicad then refuses every new element of that tool with
+// APIERR_BADINDEX (#3738). This puts a new element whose layer is not in the project on the Archicad
+// layer (index 1, which every project has). A positive "layerIndex" of the
+// item is left alone, so a request that names a missing layer still fails. Call it after the defaults
+// are read and before ACAPI_Element_Create. True when it replaced the layer.
+bool UseArchicadLayerForMissingDefaultLayer (API_Elem_Head& header, const GS::ObjectState* item);
+
 // Reads the Element ID of an element, the "id" of GetDetailsOfElements: with
 // ACAPI_Element_GetElementInfoString, or the elemInfoString memo part when that fails.
 // Defined in CommandBase.cpp.
