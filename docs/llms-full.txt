@@ -79,11 +79,11 @@ Open the Tapir palette, pick a script and press Run Script. The built-in scripts
 
 For everyone
 
-#### [An AI assistant](https://archicad-api.com/ai/#mcp-servers)
+#### [An AI assistant](https://archicad-api.com/mcp/#mcp-servers)
 
 Connect Claude, Codex, Antigravity or a local model through the Tapir MCP server, then ask in plain words: list the walls, fill in properties, check the model.
 
-[Connect an AI assistant](https://archicad-api.com/ai/#mcp-servers)
+[Connect an AI assistant](https://archicad-api.com/mcp/#mcp-servers)
 
 For computational designers
 
@@ -370,7 +370,7 @@ Paste into claude_desktop_config.jsonClaude Desktop
 
 With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.
 
-[The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work](https://archicad-api.com/ai/#mcp-servers)
+[The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work](https://archicad-api.com/mcp/#mcp-servers)
 
 ### Add more scripts
 
@@ -563,9 +563,9 @@ Plain words
 
 Let an AI assistant read and change your model, or write a script for you.
 
-- [Connect Claude, Codex or Antigravity](https://archicad-api.com/ai/#mcp-servers)
-- [Other AI apps and local models](https://archicad-api.com/ai/#other-apps)
-- [A first prompt](https://archicad-api.com/ai/#prompt)
+- [Connect Claude, Codex or Antigravity](https://archicad-api.com/mcp/#mcp-servers)
+- [Other AI apps and local models](https://archicad-api.com/mcp/#other-apps)
+- [A first prompt](https://archicad-api.com/mcp/#prompt)
 - [Let an AI write a script](https://archicad-api.com/ai/#scripts)
 
 ### Look it *up.*
@@ -1085,6 +1085,114 @@ Source: https://archicad-api.com/ai/
 
 An AI assistant can read your Archicad project and change it through Tapir. You ask in plain words; it sends the commands to the Archicad running on your computer.
 
+### Two ways to *connect.*
+
+Both talk to the same Tapir commands on port 19723, on your own computer.
+
+While you chat
+
+#### [An MCP server](https://archicad-api.com/mcp/)
+
+The AI tool calls Tapir's commands itself, while you chat. Works with apps that support the Model Context Protocol (MCP), such as Claude, Antigravity, Codex, and local models in LM Studio or Ollama.
+
+[Set it up](https://archicad-api.com/mcp/#mcp-servers)
+
+Any AI tool
+
+#### [A script the AI writes](https://archicad-api.com/ai/#scripts)
+
+Any AI tool can write a short Python script that sends Tapir commands. You read it, then run it from the Tapir palette or a terminal.
+
+[How it works](https://archicad-api.com/ai/#scripts)
+
+### Describe it, *run it.*
+
+Without an MCP server, describe the task, give the AI the command list, and run the script it writes.
+
+**Describe what you want**For example: "Extract all composite exterior walls on level 2 and calculate their net volume."
+
+**Share the command list**Give the AI the [command reference](https://archicad-api.com/archicad-addon/) and the working example below. Ask for Python's standard library only, on port 19723.
+
+**Read it, then run it**Read the script before you run it, from the Tapir palette or a terminal. Try one that changes the model on a copy of your project first.
+
+Type in the chatfor Claude or any AI tool
+
+```
+Write a Python script that uses only the standard
+library and sends Tapir commands to Archicad on
+http://127.0.0.1:19723, like the example I attach.
+Use the Tapir command reference I attach.
+
+Extract all composite exterior walls on level 2
+and calculate their net volume.
+
+Only read the model; change nothing.
+```
+
+Show the working example to give the AI
+
+Attach to your message, as tapir_example.pyport 19723
+
+```
+import json
+import urllib.request
+
+def run_tapir_command(name, parameters=None, port=19723):
+    request = {
+        "command": "API.ExecuteAddOnCommand",
+        "parameters": {
+            "addOnCommandId": {"commandNamespace": "TapirCommand",
+                               "commandName": name},
+            "addOnCommandParameters": parameters or {},
+        },
+    }
+    body = json.dumps(request).encode("utf-8")
+    with urllib.request.urlopen(f"http://127.0.0.1:{port}", body) as response:
+        answer = json.loads(response.read())
+    if not answer.get("succeeded"):
+        raise RuntimeError(answer.get("error"))
+    return answer["result"]["addOnCommandResponse"]
+
+print(run_tapir_command("GetAddOnVersion"))
+```
+
+Ask the AI to check the names it takes from your words before it uses them: [check names, don't guess](https://archicad-api.com/mcp/#names) works for scripts too.
+
+Get started
+
+#### [Install Tapir](https://archicad-api.com/start/)
+
+Install Tapir, then give your AI tool the prompt above.
+
+Get started
+
+Commands
+
+#### [The command reference](https://archicad-api.com/archicad-addon/)
+
+The list to give the AI: every command with its schema.
+
+Open the reference
+
+Discord
+
+#### [Show what you built](https://discord.gg/NAnSennmpY)
+
+Ask about MCP servers and share your prompts.
+
+Join Discord
+
+
+---
+
+Source: https://archicad-api.com/mcp/
+
+[Tapir](https://archicad-api.com/) / [AI](https://archicad-api.com/ai/) / MCP server
+
+## The Archicad *MCP server.*
+
+Connect Claude, Codex, Antigravity or a local model to Archicad. You ask in plain words; the AI reads your project and changes it through Tapir, and asks you before each step. Free and open source.
+
 ### Ask in plain *words.*
 
 You write what you want to know or change. The assistant asks Archicad through Tapir, shows you what it found, and asks before it changes anything.
@@ -1100,43 +1208,35 @@ AI assistant
 
 A drawn example. Your assistant's words will differ, but it works the same way: it reads first, and you allow each step.
 
-### Two ways to *connect.*
+### What you can *ask.*
 
-Both talk to the same Tapir commands on port 19723, on your own computer.
+The server gives the AI Tapir’s commands, more than 800 of them. A few requests that work:
 
-While you chat
+Read
 
-#### [An MCP server](https://archicad-api.com/ai/#mcp-servers)
+#### Count and check
 
-The AI tool calls Tapir's commands itself, while you chat. Works with apps that support the Model Context Protocol (MCP), such as Claude, Antigravity, Codex, and local models in LM Studio or Ollama.
+“How many doors does each story have, and which have no fire rating?” The AI reads elements, their properties and classifications, and answers in a table.
 
-[Set it up](https://archicad-api.com/ai/#mcp-servers)
+Change
 
-Any AI tool
+#### Change settings in bulk
 
-#### [A script the AI writes](https://archicad-api.com/ai/#scripts)
+“Set the fire rating of the selected doors to 30 minutes.” It changes the properties, classifications and settings of the elements you name.
 
-Any AI tool can write a short Python script that sends Tapir commands. You read it, then run it from the Tapir palette or a terminal.
+Create
 
-[How it works](https://archicad-api.com/ai/#scripts)
+#### Draw elements
 
-### Graphisoft’s own *AI.*
+“Draw a 30 cm wall through these four points on the ground floor.” It creates walls, slabs, columns, zones, objects and labels.
 
-Archicad 30 brings Graphisoft’s own MCP support, in beta: an AI Assistant inside Archicad, and a server that desktop AI apps connect to. It works next to Tapir, not instead of it.
+Organise
 
-Graphisoft’s Archicad MCP and Tapir
+#### Views, layouts and issues
 
-| Topic | Graphisoft’s Archicad MCP (Beta) | Tapir with an MCP server |
-| --- | --- | --- |
-| Archicad versions | Archicad 30 | Every Archicad version Tapir supports |
-| What it costs | An Archicad Collaborate or Max subscription, and AI credits | Free and open source: no plan or credits needed |
-| AI apps | Archicad’s own AI Assistant, or Claude Desktop, Cursor and other MCP apps, or a local model | Claude, Codex, Antigravity, Cursor and other MCP apps, or a local model |
-| What the AI can do | Read elements, and change their properties, parameters and attributes after a preview. Graphisoft lists door, window and object parameters among its limits. | More than 800 commands: create walls, slabs, zones and objects, change element settings, properties and classifications, and work with views, layouts and issues. |
-| Status | Beta | A new release every week |
+“Rename the views in the Sections folder to start with S-.” It works with the View Map, layouts and issues.
 
-**Use both.** An AI app can connect to Graphisoft’s server and a Tapir MCP server at the same time, and use whichever has the command it needs.
-
-From Graphisoft’s [AI Solutions](https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/) page and the [Archicad 30 help](https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html), December 2026. Both are in beta and may change.
+Every command and what it accepts is in the [command reference](https://archicad-api.com/archicad-addon/).
 
 ### Connect it in *four steps.*
 
@@ -1193,7 +1293,7 @@ Run once in a terminalClaude Code
 claude mcp add --scope user archicad-tapir -- uvx --from tapir-archicad-mcp archicad-server
 ```
 
-**Other apps**, such as Antigravity, Codex, LM Studio, Ollama, Cursor or VS Code: see [Other AI apps](https://archicad-api.com/ai/#other-apps) below.
+**Other apps**, such as Antigravity, Codex, LM Studio, Ollama, Cursor or VS Code: see [Other AI apps](https://archicad-api.com/mcp/#other-apps) below.
 
 #### Restart the app
 
@@ -1201,7 +1301,7 @@ Quit the app completely and open it again: closing its window is not enough. On 
 
 #### Ask a first question
 
-With a project open in Archicad, start a new chat and ask the question below. The AI asks before it uses a Tapir tool; allow it. It answers with the open Archicad and its project name. Then try the [prompt to start with](https://archicad-api.com/ai/#prompt).
+With a project open in Archicad, start a new chat and ask the question below. The AI asks before it uses a Tapir tool; allow it. It answers with the open Archicad and its project name. Then try the [prompt to start with](https://archicad-api.com/mcp/#prompt).
 
 Type in a new chata first test
 
@@ -1319,26 +1419,6 @@ More apps
 | VS Code (GitHub Copilot) | The command *MCP: Add Server*, type *stdio*, with the command `uvx --from tapir-archicad-mcp archicad-server`. In VS Code's own `mcp.json` the key is `servers`, not `mcpServers`. |
 | Goose, Cline, Continue and others | A server in the app's MCP settings with the command `uvx` and the arguments `--from tapir-archicad-mcp archicad-server`. |
 
-### Tapir MCP *servers.*
-
-These are community projects, not part of Tapir. The steps above use tapir-archicad-MCP; a fork's README says how to set it up and what it does differently.
-
-By SzamosiMate
-
-#### [tapir-archicad-MCP](https://github.com/SzamosiMate/tapir-archicad-MCP)
-
-The MCP server for Tapir that the others started from. It is also published on PyPI as the tapir-archicad-mcp package.
-
-[Its repository](https://github.com/SzamosiMate/tapir-archicad-MCP) [The package on PyPI](https://pypi.org/project/tapir-archicad-mcp/)
-
-By the community
-
-#### [Its forks](https://github.com/SzamosiMate/tapir-archicad-MCP/forks)
-
-Versions of it that others changed and published. Check when each was last updated.
-
-[See the forks](https://github.com/SzamosiMate/tapir-archicad-MCP/forks)
-
 ### Start by *reading.*
 
 Open a project in Archicad, with the Tapir Add-On loaded, and give your AI tool this prompt. It only reads, so it is safe to try on any project.
@@ -1386,56 +1466,89 @@ Before a command that deletes or replaces, run it with
 it would change.
 ```
 
-### Describe it, *run it.*
+### Graphisoft’s own *AI.*
 
-Without an MCP server, describe the task, give the AI the command list, and run the script it writes.
+Archicad 30 brings Graphisoft’s own MCP support, in beta: an AI Assistant inside Archicad, and a server that desktop AI apps connect to. It works next to Tapir, not instead of it.
 
-**Describe what you want**For example: "Extract all composite exterior walls on level 2 and calculate their net volume."
+Graphisoft’s Archicad MCP and Tapir
 
-**Share the command list**Give the AI the [command reference](https://archicad-api.com/archicad-addon/) and the working example below. Ask for Python's standard library only, on port 19723.
+| Topic | Graphisoft’s Archicad MCP (Beta) | Tapir with an MCP server |
+| --- | --- | --- |
+| Archicad versions | Archicad 30 | Every Archicad version Tapir supports |
+| What it costs | An Archicad Collaborate or Max subscription, and AI credits | Free and open source: no plan or credits needed |
+| AI apps | Archicad’s own AI Assistant, or Claude Desktop, Cursor and other MCP apps, or a local model | Claude, Codex, Antigravity, Cursor and other MCP apps, or a local model |
+| What the AI can do | Read elements, and change their properties, parameters and attributes after a preview. Graphisoft lists door, window and object parameters among its limits. | More than 800 commands: create walls, slabs, zones and objects, change element settings, properties and classifications, and work with views, layouts and issues. |
+| Status | Beta | A new release every week |
 
-**Read it, then run it**Read the script before you run it, from the Tapir palette or a terminal. Try one that changes the model on a copy of your project first.
+**Use both.** An AI app can connect to Graphisoft’s server and a Tapir MCP server at the same time, and use whichever has the command it needs.
 
-Type in the chatfor Claude or any AI tool
+From Graphisoft’s [AI Solutions](https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/) page and the [Archicad 30 help](https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html), December 2026. Both are in beta and may change.
 
-```
-Write a Python script that uses only the standard
-library and sends Tapir commands to Archicad on
-http://127.0.0.1:19723, like the example I attach.
-Use the Tapir command reference I attach.
+### Tapir MCP *servers.*
 
-Extract all composite exterior walls on level 2
-and calculate their net volume.
+These are community projects, not part of Tapir. The steps above use tapir-archicad-MCP; a fork's README says how to set it up and what it does differently.
 
-Only read the model; change nothing.
-```
+By SzamosiMate
 
-Show the working example to give the AI
+#### [tapir-archicad-MCP](https://github.com/SzamosiMate/tapir-archicad-MCP)
 
-Attach to your message, as tapir_example.pyport 19723
+The MCP server for Tapir that the others started from. It is also published on PyPI as the tapir-archicad-mcp package.
 
-```
-import json
-import urllib.request
+[Its repository](https://github.com/SzamosiMate/tapir-archicad-MCP) [The package on PyPI](https://pypi.org/project/tapir-archicad-mcp/)
 
-def run_tapir_command(name, parameters=None, port=19723):
-    request = {
-        "command": "API.ExecuteAddOnCommand",
-        "parameters": {
-            "addOnCommandId": {"commandNamespace": "TapirCommand",
-                               "commandName": name},
-            "addOnCommandParameters": parameters or {},
-        },
-    }
-    body = json.dumps(request).encode("utf-8")
-    with urllib.request.urlopen(f"http://127.0.0.1:{port}", body) as response:
-        answer = json.loads(response.read())
-    if not answer.get("succeeded"):
-        raise RuntimeError(answer.get("error"))
-    return answer["result"]["addOnCommandResponse"]
+By the community
 
-print(run_tapir_command("GetAddOnVersion"))
-```
+#### [Its forks](https://github.com/SzamosiMate/tapir-archicad-MCP/forks)
+
+Versions of it that others changed and published. Check when each was last updated.
+
+[See the forks](https://github.com/SzamosiMate/tapir-archicad-MCP/forks)
+
+### Before you *start.*
+
+What people ask before they connect an AI to their project.
+
+Cost
+
+#### Is it free?
+
+Yes. Tapir and the MCP server are free and open source. You need an AI app: some need a paid plan of their own, a local model needs none.
+
+Privacy
+
+#### Does my project leave my computer?
+
+The server and Archicad run on your computer. What the AI reads from your project goes to the AI service you chat with, as anything you type does. With a local model in LM Studio or Ollama, it stays on your computer.
+
+Versions
+
+#### Which Archicad versions?
+
+Every version Tapir supports, on Windows and macOS. Graphisoft’s own MCP needs Archicad 30.
+
+Safety
+
+#### Can it break my model?
+
+It can change it, as you can. The app shows each step and waits for you to allow it. Try it on a copy of your project first, and ask for a preview before anything is deleted.
+
+[Check names first](https://archicad-api.com/mcp/#names)
+
+Graphisoft
+
+#### Tapir or Graphisoft’s MCP?
+
+Either, or both: an AI app can use both servers at once and pick the one that has the command it needs.
+
+[How they compare](https://archicad-api.com/mcp/#graphisoft-ai)
+
+Apps
+
+#### Which AI app?
+
+Claude Desktop is the quickest to set up. Codex, Antigravity, Cursor and VS Code work too, and LM Studio or Ollama keep everything on your computer.
+
+[Other AI apps](https://archicad-api.com/mcp/#other-apps)
 
 Get started
 
@@ -1930,7 +2043,7 @@ A list of the changes waiting on GitHub at the top, a row of buttons, and a log 
 #### The list and the buttons
 
 - **The list** shows the changes (*pull requests*) waiting for a test, which Archicad versions are ready and the last results. Gray rows are ones you can't test; that's fine.
-- **Automatic testing:** every 15 minutes it tests what the developers marked for testing. Tick *Pause automatic testing* to stop that.
+- **Automatic testing:** every 15 minutes it tests what the developers marked for testing. Tick *Pause automatic testing* to stop that. Twice a day everything marked for testing is merged into one *Combined test build*, which it tests in one go: each change gets its own result from it. Once a day it also tests the current Tapir itself with every check, so a failure that was already there is not blamed on a change.
 - **Test selected** tests the rows you clicked (hold Ctrl for several); **Test everything due** tests what is marked, now.
 - **Stop now** ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.
 - **Put my add-on back** restores your own Tapir after a test that was interrupted.
@@ -2218,6 +2331,7 @@ It is also what Tapir would like the Archicad API to offer, and the list Tapir s
 | Anchor the sill or header of a window or door to the project zero or to a reference level | Workaround | Anchor it to a story with `verticalLink` `SillToStory` or `HeaderToStory` in [ModifyWindows](https://archicad-api.com/archicad-addon/#ModifyWindows) or [ModifyDoors](https://archicad-api.com/archicad-addon/#ModifyDoors), and work out the height from the story level ([GetStories](https://archicad-api.com/archicad-addon/#GetStories)). | `API_VerticalLinkID` (`APIdefs_Elements.h`, AC25–AC30) has only the wall bottom, the wall top and a story as the anchor of a window or door (`API_LinkSillTo…`, `API_LinkHeaderTo…`); there is no value for the project zero or a reference level. | [#2575](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2575) |
 | A camera with a name of its own, or an axonometric camera | Partly possible | Name the Camera Set the camera is in. For an axonometric view, set the 3D window with [Set3DProjectionSettings](https://archicad-api.com/archicad-addon/#Set3DProjectionSettings). | `API_CameraType` holds only `head`, `camSetGuid` and `perspCam` (`API_PerspCamPars`); only `API_CamSetType` has a `name` (`APIdefs_Elements.h`, AC25–AC30). | [#2192](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2192) |
 | Remove one direction of a trim between two roofs or shells that trim each other | Workaround | Remove the trim with [RemoveElementTrims](https://archicad-api.com/archicad-addon/#RemoveElementTrims), which removes both directions, then trim the other direction again with [TrimElements](https://archicad-api.com/archicad-addon/#TrimElements). | The only removal function, `ACAPI_Element_Trim_Remove (guid_Element1, guid_Element2)` (`ACAPinc.h`, AC25–AC30), “removes trimming connection between the elements” and takes no direction or trim type. | [#2365](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2365) |
+| Switch a mesh's cover fill to the fill of its surface material (Vectorial 3D Hatch) | Not possible | Read it as `floorFill.use3DHatching` with [GetDetailsOfElements](https://archicad-api.com/archicad-addon/#GetDetailsOfElements) and set it in the Mesh Settings dialog. | `API_MeshType::use3DHatching` is “Reserved for internal use” (`APIdefs_Elements.h`, AC27–AC30); ModifyMeshes changing it from true to false was not kept in Archicad 27. | [#3693](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3693) |
 | Read or set the joint type (Vertical Cut and the others) and the dx offset of a stair structure | Not possible | Nothing yet | `API_StairStructureType` (`APIdefs_Elements.h`, AC25–AC30) holds `structType`, `bottomType`, thicknesses, `role`, `side`, `isLanding`, `sequenceNumber`, `subElemId` and `API_SideStairStructData` or `API_MonolithStairStructData`; no field, enum or function for the joint type or dx. `GetGDLParametersOfElements` on stair structure sub-elements fails in Archicad 29 build 3200 (“Failed to get parameters of element”). | [#2536](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2536) |
 | Change the baseline of an existing stair (move a flight end, a landing or a winder) and keep its GUID | Workaround | Recreate the stair on the new baseline with [RecreateStairs](https://archicad-api.com/archicad-addon/#RecreateStairs), which keeps its settings, Element ID, classifications, categories, properties and solid element operations, and returns the old and the new GUID. Its labels are lost. | The table of `ACAPI_Element_Change` (`ACAPinc.h`) does not list `API_StairID` among the types whose geometry or memo can change; there is no memo mask for `stairBaseLine` (only `APIMemoMask_StairRiser`, `StairTread` and `StairStructure`), and `ACAPI_Element_ChangeMemo` takes only `APIMemoMask_Polygon` (AC25–AC30). | [#2532](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2532) |
 | Set the left and right boundaries or the walking line of a stair (a custom outline, or a walking line off the middle of the flight) | Not possible | Archicad lays them out from the baseline and the flight width: change the baseline with [RecreateStairs](https://archicad-api.com/archicad-addon/#RecreateStairs) or the flight width with [ModifyStairs](https://archicad-api.com/archicad-addon/#ModifyStairs). The walking line stays in the middle of the flight. [GetDetailsOfElements](https://archicad-api.com/archicad-addon/#GetDetailsOfElements) reads them. | `API_ElementMemo` holds `stairBoundary[2]`, `stairWalkingLine`, `stairCustomWalkLine` and `stairCenterWalkLine` (`APIdefs_Elements.h`, AC29–AC30) with no memo mask of their own, and the table of `ACAPI_Element_Change` (`ACAPinc.h`) does not list `API_StairID`. Tried on Archicad 29 build 5101: `ACAPI_Element_Change` answers `APIERR_GENERAL` to the stair's memo with `APIMemoMask_All` or `APIMemoMask_Polygon`, also when it is unchanged, and ignores the lines with the subelement masks; `ACAPI_Element_ChangeExt` answers `APIERR_BADID`; `ACAPI_Element_Create` lays them out again from the baseline, whatever the memo holds (`isCustom` stays false). The `walkingLinePosition` and `walkingLineOffset` of `API_StairType` are not kept either, at creation or after: the walking line stays centered. | [#3014](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3014) |
@@ -2229,6 +2343,7 @@ It is also what Tapir would like the Archicad API to offer, and the list Tapir s
 | Create a radial dimension of an arc, a circle, a curved wall or a curved slab edge | Not documented | Place the radial dimension in Archicad and read it with [GetDetailsOfElements](https://archicad-api.com/archicad-addon/#GetDetailsOfElements), which returns how Archicad stored it. Those readings are what a create command needs. | `API_RadialDimensionType` (`APIdefs_Elements.h`, AC25–AC30) has `base` (`API_DimBase`), `endC` and `dimVal` but no centre field, and which point `base.loc` is and which `inIndex` an arc needs are only shown in an image (`neig_rdim.gif`). `ACAPI_Element_Create` (`ACAPinc.h`) lists `API_RadialDimensionID` without notes, and the DevKit’s `Element_Test` example only edits a radial dimension placed by hand (`Do_RadialDimension_Edit`). | [#2660](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2660) |
 | Set the profile modifier values, or the stretched width and height, of a wall, beam or column that uses a profile | Partly possible | Read them with [GetProfileValuesOfElements](https://archicad-api.com/archicad-addon/#GetProfileValuesOfElements). To change them, change the profile with [CreateProfiles](https://archicad-api.com/archicad-addon/#CreateProfiles) (a copy for these elements, or the profile itself), or set them in the settings of the element in Archicad. | `API_WallType`, `API_BeamSegmentType`, `API_ColumnSegmentType` and `API_AssemblySegmentData` have no field for an element’s modifier values or a wall’s stretch (`APIdefs_Elements.h`, AC25–AC30). `API_ElementMemo` holds only the profile geometry (`customOrigProfile`, `stretchedProfile`, `assemblySegmentProfiles`) and `customParams`, “reserved for internal use”; no `ACAPI_*` function reads or sets the values. The only table of modifier values is the analytical model’s `API_AnalyticalCrossSection::profileParameters` (`APIdefs_AnalyticalModel.h`). | [#2587](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2587) |
 | Move a window or door into another wall | Not possible | Delete it and create it in the other wall with [CreateWindows](https://archicad-api.com/archicad-addon/#CreateWindows) or [CreateDoors](https://archicad-api.com/archicad-addon/#CreateDoors); a favorite (`favoriteName`) gives it the same settings. | `API_WindowType` (also `API_DoorType`) has `owner`, “Reference to the container wall” (`APIdefs_Elements.h`, AC25–AC30), but the `API_WindowID`/`API_DoorID` row of `ACAPI_Element_Change` (`ACAPinc.h`) lists only `objLoc`, `reflected`, `oSide`, `refSide`, `wallCutUsing` and `libInd` as editable fields. Archicad 29 keeps `owner` after `ACAPI_Element_Change` with it set in the mask, and no function moves an opening into another wall. Archicad 30 is untested. | – |
+| Turn a straight or trapezoid wall into a polygonal one, or back | Workaround | Create the new wall with [CreateWalls](https://archicad-api.com/archicad-addon/#CreateWalls) (`geometryType` `Polygonal` and `polygonOutline`) and delete the old one with [DeleteElements](https://archicad-api.com/archicad-addon/#DeleteElements). [ModifyWalls](https://archicad-api.com/archicad-addon/#ModifyWalls) changes the outline of a wall that is already polygonal. | The `API_WallID` row of `ACAPI_Element_Change` (`ACAPinc.h`, AC27–AC30): “cannot switch between polygon-based and non-polygon-based wall types; type, begC, endC and angle fields can be modified for non-polygonal walls only”. Archicad 29 answered `APIERR_BADPOLY` to such a change. | [#3742](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3742) |
 | Move a skylight onto another roof or shell | Not possible | Delete it and create it on the other roof or shell with [CreateSkylights](https://archicad-api.com/archicad-addon/#CreateSkylights). | `API_SkylightType::owner` is the “Reference to the container roof or shell” (`APIdefs_Elements.h`, AC25–AC30), but `API_SkylightID` has no row in the supported types of `ACAPI_Element_Change` (`ACAPinc.h`), and Archicad 29 keeps `owner` after the change. | – |
 | Turn an automatic zone into a manual one | Not possible | Delete the zone and create it again as a manual zone, from its polygon, with [CreateZones](https://archicad-api.com/archicad-addon/#CreateZones). | `API_ZoneType::manual` is documented “Manually created zone; all edges static, no reference point (refPos)” (`APIdefs_Elements.h`, AC25–AC30), but the `API_ZoneID` row of `ACAPI_Element_Change` (`ACAPinc.h`) lists only `libInd`, `pos` and the polygon of the zone. On Archicad 29 a change that sets `manual` (with a new polygon) fails, and the zone stays automatic. | – |
 | Change the height of a slanted curtain wall | Not possible | Create it again with [CreateCurtainWalls](https://archicad-api.com/archicad-addon/#CreateCurtainWalls), with its `angle` and the new `height`. | `API_CurtainWallType::angle` and `height` are documented “(input only)” (`APIdefs_Elements.h`, AC29 and AC30), and `API_CurtainWallID` has no row in the supported types of `ACAPI_Element_Change` (`ACAPinc.h`). On Archicad 29 neither `ACAPI_Element_Change` nor changed segment contours (`cWSegContour`, `APIMemoMask_CWSegContour`) change the height of a slanted curtain wall. | – |
@@ -2258,6 +2373,7 @@ It is also what Tapir would like the Archicad API to offer, and the list Tapir s
 | Make a folder in the Project Map, or move a section, elevation, worksheet or detail into one (Archicad 30) | Not possible | Make the folders and move the viewpoints in Archicad’s Navigator. [GetNavigatorItemTree](https://archicad-api.com/archicad-addon/#GetNavigatorItemTree) reads them (type `FolderItem`), [RenameNavigatorItem](https://archicad-api.com/archicad-addon/#RenameNavigatorItem) renames them and [CloneProjectMapItemToViewMap](https://archicad-api.com/archicad-addon/#CloneProjectMapItemToViewMap) clones them to the View Map. | `ACAPI_Navigator_NewNavigatorView` (`ACAPI_Navigator.h`, AC27–AC30) is documented for folders of the View Map only, `ACAPI_Navigator_SetNavigatorItemPosition` for the Layout Book and the View Maps only, and `API_NavigatorItem` has no parent field. Tried on Archicad 30 (build 3001): `ACAPI_Navigator_NewNavigatorView` with `mapId = API_ProjectMap` and a Project Map group as parent returns `APIERR_BADPARS`; `ACAPI_Navigator_SetNavigatorItemPosition` refuses to move an elevation into a Project Map folder and a folder between Project Map folders; `ACAPI_Navigator_CloneProjectMapItemToViewMap` with a Project Map group as parent returns an error. | – |
 | Make a 3D style the current one | Workaround | Give a view the 3D style with [SetViewSettings](https://archicad-api.com/archicad-addon/#SetViewSettings) (`d3styleName`) and open that view with [ChangeWindow](https://archicad-api.com/archicad-addon/#ChangeWindow) (`navigatorItemId`, from Archicad 27). | `ACAPI_View_SetCurrent3DStyle` (`ACAPI_Environment.h`, AC29 and AC30; `APIEnv_SetCurrent3DStyleID` in AC25) stops Archicad 29 with the ODB assertion “can't open modification scope inside transaction” when it is called from a JSON command, inside `ACAPI_CallUndoableCommand` or from `ACAPI_AddOnAddOnCommunication_CallFromEventLoop`, and an add-on menu command hits the same assertion. `API_NavigatorView::d3styleName` holds a view’s 3D style: on Archicad 29, a view given a style with SetViewSettings and opened with ChangeWindow makes that style the current one. Archicad 30 is untested. | – |
 | Show or hide the section or elevation line at its beginning, middle or end | Not possible | Set them in the Section or Elevation Settings dialog in Archicad. [GetSectionsAndElevationsDetails](https://archicad-api.com/archicad-addon/#GetSectionsAndElevationsDetails) reads them; [SetSectionsAndElevationsDetails](https://archicad-api.com/archicad-addon/#SetSectionsAndElevationsDetails) fails the item, naming the flag, when Archicad does not keep one. | `API_SectionSegment` (`APIdefs_Elements.h`, AC25–AC30) has `begLine`, `middleLine` and `endLine`, and no other structure or function holds them. Reported on Archicad 29: `ACAPI_Element_Change` with these members and their `ACAPI_ELEMENT_MASK_SET` bits on a section or an elevation (`cutPlane.segment`, `elevation.segment`) returns `NoError`, and reading the element back gives the old values. | [#3484](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3484) |
+| Switch the solid operations on zones, the excluding of view blocking walls, the showing of cut elements or the detecting by limit lines only of an Interior Elevation segment | Not possible | Set them in the Interior Elevation Settings dialog in Archicad. [GetDetailsOfElements](https://archicad-api.com/archicad-addon/#GetDetailsOfElements) reads them in the segments of an Interior Elevation; [SetInteriorElevationsDetails](https://archicad-api.com/archicad-addon/#SetInteriorElevationsDetails) refuses them. | `API_SectionSegment` (`APIdefs_Elements.h`, AC25–AC30) has `solidOperationsOnZones`, `exclBlockWalls`, `showCutElements` and `byLimitLines` (“for interior elevations only”), and no other structure or function holds them. Tested on Archicad 27, 28 and 30: `ACAPI_Element_ChangeExt` with these members in the segment of the memo (`intElevSegments`, `APIMemoMask_SectionSegments`) and in `interiorElevation.segment`, with their mask bits, for the segment’s `subIndex`, returns `NoError`, and reading the memo back gives the old values. | [#3672](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3672) |
 | Create or rename a renovation filter, or set what it shows for each renovation status (Existing, To be Demolished, New: show, hide or override) | Partly possible | Make and edit the filters in Document > Renovation > Renovation Filter Options. A script can list them with [GetRenovationFilters](https://archicad-api.com/archicad-addon/#GetRenovationFilters), switch the current window's filter with [SetActiveRenovationFilter](https://archicad-api.com/archicad-addon/#SetActiveRenovationFilter), set a saved view's filter with [SetViewSettings](https://archicad-api.com/archicad-addon/#SetViewSettings), and read the renovation override styles, which are built-in graphic override rules, with [GetGraphicOverrideRules](https://archicad-api.com/archicad-addon/#GetGraphicOverrideRules). | The only renovation filter functions are `ACAPI_Renovation_GetRenovationFilters`, `_GetActualRenovationFilter` and `_SetActualRenovationFilter` (`ACAPI_Database.h`) and `ACAPI_Renovation_GetRenovationFilterName` (`ACAPI_Goodies.h`), AC28–AC30; no function creates, renames or deletes a filter, and no structure holds a filter's settings per renovation status (a filter is only a guid: `API_NavigatorView.renovationFilterGuid`, `API_Elem_Head.renovationFilterGuid`). The permissions `APIRenovationFilterCreate` and `APIRenovationFilterDeleteModify` (`APIdefs_Environment.h`) are only Teamwork rights. | – |
 | Project and files | | | | |
 | Undo or redo, as Edit > Undo does | Not possible | Most Tapir commands change the model in an undo step, so the user can undo them in Archicad; the command reference says which cannot be undone. Save the project with [SaveProject](https://archicad-api.com/archicad-addon/#SaveProject) before a script that may need to be taken back. | `ACAPI_CallUndoableCommand` (`ACAPinc.h`) only opens an undo step; `APINotifyElement_Undo` and `APINotifyElement_Redo` (`APIdefs_Callback.h`) only notify. No function runs an undo or a redo (AC25–AC30). | [#1820](https://github.com/ENZYME-APD/tapir-archicad-automation/issues/1820) |

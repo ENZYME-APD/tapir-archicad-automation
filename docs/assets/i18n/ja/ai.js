@@ -81,8 +81,8 @@
     'OpenAI: Codex and ChatGPT': 'OpenAI:Codex と ChatGPT',
     '<strong>Codex</strong>, OpenAI\'s agent, starts the Tapir server on your computer: its app, the <span class="mono">codex</span> command and its editor extension all read the same settings file, <span class="mono">~/.codex/config.toml</span>. Run the command in the first box once in a terminal, or paste the second box into that file.':
         'OpenAI のエージェント <strong>Codex</strong> は、お使いのコンピューターで Tapir サーバーを起動します。そのアプリ、<span class="mono">codex</span> コマンド、エディター拡張機能は、すべて同じ設定ファイル <span class="mono">~/.codex/config.toml</span> を読みます。1 つ目の枠のコマンドをターミナルで一度実行するか、2 つ目の枠をそのファイルに貼り付けてください。',
-    '<strong>Chats in ChatGPT</strong> reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT <a href="#scripts">write a script</a> instead.':
-        '<strong>ChatGPT のチャット</strong>が使えるのはインターネット上の MCP サーバーだけで、お使いのコンピューター上のサーバーには届きません。ChatGPT では代わりに<a href="#scripts">スクリプトを書かせて</a>ください。',
+    '<strong>Chats in ChatGPT</strong> reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT <a href="../ai/#scripts">write a script</a> instead.':
+        '<strong>ChatGPT のチャット</strong>が使えるのはインターネット上の MCP サーバーだけで、お使いのコンピューター上のサーバーには届きません。ChatGPT では代わりに<a href="../ai/#scripts">スクリプトを書かせて</a>ください。',
     'Google: Antigravity': 'Google:Antigravity',
     'In <strong>Antigravity</strong>\'s Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>, <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>: paste the text in the box (the same as in step 2) and save. If the file already lists other servers, keep them, as in step 2.':
         '<strong>Antigravity</strong> の Agent パネル上部の <em>…</em> をクリックし、<em>MCP Servers</em>、<em>Manage MCP Servers</em>、<em>View raw config</em> の順にクリックします。ファイル <span class="mono">mcp_config.json</span> が開くので、枠のテキスト(ステップ 2 と同じ)を貼り付けて保存します。ほかのサーバーがすでに書かれている場合は、ステップ 2 と同じように残してください。',
@@ -276,5 +276,8 @@
     'From Graphisoft’s <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> page and the <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 help</a>, December 2026. Both are in beta and may change.':
         'Graphisoft の <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> ページと <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 ヘルプ</a>より（2026 年 12 月）。どちらもベータ版で、変わる可能性があります。',
     'Discord': 'Discord',
-    'Every Archicad version Tapir supports': 'Tapir が対応するすべての Archicad バージョン'
+    'Every Archicad version Tapir supports': 'Tapir が対応するすべての Archicad バージョン',
+    'AI in Archicad: MCP server or AI-written scripts | Tapir': 'Archicad の AI：MCP サーバーか、AI が書くスクリプトか | Tapir',
+    'Ask the AI to check the names it takes from your words before it uses them: <a href="../mcp/#names">check names, don\'t guess</a> works for scripts too.': 'AI には、あなたの言葉から取った名前を使う前に確認させてください。<a href="../mcp/#names">名前は推測せず、確認する</a>はスクリプトにも当てはまります。',
+    'Two ways to use Claude, ChatGPT or a local model with Archicad through Tapir: the Archicad MCP server, which the AI uses while you chat, or a Python script the AI writes and you run.': 'Tapir を通じて Claude、ChatGPT、ローカルモデルを Archicad で使う 2 つの方法：チャット中に AI が使う Archicad MCP サーバーか、AI が書いてあなたが実行する Python スクリプトです。'
 });

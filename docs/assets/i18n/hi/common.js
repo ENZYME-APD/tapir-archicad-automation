@@ -80,5 +80,6 @@
     'Command': 'Command',
     'Built-in script': 'पहले से शामिल script',
     // the description of the link preview image (og:image:alt)
-    'Tapir: Automation for Archicad': 'Tapir: Archicad के लिए automation'
+    'Tapir: Automation for Archicad': 'Tapir: Archicad के लिए automation',
+    'Archicad MCP server': 'Archicad MCP सर्वर'
 });

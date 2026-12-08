@@ -78,5 +78,6 @@
     'Command': 'Befehl',
     'Built-in script': 'Mitgeliefertes Skript',
     // the description of the link preview image (og:image:alt)
-    'Tapir: Automation for Archicad': 'Tapir: Automatisierung für Archicad'
+    'Tapir: Automation for Archicad': 'Tapir: Automatisierung für Archicad',
+    'Archicad MCP server': 'Archicad-MCP-Server'
 });
