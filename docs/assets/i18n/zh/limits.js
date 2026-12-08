@@ -31,6 +31,10 @@
     'A camera with a name of its own, or an axonometric camera': '有自己名称的相机，或轴测相机',
     'Name the Camera Set the camera is in. For an axonometric view, set the 3D window with <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a>.':
         '为相机所在的 Camera Set 命名。要得到轴测视图，请用 <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a> 设置 3D 窗口。',
+    'Switch a mesh\'s cover fill to the fill of its surface material (Vectorial 3D Hatch)':
+        '将网面的覆盖填充切换为其表面材质的填充（矢量 3D 填充图案）',
+    'Read it as <code>floorFill.use3DHatching</code> with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and set it in the Mesh Settings dialog.':
+        '用 <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 读取 <code>floorFill.use3DHatching</code>，并在网面设置对话框中设置。',
     'Remove one direction of a trim between two roofs or shells that trim each other':
         '只删除两个相互修剪的屋顶或壳体之间修剪的一个方向',
     'Remove the trim with <a href="../archicad-addon/#RemoveElementTrims">RemoveElementTrims</a>, which removes both directions, then trim the other direction again with <a href="../archicad-addon/#TrimElements">TrimElements</a>.':
@@ -246,5 +250,9 @@
     'Read the voltage drop of an electrical circuit in volts or percent':
         '以伏特或百分比读取电路的电压降',
     'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':
-        '自行计算：用 <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> 中电路的 <code>demandLoad</code>、<code>voltage</code> 和 <code>estimatedCableLength</code>，以及 <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a> 中其布线类型的 <code>crossSectionalArea</code>；单相铜线约为 2 × 长度 × 电流 (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / 截面积 伏特。Archicad 给出的 <code>voltageDrop</code> 并不是电压降。'
+        '自行计算：用 <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> 中电路的 <code>demandLoad</code>、<code>voltage</code> 和 <code>estimatedCableLength</code>，以及 <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a> 中其布线类型的 <code>crossSectionalArea</code>；单相铜线约为 2 × 长度 × 电流 (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / 截面积 伏特。Archicad 给出的 <code>voltageDrop</code> 并不是电压降。',
+    'Turn a straight or trapezoid wall into a polygonal one, or back':
+        '将直墙或梯形墙变为多边形墙，或反过来',
+    'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
+        '用 <a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> 和 <code>polygonOutline</code>）创建新墙，再用 <a href="../archicad-addon/#DeleteElements">DeleteElements</a> 删除旧墙。对于已经是多边形的墙，<a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> 可以修改其轮廓。'
 });

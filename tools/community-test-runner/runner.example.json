@@ -4,6 +4,7 @@
   "checkFolder": "archicad-addon/Test/checks/",
   "tokenEnv": "TAPIR_RUNNER_TOKEN",
   "pollMinutes": 15,
+  "autoUpdate": true,
   "allowForks": false,
   "trustedForks": ["your-github-name"],
   "archicads": [

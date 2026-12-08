@@ -216,6 +216,56 @@ jobs:
             sys.exit (1)
         PY
 
+  # The checks a pull request's change can break, for the community test runner: besides its own
+  # checks it runs those of the commands the change reaches (tools/related_checks.py), not every
+  # check, which runs on main's daily test baseline and on new Archicad versions. The runner reads
+  # the artifact "Tapir related checks" (related-checks.json) of this run; without it, as before
+  # the list, the pull request's own checks, or every check when it is labelled needs-test and has
+  # none. The script is main's copy (with
+  # move_functions.py), so a pull request cannot narrow its own tests by changing it; it falls
+  # back to the branch's copy only while main has none. Never fails the run.
+  related_checks:
+    needs: changes
+    if: github.event_name != 'push' && github.event_name != 'schedule' && needs.changes.outputs.win-build != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+    - name: Checkout the head
+      uses: actions/checkout@v6
+      with:
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Find the checks
+      run: |
+        git fetch -q origin main
+        base=$(git merge-base origin/main HEAD)
+        tools="$RUNNER_TEMP/related-tools"
+        mkdir -p "$tools"
+        for f in related_checks.py move_functions.py; do
+          git show "origin/main:tools/$f" > "$tools/$f" 2>/dev/null || cp "tools/$f" "$tools/$f"
+        done
+        python3 -I "$tools/related_checks.py" "$base" --out related-checks.json
+        python3 - >> "$GITHUB_STEP_SUMMARY" <<'PY'
+        import json
+        r = json.load (open ('related-checks.json'))
+        print ('### Checks the community test runner runs\n')
+        if r['every']:
+            print (f"Every check: {r['why']}.")
+        else:
+            print (f"{len (r['checks'])} check file(s): {len (r['own'])} of its own, the rest of the commands it reaches"
+                   + (f" ({', '.join (r['commands'][:30])})" if r['commands'] else '') + '.\n')
+            print ('\n'.join (f'- `{c}`' for c in r['checks'][:200]))
+        PY
+    - name: Upload the list
+      uses: actions/upload-artifact@v6
+      with:
+        name: Tapir related checks
+        path: related-checks.json
+
   # The Archicad versions to build, from archicad-addon/devkits.json (the one
   # list of supported versions; tools/devkits.py validates it). Windows builds
   # every version everywhere. The Mac add-on is built for every version on

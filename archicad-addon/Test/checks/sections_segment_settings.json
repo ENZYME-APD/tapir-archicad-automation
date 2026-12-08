@@ -1,0 +1,177 @@
+{
+  "title": "Section, Elevation and Interior Elevation segment settings: lineLength and the Story Handle Marker text style of a Section, an Elevation and an Interior Elevation segment are written and read back, and the four Interior Elevation segment switches are read (#3672 part 3)",
+  "minTapir": "2.2.1",
+  "requiresEmpty": [ "InteriorElevation", "CutPlane" ],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "a section",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 1684.0, "y": 1684.0 }, "endCoordinate": { "x": 1684.0, "y": 1692.0 }, "floorIndex": 0 }
+        ]
+      },
+      "save": { "s1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" }
+      ]
+    },
+    {
+      "id": "an elevation",
+      "command": "CreateElevations",
+      "params": {
+        "elevationsData": [
+          { "startCoordinate": { "x": 1700.0, "y": 1684.0 }, "endCoordinate": { "x": 1708.0, "y": 1684.0 }, "floorIndex": 0 }
+        ]
+      },
+      "save": { "e1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "elevation created" }
+      ]
+    },
+    {
+      "id": "section: segmented line, line length 2.5, story handle markers bold, italic and underlined",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": { "guid": "${s1}" },
+            "details": { "continuous": false, "lineLength": 2.5, "storyHandleMarkerBold": true, "storyHandleMarkerItalic": true, "storyHandleMarkerUnderline": true }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "section item succeeds (a value not kept is reported here)" }
+      ]
+    },
+    {
+      "id": "section: the values read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].lineLength", "approx": 2.5, "tol": 0.0001, "name": "lineLength kept" },
+        { "path": "detailsOfElements[0].storyHandleMarkerBold", "eq": true, "name": "bold kept" },
+        { "path": "detailsOfElements[0].storyHandleMarkerItalic", "eq": true, "name": "italic kept" },
+        { "path": "detailsOfElements[0].storyHandleMarkerUnderline", "eq": true, "name": "underline kept" },
+        { "path": "detailsOfElements[0].storyHandleMarkerElementId", "exists": true, "name": "story handle marker id given" }
+      ]
+    },
+    {
+      "id": "section: line length 1.25, story handle markers plain again",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": { "guid": "${s1}" },
+            "details": { "lineLength": 1.25, "storyHandleMarkerBold": false, "storyHandleMarkerItalic": false, "storyHandleMarkerUnderline": false }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "second section change succeeds" }
+      ]
+    },
+    {
+      "id": "section: the second values read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].lineLength", "approx": 1.25, "tol": 0.0001, "name": "lineLength 1.25 kept" },
+        { "path": "detailsOfElements[0].storyHandleMarkerBold", "eq": false, "name": "bold off kept" },
+        { "path": "detailsOfElements[0].storyHandleMarkerItalic", "eq": false, "name": "italic off kept" },
+        { "path": "detailsOfElements[0].storyHandleMarkerUnderline", "eq": false, "name": "underline off kept" }
+      ]
+    },
+    {
+      "id": "elevation: story handle markers bold, line length 3",
+      "command": "SetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${e1}" }, "details": { "continuous": false, "lineLength": 3.0, "storyHandleMarkerBold": true } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "elevation item succeeds" }
+      ]
+    },
+    {
+      "id": "elevation: the values read back",
+      "command": "GetSectionsAndElevationsDetails",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${e1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].lineLength", "approx": 3.0, "tol": 0.0001, "name": "elevation lineLength kept" },
+        { "path": "detailsOfElements[0].storyHandleMarkerBold", "eq": true, "name": "elevation bold kept" }
+      ]
+    },
+    {
+      "id": "interior elevation of one segment",
+      "command": "CreateInteriorElevations",
+      "params": {
+        "interiorElevationsData": [
+          {
+            "nodeCoordinates": [ { "x": 1720.0, "y": 1684.0 }, { "x": 1726.0, "y": 1684.0 } ],
+            "depth": 2.0,
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": { "ie": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "interior elevation created" }
+      ]
+    },
+    {
+      "id": "interior elevation: segment line length 2.5, story handle markers bold and italic",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": {
+        "interiorElevationsWithDetails": [
+          {
+            "elementId": { "guid": "${ie}" },
+            "details": {
+              "segments": [
+                {
+                  "segmentIndex": 0,
+                  "settings": { "continuous": false, "lineLength": 2.5, "storyHandleMarkerBold": true, "storyHandleMarkerItalic": true }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "interior elevation item succeeds (a value not kept is reported here)" }
+      ]
+    },
+    {
+      "id": "interior elevation: the values read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${ie}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.segments[0].settings.lineLength", "approx": 2.5, "tol": 0.0001, "name": "segment lineLength kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerBold", "eq": true, "name": "segment bold kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.storyHandleMarkerItalic", "eq": true, "name": "segment italic kept" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.solidOperationsOnZones", "exists": true, "name": "solidOperationsOnZones read" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.excludeViewBlockingWalls", "exists": true, "name": "excludeViewBlockingWalls read" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.showCutElements", "exists": true, "name": "showCutElements read" },
+        { "path": "detailsOfElements[0].details.segments[0].settings.detectByLimitLinesOnly", "exists": true, "name": "detectByLimitLinesOnly read" }
+      ]
+    }
+  ]
+}

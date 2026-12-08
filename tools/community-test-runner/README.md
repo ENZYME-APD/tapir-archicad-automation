@@ -56,16 +56,25 @@ For each pull request and each Archicad version:
 
 1. skips it if you already reported on its current commit, or if its branch is in a fork you
    don't trust;
-2. fetches the pull request's check files (`archicad-addon/Test/checks/*.json` it adds or
-   changes; with `--every-check` or **Run every check**, the whole folder, and also when it is
-   labelled `needs-test` but has no check of its own, as the steward labels a bot change to the
-   add-on's code that no check names: the Checks column then says *all*) and the add-on the
-   repository's **Archicad Add-On Build Check** built for that commit;
+2. fetches the pull request's check files and the add-on the repository's **Archicad Add-On Build
+   Check** built for that commit. The checks are its own (`archicad-addon/Test/checks/*.json` it adds or
+   changes), which prove its change, and the related ones: the existing checks of the commands its
+   change reaches, through the helpers it changes or the shared schema definitions, which find what it
+   breaks elsewhere. The build check lists them (`tools/related_checks.py`, its artifact *Tapir related
+   checks*); the Checks column says *2 + 7 related*. Every check runs instead (the column says *all*) for
+   a new Archicad version (a `claude/devkit-` branch), a change the list can only test with every check
+   (`devkits.json`, the build files, a resource), a change labelled `needs-test` that no check reaches,
+   a build from before the list when the pull request is labelled `needs-test` and has no check of its
+   own, and with `--every-check` or **Run every check**. Every check runs on `main` once a day anyway
+   (the baseline, below), so a pull request is not run against the whole folder for a change that
+   cannot reach most of it;
 3. loads that build instead of your Tapir, starts Archicad with the template, runs the checks,
    asks Archicad to quit, and puts your Tapir back;
 4. posts one comment whose first line can be read by a workflow:
    `tapir-test: AC28 GER PASS 12/12 build 1a2b3c4 tapir 1.7.1` (Archicad version and language),
-   followed by a table.
+   followed by the counts and only the failures, grouped by check, as they are what a fix needs, and
+   then every check file it ran with its rows passed, so the result says which checks it tested (the
+   window, `test` without `--post` and `trial` show every row).
    From every tester, `.github/workflows/archicad_test_status.yml` turns that line into the commit status
    `archicad-test/AC<version>` on the pull request's head (success or failure); a failure
    holds back the issue bot's auto-merge, and the comment starts no Claude re-review.
@@ -74,7 +83,7 @@ For each pull request and each Archicad version:
 labelled `needs-test` into one build and keeps one pull request open for it, *Combined test build*
 (branch `test-bundle`, labelled `do-not-merge`; never merged). The runner tests it first, with the
 checks of all its members, in one Archicad session per version instead of one per pull request, and
-posts the whole report there and, on each member whose own checks all passed, those rows as a result
+posts the result there and, on each member whose own and related checks all passed, their result
 for the member's head (the comment says it came from the combined build), so the member's status and
 auto-merge follow as if it was tested alone. A member with a failure gets no result from it and is
 tested alone right after, so a failure is always found on its own build. The runner only uses a list
@@ -153,7 +162,9 @@ changed with `blankTemplate` in the configuration. Setup picks the stock templat
 defaults folder in any language (a name with the word template, "Vorlage", "Modèle", ...; then Graphisoft's
 numbering), not a special one (MEP, landscape) whose defaults may lack what the checks place, as a German
 Archicad 30 got (#3709, #3718); a template the older rule had picked is replaced by that rule when the runner
-starts; one you chose, from that folder or anywhere else, stays. Every posted result names the template under its table. An Archicad that answers on its port but not with Tapir
+starts, and so is one whose file is gone; one you chose, from that folder or anywhere else, stays. When the template in
+`runner.json` is not the one setup (*Settings*) finds, setup shows both and asks which to keep, the found one
+first (#3786); `setup --yes` keeps yours. Every posted result names the template in its last line. An Archicad that answers on its port but not with Tapir
 (the test build did not load) stops the start after a minute, on both systems: the log then says
 what Archicad answered and that its Add-On Manager shows whether TapirAddOn is listed and loaded,
 not that a dialog waits.
@@ -323,7 +334,10 @@ A pull request adds a JSON file to `archicad-addon/Test/checks/`. Example:
   items a `[*]` path gives), `exists`; `name` labels the row. The
   expected value may use `${name}` too (`"eq": "${surface}"`).
 - Every element a step creates is deleted at the end; set `"creates": false` on steps that
-  don't create anything. `teardown` steps run last.
+  don't create anything. `teardown` steps run last. After each check the runner also deletes the
+  elements of the `requiresEmpty` types that were not in the project when the run started, so an
+  element one check could not delete does not stop the later ones at `scratch project`; the result
+  names the check that left it ("it left 1 Wall element(s) behind") in its list of check files.
 - Checks run on every language version of Archicad, each with its own template and defaults (stair
   rules, pens, layers, units). Send every value the result depends on, and prefer differences
   (one more riser adds the going) over absolute values (the run is 4.15 m), which a template can shift.
@@ -362,11 +376,17 @@ The runner installs native code from a pull request. Hence:
   posts nothing (it posted `FAIL 0/0` before). It remembers such a commit in `untested.json` in its
   state folder, so the next pass does not start Archicad for it again (`test --retest` does). A posted FAIL starts the review bot, which reads
   the failing rows and says what causes them (`claude_pr_review.yml`).
-- it never updates itself. At start (the window, `prs`, `test`, `once`, `poll`) it compares its own
-  Python files with `main`'s, through GitHub's listing of this folder, and says when a newer runner is
-  there; downloading it is left to the tester (the website's guide, step 2, links to
-  `TapirTestRunner.zip`, which `site_data.yml` packs from `main` with `tools/package_test_runner.py`). A git checkout is not
-  checked: git shows what changed.
+- it updates itself. At start and every three hours (the window and `poll`; `prs`, `test` and `once`
+  only say so at start) it compares its own Python files with `main`'s, through GitHub's listing of
+  this folder. When they differ it downloads `main`'s changed files between two tests, never during
+  one, checks each against the id GitHub lists and that a Python file compiles before it writes any,
+  and starts again with the same arguments. Testers left the window open for days and never saw the
+  old *Update the runner* button, so results came from runners without the fixes since (#3774).
+  `"autoUpdate": false` in the configuration keeps the button instead. A result posted by a runner that
+  knows it is behind says so under it. A git checkout is not checked: git shows what changed. The
+  first download is the website's guide, step 2, which links to `TapirTestRunner.zip` (`site_data.yml`
+  packs it from `main` with `tools/package_test_runner.py`); a runner from before this cannot update
+  itself and is downloaded once more.
 
 ## Verified so far (Windows)
 

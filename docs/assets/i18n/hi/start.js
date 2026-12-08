@@ -47,8 +47,8 @@
         'अगर file में पहले से दूसरे सर्वर हैं, तो उन्हें रहने दें: <span class="mono">mcpServers</span> के अंदर सिर्फ़ <span class="mono">ArchicadTapir</span> वाली entry जोड़ें, और उससे पहले वाली entry के बाद एक comma लगाएँ।',
     'With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.':
         'Archicad में project खुला रखकर पूछें: "मेरे कौन-से Archicad projects खुले हैं?" AI assistant model भी बदल सकता है, इसलिए बदलाव पहले अपने project की copy पर आज़माएँ।',
-    '<a href="../ai/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
-        '<a href="../ai/#mcp-servers">Claude, Antigravity, Codex और local models का पूरा setup, और काम न करे तो क्या करें</a>',
+    '<a href="../mcp/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
+        '<a href="../mcp/#mcp-servers">Claude, Antigravity, Codex और local models का पूरा setup, और काम न करे तो क्या करें</a>',
 
     // 4. More scripts
     'Add more scripts': 'और scripts जोड़ें',

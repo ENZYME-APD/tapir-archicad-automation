@@ -1,4 +1,5 @@
 #include "ProjectCommands.hpp"
+#include "ElementCreationCommands.hpp"
 #include "MigrationHelper.hpp"
 #include "Location.hpp"
 #include "FileSystem.hpp"
@@ -4615,11 +4616,11 @@ GS::Optional<GS::UniString> GetCurrentViewImageCommand::GetRawResponseSchema () 
             },
             "width": {
                 "type": "integer",
-                "description": "The width of the image in pixels."
+                "description": "The width of the image in pixels, as encoded (on a Retina Mac twice the window's size in points)."
             },
             "height": {
                 "type": "integer",
-                "description": "The height of the image in pixels."
+                "description": "The height of the image in pixels, as encoded (on a Retina Mac twice the window's size in points)."
             }
         },
         "additionalProperties": false,
@@ -4677,12 +4678,25 @@ GS::ObjectState GetCurrentViewImageCommand::Execute (const GS::ObjectState& para
         return CreateErrorResponse (APIERR_GENERAL, GS::UniString ("Failed to encode the image of the ") + windowName + " window.");
     }
 
+    // GetWidth and GetHeight are in logical units (points on a Retina Mac), while the encoded
+    // image has GetResolutionFactor times as many pixels (#3752): report the size the encoded
+    // image's own header gives, which is the size of what the caller decodes.
+    PictureFileFormat encodedFormat = PictureFileFormat::Unknown;
+    UInt32 pixelWidth = 0;
+    UInt32 pixelHeight = 0;
+    if (!GetPictureFileInfo (reinterpret_cast<const unsigned char*> (memChannel.GetDestination ()), memChannel.GetDataSize (), encodedFormat, pixelWidth, pixelHeight) ||
+        pixelWidth == 0 || pixelHeight == 0) {
+        const double resolutionFactor = nativeImage.GetResolutionFactor () > 0.0 ? nativeImage.GetResolutionFactor () : 1.0;
+        pixelWidth = static_cast<UInt32> (std::lround (nativeImage.GetWidth () * resolutionFactor));
+        pixelHeight = static_cast<UInt32> (std::lround (nativeImage.GetHeight () * resolutionFactor));
+    }
+
     auto str = Base64Converter::Encode (memChannel.GetDestination (), memChannel.GetDataSize ());
     str.DeleteAll (GS::UniChar (char ('\n')));
     return GS::ObjectState (
         "image", str,
-        "width", static_cast<Int32> (nativeImage.GetWidth ()),
-        "height", static_cast<Int32> (nativeImage.GetHeight ()));
+        "width", static_cast<Int32> (pixelWidth),
+        "height", static_cast<Int32> (pixelHeight));
 #else
     UNUSED_PARAMETER (parameters);
     return CreateErrorResponse (APIERR_NOTSUPPORTED, "Available from Archicad 30.");
