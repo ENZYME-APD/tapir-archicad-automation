@@ -378,6 +378,18 @@ The runner installs native code from a pull request. Hence:
   posts nothing (it posted `FAIL 0/0` before). It remembers such a commit in `untested.json` in its
   state folder, so the next pass does not start Archicad for it again (`test --retest` does). A posted FAIL starts the review bot, which reads
   the failing rows and says what causes them (`claude_pr_review.yml`).
+- what it posts holds nothing of your user profile. Every comment goes through one function, which
+  writes your home folder (`C:\Users\<name>`, `/Users/<name>`, also as `/` and as JSON's doubled `\\`)
+  as `~`, and your user name where it is a folder of another path as `<user>`, before it is posted. The
+  first line, which the workflows read, is never changed (#3812).
+- `"neverPost": ["word", "regular expression", ...]` in the configuration keeps a result off GitHub
+  when its text holds one of them (case is ignored; an entry that is no valid expression is matched as
+  plain text), e.g. your name, your machine's or your office's. Such a result is not posted: the report
+  and the window keep it and say which entry matched, which is never part of a comment. The runner
+  remembers that commit like one with nothing to test, so the next poll does not test it again (`test
+  --retest` does). In a combined build, a member whose result holds an entry gets none from it, and is
+  tested alone. A `tapir-try:` note that holds one is not posted either: change the note and post again.
+  The list stays in your `runner.json` and is sent nowhere.
 - it updates itself. At start and every three hours (the window and `poll`; `prs`, `test` and `once`
   only say so at start) it compares its own Python files with `main`'s, through GitHub's listing of
   this folder. When they differ it downloads `main`'s changed files between two tests, never during
