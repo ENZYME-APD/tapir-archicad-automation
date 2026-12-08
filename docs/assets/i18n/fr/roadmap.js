@@ -66,6 +66,8 @@
     '1 change': '1 modification',
     '{count} changes': '{count} modifications',
     'The new commands': 'Les nouvelles commandes',
+    'Show 1 more': 'Afficher 1 de plus',
+    'Show {count} more': 'Afficher {count} de plus',
     // Recently shipped
     'Recently shipped': 'Sorti récemment',
     'Already <em>here.</em>': 'Déjà <em>là.</em>',
