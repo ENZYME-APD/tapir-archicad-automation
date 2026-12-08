@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-08T04:16:43Z",
+ "generatedAt": "2026-12-08T04:17:51Z",
  "releases": [
   {
    "tag": "ac-addon-0.1.1",
@@ -839,10 +839,10 @@
    "files": {
     "TapirAddOn_AC25_Mac": 131,
     "TapirAddOn_AC25_Win": 59,
-    "TapirAddOn_AC26_Mac": 268,
+    "TapirAddOn_AC26_Mac": 269,
     "TapirAddOn_AC26_Win": 107,
     "TapirAddOn_AC27_Mac": 471,
-    "TapirAddOn_AC27_Win": 180,
+    "TapirAddOn_AC27_Win": 181,
     "TapirAddOn_AC28_Mac": 483,
     "TapirAddOn_AC28_Win": 259,
     "TapirAddOn_AC29_Mac": 544,
