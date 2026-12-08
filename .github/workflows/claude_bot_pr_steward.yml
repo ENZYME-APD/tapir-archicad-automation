@@ -162,8 +162,8 @@ name: Claude Bot PR Steward
 # bot branch is (the sweep dispatches them), so that trigger never fired.
 # Several builds finishing together collapse into one pending sweep
 # (concurrency; the pending ones it replaces end as cancelled, which the
-# spacing does not count), and the sweeps still start BOT_PR_SWEEP_SPACING
-# minutes apart, so it adds no load the spacing does not allow.
+# spacing does not count), and the sweeps are still spaced (below), so it adds
+# no load the spacing does not allow.
 on:
   schedule:
     - cron: '17 * * * *'
@@ -227,16 +227,38 @@ jobs:
       # day sweeps ran every few minutes, each reading every bot pull request
       # with several REST calls: on 5 Dec 2026 that used up the GITHUB_TOKEN
       # limit every workflow shares. A sweep therefore starts at least
-      # BOT_PR_SWEEP_SPACING minutes (default 20) after the one before it. It
-      # waits rather than skips, so the event that started it is still acted
-      # on; starts during the wait collapse into one pending sweep (the
-      # concurrency group above).
+      # BOT_PR_SWEEP_SPACING minutes (default 20) after the one before it,
+      # but only while that limit is short: now that a sweep reads every pull
+      # request in one GraphQL query per 25, one costs little, and a tester's
+      # result or a finished build should not wait 20 minutes for its next
+      # step. While at least BOT_PR_SWEEP_ROOM percent (default 50) of both the
+      # REST and the GraphQL limit of the token is left, the spacing is
+      # BOT_PR_SWEEP_MIN_SPACING minutes (default 2), which still collapses a
+      # burst of starts. It waits rather than skips, so the event that started
+      # it is still acted on; starts during the wait collapse into one pending
+      # sweep (the concurrency group above).
       - name: Keep the sweeps apart
         env:
           SPACING: ${{ vars.BOT_PR_SWEEP_SPACING || '20' }}
+          MIN_SPACING: ${{ vars.BOT_PR_SWEEP_MIN_SPACING || '2' }}
+          ROOM: ${{ vars.BOT_PR_SWEEP_ROOM || '50' }}
           RUN_ID: ${{ github.run_id }}
         run: |
           case "$SPACING" in ''|*[!0-9]*) SPACING=20 ;; esac
+          case "$MIN_SPACING" in ''|*[!0-9]*) MIN_SPACING=2 ;; esac
+          case "$ROOM" in ''|*[!0-9]*) ROOM=50 ;; esac
+          # The rate_limit endpoint does not count against the limit. When it
+          # cannot be read, the full spacing holds.
+          if limits=$(gh api rate_limit --jq '[.resources.core.remaining, .resources.core.limit,
+                                               .resources.graphql.remaining, .resources.graphql.limit] | map(tostring) | join(" ")'); then
+            read -r coreLeft coreLimit gqlLeft gqlLimit <<<"$limits"
+            echo "API limit left: REST $coreLeft of $coreLimit, GraphQL $gqlLeft of $gqlLimit."
+            if [[ "$coreLeft $coreLimit $gqlLeft $gqlLimit" =~ ^[0-9]+\ [0-9]+\ [0-9]+\ [0-9]+$ ]] &&
+               [ "$((coreLeft * 100))" -ge "$((ROOM * coreLimit))" ] && [ "$((gqlLeft * 100))" -ge "$((ROOM * gqlLimit))" ] &&
+               [ "$MIN_SPACING" -lt "$SPACING" ]; then
+              SPACING=$MIN_SPACING
+            fi
+          fi
           # Only sweeps that ran: a pending one replaced by a newer start ends as
           # cancelled without sweeping.
           last=$(gh api "repos/$REPO/actions/workflows/claude_bot_pr_steward.yml/runs?per_page=100" \
@@ -1154,6 +1176,11 @@ jobs:
               architect, naming the command or the menu item (CLAUDE.md,
               "Release notes"; the review suggests one). When nothing else
               needs a change, commit it alone with `git commit --allow-empty`.
+              A finding that a commit's line is wrong: never rewrite history;
+              add `Release-withdraw: <full hash of that commit>` and the right
+              line to the same trailer paragraph of your commit (an empty one
+              when nothing else changes). It takes back every line of that
+              commit, so repeat any of its other lines that were right.
             - Commit on this branch and push it with
               `git push origin ${{ steps.pr.outputs.branch }}`. Never push
               anywhere else, never force push, never rewrite history. When

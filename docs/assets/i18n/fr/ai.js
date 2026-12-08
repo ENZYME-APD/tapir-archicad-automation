@@ -2,9 +2,9 @@
    The two prompts are translated too (an AI tool understands them in any language), the Python
    example stays as it is. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Use Claude, ChatGPT and other AI assistants in Archicad (MCP) | Tapir': 'Utiliser Claude, ChatGPT et d\'autres assistants IA dans Archicad (MCP) | Tapir',
-    'Control Archicad with Claude, ChatGPT, Codex, Antigravity or a local model (LM Studio, Ollama) through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.':
-        'Piloter Archicad avec Claude, ChatGPT, Codex, Antigravity ou un modèle local (LM Studio, Ollama) grâce à Tapir : installer le serveur MCP pour Tapir pas à pas, un prompt pour commencer, et comment faire écrire un script à une IA.',
+    'Archicad MCP server: Claude, ChatGPT and other AI | Tapir': 'Serveur MCP pour Archicad : Claude, ChatGPT et autres IA | Tapir',
+    'The free Archicad MCP server: connect Claude, ChatGPT, Codex, Antigravity or a local model (LM Studio, Ollama) to Archicad through Tapir in four steps, with a prompt to start with and how to let an AI write a script.':
+        'Le serveur MCP gratuit pour Archicad : connecter Claude, ChatGPT, Codex, Antigravity ou un modèle local (LM Studio, Ollama) à Archicad grâce à Tapir en quatre étapes, avec un prompt pour commencer et comment faire écrire un script à une IA.',
     '<a href="../">Tapir</a> / AI': '<a href="../">Tapir</a> / IA',
     'Tapir and <em>AI.</em>': 'Tapir et l\'<em>IA.</em>',
     'An AI assistant can read your Archicad project and change it through Tapir. You ask in plain words; it sends the commands to the Archicad running on your computer.':

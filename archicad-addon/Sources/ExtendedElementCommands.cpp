@@ -2714,7 +2714,7 @@ GS::Optional<GS::UniString> CreateRadialDimensionsCommand::GetInputParametersSch
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Optional. Layer attribute index to place the dimension on. By default the layer of the favorite or the Radial Dimension tool default is used."
+                        "description": "Optional. Layer attribute index to place the dimension on. By default the layer of the favorite or the Radial Dimension tool default is used, or the Archicad layer when that layer is not in the project."
                     },)") + RadialDimensionSettingsSchemaProperties + R"(
                 },
                 "additionalProperties": false,
@@ -4839,6 +4839,7 @@ GS::Optional<GS::UniString> ApplySlabStructure (
 const char* ColumnSurfaceAndFillSchemaProperties = R"(
                         "cutFillPen": { "$ref": "#/OverriddenPen", "description": "Overrides the pen of the cut fill. Written from Archicad 27." },
                         "cutFillBackgroundPen": { "$ref": "#/OverriddenPen", "description": "Overrides the background pen of the cut fill. Written from Archicad 27." },
+                        "zoneRel": { "$ref": "#/WallZoneRelation", "description": "The column's Relation to Zones: Boundary (zone boundary), ReduceArea (reduces the zone area), SubtractFromZone (subtracted from the zone; Archicad 27 and later) or None (no effect). Read back; the item fails when Archicad does not keep it." },
                         "coverFill": { "$ref": "#/CoverFill", "description": "The cover fill of the column in the floor plan, as GetDetailsOfElements returns it." })";
 
 const char* BeamSurfaceAndFillSchemaProperties = R"(
@@ -4948,6 +4949,20 @@ GS::Optional<GS::UniString> ApplyColumnSurfaceAndFillSettings (API_Element& elem
     if (idError.HasValue ()) {
         return idError;
     }
+    // The Relation to Zones (#3693), here as CreateColumns and ModifyColumns both use this
+    // function; ModifyColumns reads it back with the display settings, CreateColumns in
+    // GetSettingsNotKept. A name this Archicad does not know (SubtractFromZone before Archicad 27)
+    // does not come back from ZoneRelToString.
+    GS::UniString zoneRelStr;
+    if (details.Get ("zoneRel", zoneRelStr)) {
+        const API_ZoneRelID zoneRel = ZoneRelFromString (zoneRelStr);
+        if (ZoneRelToString (zoneRel) != zoneRelStr) {
+            return GS::UniString ("'zoneRel' ") + zoneRelStr + " is not available in this Archicad version.";
+        }
+        element.column.zoneRel = zoneRel;
+        ACAPI_ELEMENT_MASK_SET (mask, API_ColumnType, zoneRel);
+        changed = true;
+    }
 #ifdef ServerMainVers_2700
     GS::ObjectState cutFillPenOs;
     if (details.Get ("cutFillPen", cutFillPenOs)) {
@@ -4998,6 +5013,14 @@ GS::Optional<GS::UniString> ApplyColumnSurfaceAndFillSettings (API_Element& elem
         changed = true;
     }
     return {};
+}
+
+GS::UniString GetColumnZoneRelNotKept (const API_ColumnType& wanted, const API_ColumnType& stored, const GS::ObjectState& details)
+{
+    if (!details.Contains ("zoneRel") || stored.zoneRel == wanted.zoneRel) {
+        return {};
+    }
+    return GS::UniString (" zoneRel is ") + ZoneRelToString (stored.zoneRel) + ".";
 }
 
 GS::Optional<GS::UniString> ApplyBeamSurfaceAndFillSettings (API_Element& element, API_Element& mask, const GS::ObjectState& details, bool& changed)
@@ -5727,6 +5750,15 @@ GS::Optional<GS::UniString> ApplyMeshFloorPlanAndSection (API_Element& element, 
     const GS::Optional<GS::UniString> idError = CheckSurfaceAndFillAttributeIds (details, {}, "floorFill");
     if (idError.HasValue ()) {
         return idError;
+    }
+    // floorFill.use3DHatching is read only (#3693): the DevKit marks API_MeshType::use3DHatching
+    // reserved for internal use, and ModifyMeshes could not change it in Archicad 27. The value the
+    // mesh (or the tool default) already has is accepted, so a floorFill read by GetDetailsOfElements
+    // can be written back; a different value is refused.
+    const GS::ObjectState* givenFloorFill = details.Get ("floorFill");
+    bool use3DHatching = false;
+    if (givenFloorFill != nullptr && givenFloorFill->Get ("use3DHatching", use3DHatching) && use3DHatching != element.mesh.use3DHatching) {
+        return GS::UniString ("'floorFill.use3DHatching' is read only: the Archicad API does not let an add-on change it.");
     }
 
     API_MeshType& mesh = element.mesh;
@@ -10287,7 +10319,7 @@ GS::Optional<GS::UniString> CreateWallsCommand::GetInputParametersSchema () cons
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "begCoordinate": { "$ref": "#/Coordinate2D" },
                         "endCoordinate": { "$ref": "#/Coordinate2D" },
@@ -10595,7 +10627,7 @@ GS::Optional<GS::UniString> CreateBeamsCommand::GetInputParametersSchema () cons
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "begCoordinate": { "$ref": "#/Coordinate2D" },
                         "endCoordinate": { "$ref": "#/Coordinate2D" },
@@ -11148,7 +11180,7 @@ GS::Optional<GS::UniString> CreateStairsCommand::GetInputParametersSchema () con
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "baseLinePoints": {
                             "type": "array",
@@ -11237,7 +11269,7 @@ GS::UniString CreateStairsCommand::GetSettingsNotKept (const API_Element& reques
 // baseline (#3152). So the item's error names the input it was refused with: the flight width,
 // the walking line and how far it is from both sides of the flight, the baseline position and the
 // turns, which are what an offset that does not fit a winder or a landing depends on.
-GS::UniString CreateStairsCommand::GetCreateFailureContext (const API_Element& requestedElement, const GS::ObjectState& parameters) const
+GS::UniString CreateStairsCommand::GetCreateFailureContext (const API_Element& requestedElement, const API_ElementMemo& /*memo*/, const GS::ObjectState& parameters) const
 {
     const API_StairType& stair = requestedElement.stair;
     GS::UniString context = GS::UniString::Printf (" Archicad could not lay out the stair and names no reason. It was given flightWidth %g, totalHeight %g", stair.flightWidth, stair.totalHeight);
@@ -16201,7 +16233,7 @@ static GS::UniString WindowOrDoorIdAndLayerSchemaFields ()
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },)";
 }
 
@@ -16452,6 +16484,7 @@ static GS::ObjectState CreateWindowsOrDoors (const GS::ObjectState& parameters,
                 elements.Push (*layerError);
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
             if (libInd > 0) {
                 err = ApplyWindowOrDoorLibraryPart (libInd, element, memo);
                 if (err != NoError) {
@@ -17806,6 +17839,7 @@ GS::ObjectState CreateOpeningsCommand::Execute (const GS::ObjectState& parameter
                 elements.Push (CreateErrorResponse (err, "Failed to prepare opening defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             element.opening.owner = GetGuidFromObjectState (*data.Get ("ownerElementId"));
             element.opening.extrusionGeometryData.frame.basePoint = basePoint;
@@ -18846,7 +18880,7 @@ GS::Optional<GS::UniString> CreateMorphsCommand::GetInputParametersSchema () con
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "basePoint": { "$ref": "#/Coordinate3D", "description": "Origin of the morph (the corner of a size box, the (0, 0, 0) of a body). Its z is absolute, measured from the project zero, unless level is given, which then decides the height instead." },
                         "size": {
@@ -19022,6 +19056,7 @@ GS::ObjectState CreateMorphsCommand::Execute (const GS::ObjectState& parameters,
                 elements.Push (CreateErrorResponse (err, "Failed to prepare morph defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             if (data.Get ("basePoint") == nullptr) {
                 elements.Push (CreateErrorResponse (APIERR_BADPARS, "Missing required 'basePoint' field."));
@@ -19290,7 +19325,7 @@ GS::Optional<GS::UniString> CreateRoofsCommand::GetInputParametersSchema () cons
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "level": {
                             "type": "number",
@@ -19388,6 +19423,7 @@ GS::ObjectState CreateRoofsCommand::Execute (const GS::ObjectState& parameters, 
                 elements.Push (CreateErrorResponse (err, "Failed to prepare roof defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             GS::Array<GS::ObjectState> roofLevels;
             if (isSinglePlane && (data.Get ("levels", roofLevels) || GetOptionalDouble (data, "eavesOverhang").HasValue () || data.Contains ("fitSkylightToCurve"))) {
@@ -19579,7 +19615,7 @@ GS::Optional<GS::UniString> CreateAssociativeDimensionsCommand::GetInputParamete
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults."
+                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults, or the Archicad layer when that layer is not in the project."
                         },)") + DimensionSettingsSchemaProperties + R"(,
                         "referencePoint": { "$ref": "#/Coordinate2D" },
                         "direction": { "$ref": "#/Coordinate2D" },
@@ -19698,6 +19734,7 @@ GS::ObjectState CreateAssociativeDimensionsCommand::Execute (const GS::ObjectSta
                 elements.Push (*layerError);
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
 
             auto error = PopulateAssociativeDimensionMemo (witnessPoints, element, memo);
             if (error.HasValue ()) {
@@ -19776,7 +19813,7 @@ GS::Optional<GS::UniString> CreateAssociativeDimensionsOnSectionCommand::GetInpu
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults."
+                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults, or the Archicad layer when that layer is not in the project."
                         },)") + DimensionSettingsSchemaProperties + R"(,
                         "sectionElementId": {
                             "$ref": "#/ElementId",
@@ -19901,6 +19938,7 @@ GS::ObjectState CreateAssociativeDimensionsOnSectionCommand::Execute (const GS::
                 elements.Push (*layerError);
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
 
             auto error = PopulateAssociativeDimensionMemo (witnessPoints, element, memo);
 
@@ -19966,7 +20004,7 @@ GS::Optional<GS::UniString> CreateWallThicknessDimensionsCommand::GetInputParame
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults."
+                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults, or the Archicad layer when that layer is not in the project."
                         },)") + DimensionSettingsSchemaProperties + R"(,
                         "wallId": { "$ref": "#/ElementId" },
                         "referencePoint": { "$ref": "#/Coordinate2D" },
@@ -20057,6 +20095,7 @@ GS::ObjectState CreateWallThicknessDimensionsCommand::Execute (const GS::ObjectS
                 elements.Push (*layerError);
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
             element.dimension.nDimElem = 2;
 
             memo.dimElems = reinterpret_cast<API_DimElem**> (BMhAllClear (element.dimension.nDimElem * sizeof (API_DimElem)));
@@ -21332,7 +21371,7 @@ GS::Optional<GS::UniString> ModifyCurtainWallsCommand::GetInputParametersSchema 
         "properties": {
             "curtainWallsWithDetails": {
                 "type": "array",
-                "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset and nominalWidth, so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
+                "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth, zoneRel, distanceInside and distanceOutside, so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
                 "items": {
                     "type": "object",
                     "properties": {
@@ -21370,6 +21409,18 @@ GS::Optional<GS::UniString> ModifyCurtainWallsCommand::GetInputParametersSchema 
                             "type": "number",
                             "description": "The new nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth, the nominalWidth value GetDetailsOfElements returns).",
                             "minimum": 0.0, "not": {"enum": [0.0]}
+                        },
+                        "zoneRel": {
+                            "$ref": "#/WallZoneRelation",
+                            "description": "The new relation of the curtain wall to the zones around it (API_CurtainWallType::zoneRel, the zoneRel value GetDetailsOfElements returns). SubtractFromZone needs Archicad 27 or later; on an older one the item fails."
+                        },
+                        "distanceInside": {
+                            "type": "number",
+                            "description": "The new distance of the theoretical inside border of the curtain wall from its reference line, in meters (API_CurtainWallType::distanceInside, the distanceInside value GetDetailsOfElements returns). Archicad keeps distanceInside + distanceOutside at their current sum: given alone, distanceOutside moves by the opposite amount; given with distanceOutside, the two must have that sum, else the item fails and nothing is changed (unless nominalWidth is given too)."
+                        },
+                        "distanceOutside": {
+                            "type": "number",
+                            "description": "The new distance of the theoretical outside border of the curtain wall from its reference line, in meters (API_CurtainWallType::distanceOutside, the distanceOutside value GetDetailsOfElements returns). Archicad keeps distanceInside + distanceOutside at their current sum: given alone, distanceInside moves by the opposite amount; given with distanceInside, the two must have that sum, else the item fails and nothing is changed (unless nominalWidth is given too)."
                         },
                         "primaryPattern": {
                             "$ref": "#/CurtainWallPattern",
@@ -21845,6 +21896,49 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
         ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, nominalWidth);
         changed = true;
     }
+    // The zone relation and the theoretical borders (#3671): plain fields of the curtain wall, read
+    // back with the others below. The boundary frame position is only read (GetDetailsOfElements):
+    // Archicad kept Inside when a test changed it to Outside through its mask (#3673).
+    GS::UniString zoneRel;
+    const bool hasZoneRel = item.Get ("zoneRel", zoneRel);
+    if (hasZoneRel) {
+        if (!IsKnownZoneRel (zoneRel)) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, "Invalid 'zoneRel': use Boundary, ReduceArea, None or, from Archicad 27 on, SubtractFromZone.");
+        }
+        element.curtainWall.zoneRel = ZoneRelFromString (zoneRel);
+        ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, zoneRel);
+        changed = true;
+    }
+    // Archicad keeps the sum of the two borders: tests on Archicad 26, 28 and 30 wrote 0.07 and
+    // 0.13 and read back 0.13 and the old sum minus 0.13 (#3673). So one border given alone moves
+    // the other by the opposite amount, and a pair with another sum is refused before anything is
+    // changed. With a new nominalWidth in the same item the sum may change, so both are written as
+    // given and the read-back decides.
+    double distanceInside = 0.0;
+    const bool hasDistanceInside = item.Get ("distanceInside", distanceInside);
+    double distanceOutside = 0.0;
+    const bool hasDistanceOutside = item.Get ("distanceOutside", distanceOutside);
+    if (hasDistanceInside || hasDistanceOutside) {
+        const double bordersSum = element.curtainWall.distanceInside + element.curtainWall.distanceOutside;
+        if (!hasNominalWidth) {
+            if (hasDistanceInside && hasDistanceOutside) {
+                if (std::fabs (distanceInside + distanceOutside - bordersSum) > 1e-6) {
+                    return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf (
+                        "Archicad keeps distanceInside + distanceOutside of a curtain wall at their sum, %.4f here, so %.4f and %.4f cannot both be applied. Give two values with that sum, or only one of them and the other follows. Nothing was changed.",
+                        bordersSum, distanceInside, distanceOutside));
+                }
+            } else if (hasDistanceInside) {
+                distanceOutside = bordersSum - distanceInside;
+            } else {
+                distanceInside = bordersSum - distanceOutside;
+            }
+        }
+        element.curtainWall.distanceInside = hasDistanceInside || !hasNominalWidth ? distanceInside : element.curtainWall.distanceInside;
+        element.curtainWall.distanceOutside = hasDistanceOutside || !hasNominalWidth ? distanceOutside : element.curtainWall.distanceOutside;
+        ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, distanceInside);
+        ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, distanceOutside);
+        changed = true;
+    }
     const auto displayError = ApplyCurtainWallDisplay (item, element, mask, changed);
     if (displayError.HasValue ()) {
         return CreateFailedExecutionResult (APIERR_BADPARS, displayError.Get ());
@@ -22010,6 +22104,15 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
         }
         if (hasNominalWidth && std::fabs (readBack.curtainWall.nominalWidth - nominalWidth) > 1e-6) {
             return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply the nominal width to the curtain wall.");
+        }
+        if (hasZoneRel && readBack.curtainWall.zoneRel != element.curtainWall.zoneRel) {
+            return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply zoneRel to the curtain wall; it is " + ZoneRelToString (readBack.curtainWall.zoneRel) + ".");
+        }
+        if (hasDistanceInside && std::fabs (readBack.curtainWall.distanceInside - distanceInside) > 1e-6) {
+            return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Archicad did not apply distanceInside to the curtain wall; it is %.4f.", readBack.curtainWall.distanceInside));
+        }
+        if (hasDistanceOutside && std::fabs (readBack.curtainWall.distanceOutside - distanceOutside) > 1e-6) {
+            return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Archicad did not apply distanceOutside to the curtain wall; it is %.4f.", readBack.curtainWall.distanceOutside));
         }
         if (!coordinates.IsEmpty ()) {
             // The reference line is read back too: a polygon change Archicad accepted but
@@ -25541,7 +25644,7 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, displayError.Get ()));
                 continue;
             }
-            if (HasColumnDisplaySettings (item)) {
+            if (HasColumnDisplaySettings (item) || item.Contains ("zoneRel")) {
                 // This item's result is the next one pushed; it is checked after the command.
                 ColumnDisplayCheck check = {};
                 check.resultIndex = results.GetSize ();
@@ -25617,9 +25720,10 @@ GS::ObjectState ModifyColumnsCommand::Execute (const GS::ObjectState& parameters
                 results[check.resultIndex] = CreateFailedExecutionResult (err, "Failed to read the column back after the change.");
                 continue;
             }
-            const GS::UniString notApplied = GetColumnDisplaySettingsNotApplied (check.wanted, changedElement.column, *check.item);
+            const GS::UniString notApplied = GetColumnDisplaySettingsNotApplied (check.wanted, changedElement.column, *check.item) +
+                                             GetColumnZoneRelNotKept (check.wanted, changedElement.column, *check.item);
             if (!notApplied.IsEmpty ()) {
-                results[check.resultIndex] = CreateFailedExecutionResult (APIERR_REFUSEDPAR, GS::UniString ("Archicad did not apply every given display setting to the column; the other given fields were changed.") + notApplied);
+                results[check.resultIndex] = CreateFailedExecutionResult (APIERR_REFUSEDPAR, GS::UniString ("Archicad did not apply every given display setting or zoneRel to the column; the other given fields were changed.") + notApplied);
             }
         }
         // A value Archicad left as it was keeps the item a success, with a warning naming the
@@ -26578,6 +26682,7 @@ static void AddSectionSegmentDetails (GS::ObjectState& os, const API_SectionSegm
     os.Add ("showLineAtBeginning", seg.begLine);
     os.Add ("showLineAtMiddle", seg.middleLine);
     os.Add ("showLineAtEnd", seg.endLine);
+    os.Add ("lineLength", seg.lineLength);
     os.Add ("textSize", seg.textSize);
     os.Add ("fontIndex", seg.font);
     os.Add ("effectVectorHatch", (seg.effectBits & APICutPl_VectorHatch) != 0);
@@ -26617,6 +26722,9 @@ static void AddSectionSegmentDetails (GS::ObjectState& os, const API_SectionSegm
     os.Add ("storyHandleLeftMarkerOffset", seg.shLeftMarkerOffset);
     os.Add ("storyHandleRightMarkerOffset", seg.shRightMarkerOffset);
     os.Add ("storyHandleMarkerFontIndex", seg.shMarkerFont);
+    os.Add ("storyHandleMarkerBold", (seg.shMarkerFaceBits & APIFace_Bold) != 0);
+    os.Add ("storyHandleMarkerItalic", (seg.shMarkerFaceBits & APIFace_Italic) != 0);
+    os.Add ("storyHandleMarkerUnderline", (seg.shMarkerFaceBits & APIFace_Underline) != 0);
     os.Add ("storyHandleMarkerTextSize", seg.shMarkerTextSize);
     os.Add ("storyHandleMarkerSize", seg.shMarkerSize);
     os.Add ("boundaryDisplayMode", BoundaryDisplayToString (seg.boundaryDisplay));
@@ -26626,6 +26734,12 @@ static void AddSectionSegmentDetails (GS::ObjectState& os, const API_SectionSegm
         os.Add ("showOnStories", CutPlaneShowTypeToString (cutPlane->cutPlShow));
         os.Add ("storyToShowOn", cutPlane->storyToShowOn);
         os.Add ("markerShowType", cutPlane->markerShow == APICutPl_ShowWingMarkers ? GS::UniString ("WingMarkers") : GS::UniString ("MiddleMarker"));
+    } else {
+        // Settings of an Interior Elevation segment only (the DevKit: "for interior elevations only").
+        os.Add ("solidOperationsOnZones", seg.solidOperationsOnZones);
+        os.Add ("excludeViewBlockingWalls", seg.exclBlockWalls);
+        os.Add ("showCutElements", seg.showCutElements);
+        os.Add ("detectByLimitLinesOnly", seg.byLimitLines);
     }
     os.Add ("intendedPlanConnectivity", PlanConnToString (seg.intPlanConn));
 
@@ -26638,6 +26752,7 @@ static void AddSectionSegmentDetails (GS::ObjectState& os, const API_SectionSegm
         os.Add ("beginMarkerElementId", CreateElementIdObjectState (seg.begMarkerId));
         os.Add ("middleMarkerElementId", CreateElementIdObjectState (seg.midMarkerId));
         os.Add ("endMarkerElementId", CreateElementIdObjectState (seg.endMarkerId));
+        os.Add ("storyHandleMarkerElementId", CreateElementIdObjectState (seg.shSymbolId));
     }
 }
 
@@ -26813,6 +26928,9 @@ static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS:
     if (details.Get ("showLineAtEnd", seg.endLine)) {
         if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.endLine);
     }
+    if (details.Get ("lineLength", seg.lineLength)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.lineLength);
+    }
     if (details.Get ("textSize", seg.textSize)) {
         if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.textSize);
     }
@@ -26955,6 +27073,22 @@ static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS:
             if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shMarkerFont);
         }
     }
+    {
+        bool bold = (seg.shMarkerFaceBits & APIFace_Bold) != 0;
+        bool italic = (seg.shMarkerFaceBits & APIFace_Italic) != 0;
+        bool underline = (seg.shMarkerFaceBits & APIFace_Underline) != 0;
+        bool faceChanged = false;
+        faceChanged |= details.Get ("storyHandleMarkerBold", bold);
+        faceChanged |= details.Get ("storyHandleMarkerItalic", italic);
+        faceChanged |= details.Get ("storyHandleMarkerUnderline", underline);
+        if (faceChanged) {
+            // Only the three styles are replaced; any other bit Archicad keeps stays as it was.
+            const unsigned short styleBits = APIFace_Bold | APIFace_Italic | APIFace_Underline;
+            seg.shMarkerFaceBits = static_cast<unsigned short> ((seg.shMarkerFaceBits & ~styleBits) |
+                (bold ? APIFace_Bold : 0) | (italic ? APIFace_Italic : 0) | (underline ? APIFace_Underline : 0));
+            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shMarkerFaceBits);
+        }
+    }
     if (details.Get ("storyHandleMarkerTextSize", seg.shMarkerTextSize)) {
         if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shMarkerTextSize);
     }
@@ -26980,6 +27114,15 @@ static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS:
     if (details.Get ("intendedPlanConnectivity", strVal)) {
         seg.intPlanConn = StringToPlanConn (strVal);
         if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.intPlanConn);
+    }
+    // The Interior Elevation segment switches (solidOperationsOnZones, excludeViewBlockingWalls,
+    // showCutElements, detectByLimitLinesOnly) are read only: written through the segment memo with
+    // ACAPI_Element_ChangeExt, Archicad 27, 28 and 30 kept none of them (the testers' runs of #3679),
+    // so they are not in SectionElevationSettableDetails and are refused here too.
+    for (const char* readOnlyKey : { "solidOperationsOnZones", "excludeViewBlockingWalls", "showCutElements", "detectByLimitLinesOnly" }) {
+        if (details.Contains (readOnlyKey)) {
+            return GS::UniString ("'") + readOnlyKey + "' is read only: Archicad does not keep it when it is written through the API.";
+        }
     }
 
     return {};
@@ -27203,6 +27346,43 @@ GS::Optional<GS::UniString> CreateSectionsCommand::GetRawResponseSchema () const
     })";
 }
 
+// Archicad refuses a section with nothing but an error code, e.g. APIERR_BADINDEX in an empty project of
+// an Archicad 30 German template (#3710), where curtain walls (#3709) and railings (#3691) failed the
+// same way. The indices a section takes from the Section tool defaults (or the favorite) are its layer
+// and its marker's library part, so the error says whether each of them exists, and how many library
+// parts are loaded. Only run after a refused create.
+static GS::UniString GetSectionCreateContext (const API_Element& element, const API_SubElement& marker)
+{
+    GS::UniString context;
+
+    API_Attribute layer = {};
+    layer.header.typeID = API_LayerID;
+    layer.header.index = element.header.layer;
+    const Int32 layerIndex = GetAttributeIndex (element.header.layer);
+    context += ACAPI_Attribute_Get (&layer) == NoError
+        ? GS::UniString::Printf (" The default layer (index %d) exists.", static_cast<int> (layerIndex))
+        : GS::UniString::Printf (" The default layer (index %d) is not a layer of the project.", static_cast<int> (layerIndex));
+
+    const Int32 markerLibInd = marker.subElem.object.libInd;
+    if (markerLibInd <= 0) {
+        context += GS::UniString::Printf (" The default marker names no library part (index %d).", static_cast<int> (markerLibInd));
+    } else {
+        API_LibPart libPart = {};
+        libPart.index = markerLibInd;
+        const bool found = ACAPI_LibraryPart_Get (&libPart) == NoError;
+        delete libPart.location;
+        context += found
+            ? " The default marker's library part '" + GS::UniString (libPart.docu_UName) + GS::UniString::Printf ("' (index %d) is loaded.", static_cast<int> (markerLibInd))
+            : GS::UniString::Printf (" The default marker's library part (index %d) is not in the loaded libraries.", static_cast<int> (markerLibInd));
+    }
+
+    Int32 partCount = 0;
+    context += ACAPI_LibraryPart_GetNum (&partCount) == NoError
+        ? GS::UniString::Printf (" %d library parts are loaded.", static_cast<int> (partCount))
+        : GS::UniString (" The number of loaded library parts could not be read.");
+    return context;
+}
+
 GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
 {
     GS::Array<GS::ObjectState> sectionsData;
@@ -27265,6 +27445,7 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
                 elements.Push (CreateErrorResponse (err, "Failed to prepare section defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             GS::Array<API_Coord> mainCoords;
             const GS::Optional<GS::UniString> coordsError = GetSectionMainCoordinates (data, mainCoords);
@@ -27334,7 +27515,7 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
 
             err = ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker);
             if (err != NoError) {
-                elements.Push (CreateErrorResponse (err, "Failed to create section." + GetMissingIndicesOfNewElement (err, element, &memo, &marker, &data)));
+                elements.Push (CreateErrorResponse (err, "Failed to create section." + GetSectionCreateContext (element, marker) + GetMissingIndicesOfNewElement (err, element, &memo, &marker, &data)));
                 continue;
             }
             const GS::Optional<GS::UniString> notKept = KeepCreatedSectionNameIdAndDepth (element.header.guid, requestedName, requestedId, requestedDepth, err);
@@ -27978,6 +28159,7 @@ GS::ObjectState CreateElevationsCommand::Execute (const GS::ObjectState& paramet
                 elements.Push (CreateErrorResponse (err, "Failed to prepare elevation defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             if (data.Get ("startCoordinate") == nullptr || data.Get ("endCoordinate") == nullptr) {
                 elements.Push (CreateErrorResponse (APIERR_BADPARS, "Missing required 'startCoordinate' or 'endCoordinate' field."));
@@ -28196,15 +28378,15 @@ GS::Optional<GS::UniString> SetSectionsAndElevationsDetailsCommand::GetRawRespon
 }
 
 // Reads a Section or an Elevation back after ACAPI_Element_Change and names (each with a leading
-// space, with the value Archicad stored) the section line flags given in details that it did not
-// keep: Archicad 29 reports success for showLineAtBeginning, showLineAtMiddle and showLineAtEnd
-// but leaves them as they were (#3484).
+// space, with the value Archicad stored) the section line settings and story handle marker styles
+// given in details that it did not keep: Archicad 29 reports success for showLineAtBeginning,
+// showLineAtMiddle and showLineAtEnd but leaves them as they were (#3484).
 static GS::UniString GetSectionLineFlagsNotKept (const GS::ObjectState& details, const API_Guid& guid, API_ElemTypeID typeID)
 {
     API_Element stored = {};
     stored.header.guid = guid;
     if (ACAPI_Element_Get (&stored) != NoError) {
-        return " the section line flags, as the element could not be read back";
+        return " the section line settings, as the element could not be read back";
     }
     const API_SectionSegment& seg = (typeID == API_CutPlaneID) ? stored.cutPlane.segment : stored.elevation.segment;
 
@@ -28218,6 +28400,13 @@ static GS::UniString GetSectionLineFlagsNotKept (const GS::ObjectState& details,
     check ("showLineAtBeginning", seg.begLine);
     check ("showLineAtMiddle", seg.middleLine);
     check ("showLineAtEnd", seg.endLine);
+    check ("storyHandleMarkerBold", (seg.shMarkerFaceBits & APIFace_Bold) != 0);
+    check ("storyHandleMarkerItalic", (seg.shMarkerFaceBits & APIFace_Italic) != 0);
+    check ("storyHandleMarkerUnderline", (seg.shMarkerFaceBits & APIFace_Underline) != 0);
+    double lineLength = 0.0;
+    if (details.Get ("lineLength", lineLength) && std::abs (lineLength - seg.lineLength) > 1e-6) {
+        notKept += GS::UniString (notKept.IsEmpty () ? " " : ", ") + GS::UniString::Printf ("lineLength (stored %g)", seg.lineLength);
+    }
     return notKept;
 }
 
@@ -28554,6 +28743,15 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
                     if (ACAPI_ELEMENT_MASK_CHECK (segMask, API_SectionSegment, cutPlIdStr) && (storedSeg == nullptr || GS::UniString (storedSeg->cutPlIdStr) != GS::UniString (entry.second.cutPlIdStr))) {
                         notApplied.Push (GS::UniString::Printf ("the id of segment %d", static_cast<int> (entry.first)));
                     }
+                    const std::pair<bool, const char*> segmentFlags[] = {
+                        { ACAPI_ELEMENT_MASK_CHECK (segMask, API_SectionSegment, shMarkerFaceBits) && (storedSeg == nullptr || storedSeg->shMarkerFaceBits != entry.second.shMarkerFaceBits), "the story handle marker style" },
+                        { ACAPI_ELEMENT_MASK_CHECK (segMask, API_SectionSegment, lineLength) && (storedSeg == nullptr || std::abs (storedSeg->lineLength - entry.second.lineLength) > 1e-6), "lineLength" }
+                    };
+                    for (const auto& flag : segmentFlags) {
+                        if (flag.first) {
+                            notApplied.Push (GS::UniString::Printf ("%s of segment %d", flag.second, static_cast<int> (entry.first)));
+                        }
+                    }
                 }
             }
             if (!notApplied.IsEmpty ()) {
@@ -28649,6 +28847,7 @@ static GS::ObjectState CreateInteriorElevationsOnActiveStory (const GS::Array<GS
                 elements.Push (CreateErrorResponse (err, "Failed to prepare interior elevation defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             // The marker's parameters come from the marker's OWN library part, not from a
             // separately resolved marker parent: taking them from anywhere else pairs a
@@ -30683,6 +30882,7 @@ static GS::ObjectState ExecuteCreateDetailMarkers (const GS::ObjectState& parame
                 elements.Push (CreateErrorResponse (err, "Failed to read the marker defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             GS::Array<GS::ObjectState> clipPolygon;
             GS::Array<GS::ObjectState> clipPolygonArcs;
@@ -30739,7 +30939,9 @@ static GS::ObjectState ExecuteCreateDetailMarkers (const GS::ObjectState& parame
             element.detail.linkData.sourceMarker = true;
             err = ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker);
             if (err != NoError) {
-                elements.Push (CreateErrorResponse (err, "Failed to create the marker." + GetMissingIndicesOfNewElement (err, element, &memo, &marker, &data)));
+                // A detail or worksheet marker takes the same indices from its tool defaults as a section:
+                // its layer and its marker's library part (APIERR_BADINDEX in an AC30 German project, #3718).
+                elements.Push (CreateErrorResponse (err, "Failed to create the marker." + GetSectionCreateContext (element, marker) + GetMissingIndicesOfNewElement (err, element, &memo, &marker, &data)));
                 continue;
             }
             elements.Push (CreateElementIdObjectState (element.header.guid));
@@ -33448,6 +33650,7 @@ struct RailingDefaultNodeChange {
     GS::Optional<RailingRailEndChange>  railEnd;
     GS::Optional<RailingRailConnectionChange> railConnection;
     GS::Optional<RailingRailConnectionChange> handrailConnections[2];
+    GS::Optional<RailingRailEndChange>  toprailEnd;
 
     bool HasHandrailConnections () const
     {
@@ -33524,9 +33727,18 @@ GS::Optional<GS::UniString> ReadRailingDefaultNodeChange (const GS::ObjectState&
             change.handrailConnections[index] = handrailConnectionChange;
         }
     }
+    GS::ObjectState toprailEnd;
+    if (os.Get ("toprailEnd", toprailEnd)) {
+        RailingRailEndChange toprailEndChange;
+        GS::Optional<GS::UniString> error = ReadRailingRailEndChange (toprailEnd, "defaultNode: toprailEnd: ", toprailEndChange);
+        if (error.HasValue ()) {
+            return error;
+        }
+        change.toprailEnd = toprailEndChange;
+    }
     if (!change.visible.HasValue () && !change.unifyPatterns.HasValue () && !change.isStatic.HasValue () &&
         !change.postBottomRailIndex.HasValue () && !change.postTopRailIndex.HasValue () && !change.railEnd.HasValue () &&
-        !change.railConnection.HasValue () && !change.HasHandrailConnections ()) {
+        !change.railConnection.HasValue () && !change.HasHandrailConnections () && !change.toprailEnd.HasValue ()) {
         return GS::UniString ("defaultNode: no fields to modify.");
     }
     result = change;
@@ -33567,6 +33779,9 @@ void ApplyRailingDefaultNodeChange (API_Element& element, API_Element& mask, con
             ApplyRailingRailConnectionChange (element.railing.defNode.defHandrailConnection[i], mask.railing.defNode.defHandrailConnection[i], change.handrailConnections[i].Get ());
         }
     }
+    if (change.toprailEnd.HasValue ()) {
+        ApplyRailingRailEndChange (element.railing.defNode.defToprailEnd, mask.railing.defNode.defToprailEnd, change.toprailEnd.Get ());
+    }
 }
 
 // Compares the default node read back after the command with the change asked for, and appends what
@@ -33581,6 +33796,9 @@ void AppendRailingDefaultNodeNotApplied (GS::UniString& notApplied, const Railin
     checkFlag ("visible", change.visible, got.defNode.visible);
     checkFlag ("unifyPatterns", change.unifyPatterns, got.defNode.unifyPatterns);
     checkFlag ("isStatic", change.isStatic, got.defNode.isStatic);
+    if (change.isStatic.HasValue () && !change.isStatic.Get () && got.defNode.isStatic) {
+        notApplied += " Archicad keeps the nodes of a railing that is not placed on an element static.";
+    }
     if (change.postBottomRailIndex.HasValue () && got.defNode.defPost.verticalPosition.bottomRailIndex != change.postBottomRailIndex.Get ()) {
         notApplied += GS::UniString::Printf (" bottomRailIndex of the post model of the default node is %u.", static_cast<unsigned> (got.defNode.defPost.verticalPosition.bottomRailIndex));
     }
@@ -33598,6 +33816,9 @@ void AppendRailingDefaultNodeNotApplied (GS::UniString& notApplied, const Railin
     }
     if (change.handrailConnections[1].HasValue ()) {
         AppendRailingRailConnectionNotApplied (notApplied, "handrail connection model 1 of the default node", change.handrailConnections[1].Get (), got.defNode.defHandrailConnection[1], tolerance);
+    }
+    if (change.toprailEnd.HasValue ()) {
+        AppendRailingRailEndNotApplied (notApplied, "the top rail end model of the default node", change.toprailEnd.Get (), got.defNode.defToprailEnd, tolerance);
     }
 }
 
@@ -33622,7 +33843,7 @@ struct RailingCheck {
 
 // The fields of the railing element itself are changed first, without its memo: the reference line,
 // posts and rails stay as they are. So is its default node (defNode, #3669), the node model with its
-// post, rail end, rail connection and handrail connection models. The height goes to defSegment.height, as the DevKit's Element_Test
+// post, rail end, rail connection, handrail connection and top rail end models. The height goes to defSegment.height, as the DevKit's Element_Test
 // (Do_Railing_Edit) changes it, and to every segment as a subelement. Then single segments and nodes are
 // changed as subelements (ChangeRailingSegment, ChangeRailingNode), and so are the top rail, rails and
 // handrails of a segment (ChangeRailingComponent, #2572), its inner posts, panels and baluster sets and

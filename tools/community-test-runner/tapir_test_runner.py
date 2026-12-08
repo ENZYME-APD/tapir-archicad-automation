@@ -504,39 +504,46 @@ COMMENT_LIMIT = 60000  # GitHub refuses a comment longer than 65536 characters (
 
 def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str, limit: int = COMMENT_LIMIT,
                  template: str = "") -> str:
-    """The report to post on the pull request: the full report when it fits in one comment; otherwise
-    the same first line, one row per check with its counts, and every failure in full. A pull request
-    with many checks (#3230: 22 files, 600 rows, about 190,000 characters) could not post at all."""
-    full = report(rows, ac_version, tapir_version, sha, template)
-    if len(full) <= limit:
-        return full
-    first = full.splitlines()[0]
-    counts: dict[str, list[int]] = {}
-    for r in rows:
-        c = counts.setdefault(r["check"], [0, 0, 0])
-        c[0 if r["ok"] else 2 if r["ok"] is None else 1] += 1
-    summary = ["| check | passed | failed | skipped |", "|---|---|---|---|"]
-    summary += [f"| {name.replace('|', chr(92) + '|')} | {p} | {'**' + str(f) + '**' if f else 0} | {k} |"
-                for name, (p, f, k) in counts.items()]
+    """The report to post on the pull request: the first line, which the workflows and the runner read,
+    the counts, and only the failures, grouped by check, as they are what a fix needs. The passing rows
+    stay in the runner's own report (report(), the window, `trial`): a pull request read like a log of
+    every row, up to 30,000 characters a comment, and could not post at all with many checks (#3230).
+    Failures beyond limit are cut with a count."""
+    first = report(rows, ac_version, tapir_version, sha).splitlines()[0]
+    scored = [r for r in rows if r["ok"] is not None]
     failures = [r for r in rows if r["ok"] is False]
-    note = (f"The full report has {len(rows)} rows, more than GitHub allows in one comment, so the passing rows "
-            "are left out. The runner's `trial` with this pull request's build shows them all.")
+    skipped = len(rows) - len(scored)
+    checks = list(dict.fromkeys(r["check"] for r in rows))
+    failed_checks = list(dict.fromkeys(r["check"] for r in failures))
+    counts = (f"{len(checks)} check{'s' if len(checks) != 1 else ''}, {len(scored) - len(failures)} of "
+              f"{len(scored)} rows passed" + (f", {skipped} skipped" if skipped else "") +
+              (f"; {len(failed_checks)} check{'s' if len(failed_checks) != 1 else ''} with failures:" if failures
+               else "."))
     foot = ["", posted_by(template=template)]
-    head = [first, "", note, ""] + summary
-    table = ["", "**Failures**", "", "| check | step | expectation | detail |", "|---|---|---|---|"] if failures else []
-    used = len("\n".join(head + table + foot)) + 200
+    lines = [first, "", counts]
+    used = len("\n".join(lines + foot)) + 200
     shown = 0
-    for r in failures:
-        detail = str(r["detail"]).replace("|", "\\|")
-        line = f"| {r['check']} | {r['step']} | `{r['what']}` | {detail} |"
-        if used + len(line) + 1 > limit:
+    for name in failed_checks:
+        own = [r for r in failures if r["check"] == name]
+        where = f" (`{own[0]['file']}`)" if own[0].get("file") else ""
+        block = ["", f"**{name}**{where}", "", "| step | expectation | detail |", "|---|---|---|"]
+        if used + len("\n".join(block)) + 1 > limit:
             break
-        table.append(line)
-        used += len(line) + 1
-        shown += 1
+        lines += block
+        used += len("\n".join(block)) + 1
+        for r in own:
+            detail = str(r["detail"]).replace("|", "\\|").replace("\n", " ")
+            line = f"| {r['step']} | `{r['what']}` | {detail} |"
+            if used + len(line) + 1 > limit:
+                break
+            lines.append(line)
+            used += len(line) + 1
+            shown += 1
+        if shown < sum(1 for r in failures if r["check"] in failed_checks[:failed_checks.index(name) + 1]):
+            break
     if shown < len(failures):
-        table += ["", f"... and {len(failures) - shown} more failures, left out to fit in one comment."]
-    return "\n".join(head + table + foot)
+        lines += ["", f"... and {len(failures) - shown} more failures, left out to fit in one comment."]
+    return "\n".join(lines + foot)
 
 
 def brief(rows: list[dict], ac_version: str, tapir_version: str, sha: str, max_failures: int = 5) -> str:
@@ -1691,7 +1698,7 @@ def member_comment(rows: list[dict], label: str, version: str, sha: str, bundle:
     """A member's result: its rows as a result for its own head, with a line on the combined build."""
     first, rest = comment_body(rows, label, version, sha, template=template).split("\n", 1)
     note = (f"Tested in the combined build #{bundle} (commit {bundle_sha[:7]}), with {others} other pull "
-            "request(s) merged in; these are the rows of this pull request's checks.")
+            "request(s) merged in; this is the result of this pull request's checks.")
     return f"{first}\n\n{note}\n{rest}"
 
 

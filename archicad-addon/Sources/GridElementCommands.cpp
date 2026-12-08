@@ -439,6 +439,7 @@ GS::ObjectState CreateGridElementsCommand::Execute (const GS::ObjectState& param
             if (item.Get ("layerIndex", layerIndex) && layerIndex > 0) {
                 element.header.layer = ACAPI_CreateAttributeIndex (layerIndex);
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, &item);
 
             GS::Array<GS::ObjectState> params;
             if (item.Get ("parameters", params)) {

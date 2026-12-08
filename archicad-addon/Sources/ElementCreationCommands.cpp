@@ -63,7 +63,7 @@ GS::Optional<GS::ObjectState> CreateElementsCommandBase::CreateElement (API_Elem
 
 GS::ObjectState CreateElementsCommandBase::CreateFailureResponse (GSErrCode err, const API_Element& requestedElement, const API_ElementMemo& memo, const GS::ObjectState& parameters) const
 {
-    const GS::UniString context = GetCreateFailureContext (requestedElement, parameters) + GetMissingIndicesOfNewElement (err, requestedElement, &memo, nullptr, &parameters);
+    const GS::UniString context = GetCreateFailureContext (requestedElement, memo, parameters) + GetMissingIndicesOfNewElement (err, requestedElement, &memo, nullptr, &parameters);
     return CreateErrorResponse (err, "Failed to create new " + GetElementTypeNonLocalizedName (elemTypeID) + (context.IsEmpty () ? GS::UniString () : GS::UniString (".") + context));
 }
 
@@ -471,12 +471,16 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
                 elements (CreateErrorResponse (err, "Failed to read the " + elemTypeName + " defaults."));
                 continue;
             }
-
             auto os = SetTypeSpecificParameters (element, memo, stories, data);
             if (os.HasValue ()) {
                 elements (*os);
                 continue;
             }
+            // A template can keep tool defaults (or a favorite) on a layer the project does not
+            // have, and Archicad then refuses every new element with APIERR_BADINDEX (#3738,
+            // #3739). The element goes on the built-in Archicad Layer instead, which cannot be
+            // deleted; a layerIndex of the item still overrides it.
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
 
             // Archicad creates an element on a hidden layer (the layer of the tool defaults, a
             // favorite or layerIndex), but then refuses to write its id and to delete it again,
@@ -660,7 +664,7 @@ GS::Optional<GS::UniString> CreateColumnsCommand::GetInputParametersSchema () co
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "coordinates": {
                             "type": "object",
@@ -892,6 +896,20 @@ GS::Optional<GS::ObjectState> CreateColumnsCommand::SetTypeSpecificParameters (A
     return {};
 }
 
+// A given zoneRel Archicad did not keep fails the item (#3693).
+GS::UniString CreateColumnsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    if (!parameters.Contains ("zoneRel")) {
+        return {};
+    }
+    API_Element created = {};
+    created.header.guid = newElementGuid;
+    if (ACAPI_Element_Get (&created) != NoError) {
+        return " The new column could not be read back to check zoneRel.";
+    }
+    return GetColumnZoneRelNotKept (requestedElement.column, created.column, parameters);
+}
+
 // The begCut and endCut of the item (#3299), written on the new column as ModifyColumns writes
 // them, so the create itself stays as it was. A cut Archicad did not keep deletes the new column
 // again, and the item's error names it.
@@ -936,7 +954,7 @@ GS::Optional<GS::UniString> CreateSlabsCommand::GetInputParametersSchema () cons
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                     },
                     "level": {
                         "type": "number",
@@ -2068,7 +2086,7 @@ GS::Optional<GS::UniString> CreateZonesCommand::GetInputParametersSchema () cons
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                     },
                     "name": {
                         "type": "string",
@@ -2566,6 +2584,68 @@ static const char* LineFamilySettingsSchemaProperties = R"(
                         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
                     })";
 
+// The line category of Arc/Circle creation (API_ArcType::determination), after LineFamilySettingsSchemaProperties.
+static const char* ArcLineCategorySchemaProperty = R"(,
+                    "lineCategory": {
+                        "$ref": "#/LineCategory",
+                        "description": "Optional line category. By default the line category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
+                    })";
+
+// Refuses an unknown lineCategory before the Arc or Circle is created. The category itself is
+// written by ApplyArcLineCategory after the create: ACAPI_Element_Create refused a new arc whose
+// determination was set (APIERR_BADINDEX in Archicad 30, #3671).
+static GS::Optional<GS::ObjectState> CheckArcLineCategoryParameter (const GS::ObjectState& parameters)
+{
+    GS::UniString lineCategory;
+    short determination = APILine_DetOrigin;
+    if (parameters.Get ("lineCategory", lineCategory) && !LineCategoryFromString (lineCategory, determination)) {
+        return CreateErrorResponse (APIERR_BADPARS, "lineCategory '" + lineCategory + "' is not Drafting, Cut or SkinSeparator.");
+    }
+    return {};
+}
+
+// Writes the lineCategory of a new Arc or Circle with ACAPI_Element_Change and reads it back, for
+// AfterCreateWithReason: one Archicad refuses or does not keep fails the item (#3671).
+static GSErrCode ApplyArcLineCategory (const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason)
+{
+    GS::UniString lineCategory;
+    short determination = APILine_DetOrigin;
+    if (!parameters.Get ("lineCategory", lineCategory) || !LineCategoryFromString (lineCategory, determination)) {
+        return NoError;
+    }
+    API_Element element = {};
+    element.header.guid = newElementGuid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        failureReason = "it could not be read to set its lineCategory";
+        return err;
+    }
+    if (element.arc.determination == determination) {
+        return NoError;
+    }
+    element.arc.determination = determination;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, determination);
+    err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    if (err != NoError) {
+        failureReason = "Archicad refused lineCategory " + lineCategory;
+        return err;
+    }
+    API_Element changed = {};
+    changed.header.guid = element.header.guid;
+    err = ACAPI_Element_Get (&changed);
+    if (err != NoError) {
+        failureReason = "its lineCategory could not be read back";
+        return err;
+    }
+    if (changed.arc.determination != determination) {
+        failureReason = "Archicad did not keep lineCategory: it is " + LineCategoryToString (changed.arc.determination) + " instead of " + lineCategory;
+        return APIERR_GENERAL;
+    }
+    return NoError;
+}
+
 // The arrowheads of Line/PolyLine/Arc/Spline creation (not Circle, which has no ends).
 static const char* LineArrowsSchemaProperties = R"(
                     "startArrow": {
@@ -2668,7 +2748,7 @@ GS::Optional<GS::UniString> CreatePolylinesCommand::GetInputParametersSchema () 
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description" : "Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used."
+                        "description" : "Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
 )") + PolylineSettingsSchemaProperties + LineArrowsSchemaProperties + R"(
                     "penWeightMm": {
@@ -3268,7 +3348,7 @@ GS::Optional<GS::UniString> CreateLineElementsCommand::GetInputParametersSchema 
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the line on. Optional parameter, by default the current layer is used."
+                        "description": "Layer attribute index to place the line on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
                     "begCoordinate": {
                         "$ref": "#/Coordinate2D"
@@ -3352,7 +3432,7 @@ GS::Optional<GS::UniString> CreateArcsCommand::GetInputParametersSchema () const
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the arc on. Optional parameter, by default the current layer is used."
+                        "description": "Layer attribute index to place the arc on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
                     "origin": {
                         "$ref": "#/Coordinate2D"
@@ -3380,7 +3460,7 @@ GS::Optional<GS::UniString> CreateArcsCommand::GetInputParametersSchema () const
                     "reflected": {
                         "type": "boolean",
                         "description": "Optional: is the ellipse reflected onto its smaller axis? By default the tool's (or the favorite's) setting is kept."
-                    },)") + LineArrowsSchemaProperties + LineFamilySettingsSchemaProperties + R"(
+                    },)") + LineArrowsSchemaProperties + LineFamilySettingsSchemaProperties + ArcLineCategorySchemaProperty + R"(
                 },
                 "additionalProperties": false,
                 "required": [
@@ -3426,8 +3506,17 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
     parameters.Get ("endAngle", element.arc.endAng);
 
     SetLineFamilySettingsParameters (parameters, element.arc.linePen, element.arc.ltypeInd, element.arc.roomSeparator);
+    const GS::Optional<GS::ObjectState> lineCategoryError = CheckArcLineCategoryParameter (parameters);
+    if (lineCategoryError.HasValue ()) {
+        return lineCategoryError;
+    }
 
     return SetLineArrowsParameters (parameters, GetLineArrows (element.arc));
+}
+
+GSErrCode CreateArcsCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    return ApplyArcLineCategory (newElementGuid, parameters, failureReason);
 }
 
 CreateCirclesCommand::CreateCirclesCommand () :
@@ -3464,14 +3553,14 @@ GS::Optional<GS::UniString> CreateCirclesCommand::GetInputParametersSchema () co
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the circle on. Optional parameter, by default the current layer is used."
+                        "description": "Layer attribute index to place the circle on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
                     "origin": {
                         "$ref": "#/Coordinate2D"
                     },
                     "radius": {
                         "type": "number"
-                    },)") + LineFamilySettingsSchemaProperties + R"(
+                    },)") + LineFamilySettingsSchemaProperties + ArcLineCategorySchemaProperty + R"(
                 },
                 "additionalProperties": false,
                 "required": [
@@ -3510,8 +3599,12 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     element.circle.ratio = 1.0;
 
     SetLineFamilySettingsParameters (parameters, element.circle.linePen, element.circle.ltypeInd, element.circle.roomSeparator);
+    return CheckArcLineCategoryParameter (parameters);
+}
 
-    return {};
+GSErrCode CreateCirclesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    return ApplyArcLineCategory (newElementGuid, parameters, failureReason);
 }
 
 CreateHotspotsCommand::CreateHotspotsCommand () :
@@ -3548,7 +3641,7 @@ GS::Optional<GS::UniString> CreateHotspotsCommand::GetInputParametersSchema () c
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the hotspot on. Optional parameter, by default the current layer is used."
+                        "description": "Layer attribute index to place the hotspot on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
                     "position": {
                         "$ref": "#/Coordinate2D"
@@ -3602,9 +3695,6 @@ GS::Optional<GS::ObjectState> CreateHotspotsCommand::SetTypeSpecificParameters (
     return {};
 }
 
-// The image formats the Picture tool takes (API_PictureFormat), told apart by their first bytes.
-enum class PictureFileFormat { Unknown, Bitmap, GIF, TIFF, JPEG, PNG };
-
 static UInt32 ReadPictureUInt16 (const unsigned char* p, bool bigEndian)
 {
     return bigEndian ? ((UInt32) p[0] << 8) | p[1] : ((UInt32) p[1] << 8) | p[0];
@@ -3617,11 +3707,7 @@ static UInt32 ReadPictureUInt32 (const unsigned char* p, bool bigEndian)
         : ((UInt32) p[3] << 24) | ((UInt32) p[2] << 16) | ((UInt32) p[1] << 8) | p[0];
 }
 
-// Reads the format and the size in pixels from the header of an image file. Returns false when
-// the data is none of PNG, JPEG, GIF, TIFF and BMP or its size cannot be found. Only the header is
-// read: the image itself is decoded by Archicad. The size is needed to keep the proportions when
-// only the width or only the height is given.
-static bool GetPictureFileInfo (const unsigned char* data, UInt64 size, PictureFileFormat& format, UInt32& width, UInt32& height)
+bool GetPictureFileInfo (const unsigned char* data, UInt64 size, PictureFileFormat& format, UInt32& width, UInt32& height)
 {
     format = PictureFileFormat::Unknown;
     width = 0;
@@ -3840,7 +3926,7 @@ GS::Optional<GS::UniString> CreatePicturesCommand::GetInputParametersSchema () c
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Layer attribute index to place the picture on. Optional parameter, by default the layer of the Picture tool defaults is used."
+                        "description": "Layer attribute index to place the picture on. Optional parameter, by default the layer of the Picture tool defaults is used, or the Archicad layer when that layer is not in the project."
                     }
                 },
                 "additionalProperties": false,
@@ -4084,7 +4170,7 @@ GS::Optional<GS::UniString> CreateHatchesCommand::GetInputParametersSchema () co
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used."
+                        "description": "Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
                     "coordinates": {
                         "type": "array",
@@ -4642,7 +4728,7 @@ GS::Optional<GS::UniString> CreateSplinesCommand::GetInputParametersSchema () co
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the spline on. Optional parameter, by default the current layer is used."
+                        "description": "Layer attribute index to place the spline on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
                     "coordinates": {
                         "type": "array",
@@ -4816,7 +4902,7 @@ static GS::UniString BuildLibraryPartBasedSchema (const char* arrayFieldName,
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         }
                     },
                     "additionalProperties": false,
@@ -6690,7 +6776,7 @@ GS::Optional<GS::UniString> CreateMeshesCommand::GetInputParametersSchema () con
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                     },
                     "floorIndex": {
                         "type": "integer"
@@ -8019,6 +8105,64 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
     return {};
 }
 
+// The frames, panels, junctions and accessories of a curtain wall are library parts, named by index in
+// the element and the memo the tool defaults fill. Archicad refuses the create with nothing but an error
+// code, e.g. APIERR_BADINDEX in an empty project of an Archicad 30 German template (#3709); so the
+// error names each library part of the new curtain wall that is not in the loaded libraries, and how
+// many library parts are loaded.
+static GS::UniString GetCurtainWallLibraryPartsContext (const API_Element& element, const API_ElementMemo& memo)
+{
+    GS::UniString missing;
+    const auto checkPart = [&missing] (const GS::UniString& role, bool hasSymbol, Int32 libInd) {
+        if (!hasSymbol && libInd == 0) {
+            return;
+        }
+        bool found = false;
+        if (libInd > 0) {
+            API_LibPart libPart = {};
+            libPart.index = libInd;
+            found = ACAPI_LibraryPart_Get (&libPart) == NoError;
+            delete libPart.location;
+        }
+        if (!found) {
+            missing += GS::UniString (missing.IsEmpty () ? "" : ", ") + role + GS::UniString::Printf (" (library part index %d)", static_cast<int> (libInd));
+        }
+    };
+
+    checkPart ("corner frame", element.curtainWall.cornerFrameData.hasSymbol, element.curtainWall.cornerFrameData.libInd);
+    checkPart ("boundary frame", element.curtainWall.boundaryFrameData.hasSymbol, element.curtainWall.boundaryFrameData.libInd);
+    checkPart ("junction", element.curtainWall.junctionData.hasSymbol, element.curtainWall.junctionData.libInd);
+    checkPart ("accessory", element.curtainWall.accessoryData.hasSymbol, element.curtainWall.accessoryData.libInd);
+    if (memo.cWallFrameDefaults != nullptr) {
+        const UInt32 nFrameClasses = static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (memo.cWallFrameDefaults)) / sizeof (API_CWFrameType));
+        for (UInt32 i = 0; i < nFrameClasses; ++i) {
+            const API_CWFrameType& frameClass = memo.cWallFrameDefaults[i];
+            checkPart (GS::UniString::Printf ("frame class %u", i), frameClass.hasSymbol, frameClass.libInd);
+        }
+    }
+    if (memo.cWallPanelDefaults != nullptr) {
+        const UInt32 nPanelClasses = static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (memo.cWallPanelDefaults)) / sizeof (API_CWPanelType));
+        for (UInt32 i = 0; i < nPanelClasses; ++i) {
+            const API_CWPanelType& panelClass = memo.cWallPanelDefaults[i];
+            checkPart (GS::UniString::Printf ("panel class %u", i), panelClass.hasSymbol, panelClass.libInd);
+        }
+    }
+
+    Int32 partCount = 0;
+    const GS::UniString loaded = ACAPI_LibraryPart_GetNum (&partCount) == NoError
+        ? GS::UniString::Printf (" %d library parts are loaded.", static_cast<int> (partCount))
+        : GS::UniString (" The number of loaded library parts could not be read.");
+    if (missing.IsEmpty ()) {
+        return " Every library part of its frames, panels, junction and accessory is loaded." + loaded;
+    }
+    return " These library parts of the Curtain Wall tool defaults (or of the favorite or template) are not in the loaded libraries: " + missing + "." + loaded;
+}
+
+GS::UniString CreateCurtainWallsCommand::GetCreateFailureContext (const API_Element& requestedElement, const API_ElementMemo& memo, const GS::ObjectState& /*parameters*/) const
+{
+    return GetCurtainWallLibraryPartsContext (requestedElement, memo);
+}
+
 CreateLabelsCommand::CreateLabelsCommand () :
     CreateElementsCommandBase ("CreateLabels", API_LabelID, "labelsData")
 {
@@ -8050,7 +8194,7 @@ GS::Optional<GS::UniString> CreateLabelsCommand::GetInputParametersSchema () con
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad Layer (index 1) when that layer is not a layer of the project."
                     },
                     "parentElementId": {
                         "$ref": "#/ElementId",
@@ -9548,6 +9692,17 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
     if (layerError.HasValue ()) {
         return layerError;
     }
+    if (!parameters.Contains ("layerIndex")) {
+        // The Label tool defaults can name a layer the project does not have (an Archicad 30 German
+        // template, #3719): Archicad then refuses every label without layerIndex with APIERR_BADINDEX.
+        // Use the built-in Archicad Layer instead, which cannot be deleted, as CreateHotlinks does.
+        API_Attribute defaultLayer = {};
+        defaultLayer.header.typeID = API_LayerID;
+        defaultLayer.header.index = element.header.layer;
+        if (ACAPI_Attribute_Get (&defaultLayer) != NoError) {
+            element.header.layer = ACAPI_CreateAttributeIndex (1);
+        }
+    }
 
     parameters.Get ("floorInd", element.header.floorInd);
 
@@ -9804,6 +9959,25 @@ GSErrCode CreateLabelsCommand::AfterCreate (const API_Element& requestedElement,
     return err;
 }
 
+// Archicad refuses a label with nothing but an error code: APIERR_BADINDEX in an empty project of an
+// Archicad 30 German template (#3719) for a Text label without layerIndex, while the same label with
+// a layerIndex was created. Without layerIndex the label is on the layer of the Label tool defaults
+// (or the favorite), so the error says whether that layer exists, and names it.
+GS::UniString CreateLabelsCommand::GetCreateFailureContext (const API_Element& requestedElement, const API_ElementMemo& /*memo*/, const GS::ObjectState& parameters) const
+{
+    const GS::UniString source = parameters.Contains ("layerIndex") ? GS::UniString (" The layer of layerIndex") : GS::UniString (" The layer of the Label tool defaults");
+    const Int32 layerIndex = GetAttributeIndex (requestedElement.header.layer);
+    GS::UniString layerName;
+    API_Attribute layer = {};
+    layer.header.typeID = API_LayerID;
+    layer.header.index = requestedElement.header.layer;
+    layer.header.uniStringNamePtr = &layerName;
+    if (layerIndex <= 0 || ACAPI_Attribute_Get (&layer) != NoError) {
+        return source + GS::UniString::Printf (" (index %d) is not a layer of the project: give an existing layerIndex.", static_cast<int> (layerIndex));
+    }
+    return source + " '" + layerName + GS::UniString::Printf ("' (index %d) exists.", static_cast<int> (layerIndex));
+}
+
 CreateTextsCommand::CreateTextsCommand () :
     CreateElementsCommandBase ("CreateTexts", API_TextID, "textsData")
 {
@@ -9877,7 +10051,7 @@ GS::Optional<GS::UniString> CreateTextsCommand::GetInputParametersSchema () cons
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Optional layer attribute index. If omitted, the Text tool default layer is used."
+                        "description": "Optional layer attribute index. If omitted, the Text tool default layer is used, or the Archicad layer when that layer is not in the project."
                     }
                 },
                 "additionalProperties": false,
@@ -10465,7 +10639,7 @@ GS::Optional<GS::UniString> CreateLevelDimensionsCommand::GetInputParametersSche
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Level Dimension tool default is used."
+                        "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Level Dimension tool default is used, or the Archicad layer when that layer is not in the project."
                     },)") + LevelDimensionSettingsSchemaProperties + R"(
                 },
                 "additionalProperties": false,
@@ -10656,7 +10830,7 @@ GS::Optional<GS::UniString> CreateAngleDimensionsCommand::GetInputParametersSche
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Angle Dimension tool default is used."
+                        "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Angle Dimension tool default is used, or the Archicad layer when that layer is not in the project."
                     },
                     "pen": {
                         "type": "integer",

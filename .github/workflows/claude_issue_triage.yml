@@ -498,7 +498,9 @@ jobs:
             not per parameter; a line about the Grasshopper plugin starts with
             "Grasshopper:". A change to CI, the
             website, tests or the bots gets none. Never write `Release-highlight:`;
-            a maintainer picks the week's headlines.
+            a maintainer picks the week's headlines. A line already pushed that
+            is wrong is never fixed by rewriting history: a later commit carries
+            `Release-withdraw: <full hash of that commit>` and the right line.
 
             SPLITTING. When the issue is clearly wanted and well defined but
             too large for one reviewable pull request - several independent
@@ -959,7 +961,9 @@ jobs:
             not per parameter; a line about the Grasshopper plugin starts with
             "Grasshopper:". A change to CI, the
             website, tests or the bots gets none. Never write `Release-highlight:`;
-            a maintainer picks the week's headlines.
+            a maintainer picks the week's headlines. A line already pushed that
+            is wrong is never fixed by rewriting history: a later commit carries
+            `Release-withdraw: <full hash of that commit>` and the right line.
 
             Decide what the comment needs:
 

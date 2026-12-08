@@ -268,6 +268,8 @@ GS::UniString WallReferenceLineLocationToString (API_WallReferenceLineLocationID
 API_WallReferenceLineLocationID WallReferenceLineLocationFromString (const GS::UniString& str, API_WallReferenceLineLocationID defaultValue = APIWallRefLine_Outside);
 GS::UniString ZoneRelToString (API_ZoneRelID zoneRel);
 API_ZoneRelID ZoneRelFromString (const GS::UniString& str, API_ZoneRelID defaultValue = APIZRel_Boundary);
+bool IsKnownZoneRel (const GS::UniString& str);
+GS::Optional<GS::UniString> CWBoundaryFramePositionToString (API_CWBoundaryFramePosID position);
 GS::ObjectState CreateStoryVisibilityObjectState (const API_StoryVisibility& visibility);
 API_StoryVisibility GetStoryVisibilityFromObjectState (const GS::ObjectState& os);
 GS::UniString SlabReferencePlaneLocationToString (API_SlabReferencePlaneLocationID location);
@@ -302,6 +304,10 @@ void ApplyHatchFillOrientation (const GS::ObjectState& os, API_HatchOrientation&
 // The fill category of a Hatch (API_HatchType::determination): Drafting, Cut or Cover.
 GS::UniString HatchFillCategoryToString (short determination);
 bool HatchFillCategoryFromString (const GS::UniString& str, short& determination);
+// The line category of an Arc or Circle (API_ArcType::determination, Line Category in the
+// settings dialog): Drafting, SkinSeparator or Cut.
+GS::UniString LineCategoryToString (short determination);
+bool LineCategoryFromString (const GS::UniString& str, short& determination);
 
 // ACAPI_ELEMENT_MASK_SET marks only the first byte of a field, so masking a whole
 // API_HatchOrientation would let only its type through: every member is masked on its own.
@@ -644,6 +650,14 @@ bool DoesElementExist (const API_Guid& elementGuid, API_ElemTypeID expectedTypeI
 // "its layer is locked", APIERR_HIDDENLAY with "its layer is hidden", or NoError when the layer
 // is shown and unlocked.
 GSErrCode GetLayerChangeError (const API_AttributeIndex& layer, GS::UniString& reason);
+
+// The tool defaults (or a favorite) of a project opened from an office template can name a layer the
+// project does not have, and Archicad then refuses every new element of that tool with
+// APIERR_BADINDEX (#3738). This puts a new element whose layer is not in the project on the Archicad
+// layer (index 1, which every project has). A positive "layerIndex" of the
+// item is left alone, so a request that names a missing layer still fails. Call it after the defaults
+// are read and before ACAPI_Element_Create. True when it replaced the layer.
+bool UseArchicadLayerForMissingDefaultLayer (API_Elem_Head& header, const GS::ObjectState* item);
 
 // Reads the Element ID of an element, the "id" of GetDetailsOfElements: with
 // ACAPI_Element_GetElementInfoString, or the elemInfoString memo part when that fails.

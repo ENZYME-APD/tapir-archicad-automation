@@ -550,8 +550,13 @@ the note's words, so a note for the plugin starts with "Grasshopper:" and one fo
 Under "Fixed" come at most three fixes, each oldest first and once, and the rest is folded, as are the
 new commands, by name per command group; links, @-mentions and HTML are taken out, and a line over 200
 characters is cut to its first sentence. Write one line per feature, not one per parameter.
+A wrong line already pushed is not fixed by rewriting history (the bots may not): a later commit
+carries `Release-withdraw: <hash of that commit>` (at least 7 characters) with the right line, and
+`release_notes.py` leaves out every line of that commit; the review asks for that, and the
+steward's fix round writes it, in an empty commit when nothing else changes.
 `release_notes.py --json` writes the same lines, groups and counts for the commits of `main` since
-the last release as `next-release.json` (`site_data.yml`, every hour), which the Roadmap page shows
+the last release as `next-release.json` (`site_data.yml`, every hour), with the version the release will
+carry (`next`, by the same rules as the release; a `major-release` label is not seen), which the Roadmap page shows
 as "Coming on Monday", so what a commit's trailer says is on the website within the hour.
 The issue bot writes `Release-note:` and `Release-fix:` trailers too (its prompt in `claude_issue_triage.yml`).
 On a bot PR that changes what users notice (`archicad-addon/Sources/`, `builtin-scripts/`,
@@ -723,7 +728,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   steward's `steward-fix` status "waits for #N" and says so on it (at most two issues per PR, then
   `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). Never on the issue the PR itself fixes
   (`Fixes #N`): that failure is the PR's own, so the verdict job records it as blocking, lifts such a
-  park and the steward starts a fix round. The steward merges `main` into it
+  park and the steward starts a fix round. Any other blocking review of a head parked on an issue
+  lifts the park too, as the failure it found is the change's own; a failure outside the change that
+  remains parks the fixed head again. The steward merges `main` into it
   with Update branch once #N is closed as fixed, so the testers test the fix with the change, and
   hands it over when #N is closed without one. It does so without re-posting open findings, and resolves the threads it
   opened once the change or the discussion settles them. Automatic events skip
@@ -755,8 +762,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   started by the issue bot, the review and every build check that finishes on a `claude/` branch
   (its last job, `start_steward`, dispatches the sweep, which waits for that run to end: GitHub
   starts no `workflow_run` for a run `GITHUB_TOKEN` started, and the steward starts these builds),
-  as GitHub drops most of the hourly runs (sweeps start at least `BOT_PR_SWEEP_SPACING`,
-  default 20, minutes apart: a later start waits, so the shared API limit holds; a sweep reads all
+  as GitHub drops most of the hourly runs (sweeps start at least `BOT_PR_SWEEP_MIN_SPACING`,
+  default 2, minutes apart while `BOT_PR_SWEEP_ROOM`, default 50, percent of the token's REST and
+  GraphQL limits is left, else `BOT_PR_SWEEP_SPACING`, default 20: a later start waits, so a tester's
+  result or a finished build is acted on within minutes and the shared API limit holds; a sweep reads all
   open pull requests in one GraphQL query per 25, their head's statuses and check suites included,
   so one that is green, reviewed and has its test build links (or built no add-on to link), which
   the commit status `steward-test-build` marks, costs no further call), dispatches the build checks and the
