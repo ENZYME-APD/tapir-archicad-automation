@@ -8,7 +8,13 @@ name: Field Coverage Issues
 # grasshopper_coverage_issues.yml does for commands without a component:
 #
 #   - While fewer than FIELD_COVERAGE_PARALLEL issues labelled field-coverage
-#     are open (repository variable, default 4), it opens one for the next
+#     are busy (repository variable, default 4: the bots still work on them, as
+#     parts are not all opened or a pull request is still built, reviewed or
+#     fixed; an issue whose pull requests only wait for a test or a person does
+#     not count, so issues waiting for the testers never stop the loop), and
+#     while the pull requests waiting for a test, with six more for each busy
+#     issue, fit in one combined test build (TEST_BUNDLE_MAX, default 40, as
+#     test_bundle.yml), it opens one for the next
 #     fields (tools/field_coverage_issue.py chooses them: the element type with
 #     the most generic-only fields first, whole types, at most six parts split
 #     by element type: one type per part, a type of more than FIELD_COVERAGE_BATCH
@@ -113,11 +119,16 @@ jobs:
           REPO: ${{ github.repository }}
           BATCH: ${{ vars.FIELD_COVERAGE_BATCH || '15' }}
           PARALLEL: ${{ vars.FIELD_COVERAGE_PARALLEL || '4' }}
+          # What one combined test build carries (test_bundle.yml): pull requests waiting for a test
+          # beyond it wait for a second session of the testers, so no new issue adds to them then.
+          BACKLOG: ${{ vars.TEST_BUNDLE_MAX || '40' }}
           LABEL: field-coverage
         run: |
           set -euo pipefail
           case "$BATCH" in ''|*[!0-9]*|0) BATCH=15 ;; esac
           case "$PARALLEL" in ''|*[!0-9]*|0) PARALLEL=4 ;; esac
+          case "$BACKLOG" in ''|*[!0-9]*|0) BACKLOG=40 ;; esac
+          PARTS=6   # the most pull requests one issue becomes (its split plan's parts)
           script=tools/field_coverage_issue.py
 
           gh api "repos/$REPO/contents/field-coverage.json?ref=api-coverage" \
@@ -139,7 +150,7 @@ jobs:
             for page in 1 2 3 4 5; do
               part=$(gh api "repos/$REPO/pulls?state=all&sort=created&direction=desc&per_page=100&page=$page")
               prs=$(jq -s --arg p "claude/issue-$1-" '.[0] + [.[1][] | select(.head.ref | startswith($p))
-                      | {state, merged_at, closed_at, merge_commit_sha, ref: .head.ref}]' <(echo "$prs") <(echo "$part"))
+                      | {state, merged_at, closed_at, merge_commit_sha, ref: .head.ref, labels: [.labels[].name]}]' <(echo "$prs") <(echo "$part"))
               [ "$(jq length <<<"$part")" -lt 100 ] && break
             done
             echo "$prs"
@@ -179,6 +190,7 @@ jobs:
           }
 
           stillOpen='[]'       # bodies of the issues that stay open
+          busy=0               # of them, those the bots still work on (see keep)
           justClosed='[]'      # bodies of the issues closed or listed in this run
           hold=false           # a closed issue's list is not written yet: open nothing
 
@@ -188,24 +200,38 @@ jobs:
           for n in $(jq -r '.[].number' open.json); do
             jq -r --argjson n "$n" '.[] | select(.number == $n) | .body' open.json > body.txt
             created=$(jq -r --argjson n "$n" '.[] | select(.number == $n) | .created_at' open.json)
-            keep() { stillOpen=$(jq --rawfile b body.txt '. + [$b]' <<<"$stillOpen"); }
+            # An issue that stays open. It takes one of the PARALLEL places only while the bots still
+            # work on it ("busy", the default); one whose pull requests only wait for a test or a
+            # person ("waiting") does not, so issues waiting for the testers never stop the loop.
+            keep() {
+              stillOpen=$(jq --rawfile b body.txt '. + [$b]' <<<"$stillOpen")
+              [ "${1:-busy}" = waiting ] || busy=$((busy + 1))
+            }
             left=$(python3 -I "$script" left coverage.json body.txt)
             if [ "$left" = "?" ]; then
               echo "#$n has no list of fields: not this workflow's to judge; it counts as open."; keep; continue
             fi
             if [ -n "$left" ]; then
               prs=$(prsOf "$n")
-              if [ "$(jq '[.[] | select(.state == "open")] | length' <<<"$prs")" -gt 0 ]; then
-                echo "#$n: its pull requests are still open."; keep; continue
-              fi
-              # Still on its way: a split whose parts are not all opened (counted once
-              # each, as the issue bot does, so a closed retry of a part is not another
-              # part), or no pull request at all - unless nothing happened for two days:
-              # then the chain stopped, and what is left goes to a person.
+              # Its split plan's parts and the parts opened so far (counted once each, as the
+              # issue bot does, so a closed retry of a part is not another part).
               planned=$(gh api "repos/$REPO/issues/$n/comments?per_page=100" \
                 --jq '.[] | select(.user.login == "github-actions[bot]") | .body' |
                 grep -oE 'claude-split-plan: parts=[0-9]+' | tail -n 1 | grep -oE '[0-9]+$' || true)
               parts=$(jq "[.[].ref | capture(\"^claude/issue-$n-part(?<k>[0-9]+)-\") | .k] | unique | length" <<<"$prs")
+              if [ "$(jq '[.[] | select(.state == "open")] | length' <<<"$prs")" -gt 0 ]; then
+                # Waiting: every part opened, and each open pull request built and reviewed (the
+                # steward labels it needs-test then) or handed to a person (needs-maintainer).
+                inWork=$(jq '[.[] | select(.state == "open")
+                               | select((.labels | index("needs-test")) or (.labels | index("needs-maintainer")) | not)] | length' <<<"$prs")
+                if [ "$inWork" -eq 0 ] && { [ -z "$planned" ] || [ "$parts" -ge "$planned" ] || [ "$parts" -ge "$PARTS" ]; }; then
+                  echo "#$n: its pull requests are still open, waiting for a test or a person."; keep waiting; continue
+                fi
+                echo "#$n: its pull requests are still open, and the bots still work on them."; keep; continue
+              fi
+              # Still on its way: a split whose parts are not all opened, or no pull request at
+              # all - unless nothing happened for two days: then the chain stopped, and what is
+              # left goes to a person.
               if [ "$(jq length <<<"$prs")" -eq 0 ] || { [ -n "$planned" ] && [ "$parts" -lt "$planned" ] && [ "$parts" -lt 6 ]; }; then
                 last=$(jq -r --arg c "$created" '[$c] + [.[].closed_at // empty] | max' <<<"$prs")
                 if [ $(( now - $(epoch "$last") )) -lt 172800 ]; then
@@ -215,7 +241,7 @@ jobs:
               fi
               if ! mergesCovered "$prs"; then
                 echo "#$n: done, but the coverage does not have its last merge yet."
-                keep; continue
+                keep waiting; continue
               fi
             fi
             recordLeft "$n" body.txt
@@ -248,12 +274,24 @@ jobs:
             echo "No new issue until the coverage has the merges that closed an issue."; exit 0
           fi
 
-          # 3. The next issues, up to PARALLEL open at once.
+          # 3. The next issues, while fewer than PARALLEL are busy and what they may still bring
+          # fits in one combined test build: the pull requests waiting for a test now (the combined
+          # test build's own, labelled do-not-merge, left out) and PARTS for each busy issue.
+          waitingTests=0
+          for page in 1 2 3; do
+            part=$(gh api "repos/$REPO/issues?state=open&labels=needs-test&per_page=100&page=$page")
+            waitingTests=$((waitingTests + $(jq '[.[] | select(.pull_request) | select([.labels[].name] | index("do-not-merge") | not)] | length' <<<"$part")))
+            [ "$(jq length <<<"$part")" -lt 100 ] && break
+          done
+          echo "Busy issues: $busy of $PARALLEL; pull requests waiting for a test: $waitingTests (one combined test build carries $BACKLOG)."
           jq '[.[].body]' <<<"$closed" | jq --argjson j "$justClosed" '. + $j' > closed.json
           gh api "repos/$REPO/labels" -f name="$LABEL" -f color=0e8a16 \
             -f description="Command keys for element fields, opened by field_coverage_issues.yml" >/dev/null 2>&1 || true
           opened=""
-          while [ "$(jq length <<<"$stillOpen")" -lt "$PARALLEL" ]; do
+          while [ "$busy" -lt "$PARALLEL" ]; do
+            if [ $((waitingTests + PARTS * (busy + 1))) -gt "$BACKLOG" ]; then
+              echo "No new issue: with $waitingTests pull requests waiting for a test, another issue's could not be tested in one combined test build."; break
+            fi
             echo "$stillOpen" > open-bodies.json
             python3 -I "$script" next coverage.json closed.json open-bodies.json "$BATCH" > body.md
             if [ ! -s body.md ]; then
@@ -271,9 +309,10 @@ jobs:
             noun=fields; [ "$count" -eq 1 ] && noun=field
             number=$(gh api "repos/$REPO/issues" -f title="Command keys for $count element $noun: $types" \
               -F body=@body.md -f "labels[]=$LABEL" --jq .number)
-            echo "Opened #$number ($count fields of $types)."
+            echo "Opened #$number ($count $noun of $types)."
             opened="$opened $number"
             stillOpen=$(jq --rawfile b body.md '. + [$b]' <<<"$stillOpen")
+            busy=$((busy + 1))
           done
           echo "issues=${opened# }" >> "$GITHUB_OUTPUT"
 
