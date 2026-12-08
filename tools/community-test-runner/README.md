@@ -356,7 +356,12 @@ A pull request adds a JSON file to `archicad-addon/Test/checks/`. Example:
 `~/.claude/skills/`. With it, "test the open pull requests on AC30" makes Claude run
 `prs` once and `test … --brief --no-post`, and read one line per pull request and version
 (plus at most five failure lines) instead of reports, source or Archicad itself. The token
-stays with the runner; Claude never sees it, and it posts only when you ask.
+stays with the runner; Claude never sees it, and it posts only when you ask, and then lets the
+runner post its short result (the verdict, the counts, the failures and the checks it ran) rather
+than posting a report itself: a report is a table of every expectation, often tens of thousands of
+characters. The runner keeps that copy current: when it checks for a newer runner (at start and
+every three hours, unless `"autoUpdate": false`), it also puts `main`'s skill over the copy in
+`~/.claude/skills/` and the one in its own folder, if they are there.
 
 ## Safety
 
@@ -397,7 +402,9 @@ The runner installs native code from a pull request. Hence:
   and starts again with the same arguments. Testers left the window open for days and never saw the
   old *Update the runner* button, so results came from runners without the fixes since (#3774).
   `"autoUpdate": false` in the configuration keeps the button instead. A result posted by a runner that
-  knows it is behind says so under it. A git checkout is not checked: git shows what changed. The
+  knows it is behind says so under it. The same check puts `main`'s Claude Code skill over the copies
+  that are there (`claude-skill/` here and the one `setup` put in `~/.claude/skills/`), which the
+  update of this folder's own files never reached. A git checkout is not checked: git shows what changed. The
   first download is the website's guide, step 2, which links to `TapirTestRunner.zip` (`site_data.yml`
   packs it from `main` with `tools/package_test_runner.py`); a runner from before this cannot update
   itself and is downloaded once more.

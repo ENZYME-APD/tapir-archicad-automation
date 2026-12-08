@@ -488,6 +488,8 @@ class RunnerWindow:
         cannot be asked. A newer one is put in place by itself between tests (see handle, "update"),
         or, with "autoUpdate": false, shows 'Update the runner'."""
         def job():
+            if r.refresh_skill(self.cfg):
+                self.events.put(("log", "updated the Claude Code skill (tapir-pr-test) to main's"))
             if r.runner_update_notice(self.cfg):
                 self.events.put(("update", "A newer version of this runner is on GitHub: click 'Update the runner' "
                                            "at the top to get it."))

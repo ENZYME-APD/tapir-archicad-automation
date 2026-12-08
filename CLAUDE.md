@@ -357,7 +357,8 @@ python test_examples.py
   `trial … --brief`, `check --brief`) rather than reading reports or its source. Testers' runners update
   themselves from `main` between two tests, at start and every three hours (`"autoUpdate": false` turns it
   off), so a change to the runner merged to `main` runs on their machines within hours; its skill is
-  `tools/community-test-runner/claude-skill/tapir-pr-test/SKILL.md`; testers set it up with the
+  `tools/community-test-runner/claude-skill/tapir-pr-test/SKILL.md` (the same check refreshes the copy
+  `setup` put in `~/.claude/skills/`; it has assistants let the runner post, never a report themselves); testers set it up with the
   website's guide, <https://archicad-api.com/test/> (`docs/test/index.html`). Runners test what is
   labelled `needs-test`: a person sets it on a PR, and the bot PR steward sets it by itself on a
   bot PR with a check or a change to `archicad-addon/Sources/` once its builds are green, so testers'

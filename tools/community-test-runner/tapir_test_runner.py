@@ -1358,6 +1358,40 @@ def update_runner(cfg: dict, folder: Path = RUNNER_DIR) -> list[str]:
     return sorted(fetched)
 
 
+SKILL_PATH = "claude-skill/tapir-pr-test/SKILL.md"  # in the runner's folder; setup copies it to INSTALLED_SKILL
+INSTALLED_SKILL = Path.home() / ".claude" / "skills" / "tapir-pr-test" / "SKILL.md"
+
+
+def refresh_skill(cfg: dict, folder: Path = RUNNER_DIR, installed: Path | None = None) -> bool:
+    """Puts main's Claude Code skill over the copies that are there: the runner folder's and the one setup
+    copied to ~/.claude/skills, which update_runner (this folder's own files only) never reached, so an
+    assistant kept following the rules of the day setup ran. Only copies that exist are written,
+    only when autoUpdate is on, and only main's file as GitHub's id for it says. Returns whether one changed;
+    a refused request, a broken download or an answer it does not expect changes nothing."""
+    if not auto_update_on(cfg, folder):
+        return False
+    targets = [p for p in (folder / SKILL_PATH, installed or INSTALLED_SKILL) if p.is_file()]
+    if not targets:
+        return False
+    gh = GitHub(cfg.get("repo", DEFAULTS["repo"]), get_token(cfg) or "")
+    try:
+        entry = gh._request(f"contents/{RUNNER_FOLDER}/{SKILL_PATH}?ref=main")
+        sha = entry.get("sha") if isinstance(entry, dict) else None
+        stale = [p for p in targets if sha and git_blob_sha(p.read_bytes()) != sha]
+        if not stale:
+            return False
+        data = gh._request(entry["download_url"], raw=True)
+    except (OSError, ValueError, RuntimeError, KeyError):
+        return False
+    if git_blob_sha(data) != sha:
+        return False
+    for path in stale:
+        part = path.with_name(path.name + ".download")
+        part.write_bytes(data)
+        os.replace(part, path)
+    return True
+
+
 def auto_update_on(cfg: dict, folder: Path = RUNNER_DIR) -> bool:
     """Whether this runner updates itself: on unless the configuration says "autoUpdate": false, and
     never in a git checkout (a developer's, which git updates)."""
@@ -1374,8 +1408,13 @@ def update_and_restart(cfg: dict, argv: list[str], log: Callable[[str], None] = 
     """Between two passes of poll: when main has a newer runner and autoUpdate is on, updates this one
     and hands over to a new runner with the same arguments: on macOS it becomes it (exec), so updates
     never pile up processes; on Windows, where exec starts a new process and a scheduled task would see
-    this one end, it waits for it and ends with its exit code. Says why it stays when it cannot update."""
-    if not auto_update_on(cfg, folder) or not runner_update_notice(cfg, folder):
+    this one end, it waits for it and ends with its exit code. Says why it stays when it cannot update.
+    The Claude Code skill is refreshed first (refresh_skill): it is no code of the runner, so no restart."""
+    if not auto_update_on(cfg, folder):
+        return
+    if refresh_skill(cfg, folder):
+        log("updated the Claude Code skill (tapir-pr-test) to main's")
+    if not runner_update_notice(cfg, folder):
         return
     try:
         names = update_runner(cfg, folder)
