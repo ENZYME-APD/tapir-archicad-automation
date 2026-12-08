@@ -1,6 +1,7 @@
 """Tests of tools/field_coverage_issue.py: which fields the next issue takes, and which are left."""
 
 import os
+import re
 import sys
 import unittest
 
@@ -121,6 +122,28 @@ class TestBodyAndLeft (unittest.TestCase):
     def test_nothing_left_gives_no_body (self):
         self.assertEqual (fci.Next (Coverage (('API_T', [Field ('a', status='key, read')])), [], 15), '')
 
+
+
+class TestWorkflowReadsTheBody (unittest.TestCase):
+    """.github/workflows/field_coverage_issues.yml counts an issue's fields and names its types from the
+    body's table rows with a grep pattern of its own: when the table changes and the pattern no longer
+    matches, the step stops and no issue opens (#3705 added the Part column before the type)."""
+
+    def test_the_workflow_pattern_finds_every_row_and_type (self):
+        workflow = os.path.join (os.path.dirname (__file__), '..', '..', '.github', 'workflows', 'field_coverage_issues.yml')
+        with open (workflow, encoding='utf-8') as file:
+            found = re.search (r"rows=\$\(grep -E '([^']+)' body\.md", file.read ())
+        self.assertIsNotNone (found, 'the workflow no longer reads the rows with rows=$(grep -E \'...\' body.md)')
+        coverage = Coverage (('API_WallType', [Field (f'w{i}') for i in range (3)]), ('API_SlabType', [Field ('s1')]))
+        body = fci.Next (coverage, [], 2)
+        rows = [line for line in body.splitlines () if re.search (found.group (1), line)]
+        self.assertEqual (len (rows), 4)
+        types = []
+        for row in rows:
+            name = re.search (r'`API_([A-Za-z0-9]+)Type`', row).group (1)
+            if not types or types[-1] != name:
+                types.append (name)
+        self.assertEqual (types, ['Wall', 'Slab'])
 
 if __name__ == '__main__':
     unittest.main ()

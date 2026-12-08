@@ -1028,7 +1028,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `resvg_py` installed by hash from `tools/requirements-icons.txt` before the model starts.
 - `field_coverage_issues.yml` — works through the field coverage's generic-only fields, a few issues
   at a time. While fewer than `FIELD_COVERAGE_PARALLEL` (default 4; the model's run limit, not the testers, sets it) issues labelled `field-coverage` are
-  open, `tools/field_coverage_issue.py` picks the next fields (the element type with the most first,
+  busy (the bots still work on them: parts not all opened, or a pull request still built, reviewed or fixed; an issue
+  whose pull requests only wait for a test or a person does not count, so issues waiting for the testers never stop the
+  loop), and while the pull requests waiting for a test, with six for each busy issue, fit in
+  `FIELD_COVERAGE_TEST_BUILDS` (default 3) combined test builds of `TEST_BUNDLE_MAX` (default 40) each,
+  `tools/field_coverage_issue.py` picks the next fields (the element type with the most first,
   whole types, at most six parts split by element type, the issue's Part column: one type per part, so two
   parts rarely change the same definition, a type of more than `FIELD_COVERAGE_BATCH` fields, default 15, in
   several of about equal size; never a type of a family an open
