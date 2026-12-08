@@ -56,11 +56,18 @@ For each pull request and each Archicad version:
 
 1. skips it if you already reported on its current commit, or if its branch is in a fork you
    don't trust;
-2. fetches the pull request's check files (`archicad-addon/Test/checks/*.json` it adds or
-   changes; with `--every-check` or **Run every check**, the whole folder, and also when it is
-   labelled `needs-test` but has no check of its own, as the steward labels a bot change to the
-   add-on's code that no check names: the Checks column then says *all*) and the add-on the
-   repository's **Archicad Add-On Build Check** built for that commit;
+2. fetches the pull request's check files and the add-on the repository's **Archicad Add-On Build
+   Check** built for that commit. The checks are its own (`archicad-addon/Test/checks/*.json` it adds or
+   changes), which prove its change, and the related ones: the existing checks of the commands its
+   change reaches, through the helpers it changes or the shared schema definitions, which find what it
+   breaks elsewhere. The build check lists them (`tools/related_checks.py`, its artifact *Tapir related
+   checks*); the Checks column says *2 + 7 related*. Every check runs instead (the column says *all*) for
+   a new Archicad version (a `claude/devkit-` branch), a change the list can only test with every check
+   (`devkits.json`, the build files, a resource), a change labelled `needs-test` that no check reaches,
+   a build from before the list when the pull request is labelled `needs-test` and has no check of its
+   own, and with `--every-check` or **Run every check**. Every check runs on `main` once a day anyway
+   (the baseline, below), so a pull request is not run against the whole folder for a change that
+   cannot reach most of it;
 3. loads that build instead of your Tapir, starts Archicad with the template, runs the checks,
    asks Archicad to quit, and puts your Tapir back;
 4. posts one comment whose first line can be read by a workflow:
@@ -76,7 +83,7 @@ For each pull request and each Archicad version:
 labelled `needs-test` into one build and keeps one pull request open for it, *Combined test build*
 (branch `test-bundle`, labelled `do-not-merge`; never merged). The runner tests it first, with the
 checks of all its members, in one Archicad session per version instead of one per pull request, and
-posts the result there and, on each member whose own checks all passed, their result
+posts the result there and, on each member whose own and related checks all passed, their result
 for the member's head (the comment says it came from the combined build), so the member's status and
 auto-merge follow as if it was tested alone. A member with a failure gets no result from it and is
 tested alone right after, so a failure is always found on its own build. The runner only uses a list

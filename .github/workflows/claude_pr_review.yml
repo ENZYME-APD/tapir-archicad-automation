@@ -439,12 +439,27 @@ jobs:
                its response schema has to allow that - the *OrErrors unions in
                CommonSchemaDefinitions.json exist for this.
 
-            6. A check file. A command that is added, or whose behaviour
-               changes, needs a check in archicad-addon/Test/checks/ (JSON the
-               community test runner sends to an empty Archicad project on a
-               tester's machine; format in tools/community-test-runner/README.md,
-               "Writing checks"). Without one, nothing ever runs the change in
-               Archicad before it is merged. A missing check is a finding; on a
+            6. A check file. A change to archicad-addon/Sources/ that changes
+               what a command does (a command added, a fix, a new field or
+               parameter, a new error) adds or changes a check in
+               archicad-addon/Test/checks/ (JSON the community test runner
+               sends to an empty Archicad project on a tester's machine; format
+               in tools/community-test-runner/README.md, "Writing checks") that
+               proves it: it fails on main and passes with the change. The
+               testers' runners also run the existing checks of the commands
+               the change reaches (tools/related_checks.py), but those only
+               show that nothing else broke, never that the change works, so
+               they do not count. An existing check that still expects the old
+               behaviour (it sends what the change now refuses, or reads the
+               old answer) is changed in the same pull request, or the testers'
+               runs fail on it. A change no check can test (a dialog, the
+               palette, a menu, a message Archicad shows) has a "## Try it in
+               Archicad" section in the pull request body instead. Not needed:
+               a refactor part ("Part <k> of <N> of #3214", or the `refactor`
+               label), which must change no behaviour; a new Archicad version
+               (a claude/devkit- branch), which runs every check; a fix for a
+               `release-failure` issue, whose green build is the fix.
+               A missing check is a finding; on a
                pull request opened by the issue bot it is blocking. Also flag a
                check whose expectations could not catch the bug it is for, one
                still holding the starter's "_todo" note or placeholder ids
