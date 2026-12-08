@@ -5,6 +5,7 @@
     'Get started': 'Loslegen',
     'Docs': 'Doku',
     'Scripts': 'Skripte',
+    'In Archicad': 'In Archicad',
     'Share': 'Teilen',
     'Community': 'Community',
     'About': 'Über',
@@ -77,5 +78,6 @@
     'Command': 'Befehl',
     'Built-in script': 'Mitgeliefertes Skript',
     // the description of the link preview image (og:image:alt)
-    'Tapir: Automation for Archicad': 'Tapir: Automatisierung für Archicad'
+    'Tapir: Automation for Archicad': 'Tapir: Automatisierung für Archicad',
+    'Tapir Archicad MCP server': 'Tapir-Archicad-MCP-Server'
 });

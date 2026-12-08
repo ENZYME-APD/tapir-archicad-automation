@@ -7,6 +7,7 @@
     'Get started': 'शुरू करें',
     'Docs': 'दस्तावेज़',
     'Scripts': 'Scripts',
+    'In Archicad': 'Archicad में',
     'Share': 'शेयर करें',
     'Community': 'समुदाय',
     'About': 'परिचय',
@@ -79,5 +80,6 @@
     'Command': 'Command',
     'Built-in script': 'पहले से शामिल script',
     // the description of the link preview image (og:image:alt)
-    'Tapir: Automation for Archicad': 'Tapir: Archicad के लिए automation'
+    'Tapir: Automation for Archicad': 'Tapir: Archicad के लिए automation',
+    'Tapir Archicad MCP server': 'Tapir Archicad MCP सर्वर'
 });

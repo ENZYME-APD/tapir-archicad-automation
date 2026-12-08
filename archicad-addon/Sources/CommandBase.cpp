@@ -3,6 +3,7 @@
 #include "SchemaDefinitions.hpp"
 #include "MigrationHelper.hpp"
 #include "FileSystem.hpp"
+#include "MissingIndices.hpp"
 
 #include <cmath>
 
@@ -413,16 +414,37 @@ GS::UniString DescribeElementEditRefusal (GSErrCode err, const API_Elem_Head& el
     if (err == APIERR_HIDDENLAY) {
         return "its layer is hidden";
     }
-    if (err == APIERR_LOCKEDLAY) {
-        return "its layer is locked";
-    }
     if (err == APIERR_NOTMINE || err == APIERR_NOACCESSRIGHT) {
         return "it is not reserved by you in the Teamwork project";
     }
-    if (!ACAPI_Element_Filter (elemHead.guid, APIFilt_IsEditable)) {
-        return "it is not editable (locked with Edit > Locking, or not reserved by you in a Teamwork project)";
+    // Archicad answers APIERR_LOCKEDLAY also for an element locked with Edit > Locking (#3456).
+    // Neither its layer nor the target layer is locked here, so the element itself is.
+    if (err == APIERR_LOCKEDLAY || !ACAPI_Element_Filter (elemHead.guid, APIFilt_IsEditable)) {
+        return DescribeNotEditableElement ();
     }
     return {};
+}
+
+GS::UniString DescribeNotEditableElement ()
+{
+    API_ProjectInfo projectInfo = {};
+    if (ACAPI_ProjectOperation_Project (&projectInfo) == NoError && projectInfo.teamwork) {
+        return "the element itself is locked (Edit > Locking; UnlockElements unlocks it) or not reserved by you in the Teamwork project";
+    }
+    return "the element itself is locked (Edit > Locking; UnlockElements unlocks it)";
+}
+
+GS::UniString AddElementEditRefusal (const GS::UniString& message, GSErrCode err, const API_Elem_Head& elemHead)
+{
+    const GS::UniString refusal = DescribeElementEditRefusal (err, elemHead);
+    if (refusal.IsEmpty ()) {
+        return message;
+    }
+    GS::UniString start = message;
+    if (start.EndsWith (GS::UniString ("."))) {
+        start.DeleteLast ();
+    }
+    return start + ", because " + refusal + ".";
 }
 
 API_Guid GetGuidFromObjectState (const GS::ObjectState& os)
@@ -647,6 +669,32 @@ API_ZoneRelID ZoneRelFromString (const GS::UniString& str, API_ZoneRelID default
     if (str == "SubtractFromZone") return APIZRel_SubtractFromZone;
 #endif
     return defaultValue;
+}
+
+// True for a zone relation ZoneRelFromString knows in this Archicad version (SubtractFromZone from
+// Archicad 27 on), so a command can refuse the others instead of writing the default.
+bool IsKnownZoneRel (const GS::UniString& str)
+{
+    if (str == "Boundary" || str == "ReduceArea" || str == "None") {
+        return true;
+    }
+#ifdef ServerMainVers_2700
+    return str == "SubtractFromZone";
+#else
+    return false;
+#endif
+}
+
+// The boundary frame position of a curtain wall (API_CurtainWallType::boundaryFramePosition), under the
+// names of the CurtainWallBoundaryFramePosition definition; nothing for APICW_Boundary_Unknown.
+GS::Optional<GS::UniString> CWBoundaryFramePositionToString (API_CWBoundaryFramePosID position)
+{
+    switch (position) {
+        case APICW_Boundary_OutSide: return GS::UniString ("Outside");
+        case APICW_Boundary_Center:  return GS::UniString ("Center");
+        case APICW_Boundary_Inside:  return GS::UniString ("Inside");
+        default:                     return {};
+    }
 }
 
 GS::ObjectState CreateStoryVisibilityObjectState (const API_StoryVisibility& visibility)
@@ -926,6 +974,36 @@ bool HatchFillCategoryFromString (const GS::UniString& str, short& determination
     if (str == "Cut")      { determination = APIHatch_CutFills;      return true; }
     if (str == "Cover")    { determination = APIHatch_CoverFills;    return true; }
     return false;
+}
+
+GS::UniString LineCategoryToString (short determination)
+{
+    switch (determination) {
+        case APILine_DetContourLine: return "Cut";
+        case APILine_DetInnerLine:   return "SkinSeparator";
+        case APILine_DetOrigin:
+        default:                     return "Drafting";
+    }
+}
+
+bool LineCategoryFromString (const GS::UniString& str, short& determination)
+{
+    if (str == "Drafting")      { determination = APILine_DetOrigin;      return true; }
+    if (str == "Cut")          { determination = APILine_DetContourLine; return true; }
+    if (str == "SkinSeparator") { determination = APILine_DetInnerLine;   return true; }
+    return false;
+}
+
+short GetLineFamilyDetermination (const API_Element& elem)
+{
+    switch (GetElemTypeId (elem.header)) {
+        case API_LineID:     return elem.line.determination;
+        case API_PolyLineID: return elem.polyLine.determination;
+        case API_ArcID:
+        case API_CircleID:   return elem.arc.determination;
+        case API_SplineID:   return elem.spline.determination;
+        default:             return APILine_DetOrigin;
+    }
 }
 
 GS::UniString DrawingNameTypeToString (API_NameTypeValues nameType)
@@ -2462,6 +2540,19 @@ GSErrCode GetLayerChangeError (const API_AttributeIndex& layer, GS::UniString& r
     return NoError;
 }
 
+bool UseArchicadLayerForMissingDefaultLayer (API_Elem_Head& header, const GS::ObjectState* item)
+{
+    Int32 requestedLayer = 0;
+    if (item != nullptr && item->Get ("layerIndex", requestedLayer) && requestedLayer > 0) {
+        return false;
+    }
+    if (AttributeIndexExists (API_LayerID, GetAttributeIndex (header.layer))) {
+        return false;
+    }
+    header.layer = ACAPI_CreateAttributeIndex (1);
+    return true;
+}
+
 
 // Inverts the affine transformation of a 3x4 API_Tranmat (rotation/scale part plus translation).
 bool InvertTranmat (const API_Tranmat& tranmat, API_Tranmat& inverse)
@@ -2647,6 +2738,32 @@ GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementL
         }
     }
     return NoError;
+}
+
+// Whether the element is in the floor plan database (model elements and the 2D elements drawn
+// on the floor plan). False when its database cannot be determined.
+bool IsElementInFloorPlanDatabase (const API_Guid& elemGuid)
+{
+    API_DatabaseInfo elemDb = {};
+    if (ACAPI_Database_GetContainingDatabase (&elemGuid, &elemDb) != NoError) {
+        return false;
+    }
+    if (ACAPI_Window_GetDatabaseInfo (&elemDb) != NoError) {
+        return false;
+    }
+    return elemDb.typeID == APIWind_FloorPlanID;
+}
+
+GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector, bool withCopy)
+{
+    GS::Array<API_Neig> elementsToEdit = { API_Neig (elemGuid) };
+
+    API_EditPars editPars = {};
+    editPars.typeID = APIEdit_Drag;
+    editPars.endC = moveVector;
+    editPars.withDelete = !withCopy;
+
+    return ACAPI_Element_Edit (&elementsToEdit, editPars);
 }
 
 // The name of every story by its index.

@@ -35,11 +35,9 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="theme-color" content="#11161D" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#FFFFFF">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
 <link rel="stylesheet" href="../assets/site.css">
-<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = t === 'contrast' ? ['#FFFFFF', '#FFFFFF'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = f === 'readable' ? ['font-readable', 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap'] : null; if (t) h.setAttribute ('data-theme', t); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
+<script>try { var h = document.documentElement, d = {}, o = localStorage.getItem ('tapir-theme'); try { d = JSON.parse (localStorage.getItem ('tapir-display') || '{}') || {}; } catch (e) {} if (o !== null) { if ((o === 'light' || o === 'dark') && !d.theme) d.theme = o; localStorage.setItem ('tapir-display', JSON.stringify (d)); localStorage.removeItem ('tapir-theme'); } var t = d.theme === 'light' || d.theme === 'dark' || d.theme === 'contrast' ? d.theme : '', z = d.size === '90' || d.size === '115' || d.size === '130' ? d.size : '', f = d.font === 'system' || d.font === 'readable' ? d.font : '', c = t === 'contrast' ? ['#FFFFFF', '#FFFFFF'] : t === 'light' ? ['#FFFFFF', '#FFFFFF'] : t === 'dark' ? ['#11161D', '#11161D'] : ['#11161D', '#FFFFFF'], m = document.querySelectorAll ('meta[name="theme-color"]'), k = f === 'readable' ? ['font-readable', '../assets/fonts/readable.css'] : null; if (t) h.setAttribute ('data-theme', t); if (z) h.setAttribute ('data-size', z); if (f) h.setAttribute ('data-font', f); if (d.spacing === 'compact') h.setAttribute ('data-spacing', 'compact'); if (d.motion === 'reduced' || d.motion === 'full') h.setAttribute ('data-motion', d.motion);for (var i = 0; i < m.length && i < 2; i++) m[i].setAttribute ('content', c[i]); if (k) { var n = document.createElement ('link'); n.rel = 'stylesheet'; n.id = k[0]; n.href = k[1]; document.head.appendChild (n); } } catch (e) {}</script>
 <script>try { var l = /[?&]lang=([A-Za-z]{2})(?:[&#]|$)/.exec (location.search); l = l ? l[1].toLowerCase () : localStorage.getItem ('tapir-lang') || (navigator.language || '').slice (0, 2).toLowerCase (); if (l && l !== 'en') { document.documentElement.setAttribute ('data-i18n-loading', ''); setTimeout (function () { document.documentElement.removeAttribute ('data-i18n-loading'); }, 2000); } } catch (e) {}</script>
 <script src="../assets/site.js" defer></script>
 <link rel="stylesheet" href="../assets/motion.css"><script src="../assets/motion.js" defer></script>
@@ -197,11 +195,12 @@
                     <h3 data-i18n>The list and the buttons</h3>
                     <ul>
                         <li data-i18n><strong>The list</strong> shows the changes (<em>pull requests</em>) waiting for a test, which Archicad versions are ready and the last results. Gray rows are ones you can't test; that's fine.</li>
-                        <li data-i18n><strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that.</li>
+                        <li data-i18n><strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that. Twice a day everything marked for testing is merged into one <em>Combined test build</em>, which it tests in one go: each change gets its own result from it. Once a day it also tests the current Tapir itself with every check, so a failure that was already there is not blamed on a change.</li>
                         <li data-i18n><strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.</li>
                         <li data-i18n><strong>Stop now</strong> ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.</li>
                         <li data-i18n><strong>Put my add-on back</strong> restores your own Tapir after a test that was interrupted.</li>
                         <li data-i18n><strong>Try selected by hand</strong> is for changes an automatic test can't check, such as a new dialog or menu: their Checks column says <em>try</em>. Archicad starts where you can see it, with the change loaded, and the runner shows what to try. Try it, quit Archicad (your own Tapir is back at once), then click <em>It works</em> or <em>Something is wrong</em> and say what you saw.</li>
+                        <li data-i18n><strong>Try it again</strong> when a row's Last column starts with <em>try again</em>: the change was updated after you tried it, and a try counts only for what you tried. GitHub also mentions you on the pull request.</li>
                         <li data-i18n><strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.</li>
                     </ul>
                     <p class="callout" data-i18n>
@@ -316,6 +315,7 @@
                     <li><a href="../grasshopper/">Grasshopper guide</a></li>
                     <li><a href="../grasshopper-components/">Grasshopper components</a></li>
                     <li><a href="../ai/">Tapir and AI</a></li>
+                    <li><a href="../mcp/">Tapir Archicad MCP server</a></li>
                 </ul>
             </div>
             <div>

@@ -47,8 +47,8 @@
         'Se il file elenca già altri server, tienili: aggiungi solo la voce <span class="mono">ArchicadTapir</span> dentro <span class="mono">mcpServers</span>, con una virgola dopo la voce precedente.',
     'With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.':
         'Con un progetto aperto in Archicad, chiedigli: «Quali progetti Archicad ho aperti?» Un assistente IA può anche modificare il modello, quindi prova le modifiche prima su una copia del progetto.',
-    '<a href="../ai/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
-        '<a href="../ai/#mcp-servers">La configurazione completa per Claude, Antigravity, Codex e i modelli locali, e cosa fare se non funziona</a>',
+    '<a href="../mcp/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
+        '<a href="../mcp/#mcp-servers">La configurazione completa per Claude, Antigravity, Codex e i modelli locali, e cosa fare se non funziona</a>',
 
     // 4. More scripts
     'Add more scripts': 'Aggiungi altri script',
@@ -113,18 +113,18 @@
         '<em>Tapir &gt; Manage Script Shortcuts...</em> mette fino a sei script nel menu Tapir, come <em>Run Script Shortcut 1</em>–<em>6</em>.',
     'Show the text to paste':
         'Mostra il testo da incollare',
-    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Available</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
-        'La pagina <a href="../scripts/">Script</a> raccoglie gli script condivisi dalla comunità, ognuno controllato prima di essere pubblicato. Installali da Archicad: scegli <em>Tapir &gt; Script Manager...</em>, apri la scheda <em>Available</em>, scegli uno script e fai clic su <em>Install</em>. Poi compare nell\'elenco della palette, sotto <em>Marketplace</em>.',
+    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Get scripts</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
+        'La pagina <a href="../scripts/">Script</a> raccoglie gli script condivisi dalla comunità, ognuno controllato prima di essere pubblicato. Installali da Archicad: scegli <em>Tapir &gt; Script Manager...</em>, apri la scheda <em>Get scripts</em>, scegli uno script e fai clic su <em>Install</em>. Poi compare nell\'elenco della palette, sotto <em>Marketplace</em>.',
     'Your Tapir has no <em>Script Manager...</em> yet? It came with Tapir 2.0.1: choose <em>Check for Updates...</em> in the <em>Tapir</em> menu.':
         'Il tuo Tapir non ha ancora <em>Script Manager...</em>? È arrivato con Tapir 2.0.1: scegli <em>Check for Updates...</em> nel menu <em>Tapir</em>.',
-    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Available</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
-        '<strong>Installalo.</strong> In <em>Tapir &gt; Script Manager...</em>, la scheda <em>Available</em> elenca gli script della pagina Script. Scegline uno e fai clic su <em>Install</em>.',
+    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Get scripts</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
+        '<strong>Installalo.</strong> In <em>Tapir &gt; Script Manager...</em>, la scheda <em>Get scripts</em> elenca gli script della pagina Script. Scegline uno e fai clic su <em>Install</em>.',
     '<strong>Run it from the palette.</strong> The script is in the palette\'s list, under <em>Marketplace</em>.':
         '<strong>Eseguilo dalla palette.</strong> Lo script è nell\'elenco della palette, sotto <em>Marketplace</em>.',
     'A script from somewhere else, or a folder of your own':
         'Uno script preso altrove, o una cartella tua',
-    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
-        'Uno script scaricato o scritto da te: mettilo nella cartella <code>Documents/Tapir/custom-scripts</code> della tua cartella utente (<em>Scripts folder</em> nello Script Manager la apre), poi scegli <em>Reload scripts...</em> in fondo all\'elenco della palette.',
+    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Add scripts... &gt; Open my scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
+        'Uno script scaricato o scritto da te: mettilo nella cartella <code>Documents/Tapir/custom-scripts</code> della tua cartella utente (<em>Add scripts... &gt; Open my scripts folder</em> nello Script Manager la apre), poi scegli <em>Reload scripts...</em> in fondo all\'elenco della palette.',
     'A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
         'Una cartella altrove, per esempio una condivisa dallo studio: indicala a Tapir nel suo file di configurazione, <code>Documents/Tapir/config.json</code> nella tua cartella utente (Tapir lo scrive al primo avvio). Aggiungi la cartella al suo elenco <code>localFolders</code>, lasciando il resto del file com\'è:',
 

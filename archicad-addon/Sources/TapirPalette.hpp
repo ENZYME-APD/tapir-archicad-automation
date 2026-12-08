@@ -159,6 +159,13 @@ private:
         GS::UniString uvProjectPath;     // the folder of the uv project (uvProject in the config) the script runs in; empty: run it with --script
         GS::UniString customFolderName;  // the subfolder of the custom-scripts folder the script is in, shown as its heading; empty: directly in it
         ScriptInfo info;                 // the script's docstring summary and `# /// tapir` header, read by PrepareScript
+        // A built-in script the user keeps a copy of (Keep this version, #3047): not listed, the copy is listed in the
+        // Marketplace section instead. Set by AddScriptsFromMarketplace.
+        bool hiddenByKeptCopy = false;
+        GS::UniString localFolderPath;   // the localFolders entry's path of a local folder's script
+        GS::UniString marketplaceSlug;   // a marketplace script's slug in installed.json
+        bool marketplaceHidden = false;  // a marketplace script not "enabled" in installed.json: not in the dropdown
+        GS::UniString keptBuiltInEntry;  // a kept copy of a built-in script (#3047): the built-in script's file name
 
         explicit PopUpItemData (
             const IO::Location& _fileLocation,
@@ -204,7 +211,7 @@ private:
     // each subfolder's under a heading with its name (#2963)
     ScriptList customScripts;
     ScriptList listedScripts;   // localFolders and repositories of the config
-    ScriptList marketplaceScripts;   // the enabled scripts installed with the Script Manager, by name (#2408)
+    ScriptList marketplaceScripts;   // the scripts installed with the Script Manager, by name (#2408); the dropdown leaves out the hidden ones
     bool hasCustomScript = false;   // the custom-scripts section and its separator are shown
     bool hasAddedScript = false;    // the added section and its separator are shown
     // A configured repository could not be listed by the last repository download (StartRepositoryDownload). The
@@ -260,7 +267,8 @@ private:
     static void StopRepositoryDownloadOnQuit ();          // from StopRunningScriptOnQuit
     void AddScriptsFromLocalFolders ();
     void AddScriptsFromCustomScriptsFolder ();
-    void AddScriptsFromMarketplace ();   // fills marketplaceScripts from installed.json
+    // Fills marketplaceScripts from installed.json, and hides the built-in scripts it keeps a copy of
+    void AddScriptsFromMarketplace ();
     void LoadScriptsToPopUp ();
     // The dropdown's items for the script list. forDropdown: the favourites first. Otherwise the layout every Tapir
     // version builds, without favourites, which the item index in the preferences counts in.
@@ -277,6 +285,12 @@ private:
     GS::Ref<PopUpItemData> GetSelectedScript () const;
     void SelectedScriptChanged ();   // saves the selection and updates the buttons that depend on it
     void ToggleFavourite ();         // the star
+    // The favourites of palette.json (PaletteState): a marketplace script by its slug, any other by its path.
+    static GS::UniString GetFavouriteKey (const PopUpItemData& popUpItemData);
+    bool IsFavouriteScript (const PopUpItemData& popUpItemData) const;
+    // Adds the script to the favourites or takes it out, saves them and lists the dropdown again (the star, and the
+    // Script Manager's star column).
+    void SetFavourite (const PopUpItemData& popUpItemData, bool isFavourite);
     void SetFavouriteButtonIcon ();  // StarFilled when the selected script is a favourite, else Star
     void SetEditButtonState ();      // enabled for a script of the user's own, not one from a repository
     ScriptList GetAllScripts () const;   // in the order of the dropdown
@@ -304,6 +318,9 @@ private:
     bool AddScriptFiles (const GS::Array<IO::Location>& files);
     // The Script Manager's Remove: removes the script from the scripts the user added.
     void RemoveAddedScript (const IO::Location& fileLocation);
+    void SetScriptHidden (const LocalScript& script, bool isHidden);
+    void ReloadAllScripts (bool download);
+    bool IsHiddenInDropdown (const PopUpItemData& popUpItemData) const;
     static GS::UniString GetScriptWebUrl (const PopUpItemData& popUpItemData);   // its page on GitHub; empty for a local file
     bool IsSelectedScriptFromGitHub () const;
     void RefreshScriptListShortcutLabels ();   // appends "  [Shortcut N]" to scripts assigned to a slot

@@ -5,6 +5,7 @@
     'Get started': 'はじめる',
     'Docs': 'ドキュメント',
     'Scripts': 'スクリプト',
+    'In Archicad': 'Archicad では',
     'Share': '共有',
     'Community': 'コミュニティ',
     'About': '概要',
@@ -77,5 +78,6 @@
     'Command': 'コマンド',
     'Built-in script': '組み込みスクリプト',
     // the description of the link preview image (og:image:alt)
-    'Tapir: Automation for Archicad': 'Tapir：Archicad のための自動化'
+    'Tapir: Automation for Archicad': 'Tapir：Archicad のための自動化',
+    'Tapir Archicad MCP server': 'Tapir Archicad MCP サーバー'
 });

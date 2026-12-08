@@ -12,7 +12,6 @@
         '你在 Revit 中用的工具，以及在 Archicad 中完成同样工作的工具。除 Rhino 外，这里的一切都是免费的。',
     'From Revit to Archicad': '从 Revit 到 Archicad',
     'In Revit': '在 Revit 中',
-    'In Archicad': '在 Archicad 中',
     'Start here': '从这里开始',
     'Dynamo graphs that create and change the model': '创建和修改模型的 Dynamo 图',
     'Grasshopper in Rhino, with Graphisoft’s free <a href="https://graphisoft.com/downloads/add-ons/rhino-grasshopper/">Grasshopper–Archicad Live Connection</a> for the geometry, and Tapir’s Grasshopper plugin for what it does not reach: properties, classifications, the Navigator and issues.':

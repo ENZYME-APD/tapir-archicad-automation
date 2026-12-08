@@ -29,6 +29,9 @@ void PaletteState::Clear ()
 {
     favourites.Clear ();
     recent.Clear ();
+    hidden.Clear ();
+    followedCreators.Clear ();
+    knownScripts.Clear ();
     selected.Clear ();
 }
 
@@ -60,12 +63,24 @@ void PaletteState::Load ()
 
         GS::Array<GS::UniString> readFavourites;
         GS::Array<GS::UniString> readRecent;
+        GS::Array<GS::UniString> readHidden;
+        GS::Array<GS::UniString> readFollowed;
+        GS::Array<GS::UniString> readKnown;
         GS::UniString readSelected;
         if (os.Contains ("favourites")) {
             os.Get ("favourites", readFavourites);
         }
         if (os.Contains ("recent")) {
             os.Get ("recent", readRecent);
+        }
+        if (os.Contains ("hidden")) {
+            os.Get ("hidden", readHidden);
+        }
+        if (os.Contains ("followedCreators")) {
+            os.Get ("followedCreators", readFollowed);
+        }
+        if (os.Contains ("knownScripts")) {
+            os.Get ("knownScripts", readKnown);
         }
         if (os.Contains ("selected")) {
             os.Get ("selected", readSelected);
@@ -76,6 +91,9 @@ void PaletteState::Load ()
         while (recent.GetSize () > MaxRecentCount) {
             recent.DeleteLast ();
         }
+        hidden = WithoutEmptyAndDuplicates (readHidden);
+        followedCreators = WithoutEmptyAndDuplicates (readFollowed);
+        knownScripts = WithoutEmptyAndDuplicates (readKnown);
         selected = readSelected;
     } catch (...) {
         Clear ();
@@ -96,6 +114,18 @@ void PaletteState::Save () const
             recentList (path);
         }
         os.Add ("selected", selected);
+        const auto& hiddenList = os.AddList<GS::UniString> ("hidden");
+        for (const GS::UniString& path : hidden) {
+            hiddenList (path);
+        }
+        const auto& followedList = os.AddList<GS::UniString> ("followedCreators");
+        for (const GS::UniString& creator : followedCreators) {
+            followedList (creator);
+        }
+        const auto& knownList = os.AddList<GS::UniString> ("knownScripts");
+        for (const GS::UniString& slug : knownScripts) {
+            knownList (slug);
+        }
 
         const IO::Location fileLoc = GetFileLocation ();
         IO::Location folderLoc = fileLoc;
@@ -114,23 +144,64 @@ void PaletteState::Save () const
     }
 }
 
-bool PaletteState::IsFavourite (const GS::UniString& scriptPath) const
+// Adds the string to the list once, or takes every copy of it out; an empty string changes nothing.
+static void SetContained (GS::Array<GS::UniString>& list, const GS::UniString& str, bool contained)
 {
-    return !scriptPath.IsEmpty () && favourites.Contains (scriptPath);
-}
-
-void PaletteState::SetFavourite (const GS::UniString& scriptPath, bool isFavourite)
-{
-    if (scriptPath.IsEmpty ()) {
+    if (str.IsEmpty ()) {
         return;
     }
-    if (isFavourite) {
-        if (!favourites.Contains (scriptPath)) {
-            favourites.Push (scriptPath);
+    if (contained) {
+        if (!list.Contains (str)) {
+            list.Push (str);
         }
     } else {
-        favourites.DeleteAll (scriptPath);
+        list.DeleteAll (str);
     }
+}
+
+bool PaletteState::IsFavourite (const GS::UniString& scriptKey) const
+{
+    return !scriptKey.IsEmpty () && favourites.Contains (scriptKey);
+}
+
+void PaletteState::SetFavourite (const GS::UniString& scriptKey, bool isFavourite)
+{
+    SetContained (favourites, scriptKey, isFavourite);
+}
+
+GS::UniString PaletteState::MarketplaceKey (const GS::UniString& slug)
+{
+    return slug.IsEmpty () ? GS::UniString () : GS::UniString ("marketplace:") + slug;
+}
+
+bool PaletteState::IsFollowing (const GS::UniString& creatorKey) const
+{
+    return !creatorKey.IsEmpty () && followedCreators.Contains (creatorKey);
+}
+
+void PaletteState::SetFollowing (const GS::UniString& creatorKey, bool isFollowing)
+{
+    SetContained (followedCreators, creatorKey, isFollowing);
+}
+
+bool PaletteState::IsKnownScript (const GS::UniString& slug) const
+{
+    return !slug.IsEmpty () && knownScripts.Contains (slug);
+}
+
+void PaletteState::AddKnownScript (const GS::UniString& slug)
+{
+    SetContained (knownScripts, slug, true);
+}
+
+bool PaletteState::IsHidden (const GS::UniString& scriptPath) const
+{
+    return !scriptPath.IsEmpty () && hidden.Contains (scriptPath);
+}
+
+void PaletteState::SetHidden (const GS::UniString& scriptPath, bool isHidden)
+{
+    SetContained (hidden, scriptPath, isHidden);
 }
 
 void PaletteState::AddRecent (const GS::UniString& scriptPath)

@@ -1,7 +1,7 @@
 {
   "title": "CreateHatches and CreateLineElements put the new element on the Display Order level drawIndex gives, in the same call (#3496)",
   "minTapir": "2.1.1",
-  "requiresEmpty": [ "Hatch", "Line" ],
+  "requiresEmpty": [],
   "steps": [
     {
       "id": "a hatch moved up to level 8 (its default is 6)",

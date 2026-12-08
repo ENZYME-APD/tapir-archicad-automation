@@ -10,12 +10,14 @@
    (YYYY-MM-DD) is the day it came out; the schedule shows the current version, that day and the oldest Tapir it needs.
    Optional fields it also shows when present: "changes" ("model", "read-only" or "files", from the
    script's # /// tapir header, on the script or on its newest version) and "screenshots" (file
-   names in the script's screenshots/ folder).
+   names in the script's screenshots/ folder) and "downloads" (how often the script was downloaded,
+   from jsDelivr's public statistics, tools/generate_script_downloads.py).
 
    A script's ID in the schedule is its category's code (data-code in the page's category list) and
    its place in that category, by name: QA-01, QA-02, ... The schedule is in that order, or, chosen in
-   its Sort menu, by name, by author or by the day the current version came out (newest first; a
-   script without a date comes after the others).
+   its Sort menu, by name, by author, by the day the current version came out (newest first; a
+   script without a date comes after the others) or by downloads (most first), which is the order
+   the page opens in when the catalogue has download counts.
 
    A script's README, screenshots and code are read at the commit its newest version names. Anything
    that is missing or does not look right is left out rather than shown wrong; when the catalogue
@@ -189,7 +191,8 @@
             versions: versions,
             newest: newest,
             changes: changes,
-            screenshots: screenshots
+            screenshots: screenshots,
+            downloads: typeof script.downloads === 'number' && script.downloads >= 0 && script.downloads % 1 === 0 ? script.downloads : null
         };
     }
 
@@ -306,6 +309,13 @@
                 updated.textContent = format (versionCell.getAttribute ('data-updated'), { date: formatDate (script.newest.date) });
                 versionCell.appendChild (updated);
             }
+            if (script.downloads !== null) {
+                var downloaded = document.createElement ('div');
+                downloaded.className = 'ds';
+                downloaded.textContent = format (versionCell.getAttribute (script.downloads === 1 ? 'data-download' : 'data-downloads'),
+                    { count: script.downloads.toLocaleString (document.documentElement.lang || 'en') });
+                versionCell.appendChild (downloaded);
+            }
             var haystack = [script.name, script.summary, script.author.name, script.id, categories[script.category].name].concat (script.tags).join (' ').toLowerCase ();
             return { script: script, element: row, haystack: haystack };
         });
@@ -330,15 +340,32 @@
                 var da = a.script.newest.date || '';
                 var db = b.script.newest.date || '';
                 return (da < db ? 1 : da > db ? -1 : 0) || categoryOrder.indexOf (a) - categoryOrder.indexOf (b);
+            }),
+            // Most downloaded first; scripts without a count last.
+            downloads: rows.slice ().sort (function (a, b) {
+                var na = a.script.downloads === null ? -1 : a.script.downloads;
+                var nb = b.script.downloads === null ? -1 : b.script.downloads;
+                return nb - na || categoryOrder.indexOf (a) - categoryOrder.indexOf (b);
             })
         };
+        // The page opens most downloaded first once the catalogue has counts; without them that
+        // order means nothing, so it is not offered.
+        var counted = scripts.some (function (script) { return script.downloads !== null; });
+        if (!counted) {
+            delete orders.downloads;
+            var downloadsOption = byId ('script-sort').querySelector ('option[value="downloads"]');
+            if (downloadsOption) {
+                downloadsOption.remove ();
+            }
+        }
         var sort = byId ('script-sort');
         var caption = byId ('script-caption');
 
         // The filters and the order are kept in the address (q, category, archicad, sort), so a
         // filtered list can be shared.
         var params = new URLSearchParams (window.location.search);
-        sort.value = Object.prototype.hasOwnProperty.call (orders, params.get ('sort')) ? params.get ('sort') : 'category';
+        var defaultOrder = counted ? 'downloads' : 'category';
+        sort.value = Object.prototype.hasOwnProperty.call (orders, params.get ('sort')) ? params.get ('sort') : defaultOrder;
         var wantedCategory = params.get ('category') && usedCategories[params.get ('category')] ? params.get ('category') : '';
         var wantedVersion = params.get ('archicad') && usedVersions[params.get ('archicad')] ? Number (params.get ('archicad')) : null;
         search.value = params.get ('q') || '';
@@ -422,7 +449,7 @@
             if (wantedVersion !== null) {
                 query.set ('archicad', String (wantedVersion));
             }
-            if (order !== 'category') {
+            if (order !== defaultOrder) {
                 query.set ('sort', order);
             }
             var address = window.location.pathname + (query.toString () ? '?' + query.toString () : '');

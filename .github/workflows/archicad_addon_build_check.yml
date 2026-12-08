@@ -216,6 +216,56 @@ jobs:
             sys.exit (1)
         PY
 
+  # The checks a pull request's change can break, for the community test runner: besides its own
+  # checks it runs those of the commands the change reaches (tools/related_checks.py), not every
+  # check, which runs on main's daily test baseline and on new Archicad versions. The runner reads
+  # the artifact "Tapir related checks" (related-checks.json) of this run; without it, as before
+  # the list, the pull request's own checks, or every check when it is labelled needs-test and has
+  # none. The script is main's copy (with
+  # move_functions.py), so a pull request cannot narrow its own tests by changing it; it falls
+  # back to the branch's copy only while main has none. Never fails the run.
+  related_checks:
+    needs: changes
+    if: github.event_name != 'push' && github.event_name != 'schedule' && needs.changes.outputs.win-build != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+    - name: Checkout the head
+      uses: actions/checkout@v6
+      with:
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Find the checks
+      run: |
+        git fetch -q origin main
+        base=$(git merge-base origin/main HEAD)
+        tools="$RUNNER_TEMP/related-tools"
+        mkdir -p "$tools"
+        for f in related_checks.py move_functions.py; do
+          git show "origin/main:tools/$f" > "$tools/$f" 2>/dev/null || cp "tools/$f" "$tools/$f"
+        done
+        python3 -I "$tools/related_checks.py" "$base" --out related-checks.json
+        python3 - >> "$GITHUB_STEP_SUMMARY" <<'PY'
+        import json
+        r = json.load (open ('related-checks.json'))
+        print ('### Checks the community test runner runs\n')
+        if r['every']:
+            print (f"Every check: {r['why']}.")
+        else:
+            print (f"{len (r['checks'])} check file(s): {len (r['own'])} of its own, the rest of the commands it reaches"
+                   + (f" ({', '.join (r['commands'][:30])})" if r['commands'] else '') + '.\n')
+            print ('\n'.join (f'- `{c}`' for c in r['checks'][:200]))
+        PY
+    - name: Upload the list
+      uses: actions/upload-artifact@v6
+      with:
+        name: Tapir related checks
+        path: related-checks.json
+
   # The Archicad versions to build, from archicad-addon/devkits.json (the one
   # list of supported versions; tools/devkits.py validates it). Windows builds
   # every version everywhere. The Mac add-on is built for every version on
@@ -496,6 +546,34 @@ jobs:
       uses: ./.github/actions/main-build-suspects
       with:
         workflow: archicad_addon_build_check.yml
+
+  # The next step of a bot pull request whose builds are done - its review, its test build links,
+  # a fix round for a failed build - waits for the steward's sweep (claude_bot_pr_steward.yml), and
+  # GitHub drops most of its hourly runs. A workflow_run trigger there never fired for these builds:
+  # GitHub starts no workflow_run for a run that GITHUB_TOKEN started, and the steward starts these
+  # with it. So the build of a claude/ branch of this repository starts the sweep itself, once its
+  # other jobs are done, whatever they concluded; the sweep waits until this run has finished
+  # (after_run) and still keeps its spacing. No checkout: it runs no code of the branch.
+  start_steward:
+    needs: [generate_docs, changes, schema_compare, devkits, build_win, build_mac]
+    if: >-
+      !cancelled() &&
+      ((github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'claude/')) ||
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+        startsWith(github.head_ref, 'claude/')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write   # dispatch claude_bot_pr_steward.yml
+    steps:
+    - name: Start the bot pull request steward
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        RUN_ID: ${{ github.run_id }}
+      run: |
+        gh workflow run claude_bot_pr_steward.yml --repo "$REPO" --ref main -f after_run="$RUN_ID" \
+          || echo "::warning::could not start the steward; its hourly sweep will"
 
   # Each save of main's compiler cache is a new copy under a new key (the run id), and the builds
   # only ever restore the newest copy of each name. The older ones filled the repository's 10 GB of

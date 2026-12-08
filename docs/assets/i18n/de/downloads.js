@@ -127,8 +127,8 @@
         "Download-Diagramm. Die Pfeiltasten links und rechts lesen die Zahlen Schritt für Schritt vor, Pos1 und Ende springen zum ersten und letzten, Esc blendet sie aus.",
     "Archicad {version}":
         "Archicad {version}",
-    "Live from GitHub, read at {time}: {diff} since the hourly count at {since}":
-        "Live von GitHub, gelesen um {time}: {diff} seit der stündlichen Zählung um {since}",
+    "Live from GitHub, read at {time}: {diff} since the count at {since}":
+        "Live von GitHub, gelesen um {time}: {diff} seit der Zählung um {since}",
     "By Tapir version":
         "Nach Tapir-Version",
     "The Windows and Mac files of each release, the newest first.":

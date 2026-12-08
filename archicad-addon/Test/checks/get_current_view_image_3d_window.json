@@ -1,5 +1,5 @@
 {
-  "title": "GetCurrentViewImage returns the 3D window as a base64 png by default and as a jpg when asked, with the same size in pixels",
+  "title": "GetCurrentViewImage returns the 3D window as a base64 png by default and as a jpg when asked, with the same size in pixels, read from the encoded image (#3752)",
   "minTapir": "1.7.3",
   "minArchicad": "30",
   "steps": [

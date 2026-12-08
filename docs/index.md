@@ -44,11 +44,11 @@ Open the Tapir palette, pick a script and press Run Script. The built-in scripts
 
 For everyone
 
-### [An AI assistant](https://archicad-api.com/ai/#mcp-servers)
+### [An AI assistant](https://archicad-api.com/mcp/#mcp-servers)
 
 Connect Claude, Codex, Antigravity or a local model through the Tapir MCP server, then ask in plain words: list the walls, fill in properties, check the model.
 
-[Connect an AI assistant](https://archicad-api.com/ai/#mcp-servers)
+[Connect an AI assistant](https://archicad-api.com/mcp/#mcp-servers)
 
 For computational designers
 

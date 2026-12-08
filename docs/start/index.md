@@ -68,19 +68,19 @@ Paste into claude_desktop_config.jsonClaude Desktop
 
 With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.
 
-[The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work](https://archicad-api.com/ai/#mcp-servers)
+[The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work](https://archicad-api.com/mcp/#mcp-servers)
 
 ## Add more scripts
 
-The [Scripts](https://archicad-api.com/scripts/) page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose *Tapir > Script Manager...*, open the *Available* tab, pick a script and click *Install*. It then appears in the palette's list, under *Marketplace*.
+The [Scripts](https://archicad-api.com/scripts/) page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose *Tapir > Script Manager...*, open the *Get scripts* tab, pick a script and click *Install*. It then appears in the palette's list, under *Marketplace*.
 
-  1. **Install it.** In *Tapir > Script Manager...*, the *Available* tab lists the scripts of the Scripts page. Pick one and click *Install*.
+  1. **Install it.** In *Tapir > Script Manager...*, the *Get scripts* tab lists the scripts of the Scripts page. Pick one and click *Install*.
 
   2. **Run it from the palette.** The script is in the palette's list, under *Marketplace*.
 
 A script from somewhere else, or a folder of your own
 
-A script you downloaded or wrote yourself: put it in the `Documents/Tapir/custom-scripts` folder in your user folder (*Scripts folder* in the Script Manager opens it), then choose *Reload scripts...* at the bottom of the palette's list.
+A script you downloaded or wrote yourself: put it in the `Documents/Tapir/custom-scripts` folder in your user folder (*Add scripts... > Open my scripts folder* in the Script Manager opens it), then choose *Reload scripts...* at the bottom of the palette's list.
 
 A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, `Documents/Tapir/config.json` in your user folder (Tapir writes it the first time it runs). Add the folder to its `localFolders` list, keeping the rest of the file as it is:
 

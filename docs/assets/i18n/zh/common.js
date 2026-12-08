@@ -5,6 +5,7 @@
     'Get started': '快速开始',
     'Docs': '文档',
     'Scripts': '脚本',
+    'In Archicad': '在 Archicad 中',
     'Share': '分享',
     'Community': '社区',
     'About': '关于',
@@ -77,5 +78,6 @@
     'Command': '命令',
     'Built-in script': '内置脚本',
     // the description of the link preview image (og:image:alt)
-    'Tapir: Automation for Archicad': 'Tapir：Archicad 自动化'
+    'Tapir: Automation for Archicad': 'Tapir：Archicad 自动化',
+    'Tapir Archicad MCP server': 'Tapir Archicad MCP 服务器'
 });

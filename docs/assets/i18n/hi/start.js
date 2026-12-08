@@ -47,8 +47,8 @@
         'अगर file में पहले से दूसरे सर्वर हैं, तो उन्हें रहने दें: <span class="mono">mcpServers</span> के अंदर सिर्फ़ <span class="mono">ArchicadTapir</span> वाली entry जोड़ें, और उससे पहले वाली entry के बाद एक comma लगाएँ।',
     'With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.':
         'Archicad में project खुला रखकर पूछें: "मेरे कौन-से Archicad projects खुले हैं?" AI assistant model भी बदल सकता है, इसलिए बदलाव पहले अपने project की copy पर आज़माएँ।',
-    '<a href="../ai/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
-        '<a href="../ai/#mcp-servers">Claude, Antigravity, Codex और local models का पूरा setup, और काम न करे तो क्या करें</a>',
+    '<a href="../mcp/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
+        '<a href="../mcp/#mcp-servers">Claude, Antigravity, Codex और local models का पूरा setup, और काम न करे तो क्या करें</a>',
 
     // 4. More scripts
     'Add more scripts': 'और scripts जोड़ें',
@@ -113,18 +113,18 @@
         '<em>Tapir &gt; Manage Script Shortcuts...</em> से छह तक scripts Tapir menu में <em>Run Script Shortcut 1</em> से <em>6</em> के रूप में आ जाती हैं।',
     'Show the text to paste':
         'चिपकाने वाला text दिखाएँ',
-    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Available</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
-        '<a href="../scripts/">Scripts</a> पेज पर समुदाय द्वारा शेयर की गई scripts हैं, हर एक सूची में आने से पहले जाँची जाती है। इन्हें Archicad से install करें: <em>Tapir &gt; Script Manager...</em> चुनें, <em>Available</em> टैब खोलें, एक script चुनें और <em>Install</em> पर क्लिक करें। फिर वह palette की सूची में <em>Marketplace</em> के नीचे दिखती है।',
+    'The <a href="../scripts/">Scripts</a> page collects scripts shared by the community, each one reviewed before it is listed. Install them from Archicad: choose <em>Tapir &gt; Script Manager...</em>, open the <em>Get scripts</em> tab, pick a script and click <em>Install</em>. It then appears in the palette\'s list, under <em>Marketplace</em>.':
+        '<a href="../scripts/">Scripts</a> पेज पर समुदाय द्वारा शेयर की गई scripts हैं, हर एक सूची में आने से पहले जाँची जाती है। इन्हें Archicad से install करें: <em>Tapir &gt; Script Manager...</em> चुनें, <em>Get scripts</em> टैब खोलें, एक script चुनें और <em>Install</em> पर क्लिक करें। फिर वह palette की सूची में <em>Marketplace</em> के नीचे दिखती है।',
     'Your Tapir has no <em>Script Manager...</em> yet? It came with Tapir 2.0.1: choose <em>Check for Updates...</em> in the <em>Tapir</em> menu.':
         'आपके Tapir में अभी <em>Script Manager...</em> नहीं है? यह Tapir 2.0.1 के साथ आया: <em>Tapir</em> मेनू में <em>Check for Updates...</em> चुनें।',
-    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Available</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
-        '<strong>Install करें।</strong> <em>Tapir &gt; Script Manager...</em> में <em>Available</em> टैब Scripts पेज की scripts दिखाता है। एक चुनें और <em>Install</em> पर क्लिक करें।',
+    '<strong>Install it.</strong> In <em>Tapir &gt; Script Manager...</em>, the <em>Get scripts</em> tab lists the scripts of the Scripts page. Pick one and click <em>Install</em>.':
+        '<strong>Install करें।</strong> <em>Tapir &gt; Script Manager...</em> में <em>Get scripts</em> टैब Scripts पेज की scripts दिखाता है। एक चुनें और <em>Install</em> पर क्लिक करें।',
     '<strong>Run it from the palette.</strong> The script is in the palette\'s list, under <em>Marketplace</em>.':
         '<strong>Palette से चलाएँ।</strong> Script, palette की सूची में <em>Marketplace</em> के नीचे है।',
     'A script from somewhere else, or a folder of your own':
         'कहीं और से मिली script, या आपका अपना फ़ोल्डर',
-    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
-        'जो script आपने डाउनलोड की या ख़ुद लिखी: उसे अपने user फ़ोल्डर के <code>Documents/Tapir/custom-scripts</code> फ़ोल्डर में रखें (Script Manager में <em>Scripts folder</em> उसे खोलता है), फिर palette की सूची के नीचे <em>Reload scripts...</em> चुनें।',
+    'A script you downloaded or wrote yourself: put it in the <code>Documents/Tapir/custom-scripts</code> folder in your user folder (<em>Add scripts... &gt; Open my scripts folder</em> in the Script Manager opens it), then choose <em>Reload scripts...</em> at the bottom of the palette\'s list.':
+        'जो script आपने डाउनलोड की या ख़ुद लिखी: उसे अपने user फ़ोल्डर के <code>Documents/Tapir/custom-scripts</code> फ़ोल्डर में रखें (Script Manager में <em>Add scripts... &gt; Open my scripts folder</em> उसे खोलता है), फिर palette की सूची के नीचे <em>Reload scripts...</em> चुनें।',
     'A folder elsewhere, such as one your office shares: tell Tapir about it in its configuration file, <code>Documents/Tapir/config.json</code> in your user folder (Tapir writes it the first time it runs). Add the folder to its <code>localFolders</code> list, keeping the rest of the file as it is:':
         'किसी और जगह का फ़ोल्डर, जैसे आपके office का साझा फ़ोल्डर: उसे Tapir की configuration फ़ाइल, अपने user फ़ोल्डर में <code>Documents/Tapir/config.json</code>, में बताएँ (Tapir पहली बार चलने पर इसे लिखता है)। फ़ाइल का बाक़ी हिस्सा जैसा है वैसा रखते हुए फ़ोल्डर को उसकी <code>localFolders</code> सूची में जोड़ें:',
 

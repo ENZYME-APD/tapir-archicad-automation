@@ -63,9 +63,11 @@ new parts in Light, Dark and High contrast, and at Text size 130 %.
   - `<!-- site-assets -->` … `<!-- /site-assets -->` in the head: the favicons (`favicon.ico` at the
     site root with `sizes="32x32"`, then `assets/favicon.svg`, then `apple-touch-icon.png` at the site
     root; the ICO and the PNG are for browsers that cannot show an SVG favicon, #2967), the two `theme-color`
-    metas (`#11161D` for dark first, then `#FFFFFF`), the Google Fonts link for Inter (400, 500, 600, 700)
-    and JetBrains Mono (400, 500, 700), `site.css`, the inline Display script, the inline translation
-    script, `site.js`, `motion.css` with `motion.js`, and the inline splash script.
+    metas (`#11161D` for dark first, then `#FFFFFF`), the link to `assets/fonts/fonts.css` (Inter and
+    JetBrains Mono, served from the site itself, never from Google or another host, so a visitor's browser
+    contacts no one else for them; `tools/self_host_fonts.py` writes the folder), `site.css`, the inline
+    Display script, the inline translation script, `site.js`, `motion.css` with `motion.js`, and the
+    inline splash script.
   - `<!-- site-header -->` … `<!-- /site-header -->`: the skip link, the brand with both marks, the six
     nav links (the current section's link has `aria-current="true"`), the Display button and the
     Download button.
@@ -231,7 +233,7 @@ Every page has, in order:
 The header's six nav links are the ways into Tapir: Get started, Scripts, Grasshopper, AI, Docs and
 Community. Every page sits under one of them, which has `aria-current` (`"page"` on the section's own
 page, `"true"` on the pages under it): Scripts for the script schedule and Share, Grasshopper for the
-guide and the component reference, AI for the AI page, Docs for the references, the coverage pages,
+guide and the component reference, AI for the AI page and the MCP server page, Docs for the references, the coverage pages,
 the limits and the tutorials, Community for the roadmap, Help test, Downloads and About. The footer lists every
 page, in its Product (Get started, Scripts, Grasshopper, AI), Docs and Community columns; a new page
 gets a footer link in the column of its section, on every page.
