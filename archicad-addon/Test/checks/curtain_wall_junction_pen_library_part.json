@@ -25,7 +25,7 @@
       ]
     },
     {
-      "id": "place its junctions at all grid points (APICW_Placement_AllGridPoints, 0): with the template's Manual placement a new curtain wall has none, and Archicad refuses that change in the tool defaults",
+      "id": "place its junctions at all grid points (APICW_Placement_AllGridPoints, 0) on the curtain wall itself: with the template's Manual placement a new curtain wall has none, Archicad refuses the change in the tool defaults, and RecreateCurtainWalls goes through the tool defaults, so the recreated wall had none either",
       "command": "SetElementFields",
       "creates": false,
       "params": { "elementsWithFields": [ { "elementId": { "guid": "${cw}" }, "fields": { "placementMethod": 0 } } ] },
@@ -34,23 +34,10 @@
       ]
     },
     {
-      "id": "recreate the curtain wall, so Archicad generates its junctions at the grid points",
-      "command": "RecreateCurtainWalls",
-      "params": {
-        "curtainWalls": [
-          { "elementId": { "guid": "${cw}" }, "coordinates": [ { "x": 972.0, "y": 990.0 }, { "x": 978.0, "y": 990.0 } ] }
-        ]
-      },
-      "save": { "ncw": "results[0].elementId.guid" },
-      "expect": [
-        { "path": "results[0].elementId.guid", "exists": true, "name": "new curtain wall created" }
-      ]
-    },
-    {
-      "id": "find a junction of the curtain wall",
+      "id": "find a junction of the changed curtain wall, which Archicad generates at its grid points",
       "command": "GetSubelementsOfHierarchicalElements",
       "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${ncw}" } } ] },
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
       "save": { "j": "subelements[0].cWallJunctions[0].elementId.guid" },
       "expect": [
         { "path": "subelements[0].cWallJunctions[0].elementId.guid", "exists": true, "name": "the curtain wall has a junction" }
