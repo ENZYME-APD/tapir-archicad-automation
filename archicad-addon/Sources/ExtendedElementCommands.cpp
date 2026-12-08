@@ -2714,7 +2714,7 @@ GS::Optional<GS::UniString> CreateRadialDimensionsCommand::GetInputParametersSch
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Optional. Layer attribute index to place the dimension on. By default the layer of the favorite or the Radial Dimension tool default is used."
+                        "description": "Optional. Layer attribute index to place the dimension on. By default the layer of the favorite or the Radial Dimension tool default is used, or the Archicad layer when that layer is not in the project."
                     },)") + RadialDimensionSettingsSchemaProperties + R"(
                 },
                 "additionalProperties": false,
@@ -10319,7 +10319,7 @@ GS::Optional<GS::UniString> CreateWallsCommand::GetInputParametersSchema () cons
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "begCoordinate": { "$ref": "#/Coordinate2D" },
                         "endCoordinate": { "$ref": "#/Coordinate2D" },
@@ -10627,7 +10627,7 @@ GS::Optional<GS::UniString> CreateBeamsCommand::GetInputParametersSchema () cons
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "begCoordinate": { "$ref": "#/Coordinate2D" },
                         "endCoordinate": { "$ref": "#/Coordinate2D" },
@@ -11180,7 +11180,7 @@ GS::Optional<GS::UniString> CreateStairsCommand::GetInputParametersSchema () con
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "baseLinePoints": {
                             "type": "array",
@@ -16233,7 +16233,7 @@ static GS::UniString WindowOrDoorIdAndLayerSchemaFields ()
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },)";
 }
 
@@ -16484,6 +16484,7 @@ static GS::ObjectState CreateWindowsOrDoors (const GS::ObjectState& parameters,
                 elements.Push (*layerError);
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
             if (libInd > 0) {
                 err = ApplyWindowOrDoorLibraryPart (libInd, element, memo);
                 if (err != NoError) {
@@ -17838,6 +17839,7 @@ GS::ObjectState CreateOpeningsCommand::Execute (const GS::ObjectState& parameter
                 elements.Push (CreateErrorResponse (err, "Failed to prepare opening defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             element.opening.owner = GetGuidFromObjectState (*data.Get ("ownerElementId"));
             element.opening.extrusionGeometryData.frame.basePoint = basePoint;
@@ -18878,7 +18880,7 @@ GS::Optional<GS::UniString> CreateMorphsCommand::GetInputParametersSchema () con
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "basePoint": { "$ref": "#/Coordinate3D", "description": "Origin of the morph (the corner of a size box, the (0, 0, 0) of a body). Its z is absolute, measured from the project zero, unless level is given, which then decides the height instead." },
                         "size": {
@@ -19054,6 +19056,7 @@ GS::ObjectState CreateMorphsCommand::Execute (const GS::ObjectState& parameters,
                 elements.Push (CreateErrorResponse (err, "Failed to prepare morph defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             if (data.Get ("basePoint") == nullptr) {
                 elements.Push (CreateErrorResponse (APIERR_BADPARS, "Missing required 'basePoint' field."));
@@ -19322,7 +19325,7 @@ GS::Optional<GS::UniString> CreateRoofsCommand::GetInputParametersSchema () cons
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "level": {
                             "type": "number",
@@ -19420,6 +19423,7 @@ GS::ObjectState CreateRoofsCommand::Execute (const GS::ObjectState& parameters, 
                 elements.Push (CreateErrorResponse (err, "Failed to prepare roof defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             GS::Array<GS::ObjectState> roofLevels;
             if (isSinglePlane && (data.Get ("levels", roofLevels) || GetOptionalDouble (data, "eavesOverhang").HasValue () || data.Contains ("fitSkylightToCurve"))) {
@@ -19611,7 +19615,7 @@ GS::Optional<GS::UniString> CreateAssociativeDimensionsCommand::GetInputParamete
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults."
+                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults, or the Archicad layer when that layer is not in the project."
                         },)") + DimensionSettingsSchemaProperties + R"(,
                         "referencePoint": { "$ref": "#/Coordinate2D" },
                         "direction": { "$ref": "#/Coordinate2D" },
@@ -19730,6 +19734,7 @@ GS::ObjectState CreateAssociativeDimensionsCommand::Execute (const GS::ObjectSta
                 elements.Push (*layerError);
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
 
             auto error = PopulateAssociativeDimensionMemo (witnessPoints, element, memo);
             if (error.HasValue ()) {
@@ -19808,7 +19813,7 @@ GS::Optional<GS::UniString> CreateAssociativeDimensionsOnSectionCommand::GetInpu
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults."
+                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults, or the Archicad layer when that layer is not in the project."
                         },)") + DimensionSettingsSchemaProperties + R"(,
                         "sectionElementId": {
                             "$ref": "#/ElementId",
@@ -19933,6 +19938,7 @@ GS::ObjectState CreateAssociativeDimensionsOnSectionCommand::Execute (const GS::
                 elements.Push (*layerError);
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
 
             auto error = PopulateAssociativeDimensionMemo (witnessPoints, element, memo);
 
@@ -19998,7 +20004,7 @@ GS::Optional<GS::UniString> CreateWallThicknessDimensionsCommand::GetInputParame
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults."
+                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults, or the Archicad layer when that layer is not in the project."
                         },)") + DimensionSettingsSchemaProperties + R"(,
                         "wallId": { "$ref": "#/ElementId" },
                         "referencePoint": { "$ref": "#/Coordinate2D" },
@@ -20089,6 +20095,7 @@ GS::ObjectState CreateWallThicknessDimensionsCommand::Execute (const GS::ObjectS
                 elements.Push (*layerError);
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
             element.dimension.nDimElem = 2;
 
             memo.dimElems = reinterpret_cast<API_DimElem**> (BMhAllClear (element.dimension.nDimElem * sizeof (API_DimElem)));
@@ -21810,7 +21817,9 @@ GS::UniString CheckCurtainWallDisplay (const GS::ObjectState& item, const API_Cu
 // The settings of a curtain wall's default frame (cornerFrameData or boundaryFrameData, #3671) under the names of the
 // CurtainWallFrameSettings definition, which GetDetailsOfElements reads them with. Writes the given
 // ones into frame and their flags into maskFrame (the same member of the mask); returns an error
-// text and leaves the curtain wall unchanged when one of them is not valid.
+// text and leaves the curtain wall unchanged when one of them is not valid. The surface
+// (API_CWFrameType::material) is not written: Archicad 26, 28 and 30 did not keep it on a placed
+// curtain wall, also with useOwnMaterial true (tested on PR #3677).
 GS::Optional<GS::UniString> ApplyCurtainWallFrameSettings (const GS::ObjectState& settings, const char* key, API_CWFrameType& frame, API_CWFrameType& maskFrame, bool& changed)
 {
     // ACAPI_ELEMENT_MASK_SET marks the first byte of a member, which is the flag Archicad reads.
@@ -21829,7 +21838,6 @@ GS::Optional<GS::UniString> ApplyCurtainWallFrameSettings (const GS::ObjectState
     }
     const struct { const char* name; API_AttrTypeID type; API_AttributeIndex& target; API_AttributeIndex& maskTarget; } attributes[] = {
         { "cutLineTypeId",      API_LinetypeID,         frame.cutLineType,      maskFrame.cutLineType },
-        { "surfaceId",          API_MaterialID,         frame.material,         maskFrame.material },
         { "buildingMaterialId", API_BuildingMaterialID, frame.buildingMaterial, maskFrame.buildingMaterial }
     };
     for (const auto& attribute : attributes) {
@@ -21909,7 +21917,6 @@ GS::UniString CheckCurtainWallFrameSettings (const GS::ObjectState& settings, co
     const GS::ObjectState* contour = settings.Get ("frameContour");
     check (settings.Contains ("cutLinePen"), wanted.cutLinePen == got.cutLinePen, "cutLinePen");
     check (settings.Contains ("cutLineTypeId"), wanted.cutLineType == got.cutLineType, "cutLineTypeId");
-    check (settings.Contains ("surfaceId"), wanted.material == got.material, "surfaceId");
     check (settings.Contains ("buildingMaterialId"), wanted.buildingMaterial == got.buildingMaterial, "buildingMaterialId");
     check (settings.Contains ("useOwnSurface"), wanted.useOwnMaterial == got.useOwnMaterial, "useOwnSurface");
     check (hole != nullptr && hole->Contains ("d"), sameValue (wanted.d, got.d), "panelConnectionHole.d");
@@ -23055,10 +23062,16 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
 
     // The frames and panels of the changed classes take the new values. Customized ones have the
     // classID APICWFrameClass_Customized/APICWPanelClass_Customized and keep theirs.
-    bool framesChanged = false;
+    const auto isChangedFrame = [&changedFrameClasses] (const API_CWFrameType& frame) {
+        return frame.classID >= APICWFrameClass_FirstCustomClass && changedFrameClasses.Contains (frame.classID - APICWFrameClass_FirstCustomClass);
+    };
+    const auto isChangedPanel = [&changedPanelClasses] (const API_CWPanelType& panel) {
+        return !panel.hidden && panel.classID >= APICWPanelClass_FirstCustomClass && changedPanelClasses.Contains (panel.classID - APICWPanelClass_FirstCustomClass);
+    };
+    UInt32 nChangedFrames = 0;
     for (UInt32 i = 0; i < nFrames; ++i) {
         API_CWFrameType& frame = memo.cWallFrames[i];
-        if (frame.classID < APICWFrameClass_FirstCustomClass || !changedFrameClasses.Contains (frame.classID - APICWFrameClass_FirstCustomClass)) {
+        if (!isChangedFrame (frame)) {
             continue;
         }
         const API_CWFrameType& frameClass = memo.cWallFrameDefaults[frame.classID - APICWFrameClass_FirstCustomClass];
@@ -23066,12 +23079,12 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
         frame.a2 = frameClass.a2;
         frame.b1 = frameClass.b1;
         frame.b2 = frameClass.b2;
-        framesChanged = true;
+        ++nChangedFrames;
     }
-    bool panelsChanged = false;
+    UInt32 nChangedPanels = 0;
     for (UInt32 i = 0; i < nPanels; ++i) {
         API_CWPanelType& panel = memo.cWallPanels[i];
-        if (panel.hidden || panel.classID < APICWPanelClass_FirstCustomClass || !changedPanelClasses.Contains (panel.classID - APICWPanelClass_FirstCustomClass)) {
+        if (!isChangedPanel (panel)) {
             continue;
         }
         const API_CWPanelType& panelClass = memo.cWallPanelDefaults[panel.classID - APICWPanelClass_FirstCustomClass];
@@ -23079,24 +23092,38 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
         panel.outerSurfaceMaterial = panelClass.outerSurfaceMaterial;
         panel.innerSurfaceMaterial = panelClass.innerSurfaceMaterial;
         panel.cutSurfaceMaterial = panelClass.cutSurfaceMaterial;
-        panelsChanged = true;
+        ++nChangedPanels;
     }
 
-    const UInt64 writeMask = (changedFrameClasses.IsEmpty () ? 0 : APIMemoMask_CWallFrameClasses) |
-                             (changedPanelClasses.IsEmpty () ? 0 : APIMemoMask_CWallPanelClasses) |
-                             (framesChanged ? APIMemoMask_CWallFrames : 0) |
-                             (panelsChanged ? APIMemoMask_CWallPanels : 0);
+    const UInt64 classMask = (changedFrameClasses.IsEmpty () ? 0 : APIMemoMask_CWallFrameClasses) |
+                             (changedPanelClasses.IsEmpty () ? 0 : APIMemoMask_CWallPanelClasses);
+    const UInt64 writeMask = classMask |
+                             (nChangedFrames > 0 ? APIMemoMask_CWallFrames : 0) |
+                             (nChangedPanels > 0 ? APIMemoMask_CWallPanels : 0);
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
     err = ACAPI_Element_Change (&curtainWall, &mask, &memo, writeMask, true);
-    if (err != NoError) {
-        return CreateFailedExecutionResult (err, "Failed to change the classes of the curtain wall.");
+    // Archicad refuses the write of the frames and panels of some curtain walls (#3743). The
+    // classes are then written alone, and the read-back below tells whether their frames and
+    // panels followed them.
+    GSErrCode membersError = NoError;
+    if (err != NoError && writeMask != classMask) {
+        membersError = err;
+        err = ACAPI_Element_Change (&curtainWall, &mask, &memo, classMask, true);
+        if (err != NoError) {
+            return CreateFailedExecutionResult (err, GS::UniString::Printf (
+                "Archicad refused to change the classes of the curtain wall: writing the classes with their %u frames and %u panels failed with error %d, and writing the classes alone with error %d.",
+                nChangedFrames, nChangedPanels, static_cast<int> (membersError), static_cast<int> (err)));
+        }
+    } else if (err != NoError) {
+        return CreateFailedExecutionResult (err, "Archicad refused to write the classes of the curtain wall (the curtain wall has no frame or panel of the changed classes).");
     }
 
     // Read it back: a change Archicad accepted but did not apply is a failure, not a success.
     API_ElementMemo checkMemo = {};
     const GS::OnExit checkGuard ([&checkMemo] () { ACAPI_DisposeElemMemoHdls (&checkMemo); });
-    if (ACAPI_Element_GetMemo (curtainWall.header.guid, &checkMemo, APIMemoMask_CWallFrameClasses | APIMemoMask_CWallPanelClasses) != NoError) {
+    const UInt64 checkMask = APIMemoMask_CWallFrameClasses | APIMemoMask_CWallPanelClasses | (membersError != NoError ? (APIMemoMask_CWallFrames | APIMemoMask_CWallPanels) : 0);
+    if (ACAPI_Element_GetMemo (curtainWall.header.guid, &checkMemo, checkMask) != NoError) {
         return CreateFailedExecutionResult (APIERR_GENERAL, "The change was written, but the classes could not be read back.");
     }
     const auto differs = [] (double a, double b) { return std::fabs (a - b) > 1e-6; };
@@ -23111,6 +23138,14 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
             return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad accepted the change but did not apply the frame contour of the frame class '") + GS::UniString (expected.className) + GS::UniString ("'."));
         }
     }
+    // Whether a panel or panel class has the thickness and the surfaces the item of its class set.
+    const auto panelApplied = [&differs] (const API_CWPanelType& actual, const API_CWPanelType& expected, const GS::ObjectState& classItem) {
+        API_AttributeIndex expectedSurface = ACAPI_CreateAttributeIndex (0);
+        return !differs (actual.thickness, expected.thickness) &&
+            (!classItem.Contains ("outerSurfaceId") || (GetOverriddenAttribute (expected.outerSurfaceMaterial, expectedSurface) && IsSameOverriddenAttribute (actual.outerSurfaceMaterial, expectedSurface))) &&
+            (!classItem.Contains ("innerSurfaceId") || (GetOverriddenAttribute (expected.innerSurfaceMaterial, expectedSurface) && IsSameOverriddenAttribute (actual.innerSurfaceMaterial, expectedSurface))) &&
+            (!classItem.Contains ("edgeSurfaceId") || (GetOverriddenAttribute (expected.cutSurfaceMaterial, expectedSurface) && IsSameOverriddenAttribute (actual.cutSurfaceMaterial, expectedSurface)));
+    };
     const UInt32 nCheckPanelClasses = checkMemo.cWallPanelDefaults != nullptr ? static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (checkMemo.cWallPanelDefaults)) / sizeof (API_CWPanelType)) : 0;
     for (UIndex k = 0; k < changedPanelClasses.GetSize (); ++k) {
         const UInt32 position = changedPanelClasses[k];
@@ -23119,14 +23154,42 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
         }
         const API_CWPanelType& expected = memo.cWallPanelDefaults[position];
         const API_CWPanelType& actual = checkMemo.cWallPanelDefaults[position];
-        const GS::ObjectState& classItem = panelClassItems[k];
-        API_AttributeIndex expectedSurface = ACAPI_CreateAttributeIndex (0);
-        const bool surfacesApplied =
-            (!classItem.Contains ("outerSurfaceId") || (GetOverriddenAttribute (expected.outerSurfaceMaterial, expectedSurface) && IsSameOverriddenAttribute (actual.outerSurfaceMaterial, expectedSurface))) &&
-            (!classItem.Contains ("innerSurfaceId") || (GetOverriddenAttribute (expected.innerSurfaceMaterial, expectedSurface) && IsSameOverriddenAttribute (actual.innerSurfaceMaterial, expectedSurface))) &&
-            (!classItem.Contains ("edgeSurfaceId") || (GetOverriddenAttribute (expected.cutSurfaceMaterial, expectedSurface) && IsSameOverriddenAttribute (actual.cutSurfaceMaterial, expectedSurface)));
-        if (differs (actual.thickness, expected.thickness) || !surfacesApplied) {
+        if (!panelApplied (actual, expected, panelClassItems[k])) {
             return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad accepted the change but did not apply it to the panel class '") + GS::UniString (expected.className) + GS::UniString ("'."));
+        }
+    }
+
+    if (membersError != NoError) {
+        // Only the classes were written: the change is complete only when the frames and panels
+        // of the changed classes took the new values by themselves.
+        UInt32 nOldFrames = 0;
+        const UInt32 nCheckFrames = checkMemo.cWallFrames != nullptr ? static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (checkMemo.cWallFrames)) / sizeof (API_CWFrameType)) : 0;
+        for (UInt32 i = 0; i < nCheckFrames; ++i) {
+            const API_CWFrameType& frame = checkMemo.cWallFrames[i];
+            if (!isChangedFrame (frame)) {
+                continue;
+            }
+            const API_CWFrameType& frameClass = memo.cWallFrameDefaults[frame.classID - APICWFrameClass_FirstCustomClass];
+            if (differs (frame.a1, frameClass.a1) || differs (frame.a2, frameClass.a2) || differs (frame.b1, frameClass.b1) || differs (frame.b2, frameClass.b2)) {
+                ++nOldFrames;
+            }
+        }
+        UInt32 nOldPanels = 0;
+        const UInt32 nCheckPanels = checkMemo.cWallPanels != nullptr ? static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (checkMemo.cWallPanels)) / sizeof (API_CWPanelType)) : 0;
+        for (UInt32 i = 0; i < nCheckPanels; ++i) {
+            const API_CWPanelType& panel = checkMemo.cWallPanels[i];
+            if (!isChangedPanel (panel)) {
+                continue;
+            }
+            const UInt32 position = panel.classID - APICWPanelClass_FirstCustomClass;
+            if (!panelApplied (panel, memo.cWallPanelDefaults[position], panelClassItems[changedPanelClasses.FindFirst (position)])) {
+                ++nOldPanels;
+            }
+        }
+        if (nOldFrames > 0 || nOldPanels > 0) {
+            return CreateFailedExecutionResult (membersError, GS::UniString::Printf (
+                "The classes were changed, but Archicad refused to write their frames and panels (error %d), and %u frames and %u panels of the changed classes keep their old values.",
+                static_cast<int> (membersError), nOldFrames, nOldPanels));
         }
     }
     return CreateSuccessfulExecutionResult ();
@@ -27591,6 +27654,7 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
                 elements.Push (CreateErrorResponse (err, "Failed to prepare section defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             GS::Array<API_Coord> mainCoords;
             const GS::Optional<GS::UniString> coordsError = GetSectionMainCoordinates (data, mainCoords);
@@ -28304,6 +28368,7 @@ GS::ObjectState CreateElevationsCommand::Execute (const GS::ObjectState& paramet
                 elements.Push (CreateErrorResponse (err, "Failed to prepare elevation defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             if (data.Get ("startCoordinate") == nullptr || data.Get ("endCoordinate") == nullptr) {
                 elements.Push (CreateErrorResponse (APIERR_BADPARS, "Missing required 'startCoordinate' or 'endCoordinate' field."));
@@ -28991,6 +29056,7 @@ static GS::ObjectState CreateInteriorElevationsOnActiveStory (const GS::Array<GS
                 elements.Push (CreateErrorResponse (err, "Failed to prepare interior elevation defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             // The marker's parameters come from the marker's OWN library part, not from a
             // separately resolved marker parent: taking them from anywhere else pairs a
@@ -31025,6 +31091,7 @@ static GS::ObjectState ExecuteCreateDetailMarkers (const GS::ObjectState& parame
                 elements.Push (CreateErrorResponse (err, "Failed to read the marker defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             GS::Array<GS::ObjectState> clipPolygon;
             GS::Array<GS::ObjectState> clipPolygonArcs;

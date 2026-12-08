@@ -4341,9 +4341,6 @@ static void AddCurtainWallDefaultFrame (const API_CWFrameType& frame, const char
     if (frame.cutLineType != APIInvalidAttributeIndex) {
         settings.Add ("cutLineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, frame.cutLineType)));
     }
-    if (frame.material != APIInvalidAttributeIndex) {
-        settings.Add ("surfaceId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_MaterialID, frame.material)));
-    }
     settings.Add ("useOwnSurface", frame.useOwnMaterial);
     if (frame.buildingMaterial != APIInvalidAttributeIndex) {
         settings.Add ("buildingMaterialId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_BuildingMaterialID, frame.buildingMaterial)));
@@ -4360,6 +4357,9 @@ static void AddCurtainWallDefaultFrame (const API_CWFrameType& frame, const char
 
     GS::ObjectState info;
     info.Add ("pen", (Int32) frame.pen);
+    if (frame.material != APIInvalidAttributeIndex) {
+        info.Add ("surfaceId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_MaterialID, frame.material)));
+    }
     info.Add ("classIndex", frame.classID == APICWFrameClass_Customized ? -1 : static_cast<Int32> (frame.classID));
     info.Add ("className", GS::UniString (frame.className));
     info.Add ("hasLibraryPart", frame.hasSymbol);
@@ -5952,8 +5952,6 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("flipped", elem.curtainWall.flipped);
                 typeSpecificDetails.Add ("offset", elem.curtainWall.offset);
                 typeSpecificDetails.Add ("nominalWidth", elem.curtainWall.nominalWidth);
-                AddCurtainWallDefaultFrame (elem.curtainWall.cornerFrameData, "cornerFrame", "cornerFrameInfo", typeSpecificDetails);
-                AddCurtainWallDefaultFrame (elem.curtainWall.boundaryFrameData, "boundaryFrame", "boundaryFrameInfo", typeSpecificDetails);
                 typeSpecificDetails.Add ("zoneRel", ZoneRelToString (elem.curtainWall.zoneRel));
                 typeSpecificDetails.Add ("distanceInside", elem.curtainWall.distanceInside);
                 typeSpecificDetails.Add ("distanceOutside", elem.curtainWall.distanceOutside);
@@ -5978,6 +5976,8 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     }
                     typeSpecificDetails.Add ("segmentDefaults", segmentOS);
                 }
+                AddCurtainWallDefaultFrame (elem.curtainWall.cornerFrameData, "cornerFrame", "cornerFrameInfo", typeSpecificDetails);
+                AddCurtainWallDefaultFrame (elem.curtainWall.boundaryFrameData, "boundaryFrame", "boundaryFrameInfo", typeSpecificDetails);
                 AddCurtainWallPatterns (elem, typeSpecificDetails);
                 AddCurtainWallDefaultMember (elem.curtainWall.junctionData, elem.curtainWall.junctionData.category == APICWJunC_Custom, "junction", "junctionInfo", typeSpecificDetails);
                 AddCurtainWallDefaultMember (elem.curtainWall.accessoryData, elem.curtainWall.accessoryData.category == APICWAccC_Custom, "accessory", "accessoryInfo", typeSpecificDetails);

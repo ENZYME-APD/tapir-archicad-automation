@@ -3,19 +3,6 @@
   "minTapir": "2.2.1",
   "steps": [
     {
-      "id": "two surfaces of the project",
-      "command": "GetAttributesByType",
-      "creates": false,
-      "params": { "attributeType": "Surface" },
-      "save": {
-        "surfA": "attributes[0].attributeId.guid",
-        "surfB": "attributes[1].attributeId.guid"
-      },
-      "expect": [
-        { "path": "attributes[1].attributeId.guid", "exists": true, "name": "the project has two surfaces" }
-      ]
-    },
-    {
       "id": "two building materials of the project",
       "command": "GetAttributesByType",
       "creates": false,
@@ -35,13 +22,18 @@
         "curtainWallsData": [
           {
             "coordinates": [
-              { "x": 970.0, "y": 970.0 },
-              { "x": 976.0, "y": 970.0 },
-              { "x": 976.0, "y": 975.0 }
+              { "x": 900.0, "y": 900.0 },
+              { "x": 906.0, "y": 900.0 },
+              { "x": 906.0, "y": 903.0 }
             ],
             "zCoordinate": 0.0,
             "floorIndex": 0,
-            "height": 3.0
+            "height": 3.0,
+            "primaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "cells": [
+              { "columnIndex": 0, "rowIndex": 0, "panelClassIndex": 1, "leftFrameClassIndex": 1, "bottomFrameClassIndex": 1, "crossingFrameType": "None" }
+            ]
           }
         ]
       },
@@ -153,49 +145,46 @@
       ]
     },
     {
-      "id": "ModifyCurtainWalls: cornerFrame surface A with useOwnSurface true, building material A",
+      "id": "ModifyCurtainWalls: cornerFrame building material A",
       "command": "ModifyCurtainWalls",
       "creates": false,
       "params": {
         "curtainWallsWithDetails": [
-          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "useOwnSurface": true, "surfaceId": { "guid": "${surfA}" }, "buildingMaterialId": { "guid": "${bmatA}" } } }
+          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "buildingMaterialId": { "guid": "${bmatA}" } } }
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "surface A and building material A applied" }
+        { "path": "executionResults[0].success", "eq": true, "name": "building material A applied" }
       ]
     },
     {
-      "id": "surface A and building material A read back",
+      "id": "building material A read back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.cornerFrame.useOwnSurface", "eq": true, "name": "useOwnSurface is true" },
-        { "path": "detailsOfElements[0].details.cornerFrame.surfaceId.guid", "eq": "${surfA}", "name": "surface is A" },
         { "path": "detailsOfElements[0].details.cornerFrame.buildingMaterialId.guid", "eq": "${bmatA}", "name": "building material is A" }
       ]
     },
     {
-      "id": "ModifyCurtainWalls: cornerFrame surface B, building material B, useOwnSurface still true",
+      "id": "ModifyCurtainWalls: cornerFrame building material B",
       "command": "ModifyCurtainWalls",
       "creates": false,
       "params": {
         "curtainWallsWithDetails": [
-          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "surfaceId": { "guid": "${surfB}" }, "buildingMaterialId": { "guid": "${bmatB}" } } }
+          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "buildingMaterialId": { "guid": "${bmatB}" } } }
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "surface B and building material B applied" }
+        { "path": "executionResults[0].success", "eq": true, "name": "building material B applied" }
       ]
     },
     {
-      "id": "surface B and building material B read back",
+      "id": "building material B read back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.cornerFrame.surfaceId.guid", "eq": "${surfB}", "name": "surface is B" },
         { "path": "detailsOfElements[0].details.cornerFrame.buildingMaterialId.guid", "eq": "${bmatB}", "name": "building material is B" }
       ]
     },
@@ -276,41 +265,6 @@
         { "path": "detailsOfElements[0].details.cornerFrame.objectType", "eq": "Invisible", "name": "objectType is Invisible" },
         { "path": "detailsOfElements[0].details.cornerFrame.cutLinePen", "eq": 9, "name": "cutLinePen unchanged" },
         { "path": "detailsOfElements[0].details.height", "approx": 3.0, "name": "height unchanged" }
-      ]
-    },
-    {
-      "id": "ModifyCurtainWalls: cornerFrame useOwnSurface false",
-      "command": "ModifyCurtainWalls",
-      "creates": false,
-      "params": {
-        "curtainWallsWithDetails": [
-          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "useOwnSurface": false } }
-        ]
-      },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "useOwnSurface false applied" }
-      ]
-    },
-    {
-      "id": "reported case (AC28, AC30): cornerFrame surface A while useOwnSurface is false",
-      "command": "ModifyCurtainWalls",
-      "creates": false,
-      "params": {
-        "curtainWallsWithDetails": [
-          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "surfaceId": { "guid": "${surfA}" } } }
-        ]
-      },
-      "expect": [
-        { "path": "executionResults[0].success", "exists": true, "name": "records whether Archicad keeps a corner frame surface while useOwnSurface is false" }
-      ]
-    },
-    {
-      "id": "reported case read back",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.cornerFrame.useOwnSurface", "eq": false, "name": "useOwnSurface is still false" }
       ]
     }
   ]

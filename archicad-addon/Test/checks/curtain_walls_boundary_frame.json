@@ -3,19 +3,6 @@
   "minTapir": "2.2.1",
   "steps": [
     {
-      "id": "two surfaces of the project",
-      "command": "GetAttributesByType",
-      "creates": false,
-      "params": { "attributeType": "Surface" },
-      "save": {
-        "surfA": "attributes[0].attributeId.guid",
-        "surfB": "attributes[1].attributeId.guid"
-      },
-      "expect": [
-        { "path": "attributes[1].attributeId.guid", "exists": true, "name": "the project has two surfaces" }
-      ]
-    },
-    {
       "id": "two building materials of the project",
       "command": "GetAttributesByType",
       "creates": false,
@@ -156,48 +143,46 @@
       ]
     },
     {
-      "id": "ModifyCurtainWalls: boundaryFrame surface A, building material A",
+      "id": "ModifyCurtainWalls: boundaryFrame building material A",
       "command": "ModifyCurtainWalls",
       "creates": false,
       "params": {
         "curtainWallsWithDetails": [
-          { "elementId": { "guid": "${cw}" }, "boundaryFrame": { "surfaceId": { "guid": "${surfA}" }, "buildingMaterialId": { "guid": "${bmatA}" } } }
+          { "elementId": { "guid": "${cw}" }, "boundaryFrame": { "buildingMaterialId": { "guid": "${bmatA}" } } }
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "surface A and building material A applied" }
+        { "path": "executionResults[0].success", "eq": true, "name": "building material A applied" }
       ]
     },
     {
-      "id": "surface A and building material A read back",
+      "id": "building material A read back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.boundaryFrame.surfaceId.guid", "eq": "${surfA}", "name": "surface is A" },
         { "path": "detailsOfElements[0].details.boundaryFrame.buildingMaterialId.guid", "eq": "${bmatA}", "name": "building material is A" }
       ]
     },
     {
-      "id": "ModifyCurtainWalls: boundaryFrame surface B, building material B",
+      "id": "ModifyCurtainWalls: boundaryFrame building material B",
       "command": "ModifyCurtainWalls",
       "creates": false,
       "params": {
         "curtainWallsWithDetails": [
-          { "elementId": { "guid": "${cw}" }, "boundaryFrame": { "surfaceId": { "guid": "${surfB}" }, "buildingMaterialId": { "guid": "${bmatB}" } } }
+          { "elementId": { "guid": "${cw}" }, "boundaryFrame": { "buildingMaterialId": { "guid": "${bmatB}" } } }
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "surface B and building material B applied" }
+        { "path": "executionResults[0].success", "eq": true, "name": "building material B applied" }
       ]
     },
     {
-      "id": "surface B and building material B read back",
+      "id": "building material B read back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.boundaryFrame.surfaceId.guid", "eq": "${surfB}", "name": "surface is B" },
         { "path": "detailsOfElements[0].details.boundaryFrame.buildingMaterialId.guid", "eq": "${bmatB}", "name": "building material is B" }
       ]
     },

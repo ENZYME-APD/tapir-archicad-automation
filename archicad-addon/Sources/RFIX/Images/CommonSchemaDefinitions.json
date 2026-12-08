@@ -18287,22 +18287,6 @@
                 "type": "number",
                 "description": "The nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth), as ModifyCurtainWalls takes it."
             },
-            "cornerFrame": {
-                "$ref": "#/CurtainWallFrameSettings",
-                "description": "The settings of the curtain wall's corner frames, the frames where two of its segments meet (API_CurtainWallType::cornerFrameData), as ModifyCurtainWalls takes them in cornerFrame. Every key is given, except an attribute Archicad reports as none."
-            },
-            "cornerFrameInfo": {
-                "$ref": "#/CurtainWallFrameInfo",
-                "description": "What Archicad keeps of the curtain wall's corner frame data besides its settings (API_CurtainWallType::cornerFrameData). Read only."
-            },
-            "boundaryFrame": {
-                "$ref": "#/CurtainWallFrameSettings",
-                "description": "The settings of the curtain wall's boundary frames, the frames along its outer edges (API_CurtainWallType::boundaryFrameData), as ModifyCurtainWalls takes them in boundaryFrame. Every key is given, except an attribute Archicad reports as none."
-            },
-            "boundaryFrameInfo": {
-                "$ref": "#/CurtainWallFrameInfo",
-                "description": "What Archicad keeps of the curtain wall's boundary frame data besides its settings (API_CurtainWallType::boundaryFrameData). Read only."
-            },
             "zoneRel": {
                 "$ref": "#/WallZoneRelation",
                 "description": "How the curtain wall relates to the zones around it (API_CurtainWallType::zoneRel): a zone boundary, it reduces the zone's area, no relation, or subtracted from the zone (SubtractFromZone from Archicad 27 on), as ModifyCurtainWalls takes it."
@@ -18353,6 +18337,22 @@
                 },
                 "additionalProperties": false,
                 "required": ["pen", "category", "gridAngle"]
+            },
+            "cornerFrame": {
+                "$ref": "#/CurtainWallFrameSettings",
+                "description": "The settings of the curtain wall's corner frames, the frames where two of its segments meet (API_CurtainWallType::cornerFrameData), as ModifyCurtainWalls takes them in cornerFrame. Every key is given, except an attribute Archicad reports as none."
+            },
+            "cornerFrameInfo": {
+                "$ref": "#/CurtainWallFrameInfo",
+                "description": "What Archicad keeps of the curtain wall's corner frame data besides its settings (API_CurtainWallType::cornerFrameData). Read only."
+            },
+            "boundaryFrame": {
+                "$ref": "#/CurtainWallFrameSettings",
+                "description": "The settings of the curtain wall's boundary frames, the frames along its outer edges (API_CurtainWallType::boundaryFrameData), as ModifyCurtainWalls takes them in boundaryFrame. Every key is given, except an attribute Archicad reports as none."
+            },
+            "boundaryFrameInfo": {
+                "$ref": "#/CurtainWallFrameInfo",
+                "description": "What Archicad keeps of the curtain wall's boundary frame data besides its settings (API_CurtainWallType::boundaryFrameData). Read only."
             },
             "primaryPattern": {
                 "$ref": "#/CurtainWallPattern",
@@ -18828,13 +18828,9 @@
                 "$ref": "#/AttributeId",
                 "description": "The line type of the cut lines of the frames on the floor plan (API_CWFrameType::cutLineType)."
             },
-            "surfaceId": {
-                "$ref": "#/AttributeId",
-                "description": "The surface of the frames (API_CWFrameType::material); it shows when useOwnSurface is true. Send useOwnSurface true with it: while it is false, Archicad may not keep the surface (the corner frames in Archicad 28 and 30 did not), and the item then fails saying surfaceId was not applied."
-            },
             "useOwnSurface": {
                 "type": "boolean",
-                "description": "True when the frames use their own surface (surfaceId), false when a GDL frame uses the surfaces of its library part (API_CWFrameType::useOwnMaterial)."
+                "description": "True when the frames use their own surface (the surfaceId of the frame info GetDetailsOfElements returns), false when a GDL frame uses the surfaces of its library part (API_CWFrameType::useOwnMaterial)."
             },
             "buildingMaterialId": {
                 "$ref": "#/AttributeId",
@@ -18888,6 +18884,10 @@
             "pen": {
                 "type": "integer",
                 "description": "The pen of the frame (API_CWFrameType::pen), which the DevKit marks for internal use."
+            },
+            "surfaceId": {
+                "$ref": "#/AttributeId",
+                "description": "The surface of the frames (API_CWFrameType::material), used when useOwnSurface is true; omitted when Archicad reports none. Read only: ModifyCurtainWalls does not take it, as Archicad 26, 28 and 30 did not keep a surface written to a placed curtain wall's corner frames, with useOwnSurface true too, while it kept the building material written the same way (tested on PR #3677)."
             },
             "classIndex": {
                 "type": "integer",
