@@ -16045,6 +16045,8 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
         API_Guid ownFilter;
     };
     GS::Array<ChangedRenovationFilter> changedRenovationFilters;
+    // The hidden elements of the databases whose filter was changed to show them, for their error.
+    GS::HashSet<API_Guid> shownByRenovationFilter;
     if (hasStartingDatabase) {
         currentDatabase = startingDatabase;
         ACAPI_Database_ChangeCurrentDatabase (&currentDatabase);
@@ -16067,10 +16069,12 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
             if (ACAPI_Renovation_GetActualRenovationFilter (&ownFilter) == NoError &&
                 ShowByRenovationFilter (hiddenGuids, ownFilter) != APINULLGuid) {
                 changedRenovationFilters.Push ({ currentDatabase, ownFilter });
+                for (const API_Guid& guid : hiddenGuids) {
+                    shownByRenovationFilter.Add (guid);
+                }
             }
         }
     }
-    const bool renovationFilterChanged = !changedRenovationFilters.IsEmpty ();
     // ShowByRenovationFilter sets filters also when none of them shows the elements, and with the 3D
     // window in front that changes the 3D window's filter too, so it is put back whenever one was tried.
     const bool renovationFilterTried = mayChangeRenovationFilter && !databaseIdsOfHiddenGuids.IsEmpty ();
@@ -16163,7 +16167,7 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
         } else if (dryRun) {
             executionResults (CreateDryRunExecutionResult ("wouldDelete"));
         } else if (hiddenByRenovation.Contains (elemGuid)) {
-            executionResults (CreateFailedExecutionResult (APIERR_GENERAL, renovationFilterChanged
+            executionResults (CreateFailedExecutionResult (APIERR_GENERAL, shownByRenovationFilter.Contains (elemGuid)
                 ? GS::UniString ("The element was not deleted. The renovation filter of the current window hides it, and it was not deleted under the project's filter that shows it either.")
                 : GS::UniString ("The element was not deleted, because the renovation filter of the current window hides it and no renovation filter of the project shows it there (or the window is a viewpoint that does not rebuild itself, whose filter is left alone). Bring a window to the front whose renovation filter shows it.")));
         } else {
