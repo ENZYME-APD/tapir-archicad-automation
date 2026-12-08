@@ -15886,6 +15886,39 @@ GS::Optional<GS::UniString> DeleteElementsCommand::GetRawResponseSchema () const
     })";
 }
 
+// A renovation filter of the project under which every one of guids is shown in the current database,
+// set as its filter; APINULLGuid when no filter shows them all, and the window keeps its own.
+// ACAPI_Element_Delete skips an element the window's renovation filter hides, with NoError (a New
+// element on a Current State plan), so DeleteElements shows them first (#3310). Each filter is tried
+// in turn, starting from the window's own; the caller puts the window's own filter back.
+static API_Guid ShowByRenovationFilter (const GS::Array<API_Guid>& guids, const API_Guid& ownFilter)
+{
+    const auto allShown = [&] () {
+        for (const API_Guid& guid : guids) {
+            if (!ACAPI_Element_Filter (guid, APIFilt_IsVisibleByRenovation)) {
+                return false;
+            }
+        }
+        return true;
+    };
+    GS::Array<API_Guid> filters;
+    if (ACAPI_Renovation_GetRenovationFilters (&filters) != NoError) {
+        return APINULLGuid;
+    }
+    for (const API_Guid& filter : filters) {
+        if (filter == ownFilter) {
+            continue;
+        }
+        API_Guid candidate = filter;
+        if (ACAPI_Renovation_SetActualRenovationFilter (&candidate) == NoError && allShown ()) {
+            return filter;
+        }
+    }
+    API_Guid own = ownFilter;
+    ACAPI_Renovation_SetActualRenovationFilter (&own);
+    return APINULLGuid;
+}
+
 GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elements;
@@ -15936,6 +15969,7 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
     };
 
     GS::Array<bool> existedBeforeDelete;
+    GS::Array<API_Guid> hiddenByRenovation;
     GS::Array<API_Guid> zoneGuids;
     GS::Array<API_Guid> databaseIdsOfOtherGuids;
     GS::HashTable<API_Guid, GS::Array<API_Guid>> otherGuidsByDatabaseId;
@@ -15992,6 +16026,56 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
     };
     GS::Array<API_Guid> deletedDependentGuids;
 
+    // The elements a renovation filter hides are shown by another of the project's filters while they
+    // are deleted, and each filter is put back afterwards. The filter that counts is the one of the
+    // database an element is deleted in: the floor plan's for a model element, even with the 3D window
+    // in front, whose own filter may show it (#3310). So the check and the switch are made with that
+    // database current. A viewpoint that does not rebuild itself would ask about a change of its filter
+    // in a modal dialog, so with one in front no filter is changed.
+    struct ChangedRenovationFilter {
+        API_DatabaseInfo database;
+        API_Guid ownFilter;
+    };
+    GS::Array<ChangedRenovationFilter> changedRenovationFilters;
+    if (hasStartingDatabase) {
+        currentDatabase = startingDatabase;
+        ACAPI_Database_ChangeCurrentDatabase (&currentDatabase);
+    }
+    const bool mayChangeRenovationFilter = !dryRun && !GetNonAutoRebuildViewpointOfCurrentWindow ().HasValue ();
+    // The front window's own filter, read before any change: setting the filter of another database
+    // with the 3D window in front changes the 3D window's filter too, so it is put back last.
+    API_Guid frontWindowFilter = APINULLGuid;
+    const bool hasFrontWindowFilter = hasStartingDatabase && ACAPI_Renovation_GetActualRenovationFilter (&frontWindowFilter) == NoError;
+    GS::Array<API_Guid> databaseIdsOfHiddenGuids;
+    GS::HashTable<API_Guid, GS::Array<API_Guid>> hiddenGuidsByDatabaseId;
+    for (UIndex i = 0; i < elemGuids.GetSize (); ++i) {
+        if (!existedBeforeDelete[i]) {
+            continue;
+        }
+        changeToContainingDatabase (elemGuids[i]);
+        if (ACAPI_Element_Filter (elemGuids[i], APIFilt_IsVisibleByRenovation)) {
+            continue;
+        }
+        hiddenByRenovation.Push (elemGuids[i]);
+        const API_Guid databaseId = DatabaseIdResolver::Instance ().GetIdOfDatabase (currentDatabase);
+        if (!hiddenGuidsByDatabaseId.ContainsKey (databaseId)) {
+            databaseIdsOfHiddenGuids.Push (databaseId);
+            hiddenGuidsByDatabaseId.Add (databaseId, {});
+        }
+        hiddenGuidsByDatabaseId[databaseId].Push (elemGuids[i]);
+    }
+    if (mayChangeRenovationFilter) {
+        for (const API_Guid& databaseId : databaseIdsOfHiddenGuids) {
+            const GS::Array<API_Guid>& hiddenGuids = hiddenGuidsByDatabaseId[databaseId];
+            changeToContainingDatabase (hiddenGuids.GetFirst ());
+            API_Guid ownFilter = APINULLGuid;
+            if (ACAPI_Renovation_GetActualRenovationFilter (&ownFilter) == NoError &&
+                ShowByRenovationFilter (hiddenGuids, ownFilter) != APINULLGuid) {
+                changedRenovationFilters.Push ({ currentDatabase, ownFilter });
+            }
+        }
+    }
+    const bool renovationFilterChanged = !changedRenovationFilters.IsEmpty ();
     GSErrCode deleteErr = NoError;
     if (!zoneGuids.IsEmpty () || !databaseIdsOfOtherGuids.IsEmpty ()) {
         CallUndoableCommandUnlessDryRun (dryRun, "DeleteElementsCommand", [&]() {
@@ -16027,6 +16111,19 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
 
             return deleteErr;
         });
+    }
+    for (ChangedRenovationFilter& changed : changedRenovationFilters) {
+        currentDatabase = changed.database;
+        ACAPI_Database_ChangeCurrentDatabase (&currentDatabase);
+        ACAPI_Renovation_SetActualRenovationFilter (&changed.ownFilter);
+    }
+    if (renovationFilterChanged && hasFrontWindowFilter) {
+        currentDatabase = startingDatabase;
+        ACAPI_Database_ChangeCurrentDatabase (&currentDatabase);
+        API_Guid filterNow = APINULLGuid;
+        if (ACAPI_Renovation_GetActualRenovationFilter (&filterNow) == NoError && filterNow != frontWindowFilter) {
+            ACAPI_Renovation_SetActualRenovationFilter (&frontWindowFilter);
+        }
     }
 
     if (!dryRun) {
@@ -16067,6 +16164,10 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
             executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The element was not deleted, because " + DescribeNotEditableElement () + "."));
         } else if (dryRun) {
             executionResults (CreateDryRunExecutionResult ("wouldDelete"));
+        } else if (hiddenByRenovation.Contains (elemGuid)) {
+            executionResults (CreateFailedExecutionResult (APIERR_GENERAL, renovationFilterChanged
+                ? GS::UniString ("The element was not deleted. The renovation filter of the current window hides it, and it was not deleted under the project's filter that shows it either.")
+                : GS::UniString ("The element was not deleted, because the renovation filter of the current window hides it and no renovation filter of the project shows it there (or the window is a viewpoint that does not rebuild itself, whose filter is left alone). Bring a window to the front whose renovation filter shows it.")));
         } else {
             executionResults (CreateFailedExecutionResult (deleteErr != NoError ? deleteErr : APIERR_GENERAL, "Failed to delete the element."));
         }
