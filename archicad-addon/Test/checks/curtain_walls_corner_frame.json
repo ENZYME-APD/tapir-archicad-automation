@@ -1,0 +1,271 @@
+{
+  "title": "Curtain walls: the corner frame settings (cornerFrame) are written by ModifyCurtainWalls and read back by GetDetailsOfElements, with the read-only cornerFrameInfo (#3671)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "two building materials of the project",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "BuildingMaterial" },
+      "save": {
+        "bmatA": "attributes[0].attributeId.guid",
+        "bmatB": "attributes[1].attributeId.guid"
+      },
+      "expect": [
+        { "path": "attributes[1].attributeId.guid", "exists": true, "name": "the project has two building materials" }
+      ]
+    },
+    {
+      "id": "create a two-segment curtain wall with a corner",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [
+              { "x": 900.0, "y": 900.0 },
+              { "x": 906.0, "y": 900.0 },
+              { "x": 906.0, "y": 903.0 }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0,
+            "primaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "cells": [
+              { "columnIndex": 0, "rowIndex": 0, "panelClassIndex": 1, "leftFrameClassIndex": 1, "bottomFrameClassIndex": 1, "crossingFrameType": "None" }
+            ]
+          }
+        ]
+      },
+      "save": { "cw": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "read the corner frame as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "CurtainWall", "name": "it is a curtain wall" },
+        { "path": "detailsOfElements[0].details.cornerFrame.cutLinePen", "exists": true, "name": "details report the corner frame cut line pen" },
+        { "path": "detailsOfElements[0].details.cornerFrame.useOwnSurface", "exists": true, "name": "details report whether the corner frame uses its own surface" },
+        { "path": "detailsOfElements[0].details.cornerFrame.panelConnectionHole.d", "exists": true, "name": "details report the corner frame panel connection hole" },
+        { "path": "detailsOfElements[0].details.cornerFrame.frameContour.a1", "exists": true, "name": "details report the corner frame contour" },
+        { "path": "detailsOfElements[0].details.cornerFrame.angle", "exists": true, "name": "details report the corner frame angle" },
+        { "path": "detailsOfElements[0].details.cornerFrame.objectType", "exists": true, "name": "details report the corner frame object type" },
+        { "path": "detailsOfElements[0].details.cornerFrame.connectionPriority", "exists": true, "name": "details report the corner frame connection priority" },
+        { "path": "detailsOfElements[0].details.cornerFrameInfo.classIndex", "exists": true, "name": "details report the corner frame class" },
+        { "path": "detailsOfElements[0].details.cornerFrameInfo.className", "exists": true, "name": "details report the corner frame class name" },
+        { "path": "detailsOfElements[0].details.cornerFrameInfo.libraryPartGuid", "exists": true, "name": "details report the corner frame library part" },
+        { "path": "detailsOfElements[0].details.cornerFrameInfo.contourId", "exists": true, "name": "details report the corner frame contour id" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: an empty cornerFrame is refused",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "cornerFrame": {} }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "a cornerFrame without keys fails the item" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: cornerFrame connectionPriority 12",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "connectionPriority": 12 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "connectionPriority 12 applied" }
+      ]
+    },
+    {
+      "id": "connectionPriority read back as 12",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cornerFrame.connectionPriority", "eq": 12, "name": "connectionPriority is 12" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: cornerFrame cutLinePen 5, useOwnSurface true",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "cutLinePen": 5, "useOwnSurface": true } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "cutLinePen 5 and useOwnSurface true applied" }
+      ]
+    },
+    {
+      "id": "cutLinePen and useOwnSurface read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cornerFrame.cutLinePen", "eq": 5, "name": "cutLinePen is 5" },
+        { "path": "detailsOfElements[0].details.cornerFrame.useOwnSurface", "eq": true, "name": "useOwnSurface is true" },
+        { "path": "detailsOfElements[0].details.cornerFrame.connectionPriority", "eq": 12, "name": "connectionPriority not given, so unchanged" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: cornerFrame cutLinePen 9, useOwnSurface false",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "cutLinePen": 9, "useOwnSurface": false } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "cutLinePen 9 and useOwnSurface false applied" }
+      ]
+    },
+    {
+      "id": "cutLinePen 9 and useOwnSurface false read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cornerFrame.cutLinePen", "eq": 9, "name": "cutLinePen is 9" },
+        { "path": "detailsOfElements[0].details.cornerFrame.useOwnSurface", "eq": false, "name": "useOwnSurface is false" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: cornerFrame building material A",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "buildingMaterialId": { "guid": "${bmatA}" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "building material A applied" }
+      ]
+    },
+    {
+      "id": "building material A read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cornerFrame.buildingMaterialId.guid", "eq": "${bmatA}", "name": "building material is A" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: cornerFrame building material B",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "buildingMaterialId": { "guid": "${bmatB}" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "building material B applied" }
+      ]
+    },
+    {
+      "id": "building material B read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cornerFrame.buildingMaterialId.guid", "eq": "${bmatB}", "name": "building material is B" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: cornerFrame panel connection hole and contour",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          {
+            "elementId": { "guid": "${cw}" },
+            "cornerFrame": {
+              "panelConnectionHole": { "d": 0.017, "w": 0.023 },
+              "frameContour": { "a1": 0.035, "a2": 0.035, "b1": 0.11, "b2": 0.06 }
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "panel connection hole and contour applied" }
+      ]
+    },
+    {
+      "id": "panel connection hole and contour read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cornerFrame.panelConnectionHole.d", "approx": 0.017, "name": "hole depth is 0.017" },
+        { "path": "detailsOfElements[0].details.cornerFrame.panelConnectionHole.w", "approx": 0.023, "name": "hole width is 0.023" },
+        { "path": "detailsOfElements[0].details.cornerFrame.frameContour.a1", "approx": 0.035, "name": "contour a1 is 0.035" },
+        { "path": "detailsOfElements[0].details.cornerFrame.frameContour.a2", "approx": 0.035, "name": "contour a2 is 0.035" },
+        { "path": "detailsOfElements[0].details.cornerFrame.frameContour.b1", "approx": 0.11, "name": "contour b1 is 0.11" },
+        { "path": "detailsOfElements[0].details.cornerFrame.frameContour.b2", "approx": 0.06, "name": "contour b2 is 0.06" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: cornerFrame angle 0.25",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "angle": 0.25 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "angle 0.25 applied" }
+      ]
+    },
+    {
+      "id": "angle read back as 0.25",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cornerFrame.angle", "approx": 0.25, "name": "angle is 0.25" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: cornerFrame objectType Invisible",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "cornerFrame": { "objectType": "Invisible" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "objectType Invisible applied" }
+      ]
+    },
+    {
+      "id": "objectType read back as Invisible",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.cornerFrame.objectType", "eq": "Invisible", "name": "objectType is Invisible" },
+        { "path": "detailsOfElements[0].details.cornerFrame.cutLinePen", "eq": 9, "name": "cutLinePen unchanged" },
+        { "path": "detailsOfElements[0].details.height", "approx": 3.0, "name": "height unchanged" }
+      ]
+    }
+  ]
+}

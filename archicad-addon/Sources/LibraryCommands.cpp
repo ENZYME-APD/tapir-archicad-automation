@@ -64,42 +64,6 @@ static bool LibPartTypeIdFromString (const GS::UniString& typeStr, API_LibTypeID
     return true;
 }
 
-static bool HasGsmExtension (const GS::UniString& name)
-{
-    GS::UniString lowerName = name;
-    lowerName.SetToLowerCase ();
-    return lowerName.EndsWith (".gsm");
-}
-
-// The index of the first loaded library part whose file name or document name is name, or name + ".gsm"
-// when name has no extension; 0 when there is none. FindLibraryParts and GetAvailableLibraryParts list both
-// names, and a search by either one alone misses parts whose names differ (e.g. "AUDIT_V16" and "AUDIT_V16.gsm").
-static Int32 FindLibPartIndexByFileOrDocumentName (const GS::UniString& name)
-{
-    Int32 partCount = 0;
-    if (name.IsEmpty () || ACAPI_LibraryPart_GetNum (&partCount) != NoError) {
-        return 0;
-    }
-
-    const GS::UniString nameWithExtension = HasGsmExtension (name) ? name : name + ".gsm";
-    Int32 foundIndex = 0;
-    for (Int32 i = 1; i <= partCount && foundIndex == 0; ++i) {
-        API_LibPart part = {};
-        part.index = i;
-        if (ACAPI_LibraryPart_Get (&part) != NoError) {
-            // part.location is not allocated on failure.
-            continue;
-        }
-        const GS::UniString fileName (part.file_UName);
-        const GS::UniString documentName (part.docu_UName);
-        if (fileName == name || documentName == name || fileName == nameWithExtension || documentName == nameWithExtension) {
-            foundIndex = i;
-        }
-        delete part.location;
-        part.location = nullptr;
-    }
-    return foundIndex;
-}
 
 #ifdef ServerMainVers_2800
 #include "ACAPI/Result.hpp"
@@ -126,40 +90,6 @@ static Int32 FindLibPartIndexByFileOrDocumentName (const GS::UniString& name)
 namespace ACLib = ACAPI::Library;
 
 using ACAPI::Library::GSMObject;
-
-struct LibraryPartScriptSection
-{
-    const char* key;
-    std::function<ACAPI::Result<void> (GSMObject::Modifier&, const GS::UniString&)> set;
-    std::function<ACAPI::Result<void> (GSMObject::Modifier&)> remove;
-};
-
-static const LibraryPartScriptSection libraryPartScriptSections[] = {
-    { "master",
-        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.SetMasterScript (script); },
-        [] (GSMObject::Modifier& modifier) { return modifier.DeleteMasterScript (); } },
-    { "parameter",
-        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.SetParameterScript (script); },
-        [] (GSMObject::Modifier& modifier) { return modifier.DeleteParameterScript (); } },
-    { "2d",
-        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.Set2DScript (script); },
-        [] (GSMObject::Modifier& modifier) { return modifier.Delete2DScript (); } },
-    { "3d",
-        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.Set3DScript (script); },
-        [] (GSMObject::Modifier& modifier) { return modifier.Delete3DScript (); } },
-    { "properties",
-        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.SetPropertiesScript (script); },
-        [] (GSMObject::Modifier& modifier) { return modifier.DeletePropertiesScript (); } },
-    { "interface",
-        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.SetInterfaceScript (script); },
-        [] (GSMObject::Modifier& modifier) { return modifier.DeleteInterfaceScript (); } },
-    { "forwardMigration",
-        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.SetForwardMigrationScript (script); },
-        [] (GSMObject::Modifier& modifier) { return modifier.DeleteForwardMigrationScript (); } },
-    { "backwardMigration",
-        [] (GSMObject::Modifier& modifier, const GS::UniString& script) { return modifier.SetBackwardMigrationScript (script); },
-        [] (GSMObject::Modifier& modifier) { return modifier.DeleteBackwardMigrationScript (); } }
-};
 
 // Decodes a base64 encoded PNG into an image, or returns false when it is not a valid PNG.
 static bool DecodeBase64PngImage (const GS::UniString& base64, GX::ImageRef& image)
@@ -241,43 +171,6 @@ static Int32 GetLibIndOfElement (const API_Element& element)
         case API_CurtainWallAccessoryID:  return element.cwAccessory.libInd;
         default:                          return 0;
     }
-}
-
-static GS::UniString GetResultErrorText (const ACAPI::Error& error)
-{
-    GS::UniString text (error.text.c_str ());
-    return text.IsEmpty () ? GS::UniString () : " (" + text + ")";
-}
-
-// The loaded library part with the file name name. GetLibPartByName needs the file extension; a name
-// without it (the library part name GetGDLParametersOfLibraryParts takes) is also found as name + ".gsm",
-// and name is then set to that file name. Failing that, a part whose file name or document name is name
-// (with or without ".gsm") is found among the loaded parts, as GetLibraryPartPictures does.
-static ACAPI::Result<ACAPI::Library::LibPart> GetLibPartByFileName (const ACAPI::Library::LibraryManager& libraryManager, GS::UniString& name)
-{
-    auto libPart = libraryManager.GetLibPartByName (name);
-    if (libPart.IsErr () && !HasGsmExtension (name)) {
-        const GS::UniString fileName = name + ".gsm";
-        auto libPartWithExtension = libraryManager.GetLibPartByName (fileName);
-        if (!libPartWithExtension.IsErr ()) {
-            name = fileName;
-            return libPartWithExtension;
-        }
-    }
-    if (libPart.IsErr ()) {
-        const Int32 foundIndex = FindLibPartIndexByFileOrDocumentName (name);
-        if (foundIndex > 0) {
-            return libraryManager.GetLibPartByLibInd (foundIndex);
-        }
-    }
-    return libPart;
-}
-
-// GetLibPartByFileName for a name the caller keeps as given.
-static ACAPI::Result<ACAPI::Library::LibPart> GetLibPartByAnyName (const ACAPI::Library::LibraryManager& libraryManager, const GS::UniString& name)
-{
-    GS::UniString foundName = name;
-    return GetLibPartByFileName (libraryManager, foundName);
 }
 
 // Finds the library part given by 'libraryPartName' or by the element in 'elementId'.
@@ -368,16 +261,6 @@ static bool ReadLibraryPartScripts (const GSMObject& object, const GS::Array<con
     return true;
 }
 
-static const LibraryPartScriptSection* FindLibraryPartScriptSection (const GS::UniString& key)
-{
-    for (const LibraryPartScriptSection& section : libraryPartScriptSections) {
-        if (key == GS::UniString (section.key)) {
-            return &section;
-        }
-    }
-    return nullptr;
-}
-
 struct LibraryPartStringMetadata
 {
     const char* key;
@@ -405,61 +288,6 @@ static const LibraryPartBoolMetadata libraryPartBoolMetadata[] = {
     { "hierarchicalPagesUsed", [] (GSMObject::Modifier& modifier, bool value) { return modifier.SetHierarchicalPagesUsed (value); } }
 };
 
-// The DevKit (GSMObject::IsEditable) only says a part is editable when it is loaded from a writable
-// file on the file system, so the reasons below are the ones that rule that out. A part of a local
-// library folder is modified in its own file and a part of the embedded library in a temporary copy
-// (LibraryPartFileChanges), so they are only refused when that file cannot be loaded or written.
-static const char* NotEditableLibraryPartHint = " Archicad only lets a library part loaded from a writable file be modified: a part of the embedded library, or of a local library folder whose file is writable. A part of a library package (.lcf), a BIMcloud, built-in or read-only library or a file that is not writable is not editable: copy it with CopyLibraryParts under a new name into the embedded library or a local library folder (targetFolder) and modify the copy. When a part of the same name is in more than one library, the one Archicad finds by that name is the one modified.";
-
-// Runs modify on the GSM object of the loaded library part called name, and returns the execution result,
-// which the caller puts at resultIndex of its results. A part that is not editable is refused. When modify
-// fails, it sets failedWhat (e.g. "setting the '3d' script") and failedText (the error text of the failed
-// call), which go into the error message. A part changed in a file is recorded in fileChanges, which the
-// caller finishes after its undoable command.
-template <typename LibraryManagerResult>
-static GS::ObjectState ModifyLibraryPart (
-    LibraryManagerResult& libraryManager,
-    const GS::UniString& givenName,
-    const std::function<GSErrCode (GSMObject::Modifier&)>& modify,
-    const GS::UniString& failedWhat,
-    const GS::UniString& failedText,
-    LibraryPartFileChanges& fileChanges,
-    UIndex resultIndex)
-{
-    GS::UniString name = givenName;
-    auto libPart = GetLibPartByFileName (*libraryManager, name);
-    if (libPart.IsErr ()) {
-        return CreateFailedExecutionResult (libPart.UnwrapErr ().kind, "No loaded library part with the name '" + name + "'. Use the fileName returned by GetAvailableLibraryParts.");
-    }
-
-    LibraryPartFileChanges::FileIndex fileIndex;
-    auto gsmObject = fileChanges.GetGSMObjectToModify (libraryManager.Unwrap (), libPart.Unwrap (), fileIndex);
-    if (gsmObject.IsErr ()) {
-        return CreateFailedExecutionResult (gsmObject.UnwrapErr ().kind, "Failed to get the GSM object of the library part '" + name + "'" + GetResultErrorText (gsmObject.UnwrapErr ()) + ".");
-    }
-
-    if (!gsmObject->IsEditable ()) {
-        return CreateFailedExecutionResult (APIERR_GENERAL, "The library part '" + name + "' is not editable, nothing was changed." + NotEditableLibraryPartHint);
-    }
-
-    ACAPI::Result<void> modifyResult = gsmObject->Modify (modify);
-    if (!modifyResult.IsErr ()) {
-        fileChanges.Changed (fileIndex, resultIndex);
-        return CreateSuccessfulExecutionResult ();
-    }
-
-    GS::UniString errorMessage = "Failed to modify the library part '" + name + "'";
-    GS::UniString errorText = modifyResult.UnwrapErr ().text.c_str ();
-    if (!failedWhat.IsEmpty ()) {
-        errorMessage += ": " + failedWhat + " failed";
-        errorText = failedText;
-    }
-    if (!errorText.IsEmpty ()) {
-        errorMessage += " (" + errorText + ")";
-    }
-    errorMessage += ".";
-    return CreateFailedExecutionResult (modifyResult.UnwrapErr ().kind, errorMessage);
-}
 #endif
 
 AddFilesToEmbeddedLibraryCommand::AddFilesToEmbeddedLibraryCommand () :
