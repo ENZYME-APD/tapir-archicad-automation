@@ -23,7 +23,7 @@
       ]
     },
     {
-      "id": "[group, group with an empty name]",
+      "id": "[group, group with an empty name] (#3662)",
       "command": "CreateAnalyticalLoadGroups",
       "creates": false,
       "params": {
@@ -130,7 +130,7 @@
       ]
     },
     {
-      "id": "[combination with case 1, combination with a load case that does not exist]",
+      "id": "[combination with case 1, combination with a load case that does not exist] (#3662)",
       "command": "CreateAnalyticalLoadCombinations",
       "creates": false,
       "params": {
@@ -174,7 +174,7 @@
       ]
     },
     {
-      "id": "[ANS combination with a nationalStandard, SLS and ULS combinations with one] (#3458)",
+      "id": "[ANS combination with a nationalStandard, SLS and ULS combinations with one] (#3458, #3712)",
       "command": "CreateAnalyticalLoadCombinations",
       "creates": false,
       "params": {
@@ -220,6 +220,7 @@
         "loadCombinationIds": [ { "loadCombinationId": { "guid": "${ansCombination}" } } ]
       },
       "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result per combination" },
         { "path": "executionResults[0].success", "eq": true, "name": "success" }
       ]
     },

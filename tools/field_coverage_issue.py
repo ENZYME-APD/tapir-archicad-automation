@@ -86,7 +86,10 @@ FAMILIES = [
     ('API_Column',),
     ('API_DoorType', 'API_WindowType', 'API_SkylightType'),
     ('API_CutPlaneType', 'API_ElevationType', 'API_InteriorElevationType', 'API_SectElemType'),
-    ('API_DimensionType', 'API_AngleDimensionType', 'API_RadialDimensionType', 'API_LevelDimensionType'),
+    # The dimension types are no family: linear (ApplyDimensionSettings), angle, radial and level
+    # dimensions each have their own commands and apply function and share only ApplyDimensionNote,
+    # as the parts of one issue may. Held together, #3672's angle dimensions kept the others back
+    # after their part had merged.
     ('API_ArcType', 'API_CircleType'),
 ]
 

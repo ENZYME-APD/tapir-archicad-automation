@@ -121,9 +121,10 @@ public:
 void AddZoneContourAndCoverFill (const API_ZoneType& zone, GS::ObjectState& details);
 GS::Optional<GS::UniString> ApplyZoneContourAndCoverFill (const GS::ObjectState& details, API_ZoneType& zone, API_Element* mask);
 // Reads a changed zone back and names each of coverFill.useLocalOrigo, locOrigo and fillAngle given
-// in details that Archicad did not keep: ACAPI_Element_Change returns NoError while it leaves them
-// as they were (#3409), so ModifyZones and SetDetailsOfElements fail the item instead of a success.
-GS::Optional<GS::UniString> GetUnappliedZoneCoverFill (const API_Guid& guid, const GS::ObjectState& details);
+// in details, and linkToSettings.homeStoryDifference (#3773), that Archicad did not keep:
+// ACAPI_Element_Change returns NoError while it leaves them as they were (#3409), so ModifyZones
+// and SetDetailsOfElements fail the item instead of a success.
+GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, const GS::ObjectState& details);
 void AddZoneDisplayStampPenAndReduction (const API_ZoneType& zone, GS::ObjectState& details);
 GS::Optional<GS::UniString> ApplyZoneDisplayStampPenAndReduction (const GS::ObjectState& details, API_ZoneType& zone, API_Element* mask);
 

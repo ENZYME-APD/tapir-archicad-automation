@@ -138,7 +138,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          the pages load nothing from Google (self_host_fonts.py, run by hand),
                          release notes summary (release_notes.py)
   discord-issue-bot/     Discord -> GitHub issue bot (run by .github/workflows/discord_issue_bot.yml)
-    triage-command/      The Discord /triage slash command (Cloudflare Worker that starts that workflow;
+    triage-command/      The Discord /triage slash command and the "File as issue" message command
+                         (Cloudflare Worker that starts that workflow;
                          its Cron Trigger also starts the hourly downloads count of site_data.yml)
 sandbox/                 Experiments / scratch
 .github/workflows/       CI: build checks + release pipelines for both components
@@ -190,7 +191,7 @@ sandbox/                 Experiments / scratch
   (`UnpackBuiltInScripts`), so a change there reaches users with the next release.
 - **Online checks:** what Tapir does online by itself (the update lookup and the download of the
   repositories a user added and of the marketplace catalogue, at start) follows the `onlineChecks`
-  setting of `config.json` (`everyStart`, `daily` (default), `onRequest`; also three Tapir menu items),
+  setting of `config.json` (`everyStart`, `daily` (default), `onRequest`; also the Tapir > Online Checks submenu),
   in `OnlineChecks.cpp` with its rules in `OnlineCheckRules.cpp`. What a user asks for (Check for
   Updates, Reload scripts, the Script Manager) always goes online. A new automatic request follows it too.
 - **UI:** the Add-On adds a menu + palette ([TapirPalette](archicad-addon/Sources/TapirPalette.cpp)),
@@ -353,7 +354,9 @@ python test_examples.py
 - Pull requests and local builds are tested on real Archicad with
   [tools/community-test-runner/](tools/community-test-runner/) (JSON checks in
   `archicad-addon/Test/checks/`). Use its `--brief` output (`prs`, `test … --brief --no-post`,
-  `trial … --brief`, `check --brief`) rather than reading reports or its source; its skill is
+  `trial … --brief`, `check --brief`) rather than reading reports or its source. Testers' runners update
+  themselves from `main` between two tests, at start and every three hours (`"autoUpdate": false` turns it
+  off), so a change to the runner merged to `main` runs on their machines within hours; its skill is
   `tools/community-test-runner/claude-skill/tapir-pr-test/SKILL.md`; testers set it up with the
   website's guide, <https://archicad-api.com/test/> (`docs/test/index.html`). Runners test what is
   labelled `needs-test`: a person sets it on a PR, and the bot PR steward sets it by itself on a
@@ -750,7 +753,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (it searches the `test-blocker` label), or a new one it writes, which its `verdict` job (no
   model) opens with that label and hands to the issue bot. That job then parks the PR with the
   steward's `steward-fix` status "waits for #N" and says so on it (at most two issues per PR, then
-  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). Never on the issue the PR itself fixes
+  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). Never for a check the PR adds or changes: a
+  failing row of its own check (setup steps included, its `scratch project` rows not) is the change's own,
+  which the verdict job, without a model, makes blocking for a trusted tester's failed test of the head, and
+  says so on the PR (reviews of #3676 passed its own check that could never make its Symbol label). Never on the issue the PR itself fixes
   (`Fixes #N`): that failure is the PR's own, so the verdict job records it as blocking, lifts such a
   park and the steward starts a fix round. Any other blocking review of a head parked on an issue
   lifts the park too, as the failure it found is the change's own; a failure outside the change that
@@ -880,7 +886,13 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   Archicad. For a PR that adds or changes a check in `archicad-addon/Test/checks/` or changes
   `archicad-addon/Sources/` (both get `needs-test`; the runners run its own and its related checks)
   that is an `archicad-test/AC<version>` success that `archicad_test_status.yml` marks
-  `, trusted tester` (it then starts auto-merge); for one labelled `needs-try` or changing
+  `, trusted tester`, once that tester's runner has posted the last Archicad version of its pass (its result
+  line ends `(5 of 5 versions)`, the status says `version 5 of 5`; while a tester's results say `2 of 5` it
+  waits for that tester's last, at most `BOT_TEST_LAST_VERSION_HOURS`, default 6, as each version of a combined
+  build takes about 40 minutes), and for a runner that does not say it at least `BOT_TEST_SETTLE_MINUTES`
+  (default 10) after the first pass, as the runner posts its versions one after the other and a failure
+  among them blocks (#3783 merged on AC27's pass while AC25 and AC26 failed; `archicad_test_status.yml`
+  starts auto-merge then); for one labelled `needs-try` or changing
   `builtin-scripts/`, a trusted tester's `tapir-try: … WORKS` comment for the head (read from the
   comments, picked up by the next run); a PR that is both needs both. Anyone can post a result, so
   anyone else's pass counts for nothing, and anyone's failure, or `tapir-try: … PROBLEM`, blocks.
@@ -913,7 +925,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   merge follows the review at once.
 - `test_bundle.yml` — the combined test build, so testers do not test every pull request on its own: twice a
   day, by hand and by the steward's sweep when its last run started more than 13 hours ago (GitHub drops
-  scheduled runs), it merges every open, non-draft pull request of this repository labelled `needs-test`
+  scheduled runs) or, at most once per `TEST_BUNDLE_REMAKE_MINUTES` (default 60), when a pull request labelled
+  `needs-test` with a green build and no failed test has a head it neither holds nor left out (the runners hold
+  such a head for the next combined build), it merges every open, non-draft pull request of this repository labelled `needs-test`
   (oldest first; left out: a failed `archicad-test/*` status on its head, no green add-on build, a change
   under `.github/`, a conflict with those before it, more than `TEST_BUNDLE_MAX`, default 40) into `main`,
   pushes the result as one commit with `main` as its only parent to the `test-bundle` branch, keeps one
@@ -928,7 +942,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   left out or did not pass is tested alone, so a failure is always one of the member's own build. The
   review skips it. It also keeps one issue open, labelled `test-baseline`, on which the runners post
   their results of `main` itself (`test_baseline` in the runner: the newest build of `main` with every
-  check, after the pull requests, at most once per build and per 20 hours and Archicad version); the
+  check, before the pull requests, at most once per build and per 20 hours and Archicad version); the
   review reads it to tell a failure `main` has too from one of the change, and the issue bot's `reply`
   job ignores `tapir-test:` comments. The runner tests a pull request that fixes an open `test-blocker`
   issue before the others. No model; `TEST_BUNDLE=false` turns it off.
@@ -969,7 +983,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   [tools/discord-issue-bot/README.md](tools/discord-issue-bot/README.md)). It is
   scheduled at :13 and :43, off the full and half hour that GitHub drops most.
   `/triage` in Discord starts it on demand through the Worker in
-  [tools/discord-issue-bot/triage-command/](tools/discord-issue-bot/triage-command/README.md).
+  [tools/discord-issue-bot/triage-command/](tools/discord-issue-bot/triage-command/README.md),
+  and *File as issue* in a message's Apps menu (same Worker, same people) files that one message
+  (the `picked_*` inputs), only in a watched channel or a public thread of one, as its text goes into a
+  public issue: whatever the classifier thinks of it, as a person picked it, leaving the
+  👀 checkpoint and the daily cap alone, in a concurrency group of its own.
 - `api_coverage.yml` — keeps the Archicad API coverage checklist current: every
   six hours (which picks up the changes of `main`, pull requests and issues), on a
   release and by hand, it runs

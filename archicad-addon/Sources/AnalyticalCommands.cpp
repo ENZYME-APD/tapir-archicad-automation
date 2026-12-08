@@ -3173,11 +3173,11 @@ GS::Optional<GS::ObjectState> GetAnalyticalLoadGroupFromObjectState (const GS::O
     if (!loadGroupOS.Get ("name", loadGroup.name)) {
         return CreateErrorResponse (APIERR_BADPARS, "name is missing.");
     }
-    // Archicad creates a load group with an empty name without an error (#3662).
+    // Archicad creates a load group with an empty name and answers NoError (#3662).
     if (loadGroup.name.IsEmpty ()) {
         return CreateErrorResponse (APIERR_BADPARS, "name is empty.");
     }
-    GS::Optional<GS::ObjectState> error = GetRequiredEnumField (loadGroupOS, "groupType",AnalyticalLoadGroupTypeNames, loadGroup.groupType);
+    GS::Optional<GS::ObjectState> error = GetRequiredEnumField (loadGroupOS, "groupType", AnalyticalLoadGroupTypeNames, loadGroup.groupType);
     if (error.HasValue ()) {
         return error;
     }
@@ -3328,10 +3328,10 @@ GS::Optional<GS::ObjectState> GetAnalyticalLoadCombinationFromObjectState (const
         if (error.HasValue ()) {
             return error;
         }
-        // Archicad creates a load combination with a load case that does not exist without an error (#3662).
+        // Archicad creates a combination whose load factor names a load case that does not exist and answers NoError (#3662).
         API_AnalyticalLoadCase loadCase = {};
-        if (TAPIR_GetAnalyticalLoadCase (loadFactor.loadCaseGuid, loadCase) != NoError) {
-            return CreateErrorResponse (APIERR_BADPARS, GS::UniString ("The load case ") + APIGuidToString (loadFactor.loadCaseGuid) + " of a load factor does not exist.");
+        if (TAPIR_GetAnalyticalLoadCase (loadFactor.loadCaseGuid, loadCase) != NoError || loadCase.loadCaseGuid != loadFactor.loadCaseGuid) {
+            return CreateErrorResponse (APIERR_BADPARS, "The load case " + APIGuidToString (loadFactor.loadCaseGuid) + " does not exist.");
         }
         loadCombination.loadFactors.Push (loadFactor);
     }
@@ -3341,10 +3341,10 @@ GS::Optional<GS::ObjectState> GetAnalyticalLoadCombinationFromObjectState (const
 // Reads a new load combination back and names the optional fields it was created with that Archicad did not keep
 // (Archicad drops them without an error where the category does not allow them, #3458; the categories are checked before
 // creating, this catches what that check misses). Empty when it kept them or cannot be read back.
-GS::UniString GetAnalyticalLoadCombinationFieldsNotKept (const API_AnalyticalLoadCombination& sent)
+GS::UniString GetAnalyticalLoadCombinationFieldsNotKept (const API_Guid& guid, const API_AnalyticalLoadCombination& sent)
 {
     API_AnalyticalLoadCombination readBack = {};
-    if (TAPIR_GetAnalyticalLoadCombination (sent.guid, readBack) != NoError) {
+    if (TAPIR_GetAnalyticalLoadCombination (guid, readBack) != NoError) {
         return GS::UniString ();
     }
     GS::UniString notKept;
@@ -3892,12 +3892,13 @@ GS::ObjectState CreateAnalyticalLoadCombinationsCommand::Execute (const GS::Obje
                 loadCombinationIds (*error);
                 continue;
             }
+            const API_AnalyticalLoadCombination requested = loadCombination;
             const GSErrCode err = TAPIR_CreateAnalyticalLoadCombination (loadCombination);
             if (err != NoError) {
                 loadCombinationIds (CreateErrorResponse (err, "Failed to create the analytical load combination."));
                 continue;
             }
-            const GS::UniString notKept = GetAnalyticalLoadCombinationFieldsNotKept (loadCombination);
+            const GS::UniString notKept = GetAnalyticalLoadCombinationFieldsNotKept (loadCombination.guid, requested);
             if (!notKept.IsEmpty ()) {
                 const GS::UniString message = GS::UniString ("Archicad did not keep ") + notKept + " of the load combination";
                 if (TAPIR_DeleteAnalyticalLoadCombination (loadCombination.guid) != NoError) {

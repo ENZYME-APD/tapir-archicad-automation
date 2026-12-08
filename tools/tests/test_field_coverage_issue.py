@@ -139,6 +139,16 @@ class TestBodyAndLeft (unittest.TestCase):
         self.assertEqual (fci.Family ('API_CWFrameType'), fci.Family ('API_CurtainWallType'))
         self.assertEqual (fci.Family ('API_LineType'), 'API_LineType')
 
+    def test_the_dimension_types_are_not_one_family (self):
+        # #3672 named angle dimensions; linear, level and radial ones have commands of their own.
+        coverage = Coverage (('API_AngleDimensionType', [Field (f'a{i}') for i in range (20)]),
+                             ('API_DimensionType', [Field (f'd{i}') for i in range (6)]))
+        openBody = fci.Next (coverage, [], 2)
+        self.assertNotIn ('API_DimensionType', openBody)
+        self.assertTrue (fci.Next (coverage, [], 2, [openBody]).startswith ('<!-- field-coverage: API_DimensionType:d0 '))
+        self.assertNotEqual (fci.Family ('API_LevelDimensionType'), fci.Family ('API_AngleDimensionType'))
+        self.assertEqual (fci.Family ('API_ElevationType'), fci.Family ('API_CutPlaneType'))
+
     def test_nothing_left_gives_no_body (self):
         self.assertEqual (fci.Next (Coverage (('API_T', [Field ('a', status='key, read')])), [], 15), '')
 

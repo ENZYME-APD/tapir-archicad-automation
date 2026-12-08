@@ -1264,26 +1264,29 @@ GS::Optional<GS::UniString> ApplyZoneContourAndCoverFill (const GS::ObjectState&
     return {};
 }
 
-GS::Optional<GS::UniString> GetUnappliedZoneCoverFill (const API_Guid& guid, const GS::ObjectState& details)
+GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, const GS::ObjectState& details)
 {
     GS::ObjectState coverFill;
-    if (!details.Get ("coverFill", coverFill)) {
-        return {};
-    }
+    details.Get ("coverFill", coverFill);
     GS::ObjectState locOrigo;
     const bool hasLocOrigo = coverFill.Get ("locOrigo", locOrigo);
     double fillAngle = 0.0;
     const bool hasFillAngle = coverFill.Get ("fillAngle", fillAngle);
     bool useLocalOrigo = false;
     const bool hasUseLocalOrigo = coverFill.Get ("useLocalOrigo", useLocalOrigo);
-    if (!hasLocOrigo && !hasFillAngle && !hasUseLocalOrigo) {
+    // The home story link (#3773).
+    GS::ObjectState linkToSettings;
+    details.Get ("linkToSettings", linkToSettings);
+    Int32 homeStoryDifference = 0;
+    const bool hasHomeStoryDifference = linkToSettings.Get ("homeStoryDifference", homeStoryDifference);
+    if (!hasLocOrigo && !hasFillAngle && !hasUseLocalOrigo && !hasHomeStoryDifference) {
         return {};
     }
 
     API_Element readBack = {};
     readBack.header.guid = guid;
     if (ACAPI_Element_Get (&readBack) != NoError) {
-        return GS::UniString ("The zone was changed, but it could not be read back to check its cover fill origin and angle.");
+        return GS::UniString ("The zone was changed, but it could not be read back to check its cover fill origin and angle and its home story link.");
     }
     const API_ZoneType& zone = readBack.zone;
 
@@ -1305,6 +1308,9 @@ GS::Optional<GS::UniString> GetUnappliedZoneCoverFill (const API_Guid& guid, con
     }
     if (hasFillAngle && !IsSameDirection (fillAngle, zone.fillAngle)) {
         add (GS::UniString::Printf ("coverFill.fillAngle (it stayed %g)", zone.fillAngle));
+    }
+    if (hasHomeStoryDifference && zone.linkToSettings.homeStoryDifference != homeStoryDifference) {
+        add (GS::UniString::Printf ("linkToSettings.homeStoryDifference (it stayed %d)", static_cast<int> (zone.linkToSettings.homeStoryDifference)));
     }
     if (list.IsEmpty ()) {
         return {};
@@ -1871,6 +1877,30 @@ static GS::Optional<GS::ObjectState> ApplyZoneLetterSize (const GS::ObjectState&
     return {};
 }
 
+// The link of the zone to its home story (linkToSettings, #3773). Applied by CreateZones (no
+// mask) and, through ApplyZoneSettings, by ModifyZones and SetDetailsOfElements. newCreationMode
+// is an instruction for creating an element, which Archicad does not keep on a change (measured
+// by the field round trip audit), so it is refused there instead of being reported as applied.
+static GS::Optional<GS::ObjectState> ApplyZoneLinkToSettings (const GS::ObjectState& details, API_ZoneType& zone, API_Element* mask)
+{
+    const GS::ObjectState* linkOS = details.Get ("linkToSettings");
+    if (linkOS == nullptr) {
+        return {};
+    }
+    if (mask != nullptr && linkOS->Contains ("newCreationMode")) {
+        return CreateErrorResponse (APIERR_BADPARS, "linkToSettings.newCreationMode only applies when a zone is created (CreateZones); Archicad does not keep it on an existing zone.");
+    }
+    Int32 homeStoryDifference = zone.linkToSettings.homeStoryDifference;
+    if (linkOS->Get ("homeStoryDifference", homeStoryDifference)) {
+        zone.linkToSettings.homeStoryDifference = static_cast<short> (homeStoryDifference);
+    }
+    linkOS->Get ("newCreationMode", zone.linkToSettings.newCreationMode);
+    if (mask != nullptr) {
+        ACAPI_ELEMENT_MASK_SET ((*mask), API_ZoneType, linkToSettings);
+    }
+    return {};
+}
+
 GS::Optional<GS::ObjectState> ApplyZoneSettings (const GS::ObjectState& details, API_Element& element, API_Element& mask)
 {
     if (details.Contains ("name")) {
@@ -1930,6 +1960,11 @@ GS::Optional<GS::ObjectState> ApplyZoneSettings (const GS::ObjectState& details,
     const GS::Optional<GS::ObjectState> letterSizeError = ApplyZoneLetterSize (details, element.zone, &mask);
     if (letterSizeError.HasValue ()) {
         return letterSizeError;
+    }
+
+    const GS::Optional<GS::ObjectState> linkError = ApplyZoneLinkToSettings (details, element.zone, &mask);
+    if (linkError.HasValue ()) {
+        return linkError;
     }
 
     return ApplyZoneLevels (details, element.zone, &mask);
@@ -2168,6 +2203,10 @@ GS::Optional<GS::UniString> CreateZonesCommand::GetInputParametersSchema () cons
                         "minimum": 0.0, "not": {"enum": [0.0]},
                         "description" : "Optional letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks."
                     },
+                    "linkToSettings": {
+                        "$ref": "#/LinkToSettings",
+                        "description": "Optional link of the zone to its home story. With newCreationMode true, homeStoryDifference (a number of stories) selects the home story relative to the story active in the floor plan, and floorIndex is not used for it; otherwise Archicad fills homeStoryDifference from the home story."
+                    },
                     "geometry": {
                         "$ref": "#/ZoneCreationGeometry"
                     }
@@ -2249,6 +2288,11 @@ GS::Optional<GS::ObjectState> CreateZonesCommand::SetTypeSpecificParameters (API
     auto letterSizeError = ApplyZoneLetterSize (parameters, element.zone, nullptr);
     if (letterSizeError.HasValue ()) {
         return letterSizeError;
+    }
+
+    auto linkError = ApplyZoneLinkToSettings (parameters, element.zone, nullptr);
+    if (linkError.HasValue ()) {
+        return linkError;
     }
 
     GS::ObjectState referencePosition;
@@ -2426,6 +2470,7 @@ GS::Optional<GS::UniString> ModifyZonesCommand::GetInputParametersSchema () cons
                         "relativeTopStory": { "type": "number", "description": "Non-zero links the top of the zone to another story, relative to its home story (1 is the story above), instead of an explicit height. Do not set together with height in the same call, see the note on height." },
                         "floorThickness": { "type": "number", "minimum": 0.0, "description": "Thickness of the floor finish (subfloor thickness) of the zone." },
                         "roomLSize": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks." },
+                        "linkToSettings": { "$ref": "#/LinkToSettings", "description": "The link of the zone to its home story: homeStoryDifference, a number of stories, is written and read back, and the item fails when Archicad does not keep it. newCreationMode is refused, as it only applies when a zone is created." },
                         "contourLine": { "$ref": "#/ZoneContourLine", "description": "Contour line of the zone. Only the given fields are changed." },
                         "coverFill": { "$ref": "#/ZoneCoverFill", "description": "Cover fill of the zone. Only the given fields are changed." },
                         "surface": { "$ref": "#/ZoneSurface", "description": "3D surface of the zone (the Model panel). Only the given fields are changed." },
@@ -2548,9 +2593,9 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
                 executionResults (CreateFailedExecutionResult (err, "The zone was modified, but Archicad did not apply topOffset."));
                 continue;
             }
-            const GS::Optional<GS::UniString> coverFillError = GetUnappliedZoneCoverFill (element.header.guid, item);
-            if (coverFillError.HasValue ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *coverFillError));
+            const GS::Optional<GS::UniString> unappliedError = GetUnappliedZoneSettings (element.header.guid, item);
+            if (unappliedError.HasValue ()) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError));
                 continue;
             }
 
@@ -7708,6 +7753,14 @@ GS::Optional<GS::UniString> CreateCurtainWallsCommand::GetInputParametersSchema 
                         "description": "Optional height of the curtain wall. When omitted, the height of the favorite (or of the Curtain Wall tool defaults) is kept.",
                         "minimum": 0.0, "not": {"enum": [0.0]}
                     },
+                    "flipped": {
+                        "type": "boolean",
+                        "description": "Optional side of the reference line the curtain wall is on (API_CurtainWallType::flipped), as ModifyCurtainWalls takes it and GetDetailsOfElements returns it. When omitted, the side of the favorite (or of the Curtain Wall tool defaults) is kept."
+                    },
+                    "offset": {
+                        "type": "number",
+                        "description": "Optional offset of the panels from the reference line in meters (API_CurtainWallType::offset), as ModifyCurtainWalls takes it and GetDetailsOfElements returns it. The segments lie at this distance from the given coordinates, so their lengths, and the number of panels a pattern gives, depend on it. When omitted, the offset of the favorite (or of the Curtain Wall tool defaults) is kept; give 0 to place the segments on the coordinates whatever the template's default."
+                    },
                     "angle": {
                         "type": "number",
                         "description": "Optional slant angle of the curtain wall plane in degrees, measured from the horizontal: 90 is vertical, less than 90 leans to the left of the reference line (seen from its first coordinate), more than 90 to the right. It is the value GetDetailsOfElements returns as angle. A slanted curtain wall needs a straight reference line (exactly 2 coordinates); height stays its vertical height, and zCoordinate the elevation of its reference line (Archicad raises the bottom of the panels by offset times the cosine of the angle). Give it even with a slanted favorite: Archicad does not take the slant of a favorite or of the tool defaults on creation, so without angle the curtain wall comes out vertical (seen in Archicad 29).",
@@ -8099,6 +8152,18 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
     double height = 0.0;
     if (parameters.Get ("height", height)) {
         element.curtainWall.height = height;
+    }
+
+    // The side of the reference line and the offset of the panels from it, as ModifyCurtainWalls
+    // takes them. A template's default offset moves every segment off the given coordinates and
+    // changes their lengths, and so the number of panels (#3782).
+    bool flipped = false;
+    if (parameters.Get ("flipped", flipped)) {
+        element.curtainWall.flipped = flipped;
+    }
+    double offset = 0.0;
+    if (parameters.Get ("offset", offset)) {
+        element.curtainWall.offset = offset;
     }
 
     // The slant. ACAPI_Element_Create ignores API_CurtainWallType::angle (and so the angle of a
