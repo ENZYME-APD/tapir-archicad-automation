@@ -149,7 +149,7 @@ static bool IsExistingNonMEPElement (const API_Guid& elemGuid)
 {
     API_Elem_Head header = {};
     header.guid = elemGuid;
-    return ACAPI_Element_GetHeader (&header) == NoError && GetElemTypeId (header) != API_ExternalElemID;
+    return ACAPI_Element_GetHeader (&header) == NoError && header.type.typeID != API_ExternalElemID;
 }
 #endif
 
