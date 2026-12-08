@@ -4,13 +4,6 @@
   "minArchicad": "27",
   "steps": [
     {
-      "id": "an Object of the loaded library",
-      "command": "GetAvailableLibraryParts",
-      "creates": false,
-      "params": { "filterByTypeId": "Object" },
-      "save": { "objectParent": "libraryParts[0].guid" }
-    },
-    {
       "id": "a placeable Lamp of the loaded library",
       "command": "GetUnusedLibraryParts",
       "creates": false,
@@ -29,7 +22,7 @@
         "libraryParts": [
           {
             "name": "Tapir Check Visibility Object 2821",
-            "parentId": "${objectParent}",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "type": "Object",
             "path": "TapirCheckVisibility2821/Tapir Check Visibility Object 2821.gsm",
             "a": 1.0,

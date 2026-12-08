@@ -12,7 +12,7 @@
         "libraryParts": [
           {
             "name": "TapirCheckEdit",
-            "parentName": "Model Element",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "path": "TapirCheckLibEdit/TapirCheckEdit.gsm",
             "a": 0.6,
             "b": 0.4,
@@ -26,13 +26,13 @@
           },
           {
             "name": "TapirCheckSub",
-            "parentName": "Model Element",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "path": "TapirCheckLibEdit/TapirCheckSub.gsm",
             "script3D": "BLOCK A, B, 1"
           },
           {
             "name": "TapirCheckLocked",
-            "parentName": "Model Element",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "path": "TapirCheckLibEdit/TapirCheckLocked.gsm",
             "masterScript": "tapirLocked = 1"
           }

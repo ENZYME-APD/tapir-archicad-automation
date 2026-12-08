@@ -4,13 +4,6 @@
   "minArchicad": "27",
   "steps": [
     {
-      "id": "an Object of the loaded library",
-      "command": "GetAvailableLibraryParts",
-      "creates": false,
-      "params": { "filterByTypeId": "Object" },
-      "save": { "objectParent": "libraryParts[0].guid" }
-    },
-    {
       "id": "own object whose Parameter Script sets tapirFixed back",
       "command": "CreateLibraryParts",
       "creates": false,
@@ -18,7 +11,7 @@
         "libraryParts": [
           {
             "name": "Tapir Check Script Sets Back 2396",
-            "parentId": "${objectParent}",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "type": "Object",
             "path": "TapirCheckScriptSetsBack/Tapir Check Script Sets Back 2396.gsm",
             "a": 1.0,
