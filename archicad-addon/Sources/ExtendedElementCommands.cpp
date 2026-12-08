@@ -4107,7 +4107,8 @@ static void MoveOutlineOntoCircle (API_ElementMemo& memo, Int32 outlineCount, In
 
 // Puts the given corners (without a closing point) into the first contour of an EXISTING memo
 // (from ACAPI_Element_GetMemo, its holes already deleted), keeping the vertex IDs Archicad gave
-// it, for ACAPI_Element_ChangeMemo: the way of the DevKit's Element_Modify_Polygon.cpp example.
+// it, for ACAPI_Element_ChangeMemo (slabs) or ACAPI_Element_Change (walls): the way of the
+// DevKit's Element_Modify_Polygon.cpp example.
 // Shared by ApplySlabPolygonChange (#452) and ModifyWalls' outline of a polygonal wall (#3742).
 // The outline is resized by repeatedly inserting/deleting node 1 - the coordinate value used for
 // an inserted placeholder node does not matter, every point is overwritten with the real final
@@ -6614,7 +6615,7 @@ GS::Optional<GS::UniString> CheckWallOutlineTakesEffect (
     const GS::OnExit memoGuard ([&storedMemo] () { ACAPI_DisposeElemMemoHdls (&storedMemo); });
     const GSErrCode err = ACAPI_Element_GetMemo (changedWall.header.guid, &storedMemo, APIMemoMask_Polygon);
     if (err != NoError) {
-        return GS::UniString ("Failed to read the outline of the wall back after changing it.");
+        return GS::UniString::Printf ("the outline could not be read back (ACAPI_Element_GetMemo error %d)", (int) err);
     }
     const GS::Array<API_Coord> stored = GetWallOutlineCorners (storedMemo);
     bool same = stored.GetSize () == requestedOutline.GetSize ();
@@ -6631,11 +6632,11 @@ GS::Optional<GS::UniString> CheckWallOutlineTakesEffect (
         }
     }
     if (!same) {
-        return GS::UniString::Printf ("Archicad reported the outline as changed, but the wall has %d corners that are not the %d given in polygonOutline. Undo the command (Edit > Undo Modify Walls) to get the wall back.",
+        return GS::UniString::Printf ("Archicad answered NoError, but the wall has %d corners that are not the %d given in polygonOutline",
             (int) stored.GetSize (), (int) requestedOutline.GetSize ());
     }
     if (!IsSame2DCoordinate (changedWall.wall.begC, requestedBegC) || !IsSame2DCoordinate (changedWall.wall.endC, requestedEndC)) {
-        return GS::UniString::Printf ("The outline was changed, but Archicad put the reference line from (%.4f, %.4f) to (%.4f, %.4f) instead of the edge from (%.4f, %.4f) to (%.4f, %.4f). Undo the command (Edit > Undo Modify Walls) to get the wall back.",
+        return GS::UniString::Printf ("the outline was changed, but Archicad put the reference line from (%.4f, %.4f) to (%.4f, %.4f) instead of the edge from (%.4f, %.4f) to (%.4f, %.4f)",
             changedWall.wall.begC.x, changedWall.wall.begC.y, changedWall.wall.endC.x, changedWall.wall.endC.y,
             requestedBegC.x, requestedBegC.y, requestedEndC.x, requestedEndC.y);
     }
@@ -20746,11 +20747,13 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
             // The testers' runs of the first fix (AC26, AC28, AC30) took the wall's own outline
             // but no other one, as slabs did with a memo built from scratch (#452). So the new
             // corners first go into the wall's own memo, keeping the vertex and edge IDs Archicad
-            // gave it, and are written with ACAPI_Element_ChangeMemo, as the DevKit's
-            // Element_Modify_Polygon.cpp example edits a polygon; the rest of the item (rLinInd and
-            // the other indices of the reference edge, height, ...) follows with
-            // ACAPI_Element_Change without the polygon. Only when Archicad refuses that, the memo
-            // built from scratch goes to ACAPI_Element_Change, as before.
+            // gave it, as the DevKit's Element_Modify_Polygon.cpp example edits a polygon, and are
+            // written with ACAPI_Element_Change together with the rest of the item. When Archicad
+            // refuses that or keeps the old outline, the memo built from scratch is written the
+            // same way. Each try is read back, and a failed item names what each try did.
+            // Not ACAPI_Element_ChangeMemo: it is for slabs and roofs only (ACAPinc.h, AC25-AC30),
+            // and the testers' runs of the second fix showed it answering NoError on a wall
+            // without changing its outline.
             // ACAPI_Element_Change takes type, begC, endC and angle "for non-polygonal walls only"
             // (ACAPinc.h, API_WallID, AC27-AC30), and Archicad 29 answered APIERR_BADPOLY to every
             // outline change that sent them, even the wall's own outline: they are left out, the
@@ -20762,64 +20765,56 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
             const GS::Array<API_Coord> requestedOutline = GetWallOutlineCorners (memo);
             const API_Coord requestedBegC = element.wall.begC;
             const API_Coord requestedEndC = element.wall.endC;
-            GS::UniString ownMemoRefusal;
+            // Writes the outline in polygonMemo with the rest of the item and reads the wall back:
+            // empty when it took effect, otherwise what Archicad did.
+            const auto writeOutline = [&] (const API_ElementMemo& polygonMemo) -> GS::Optional<GS::UniString> {
+                API_Element elementToChange = element;
+                const GSErrCode changeErr = ACAPI_Element_Change (&elementToChange, &mask, &polygonMemo, APIMemoMask_Polygon, true);
+                if (changeErr != NoError) {
+                    return GS::UniString::Printf ("ACAPI_Element_Change error %d", (int) changeErr);
+                }
+                API_Element changedWall = {};
+                changedWall.header.guid = element.header.guid;
+                const GSErrCode getErr = ACAPI_Element_Get (&changedWall);
+                if (getErr != NoError) {
+                    return GS::UniString::Printf ("the wall could not be read back (error %d)", (int) getErr);
+                }
+                if (changedWall.wall.type != APIWtyp_Poly) {
+                    return GS::UniString ("Archicad made a ") + WallGeometryTypeName (changedWall.wall.type) + " wall instead of the Polygonal one";
+                }
+                return CheckWallOutlineTakesEffect (changedWall, requestedOutline, requestedBegC, requestedEndC);
+            };
+            GS::UniString ownMemoResult;
+            GS::Optional<GS::UniString> newMemoResult;
             bool written = false;
             {
                 const WallDefaultBasicStructureScope basicStructureDefault;
-                API_Guid guid = element.header.guid;
                 API_ElementMemo ownMemo = {};
                 const GS::OnExit ownMemoGuard ([&ownMemo] () { ACAPI_DisposeElemMemoHdls (&ownMemo); });
-                GSErrCode ownErr = ACAPI_Element_GetMemo (guid, &ownMemo, APIMemoMask_Polygon);
+                const GSErrCode ownErr = ACAPI_Element_GetMemo (element.header.guid, &ownMemo, APIMemoMask_Polygon);
                 if (ownErr != NoError) {
-                    ownMemoRefusal = GS::UniString::Printf ("ACAPI_Element_GetMemo error %d", (int) ownErr);
+                    ownMemoResult = GS::UniString::Printf ("ACAPI_Element_GetMemo error %d", (int) ownErr);
                 } else {
                     auto outlineError = SetWallOutlineInOwnMemo (ownMemo, requestedOutline, memo, element.wall.poly.nArcs);
                     if (outlineError.HasValue ()) {
-                        ownMemoRefusal = outlineError.Get ();
+                        ownMemoResult = outlineError.Get ();
                     } else {
-                        ownErr = ACAPI_Element_ChangeMemo (guid, APIMemoMask_Polygon, &ownMemo);
-                        if (ownErr != NoError) {
-                            ownMemoRefusal = GS::UniString::Printf ("ACAPI_Element_ChangeMemo error %d", (int) ownErr);
+                        auto ownWriteError = writeOutline (ownMemo);
+                        if (ownWriteError.HasValue ()) {
+                            ownMemoResult = ownWriteError.Get ();
                         } else {
-                            // The polygon is written now; the rest of the item follows without it.
-                            API_Element restMask = mask;
-                            ACAPI_ELEMENT_MASK_CLEAR1 (restMask, API_WallType, poly);
-                            API_Element elementToChange = element;
-                            err = ACAPI_Element_Change (&elementToChange, &restMask, nullptr, 0, true);
-                            if (err != NoError) {
-                                results.Push (CreateFailedExecutionResult (err, GS::UniString::Printf (
-                                    "Archicad took the new outline of the polygonal wall, but refused the rest of the item (ACAPI_Element_Change error %d). Undo the command (Edit > Undo Modify Walls) to get the wall back.", (int) err)));
-                                continue;
-                            }
                             written = true;
                         }
                     }
                 }
                 if (!written) {
-                    API_Element elementToChange = element;
-                    err = ACAPI_Element_Change (&elementToChange, &mask, &memo, APIMemoMask_Polygon, true);
-                    if (err != NoError) {
-                        results.Push (CreateFailedExecutionResult (err, GS::UniString ("Archicad refused the new outline of the polygonal wall (in its own polygon: ") + ownMemoRefusal +
-                            GS::UniString::Printf ("; as a new polygon: ACAPI_Element_Change error %d). Nothing was written.", (int) err)));
-                        continue;
-                    }
+                    newMemoResult = writeOutline (memo);
+                    written = !newMemoResult.HasValue ();
                 }
             }
-            API_Element changedWall = {};
-            changedWall.header.guid = element.header.guid;
-            err = ACAPI_Element_Get (&changedWall);
-            if (err != NoError) {
-                results.Push (CreateFailedExecutionResult (err, "Failed to read the wall back after changing its outline."));
-                continue;
-            }
-            if (changedWall.wall.type != APIWtyp_Poly) {
-                results.Push (CreateFailedExecutionResult (APIERR_GENERAL,
-                    GS::UniString ("Archicad made a ") + WallGeometryTypeName (changedWall.wall.type) + " wall instead of the Polygonal one. Undo the command (Edit > Undo Modify Walls) to get the wall back."));
-                continue;
-            }
-            auto readBackError = CheckWallOutlineTakesEffect (changedWall, requestedOutline, requestedBegC, requestedEndC);
-            if (readBackError.HasValue ()) {
-                results.Push (CreateFailedExecutionResult (APIERR_GENERAL, readBackError.Get ()));
+            if (!written) {
+                results.Push (CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not take the new outline of the polygonal wall (written into its own polygon: ") + ownMemoResult +
+                    GS::UniString ("; written as a new polygon: ") + newMemoResult.Get () + GS::UniString ("). Undo the command (Edit > Undo Modify Walls) if the wall changed anyway.")));
                 continue;
             }
             results.Push (CreateSuccessfulExecutionResult ());
