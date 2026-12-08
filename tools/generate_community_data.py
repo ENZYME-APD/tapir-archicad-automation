@@ -336,7 +336,9 @@ def command_groups ():
 
 
 def first_commits ():
-    """({command: the commit that first registered it}, {component file: the commit that added it})."""
+    """({command: the commit that first registered it}, {component: the commit that first added its file}).
+    A component is its file name: a file moved to another folder (git would see a rename, hence
+    --no-renames: a delete and an add) keeps the commit that first added it."""
     commands = {}
     for record in git_lines ('log', '--reverse', '--no-merges', '--format=%x1e%H', '-p', '-U0', '--', ADDON_MAIN).split ('\x1e')[1:]:
         sha, _, diff = record.partition ('\n')
@@ -345,11 +347,11 @@ def first_commits ():
                 for name in REGISTERED.findall (line):
                     commands.setdefault (name, sha.strip ())
     components = {}
-    for record in git_lines ('log', '--reverse', '--no-merges', '--diff-filter=A', '--name-only', '--format=%x1e%H',
-                             '--', COMPONENTS).split ('\x1e')[1:]:
+    for record in git_lines ('log', '--reverse', '--no-merges', '--no-renames', '--diff-filter=A', '--name-only',
+                             '--format=%x1e%H', '--', COMPONENTS).split ('\x1e')[1:]:
         sha, _, names = record.partition ('\n')
         for path in names.split ():
-            components.setdefault (path, sha.strip ())
+            components.setdefault (os.path.basename (path), sha.strip ())
     return commands, components
 
 
@@ -381,8 +383,8 @@ def achievements (credited):
         author and co-authors), "asked" for the co-authors of a bot's commit: the person whose issue the
         bot built it for.
       groups: {"built": {group: commands}, "asked": {...}}, the command groups of those commands.
-      highlights: the Release-highlight lines of their commits, newest first, without the lines a later
-        Release-withdraw took back (release_notes.py's reading).
+      highlights: the Release-highlight lines of their commits, and of the merges of their commits,
+        newest first, without the lines a later Release-withdraw took back (release_notes.py's reading).
       releases: the release tags that shipped a commit of theirs.
       parts: {part (PARTS): commits} of the commits they wrote.
     Abstract base classes of the plugin are not components."""
@@ -395,7 +397,8 @@ def achievements (credited):
     commands, components = first_commits ()
     tracked = {path for path in git_lines ('ls-files', COMPONENTS).split () if path.endswith ('Component.cs') and is_component (path)}
     items = [('commands', name, sha) for name, sha in commands.items () if name in groups]
-    items += [('components', os.path.basename (path)[:-len ('Component.cs')], sha) for path, sha in components.items () if path in tracked]
+    tracked = {os.path.basename (path) for path in tracked}
+    items += [('components', name[:-len ('Component.cs')], sha) for name, sha in components.items () if name in tracked]
     for kind, name, sha in items:
         names, by_person = credited.get (sha, ((), False))
         for person in names:
@@ -405,9 +408,8 @@ def achievements (credited):
                 found[person]['groups'][role][groups[name]] += 1
     shipped = releases_of_commits ()
     lines, withdrawn = [], []
-    for record in git_lines ('log', '--no-merges', '--name-only', '--format=%x01%H%x02%B%x03').split ('\x01')[1:]:
-        sha, _, rest = record.partition ('\x02')
-        message, _, files = rest.partition ('\x03')
+    for record in git_lines ('log', '--no-merges', '--name-only', '--format=%x01%H%x02').split ('\x01')[1:]:
+        sha, _, files = record.partition ('\x02')
         names, by_person = credited.get (sha, ((), False))
         for person in names:
             if sha in shipped:
@@ -415,18 +417,28 @@ def achievements (credited):
             if by_person:
                 for part in {part_of (path) for path in files.split ()} - {None}:
                     found[person]['parts'][part] += 1
+    # Highlights, merges included: a person may write one in GitHub's merge dialog (CLAUDE.md). A merge's
+    # highlight is credited to the people its merged commits credit, not to whoever merged.
+    for record in git_lines ('log', '--format=%x01%H %P%x02%B').split ('\x01')[1:]:
+        shas, _, message = record.partition ('\x02')
+        sha, *parents = shas.split ()
         for key, value in release_notes.TrailersOf (message, ['Release-highlight', 'Release-withdraw']):
             if key == 'Release-withdraw':
                 withdrawn += [w.lower () for w in value.replace (',', ' ').split () if release_notes.WITHDRAW.match (w.lower ())]
             else:
                 note = release_notes.CleanNote (value)
                 if note and note.lower () not in ('none', 'n/a'):
-                    lines.append ((sha, note))
-    for sha, note in lines:  # newest first, as git log gives them
-        if not any (sha.startswith (prefix) for prefix in withdrawn):
-            for person in credited.get (sha, ((), False))[0]:
-                if note not in found[person]['highlights']:
-                    found[person]['highlights'].append (note)
+                    lines.append ((sha, parents, note))
+    for sha, parents, note in lines:  # newest first, as git log gives them
+        if any (sha.startswith (prefix) for prefix in withdrawn):
+            continue
+        merged = [sha] if len (parents) < 2 else git_lines ('rev-list', '--no-merges', parents[1], '^' + parents[0]).split ()
+        people = []
+        for commit in merged:
+            people += [name for name in credited.get (commit, ((), False))[0] if name not in people]
+        for person in people:
+            if note not in found[person]['highlights']:
+                found[person]['highlights'].append (note)
     return dict (found)
 
 

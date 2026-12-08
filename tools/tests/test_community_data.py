@@ -291,6 +291,18 @@ class AchievementsTest (unittest.TestCase):
         listing = {'name': 'Wall Report', 'author': {'name': 'Bob', 'github': 'Bob-B'}}
         self.commit ('Bob', 'Share a script', {'marketplace/wall-report/listing.json': json.dumps (listing)}, 5)
         self.git ('tag', '1.1.0')
+        # Bob moves Ann's component to another folder (git sees a rename): it stays Ann's.
+        moved = community.COMPONENTS + '/Walls/CreateWallsComponent.cs'
+        pathlib.Path (self.folder, moved).parent.mkdir (parents=True)
+        self.git ('mv', component.format ('CreateWalls'), moved)
+        self.commit ('Bob', 'Move the wall components', {}, 6)
+        # Cara's work merged by Dan, with the highlight written in the merge commit.
+        self.git ('checkout', '-q', '-b', 'feature')
+        self.commit ('Cara', 'Add a palette button', {'builtin-scripts/button.py': 'x'}, 7)
+        self.git ('checkout', '-q', '-')
+        self.git ('merge', '-q', '--no-ff', 'feature', '-m', 'Merge feature\n\nRelease-highlight: A new palette button.',
+                  env={'GIT_AUTHOR_NAME': 'Dan', 'GIT_AUTHOR_EMAIL': 'dan@example.com', 'GIT_COMMITTER_NAME': 'Dan',
+                       'GIT_COMMITTER_EMAIL': 'dan@example.com'})
         os.chdir (self.folder)
         commits, credits, addresses, samples, credited = community.read_commits ()
         brought = community.achievements (credited)
@@ -309,6 +321,8 @@ class AchievementsTest (unittest.TestCase):
         self.assertEqual (bob['highlights'], ['GetWalls is new.'])
         self.assertEqual (ann['releases'], {'1.0.0'})
         self.assertEqual (bob['releases'], {'1.0.0', '1.1.0'})
+        self.assertEqual (brought['Cara']['highlights'], ['A new palette button.'])
+        self.assertNotIn ('Dan', brought)
         self.assertEqual (community.marketplace_authors (), {'bob-b': ['Wall Report']})
 
 
