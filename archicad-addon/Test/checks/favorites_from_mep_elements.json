@@ -1,0 +1,347 @@
+{
+  "title": "CreateFavoritesFromElements and UpdateFavoritesFromElements take MEP elements, which are not API_Elements: a Piping route, whose Favorite keeps its node settings (#3746), and a Piping terminal",
+  "minTapir": "2.2.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "id": "an untouched pipe route",
+      "command": "CreateMEPRoutingElements",
+      "stopOnFail": true,
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Piping",
+            "nodeCoordinates": [
+              {
+                "x": 936,
+                "y": 940,
+                "z": 1
+              },
+              {
+                "x": 938,
+                "y": 940,
+                "z": 1
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "untouched": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "a Favorite of the Piping tool's settings, to put them back",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${untouched}"
+            },
+            "favorite": "TapirCheck Piping tool before"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "created"
+        }
+      ]
+    },
+    {
+      "id": "the Piping tool's elbow radius factor",
+      "command": "GetMEPToolDefaults",
+      "creates": false,
+      "params": {
+        "domains": [
+          "Piping"
+        ]
+      },
+      "expect": [
+        {
+          "path": "toolDefaults[0].routingElement.routingNode.elbow.factorRadius",
+          "ne": 2.75,
+          "name": "not the route's factor"
+        }
+      ]
+    },
+    {
+      "id": "a pipe route",
+      "command": "CreateMEPRoutingElements",
+      "stopOnFail": true,
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Piping",
+            "nodeCoordinates": [
+              {
+                "x": 940,
+                "y": 940,
+                "z": 1
+              },
+              {
+                "x": 942,
+                "y": 940,
+                "z": 1
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "route": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "the route's elbow radius factor 2.75",
+      "command": "SetMEPRoutingParameters",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${route}"
+            },
+            "routingNodeParameters": {
+              "elbow": {
+                "factorRadius": 2.75
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "a Favorite from the route",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${route}"
+            },
+            "favorite": "TapirCheck Pipe route favorite"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "created (2.1.0: 'Failed to get details of the element')"
+        }
+      ]
+    },
+    {
+      "id": "the Favorite is listed",
+      "command": "GetAllFavorites",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "favorites[*].name",
+          "contains": "TapirCheck Pipe route favorite"
+        }
+      ]
+    },
+    {
+      "id": "the route's Favorite made the Piping tool's settings",
+      "command": "ApplyFavoriteToToolDefault",
+      "creates": false,
+      "params": {
+        "favoriteName": "TapirCheck Pipe route favorite"
+      },
+      "expect": [
+        {
+          "path": "elementType",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "the tool now has the route's elbow radius factor",
+      "command": "GetMEPToolDefaults",
+      "creates": false,
+      "params": {
+        "domains": [
+          "Piping"
+        ]
+      },
+      "expect": [
+        {
+          "path": "toolDefaults[0].routingElement.routingNode.elbow.factorRadius",
+          "approx": 2.75,
+          "name": "the Favorite kept the route's node settings (#3746)"
+        }
+      ]
+    },
+    {
+      "id": "updated from the route",
+      "command": "UpdateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${route}"
+            },
+            "favorite": "TapirCheck Pipe route favorite"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "updated (2.2.0: 'Failed to get details of the element')"
+        }
+      ]
+    },
+    {
+      "id": "a second Favorite of the same name is refused",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${route}"
+            },
+            "favorite": "TapirCheck Pipe route favorite"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false
+        }
+      ]
+    },
+    {
+      "id": "a Piping terminal",
+      "command": "CreateMEPElements",
+      "stopOnFail": true,
+      "params": {
+        "elementsData": [
+          {
+            "type": "Terminal",
+            "domain": "Piping",
+            "position": {
+              "x": 944,
+              "y": 940,
+              "z": 1
+            }
+          }
+        ]
+      },
+      "save": {
+        "terminal": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "a Favorite from the terminal",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${terminal}"
+            },
+            "favorite": "TapirCheck Piping terminal favorite"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "created (2.2.0: 'Failed to get details of the element')"
+        }
+      ]
+    },
+    {
+      "id": "updated from the terminal",
+      "command": "UpdateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${terminal}"
+            },
+            "favorite": "TapirCheck Piping terminal favorite"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "updated (2.2.0: 'Failed to get details of the element')"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "id": "the Piping tool's settings put back",
+      "command": "ApplyFavoriteToToolDefault",
+      "creates": false,
+      "params": {
+        "favoriteName": "TapirCheck Piping tool before"
+      }
+    },
+    {
+      "id": "delete the Favorites",
+      "command": "DeleteFavorites",
+      "creates": false,
+      "params": {
+        "favorites": [
+          "TapirCheck Pipe route favorite",
+          "TapirCheck Piping tool before",
+          "TapirCheck Piping terminal favorite"
+        ]
+      }
+    }
+  ]
+}
