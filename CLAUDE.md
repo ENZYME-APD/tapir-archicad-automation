@@ -37,9 +37,10 @@ supported version.
 is the one list of them, each with its DevKit release. The build checks, the release,
 the weekly release's asset count, the API coverage, the bots' DevKit download,
 `build_all_win.bat` and the docs generator all read it through
-[tools/devkits.py](tools/devkits.py). A new Archicad version needs a person only to merge it:
+[tools/devkits.py](tools/devkits.py). A new Archicad version needs no person:
 `.github/workflows/archicad_devkit_update.yml` adds it there when Graphisoft publishes
-its DevKit, and the bot pipeline builds and fixes it (see CI). Never change a
+its DevKit, with its element field table, and the bot pipeline builds, fixes and, once a
+tester's runner passed it, merges it (see CI). Never change a
 listed version's release on a whim: add-ons built with a later DevKit build may need a
 later Archicad update.
 
@@ -106,13 +107,16 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          one-example-per-command checker (check_examples.py),
                          Grasshopper GUI label table checker (check_tool_settings.py),
                          API coverage generator (generate_api_coverage.py,
-                         fetch_api_coverage_github_data.py, api_coverage_rules.json),
+                         fetch_api_coverage_github_data.py, api_coverage_rules.json) and the
+                         next issue of its open items for the issue bot (api_coverage_issue.py),
                          Grasshopper coverage generator (generate_gh_coverage.py,
                          gh_coverage_rules.json),
                          element field coverage generator (generate_field_coverage.py,
                          field_coverage_rules.json) and the next issue of its open fields
                          for the issue bot (field_coverage_issue.py),
                          Archicad version list reader and updater (devkits.py),
+                         the test-blocker issues for checks that fail on main itself
+                         (baseline_failures.py),
                          Community page data (generate_community_data.py),
                          release downloads and their daily history (generate_download_data.py),
                          the test runner's download for the website (package_test_runner.py),
@@ -750,9 +754,14 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   an Archicad version newer than the newest in `devkits.json` (its first public
   build, x.3000 or later, with Windows and macOS zips), `tools/devkits.py update` adds
   it there and to the README's download table, and this opens a bot PR on a
-  `claude/devkit-<version>-<release>` branch and starts the steward. The steward
-  builds it and fixes what the new DevKit breaks; it changes no check, so no tester's runner
-  tries it and a person merges it. `devkits.json` is a release critical path, so
+  `claude/devkit-<version>-<release>` branch and starts the steward. The pull request also adds the
+  new version to the element field table (`tools/generate_element_field_table.py --update`, from the new
+  DevKit's headers), without which `GetElementFields` and `SetElementFields` would answer that they are
+  not available there and the field coverage would not see its new fields; the tools tests fail a table
+  without the newest version in `devkits.json`, so the steward regenerates it when the workflow could
+  not. The steward builds it and fixes what the new DevKit breaks. As it changes `archicad-addon/Sources/`,
+  testers' runners test it with every check, and auto-merge merges it after a trusted tester's pass like
+  any tested bot PR. `devkits.json` is a release critical path, so
   auto-merge (the PR Smasher) lets a bot PR through with it only when the file is `main`'s with new
   versions appended (ascending, each `NN.NNNN` of its own version, nothing else
   changed) and the branch is named after the newest one. `DEVKIT_UPDATE=false`
@@ -900,6 +909,19 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   review reads it to tell a failure `main` has too from one of the change, and the issue bot's `reply`
   job ignores `tapir-test:` comments. The runner tests a pull request that fixes an open `test-blocker`
   issue before the others. No model; `TEST_BUNDLE=false` turns it off.
+- `baseline_failure_issues.yml` — turns what fails on `main` itself into work, most often after a new
+  Archicad version, when the add-on builds for it but something behaves differently there. On every
+  `tapir-test:` result posted on the `test-baseline` issue (and daily, and by hand),
+  `tools/baseline_failures.py` reads trusted testers' results (as `archicad_test_status.yml` counts them),
+  each tester's latest per Archicad version and language from the last three days, and for each check file
+  that fails there, confirmed by that tester's result before or by another tester's, and that no open
+  `test-blocker` issue names, opens a `test-blocker` issue (at most `BASELINE_ISSUES_MAX`, default 3, per
+  run) with the failing rows and where it passes, and starts the issue bot on it: fix the command, or the
+  check when it relies on what that version or language lacks (never by weakening it), or say what
+  Archicad refuses. The label puts its fix first in the runners' queue, and the review finds it when a pull
+  request's test fails the same way. After such an issue is closed, only results posted after the close
+  count for that check. No model; it checks out only the script from `main`; `BASELINE_ISSUES=false`
+  turns it off.
 - `try_again_notice.yml` — after the add-on build check of a new head succeeds (`workflow_run`), hourly
   and by hand: on every open, non-draft pull request labelled `needs-try` that someone tried, when no
   `tapir-try:` result names its head and that head has a successful build, posts one comment per
@@ -1007,6 +1029,23 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   issue only waits for a coverage of its merges, it starts the API coverage run itself (only when the
   last one started before the merge, and none is on its way), so the next issue follows a merge within
   minutes. No model; it checks out only the script from `main`; `FIELD_COVERAGE_ISSUES=false` turns it off.
+- `api_coverage_issues.yml` — works through the Archicad API items no command calls yet, the API
+  coverage's open items (most come with a new Archicad version, whose DevKit `archicad_devkit_update.yml`
+  adds), the way `field_coverage_issues.yml` works through fields. While fewer than
+  `API_COVERAGE_PARALLEL` (default 1) issues labelled `api-coverage` are open, `tools/api_coverage_issue.py`
+  picks the next open items (by header, the header with the most first, whole headers, at most six parts of
+  about `API_COVERAGE_BATCH`, default 8, items; items an earlier issue left or an open issue names left out),
+  opens an issue that asks to put each where a script looks for it (a field of the command that reads the
+  thing, an optional parameter of the one that writes it, or a new command) with a check that proves it,
+  and an item no command can use left out with the reason on the issue, and starts the issue bot on it. Its
+  pull requests change `archicad-addon/Sources/`, so they get `needs-test` and go the way of the field ones.
+  An issue is closed once Tapir uses every item it names on `main`, or once its pull requests are merged or
+  closed and the coverage run started after the last merge, or after two days in which it opened nothing;
+  the items still unused go into its body (`<!-- api-coverage-left: ... -->`) and a comment for a person,
+  who uses them or marks them in `tools/api_coverage_rules.json`, and later issues skip them. It runs when
+  `field_coverage_issues.yml` does (after every API coverage run, after a merge on a `claude/issue-` branch,
+  by hand) and starts the API coverage run the same way. No model; it checks out only the script from
+  `main`; `API_COVERAGE_ISSUES=false` turns it off.
 - `site_data.yml` — daily, by hand and on pushes to `main` that change
   `marketplace/`, `tools/check_marketplace.py` or `tools/generate_catalogue.py`:
   `tools/generate_community_data.py` counts,
