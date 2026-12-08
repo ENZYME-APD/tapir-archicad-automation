@@ -9973,7 +9973,7 @@ GSErrCode CreateLabelsCommand::AfterCreate (const API_Element& requestedElement,
 // Archicad 30 German template (#3719) for a Text label without layerIndex, while the same label with
 // a layerIndex was created. Without layerIndex the label is on the layer of the Label tool defaults
 // (or the favorite), so the error says whether that layer exists, and names it.
-GS::UniString CreateLabelsCommand::GetCreateFailureContext (const API_Element& requestedElement, const GS::ObjectState& parameters) const
+GS::UniString CreateLabelsCommand::GetCreateFailureContext (const API_Element& requestedElement, const API_ElementMemo& /*memo*/, const GS::ObjectState& parameters) const
 {
     const GS::UniString source = parameters.Contains ("layerIndex") ? GS::UniString (" The layer of layerIndex") : GS::UniString (" The layer of the Label tool defaults");
     const Int32 layerIndex = GetAttributeIndex (requestedElement.header.layer);
