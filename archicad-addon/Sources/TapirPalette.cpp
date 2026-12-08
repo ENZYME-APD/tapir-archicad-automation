@@ -945,6 +945,11 @@ GS::UniString TapirPalette::GetScriptWebUrl (const PopUpItemData& popUpItemData)
 
 void TapirPalette::ButtonClicked (const DG::ButtonClickEvent& ev)
 {
+    // A click on the ring or the Stop button waited in the queue while the command ran and arrives now, on the Run
+    // button or the star under it: not a click on those (#2193).
+    if ((ev.GetSource () == &runScriptButton || ev.GetSource () == &favouriteButton) && IsJustAfterCommandProgress ()) {
+        return;
+    }
     if (ev.GetSource () == &runScriptButton) {
         GS::Ref<PopUpItemData> popUpItemData = GetSelectedScript ();
         if (popUpItemData != nullptr) {

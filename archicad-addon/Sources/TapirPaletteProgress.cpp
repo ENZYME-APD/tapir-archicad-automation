@@ -164,6 +164,7 @@ void TapirPalette::EndCommandProgress ()
         return;
     }
     state = CommandProgressState ();
+    palette.commandProgressEnded = std::chrono::steady_clock::now ();
     palette.progressTextItem.Hide ();
     palette.progressRingItem.Hide ();
     palette.scriptSelectionPopUp.Show ();
@@ -184,4 +185,12 @@ bool TapirPalette::GetStopButtonScreenRect (double& left, double& top, double& r
     top = rect.GetTop ().GetValue ();
     bottom = rect.GetBottom ().GetValue ();
     return true;
+}
+
+bool TapirPalette::IsJustAfterCommandProgress () const
+{
+    // The queued click arrives as soon as Archicad reads its input again, well within this.
+    constexpr std::chrono::milliseconds QueuedClickWindow (750);
+    return commandProgressEnded != std::chrono::steady_clock::time_point () &&
+        std::chrono::steady_clock::now () - commandProgressEnded < QueuedClickWindow;
 }

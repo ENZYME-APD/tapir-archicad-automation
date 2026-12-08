@@ -14,6 +14,7 @@
 #include "RepositoryDownloadState.hpp"
 
 #include <atomic>
+#include <chrono>
 #include <memory>
 #include <mutex>
 #include <utility>
@@ -202,6 +203,8 @@ private:
         UInt32        spinStep = 0;     // advances on each repaint of a spinning ring
     };
     CommandProgressState commandProgress;
+    std::chrono::steady_clock::time_point commandProgressEnded;
+    bool IsJustAfterCommandProgress () const;   // a click queued while the ring showed may still arrive
 
     // A script started by the palette, until it ended or was stopped. Any number of scripts run at the same time,
     // but a script at most once: Run, and its shortcut slot, stop it while it runs (issue #1819).
