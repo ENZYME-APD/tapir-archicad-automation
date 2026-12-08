@@ -4105,6 +4105,89 @@ static void MoveOutlineOntoCircle (API_ElementMemo& memo, Int32 outlineCount, In
     memo.parcs = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (0, ALLOCATE_CLEAR, 0));
 }
 
+// Puts the given corners (without a closing point) into the first contour of an EXISTING memo
+// (from ACAPI_Element_GetMemo, its holes already deleted), keeping the vertex IDs Archicad gave
+// it, for ACAPI_Element_ChangeMemo (slabs) or ACAPI_Element_Change (walls): the way of the
+// DevKit's Element_Modify_Polygon.cpp example.
+// Shared by ApplySlabPolygonChange (#452) and ModifyWalls' outline of a polygonal wall (#3742).
+// The outline is resized by repeatedly inserting/deleting node 1 - the coordinate value used for
+// an inserted placeholder node does not matter, every point is overwritten with the real final
+// coordinates right after. The arcs are dropped when the point count changes; the caller writes
+// the new ones. The memo is checked before it is written: a mismatch fails the item instead of
+// writing past a handle (#2504).
+static GS::Optional<GS::UniString> SetMemoOutlineInPlace (API_ElementMemo& memo, const GS::Array<API_Coord>& outline)
+{
+    if (memo.coords == nullptr || memo.pends == nullptr || BMGetHandleSize ((GSHandle) memo.pends) / sizeof (Int32) < 2) {
+        return GS::UniString ("The outline of the element has unexpected polygon data.");
+    }
+    Int32 outlineCount = (*memo.pends)[1] - 1; // real points, excluding the closing duplicate
+    const Int32 desiredOutlineCount = (Int32) outline.GetSize ();
+    if (outlineCount < 3 || GetMemoCoordsHandleCount (memo) < outlineCount + 2) {
+        return GS::UniString ("The outline of the element has unexpected polygon data.");
+    }
+    if (outlineCount > desiredOutlineCount) {
+        MoveOutlineOntoCircle (memo, outlineCount, desiredOutlineCount);
+    }
+    while (outlineCount > desiredOutlineCount) {
+        Int32 idx = 1;
+        GSErrCode err = TAPIR_Polygon_DeletePolyNode (&memo, &idx);
+        if (err != NoError) {
+            return GS::UniString ("Failed to adjust the outline's point count.");
+        }
+        --outlineCount;
+    }
+    // Growing (#2818): every placeholder used to be inserted in the middle of the edge between nodes 1
+    // and 2, so that edge was halved by each insert. After about 20-30 inserts (depending on how long
+    // the first edge was) its points coincided within Archicad's tolerance, and Archicad answered
+    // APIERR_BADPOLY or left the memo with fewer points than requested. Now the outline is first put
+    // on a regular polygon on a circle (MoveOutlineOntoCircle with the same point count, which also
+    // drops the arcs, so no placeholder lands on an arc edge), and each placeholder goes in the middle
+    // of the longest edge. The polygon stays convex, and the edges are split evenly, so none gets
+    // much shorter than an edge of a regular polygon with the requested point count.
+    if (outlineCount < desiredOutlineCount) {
+        MoveOutlineOntoCircle (memo, outlineCount, outlineCount);
+    }
+    while (outlineCount < desiredOutlineCount) {
+        // The longest edge between node i and node i + 1, i < outlineCount: the closing edge (from
+        // the last node back to node 1) is never split, so the new node never goes after the last one.
+        Int32 longestEdgeBegin = 1;
+        double longestEdgeLength = -1.0;
+        for (Int32 i = 1; i < outlineCount; ++i) {
+            const API_Coord& p = (*memo.coords)[i];
+            const API_Coord& q = (*memo.coords)[i + 1];
+            const double length = std::sqrt ((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y));
+            if (length > longestEdgeLength) {
+                longestEdgeLength = length;
+                longestEdgeBegin = i;
+            }
+        }
+        // Per Graphisoft's own DevKit reference example (Do_Poly_InsertNode), nodeIndex is set to
+        // the clicked edge's begin-node index + 1 - i.e. the position the NEW node will occupy
+        // (shifting what was there up by one), not "insert after this existing node" as the header
+        // doc's wording alone suggests. To insert between existing nodes i and i + 1, that means
+        // nodeIndex = i + 1, not i.
+        Int32 idx = longestEdgeBegin + 1;
+        const API_Coord p1 = (*memo.coords)[longestEdgeBegin];
+        const API_Coord p2 = (*memo.coords)[longestEdgeBegin + 1];
+        API_Coord placeholder = {(p1.x + p2.x) / 2.0, (p1.y + p2.y) / 2.0};
+        GSErrCode err = TAPIR_Polygon_InsertPolyNode (&memo, &idx, &placeholder);
+        if (err != NoError) {
+            return GS::UniString ("Failed to adjust the outline's point count.");
+        }
+        ++outlineCount;
+    }
+
+    if ((*memo.pends)[1] != desiredOutlineCount + 1 ||
+        GetMemoCoordsHandleCount (memo) < desiredOutlineCount + 2) {
+        return GS::UniString ("Failed to adjust the outline's point count.");
+    }
+    for (Int32 i = 0; i < desiredOutlineCount; ++i) {
+        (*memo.coords)[i + 1] = outline[i];
+    }
+    (*memo.coords)[desiredOutlineCount + 1] = (*memo.coords)[1];
+    return {};
+}
+
 // Applies a new outline/arcs/holes shape to an EXISTING slab's memo (already populated via
 // ACAPI_Element_GetMemo), for use with ACAPI_Element_ChangeMemo. Uses Graphisoft's own
 // polygon-editing primitives - TAPIR_Polygon_InsertPolyNode/DeletePolyNode/InsertSubPoly/
@@ -4182,79 +4265,18 @@ static GS::Optional<GS::UniString> ApplySlabPolygonChange (
         }
     }
 
-    // Step 2: resize the main outline (subpoly 1) to the requested point count by repeatedly
-    // inserting/deleting node 1 - the coordinate value used for an inserted placeholder node does
-    // not matter, every point is overwritten with the real final coordinates right after.
-    // The memo is checked before it is written: a mismatch fails the item instead of writing past a
-    // handle (#2504).
-    if (BMGetHandleSize ((GSHandle) memo.pends) / sizeof (Int32) < 2) {
-        return "The outline of the element has unexpected polygon data.";
-    }
-    Int32 outlineCount = (*memo.pends)[1] - 1; // real points, excluding the closing duplicate
-    const Int32 desiredOutlineCount = (Int32) polygonOutline.GetSize ();
-    if (outlineCount < 3 || GetMemoCoordsHandleCount (memo) < outlineCount + 2) {
-        return "The outline of the element has unexpected polygon data.";
-    }
-    if (outlineCount > desiredOutlineCount) {
-        MoveOutlineOntoCircle (memo, outlineCount, desiredOutlineCount);
-    }
-    while (outlineCount > desiredOutlineCount) {
-        Int32 idx = 1;
-        GSErrCode err = TAPIR_Polygon_DeletePolyNode (&memo, &idx);
-        if (err != NoError) {
-            return "Failed to adjust the slab outline's point count.";
+    // Step 2: resize the main outline (subpoly 1) to the requested point count and write it
+    // (SetMemoOutlineInPlace).
+    {
+        GS::Array<API_Coord> outline;
+        for (const GS::ObjectState& coordOs : polygonOutline) {
+            outline.Push (Get2DCoordinateFromObjectState (coordOs));
         }
-        --outlineCount;
-    }
-    // Growing (#2818): every placeholder used to be inserted in the middle of the edge between nodes 1
-    // and 2, so that edge was halved by each insert. After about 20-30 inserts (depending on how long
-    // the first edge was) its points coincided within Archicad's tolerance, and Archicad answered
-    // APIERR_BADPOLY or left the memo with fewer points than requested. Now the outline is first put
-    // on a regular polygon on a circle (MoveOutlineOntoCircle with the same point count, which also
-    // drops the arcs, so no placeholder lands on an arc edge), and each placeholder goes in the middle
-    // of the longest edge. The polygon stays convex, and the edges are split evenly, so none gets
-    // much shorter than an edge of a regular polygon with the requested point count.
-    if (outlineCount < desiredOutlineCount) {
-        MoveOutlineOntoCircle (memo, outlineCount, outlineCount);
-    }
-    while (outlineCount < desiredOutlineCount) {
-        // The longest edge between node i and node i + 1, i < outlineCount: the closing edge (from
-        // the last node back to node 1) is never split, so the new node never goes after the last one.
-        Int32 longestEdgeBegin = 1;
-        double longestEdgeLength = -1.0;
-        for (Int32 i = 1; i < outlineCount; ++i) {
-            const API_Coord& p = (*memo.coords)[i];
-            const API_Coord& q = (*memo.coords)[i + 1];
-            const double length = std::sqrt ((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y));
-            if (length > longestEdgeLength) {
-                longestEdgeLength = length;
-                longestEdgeBegin = i;
-            }
+        auto outlineError = SetMemoOutlineInPlace (memo, outline);
+        if (outlineError.HasValue ()) {
+            return outlineError;
         }
-        // Per Graphisoft's own DevKit reference example (Do_Poly_InsertNode), nodeIndex is set to
-        // the clicked edge's begin-node index + 1 - i.e. the position the NEW node will occupy
-        // (shifting what was there up by one), not "insert after this existing node" as the header
-        // doc's wording alone suggests. To insert between existing nodes i and i + 1, that means
-        // nodeIndex = i + 1, not i.
-        Int32 idx = longestEdgeBegin + 1;
-        const API_Coord p1 = (*memo.coords)[longestEdgeBegin];
-        const API_Coord p2 = (*memo.coords)[longestEdgeBegin + 1];
-        API_Coord placeholder = {(p1.x + p2.x) / 2.0, (p1.y + p2.y) / 2.0};
-        GSErrCode err = TAPIR_Polygon_InsertPolyNode (&memo, &idx, &placeholder);
-        if (err != NoError) {
-            return "Failed to adjust the slab outline's point count.";
-        }
-        ++outlineCount;
     }
-
-    if ((*memo.pends)[1] != desiredOutlineCount + 1 ||
-        GetMemoCoordsHandleCount (memo) < desiredOutlineCount + 2) {
-        return "Failed to adjust the outline's point count.";
-    }
-    for (Int32 i = 0; i < desiredOutlineCount; ++i) {
-        (*memo.coords)[i + 1] = Get2DCoordinateFromObjectState (polygonOutline[i]);
-    }
-    (*memo.coords)[desiredOutlineCount + 1] = (*memo.coords)[1];
 
     // Resized to the EXACT new arc count, not just overwritten in place: reusing a stale-sized
     // handle left old arc entries beyond the new count untouched (e.g. going from 2 arcs to 1, or
@@ -6547,6 +6569,109 @@ GS::Optional<GS::UniString> PreparePolygonalWall (
     ACAPI_ELEMENT_MASK_SET (mask, API_WallType, thickness1);
     ACAPI_ELEMENT_MASK_SET (mask, API_WallType, polyCanChange);
     outlineGiven = true;
+    return {};
+}
+
+// The corners of the first contour of a polygonal wall's memo, without the closing point.
+GS::Array<API_Coord> GetWallOutlineCorners (const API_ElementMemo& memo)
+{
+    GS::Array<API_Coord> corners;
+    if (memo.coords == nullptr || memo.pends == nullptr) {
+        return corners;
+    }
+    const Int32 nCoords = static_cast<Int32> (BMGetHandleSize (reinterpret_cast<GSHandle> (memo.coords)) / sizeof (API_Coord)) - 1;
+    const Int32 nPends = static_cast<Int32> (BMGetHandleSize (reinterpret_cast<GSHandle> (memo.pends)) / sizeof (Int32));
+    const Int32 end = nPends > 1 ? std::min ((*memo.pends)[1], nCoords) : nCoords;
+    for (Int32 i = 1; i < end; ++i) {
+        corners.Push ((*memo.coords)[i]);
+    }
+    return corners;
+}
+
+// ModifyWalls writes a polygonal wall's new outline into the wall's own memo (from
+// ACAPI_Element_GetMemo with APIMemoMask_Polygon), keeping the vertex and edge IDs Archicad gave
+// it (#3742, as slabs since #452), with the arcs of the memo PreparePolygonalWall built.
+GS::Optional<GS::UniString> SetWallOutlineInOwnMemo (
+    API_ElementMemo& ownMemo,
+    const GS::Array<API_Coord>& outline,
+    const API_ElementMemo& newMemo,
+    Int32 nArcs)
+{
+    if (ownMemo.coords == nullptr || ownMemo.pends == nullptr) {
+        return GS::UniString ("the wall has no polygon");
+    }
+    if (BMGetHandleSize (reinterpret_cast<GSHandle> (ownMemo.pends)) / sizeof (Int32) != 2) {
+        return GS::UniString ("the wall's polygon has more than one contour");
+    }
+    // The polygon editing functions need these handles (ApplySlabPolygonChange, #452).
+    if (ownMemo.vertexIDs == nullptr) {
+        const Int32 nCoords = static_cast<Int32> (BMGetHandleSize (reinterpret_cast<GSHandle> (ownMemo.coords)) / sizeof (API_Coord)) - 1;
+        ownMemo.vertexIDs = reinterpret_cast<UInt32**> (BMAllocateHandle ((nCoords + 1) * sizeof (UInt32), ALLOCATE_CLEAR, 0));
+    }
+    if (ownMemo.parcs == nullptr) {
+        ownMemo.parcs = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (0, ALLOCATE_CLEAR, 0));
+    }
+    auto outlineError = SetMemoOutlineInPlace (ownMemo, outline);
+    if (outlineError.HasValue ()) {
+        return outlineError;
+    }
+    // A changed point count leaves edgeIDs at the old size; new edges get ID 0, which Archicad
+    // numbers itself (API_ElementMemo: "New vertices, edges and contours should be inserted with ID = 0").
+    const Int32 finalNCoords = static_cast<Int32> (BMGetHandleSize (reinterpret_cast<GSHandle> (ownMemo.coords)) / sizeof (API_Coord)) - 1;
+    if (ownMemo.edgeIDs != nullptr &&
+        static_cast<Int32> (BMGetHandleSize (reinterpret_cast<GSHandle> (ownMemo.edgeIDs)) / sizeof (UInt32)) != finalNCoords + 1) {
+        BMKillHandle (reinterpret_cast<GSHandle*> (&ownMemo.edgeIDs));
+        ownMemo.edgeIDs = reinterpret_cast<UInt32**> (BMAllocateHandle ((finalNCoords + 1) * sizeof (UInt32), ALLOCATE_CLEAR, 0));
+    }
+    BMKillHandle (reinterpret_cast<GSHandle*> (&ownMemo.parcs));
+    ownMemo.parcs = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (nArcs * sizeof (API_PolyArc), ALLOCATE_CLEAR, 0));
+    if (ownMemo.parcs == nullptr || ownMemo.vertexIDs == nullptr) {
+        return GS::UniString ("failed to allocate the polygon");
+    }
+    for (Int32 i = 0; i < nArcs; ++i) {
+        (*ownMemo.parcs)[i] = (*newMemo.parcs)[i];
+    }
+    return {};
+}
+
+// ModifyWalls' read back of a polygonal wall's new outline (#3742): the same corners (in any
+// starting point, as Archicad may start the contour elsewhere) and the reference line on the edge
+// it was given. Otherwise the item fails instead of reporting a change that did not happen.
+GS::Optional<GS::UniString> CheckWallOutlineTakesEffect (
+    const API_Element& changedWall,
+    const GS::Array<API_Coord>& requestedOutline,
+    const API_Coord& requestedBegC,
+    const API_Coord& requestedEndC)
+{
+    API_ElementMemo storedMemo = {};
+    const GS::OnExit memoGuard ([&storedMemo] () { ACAPI_DisposeElemMemoHdls (&storedMemo); });
+    const GSErrCode err = ACAPI_Element_GetMemo (changedWall.header.guid, &storedMemo, APIMemoMask_Polygon);
+    if (err != NoError) {
+        return GS::UniString::Printf ("the outline could not be read back (ACAPI_Element_GetMemo error %d)", (int) err);
+    }
+    const GS::Array<API_Coord> stored = GetWallOutlineCorners (storedMemo);
+    bool same = stored.GetSize () == requestedOutline.GetSize ();
+    for (const API_Coord& corner : requestedOutline) {
+        if (!same) {
+            break;
+        }
+        same = false;
+        for (const API_Coord& storedCorner : stored) {
+            if (IsSame2DCoordinate (corner, storedCorner)) {
+                same = true;
+                break;
+            }
+        }
+    }
+    if (!same) {
+        return GS::UniString::Printf ("Archicad answered NoError, but the wall has %d corners that are not the %d given in polygonOutline",
+            (int) stored.GetSize (), (int) requestedOutline.GetSize ());
+    }
+    if (!IsSame2DCoordinate (changedWall.wall.begC, requestedBegC) || !IsSame2DCoordinate (changedWall.wall.endC, requestedEndC)) {
+        return GS::UniString::Printf ("the outline was changed, but Archicad put the reference line from (%.4f, %.4f) to (%.4f, %.4f) instead of the edge from (%.4f, %.4f) to (%.4f, %.4f)",
+            changedWall.wall.begC.x, changedWall.wall.begC.y, changedWall.wall.endC.x, changedWall.wall.endC.y,
+            requestedBegC.x, requestedBegC.y, requestedEndC.x, requestedEndC.y);
+    }
     return {};
 }
 
@@ -10291,7 +10416,7 @@ void AddMorphBodyFromMemo (const API_Element& elem, GS::ObjectState& typeSpecifi
 // ApplyWallDetails, declared once so that the two schemas cannot drift apart. Each line
 // ends with a comma, so the fragment is followed by at least one more property.
 static const char* WallSharedSettingsSchemaProperties = R"(
-                        "geometryType": { "$ref": "#/WallModificationGeometryType", "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. A wall with windows or doors cannot become polygonal. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again). ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted; send Straight or Trapezoid to change its outline to one of those. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on." },
+                        "geometryType": { "$ref": "#/WallModificationGeometryType", "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again) or, in ModifyWalls, did not take the new outline. ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted, and cannot switch an existing wall between Polygonal and Straight or Trapezoid, which the Archicad API does not allow: such an item fails and nothing is written; create the new wall with CreateWalls instead. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on." },
                         "polygonOutline": {
                             "type": "array",
                             "description": "The outline of a Polygonal wall (geometryType), at least 3 points, as GetDetailsOfElements returns it: a closing point that repeats the first one is dropped. Replaces the outline of a polygonal wall in ModifyWalls; its begCoordinate and endCoordinate (the item's, or else the wall's own) must be the two ends of one of its straight edges, in its order.",
@@ -20653,8 +20778,8 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             const double previousSlantAlpha = element.wall.slantAlpha;
             const double previousSlantBeta = element.wall.slantBeta;
-            const bool wasPolygonal = element.wall.type == APIWtyp_Poly;
-            const bool hasOpenings = element.wall.hasWindow || element.wall.hasDoor;
+            const API_WallTypeID previousType = element.wall.type;
+            const bool wasPolygonal = previousType == APIWtyp_Poly;
             const API_Coord previousBegC = element.wall.begC;
             const API_Coord previousEndC = element.wall.endC;
             bool changed = ApplyWallDetails (element, mask, item);
@@ -20683,13 +20808,15 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "'begCoordinate' and 'endCoordinate' of a Polygonal wall are the ends of its reference edge: send them with 'polygonOutline' in the same item to move them. Nothing was written."));
                 continue;
             }
-            // Archicad cannot put an opening into a polygonal wall (see IsPolygonalWall), so what
-            // would happen to the ones a wall has is not tried.
-            if (isPolygonal && !wasPolygonal && hasOpenings) {
-                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "The wall has windows or doors, which a Polygonal wall cannot have: delete them first."));
+            // ACAPI_Element_Change "cannot switch between polygon-based and non-polygon-based wall
+            // types" (ACAPinc.h, API_WallID, AC27-AC30); Archicad 29 refused every such change of
+            // a wall with APIERR_BADPOLY (#3742). Refused before anything is written.
+            if (isPolygonal != wasPolygonal) {
+                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString ("The wall is ") + WallGeometryTypeName (previousType) +
+                    ", and the Archicad API cannot switch a wall between Polygonal and the other geometry types. Create the new wall with CreateWalls and delete this one with DeleteElements. Nothing was written."));
                 continue;
             }
-            changed = changed || outlineGiven || (isPolygonal && !wasPolygonal);
+            changed = changed || outlineGiven;
             auto slantError = CheckWallSlantTakesEffect (element, previousSlantAlpha, previousSlantBeta, item);
             if (slantError.HasValue ()) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, slantError.Get ()));
@@ -20711,26 +20838,79 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
                 continue;
             }
 
-            // A new outline: changed with the Wall tool default on a Basic structure, as a new
-            // polygonal wall is created (#1914), and read back.
+            // A new outline of a polygonal wall (#3742), changed with the Wall tool default on a
+            // Basic structure, as a new polygonal wall is created (#1914), and read back.
+            // The testers' runs of the first fix (AC26, AC28, AC30) took the wall's own outline
+            // but no other one, as slabs did with a memo built from scratch (#452). So the new
+            // corners first go into the wall's own memo, keeping the vertex and edge IDs Archicad
+            // gave it, as the DevKit's Element_Modify_Polygon.cpp example edits a polygon, and are
+            // written with ACAPI_Element_Change together with the rest of the item. When Archicad
+            // refuses that or keeps the old outline, the memo built from scratch is written the
+            // same way. Each try is read back, and a failed item names what each try did.
+            // Not ACAPI_Element_ChangeMemo: it is for slabs and roofs only (ACAPinc.h, AC25-AC30),
+            // and the testers' runs of the second fix showed it answering NoError on a wall
+            // without changing its outline.
+            // ACAPI_Element_Change takes type, begC, endC and angle "for non-polygonal walls only"
+            // (ACAPinc.h, API_WallID, AC27-AC30), and Archicad 29 answered APIERR_BADPOLY to every
+            // outline change that sent them, even the wall's own outline: they are left out, the
+            // reference line follows from the outline and rLinInd.
+            ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_WallType, type);
+            ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_WallType, begC);
+            ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_WallType, endC);
+            ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_WallType, angle);
+            const GS::Array<API_Coord> requestedOutline = GetWallOutlineCorners (memo);
+            const API_Coord requestedBegC = element.wall.begC;
+            const API_Coord requestedEndC = element.wall.endC;
+            // Writes the outline in polygonMemo with the rest of the item and reads the wall back:
+            // empty when it took effect, otherwise what Archicad did.
+            const auto writeOutline = [&] (const API_ElementMemo& polygonMemo) -> GS::Optional<GS::UniString> {
+                API_Element elementToChange = element;
+                const GSErrCode changeErr = ACAPI_Element_Change (&elementToChange, &mask, &polygonMemo, APIMemoMask_Polygon, true);
+                if (changeErr != NoError) {
+                    return GS::UniString::Printf ("ACAPI_Element_Change error %d", (int) changeErr);
+                }
+                API_Element changedWall = {};
+                changedWall.header.guid = element.header.guid;
+                const GSErrCode getErr = ACAPI_Element_Get (&changedWall);
+                if (getErr != NoError) {
+                    return GS::UniString::Printf ("the wall could not be read back (error %d)", (int) getErr);
+                }
+                if (changedWall.wall.type != APIWtyp_Poly) {
+                    return GS::UniString ("Archicad made a ") + WallGeometryTypeName (changedWall.wall.type) + " wall instead of the Polygonal one";
+                }
+                return CheckWallOutlineTakesEffect (changedWall, requestedOutline, requestedBegC, requestedEndC);
+            };
+            GS::UniString ownMemoResult;
+            GS::Optional<GS::UniString> newMemoResult;
+            bool written = false;
             {
                 const WallDefaultBasicStructureScope basicStructureDefault;
-                err = ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_Polygon, true);
+                API_ElementMemo ownMemo = {};
+                const GS::OnExit ownMemoGuard ([&ownMemo] () { ACAPI_DisposeElemMemoHdls (&ownMemo); });
+                const GSErrCode ownErr = ACAPI_Element_GetMemo (element.header.guid, &ownMemo, APIMemoMask_Polygon);
+                if (ownErr != NoError) {
+                    ownMemoResult = GS::UniString::Printf ("ACAPI_Element_GetMemo error %d", (int) ownErr);
+                } else {
+                    auto outlineError = SetWallOutlineInOwnMemo (ownMemo, requestedOutline, memo, element.wall.poly.nArcs);
+                    if (outlineError.HasValue ()) {
+                        ownMemoResult = outlineError.Get ();
+                    } else {
+                        auto ownWriteError = writeOutline (ownMemo);
+                        if (ownWriteError.HasValue ()) {
+                            ownMemoResult = ownWriteError.Get ();
+                        } else {
+                            written = true;
+                        }
+                    }
+                }
+                if (!written) {
+                    newMemoResult = writeOutline (memo);
+                    written = !newMemoResult.HasValue ();
+                }
             }
-            if (err != NoError) {
-                results.Push (CreateFailedExecutionResult (err, "Failed to change the outline of the polygonal wall."));
-                continue;
-            }
-            API_Element changedWall = {};
-            changedWall.header.guid = element.header.guid;
-            err = ACAPI_Element_Get (&changedWall);
-            if (err != NoError) {
-                results.Push (CreateFailedExecutionResult (err, "Failed to read the wall back after changing its outline."));
-                continue;
-            }
-            if (changedWall.wall.type != APIWtyp_Poly) {
-                results.Push (CreateFailedExecutionResult (APIERR_GENERAL,
-                    GS::UniString ("Archicad made a ") + WallGeometryTypeName (changedWall.wall.type) + " wall instead of the Polygonal one. Undo the command (Edit > Undo Modify Walls) to get the wall back."));
+            if (!written) {
+                results.Push (CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not take the new outline of the polygonal wall (written into its own polygon: ") + ownMemoResult +
+                    GS::UniString ("; written as a new polygon: ") + newMemoResult.Get () + GS::UniString ("). Undo the command (Edit > Undo Modify Walls) if the wall changed anyway.")));
                 continue;
             }
             results.Push (CreateSuccessfulExecutionResult ());
