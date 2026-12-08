@@ -64,6 +64,8 @@
     'Move the lines or the arc of an angle dimension': 'Mover las líneas o el arco de una cota angular',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Bórrela y vuelva a crearla con <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.',
+    'Give the texts of a level or radial dimension a leader line':
+        'Dar una línea de referencia a los textos de una cota de nivel o radial',
     'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
         'Cambiar la casilla «Cota estática» o las opciones de los elementos multicapa (total, núcleo, línea de referencia) de una cota lineal',
     'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
