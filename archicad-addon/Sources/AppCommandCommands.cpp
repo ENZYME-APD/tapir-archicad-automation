@@ -1,6 +1,8 @@
 #include "AppCommandCommands.hpp"
 #include "ObjectState.hpp"
+#include "MigrationHelper.hpp"
 
+#include "DG.h"
 #include "DGApplication.hpp"
 #include "DGCommandDescriptor.hpp"
 
@@ -39,6 +41,21 @@ bool AsksToSave (const DG::Command& command)
     }
     const ULong commandId = command.GetCommandId ();
     return commandId == NewAndResetAll || commandId == Save || commandId == Quit || commandId == CloseProject;
+}
+
+// Window > Close Tab and the tab bar's context menu Close Tab. The Floor Plan's tab is the project window itself:
+// closing it closes the project, which asks whether to save ("Close Tab Project", Archicad 30).
+bool ClosesProjectTab (const DG::Command& command)
+{
+    enum : ULong { CloseTab = 2582, CloseTabOfContextMenu = 10047 };
+    if (command.GetDeveloperId () != 0 || command.GetProductId () != 0) {
+        return false;
+    }
+    if (command.GetCommandId () != CloseTab && command.GetCommandId () != CloseTabOfContextMenu) {
+        return false;
+    }
+    API_WindowInfo windowInfo = {};
+    return ACAPI_Window_GetCurrentWindow (&windowInfo) != NoError || windowInfo.typeID == APIWind_FloorPlanID;
 }
 
 GS::ObjectState CreateAppCommandIdObjectState (const DG::Command& command)
@@ -125,7 +142,7 @@ GS::Optional<GS::UniString> GetAppCommandsCommand::GetRawResponseSchema () const
                         },
                         "opensDialog": {
                             "type": "boolean",
-                            "description": "The menu text ends with an ellipsis, so the command opens a dialog. ExecuteAppCommand refuses it, as a modal dialog stops Archicad answering any call until someone closes it. It also refuses File > New & Reset All, Save, Quit and Close Project, which can ask whether to save."
+                            "description": "The menu text ends with an ellipsis, so the command opens a dialog. ExecuteAppCommand refuses it, as a modal dialog stops Archicad answering any call until someone closes it. It also refuses File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, and Close Tab while the Floor Plan is current, as its tab is the project window."
                         }
                     },
                     "additionalProperties": false,
@@ -174,7 +191,7 @@ GS::ObjectState GetAppCommandsCommand::Execute (const GS::ObjectState& parameter
         descriptors.push_back (descriptor);
     }
     std::sort (descriptors.begin (), descriptors.end (), [] (const DG::CommandDescriptor* a, const DG::CommandDescriptor* b) {
-        return GetMenuText (*a).IsLess (GetMenuText (*b), GS::CaseInsensitive);
+        return GetMenuText (*a).IsLess (GetMenuText (*b), CaseInsensitive);
     });
 
     GS::ObjectState response;
@@ -254,11 +271,18 @@ GS::ObjectState ExecuteAppCommandCommand::Execute (const GS::ObjectState& parame
     if (OpensDialog (text)) {
         return CreateFailedExecutionResult (APIERR_REFUSEDCMD, "'" + text + "' opens a dialog, which would stop Archicad answering until someone closes it.");
     }
+    if (ClosesProjectTab (command)) {
+        return CreateFailedExecutionResult (APIERR_REFUSEDCMD, "The Floor Plan's tab is the project window: closing it closes the project, which can ask whether to save. Use ChangeWindow to make another tab current first.");
+    }
     if (AsksToSave (command)) {
         return CreateFailedExecutionResult (APIERR_REFUSEDCMD, "'" + text + "' can ask whether to save the project, which would stop Archicad answering until someone answers. Use SaveProject, OpenProject or QuitArchicad.");
     }
     if (!(*descriptor)->IsEnabled ()) {
         return CreateFailedExecutionResult (APIERR_REFUSEDCMD, "'" + text + "' is not enabled now.");
+    }
+
+    if (DGIsInModalState ()) {
+        return CreateFailedExecutionResult (APIERR_REFUSEDCMD, "A dialog is open in Archicad; it would run '" + text + "' only after someone closes it.");
     }
 
     DG::Application* application = DG::Application::GetInstance ();
