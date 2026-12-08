@@ -29351,10 +29351,10 @@ static GS::UniString JoinWithCommas (const GS::Array<GS::UniString>& parts)
 // "To change elements having associated markers use the ACAPI_Element_ChangeExt function"): it
 // returned NoError and kept the common marker pen and every segment change (the testers' AC26 and
 // AC28 runs of #2851). So the interior elevation is changed with ACAPI_Element_ChangeExt, which
-// takes a segment index, subIndex (0-based, ACAPinc.h): once for each changed segment, with its
-// changed fields in the mask and no memo, then once with subIndex 0 for the element's own settings,
-// with every segment in the memo (without it, AC29 refused the change, #3485). Earlier writes that
-// passed the segments' changes in the memo reached the wrong segments or none (#3567). So every
+// takes a segment index, subIndex (0-based, ACAPinc.h): once for each changed segment, as the
+// DevKit's Do_ChangeInteriorElevation does, or, when no segment changes, once with subIndex 0 for
+// the element's own settings, with every segment in the memo (without it, AC29 refused the change,
+// #3485). Earlier writes reached the wrong segments, none, or were refused (#3567). So every
 // segment is read back afterwards and compared with what was asked: a listed segment with its
 // changes, every other segment with how it was. When a segment differs, rollBack is set and the
 // caller returns an error from the undoable command, which undoes this interior elevation's
@@ -29462,34 +29462,27 @@ static GS::ObjectState SetOneInteriorElevationDetails (const GS::ObjectState& it
         wantedSegments.Push (memo.intElevSegments[i]);
     }
 
-    const bool elementLevelChanged =
-        ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, cutPlShow) ||
-        ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, storyToShowOn) ||
-        ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, useCommonMarker) ||
-        ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerPen) ||
-        ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerFont) ||
-        ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerSize) ||
-        ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerTextSize);
-
-    // Each changed segment is written on its own, as ACAPinc.h describes subIndex: the segment in
-    // element.interiorElevation.segment, only its changed fields in the mask, and no memo. Both
-    // writes that passed the memo with APIMemoMask_SectionSegments failed (#3567): with the segment
-    // fields in the mask too, Archicad wrote them onto every segment (AC26, AC27) or onto segment 0
-    // (AC30); with the changes only in the memo, it kept none of them (AC27, AC30).
+    // Each changed segment is written on its own the way the DevKit's Do_ChangeInteriorElevation
+    // (Element_Test, Element_Modify_2DElements.cpp) writes one: the whole element with a full mask,
+    // the segment both in element.interiorElevation.segment and at its index in the memo, every
+    // segment in the memo with APIMemoMask_SectionSegments, and its index as subIndex. The element
+    // holds the element-level changes too, so they are written with it. Earlier calls failed
+    // (#3567): only the changed fields in the mask, with the memo, wrote them onto every segment
+    // (AC26, AC27) or onto segment 0 (AC30); the changes only in the memo kept none of them (AC26,
+    // AC28, AC30); only the changed fields in the mask and no memo was refused (AC30).
     for (const auto& entry : segmentMasks) {
-        API_Element segmentChangeMask = {};
-        ACAPI_ELEMENT_MASK_CLEAR (segmentChangeMask);
-        segmentChangeMask.interiorElevation.segment = entry.second;
+        API_Element fullMask;
+        ACAPI_ELEMENT_MASK_SETFULL (fullMask);
         elem.interiorElevation.segment = memo.intElevSegments[entry.first];
-        err = ACAPI_Element_ChangeExt (&elem, &segmentChangeMask, nullptr, 0, 0, nullptr, true, entry.first);
+        err = ACAPI_Element_ChangeExt (&elem, &fullMask, &memo, APIMemoMask_SectionSegments, 0, nullptr, true, entry.first);
         if (err != NoError) {
             break;
         }
     }
-    // The element's own settings, or nothing at all, go in one more call with every segment in the
+    // Only the element's own settings, or nothing at all, go in one call with every segment in the
     // memo and no segment fields in the mask: without the memo Archicad refused the change of the
-    // element's own settings on AC29 (#3485). The memo then holds the segments as they are wanted.
-    if (err == NoError && (elementLevelChanged || segmentMasks.empty ())) {
+    // element's own settings on AC29 (#3485).
+    if (err == NoError && segmentMasks.empty ()) {
         elem.interiorElevation.segment = memo.intElevSegments[0];
         err = ACAPI_Element_ChangeExt (&elem, &mask, &memo, APIMemoMask_SectionSegments, 0, nullptr, true, 0);
     }
