@@ -886,7 +886,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   Archicad. For a PR that adds or changes a check in `archicad-addon/Test/checks/` or changes
   `archicad-addon/Sources/` (both get `needs-test`; the runners run its own and its related checks)
   that is an `archicad-test/AC<version>` success that `archicad_test_status.yml` marks
-  `, trusted tester` (it then starts auto-merge); for one labelled `needs-try` or changing
+  `, trusted tester`, at least `BOT_TEST_SETTLE_MINUTES` (default 10) old, as the tester's runner posts
+  its other Archicad versions one after the other and a failure among them blocks (#3783 merged on AC27's
+  pass while AC25 and AC26 failed; `archicad_test_status.yml` starts auto-merge when that time is up); for one labelled `needs-try` or changing
   `builtin-scripts/`, a trusted tester's `tapir-try: … WORKS` comment for the head (read from the
   comments, picked up by the next run); a PR that is both needs both. Anyone can post a result, so
   anyone else's pass counts for nothing, and anyone's failure, or `tapir-try: … PROBLEM`, blocks.

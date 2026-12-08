@@ -132,6 +132,7 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
   echo "::group::PR #$pr"
   releaseFix=false
   passedTests=""
+  firstPass=""
   pj=$(jq -c --argjson n "$pr" 'first(.[] | select(.number == $n))' <<<"$prs")
   case "$EXCLUDE" in
     *" $pr "*) echo "skip: left out by the person who started the run"; echo "::endgroup::"; continue ;;
@@ -252,6 +253,11 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     # pass counts for nothing, as anyone can post one.
     passedTests=$(jq -r '[.[] | select(.__typename == "StatusContext" and (.context | startswith("archicad-test/"))
                          and .state == "SUCCESS" and ((.description // "") | endswith(", trusted tester"))) | .context] | join(" ")' <<<"$contexts")
+    # When the first of those passes was recorded: a tester's runner posts
+    # one result per Archicad version, one after the other, so the merge
+    # waits BOT_TEST_SETTLE_MINUTES after it for the others (below).
+    firstPass=$(jq -r '[.[] | select(.__typename == "StatusContext" and (.context | startswith("archicad-test/"))
+                       and .state == "SUCCESS" and ((.description // "") | endswith(", trusted tester"))) | .createdAt // empty] | min // ""' <<<"$contexts")
   fi
 
   # Gate 2: every check has to have passed. Pending, failing or
@@ -426,6 +432,22 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       if { [ "$hasCheck" = "true" ] || [ "$changesAddOn" = "true" ]; } && [ -z "$passedTests" ]; then
         echo "skip: waiting for a trusted tester's community test of $headOid (it changes the add-on or a check)"
         echo "::endgroup::"; continue
+      fi
+      # The first version's pass is not the tester's last word: the runner
+      # tests its other Archicad versions next, and a failure there blocks
+      # (gate 1). So the merge waits BOT_TEST_SETTLE_MINUTES (default 10)
+      # after the first trusted pass; archicad_test_status.yml starts this
+      # workflow again once that time is up. #3783 merged on AC27's pass
+      # while AC25 and AC26 were still being tested, and failed there.
+      if [ -n "$passedTests" ] && [ -n "$firstPass" ]; then
+        settle=${BOT_TEST_SETTLE_MINUTES:-10}
+        case "$settle" in ''|*[!0-9]*) settle=10 ;; esac
+        passAge=$(( $(date -u +%s) - $(date -u -d "$firstPass" +%s) ))
+        if [ "$passAge" -lt $(( settle * 60 )) ]; then
+          until=$(date -u -d "@$(( $(date -u -d "$firstPass" +%s) + settle * 60 ))" +%H:%M)
+          echo "skip: a trusted tester passed it ($passedTests); waiting until $until UTC for the tester's other Archicad versions"
+          echo "::endgroup::"; continue
+        fi
       fi
       if [ "$needsTry" = "true" ] && [ -z "$worksBy" ]; then
         echo "skip: waiting for a trusted tester to try $headOid by hand (needs-try)"
