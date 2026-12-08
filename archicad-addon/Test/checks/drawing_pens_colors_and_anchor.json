@@ -154,7 +154,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true }
+        { "path": "executionResults[0].success", "eq": false, "name": "the model pen table is only valid for the Drawing default (DevKit), so it is refused" },
+        { "path": "executionResults[0].error.message", "contains": "penTableUsageMode", "name": "the error names the pen table setting it did not apply" }
       ]
     },
     {
@@ -163,7 +164,7 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${drawing}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.penTableUsageMode", "eq": "ModelPenTable" },
+        { "path": "detailsOfElements[0].details.penTableUsageMode", "ne": "ModelPenTable", "name": "a placed Drawing never uses the model pen table" },
         { "path": "detailsOfElements[0].details.colorMode", "eq": "Grayscale" },
         { "path": "detailsOfElements[0].details.isTransparentBackground", "eq": true },
         { "path": "detailsOfElements[0].details.useOwnOriginAsAnchor", "eq": false },
