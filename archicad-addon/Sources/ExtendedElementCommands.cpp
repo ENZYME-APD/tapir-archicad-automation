@@ -1778,6 +1778,9 @@ static GS::UniString GetDimensionSettingsNotKept (const GS::ObjectState& data, c
 // Reads a new linear dimension back and names (each with a leading space) the settings of #3133
 // given in data that Archicad did not keep (GetDimensionSettingsNotKept); requested is the
 // dimension as it was created.
+// Archicad 30 drops the dimension's defNote.useLeaderLine on creation while its witness points keep
+// theirs, and keeps it when an existing dimension is changed (#3794): a textLeaderLine it dropped is
+// written to the new dimension in a second step, the way ModifyAssociativeDimensions writes it.
 static GS::UniString GetCreatedDimensionSettingsNotKept (const GS::ObjectState& data, const API_Element& requested)
 {
     API_Element created = {};
@@ -1787,7 +1790,24 @@ static GS::UniString GetCreatedDimensionSettingsNotKept (const GS::ObjectState& 
     }
     API_ElementMemo memo = {};
     const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-    const bool hasMemo = created.header.hasMemo && ACAPI_Element_GetMemo (created.header.guid, &memo) == NoError;
+    bool hasMemo = created.header.hasMemo && ACAPI_Element_GetMemo (created.header.guid, &memo) == NoError;
+    if (data.Contains ("textLeaderLine") && created.dimension.defNote.useLeaderLine != requested.dimension.defNote.useLeaderLine) {
+        API_Element change = created;
+        change.dimension.defNote.useLeaderLine = requested.dimension.defNote.useLeaderLine;
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        ACAPI_ELEMENT_MASK_SET (mask, API_DimensionType, defNote.useLeaderLine);
+        if (ACAPI_Element_Change (&change, &mask, hasMemo ? &memo : nullptr, 0, true) == NoError) {
+            ACAPI_DisposeElemMemoHdls (&memo);
+            memo = {};
+            created = {};
+            created.header.guid = requested.header.guid;
+            if (ACAPI_Element_Get (&created) != NoError) {
+                return " (the new dimension could not be read back)";
+            }
+            hasMemo = created.header.hasMemo && ACAPI_Element_GetMemo (created.header.guid, &memo) == NoError;
+        }
+    }
     return GetDimensionSettingsNotKept (data, requested, created, hasMemo ? &memo : nullptr);
 }
 
