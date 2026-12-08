@@ -1151,6 +1151,11 @@ static bool GetPathOfFavoriteFolderFromApi (const ACAPI::Favorite::FavoriteFolde
         if (FindFavoriteFolderOfPath (manager, candidate, found, findError) != NoError || !found.has_value ()) {
             continue;
         }
+        // The folder found must be `folder` itself, not another one of the same name (A/Sub for
+        // A/Sub/Sub when GetPath leaves out the last name): a different folder has a different path.
+        if (found->GetPath () != apiPath) {
+            continue;
+        }
         path = candidate;
         return true;
     }
