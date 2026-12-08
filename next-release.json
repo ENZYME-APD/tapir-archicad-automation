@@ -152,11 +152,14 @@
   "CreateSkylights now keeps a skylight mirrored to its X axis (oSide, refSide) instead of creating it unmirrored.",
   "ModifyWalls changes the outline of a polygonal wall instead of failing with \"Failed to change the outline of the polygonal wall.\", and says why it cannot turn a straight wall polygonal.",
   "ModifyCurtainWalls changes the height of a curtain wall again where Archicad ignored the new height and answered that the contours of its segments could not be read.",
+  "DeleteElements deletes elements that the window's renovation filter hides, instead of failing with \"Failed to delete the element.\".",
   "SetElementFields no longer zeroes the depth of a curtain wall's corner frame (cornerFrameData.d); it now refuses that field as read-only.",
   "The Tapir menu's Online Checks submenu shows its three choices with plain names again, the tick marks the setting in use, and each choice sets what it says instead of the one above it.",
   "CreateAnalyticalLoadGroups and CreateAnalyticalLoadCombinations answer an error for a load group with an empty name and for a load case that does not exist, instead of creating it and reporting success.",
   "CreateAnalyticalLoadCombinations no longer reports success for a load combination whose national code application Archicad did not keep; it says to use the category ANS instead.",
-  "GetDetailsOfElements and ModifyCurtainWalls give and take the reference line of a flipped curtain wall where it is on the floor plan in Archicad 25 and 26, instead of mirrored to the other side of the origin."
+  "GetDetailsOfElements and ModifyCurtainWalls give and take the reference line of a flipped curtain wall where it is on the floor plan in Archicad 25 and 26, instead of mirrored to the other side of the origin.",
+  "CreateAnalyticalLoadCombinations answers an error instead of success when it is given a nationalStandard for a category other than ANS, or a type for ANS or ALS, which Archicad does not keep.",
+  "CreateAnalyticalLoadGroups refuses a load group without a name and CreateAnalyticalLoadCombinations a load factor whose load case does not exist, instead of creating them."
  ],
  "newScripts": [],
  "newCommands": []
