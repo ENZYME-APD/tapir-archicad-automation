@@ -97,6 +97,10 @@ class RunnerWindow:
         self.post = tk.BooleanVar(value=True)
         self.every = tk.BooleanVar(value=False)
         self.next_pass = time.monotonic() + 5
+        # When the runner next asks GitHub whether main has a newer one (check_runner_version), and
+        # whether it found one to put in place once no test runs (pump).
+        self.next_update_check = time.monotonic() + r.UPDATE_CHECK_HOURS * 3600
+        self.update_waiting = False
         versions = ", ".join("AC" + str(a["version"]) for a in cfg["archicads"]) or "no Archicad configured"
 
         root.title(f"Tapir test runner {r.runner_version()}")
@@ -241,7 +245,14 @@ class RunnerWindow:
                     self.log(f"the window could not show '{kind}' ({type(exc).__name__}: {exc}); please report this")
             if self.busy and self.progress:
                 self.progress_text.configure(text=self.progress_line())
-            if not self.busy:
+            if not self.busy and not self.trying and time.monotonic() >= self.next_update_check:
+                self.next_update_check = time.monotonic() + r.UPDATE_CHECK_HOURS * 3600
+                self.check_runner_version()
+            if not self.busy and not self.trying and not self.paused.get() and self.update_waiting:
+                # Not while paused: the tester paused for a reason, and a new runner starts unpaused.
+                self.update_waiting = False
+                self.update_runner(automatic=True)
+            elif not self.busy:
                 if self.trying:
                     self.status.configure(text="Trying a change by hand: automatic testing waits")
                     self.next_pass = max(self.next_pass, time.monotonic() + 60)
@@ -288,8 +299,15 @@ class RunnerWindow:
         elif kind == "tapir":
             self.show_tapir(value)
         elif kind == "update":
-            self.update_button.pack(side="right", padx=(0, 12))
-            self.log(value)
+            if r.auto_update_on(self.cfg):
+                if not self.update_waiting:
+                    self.log("A newer version of this runner is on GitHub: it updates itself and starts again "
+                             + ("once nothing is running." if self.busy or self.trying
+                                else "when you resume automatic testing." if self.paused.get() else "now."))
+                self.update_waiting = True  # pump starts it once no test runs and no change is tried by hand
+            else:
+                self.update_button.pack(side="right", padx=(0, 12))
+                self.log(value)
         elif kind == "updated":
             self.after_update(value)
         elif kind == "try":
@@ -465,38 +483,46 @@ class RunnerWindow:
         return text + "."
 
     def check_runner_version(self) -> None:
-        """Shows 'Update the runner' when main has a newer runner (r.runner_update_notice); next to the
-        worker, so it never holds up a test, and silent when GitHub cannot be asked."""
+        """Asks whether main has a newer runner (r.runner_update_notice), at start and every
+        r.UPDATE_CHECK_HOURS; next to the worker, so it never holds up a test, and silent when GitHub
+        cannot be asked. A newer one is put in place by itself between tests (see handle, "update"),
+        or, with "autoUpdate": false, shows 'Update the runner'."""
         def job():
             if r.runner_update_notice(self.cfg):
                 self.events.put(("update", "A newer version of this runner is on GitHub: click 'Update the runner' "
                                            "at the top to get it."))
         threading.Thread(target=job, daemon=True).start()
 
-    def update_runner(self) -> None:
+    def update_runner(self, automatic: bool = False) -> None:
+        """The update: by the button (asks first), or by itself between tests (automatic), which then
+        starts the new runner without asking, as nobody may be at the window."""
         if self.busy:
             self.log("busy - update the runner when the current test has finished")
             return
-        if not self.ask("Update the runner?",
-                        "The runner downloads the files that changed on GitHub (main), checks each one, "
-                        "and replaces them in this folder. Your settings and token stay as they are.\n\n"
-                        "Update now?", parent=self.root):
+        if not automatic and not self.ask(
+                "Update the runner?",
+                "The runner downloads the files that changed on GitHub (main), checks each one, "
+                "and replaces them in this folder. Your settings and token stay as they are.\n\n"
+                "Update now?", parent=self.root):
             return
 
         def job():
             names = r.update_runner(self.cfg)
-            self.events.put(("updated", names))
+            self.events.put(("updated", (names, automatic)))
         self.work("Updating the runner ...", job)
 
-    def after_update(self, names: list[str]) -> None:
+    def after_update(self, value) -> None:
+        names, automatic = value
         if not names:
             self.log("the runner is already up to date")
             self.update_button.pack_forget()
             return
         self.log("updated: " + ", ".join(names))
         self.update_button.pack_forget()
-        if self.ask("Runner updated", "The new version is in place. Restart the runner now to use it?",
-                    parent=self.root):
+        if automatic or self.ask("Runner updated", "The new version is in place. Restart the runner now to use it?",
+                                 parent=self.root):
+            if automatic:
+                self.log("starting the new runner")
             subprocess.Popen([sys.executable, str(Path(r.__file__).resolve()), "gui", "--config", self.cfg["_path"]],
                              cwd=str(Path(r.__file__).resolve().parent))
             self.root.quit()  # ends mainloop; destroying the window here would leave pump() scheduling on it

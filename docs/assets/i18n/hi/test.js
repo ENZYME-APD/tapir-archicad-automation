@@ -153,8 +153,8 @@
         'अपडेट करें या हटाएँ',
     'Updating':
         'अपडेट करना',
-    'When the runner on GitHub is newer than yours, the runner says so in its log when it starts. Download it again (step 2) and extract it over the old folder. Your answers and your token are kept.':
-        'जब GitHub पर runner आपके वाले से नया होता है, तो शुरू होते समय runner अपने log में यह बताता है। इसे फिर से डाउनलोड करें (चरण 2) और पुराने folder के ऊपर extract करें। आपके जवाब और आपका token बने रहते हैं।',
+    'The runner keeps itself up to date: when the runner on GitHub is newer than yours, it updates itself between two tests and starts again. Your answers and your token are kept. An older runner cannot do this yet: download it again once (step 2) and extract it over the old folder.':
+        'runner खुद को अपने-आप नया रखता है: जब GitHub पर runner आपके वाले से नया होता है, तो वह दो tests के बीच खुद को update करके फिर से शुरू होता है। आपके जवाब और आपका token बने रहते हैं। पुराना runner अभी ऐसा नहीं कर सकता: इसे एक बार फिर से डाउनलोड करें (चरण 2) और पुराने folder के ऊपर extract करें।',
     'Removing it':
         'हटाना',
     'Close Archicad and the runner\'s window.':
