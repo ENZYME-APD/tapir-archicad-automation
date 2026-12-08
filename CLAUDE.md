@@ -918,7 +918,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   merge follows the review at once.
 - `test_bundle.yml` — the combined test build, so testers do not test every pull request on its own: twice a
   day, by hand and by the steward's sweep when its last run started more than 13 hours ago (GitHub drops
-  scheduled runs), it merges every open, non-draft pull request of this repository labelled `needs-test`
+  scheduled runs) or, at most once per `TEST_BUNDLE_REMAKE_MINUTES` (default 60), when a pull request labelled
+  `needs-test` with a green build and no failed test has a head it neither holds nor left out (the runners hold
+  such a head for the next combined build), it merges every open, non-draft pull request of this repository labelled `needs-test`
   (oldest first; left out: a failed `archicad-test/*` status on its head, no green add-on build, a change
   under `.github/`, a conflict with those before it, more than `TEST_BUNDLE_MAX`, default 40) into `main`,
   pushes the result as one commit with `main` as its only parent to the `test-bundle` branch, keeps one

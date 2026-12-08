@@ -290,8 +290,19 @@ jobs:
       # nor the baseline issue the review reads existed. The sweeps run many
       # times an hour, so one starts it when its newest run started more than
       # 13 hours ago and none is on its way. One call per sweep.
-      - name: Start the combined test build when its schedule was dropped
+      # It also remakes the combined build when a pull request waits outside it:
+      # the runners hold a labelled head the combined build does not hold (a new
+      # pull request, or a member's new commit) until the next combined build, and
+      # the bots push new heads all day, so on 8 Dec 2026 five of the nine pull
+      # requests waiting for a test were held for the 16:23 run, seven hours away.
+      # At most once per TEST_BUNDLE_REMAKE_MINUTES (default 60), and only for a
+      # head whose build is green (its steward-test-build status) and that no test
+      # failed (the combined build would leave it out, and the runners test it
+      # alone): two calls, and one per such head, only when that time has passed.
+      - name: Start the combined test build when its schedule was dropped or a pull request waits outside it
         if: vars.TEST_BUNDLE != 'false'
+        env:
+          REMAKE_MINUTES: ${{ vars.TEST_BUNDLE_REMAKE_MINUTES || '60' }}
         run: |
           runs=$(gh api "repos/$REPO/actions/workflows/test_bundle.yml/runs?per_page=5" \
             --jq '[.workflow_runs[] | {status, created_at}]') || { echo "::warning::could not read the combined build's runs"; exit 0; }
@@ -300,12 +311,44 @@ jobs:
             exit 0
           fi
           last=$(jq -r '.[0].created_at // ""' <<<"$runs")
-          if [ -n "$last" ] && [ "$(( $(date -u +%s) - $(date -u -d "$last" +%s) ))" -lt $((13 * 3600)) ]; then
-            echo "The last combined test build started at $last."
-            exit 0
+          age=$(( $(date -u +%s) - $(date -u -d "${last:-1970-01-01T00:00:00Z}" +%s) ))
+          why=""
+          if [ -z "$last" ] || [ "$age" -ge $((13 * 3600)) ]; then
+            why="its schedule was dropped"
+          else
+            case "$REMAKE_MINUTES" in ''|*[!0-9]*) REMAKE_MINUTES=60 ;; esac
+            if [ "$age" -lt $((REMAKE_MINUTES * 60)) ]; then
+              echo "The last combined test build started at $last."
+              exit 0
+            fi
+            # Open pull requests from this repository's branches labelled needs-test, as
+            # test_bundle.yml takes them, whose head the combined build neither holds nor left out.
+            pulls=$(gh api "repos/$REPO/pulls?state=open&per_page=100") || { echo "::warning::could not read the open pull requests"; exit 0; }
+            outside=$(jq -r --arg repo "$REPO" '
+              ([.[] | select(.head.ref == "test-bundle" and .user.login == "github-actions[bot]" and .head.repo.full_name == $repo)
+                    | (.body // "") | capture("<!-- test-bundle: (?<m>[{].*?[}]) -->"; "s").m | fromjson][0]) as $bundle
+              | if $bundle == null then empty else
+                  .[] | select((.draft | not) and .head.repo.full_name == $repo and .head.ref != "test-bundle"
+                               and ([.labels[].name] | index("needs-test")))
+                      | .number as $n | select(($bundle.members[$n | tostring] // "") != .head.sha and (($bundle.left // []) | index($n) | not))
+                      | "\(.number) \(.head.sha)"
+                end' <<<"$pulls") || outside=""
+            waiting=""
+            while read -r n sha; do
+              [ -n "$n" ] || continue
+              ready=$(gh api "repos/$REPO/commits/$sha/status" --jq '
+                ([.statuses[] | select(.context == "steward-test-build" and .state == "success")] | length > 0)
+                and ([.statuses[] | select((.context | startswith("archicad-test/")) and .state == "failure")] | length == 0)') || ready=false
+              [ "$ready" = true ] && waiting="$waiting #$n"
+            done <<<"$outside"
+            if [ -z "$waiting" ]; then
+              echo "The last combined test build started at $last; no built pull request waits outside it."
+              exit 0
+            fi
+            why="${waiting# } wait(s) outside it"
           fi
           gh workflow run test_bundle.yml --repo "$REPO" --ref main \
-            && echo "Started the combined test build (the last one: ${last:-none})." \
+            && echo "Started the combined test build: $why (the last one: ${last:-none})." \
             || echo "::warning::could not start test_bundle.yml"
       # A build check that started this sweep (its start_steward job) is still
       # running while it dispatches, and the sweep counts a head with a build
