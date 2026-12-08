@@ -942,7 +942,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   left out or did not pass is tested alone, so a failure is always one of the member's own build. The
   review skips it. It also keeps one issue open, labelled `test-baseline`, on which the runners post
   their results of `main` itself (`test_baseline` in the runner: the newest build of `main` with every
-  check, after the pull requests, at most once per build and per 20 hours and Archicad version); the
+  check, before the pull requests, at most once per build and per 20 hours and Archicad version); the
   review reads it to tell a failure `main` has too from one of the change, and the issue bot's `reply`
   job ignores `tapir-test:` comments. The runner tests a pull request that fixes an open `test-blocker`
   issue before the others. No model; `TEST_BUNDLE=false` turns it off.

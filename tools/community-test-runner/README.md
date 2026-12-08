@@ -100,8 +100,8 @@ member the combined result does not pass (a failure of its own, its checks did n
 stopped, or a failure that belongs to no check, such as Archicad not quitting). Turned off with the repository
 variable `TEST_BUNDLE=false`, everything is tested alone again.
 
-**Main itself (the baseline).** After the pull requests, a pass also tests the newest build of `main`
-with every check, at most once per build of `main` and once every 20 hours per Archicad version, and
+**Main itself (the baseline).** Before the pull requests of each Archicad version, a pass tests the newest
+build of `main` with every check, at most once per build of `main` and once every 20 hours per Archicad version, and
 posts the result on the issue `test_bundle.yml` keeps open for it (labelled `test-baseline`, opened by
 github-actions[bot]; nothing else is used). It sets no status: it says which checks fail on `main` in
 your Archicad and language, so the review does not blame a pull request for a failure `main` has too,

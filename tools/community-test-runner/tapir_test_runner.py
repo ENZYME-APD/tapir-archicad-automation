@@ -1996,8 +1996,10 @@ def trial(ac: dict, build: Path, checks: list[Path], as_brief: bool = False) -> 
 # A pull request's result alone cannot say whether a failing check fails because of the change or because
 # it fails on main too in this tester's Archicad (a setup step this Archicad or its language refuses, a bug
 # that is already released). So a pass also tests main: the newest build of main the build check made for
-# this Archicad, with every check, at most once per build of main and once every BASELINE_HOURS, after the
-# pull requests. It posts the result, the same `tapir-test:` line and report, on the issue test_bundle.yml
+# this Archicad, with every check, at most once per build of main and once every BASELINE_HOURS, before the
+# pull requests of each Archicad version: after them, a pass that ended early (an error, Stop, the runner's
+# own update) or a queue that never emptied left main untested, and every pull request's test then carried
+# main's failures as its own (#3759 had no result a day after it was opened). It posts the result, the same `tapir-test:` line and report, on the issue test_bundle.yml
 # keeps open for it (labelled test-baseline, opened by github-actions[bot]: a person's issue with that
 # label is not used). archicad_test_status.yml reads only pull requests, so it sets no status; the review
 # reads it to tell a failure of the change from one main has too, and people read it to see what is
@@ -2269,6 +2271,23 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
         if waiting:
             log(f"AC{ac['version']} skipped: {autosave_note(ac, waiting)}")
             continue
+        # Main itself first (see test_baseline); not when pull requests were chosen.
+        if not (numbers or every_open):
+            if stop() or control.abort.is_set():
+                return results
+            try:
+                result = test_baseline(gh, cfg, ac, login, post, retest, control)
+            except Stopped as exc:
+                result = outcome({"number": 0, "head": {"sha": ""}}, ac, "stopped", f"main: {exc}; your add-on is back")
+                results.append(result)
+                log(format_outcome(result, as_brief))
+                return results
+            except (RuntimeError, TapirError, urllib.error.URLError) as exc:
+                # A problem with main's build does not keep the pull requests from being tested.
+                result = outcome({"number": 0, "head": {"sha": ""}}, ac, "error", f"main: stopped - {exc}")
+            if result is not None:
+                results.append(result)
+                log(format_outcome(result, as_brief))
         for pull in pulls:
             if stop() or control.abort.is_set():
                 return results
@@ -2290,18 +2309,6 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
                 results.append(result)
                 log(format_outcome(result, as_brief))
                 return results
-            results.append(result)
-            log(format_outcome(result, as_brief))
-        # Main itself, after the pull requests (see test_baseline); not when pull requests were chosen.
-        if numbers or every_open or stop() or control.abort.is_set():
-            continue
-        try:
-            result = test_baseline(gh, cfg, ac, login, post, retest, control)
-        except Stopped as exc:
-            result = outcome({"number": 0, "head": {"sha": ""}}, ac, "stopped", f"main: {exc}; your add-on is back")
-        except (RuntimeError, TapirError, urllib.error.URLError) as exc:
-            result = outcome({"number": 0, "head": {"sha": ""}}, ac, "error", f"main: stopped - {exc}")
-        if result is not None:
             results.append(result)
             log(format_outcome(result, as_brief))
     return results
