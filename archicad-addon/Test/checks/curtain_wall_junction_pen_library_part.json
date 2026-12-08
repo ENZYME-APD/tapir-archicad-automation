@@ -1,0 +1,69 @@
+{
+  "title": "Curtain wall junctions: GetDetailsOfElements reads a junction's pen, hasLibraryPart, libraryPartGuid and clampingFrameOrientationCount, the values GetElementFields reads from API_CWJunctionType (#3772)",
+  "minTapir": "2.2.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "create a curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [
+              { "x": 972.0, "y": 990.0 },
+              { "x": 978.0, "y": 990.0 }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0
+          }
+        ]
+      },
+      "save": { "cw": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "find a junction of the curtain wall",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "save": { "j": "subelements[0].cWallJunctions[0].elementId.guid" },
+      "expect": [
+        { "path": "subelements[0].cWallJunctions[0].elementId.guid", "exists": true, "name": "the curtain wall has a junction" }
+      ]
+    },
+    {
+      "id": "GetElementFields reads the junction's struct",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${j}" } } ], "fields": [ "pen", "hasSymbol", "symbolID", "clampFramesNum", "clampFrameOrientsNum" ] },
+      "save": {
+        "pen": "elementFields[0].fields.pen",
+        "hasSymbol": "elementFields[0].fields.hasSymbol",
+        "symbolID": "elementFields[0].fields.symbolID",
+        "orients": "elementFields[0].fields.clampFrameOrientsNum"
+      },
+      "expect": [
+        { "path": "elementFields[0].structName", "eq": "API_CWJunctionType", "name": "read from the junction struct" },
+        { "path": "elementFields[0].fields.clampFrameOrientsNum", "exists": true, "name": "clampFrameOrientsNum read" }
+      ]
+    },
+    {
+      "id": "GetDetailsOfElements reads the same values by name",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${j}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "CurtainWallJunction", "name": "it is a curtain wall junction" },
+        { "path": "detailsOfElements[0].details.pen", "eq": "${pen}", "name": "pen is the junction's pen" },
+        { "path": "detailsOfElements[0].details.hasLibraryPart", "eq": "${hasSymbol}", "name": "hasLibraryPart is hasSymbol" },
+        { "path": "detailsOfElements[0].details.libraryPartGuid", "eq": "${symbolID}", "name": "libraryPartGuid is symbolID" },
+        { "path": "detailsOfElements[0].details.clampingFrameOrientationCount", "eq": "${orients}", "name": "clampingFrameOrientationCount is clampFrameOrientsNum" },
+        { "path": "detailsOfElements[0].details.hasLibraryPart", "eq": true, "name": "a junction is a GDL object" },
+        { "path": "detailsOfElements[0].details.libraryPartGuid", "ne": "00000000-0000-0000-0000-000000000000", "name": "the junction has a library part" }
+      ]
+    }
+  ]
+}

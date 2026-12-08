@@ -6524,6 +6524,11 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("clampingFrameCount", static_cast<Int32> (elem.cwJunction.clampFramesNum));
                 typeSpecificDetails.Add ("clampingPanelCount", static_cast<Int32> (elem.cwJunction.clampPanelsNum));
                 typeSpecificDetails.Add ("curtainWallId", CreateGuidObjectState (elem.cwJunction.owner));
+                // Read only, under the names of CurtainWallMemberInfo (#3772).
+                typeSpecificDetails.Add ("pen", static_cast<Int32> (elem.cwJunction.pen));
+                typeSpecificDetails.Add ("hasLibraryPart", elem.cwJunction.hasSymbol);
+                typeSpecificDetails.Add ("libraryPartGuid", APIGuidToString (elem.cwJunction.symbolID));
+                typeSpecificDetails.Add ("clampingFrameOrientationCount", static_cast<Int32> (elem.cwJunction.clampFrameOrientsNum));
                 break;
 
             case API_CurtainWallAccessoryID:

@@ -18741,6 +18741,22 @@
             "curtainWallId": {
                 "$ref": "#/ElementId",
                 "description": "The curtain wall the junction belongs to."
+            },
+            "pen": {
+                "type": "integer",
+                "description": "The pen of the junction (API_CWJunctionType::pen), which the DevKit marks for internal use. Read only."
+            },
+            "hasLibraryPart": {
+                "type": "boolean",
+                "description": "True when the junction is a GDL object, which it normally is (API_CWJunctionType::hasSymbol). Read only."
+            },
+            "libraryPartGuid": {
+                "$ref": "#/Guid",
+                "description": "The object identifier of the junction's library part (API_CWJunctionType::symbolID); a null GUID when it has none. Read only."
+            },
+            "clampingFrameOrientationCount": {
+                "type": "integer",
+                "description": "The number of orientations Archicad keeps for the clamped frames, normally equal to clampingFrameCount (API_CWJunctionType::clampFrameOrientsNum). Read only."
             }
         },
         "additionalProperties": false,
@@ -18749,7 +18765,11 @@
             "flipped",
             "clampingFrameCount",
             "clampingPanelCount",
-            "curtainWallId"
+            "curtainWallId",
+            "pen",
+            "hasLibraryPart",
+            "libraryPartGuid",
+            "clampingFrameOrientationCount"
         ]
     },
     "CurtainWallAccessoryDetails": {
