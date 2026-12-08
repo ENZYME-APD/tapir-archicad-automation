@@ -4810,6 +4810,10 @@
             "hotlinkNodeId": {
                 "$ref": "#/HotlinkNodeId"
             },
+            "hotlinkGroupId": {
+                "$ref": "#/ElementId",
+                "description": "The element group Archicad keeps the hotlink's placed elements in (API_HotlinkType::hotlinkGroupGuid). Only read; left out when the hotlink has none."
+            },
             "origin": {
                 "$ref": "#/Coordinate3D"
             },
@@ -16095,6 +16099,18 @@
                     "referredPMViewPoint": {
                         "$ref": "#/ElementId",
                         "description": "Guid of the referred view point. Only if the marker refers to a view point."
+                    },
+                    "sourceMarker": {
+                        "type": "boolean",
+                        "description": "True for a source marker, the one that makes its own detail or worksheet viewpoint (API_MarkerLinkDataType::sourceMarker). Only read."
+                    },
+                    "customMarker": {
+                        "type": "boolean",
+                        "description": "True for an unlinked marker, which refers to nothing; a marker that is neither a source nor an unlinked one is a linked marker (API_MarkerLinkDataType::customMarker). Only read."
+                    },
+                    "referToDrawing": {
+                        "type": "boolean",
+                        "description": "Whether a source or linked marker refers to the drawing placed from the viewpoint rather than to the viewpoint itself (API_MarkerLinkDataType::referToDrawing). Only read."
                     }
                 },
                 "additionalProperties": false,
@@ -16501,6 +16517,14 @@
             },
             "reflected": {
                 "type": "boolean"
+            },
+            "oSide": {
+                "type": "boolean",
+                "description": "Whether the skylight is mirrored to its X axis (API_OpeningBaseType::oSide)."
+            },
+            "refSide": {
+                "type": "boolean",
+                "description": "Whether the skylight is mirrored to its X axis, as oSide (API_OpeningBaseType::refSide)."
             },
             "displayOption": {
                 "$ref": "#/DisplayOption"

@@ -5697,6 +5697,12 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     default:
                         break;
                 }
+                // Whether the marker is a source, an unlinked (custom) or a linked one, and whether
+                // a source or linked marker refers to the drawing (#3693). Archicad sets these when
+                // the marker is placed; they are only read.
+                linkDataOS.Add ("sourceMarker", elem.detail.linkData.sourceMarker);
+                linkDataOS.Add ("customMarker", elem.detail.linkData.customMarker);
+                linkDataOS.Add ("referToDrawing", elem.detail.linkData.referToDrawing);
                 typeSpecificDetails.Add ("linkData", linkDataOS);
             } break;
 
@@ -6281,6 +6287,10 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 DecomposeHotlinkTransformation (elem.hotlink.transformation, origin, rotationAngle, mirrored);
                 typeSpecificDetails.Add ("hotlinkType", elem.hotlink.type == APIHotlink_XRef ? "XRef" : "Module");
                 typeSpecificDetails.Add ("hotlinkNodeId", CreateGuidObjectState (elem.hotlink.hotlinkNodeGuid));
+                // The element group Archicad made for the placed elements (#3693); only read.
+                if (elem.hotlink.hotlinkGroupGuid != APINULLGuid) {
+                    typeSpecificDetails.Add ("hotlinkGroupId", CreateGuidObjectState (elem.hotlink.hotlinkGroupGuid));
+                }
                 typeSpecificDetails.Add ("origin", Create3DCoordinateObjectState (origin));
                 typeSpecificDetails.Add ("rotationAngle", rotationAngle);
                 typeSpecificDetails.Add ("mirrored", mirrored);
