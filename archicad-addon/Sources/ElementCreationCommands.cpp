@@ -10979,7 +10979,7 @@ static const char* AngleDimensionSettingsSchemaProperties = R"(
                     },
                     "textBox": {
                         "$ref": "#/DimensionNote",
-                        "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. Optional parameter."
+                        "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. The DevKit attaches a leader line to the end of the text only on a text with a leader line (API_NoteType useLeaderLine), which these settings do not set: on Archicad 28 and 30 an angle dimension kept no anchorAtTextEnd, and the item fails naming it (#3852). Optional parameter."
                     })";
 
 GS::Optional<GS::UniString> CreateAngleDimensionsCommand::GetInputParametersSchema () const
