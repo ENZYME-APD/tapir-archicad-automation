@@ -1,0 +1,142 @@
+{
+  "title": "CreateLabels makes a Symbol label from libraryPartName also when the Label tool default is a Text label, keeping the symbolStyle it is given (#3690)",
+  "minTapir": "2.2.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "a label part of the loaded library",
+      "command": "GetAvailableLibraryParts",
+      "creates": false,
+      "params": { "filterByTypeId": "Label" },
+      "save": { "labelParent": "libraryParts[0].guid" },
+      "expect": [
+        { "path": "libraryParts[0].typeId", "eq": "Label", "name": "the loaded library has a label part" }
+      ]
+    },
+    {
+      "id": "own label library part, the same name in every language",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Symbol Label 3690",
+            "parentId": "${labelParent}",
+            "type": "Label",
+            "path": "TapirCheckSymbolLabel3690/Tapir Check Symbol Label 3690.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 1, "name": "one answer" },
+        { "path": "libraryParts[0].path", "exists": true, "name": "label part created" }
+      ]
+    },
+    {
+      "id": "text label from the Label tool default",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          { "labelClass": "Text", "text": "Tapir text label 3690",
+            "begCoordinate": { "x": 1690, "y": 1690 }, "midCoordinate": { "x": 1691, "y": 1691 }, "endCoordinate": { "x": 1693, "y": 1691 } }
+        ]
+      },
+      "save": { "textLabel": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "text label created" }
+      ]
+    },
+    {
+      "id": "read the text label",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${textLabel}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.labelClass", "eq": "Text", "name": "it is a Text label (the Text path is unchanged)" },
+        { "path": "detailsOfElements[0].details.text", "eq": "Tapir text label 3690", "name": "with its text" }
+      ]
+    },
+    {
+      "id": "Symbol label without libraryPartName from a Text default",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          { "labelClass": "Symbol", "begCoordinate": { "x": 1700, "y": 1690 } }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error", "exists": true, "name": "refused: there is no library part to build it from" },
+        { "path": "elements[0].error.message", "contains": "libraryPartName", "name": "the message names libraryPartName" },
+        { "path": "elements[0].elementId", "exists": false, "name": "the refused item created nothing" }
+      ]
+    },
+    {
+      "id": "unknown libraryPartName",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          { "libraryPartName": "Tapir no such label part 3690", "begCoordinate": { "x": 1705, "y": 1690 } }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error", "exists": true, "name": "a part that is not loaded is refused" },
+        { "path": "elements[0].elementId", "exists": false, "name": "the refused item created nothing" }
+      ]
+    },
+    {
+      "id": "[Symbol label with libraryPartName from the Text label default]",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          { "libraryPartName": "Tapir Check Symbol Label 3690",
+            "symbolStyle": { "textSize": 3.5, "bold": true, "flipEnabled": true },
+            "begCoordinate": { "x": 1710, "y": 1690 }, "midCoordinate": { "x": 1711, "y": 1691 }, "endCoordinate": { "x": 1713, "y": 1691 } }
+        ]
+      },
+      "save": { "symbolLabel": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].error", "exists": false, "name": "not refused (it was: the Label tool default is a Text label)" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "Symbol label created" }
+      ]
+    },
+    {
+      "id": "read the Symbol label",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${symbolLabel}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Label", "name": "it is a label" },
+        { "path": "detailsOfElements[0].details.labelClass", "eq": "Symbol", "name": "it is a Symbol label" },
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "Tapir Check Symbol Label 3690", "name": "of the library part given in libraryPartName" },
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1710.0, "name": "placed where it was asked (x)" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1690.0, "name": "placed where it was asked (y)" },
+        { "path": "detailsOfElements[0].details.symbolStyle.textSize", "approx": 3.5, "name": "symbolStyle.textSize kept" },
+        { "path": "detailsOfElements[0].details.symbolStyle.bold", "eq": true, "name": "symbolStyle.bold kept" },
+        { "path": "detailsOfElements[0].details.symbolStyle.flipEnabled", "eq": true, "name": "symbolStyle.flipEnabled kept" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteEmbeddedLibraryItems",
+      "params": {
+        "embeddedLibraryItems": [
+          { "path": "TapirCheckSymbolLabel3690" }
+        ]
+      }
+    }
+  ]
+}

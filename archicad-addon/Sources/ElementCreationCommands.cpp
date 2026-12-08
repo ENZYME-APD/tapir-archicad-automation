@@ -8399,11 +8399,11 @@ GS::Optional<GS::UniString> CreateLabelsCommand::GetInputParametersSchema () con
                     },
                     "labelClass": {
                         "$ref": "#/LabelClass",
-                        "description": "Optional; if omitted, inherits the current Label tool default (which may silently resolve to either class - explicitly setting this avoids ambiguity), or is 'Symbol' when libraryPartName is given. 'Symbol' starts from the Symbol label settings of the Label tool default or of the favorite given in favoriteName: when those are a Text label, the item fails instead of placing a label without content."
+                        "description": "Optional; if omitted, inherits the current Label tool default (which may silently resolve to either class - explicitly setting this avoids ambiguity), or is 'Symbol' when libraryPartName is given. 'Symbol' starts from the Symbol label settings of the Label tool default or of the favorite given in favoriteName: when those are a Text label, the Symbol settings are built from the Object tool defaults and the part of libraryPartName, and without libraryPartName the item fails instead of placing a label without content."
                     },
                     "libraryPartName": {
                         "type": "string",
-                        "description": "Optional name of the label library part of a Symbol label, as shown in the library (e.g. 'Flexi_Zone_Label'); without it the part of the Label tool default or of the favorite is used. The label gets the part's own default GDL parameters. It makes a Symbol label, so labelClass must be omitted or 'Symbol', and the Label tool default or the favorite must be a Symbol label (its other settings are kept). To switch the part of an existing label, use ChangeLibraryPartOfElements."
+                        "description": "Optional name of the label library part of a Symbol label, as shown in the library (e.g. 'Flexi_Zone_Label'); without it the part of the Label tool default or of the favorite is used. The label gets the part's own default GDL parameters. It makes a Symbol label, so labelClass must be omitted or 'Symbol'. When the Label tool default or the favorite is a Symbol label, its other settings are kept; when it is a Text label, the symbol settings (pens, line type, size, mirroring) start from the Object tool defaults, and the label keeps its layer, leader line and frame. To switch the part of an existing label, use ChangeLibraryPartOfElements."
                     },
                     "text": {
                         "type": "string",
@@ -9883,6 +9883,36 @@ static void KeepTextContentWithStyle (API_ElementMemo& memo, const API_TextType&
     }
 }
 
+// Symbol label settings for Label tool defaults (or a favorite) of a Text label, whose u.symbol only
+// holds bytes of u.text (#3690). The Object tool defaults are a valid API_ObjectType, so they become
+// u.symbol; the label keeps its own header (u.symbol.head is element.header) and every label-level
+// field (coordinates, leader line, arrow, frame, labelClass), which lie outside the union. The memo of
+// a Text label holds its text content, which a Symbol label has none of: it is emptied, and the
+// caller fills libInd and memo.params from the library part.
+static GS::Optional<GS::ObjectState> ResetSymbolLabelSettingsFromObjectDefaults (API_Element& element, API_ElementMemo& memo)
+{
+    API_Element objectDefaults = {};
+#ifdef ServerMainVers_2600
+    objectDefaults.header.type   = API_ObjectID;
+#else
+    objectDefaults.header.typeID = API_ObjectID;
+#endif
+    API_ElementMemo objectDefaultsMemo = {};
+    const GSErrCode err = ACAPI_Element_GetDefaults (&objectDefaults, &objectDefaultsMemo);
+    ACAPI_DisposeElemMemoHdls (&objectDefaultsMemo);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to read the Object tool defaults, which a Symbol label is built from when the Label tool default is a Text label.");
+    }
+
+    const API_Elem_Head labelHead = element.header;
+    element.label.u.symbol = objectDefaults.object;
+    element.header = labelHead;
+
+    ACAPI_DisposeElemMemoHdls (&memo);
+    memo = {};
+    return {};
+}
+
 GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories&, const GS::ObjectState& parameters) const
 {
     const GS::Optional<GS::ObjectState> layerError = ApplyLayerIndexFromParameters (parameters, element);
@@ -10034,23 +10064,22 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
             return err;
         }
     } else {
-        const GS::ObjectState* symbolStyleOS = parameters.Get ("symbolStyle");
-        if (symbolStyleOS != nullptr) {
-            auto symbolStyleErr = TextLabelDetails::ApplyLabelSymbolStyleSettableDetails (*symbolStyleOS, element.label, nullptr);
-            if (symbolStyleErr.HasValue ()) {
-                return symbolStyleErr;
-            }
-        }
-
         // u.symbol shares its storage with u.text: when the defaults are a Text label, every u.symbol
         // field (libInd, but also its pens, line type, surface and fill indices) holds bytes of the
-        // text settings, which may by chance be valid indices of something unrelated. Setting
-        // libInd alone from libraryPartName would leave the rest of them as that garbage, so refuse
-        // instead of placing a label from it (or nothing, as it did before).
+        // text settings, which may by chance be valid indices of something unrelated. With
+        // libraryPartName the symbol settings are built from the Object tool defaults instead (#3690),
+        // and libInd and the parameters come from that part below. Without it there is no part to
+        // build from, so the item is refused rather than placing a label from those bytes.
         if (defaultLabelClass != APILblClass_Symbol) {
-            GS::UniString favoriteName;
-            const bool fromFavorite = parameters.Get ("favoriteName", favoriteName) && !favoriteName.IsEmpty ();
-            return CreateErrorResponse (APIERR_BADPARS, GS::UniString ("A Symbol label needs Symbol label settings to start from, but the ") + (fromFavorite ? "favorite '" + favoriteName + "'" : GS::UniString ("Label tool default")) + " is a Text label - apply a Symbol label favorite (favoriteName) or set the Label tool to a symbol label first. libraryPartName then chooses the library part.");
+            if (!hasLibraryPartName) {
+                GS::UniString favoriteName;
+                const bool fromFavorite = parameters.Get ("favoriteName", favoriteName) && !favoriteName.IsEmpty ();
+                return CreateErrorResponse (APIERR_BADPARS, GS::UniString ("A Symbol label needs a library part, but the ") + (fromFavorite ? "favorite '" + favoriteName + "'" : GS::UniString ("Label tool default")) + " is a Text label and names none - give libraryPartName (the label library part to place), or apply a Symbol label favorite (favoriteName).");
+            }
+            auto resetErr = ResetSymbolLabelSettingsFromObjectDefaults (element, memo);
+            if (resetErr.HasValue ()) {
+                return resetErr;
+            }
         }
 
         if (hasLibraryPartName) {
@@ -10081,6 +10110,15 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
             }
             memo.params = addPars;
             element.label.u.symbol.libInd = libPart.index;
+        }
+
+        // After the reset above, so the keys a caller gives are kept.
+        const GS::ObjectState* symbolStyleOS = parameters.Get ("symbolStyle");
+        if (symbolStyleOS != nullptr) {
+            auto symbolStyleErr = TextLabelDetails::ApplyLabelSymbolStyleSettableDetails (*symbolStyleOS, element.label, nullptr);
+            if (symbolStyleErr.HasValue ()) {
+                return symbolStyleErr;
+            }
         }
 
         // A Symbol label is a library part instance, so ACAPI_Element_Create needs the library
