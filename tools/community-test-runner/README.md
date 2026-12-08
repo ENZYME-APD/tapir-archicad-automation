@@ -65,7 +65,8 @@ For each pull request and each Archicad version:
    asks Archicad to quit, and puts your Tapir back;
 4. posts one comment whose first line can be read by a workflow:
    `tapir-test: AC28 GER PASS 12/12 build 1a2b3c4 tapir 1.7.1` (Archicad version and language),
-   followed by a table.
+   followed by the counts and only the failures, grouped by check, as they are what a fix needs (the
+   window, `test` without `--post` and `trial` show every row).
    From every tester, `.github/workflows/archicad_test_status.yml` turns that line into the commit status
    `archicad-test/AC<version>` on the pull request's head (success or failure); a failure
    holds back the issue bot's auto-merge, and the comment starts no Claude re-review.
@@ -74,7 +75,7 @@ For each pull request and each Archicad version:
 labelled `needs-test` into one build and keeps one pull request open for it, *Combined test build*
 (branch `test-bundle`, labelled `do-not-merge`; never merged). The runner tests it first, with the
 checks of all its members, in one Archicad session per version instead of one per pull request, and
-posts the whole report there and, on each member whose own checks all passed, those rows as a result
+posts the result there and, on each member whose own checks all passed, their result
 for the member's head (the comment says it came from the combined build), so the member's status and
 auto-merge follow as if it was tested alone. A member with a failure gets no result from it and is
 tested alone right after, so a failure is always found on its own build. The runner only uses a list
@@ -153,7 +154,7 @@ changed with `blankTemplate` in the configuration. Setup picks the stock templat
 defaults folder in any language (a name with the word template, "Vorlage", "Modèle", ...; then Graphisoft's
 numbering), not a special one (MEP, landscape) whose defaults may lack what the checks place, as a German
 Archicad 30 got (#3709, #3718); a template the older rule had picked is replaced by that rule when the runner
-starts; one you chose, from that folder or anywhere else, stays. Every posted result names the template under its table. An Archicad that answers on its port but not with Tapir
+starts; one you chose, from that folder or anywhere else, stays. Every posted result names the template in its last line. An Archicad that answers on its port but not with Tapir
 (the test build did not load) stops the start after a minute, on both systems: the log then says
 what Archicad answered and that its Add-On Manager shows whether TapirAddOn is listed and loaded,
 not that a dialog waits.
