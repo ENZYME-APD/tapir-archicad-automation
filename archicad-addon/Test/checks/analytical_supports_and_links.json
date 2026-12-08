@@ -112,32 +112,6 @@
       ]
     },
     {
-      "id": "point support at the start of the first beam, alone",
-      "command": "CreateAnalyticalSupports",
-      "params": {
-        "supports": [
-          {
-            "supportSettings": {
-              "supportType": "SimplePoint",
-              "supportValues": {
-                "xType": "Rigid", "yType": "Rigid", "zType": "Rigid",
-                "rxType": "Free", "ryType": "Custom", "ryValue": 1500.0, "rzType": "Free"
-              },
-              "coordinateSystem": "Global"
-            },
-            "supportedMemberPartRef": { "elemGuid": { "guid": "${b1}" }, "partRefType": "BegVertex" }
-          }
-        ]
-      },
-      "save": {
-        "s1": "elements[0].elementId.guid"
-      },
-      "expect": [
-        { "path": "elements", "len": 1 },
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "point support created" }
-      ]
-    },
-    {
       "id": "line support along the second beam, alone",
       "command": "CreateAnalyticalSupports",
       "params": {
@@ -254,6 +228,32 @@
       "expect": [
         { "path": "elements", "len": 1 },
         { "path": "elements[0].elementId.guid", "exists": true, "name": "pin support on the column created (#3606)" }
+      ]
+    },
+    {
+      "id": "point support at the start of the first beam, alone, with a custom rotation stiffness",
+      "command": "CreateAnalyticalSupports",
+      "params": {
+        "supports": [
+          {
+            "supportSettings": {
+              "supportType": "SimplePoint",
+              "supportValues": {
+                "xType": "Rigid", "yType": "Rigid", "zType": "Rigid",
+                "rxType": "Free", "ryType": "Custom", "ryValue": 1500.0, "rzType": "Free"
+              },
+              "coordinateSystem": "Global"
+            },
+            "supportedMemberPartRef": { "elemGuid": { "guid": "${b1}" }, "partRefType": "BegVertex" }
+          }
+        ]
+      },
+      "save": {
+        "s1": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "point support created" }
       ]
     },
     {

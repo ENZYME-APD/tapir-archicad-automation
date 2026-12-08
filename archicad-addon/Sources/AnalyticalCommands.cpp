@@ -1195,21 +1195,29 @@ GS::Optional<GS::ObjectState> GetElementOfType (const API_Guid& elemGuid, const 
     return GS::NoValue;
 }
 
-// Creates one element of the given type from the tool defaults; setElement fills it from the support
-// or link (SetElementFromSupport and SetElementFromLink set the type and the external element data).
-// No memo is read or passed, as in the DevKit's StructuralAnalyticalModel_Test: the memo of the defaults
-// carries the default support or link in its externalElemData, which refers to no member; with that memo
-// ACAPI_Element_Create threw and the whole command failed with APIERR_COMMANDFAILED (#3606).
+// Creates one element of the given type; setElement fills it from the support or link (SetElementFromSupport
+// and SetElementFromLink set the type and the external element data). It is built as in the DevKit's
+// StructuralAnalyticalModel_Test: a new element, no memo, renovation status Existing in no renovation filter;
+// of the tool defaults only the layer is taken. The memo of the defaults carries the default support or link,
+// which refers to no member (#3606), and even without it ACAPI_Element_Create threw on a plain point support in
+// Archicad 28 and 30 German with the rest of the defaults' header, such as a renovation filter the element
+// would appear only in (#3842).
 template <typename SetElement>
 GS::ObjectState CreateAnalyticalElement (const API_Guid& classID, const char* typeName, const SetElement& setElement)
 {
-    API_Element element = {};
-    element.header.type = API_ElemType (classID);
-    GSErrCode err = ACAPI_Element_GetDefaults (&element, nullptr);
+    API_Element defaults = {};
+    defaults.header.type = API_ElemType (classID);
+    GSErrCode err = ACAPI_Element_GetDefaults (&defaults, nullptr);
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to get the defaults of the %s.", typeName));
     }
-    UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
+    UseArchicadLayerForMissingDefaultLayer (defaults.header, nullptr);
+
+    API_Element element = {};
+    element.header.type = API_ElemType (classID);
+    element.header.layer = defaults.header.layer;
+    element.header.renovationStatus = API_ExistingStatus;
+    element.header.renovationFilterGuid = APINULLGuid;
     err = setElement (element);
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to fill the %s element.", typeName));
