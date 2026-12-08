@@ -4187,7 +4187,8 @@ static void GetCurtainWallPanelPolygonAndFrames (const API_Element& elem, std::v
 using CWSegmentGridCellID = std::pair<UInt32, API_GridElemID>;
 
 // The reference line of a curtain wall: memo.coords from index 1, one vertex more than the
-// segments, as CreateCurtainWalls and ModifyCurtainWalls write it.
+// segments, as CreateCurtainWalls and ModifyCurtainWalls write it, on the floor plan also after a flip
+// on Archicad 25 and 26 (CurtainWallMemoToFloorPlan, #3791).
 static void AddCurtainWallReferenceLine (const API_Element& elem, GS::ObjectState& typeSpecificDetails)
 {
     API_ElementMemo memo = {};
@@ -4199,7 +4200,7 @@ static void AddCurtainWallReferenceLine (const API_Element& elem, GS::ObjectStat
     const Int32 nCoords = BMGetHandleSize (reinterpret_cast<GSHandle> (memo.coords)) / sizeof (API_Coord) - 1;
     const Int32 nVertices = std::min<Int32> (nCoords, static_cast<Int32> (elem.curtainWall.nSegments) + 1);
     for (Int32 i = 1; i <= nVertices; ++i) {
-        referenceLine (Create2DCoordinateObjectState ((*memo.coords)[i]));
+        referenceLine (Create2DCoordinateObjectState (CurtainWallMemoToFloorPlan (elem.curtainWall, (*memo.coords)[i])));
     }
 }
 

@@ -1,5 +1,5 @@
 {
-  "title": "ModifyCurtainWalls: flipped, offset and nominalWidth are written, read back and leave the rest unchanged",
+  "title": "ModifyCurtainWalls: flipped, offset and nominalWidth are written, read back and leave the rest unchanged; a flipped curtain wall's reference line reads and moves on the floor plan, also on Archicad 25 and 26 (#3791)",
   "minTapir": "2.0.1",
   "steps": [
     {
@@ -49,6 +49,18 @@
       ]
     },
     {
+      "id": "where the flipped curtain wall is drawn",
+      "command": "Get2DBoundingBoxes",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "boundingBoxes2D[0].boundingBox2D.xMin", "approx": 940.0, "tol": 1.0, "name": "flipped: drawn from x 940" },
+        { "path": "boundingBoxes2D[0].boundingBox2D.xMax", "approx": 946.0, "tol": 1.0, "name": "flipped: drawn to x 946" },
+        { "path": "boundingBoxes2D[0].boundingBox2D.yMin", "approx": 940.0, "tol": 1.0, "name": "flipped: drawn at y 940, not mirrored to y -940" },
+        { "path": "boundingBoxes2D[0].boundingBox2D.yMax", "approx": 940.0, "tol": 1.0, "name": "flipped: drawn at y 940, no wider than a curtain wall" }
+      ]
+    },
+    {
       "id": "details after the change",
       "command": "GetDetailsOfElements",
       "creates": false,
@@ -60,8 +72,45 @@
         { "path": "detailsOfElements[0].details.height", "approx": 3.0, "name": "height unchanged" },
         { "path": "detailsOfElements[0].floorIndex", "eq": 0, "name": "home story unchanged" },
         { "path": "detailsOfElements[0].details.referenceLine[0].x", "approx": 940.0, "name": "reference line start x unchanged" },
+        { "path": "detailsOfElements[0].details.referenceLine[0].y", "approx": 940.0, "name": "reference line start y unchanged" },
         { "path": "detailsOfElements[0].details.referenceLine[1].x", "approx": 946.0, "name": "reference line end x unchanged" },
         { "path": "detailsOfElements[0].details.referenceLine[1].y", "approx": 940.0, "name": "reference line end y unchanged" }
+      ]
+    },
+    {
+      "id": "ModifyCurtainWalls: move the reference line of the flipped curtain wall to y 942",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          { "elementId": { "guid": "${cw}" }, "coordinates": [ { "x": 940.0, "y": 942.0 }, { "x": 946.0, "y": 942.0 } ] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "coordinates of the flipped curtain wall accepted" }
+      ]
+    },
+    {
+      "id": "reference line of the flipped curtain wall after the move",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.flipped", "eq": true, "name": "still flipped" },
+        { "path": "detailsOfElements[0].details.referenceLine[0].x", "approx": 940.0, "name": "moved reference line start x" },
+        { "path": "detailsOfElements[0].details.referenceLine[0].y", "approx": 942.0, "name": "moved reference line start y" },
+        { "path": "detailsOfElements[0].details.referenceLine[1].x", "approx": 946.0, "name": "moved reference line end x" },
+        { "path": "detailsOfElements[0].details.referenceLine[1].y", "approx": 942.0, "name": "moved reference line end y" }
+      ]
+    },
+    {
+      "id": "where the moved flipped curtain wall is drawn",
+      "command": "Get2DBoundingBoxes",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "boundingBoxes2D[0].boundingBox2D.yMin", "approx": 942.0, "tol": 1.0, "name": "moved: drawn at y 942, not mirrored to y -942" },
+        { "path": "boundingBoxes2D[0].boundingBox2D.yMax", "approx": 942.0, "tol": 1.0, "name": "moved: drawn at y 942, no wider than a curtain wall" }
       ]
     },
     {
@@ -85,7 +134,9 @@
       "expect": [
         { "path": "detailsOfElements[0].details.flipped", "eq": false, "name": "flipped is false" },
         { "path": "detailsOfElements[0].details.offset", "approx": -0.05, "name": "offset is -0.05" },
-        { "path": "detailsOfElements[0].details.nominalWidth", "approx": 0.25, "name": "nominalWidth not given, so unchanged" }
+        { "path": "detailsOfElements[0].details.nominalWidth", "approx": 0.25, "name": "nominalWidth not given, so unchanged" },
+        { "path": "detailsOfElements[0].details.referenceLine[0].y", "approx": 942.0, "name": "reference line start y after flipping back" },
+        { "path": "detailsOfElements[0].details.referenceLine[1].y", "approx": 942.0, "name": "reference line end y after flipping back" }
       ]
     }
   ]

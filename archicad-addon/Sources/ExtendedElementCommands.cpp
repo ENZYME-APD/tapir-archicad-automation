@@ -16253,7 +16253,8 @@ GS::Optional<GS::UniString> RecreateCurtainWallsCommand::GetRawResponseSchema ()
 // vertex more than the segments, as GetDetailsOfElements reads referenceLine. CreateCurtainWalls
 // passes a slanted curtain wall's points in its plane, but Archicad gives them back on the floor plan
 // (the check create_curtain_walls_angle reads the given points back on Archicad 29), so they are taken
-// as they are, for vertical and slanted curtain walls alike.
+// as they are, for vertical and slanted curtain walls alike, except a vertical one flipped on Archicad
+// 25 or 26 (CurtainWallMemoToFloorPlan, #3791).
 static GS::Optional<GS::UniString> GetCurtainWallReferenceLine (const API_Element& curtainWall, GS::Array<GS::ObjectState>& coordinates)
 {
     API_ElementMemo memo = {};
@@ -16267,7 +16268,7 @@ static GS::Optional<GS::UniString> GetCurtainWallReferenceLine (const API_Elemen
         return GS::UniString ("The reference line of the curtain wall could not be read; give coordinates.");
     }
     for (Int32 i = 1; i <= nVertices; ++i) {
-        coordinates.Push (Create2DCoordinateObjectState ((*memo.coords)[i]));
+        coordinates.Push (Create2DCoordinateObjectState (CurtainWallMemoToFloorPlan (curtainWall.curtainWall, (*memo.coords)[i])));
     }
     return {};
 }
@@ -22496,7 +22497,8 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
             return CreateFailedExecutionResult (APIERR_MEMFULL, "Failed to allocate memory for the reference line.");
         }
         for (UIndex i = 0; i < nCoords; ++i) {
-            (*memo.coords)[i + 1] = Get2DCoordinateFromObjectState (coordinates[i]);
+            // In the plane of the curtain wall as it is now (#3791).
+            (*memo.coords)[i + 1] = CurtainWallFloorPlanToMemo (element.curtainWall, Get2DCoordinateFromObjectState (coordinates[i]));
         }
         ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, nSegments);
         memoMask |= APIMemoMask_Polygon;
@@ -22601,7 +22603,7 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
             const UInt32 nReadBackCoords = static_cast<UInt32> (BMGetHandleSize (reinterpret_cast<GSHandle> (readBackMemo.coords)) / sizeof (API_Coord));
             bool applied = readBack.curtainWall.nSegments + 1 == nCoords && nReadBackCoords >= nCoords + 1;
             for (UIndex i = 0; applied && i < nCoords; ++i) {
-                applied = IsSame2DCoordinate ((*readBackMemo.coords)[i + 1], Get2DCoordinateFromObjectState (coordinates[i]));
+                applied = IsSame2DCoordinate (CurtainWallMemoToFloorPlan (readBack.curtainWall, (*readBackMemo.coords)[i + 1]), Get2DCoordinateFromObjectState (coordinates[i]));
             }
             if (!applied) {
                 return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply the coordinates to the reference line of the curtain wall.");
