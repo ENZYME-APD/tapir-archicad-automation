@@ -1,4 +1,4 @@
-**840 of 840** applicable Tapir commands have a Grasshopper component (100 %): ✅ 840 done, ➖ 2 not applicable.
+**840 of 840** applicable Tapir commands have a Grasshopper component (100 %): ✅ 840 done, ➖ 3 not applicable.
 
 Parameters of the 840 used commands: 🟢 759 every parameter has an input, 🟡 64 the rest through a JSON input, 🟠 17 some parameters missing.
 
@@ -28,6 +28,6 @@ Parameters of the 840 used commands: 🟢 759 every parameter has an input, 🟡
 | Analytical Commands | 100 % | 35 | 35 |  |  |  |  |  |  | 33 |  | 2 |
 | Solid Element Operation Commands | 100 % | 11 | 11 |  |  |  |  |  |  | 11 |  |  |
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  |  | 12 |  |  |
-| Developer Commands | 0 % | 0 |  |  |  |  |  |  | 2 |  |  |  |
+| Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2026-12-08 10:25 UTC.
+Updated 2026-12-08 19:01 UTC.

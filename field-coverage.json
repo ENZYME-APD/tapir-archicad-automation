@@ -1,12 +1,12 @@
 {
- "generatedAt": "2026-12-08 10:26 UTC",
+ "generatedAt": "2026-12-08 19:02 UTC",
  "devkit": 30,
  "counts": {
   "key, written": 1985,
-  "key, read": 1075,
+  "key, read": 1079,
   "not needed": 135,
   "read only": 109,
-  "generic only": 602
+  "generic only": 598
  },
  "types": [
   {
@@ -2510,7 +2510,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segmentID",
@@ -2594,21 +2594,21 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "centroid.y",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "centroid.z",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "className",
@@ -2620,8 +2620,8 @@
    ],
    "counts": {
     "key, written": 13,
-    "generic only": 6,
-    "key, read": 5
+    "generic only": 2,
+    "key, read": 9
    }
   },
   {

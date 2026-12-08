@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-08 10:25 UTC",
+ "generatedAt": "2026-12-08 19:01 UTC",
  "versions": [
   25,
   26,
@@ -4757,16 +4757,20 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3818,
+     "title": "[4/5] Skip the database of a deleted 3D Document in the attribute scans"
+    },
+    {
+     "number": 3761,
+     "title": "Combined test build"
+    },
+    {
      "number": 3751,
      "title": "Create morphs and MEP elements in the model from any window"
     },
     {
      "number": 3750,
      "title": "GetCollisions: give the same answer from any window"
-    },
-    {
-     "number": 3312,
-     "title": "DeleteElements: delete elements the renovation filter hides"
     },
     {
      "number": 3129,
@@ -5782,6 +5786,18 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3821,
+     "title": "CreateLabels: make a Symbol label from libraryPartName when the Label tool default is a Text label"
+    },
+    {
+     "number": 3795,
+     "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
+    },
+    {
+     "number": 3761,
+     "title": "Combined test build"
+    },
+    {
      "number": 3696,
      "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
     },
@@ -6732,6 +6748,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3795,
+     "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
+    },
+    {
      "number": 3761,
      "title": "Combined test build"
     },
@@ -7049,10 +7069,6 @@
     {
      "number": 3750,
      "title": "GetCollisions: give the same answer from any window"
-    },
-    {
-     "number": 3312,
-     "title": "DeleteElements: delete elements the renovation filter hides"
     }
    ],
    "issues": []
@@ -7242,10 +7258,6 @@
     {
      "number": 3750,
      "title": "GetCollisions: give the same answer from any window"
-    },
-    {
-     "number": 3312,
-     "title": "DeleteElements: delete elements the renovation filter hides"
     }
    ],
    "issues": []
@@ -7269,6 +7281,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    },
+    {
+     "number": 3795,
+     "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
+    },
     {
      "number": 3761,
      "title": "Combined test build"
@@ -7511,6 +7531,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3821,
+     "title": "CreateLabels: make a Symbol label from libraryPartName when the Label tool default is a Text label"
+    },
+    {
+     "number": 3761,
+     "title": "Combined test build"
+    },
     {
      "number": 3660,
      "title": "Create analytical supports, links and loads from an empty element, as the DevKit example does"
@@ -7789,6 +7817,14 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3816,
+     "title": "[2/5] CreateCircles makes Circles; zero-length lines and zero radii refused"
+    },
+    {
+     "number": 3761,
+     "title": "Combined test build"
+    },
+    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -7835,6 +7871,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3795,
+     "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
+    },
     {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
@@ -9727,12 +9767,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3560,
-     "title": "Record the commands Archicad is sent from the Tapir palette"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -12479,7 +12514,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3821,
+     "title": "CreateLabels: make a Symbol label from libraryPartName when the Label tool default is a Text label"
+    }
+   ],
    "issues": []
   },
   {
@@ -16811,10 +16851,6 @@
     {
      "number": 3750,
      "title": "GetCollisions: give the same answer from any window"
-    },
-    {
-     "number": 3312,
-     "title": "DeleteElements: delete elements the renovation filter hides"
     }
    ],
    "issues": []
@@ -16866,10 +16902,6 @@
     {
      "number": 3750,
      "title": "GetCollisions: give the same answer from any window"
-    },
-    {
-     "number": 3312,
-     "title": "DeleteElements: delete elements the renovation filter hides"
     }
    ],
    "issues": []
@@ -16921,10 +16953,6 @@
     {
      "number": 3750,
      "title": "GetCollisions: give the same answer from any window"
-    },
-    {
-     "number": 3312,
-     "title": "DeleteElements: delete elements the renovation filter hides"
     }
    ],
    "issues": []
@@ -19562,7 +19590,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3835,
+     "title": "Set3DWindowSettings: keep the zoom after a resize in Archicad 30"
+    }
+   ],
    "issues": []
   },
   {
@@ -19951,7 +19984,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3835,
+     "title": "Set3DWindowSettings: keep the zoom after a resize in Archicad 30"
+    }
+   ],
    "issues": []
   },
   {
@@ -20138,12 +20176,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3560,
-     "title": "Record the commands Archicad is sent from the Tapir palette"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25209,12 +25242,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3783,
-     "title": "CreateCurtainWalls takes offset and flipped; curtain wall checks no longer depend on the template's offset"
-    },
-    {
-     "number": 3761,
-     "title": "Combined test build"
+     "number": 3795,
+     "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
     },
     {
      "number": 3696,
@@ -25231,10 +25260,6 @@
     {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
-    },
-    {
-     "number": 3262,
-     "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
     },
     {
      "number": 3129,
@@ -26668,10 +26693,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3761,
-     "title": "Combined test build"
-    },
-    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -26811,12 +26832,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3761,
-     "title": "Combined test build"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -26850,12 +26866,7 @@
    "olderNames": [],
    "status": "merged",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3761,
-     "title": "Combined test build"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -26889,12 +26900,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3761,
-     "title": "Combined test build"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -26928,7 +26934,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -26945,7 +26956,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -27064,7 +27080,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -27236,8 +27257,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3761,
-     "title": "Combined test build"
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
     }
    ],
    "issues": []
@@ -30594,7 +30615,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -30670,7 +30696,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -30846,16 +30877,16 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3795,
+     "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
+    },
+    {
      "number": 3778,
      "title": "[4/6] GetDetailsOfElements: a curtain wall accessory's pen and library part"
     },
     {
      "number": 3776,
      "title": "[2/6] GetDetailsOfElements: a curtain wall junction's pen, library part and clamped frame orientations"
-    },
-    {
-     "number": 3774,
-     "title": "[1/6] GetDetailsOfElements: curtain wall panel centroid and default panel class"
     },
     {
      "number": 3761,
@@ -30872,10 +30903,6 @@
     {
      "number": 3678,
      "title": "[2/6] Railing default node: the two handrail end models"
-    },
-    {
-     "number": 3312,
-     "title": "DeleteElements: delete elements the renovation filter hides"
     },
     {
      "number": 3129,
@@ -31015,7 +31042,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -31220,7 +31252,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -31275,7 +31312,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -31365,7 +31407,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -32556,7 +32603,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -33467,7 +33519,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -34104,7 +34161,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -34705,7 +34767,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -35022,7 +35089,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -35524,7 +35596,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -35733,7 +35810,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -35891,7 +35973,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -36355,7 +36442,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -36547,7 +36639,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -36627,7 +36724,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -36979,7 +37081,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -37075,7 +37182,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -37320,8 +37432,16 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3783,
-     "title": "CreateCurtainWalls takes offset and flipped; curtain wall checks no longer depend on the template's offset"
+     "number": 3821,
+     "title": "CreateLabels: make a Symbol label from libraryPartName when the Label tool default is a Text label"
+    },
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    },
+    {
+     "number": 3795,
+     "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
     },
     {
      "number": 3761,
@@ -37350,10 +37470,6 @@
     {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
-    },
-    {
-     "number": 3262,
-     "title": "CreateAssociativeDimensionsOnSection: SlabTopFace/SlabBottomFace/SlabOuterFaces presets and one level mark per level on Elevation dimensions"
     },
     {
      "number": 3129,
@@ -38048,7 +38164,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -38105,7 +38226,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -38179,7 +38305,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -38255,7 +38386,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -38329,7 +38465,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -38555,7 +38696,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -39553,7 +39699,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -39744,7 +39895,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -39916,7 +40072,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -40827,7 +40988,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -41428,7 +41594,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -42063,7 +42234,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -42558,7 +42734,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -42930,7 +43111,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -43978,16 +44164,16 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3795,
+     "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
+    },
+    {
      "number": 3778,
      "title": "[4/6] GetDetailsOfElements: a curtain wall accessory's pen and library part"
     },
     {
      "number": 3776,
      "title": "[2/6] GetDetailsOfElements: a curtain wall junction's pen, library part and clamped frame orientations"
-    },
-    {
-     "number": 3774,
-     "title": "[1/6] GetDetailsOfElements: curtain wall panel centroid and default panel class"
     },
     {
      "number": 3761,
@@ -44004,10 +44190,6 @@
     {
      "number": 3678,
      "title": "[2/6] Railing default node: the two handrail end models"
-    },
-    {
-     "number": 3312,
-     "title": "DeleteElements: delete elements the renovation filter hides"
     },
     {
      "number": 3129,
@@ -44103,7 +44285,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -44236,7 +44423,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -44343,6 +44535,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    },
     {
      "number": 2729,
      "title": "SetMEPRoutingParameters: set the transition angle of ducts"
@@ -44860,7 +45056,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -45260,6 +45461,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    },
+    {
      "number": 2729,
      "title": "SetMEPRoutingParameters: set the transition angle of ducts"
     }
@@ -45631,7 +45836,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -45874,6 +46084,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    },
     {
      "number": 2729,
      "title": "SetMEPRoutingParameters: set the transition angle of ducts"
@@ -46472,7 +46686,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -47056,7 +47275,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -47126,16 +47350,16 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3795,
+     "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
+    },
+    {
      "number": 3778,
      "title": "[4/6] GetDetailsOfElements: a curtain wall accessory's pen and library part"
     },
     {
      "number": 3776,
      "title": "[2/6] GetDetailsOfElements: a curtain wall junction's pen, library part and clamped frame orientations"
-    },
-    {
-     "number": 3774,
-     "title": "[1/6] GetDetailsOfElements: curtain wall panel centroid and default panel class"
     },
     {
      "number": 3761,
@@ -47152,10 +47376,6 @@
     {
      "number": 3678,
      "title": "[2/6] Railing default node: the two handrail end models"
-    },
-    {
-     "number": 3312,
-     "title": "DeleteElements: delete elements the renovation filter hides"
     },
     {
      "number": 3129,
@@ -47230,7 +47450,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -47338,7 +47563,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -47411,7 +47641,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -47487,7 +47722,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -47561,7 +47801,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -47822,7 +48067,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {
@@ -48021,7 +48271,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3801,
+     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+    }
+   ],
    "issues": []
   },
   {

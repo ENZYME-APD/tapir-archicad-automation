@@ -1,8 +1,8 @@
 {
- "generatedAt": "2026-12-08 10:25 UTC",
+ "generatedAt": "2026-12-08 19:01 UTC",
  "counts": {
   "done": 840,
-  "not applicable": 2
+  "not applicable": 3
  },
  "parameters": {
   "all": 759,
@@ -27,12 +27,7 @@
    "parameterCount": 0,
    "coveredParameters": [],
    "missingParameters": [],
-   "pullRequests": [
-    {
-     "number": 3560,
-     "title": "Record the commands Archicad is sent from the Tapir palette"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -2637,12 +2632,7 @@
    "parameterCount": 0,
    "coveredParameters": [],
    "missingParameters": [],
-   "pullRequests": [
-    {
-     "number": 3560,
-     "title": "Record the commands Archicad is sent from the Tapir palette"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -4967,7 +4957,7 @@
    "id": "DeleteElements",
    "group": "Element Commands",
    "version": "1.2.1",
-   "brief": "Deletes elements, each in the database that contains it (the floor plan, a section, a worksheet, a layout, ...), whichever window is the current one; the current window stays. The zones of the call are deleted before all the other elements, so an automatic zone deleted together with its bounding walls is gone before its boundary is; deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found' dialog, which blocks the command until someone clicks it in Archicad. Returns an execution result for each input element: an element that could not be deleted (for example because its layer is locked) or a guid that is not in the project gets a failed execution result instead of being skipped silently, and does not stop the other elements from being deleted. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each element that passes the checks made before deleting gets wouldDelete, so a script can preview a deletion before making it.",
+   "brief": "Deletes elements, each in the database that contains it (the floor plan, a section, a worksheet, a layout, ...), whichever window is the current one; the current window stays. An element the renovation filter of the current window hides (a New element on an existing-state plan), which Archicad would silently keep, is deleted under another of the project's renovation filters that shows it, and the window gets its own filter back; with none that shows it, or in a section, elevation or 3D document that does not rebuild itself, it gets a failed execution result that says so. The zones of the call are deleted before all the other elements, so an automatic zone deleted together with its bounding walls is gone before its boundary is; deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found' dialog, which blocks the command until someone clicks it in Archicad. Returns an execution result for each input element: an element that could not be deleted (for example because its layer is locked) or a guid that is not in the project gets a failed execution result instead of being skipped silently, and does not stop the other elements from being deleted. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each element that passes the checks made before deleting gets wouldDelete, so a script can preview a deletion before making it.",
    "status": "done",
    "reason": "",
    "components": [
@@ -5515,12 +5505,7 @@
    "missingParameters": [
     "wallsData.endThickness"
    ],
-   "pullRequests": [
-    {
-     "number": 3560,
-     "title": "Record the commands Archicad is sent from the Tapir palette"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -6584,7 +6569,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 13,
+   "parameterCount": 15,
    "coveredParameters": [
     "curtainWallsData",
     "curtainWallsData.angle",
@@ -6592,9 +6577,11 @@
     "curtainWallsData.coordinates",
     "curtainWallsData.drawIndex",
     "curtainWallsData.favoriteName",
+    "curtainWallsData.flipped",
     "curtainWallsData.floorIndex",
     "curtainWallsData.height",
     "curtainWallsData.id",
+    "curtainWallsData.offset",
     "curtainWallsData.primaryPattern",
     "curtainWallsData.secondaryPattern",
     "curtainWallsData.zCoordinate"
@@ -6660,7 +6647,7 @@
    "id": "CreateAssociativeDimensionsOnSection",
    "group": "Element Commands",
    "version": "1.4.0",
-   "brief": "Creates associative dimensions on section elements using common wall, slab, beam, column, door and window presets: linear by default, or cumulative, baseline or elevation dimensions (appearance), e.g. level marks. The preset points of multiple section elements can be merged into one continuous dimension chain via sectionElementIds. For Opening tool elements, which Archicad does not associate with dimensions, the OpeningEdges preset places fixed points at their edges instead.",
+   "brief": "Creates associative dimensions on section elements using common wall, slab, beam, column, door and window presets: linear by default, or cumulative, baseline or elevation dimensions (appearance), e.g. level marks. The preset points of multiple section elements can be merged into one continuous dimension chain via sectionElementIds. The SlabTopFace, SlabBottomFace and SlabOuterFaces presets dimension only the top, bottom or both outer faces of slabs, and slab face points at the same level are kept once on an Elevation dimension (mergeCoincidentPoints), so no level mark is drawn twice. For Opening tool elements, which Archicad does not associate with dimensions, the OpeningEdges preset places fixed points at their edges instead.",
    "status": "done",
    "reason": "",
    "components": [
@@ -6670,7 +6657,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 34,
+   "parameterCount": 35,
    "coveredParameters": [
     "dimensionsData",
     "dimensionsData.direction",
@@ -6692,6 +6679,7 @@
     "dimensionsData.layeredElementDimensions",
     "dimensionsData.linePen",
     "dimensionsData.marker",
+    "dimensionsData.mergeCoincidentPoints",
     "dimensionsData.onlyDimensionText",
     "dimensionsData.openingHeightsInChain",
     "dimensionsData.openingHeightsNominal",
@@ -20957,7 +20945,7 @@
    "id": "CreateAnalyticalLoadCombinations",
    "group": "Analytical Commands",
    "version": "1.8.0",
-   "brief": "Creates structural analysis load combinations, optionally with their load factors, in one undo step and returns their identifiers. The combination type is available from Archicad 27.",
+   "brief": "Creates structural analysis load combinations, optionally with their load factors, in one undo step and returns their identifiers. The combination type is available from Archicad 27. nationalStandard is only accepted for the ANS category and type not for ANS and ALS, as Archicad keeps them only there. A combination is read back after it is created; when Archicad did not keep its nationalStandard or type, it is deleted again and its item is an error.",
    "status": "done",
    "reason": "",
    "components": [
@@ -21992,6 +21980,21 @@
    "components": [],
    "parameters": null,
    "parameterCount": 3,
+   "coveredParameters": [],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
+  },
+  {
+   "id": "TestProgressRing",
+   "group": "Developer Commands",
+   "version": "2.2.1",
+   "brief": "Counts for a few seconds while the Tapir Palette shows the count as a progress ring over its Run button, what runs over the script pop-up and a red Stop button over the star, so that a tester can see whether Archicad repaints the palette while a command keeps its main thread and whether Esc and the Stop button stop the command (#2193). Returns the steps counted and what stopped them. Used by Tapir developers and testers.",
+   "status": "not applicable",
+   "reason": "developer command that tests the palette's progress ring, for testers",
+   "components": [],
+   "parameters": null,
+   "parameterCount": 4,
    "coveredParameters": [],
    "missingParameters": [],
    "pullRequests": [],
