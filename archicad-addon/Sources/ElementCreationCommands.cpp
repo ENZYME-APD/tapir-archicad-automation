@@ -10391,7 +10391,7 @@ GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_
 // dimensions, floor plan dimensions and hatches (API_NoteType) and Archicad refuses on level
 // dimensions (#3059). A level dimension text takes textAngle, opaque, frame, backgroundPen and framePen.
 static const char* const LevelDimensionTextBoxRefusedKeys[] = {
-    "justification", "anchorRow", "anchorPoint", "anchorAtTextEnd", "leaderPen", "leaderLineTypeId",
+    "layerId", "justification", "anchorRow", "anchorPoint", "anchorAtTextEnd", "leaderPen", "leaderLineTypeId",
     "leaderShape", "arrowType", "arrowVisible", "arrowPen", "arrowSize"
 };
 
@@ -10953,6 +10953,45 @@ static GS::Optional<GS::ObjectState> GetAngleDimensionLine (const GS::ObjectStat
     return {};
 }
 
+// The keys of the 3D locations of the points of a #/AngleDimensionLine, in the order of the four
+// reference points (API base[].loc3D): firstLine's two, then secondLine's.
+static const char* const AngleDimensionLineKeys[] = { "firstLine", "secondLine" };
+static const char* const AngleDimensionPoint3DKeys[] = { "begCoordinate3D", "endCoordinate3D" };
+
+// The 3D locations of the points (begCoordinate3D, endCoordinate3D) are only read: Archicad refused
+// to create a floor plan angle dimension with base[].loc3D set, even with z 0 and x and y those of
+// the plan points (community test of #3686). An item that gives one is refused, naming it.
+static GS::Optional<GS::ObjectState> RefuseAngleDimensionPoints3D (const GS::ObjectState& parameters)
+{
+    for (UInt32 line = 0; line < 2; ++line) {
+        const GS::ObjectState* lineOS = parameters.Get (AngleDimensionLineKeys[line]);
+        if (lineOS == nullptr) {
+            continue;
+        }
+        for (UInt32 point = 0; point < 2; ++point) {
+            if (lineOS->Contains (AngleDimensionPoint3DKeys[point])) {
+                return CreateErrorResponse (APIERR_BADPARS, GS::UniString ("'") + AngleDimensionLineKeys[line] + "." + AngleDimensionPoint3DKeys[point] +
+                    "' cannot be written: Archicad refuses to create an angle dimension with the 3D location of a point. Leave it out; GetDetailsOfElements returns it.");
+            }
+        }
+    }
+    return {};
+}
+
+// The two measured lines of an angle dimension as #/AngleDimensionLine returns them, with the
+// 3D locations of their points. Used by GetDetailsOfElements (ElementCommands.cpp).
+void AddAngleDimensionLinesDetails (const API_AngleDimensionType& angleDimension, GS::ObjectState& details)
+{
+    for (UInt32 line = 0; line < 2; ++line) {
+        GS::ObjectState lineOS;
+        lineOS.Add ("begCoordinate", Create2DCoordinateObjectState (angleDimension.base[line * 2].loc));
+        lineOS.Add ("endCoordinate", Create2DCoordinateObjectState (angleDimension.base[line * 2 + 1].loc));
+        lineOS.Add ("begCoordinate3D", Create3DCoordinateObjectState (angleDimension.base[line * 2].loc3D));
+        lineOS.Add ("endCoordinate3D", Create3DCoordinateObjectState (angleDimension.base[line * 2 + 1].loc3D));
+        details.Add (AngleDimensionLineKeys[line], lineOS);
+    }
+}
+
 // Writes the two measured lines and the arc position of a static angle dimension, as
 // Do_CreateStaticAngleDimension of the DevKit's Element_Test example creates it: the four
 // reference points, the arc position and its center, the intersection of the two (infinite)
@@ -11093,6 +11132,7 @@ static GS::ObjectState CreateDimensionTextBoxObjectState (const API_NoteType& no
 GS::ObjectState CreateDimensionNoteObjectState (const API_NoteType& note)
 {
     GS::ObjectState os = CreateDimensionTextBoxObjectState (note);
+    os.Add ("layerId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LayerID, note.noteLayer)));
     os.Add ("justification", JustificationToString (note.just));
     os.Add ("anchorRow", note.rowAnchor == 1 ? "Last" : "First");
     os.Add ("anchorPoint", LabelAnchorPointToString (note.anchorPoint));
@@ -11153,6 +11193,11 @@ GS::Optional<GS::ObjectState> ApplyDimensionNote (const GS::ObjectState& noteOS,
     }
     if (given && noteMask != nullptr) {
         ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, framePen);
+    }
+    // The layer of the text (noteLayer) is only read: Archicad kept the old one when an angle
+    // dimension was created or modified with another (community test of #3686, AC27).
+    if (noteOS.Contains ("layerId")) {
+        return CreateErrorResponse (APIERR_BADPARS, "'" + path + ".layerId' cannot be written: Archicad does not keep the layer of a dimension text. Leave it out; GetDetailsOfElements returns it.");
     }
 
     GS::UniString name;
@@ -11500,6 +11545,10 @@ GS::Optional<GS::ObjectState> CreateAngleDimensionsCommand::SetTypeSpecificParam
     const auto geometryError = SetAngleDimensionGeometry (element, a1, a2, b1, b2, arcPosition);
     if (geometryError.HasValue ()) {
         return geometryError;
+    }
+    const auto points3DError = RefuseAngleDimensionPoints3D (parameters);
+    if (points3DError.HasValue ()) {
+        return points3DError;
     }
 
     Int32 floorIndex = 0;
