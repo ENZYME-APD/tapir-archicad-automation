@@ -1,0 +1,211 @@
+name: Combined test build
+
+# One build of every pull request waiting for a test in Archicad, so testers' community test runners
+# test them all in one Archicad session per version instead of one session per pull request.
+#
+# Twice a day (and by hand) this:
+#   - takes every open, non-draft pull request of this repository labelled needs-test, oldest first;
+#   - leaves out (lists under "left") one whose head has a failed archicad-test status (tested alone,
+#     so a change that crashes Archicad does not stop the others' checks), whose add-on build check has
+#     not succeeded on its head, which changes .github/ (a commit made with GITHUB_TOKEN cannot), or
+#     which does not merge with the others;
+#   - merges the rest into main and pushes the result as ONE commit on main (its tree, main as its only
+#     parent) to the test-bundle branch, so the commit changes nothing under .github/ either;
+#   - keeps one pull request open from test-bundle, labelled needs-test (the runners test it) and
+#     do-not-merge (auto-merge never merges it), whose body names its commit, members and left-out ones:
+#       <!-- test-bundle: {"built": ..., "commit": ..., "members": {"<n>": "<head sha>"}, "left": [...]} -->
+#   - vouches for that body with the commit status `test-bundle` on its commit, naming the SHA-256 of the
+#     manifest: any job with the repository's token can open such a pull request, a bot's model run too,
+#     but only jobs that run no model hold statuses: write, so the runner trusts no other list;
+#   - dispatches the add-on build check on test-bundle (a GITHUB_TOKEN push starts none).
+#
+# The runner (tools/community-test-runner, test_bundle) tests that build with the checks of all members,
+# posts the whole report on the combined pull request and, on each member whose own rows all passed,
+# those rows as a result for the member's head, so archicad_test_status.yml and auto-merge treat it as
+# that head's test. Members wait for the combined build instead of being tested alone; left-out ones and
+# those it does not pass (a failure is always confirmed on the member's own build) are tested alone. Without members the pull request is closed.
+# The review bot skips it (claude_pr_review.yml). TEST_BUNDLE=false turns this off.
+#
+# Security: no model; it checks out and merges pull request code but never runs it (the build check
+# builds it, as it builds each pull request), and only from branches of this repository.
+
+on:
+  schedule:
+    - cron: '23 4,16 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: test-bundle
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    if: vars.TEST_BUNDLE != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write        # push test-bundle
+      pull-requests: write   # open, edit or close its pull request
+      issues: write          # its labels
+      actions: write         # dispatch the build check
+      statuses: write        # the test-bundle status that vouches for the list (this job runs no model)
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      BRANCH: test-bundle
+      LABEL: needs-test
+      MAX_MEMBERS: ${{ vars.TEST_BUNDLE_MAX || '40' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      # The issue the runners post their results of main itself on (test_baseline in the runner): with
+      # every check, once a day per tester and Archicad version, so a failure that main has too in a
+      # tester's Archicad is told from one of a change. Only this workflow's issue is used.
+      - name: Keep the baseline issue open
+        run: |
+          set -euo pipefail
+          open=$(gh api "repos/$REPO/issues?labels=test-baseline&state=open&per_page=10" \
+            --jq '[.[] | select(.pull_request == null and .user.login == "github-actions[bot]")] | length')
+          if [ "$open" -gt 0 ]; then
+            echo "The baseline issue is open."
+            exit 0
+          fi
+          gh api "repos/$REPO/labels" -f name=test-baseline -f color=0E8A16 \
+            -f description="Community test results of main itself" >/dev/null 2>&1 || true
+          cat > baseline.md <<'BODY'
+          The community test runner tests the newest build of `main` here with every check in `archicad-addon/Test/checks/`, once a day per tester and Archicad version, after the pull requests it tests (`test_baseline` in `tools/community-test-runner`). Each result is one comment whose first line is the usual `tapir-test:` line.
+
+          - A check that fails here fails on `main` in that tester's Archicad and language, so a pull request's test that fails the same way is not that pull request's fault (the review reads this issue).
+          - A check that fails here is something already merged that does not work there, or a setup step that Archicad refuses: each is worth an issue of its own.
+
+          Kept open by `.github/workflows/test_bundle.yml` (a closed one is opened again). Results only: nothing here sets a commit status or merges anything.
+          BODY
+          gh api "repos/$REPO/issues" -f title="Main in testers' Archicads (community test baseline)" \
+            -f "labels[]=test-baseline" -F body=@baseline.md --jq '"Opened " + .html_url'
+
+      - name: Merge what waits for a test
+        id: merge
+        run: |
+          set -euo pipefail
+          case "$MAX_MEMBERS" in ''|*[!0-9]*|0) MAX_MEMBERS=40 ;; esac
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          main=$(git rev-parse HEAD)
+
+          pulls='[]'
+          for page in 1 2 3 4 5; do
+            part=$(gh api "repos/$REPO/pulls?state=open&sort=created&direction=asc&per_page=100&page=$page")
+            pulls=$(jq -s '.[0] + .[1]' <(echo "$pulls") <(echo "$part"))
+            [ "$(jq length <<<"$part")" -lt 100 ] && break
+          done
+          jq -c --arg repo "$REPO" --arg label "$LABEL" --arg branch "$BRANCH" '
+            [.[] | select((.draft | not) and .head.repo.full_name == $repo and .head.ref != $branch
+                          and ([.labels[].name] | index($label)))
+                 | {number, sha: .head.sha}] | sort_by(.number) | .[]' <<<"$pulls" > candidates.jsonl
+          echo "$(wc -l < candidates.jsonl) pull request(s) labelled $LABEL"
+
+          members='{}'
+          left='[]'
+          leave() { left=$(jq -c --argjson n "$1" --arg why "$2" '. + [{number: $n, why: $why}]' <<<"$left"); echo "#$1 left out: $2"; }
+          while read -r pull; do
+            n=$(jq -r .number <<<"$pull")
+            sha=$(jq -r .sha <<<"$pull")
+            if [ "$(jq length <<<"$members")" -ge "$MAX_MEMBERS" ]; then leave "$n" "the combined build is full ($MAX_MEMBERS)"; continue; fi
+            failed=$(gh api "repos/$REPO/commits/$sha/status" \
+              --jq '[.statuses[] | select((.context | startswith("archicad-test/")) and .state == "failure")] | length')
+            if [ "$failed" -gt 0 ]; then leave "$n" "a test of its head failed: tested alone"; continue; fi
+            built=$(gh api "repos/$REPO/actions/workflows/archicad_addon_build_check.yml/runs?head_sha=$sha&per_page=20" \
+              --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')
+            if [ "$built" -eq 0 ]; then leave "$n" "its add-on build has not succeeded yet"; continue; fi
+            github=0
+            for page in 1 2 3 4 5 6 7 8 9 10; do
+              files=$(gh api "repos/$REPO/pulls/$n/files?per_page=100&page=$page")
+              github=$((github + $(jq '[.[] | select(.filename | startswith(".github/"))] | length' <<<"$files")))
+              [ "$(jq length <<<"$files")" -lt 100 ] && break
+            done
+            if [ "$github" -gt 0 ]; then leave "$n" "it changes .github/"; continue; fi
+            if ! git fetch -q origin "pull/$n/head" || [ "$(git rev-parse FETCH_HEAD)" != "$sha" ]; then
+              leave "$n" "its head could not be fetched"; continue
+            fi
+            if git merge -q --no-ff --no-edit -m "Combined test build: #$n" FETCH_HEAD; then
+              members=$(jq -c --arg n "$n" --arg sha "$sha" '. + {($n): $sha}' <<<"$members")
+              echo "#$n merged"
+            else
+              git merge --abort
+              leave "$n" "it conflicts with the pull requests merged before it"
+            fi
+          done < candidates.jsonl
+
+          count=$(jq length <<<"$members")
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          jq -c . <<<"$members" > members.json
+          jq -c . <<<"$left" > left.json
+          if [ "$count" -eq 0 ]; then
+            echo "Nothing to combine."
+            exit 0
+          fi
+          list=$(jq -r 'keys | map("#" + .) | join(" ")' members.json)
+          commit=$(git commit-tree "$(git rev-parse 'HEAD^{tree}')" -p "$main" \
+            -m "Combined test build of $count pull request(s)" -m "$list" -m "Made by test_bundle.yml; never merged.")
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          if ! git push -q --force origin "$commit:refs/heads/$BRANCH"; then
+            # A force push that GitHub refuses (it compares with the old commit): start the branch anew.
+            git push -q origin --delete "$BRANCH" || true
+            git push -q origin "$commit:refs/heads/$BRANCH"
+          fi
+          echo "test-bundle is $commit"
+
+      - name: Open, update or close its pull request and build it
+        env:
+          COUNT: ${{ steps.merge.outputs.count }}
+          COMMIT: ${{ steps.merge.outputs.commit }}
+        run: |
+          set -euo pipefail
+          number=$(gh api "repos/$REPO/pulls?state=open&head=${REPO%%/*}:$BRANCH&per_page=10" \
+            --jq '[.[] | select(.user.login == "github-actions[bot]")] | .[0].number // empty')
+          if [ "${COUNT:-0}" -eq 0 ]; then
+            if [ -n "$number" ]; then
+              gh api -X PATCH "repos/$REPO/pulls/$number" -f state=closed >/dev/null
+              echo "Closed #$number: nothing waits for a test."
+            fi
+            exit 0
+          fi
+          built=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          manifest=$(jq -cn --arg built "$built" --arg commit "$COMMIT" --slurpfile members members.json --slurpfile left left.json \
+            '{built: $built, commit: $commit, members: $members[0], left: [$left[0][].number]}')
+          {
+            echo "The pull requests below that wait for a test in Archicad, merged into one build, so testers' community test runners test them all in one Archicad session per version (\`.github/workflows/test_bundle.yml\`). Each member gets its own result from the runner, for its own head. **Never merged** (\`do-not-merge\`); remade twice a day."
+            echo
+            echo "| Member | Head |"
+            echo "| --- | --- |"
+            jq -r 'to_entries[] | "| #\(.key) | \(.value[0:7]) |"' members.json
+            if [ "$(jq length left.json)" -gt 0 ]; then
+              echo
+              echo "Left out (tested alone):"
+              echo
+              jq -r '.[] | "- #\(.number): \(.why)"' left.json
+            fi
+            echo
+            echo "<!-- test-bundle: $manifest -->"
+          } > body.md
+          digest=$(printf '%s' "$manifest" | sha256sum | cut -d' ' -f1)
+          if [ -n "$number" ]; then
+            gh api -X PATCH "repos/$REPO/pulls/$number" -F body=@body.md >/dev/null
+          else
+            number=$(gh api "repos/$REPO/pulls" -f title="Combined test build" -f head="$BRANCH" -f base=main \
+              -F body=@body.md --jq .number)
+          fi
+          gh api "repos/$REPO/issues/$number/labels" -f "labels[]=$LABEL" -f "labels[]=do-not-merge" >/dev/null
+          gh api "repos/$REPO/statuses/$COMMIT" -f state=success -f context=test-bundle \
+            -f description="made by test_bundle.yml, list $digest" >/dev/null
+          echo "#$number holds $COUNT pull request(s) at $COMMIT"
+          gh workflow run archicad_addon_build_check.yml --repo "$REPO" --ref "$BRANCH" \
+            || echo "::warning::could not start the build check on $BRANCH"
+          {
+            echo "### Combined test build #$number"
+            echo
+            cat body.md
+          } >> "$GITHUB_STEP_SUMMARY"
