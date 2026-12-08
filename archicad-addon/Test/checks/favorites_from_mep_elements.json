@@ -297,7 +297,7 @@
         {
           "path": "executionResults[0].success",
           "eq": true,
-          "name": "updated (2.2.0: 'Failed to get details of the element')"
+          "name": "updated (main: 'Failed to get details of the element')"
         }
       ]
     },
@@ -367,7 +367,7 @@
         {
           "path": "executionResults[0].success",
           "eq": true,
-          "name": "created (2.2.0: 'Failed to get details of the element')"
+          "name": "created (main: 'Failed to create the favorite')"
         }
       ]
     },
@@ -389,7 +389,7 @@
         {
           "path": "executionResults[0].success",
           "eq": true,
-          "name": "updated (2.2.0: 'Failed to get details of the element')"
+          "name": "updated (main: 'Failed to update the favorite')"
         }
       ]
     }
