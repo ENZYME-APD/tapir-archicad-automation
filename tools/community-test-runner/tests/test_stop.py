@@ -227,6 +227,7 @@ class RunInstalledTest(unittest.TestCase):
                 mock.patch.object(r, "restore_all", return_value=0), \
                 mock.patch.object(r, "select_pulls", return_value=pulls), \
                 mock.patch.object(r, "archicad_running", return_value=False), \
+                mock.patch.object(r, "test_baseline", return_value=None), \
                 mock.patch.object(r, "test_pull", test_pull):
             results = r.run_pass(cfg, True, log=logged.append, control=r.Control())
         self.assertEqual(tested, [1])  # the second pull request is not started
