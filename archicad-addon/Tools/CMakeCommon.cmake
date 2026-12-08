@@ -78,15 +78,19 @@ function (LinkGSLibrariesToProject target acVersion devKitDir)
         endif ()
     else ()
         find_library (CocoaFramework Cocoa)
+        # CGEventSourceKeyState and the mouse event counter of SystemInput.cpp (#2193)
+        find_library (ApplicationServicesFramework ApplicationServices)
         if (${acVersion} LESS 27)
             target_link_libraries (${target}
                 "${devKitDir}/Lib/Mactel/libACAP_STAT.a"
                 ${CocoaFramework}
+                ${ApplicationServicesFramework}
             )
         else ()
             target_link_libraries (${target}
                 "${devKitDir}/Lib/libACAP_STAT.a"
                 ${CocoaFramework}
+                ${ApplicationServicesFramework}
             )
         endif ()
     endif ()
@@ -212,6 +216,9 @@ function (GenerateAddOnProject target acVersion devKitDir addOnName addOnSources
         "${AddOnSourcesFolderAbsolute}/APIEnvir.h"
         <ACAPinc.h>
     )
+    # SystemInput.cpp asks the operating system for key presses and clicks with windows.h or the macOS
+    # ApplicationServices headers alone, which define names the GS headers use too (#2193).
+    set_source_files_properties ("${AddOnSourcesFolderAbsolute}/SystemInput.cpp" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 
     set_target_properties (${target} PROPERTIES OUTPUT_NAME ${addOnName})
     # The git commit the add-on is built from (ADDON_BUILD_COMMIT), shown in the About dialog so
