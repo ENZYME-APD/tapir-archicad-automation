@@ -24,7 +24,10 @@
       },
       "save": {
         "group": "loadGroupIds[0].loadGroupId.guid"
-      }
+      },
+      "expect": [
+        { "path": "loadGroupIds[0].loadGroupId.guid", "exists": true, "name": "load group created" }
+      ]
     },
     {
       "id": "load case",
@@ -38,7 +41,10 @@
       },
       "save": {
         "case": "loadCaseIds[0].loadCaseId.guid"
-      }
+      },
+      "expect": [
+        { "path": "loadCaseIds[0].loadCaseId.guid", "exists": true, "name": "load case created" }
+      ]
     },
     {
       "id": "beam",

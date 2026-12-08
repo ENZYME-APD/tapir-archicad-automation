@@ -1783,10 +1783,19 @@ GS::ObjectState CreateAnalyticalLoadElement (const API_Guid& classID, const char
     return CreateElementIdObjectState (element.header.guid);
 }
 
-GS::Optional<GS::ObjectState> CheckLoadedMember (const AnalyticalMemberSet& members, const API_AnalyticalMemberPartRef& loadedMemberPartRef)
+GSErrCode TAPIR_GetAnalyticalLoadCase (const API_Guid& loadCaseGuid, API_AnalyticalLoadCase& loadCase);
+
+// A load is only passed to ACAPI_Element_Create when it is on a member and in a load case that exists:
+// Archicad does not check either itself and may exit on such a load (#3523, #3650), as it accepts a load
+// combination with a load case that does not exist (#3662).
+GS::Optional<GS::ObjectState> CheckLoadedMember (const AnalyticalMemberSet& members, const API_AnalyticalMemberPartRef& loadedMemberPartRef, const API_Guid& loadCaseGuid)
 {
     if (!members.Contains (loadedMemberPartRef.elemGuid)) {
         return CreateErrorResponse (APIERR_BADID, "The loaded element is not a member of the Structural Analytical Model.");
+    }
+    API_AnalyticalLoadCase loadCase = {};
+    if (TAPIR_GetAnalyticalLoadCase (loadCaseGuid, loadCase) != NoError || loadCase.loadCaseGuid != loadCaseGuid) {
+        return CreateErrorResponse (APIERR_BADPARS, "The load case " + APIGuidToString (loadCaseGuid) + " does not exist.");
     }
     return GS::NoValue;
 }
@@ -1809,7 +1818,7 @@ GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS, const Analy
         API_AnalyticalPointLoadType pointLoad {};
         GS::Optional<GS::ObjectState> error = GetAnalyticalPointLoadFromObjectState (*pointLoadOS, pointLoad);
         if (!error.HasValue ()) {
-            error = CheckLoadedMember (members, pointLoad.loadedMemberPartRef);
+            error = CheckLoadedMember (members, pointLoad.loadedMemberPartRef, pointLoad.analyticalPointLoadSettings.loadCaseId);
         }
         if (error.HasValue ()) {
             return *error;
@@ -1829,7 +1838,7 @@ GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS, const Analy
         API_AnalyticalEdgeLoadType edgeLoad {};
         error = GetAnalyticalEdgeLoadFromObjectState (*edgeLoadOS, edgeLoad);
         if (!error.HasValue ()) {
-            error = CheckLoadedMember (members, edgeLoad.loadedMemberPartRef);
+            error = CheckLoadedMember (members, edgeLoad.loadedMemberPartRef, edgeLoad.analyticalEdgeLoadSettings.loadCaseId);
         }
         if (error.HasValue ()) {
             return *error;
@@ -1848,7 +1857,7 @@ GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS, const Analy
     API_AnalyticalSurfaceLoadType surfaceLoad {};
     error = GetAnalyticalSurfaceLoadFromObjectState (*surfaceLoadOS, surfaceLoad);
     if (!error.HasValue ()) {
-        error = CheckLoadedMember (members, surfaceLoad.loadedMemberPartRef);
+        error = CheckLoadedMember (members, surfaceLoad.loadedMemberPartRef, surfaceLoad.analyticalSurfaceLoadSettings.loadCaseId);
     }
     if (error.HasValue ()) {
         return *error;
