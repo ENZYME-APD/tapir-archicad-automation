@@ -115,6 +115,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          field_coverage_rules.json) and the next issue of its open fields
                          for the issue bot (field_coverage_issue.py),
                          Archicad version list reader and updater (devkits.py),
+                         the test-blocker issues for checks that fail on main itself
+                         (baseline_failures.py),
                          Community page data (generate_community_data.py),
                          release downloads and their daily history (generate_download_data.py),
                          the test runner's download for the website (package_test_runner.py),
@@ -907,6 +909,19 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   review reads it to tell a failure `main` has too from one of the change, and the issue bot's `reply`
   job ignores `tapir-test:` comments. The runner tests a pull request that fixes an open `test-blocker`
   issue before the others. No model; `TEST_BUNDLE=false` turns it off.
+- `baseline_failure_issues.yml` — turns what fails on `main` itself into work, most often after a new
+  Archicad version, when the add-on builds for it but something behaves differently there. On every
+  `tapir-test:` result posted on the `test-baseline` issue (and daily, and by hand),
+  `tools/baseline_failures.py` reads trusted testers' results (as `archicad_test_status.yml` counts them),
+  each tester's latest per Archicad version and language from the last three days, and for each check file
+  that fails there, confirmed by that tester's result before or by another tester's, and that no open
+  `test-blocker` issue names, opens a `test-blocker` issue (at most `BASELINE_ISSUES_MAX`, default 3, per
+  run) with the failing rows and where it passes, and starts the issue bot on it: fix the command, or the
+  check when it relies on what that version or language lacks (never by weakening it), or say what
+  Archicad refuses. The label puts its fix first in the runners' queue, and the review finds it when a pull
+  request's test fails the same way. After such an issue is closed, only results posted after the close
+  count for that check. No model; it checks out only the script from `main`; `BASELINE_ISSUES=false`
+  turns it off.
 - `try_again_notice.yml` — after the add-on build check of a new head succeeds (`workflow_run`), hourly
   and by hand: on every open, non-draft pull request labelled `needs-try` that someone tried, when no
   `tapir-try:` result names its head and that head has a successful build, posts one comment per
