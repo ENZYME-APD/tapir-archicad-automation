@@ -3486,6 +3486,11 @@ GS::Optional<GS::ObjectState> CreateLineElementsCommand::SetTypeSpecificParamete
     parameters.Get ("endCoordinate", endCoordinate);
     element.line.endC = Get2DCoordinateFromObjectState (endCoordinate);
 
+    // Archicad created a line whose ends coincide and answered success (#3814).
+    if (std::hypot (element.line.endC.x - element.line.begC.x, element.line.endC.y - element.line.begC.y) < 1e-6) {
+        return CreateErrorResponse (APIERR_BADPARS, "The line was not created: its begCoordinate and endCoordinate are the same point.");
+    }
+
     const GS::Optional<GS::ObjectState> settingsError = SetLineFamilySettingsParameters (parameters, element.line.linePen, element.line.ltypeInd, element.line.roomSeparator, element.line.determination);
     if (settingsError.HasValue ()) {
         return settingsError;
@@ -3539,7 +3544,8 @@ GS::Optional<GS::UniString> CreateArcsCommand::GetInputParametersSchema () const
                         "$ref": "#/Coordinate2D"
                     },
                     "radius": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Radius of the arc. An item with a radius of 0 or less is refused and creates nothing."
                     },
                     "begAngle": {
                         "type": "number",
@@ -3598,6 +3604,10 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
     element.arc.origC = Get2DCoordinateFromObjectState (origin);
 
     parameters.Get ("radius", element.arc.r);
+    // Archicad created an arc of radius 0 and answered success (#3814).
+    if (element.arc.r <= 0.0) {
+        return CreateErrorResponse (APIERR_BADPARS, "The arc was not created: its radius must be greater than 0.");
+    }
     element.arc.angle = 0.0;
     element.arc.ratio = 1.0;
     parameters.Get ("angle", element.arc.angle);
@@ -3662,7 +3672,8 @@ GS::Optional<GS::UniString> CreateCirclesCommand::GetInputParametersSchema () co
                         "$ref": "#/Coordinate2D"
                     },
                     "radius": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Radius of the circle. An item with a radius of 0 or less is refused and creates nothing. The new element is read back, and the item fails when Archicad did not store it as a Circle."
                     },)") + LineFamilySettingsSchemaProperties +R"(
                 },
                 "additionalProperties": false,
@@ -3698,8 +3709,17 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     element.circle.origC = Get2DCoordinateFromObjectState (origin);
 
     parameters.Get ("radius", element.circle.r);
+    // Archicad created a circle of a negative radius and answered success (#3814).
+    if (element.circle.r <= 0.0) {
+        return CreateErrorResponse (APIERR_BADPARS, "The circle was not created: its radius must be greater than 0.");
+    }
     element.circle.angle = 0.0;
     element.circle.ratio = 1.0;
+    // Arcs and circles share one element structure, and Archicad tells a circle by whole: without it
+    // the new element was stored as an Arc, from the angles of the Arc/Circle tool defaults (#3814).
+    // The DevKit's Interface_Functions example makes a circle the same way, and its Do_Arc_Edit turns
+    // a circle into an arc by clearing whole.
+    element.circle.whole = true;
 
     // Checked here and written by ApplyLineCategoryAfterCreate, as for an Arc (#3671).
     short checkedDetermination = element.circle.determination;
@@ -3708,7 +3728,24 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
 
 GSErrCode CreateCirclesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
 {
-    return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
+    const GSErrCode err = ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
+    if (err != NoError) {
+        return err;
+    }
+    // A circle that Archicad stored as an Arc is no circle: it took arrowheads, and a favorite made
+    // from it was an Arc favorite (#3814). The item fails instead of answering success.
+    API_Elem_Head head = {};
+    head.guid = newElementGuid;
+    const GSErrCode headErr = ACAPI_Element_GetHeader (&head);
+    if (headErr != NoError) {
+        failureReason = "its type could not be read back";
+        return headErr;
+    }
+    if (GetElemTypeId (head) != API_CircleID) {
+        failureReason = "Archicad stored it as " + GetElementTypeNonLocalizedName (GetElemTypeId (head)) + ", not as a Circle";
+        return APIERR_GENERAL;
+    }
+    return NoError;
 }
 
 CreateHotspotsCommand::CreateHotspotsCommand () :
