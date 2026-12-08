@@ -2582,69 +2582,11 @@ static const char* LineFamilySettingsSchemaProperties = R"(
                     "lineTypeId": {
                         "$ref": "#/AttributeId",
                         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
-                    })";
-
-// The line category of Arc/Circle creation (API_ArcType::determination), after LineFamilySettingsSchemaProperties.
-static const char* ArcLineCategorySchemaProperty = R"(,
+                    },
                     "lineCategory": {
                         "$ref": "#/LineCategory",
-                        "description": "Optional line category. By default the line category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
+                        "description": "Optional Line Category. By default the category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
                     })";
-
-// Refuses an unknown lineCategory before the Arc or Circle is created. The category itself is
-// written by ApplyArcLineCategory after the create: ACAPI_Element_Create refused a new arc whose
-// determination was set (APIERR_BADINDEX in Archicad 30, #3671).
-static GS::Optional<GS::ObjectState> CheckArcLineCategoryParameter (const GS::ObjectState& parameters)
-{
-    GS::UniString lineCategory;
-    short determination = APILine_DetOrigin;
-    if (parameters.Get ("lineCategory", lineCategory) && !LineCategoryFromString (lineCategory, determination)) {
-        return CreateErrorResponse (APIERR_BADPARS, "lineCategory '" + lineCategory + "' is not Drafting, Cut or SkinSeparator.");
-    }
-    return {};
-}
-
-// Writes the lineCategory of a new Arc or Circle with ACAPI_Element_Change and reads it back, for
-// AfterCreateWithReason: one Archicad refuses or does not keep fails the item (#3671).
-static GSErrCode ApplyArcLineCategory (const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason)
-{
-    GS::UniString lineCategory;
-    short determination = APILine_DetOrigin;
-    if (!parameters.Get ("lineCategory", lineCategory) || !LineCategoryFromString (lineCategory, determination)) {
-        return NoError;
-    }
-    API_Element element = {};
-    element.header.guid = newElementGuid;
-    GSErrCode err = ACAPI_Element_Get (&element);
-    if (err != NoError) {
-        failureReason = "it could not be read to set its lineCategory";
-        return err;
-    }
-    if (element.arc.determination == determination) {
-        return NoError;
-    }
-    element.arc.determination = determination;
-    API_Element mask = {};
-    ACAPI_ELEMENT_MASK_CLEAR (mask);
-    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, determination);
-    err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
-    if (err != NoError) {
-        failureReason = "Archicad refused lineCategory " + lineCategory;
-        return err;
-    }
-    API_Element changed = {};
-    changed.header.guid = element.header.guid;
-    err = ACAPI_Element_Get (&changed);
-    if (err != NoError) {
-        failureReason = "its lineCategory could not be read back";
-        return err;
-    }
-    if (changed.arc.determination != determination) {
-        failureReason = "Archicad did not keep lineCategory: it is " + LineCategoryToString (changed.arc.determination) + " instead of " + lineCategory;
-        return APIERR_GENERAL;
-    }
-    return NoError;
-}
 
 // The arrowheads of Line/PolyLine/Arc/Spline creation (not Circle, which has no ends).
 static const char* LineArrowsSchemaProperties = R"(
@@ -2671,8 +2613,90 @@ static GS::Optional<GS::ObjectState> SetLineArrowsParameters (const GS::ObjectSt
     return {};
 }
 
-static void SetLineFamilySettingsParameters (const GS::ObjectState& parameters, API_ExtendedPenType& linePen, API_AttributeIndex& ltypeInd, bool& roomSeparator)
+// Writes the lineCategory of a Line, PolyLine, Arc, Circle or Spline to create into determination:
+// the error response of an unknown one. Lines, polylines and splines take it before the create;
+// arcs and circles pass a copy, as ACAPI_Element_Create refused an arc with it (#3671).
+// ApplyLineCategoryAfterCreate writes it after the create when the new element did not keep it.
+static GS::Optional<GS::ObjectState> SetLineCategoryParameter (const GS::ObjectState& parameters, short& determination)
 {
+    GS::UniString lineCategory;
+    if (parameters.Get ("lineCategory", lineCategory) && !LineCategoryFromString (lineCategory, determination)) {
+        return CreateErrorResponse (APIERR_BADPARS, "lineCategory must be Drafting, Cut or SkinSeparator.");
+    }
+    return {};
+}
+
+// The AfterCreate of the line family: when the new element did not keep the given lineCategory,
+// writes it with ACAPI_Element_Change and reads it back, so a category Archicad refuses or does not
+// keep, or a Circle the change turned into an Arc, fails the item (which deletes the element) with the reason.
+static GSErrCode ApplyLineCategoryAfterCreate (const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason)
+{
+    GS::UniString lineCategory;
+    short determination = APILine_DetOrigin;
+    if (!parameters.Get ("lineCategory", lineCategory) || !LineCategoryFromString (lineCategory, determination)) {
+        return NoError;
+    }
+    API_Element element = {};
+    element.header.guid = newElementGuid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        failureReason = "its lineCategory could not be written, as it could not be read";
+        return err;
+    }
+    if (GetLineFamilyDetermination (element) == determination) {
+        return NoError;
+    }
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    switch (GetElemTypeId (element.header)) {
+        case API_LineID:
+            element.line.determination = determination;
+            ACAPI_ELEMENT_MASK_SET (mask, API_LineType, determination);
+            break;
+        case API_PolyLineID:
+            element.polyLine.determination = determination;
+            ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, determination);
+            break;
+        case API_ArcID:
+        case API_CircleID:
+            element.arc.determination = determination;
+            ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, determination);
+            break;
+        case API_SplineID:
+            element.spline.determination = determination;
+            ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, determination);
+            break;
+        default:
+            return NoError;
+    }
+    err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    if (err != NoError) {
+        failureReason = "Archicad refused lineCategory " + lineCategory;
+        return err;
+    }
+    API_Element changed = {};
+    changed.header.guid = newElementGuid;
+    if (ACAPI_Element_Get (&changed) == NoError) {
+        if (GetElemTypeId (changed.header) != GetElemTypeId (element.header)) {
+            failureReason = "writing lineCategory " + lineCategory + " turned the " + GetElementTypeNonLocalizedName (GetElemTypeId (element.header)) +
+                " into " + GetElementTypeNonLocalizedName (GetElemTypeId (changed.header));
+            return APIERR_GENERAL;
+        }
+        if (GetLineFamilyDetermination (changed) != determination) {
+            failureReason = "Archicad did not keep lineCategory " + lineCategory + ", it stayed " + LineCategoryToString (GetLineFamilyDetermination (changed));
+            return APIERR_GENERAL;
+        }
+    }
+    return NoError;
+}
+
+// Returns the error response of an unknown lineCategory.
+static GS::Optional<GS::ObjectState> SetLineFamilySettingsParameters (const GS::ObjectState& parameters, API_ExtendedPenType& linePen, API_AttributeIndex& ltypeInd, bool& roomSeparator, short& determination)
+{
+    const GS::Optional<GS::ObjectState> lineCategoryError = SetLineCategoryParameter (parameters, determination);
+    if (lineCategoryError.HasValue ()) {
+        return lineCategoryError;
+    }
     short penIndex = 0;
     if (parameters.Get ("linePenIndex", penIndex)) {
         linePen.penIndex = penIndex;
@@ -2683,6 +2707,7 @@ static void SetLineFamilySettingsParameters (const GS::ObjectState& parameters, 
         ltypeInd = GetAttributeIndexFromGuid (API_LinetypeID, GetGuidFromObjectState (*lineTypeId));
     }
     parameters.Get ("roomSeparator", roomSeparator);
+    return {};
 }
 
 // The settings CreatePolylines and ModifyPolylines both take beside the polygon and the
@@ -2709,6 +2734,10 @@ static const char* PolylineSettingsSchemaProperties = R"(
                     "roomSeparator": {
                         "type": "boolean",
                         "description": "Is this a zone boundary line? Optional parameter."
+                    },
+                    "lineCategory": {
+                        "$ref": "#/LineCategory",
+                        "description": "Optional Line Category of the polyline."
                     },
                     "drawSegmentMode": {
                         "$ref": "#/PolylineDrawSegmentMode"
@@ -2896,6 +2925,17 @@ static GS::Optional<GS::ObjectState> ApplyPolylineSettings (const GS::ObjectStat
         ACAPI_ELEMENT_MASK_SET (*mask, API_PolyLineType, roomSeparator);
     }
 
+    // On create CreatePolylines writes it again after the create when the create did not keep it.
+    if (parameters.Contains ("lineCategory")) {
+        const GS::Optional<GS::ObjectState> lineCategoryError = SetLineCategoryParameter (parameters, polyLine.determination);
+        if (lineCategoryError.HasValue ()) {
+            return lineCategoryError;
+        }
+        if (mask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET (*mask, API_PolyLineType, determination);
+        }
+    }
+
     GS::UniString drawSegmentMode;
     if (parameters.Get ("drawSegmentMode", drawSegmentMode)) {
         if (!PolylineDrawSegmentModeFromString (drawSegmentMode, polyLine.drawSegmentMode)) {
@@ -2947,6 +2987,11 @@ GS::Optional<GS::ObjectState> CreatePolylinesCommand::SetTypeSpecificParameters 
     }
 
     return {};
+}
+
+GSErrCode CreatePolylinesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
 }
 
 // The optional databaseId of ModifyPolylines, ModifyHatches and ModifyPictures, handled as
@@ -3259,6 +3304,9 @@ static GS::ObjectState ModifyOnePolyline (const GS::ObjectState& item)
     if (item.Contains ("roomSeparator") && kept.roomSeparator != given.roomSeparator) {
         notApplied += " roomSeparator";
     }
+    if (item.Contains ("lineCategory") && kept.determination != given.determination) {
+        notApplied += " lineCategory";
+    }
     if (item.Contains ("drawSegmentMode") && kept.drawSegmentMode != given.drawSegmentMode) {
         notApplied += " drawSegmentMode";
     }
@@ -3393,9 +3441,17 @@ GS::Optional<GS::ObjectState> CreateLineElementsCommand::SetTypeSpecificParamete
     parameters.Get ("endCoordinate", endCoordinate);
     element.line.endC = Get2DCoordinateFromObjectState (endCoordinate);
 
-    SetLineFamilySettingsParameters (parameters, element.line.linePen, element.line.ltypeInd, element.line.roomSeparator);
+    const GS::Optional<GS::ObjectState> settingsError = SetLineFamilySettingsParameters (parameters, element.line.linePen, element.line.ltypeInd, element.line.roomSeparator, element.line.determination);
+    if (settingsError.HasValue ()) {
+        return settingsError;
+    }
 
     return SetLineArrowsParameters (parameters, GetLineArrows (element.line));
+}
+
+GSErrCode CreateLineElementsCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
 }
 
 CreateArcsCommand::CreateArcsCommand () :
@@ -3460,7 +3516,7 @@ GS::Optional<GS::UniString> CreateArcsCommand::GetInputParametersSchema () const
                     "reflected": {
                         "type": "boolean",
                         "description": "Optional: is the ellipse reflected onto its smaller axis? By default the tool's (or the favorite's) setting is kept."
-                    },)") + LineArrowsSchemaProperties + LineFamilySettingsSchemaProperties + ArcLineCategorySchemaProperty + R"(
+                    },)") + LineArrowsSchemaProperties + LineFamilySettingsSchemaProperties +R"(
                 },
                 "additionalProperties": false,
                 "required": [
@@ -3505,10 +3561,12 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
     parameters.Get ("begAngle", element.arc.begAng);
     parameters.Get ("endAngle", element.arc.endAng);
 
-    SetLineFamilySettingsParameters (parameters, element.arc.linePen, element.arc.ltypeInd, element.arc.roomSeparator);
-    const GS::Optional<GS::ObjectState> lineCategoryError = CheckArcLineCategoryParameter (parameters);
-    if (lineCategoryError.HasValue ()) {
-        return lineCategoryError;
+    // The lineCategory of an Arc is only checked here and written by ApplyLineCategoryAfterCreate:
+    // ACAPI_Element_Create refused a new arc whose determination was set (APIERR_BADINDEX in Archicad 30, #3671).
+    short checkedDetermination = element.arc.determination;
+    const GS::Optional<GS::ObjectState> settingsError = SetLineFamilySettingsParameters (parameters, element.arc.linePen, element.arc.ltypeInd, element.arc.roomSeparator, checkedDetermination);
+    if (settingsError.HasValue ()) {
+        return settingsError;
     }
 
     return SetLineArrowsParameters (parameters, GetLineArrows (element.arc));
@@ -3516,7 +3574,7 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
 
 GSErrCode CreateArcsCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
 {
-    return ApplyArcLineCategory (newElementGuid, parameters, failureReason);
+    return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
 }
 
 CreateCirclesCommand::CreateCirclesCommand () :
@@ -3560,7 +3618,7 @@ GS::Optional<GS::UniString> CreateCirclesCommand::GetInputParametersSchema () co
                     },
                     "radius": {
                         "type": "number"
-                    },)") + LineFamilySettingsSchemaProperties + ArcLineCategorySchemaProperty + R"(
+                    },)") + LineFamilySettingsSchemaProperties +R"(
                 },
                 "additionalProperties": false,
                 "required": [
@@ -3598,13 +3656,14 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     element.circle.angle = 0.0;
     element.circle.ratio = 1.0;
 
-    SetLineFamilySettingsParameters (parameters, element.circle.linePen, element.circle.ltypeInd, element.circle.roomSeparator);
-    return CheckArcLineCategoryParameter (parameters);
+    // Checked here and written by ApplyLineCategoryAfterCreate, as for an Arc (#3671).
+    short checkedDetermination = element.circle.determination;
+    return SetLineFamilySettingsParameters (parameters, element.circle.linePen, element.circle.ltypeInd, element.circle.roomSeparator, checkedDetermination);
 }
 
 GSErrCode CreateCirclesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
 {
-    return ApplyArcLineCategory (newElementGuid, parameters, failureReason);
+    return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
 }
 
 CreateHotspotsCommand::CreateHotspotsCommand () :
@@ -4784,9 +4843,17 @@ GS::Optional<GS::ObjectState> CreateSplinesCommand::SetTypeSpecificParameters (A
         (*memo.coords)[i] = Get2DCoordinateFromObjectState (coordinates[i]);
     }
 
-    SetLineFamilySettingsParameters (parameters, element.spline.linePen, element.spline.ltypeInd, element.spline.roomSeparator);
+    const GS::Optional<GS::ObjectState> settingsError = SetLineFamilySettingsParameters (parameters, element.spline.linePen, element.spline.ltypeInd, element.spline.roomSeparator, element.spline.determination);
+    if (settingsError.HasValue ()) {
+        return settingsError;
+    }
 
     return SetLineArrowsParameters (parameters, GetLineArrows (element.spline));
+}
+
+GSErrCode CreateSplinesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
 }
 
 // Shared schema builder for CreateObjects and CreateLamps.
