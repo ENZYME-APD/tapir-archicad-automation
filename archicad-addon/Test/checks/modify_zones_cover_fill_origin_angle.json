@@ -4,11 +4,31 @@
   "minArchicad": "27",
   "steps": [
     {
-      "id": "a fill",
-      "command": "GetAttributesByType",
+      "id": "a vector fill, so the cover fill origin and angle are kept (a template's solid or empty fill has no orientation)",
+      "command": "CreateFills",
       "creates": false,
-      "params": { "attributeType": "Fill" },
-      "save": { "fill": "attributes[0].attributeId.guid" }
+      "params": {
+        "fillDataArray": [
+          {
+            "name": "Tapir check zone cover fill origin",
+            "subType": "Vector",
+            "scaleWithPlan": true,
+            "useForWalls": true,
+            "useForDraft": true,
+            "useForCover": true,
+            "horizontalSpacing": 1.0,
+            "verticalSpacing": 1.0,
+            "angle": 0.0,
+            "bitPattern": "AA55AA55AA55AA55",
+            "lineItems": [
+              { "frequency": 0.2, "direction": 0.7853981633974483, "offsetLine": 0.0, "offset": { "x": 0.0, "y": 0.0 } }
+            ]
+          }
+        ],
+        "overwriteExisting": false
+      },
+      "save": { "fill": "attributeIds[0].attributeId.guid" },
+      "expect": [ { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "vector fill created" } ]
     },
     {
       "id": "a manual zone of 5 x 4 m",
@@ -78,14 +98,14 @@
       ]
     },
     {
-      "id": "only the y of the origin with SetDetailsOfElements",
+      "id": "a new y of the origin with SetDetailsOfElements (a Coordinate2D needs both x and y, x is given as it was)",
       "command": "SetDetailsOfElements",
       "creates": false,
       "params": {
         "elementsWithDetails": [
           {
             "elementId": { "guid": "${z1}" },
-            "details": { "typeSpecificDetails": { "coverFill": { "locOrigo": { "y": 6003.0 } } } }
+            "details": { "typeSpecificDetails": { "coverFill": { "locOrigo": { "x": 6131.0, "y": 6003.0 } } } }
           }
         ]
       },
@@ -103,6 +123,13 @@
         { "path": "detailsOfElements[0].details.coverFill.locOrigo.y", "approx": 6003.0, "name": "origin y moved (it was not masked before #3409)" },
         { "path": "detailsOfElements[0].details.coverFill.fillAngle", "approx": 0.5, "name": "angle kept" }
       ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${z1}" } } ] } },
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "Fill", "attributeId": { "attributeId": { "guid": "${fill}" } } } ] }
     }
   ]
 }
