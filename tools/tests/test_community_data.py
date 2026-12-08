@@ -218,7 +218,7 @@ class TopContributorsTest (unittest.TestCase):
         def found (built, asked, groups, highlights, releases, parts):
             return {'commands': {'built': built, 'asked': asked}, 'components': {'built': ['Walls'], 'asked': []},
                     'groups': groups, 'highlights': highlights, 'releases': set (releases),
-                    'parts': community.collections.Counter (parts)}
+                    'parts': {part: {f'{part}{n}' for n in range (number)} for part, number in parts.items ()}}
 
         counter = community.collections.Counter
         brought = {
@@ -226,6 +226,11 @@ class TopContributorsTest (unittest.TestCase):
                                ['New highlight.'], ['1.0.0', '1.1.0'], {'addon': 80, 'website': 3}),
             'jdoe': found (['D'], ['E'], {'built': counter ({'MEP Commands (extended)': 2}), 'asked': counter ({'IFC Commands': 1})},
                            ['Old highlight.', 'New highlight.', 'Oldest.'], ['1.1.0', '1.2.0'], {'addon': 5, 'grasshopper': 2})}
+        # What her pull requests brought, under her login: the same commits again, counted once, and the
+        # pull requests themselves.
+        brought['@janedoe'] = dict (found (['A'], [], {'built': counter (), 'asked': counter ()}, [], [], {'addon': 80}),
+                                    merged=4, largest=[(500, 7, 'Big feature'), (90, 8, 'Small fix'), (900, 9, 'Bigger feature'),
+                                                       (10, 10, 'Typo'), (0, 11, '')])
         top = community.top_contributors (credits, addresses, {}, {}, {}, brought=brought,
                                           scripts={'janedoe': ['Room Finishes Schedule']})
         self.assertEqual (top, [{
@@ -236,15 +241,17 @@ class TopContributorsTest (unittest.TestCase):
             'components': {'built': 1}, 'scripts': ['Room Finishes Schedule'],
             'highlights': ['New highlight.', 'Old highlight.'],
             # The website's 3 commits are fewer than a twentieth of 90, the plugin's 2 fewer than 3.
-            'parts': ['addon']}])
+            'parts': ['addon'],
+            'pulls': {'count': 4, 'largest': [{'number': 9, 'title': 'Bigger feature'}, {'number': 7, 'title': 'Big feature'},
+                                             {'number': 8, 'title': 'Small fix'}]}}])
 
     def test_a_person_without_a_profile_has_only_the_counts (self):
         top = community.top_contributors ([], {}, {}, {'reporter': 2}, {}, brought={}, scripts={})
         self.assertEqual (top, [{'name': 'reporter', 'login': 'reporter', 'commits': 0, 'reports': 2, 'tests': 0}])
 
 
-class AchievementsTest (unittest.TestCase):
-    """What a person's commits brought, read from a small repository made here."""
+class RepositoryTest (unittest.TestCase):
+    """A small repository made here, for what the generator reads from git."""
 
     def git (self, *args, env=None):
         return subprocess.run (['git', *args], cwd=self.folder, check=True, capture_output=True, text=True,
@@ -272,6 +279,11 @@ class AchievementsTest (unittest.TestCase):
         self.cwd = os.getcwd ()
         self.addCleanup (os.chdir, self.cwd)
         self.addCleanup (self.temp.cleanup)
+
+
+
+class AchievementsTest (RepositoryTest):
+    """What a person's commits brought."""
 
     def test_commands_components_scripts_and_notes (self):
         main = community.ADDON_MAIN
@@ -305,12 +317,12 @@ class AchievementsTest (unittest.TestCase):
                        'GIT_COMMITTER_EMAIL': 'dan@example.com'})
         os.chdir (self.folder)
         commits, credits, addresses, samples, credited = community.read_commits ()
-        brought = community.achievements (credited)
+        brought = community.achievements (credited, community.pull_requests (), {})
         ann, bob = brought['Ann'], brought['Bob']
         self.assertEqual (ann['commands'], {'built': ['CreateWalls'], 'asked': []})
         self.assertEqual (ann['components'], {'built': ['CreateWalls'], 'asked': []})
         self.assertEqual (ann['groups']['built'], {'Element Commands': 1})
-        self.assertEqual (ann['parts'], {'addon': 1, 'grasshopper': 1})
+        self.assertEqual ({part: len (commits) for part, commits in ann['parts'].items ()}, {'addon': 1, 'grasshopper': 1})
         # The bot wrote GetWalls for Bob's issue: he asked for it. An abstract base and a removed
         # component are not components.
         self.assertEqual (bob['commands'], {'built': [], 'asked': ['GetWalls']})
@@ -325,6 +337,37 @@ class AchievementsTest (unittest.TestCase):
         self.assertNotIn ('Dan', brought)
         self.assertEqual (community.marketplace_authors (), {'bob-b': ['Wall Report']})
 
+
+class PullRequestsTest (RepositoryTest):
+    """What a merged pull request brought is its opener's, also when its commits name no one."""
+
+    def test_the_opener_of_a_pull_request_gets_its_work (self):
+        main = community.ADDON_MAIN
+        group = 'CommandGroup elementCommands ("Element Commands");\n'
+        self.commit ('Ann', 'Start', {main: group, '.gitattributes': 'docs/generated.js linguist-generated\n'}, 1)
+        self.git ('checkout', '-q', '-b', 'feature')
+        # An assistant wrote the commits (Claude Code): they name no person.
+        self.commit ('Claude', 'Add GetWalls', {main: group + 'RegisterCommand<GetWallsCommand> (group);\n',
+                                                'docs/page.html': 'a\nb\nc\n', 'docs/generated.js': 'x\n' * 50,
+                                                'tools/helper.py': 'y\n' * 90}, 2)
+        self.git ('checkout', '-q', '-')
+        self.git ('merge', '-q', '--no-ff', 'feature', '-m', 'Merge pull request #12 from owner/feature\n\nAdd GetWalls',
+                  env={'GIT_AUTHOR_NAME': 'Ann', 'GIT_AUTHOR_EMAIL': 'ann@example.com', 'GIT_COMMITTER_NAME': 'Ann',
+                       'GIT_COMMITTER_EMAIL': 'ann@example.com'})
+        self.commit ('Claude', 'Fix a label (#13)', {'docs/page.html': 'a\nb\nc\nd\n'}, 3)
+        os.chdir (self.folder)
+        pulls = community.pull_requests ()
+        self.assertEqual (sorted (pulls), [12, 13])
+        # Lines added to what users get: the add-on's 1 and the page's 3, not the generated file's or the tool's.
+        self.assertEqual ((pulls[12]['title'], pulls[12]['lines']), ('Add GetWalls', 4))
+        self.assertEqual ((pulls[13]['title'], pulls[13]['lines']), ('Fix a label', 1))
+        commits, credits, addresses, samples, credited = community.read_commits ()
+        brought = community.achievements (credited, pulls, {12: 'Jane-Doe', 13: 'github-actions[bot]'})
+        jane = brought['@jane-doe']
+        self.assertEqual (jane['commands'], {'built': ['GetWalls'], 'asked': []})
+        self.assertEqual ((jane['merged'], jane['largest']), (1, [(4, 12, 'Add GetWalls')]))
+        self.assertEqual (set (jane['parts']), {'addon', 'website', 'automation'})
+        self.assertNotIn ('@github-actions[bot]', brought)
 
 if __name__ == '__main__':
     unittest.main ()

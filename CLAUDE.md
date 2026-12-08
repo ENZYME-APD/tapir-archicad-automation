@@ -1079,9 +1079,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   gets a profile, opened from their name on the page, in lines a CV could carry: the month of their first
   commit and the releases that shipped their work, the JSON commands (with their areas) and Grasshopper
   components there today that their commits added ("built" when they wrote the commit, "asked for" when the
-  issue bot wrote it for their issue: never credit a person with what a bot wrote), the marketplace scripts
-  they shared, their tests and reports, their `Release-highlight:` lines and the parts of the repository they
-  wrote in. Above those come up to three lines the person wrote, in `docs/community/profiles.json` (read by the
+  issue bot wrote it for their issue: never credit a person with what a bot wrote; what a merged pull request
+  brought is its opener's, also when an assistant such as Claude Code wrote its commits), their merged pull
+  requests and the largest by lines added to what users get, the marketplace scripts they shared, their tests
+  and reports, their `Release-highlight:` lines and the parts of the repository they wrote in. Above those come up to three lines the person wrote, in `docs/community/profiles.json` (read by the
   page itself, so a merge shows them at once; `tools/check_site_lists.py` checks its form): a pull request
   changes only its own author's login there, which the review checks. It reads only what
   changed since the last run, from `community-state.json` next to it (the counts so far, the issues

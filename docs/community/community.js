@@ -15,7 +15,9 @@
                              "components": {"built": 3, "asked": 1},
                              "scripts": ["Room Finishes Schedule", ...],
                              "highlights": ["The Script Manager installs shared scripts.", ...],
-                             "parts": ["addon", "grasshopper", ...]}, ...]}
+                             "parts": ["addon", "grasshopper", ...],
+                             "pulls": {"count": 24, "largest": [{"number": 2968, "title": "..."}, ...]}},
+                            ...]}
    Every key but "version" is optional, and so is every key inside "totals".
    months: the months follow one another without gaps, oldest first, from the first month of the
    project; the current, unfinished month is left out, or its values read as a drop. The chart
@@ -51,7 +53,10 @@
    "commands" and "components", the JSON commands and Grasshopper components there today that their
    commits added, "built" when they wrote the commit, "asked" when the issue bot wrote it for their
    issue, with the command areas ("for elements, properties and MEP", translated from the English
-   words); "scripts", the marketplace scripts they shared; their tests and reports above; "highlights",
+   words; the work of a pull request is its opener's, also when its commits name no one, as with work
+   done with an assistant); "scripts", the marketplace scripts they shared; their tests and reports above;
+   "pulls", how many pull requests of theirs were merged and the largest by what users get, each linked
+   by its title (in English, as written); "highlights",
    the Release-highlight lines of their commits, in English like the release notes; "parts", the parts
    of the repository they wrote commits in (PARTS); and links to their GitHub profile and pull
    requests. The profile of a person listed under two names joins both.
@@ -635,6 +640,7 @@
     var PROFILE_SCRIPTS = 3;
     var PROFILE_HIGHLIGHTS = 2;
     var PROFILE_PARTS = 4;
+    var PROFILE_PULLS = 3;
     var OWN_LINES = 3;
     // The parts of the repository a person worked on (community.json's "parts"), as chip labels; translated.
     var PARTS = {
@@ -680,6 +686,16 @@
         addUnique (person.scripts, strings (entry.scripts));
         addUnique (person.highlights, strings (entry.highlights), PROFILE_HIGHLIGHTS);
         addUnique (person.parts, strings (entry.parts).filter (function (part) { return PARTS.hasOwnProperty (part); }), PROFILE_PARTS);
+        var pulls = entry.pulls && typeof entry.pulls === 'object' ? entry.pulls : {};
+        if (isCount (pulls.count)) {
+            person.merged += pulls.count;
+        }
+        (Array.isArray (pulls.largest) ? pulls.largest : []).forEach (function (pull) {
+            if (pull && isCount (pull.number) && typeof pull.title === 'string' && pull.title.trim () && person.largest.length < PROFILE_PULLS &&
+                !person.largest.some (function (known) { return known.number === pull.number; })) {
+                person.largest.push ({ number: pull.number, title: pull.title.trim () });
+            }
+        });
     }
 
     function total (person) {
@@ -712,7 +728,7 @@
             var person = people[key] || (people[key] = {
                 name: name, login: null, commits: 0, reports: 0, tests: 0, shownBy: -1, since: null, releases: 0,
                 commands: { built: { count: 0, areas: [] }, asked: { count: 0, areas: [] } },
-                components: { built: 0, asked: 0 }, scripts: [], highlights: [], parts: [] });
+                components: { built: 0, asked: 0 }, scripts: [], highlights: [], parts: [], merged: 0, largest: [] });
             addProfile (person, entry);
             var counts = {};
             CONTRIBUTIONS.forEach (function (kind) {
@@ -826,6 +842,9 @@
         own.slice (0, OWN_LINES).forEach (function (text) {
             line (text, 'own', 'en');
         });
+        if (person.merged > 0) {
+            line (counted (list, 'merged', person.merged));
+        }
         ['built', 'asked'].forEach (function (role) {
             var commands = person.commands[role];
             if (commands.count > 0) {
@@ -863,6 +882,20 @@
         });
         if (lines.childNodes.length) {
             panel.appendChild (lines);
+        }
+        if (person.largest.length > 0) {
+            var largest = element ('div', 'profile-largest');
+            largest.appendChild (element ('p', 'profile-head', list.getAttribute ('data-largest')));
+            var pullList = element ('ul', 'profile-lines');
+            person.largest.forEach (function (pull) {
+                var item = element ('li');
+                var anchor = link (pull.title, 'https://github.com/ENZYME-APD/tapir-archicad-automation/pull/' + pull.number);
+                anchor.lang = 'en';
+                item.appendChild (anchor);
+                pullList.appendChild (item);
+            });
+            largest.appendChild (pullList);
+            panel.appendChild (largest);
         }
         if (person.parts.length > 0) {
             var work = element ('div', 'profile-work');
