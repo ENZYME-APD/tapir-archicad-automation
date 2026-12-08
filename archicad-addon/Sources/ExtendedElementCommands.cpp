@@ -22497,8 +22497,8 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
             return CreateFailedExecutionResult (APIERR_MEMFULL, "Failed to allocate memory for the reference line.");
         }
         for (UIndex i = 0; i < nCoords; ++i) {
-            // In the plane of the curtain wall as it is now (#3791).
-            (*memo.coords)[i + 1] = CurtainWallFloorPlanToMemo (element.curtainWall, Get2DCoordinateFromObjectState (coordinates[i]));
+            // On the floor plan, also for a flipped curtain wall on Archicad 25 and 26 (#3791).
+            (*memo.coords)[i + 1] = Get2DCoordinateFromObjectState (coordinates[i]);
         }
         ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, nSegments);
         memoMask |= APIMemoMask_Polygon;

@@ -7813,39 +7813,22 @@ static bool ReplaceCWPatternArray (T*& array, const GS::Array<T>& values)
     return true;
 }
 
-// Whether memo.coords of this curtain wall are in a plane other than the floor plan: only a vertical
-// one on Archicad 25 and 26, whose flip turns planeMatrix (#3791). A slanted one keeps them in its
-// plane, as CreateCurtainWalls writes them, and Archicad 27 and later keep a vertical one on the floor plan.
-static bool CurtainWallMemoInTurnedPlane (const API_CurtainWallType& curtainWall)
+// Archicad 25 and 26 give the memo.coords of a flipped vertical curtain wall back with y negated
+// (measured by curtain_walls_modify_flip_offset.json, #3791: a reference line at y 940 read -940,
+// drawn at y 940, and coordinates written at y 942 were drawn at y 942 but read -942; after flipping
+// back it read 942). They take written coordinates on the floor plan, so only reading is mapped.
+// A slanted curtain wall and Archicad 27 and later give them as they are.
+API_Coord CurtainWallMemoToFloorPlan (const API_CurtainWallType& curtainWall, const API_Coord& coord)
 {
 #ifdef ServerMainVers_2700
     (void) curtainWall;
-    return false;
+    return coord;
 #else
-    const API_Tranmat& m = curtainWall.planeMatrix;
-    return std::fabs (curtainWall.angle - 90.0) <= 1e-6 && std::fabs (m.tmx[0] * m.tmx[5] - m.tmx[1] * m.tmx[4]) > 1e-9;
+    if (!curtainWall.flipped || std::fabs (curtainWall.angle - 90.0) > 1e-6) {
+        return coord;
+    }
+    return API_Coord { coord.x, -coord.y };
 #endif
-}
-
-API_Coord CurtainWallMemoToFloorPlan (const API_CurtainWallType& curtainWall, const API_Coord& coord)
-{
-    if (!CurtainWallMemoInTurnedPlane (curtainWall)) {
-        return coord;
-    }
-    const API_Tranmat& m = curtainWall.planeMatrix;
-    return API_Coord { m.tmx[0] * coord.x + m.tmx[1] * coord.y + m.tmx[3], m.tmx[4] * coord.x + m.tmx[5] * coord.y + m.tmx[7] };
-}
-
-API_Coord CurtainWallFloorPlanToMemo (const API_CurtainWallType& curtainWall, const API_Coord& coord)
-{
-    if (!CurtainWallMemoInTurnedPlane (curtainWall)) {
-        return coord;
-    }
-    const API_Tranmat& m = curtainWall.planeMatrix;
-    const double det = m.tmx[0] * m.tmx[5] - m.tmx[1] * m.tmx[4];
-    const double dx = coord.x - m.tmx[3];
-    const double dy = coord.y - m.tmx[7];
-    return API_Coord { (m.tmx[5] * dx - m.tmx[1] * dy) / det, (m.tmx[0] * dy - m.tmx[4] * dx) / det };
 }
 
 // Rewrites the column (primary) or row (secondary) pattern of the segment from the "sizes",

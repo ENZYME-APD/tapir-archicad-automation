@@ -37,12 +37,11 @@ GS::Optional<GS::UniString> ApplyCurtainWallPattern (const GS::ObjectState& patt
 GS::Optional<GS::UniString> ApplyCurtainWallPatternCells (const GS::Array<GS::ObjectState>& cells, const API_Element& element, API_ElementMemo& memo, bool patternChanged);
 // Shared by GetDetailsOfElementsCommand (ElementCommands.cpp) and ModifyCurtainWallsCommand
 // (ExtendedElementCommands.cpp): a vertex of the reference line of a vertical curtain wall between
-// memo.coords and the floor plan (#3791). Archicad 25 and 26 flip a vertical curtain wall by turning
-// its planeMatrix, and keep memo.coords in that plane: after a flip the end of a reference line at
-// y 940 read -940. From Archicad 27 on, and for a slanted curtain wall, the coordinates are returned
-// unchanged.
+// memo.coords as read and the floor plan (#3791). Archicad 25 and 26 give the memo.coords of a
+// flipped vertical curtain wall back with y negated: after a flip the end of a reference line at
+// y 940 read -940. They take written coordinates on the floor plan. From Archicad 27 on, and for a
+// slanted or unflipped curtain wall, the coordinates are returned unchanged.
 API_Coord CurtainWallMemoToFloorPlan (const API_CurtainWallType& curtainWall, const API_Coord& coord);
-API_Coord CurtainWallFloorPlanToMemo (const API_CurtainWallType& curtainWall, const API_Coord& coord);
 
 class CreateElementsCommandBase : public CommandBase
 {

@@ -1,6 +1,6 @@
 {
-  "title": "ModifyCurtainWalls: flipped, offset and nominalWidth are written, read back and leave the rest unchanged; a flipped curtain wall's reference line reads and moves on the floor plan, also on Archicad 25 and 26 (#3791)",
-  "minTapir": "2.0.1",
+  "title": "ModifyCurtainWalls: flipped, offset and nominalWidth are written, read back and leave the rest unchanged; a flipped curtain wall's reference line reads and moves on the floor plan, also on Archicad 25 and 26, as does one along y created flipped (#3791)",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "create a one-segment curtain wall",
@@ -137,6 +137,49 @@
         { "path": "detailsOfElements[0].details.nominalWidth", "approx": 0.25, "name": "nominalWidth not given, so unchanged" },
         { "path": "detailsOfElements[0].details.referenceLine[0].y", "approx": 942.0, "name": "reference line start y after flipping back" },
         { "path": "detailsOfElements[0].details.referenceLine[1].y", "approx": 942.0, "name": "reference line end y after flipping back" }
+      ]
+    },
+    {
+      "id": "a curtain wall along y, created flipped",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [ { "x": 960.0, "y": 960.0 }, { "x": 960.0, "y": 966.0 } ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0,
+            "flipped": true
+          }
+        ]
+      },
+      "save": { "cwy": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall along y created" }
+      ]
+    },
+    {
+      "id": "reference line of the flipped curtain wall along y",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cwy}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.flipped", "eq": true, "name": "along y: flipped" },
+        { "path": "detailsOfElements[0].details.referenceLine[0].x", "approx": 960.0, "name": "along y: start x as given" },
+        { "path": "detailsOfElements[0].details.referenceLine[0].y", "approx": 960.0, "name": "along y: start y as given" },
+        { "path": "detailsOfElements[0].details.referenceLine[1].x", "approx": 960.0, "name": "along y: end x as given" },
+        { "path": "detailsOfElements[0].details.referenceLine[1].y", "approx": 966.0, "name": "along y: end y as given" }
+      ]
+    },
+    {
+      "id": "where the flipped curtain wall along y is drawn",
+      "command": "Get2DBoundingBoxes",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cwy}" } } ] },
+      "expect": [
+        { "path": "boundingBoxes2D[0].boundingBox2D.xMin", "approx": 960.0, "tol": 1.0, "name": "along y: drawn at x 960" },
+        { "path": "boundingBoxes2D[0].boundingBox2D.yMin", "approx": 960.0, "tol": 1.0, "name": "along y: drawn from y 960" },
+        { "path": "boundingBoxes2D[0].boundingBox2D.yMax", "approx": 966.0, "tol": 1.0, "name": "along y: drawn to y 966" }
       ]
     }
   ]
