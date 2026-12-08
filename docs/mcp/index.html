@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n>Tapir Archicad MCP server: Claude, ChatGPT and other AI</title>
+<title data-i18n>Tapir Archicad MCP server for Claude and ChatGPT | Tapir</title>
 <meta name="description" data-i18n-attrs="content" content="The free Tapir Archicad MCP server: connect Claude, ChatGPT, Codex, Antigravity or a local model (LM Studio, Ollama) to Archicad through Tapir in four steps, with a prompt to start with and how to let an AI write a script.">
 <link rel="canonical" href="https://archicad-api.com/mcp/">
 <!-- search engines: the page's place in the site, as the crumb above its heading shows it -->
@@ -21,7 +21,7 @@
 <!-- link-preview: the preview of a link to this page shared on Discord, WhatsApp and the like -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tapir">
-<meta property="og:title" content="Tapir Archicad MCP server: Claude, ChatGPT and other AI">
+<meta property="og:title" content="Tapir Archicad MCP server for Claude and ChatGPT | Tapir">
 <meta property="og:description" content="The free Tapir Archicad MCP server: connect Claude, ChatGPT, Codex, Antigravity or a local model (LM Studio, Ollama) to Archicad through Tapir in four steps, with a prompt to start with and how to let an AI write a script.">
 <meta property="og:url" content="https://archicad-api.com/mcp/">
 <meta property="og:image" content="https://archicad-api.com/assets/share/mcp.png">
@@ -217,25 +217,45 @@
         <section aria-labelledby="can-do">
             <div class="sec-head">
                 <h2 id="can-do" data-i18n>What you can <em>ask.</em></h2>
-                <p data-i18n>The server gives the AI Tapir&rsquo;s commands, more than 800 of them. A few requests that work:</p>
+                <p data-i18n>The server gives the AI Tapir&rsquo;s commands, more than 800 of them. Here are four kinds of request it handles, with an example of each.</p>
             </div>
             <div class="ways four">
                 <article class="way">
+                    <figure class="ui-ba" aria-hidden="true">
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><path class="ink" d="M10 12H110V72H10Z"/><path class="ink" d="M10 42H20M32 42H54M66 42H88M100 42H110"/><path class="thin" d="M20 42V30A12 12 0 0 1 32 42M54 42V30A12 12 0 0 1 66 42M88 42V30A12 12 0 0 1 100 42"/><text class="label" x="19" y="56">D01</text><text class="label" x="53" y="56">D02</text><text class="label" x="87" y="56">D03</text></svg><span data-i18n>Before</span></div>
+                        <b>&rarr;</b>
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><rect class="paper" x="10" y="12" width="100" height="20"/><rect class="tint" x="10" y="32" width="100" height="20"/><rect class="tint" x="10" y="52" width="100" height="20"/><path class="thin" d="M10 32H110M10 52H110M10 72H110M10 12V72H110V12M52 12V72"/><path class="hi-line" d="M10 32H110V72H10Z"/><text class="label" x="18" y="25">D01</text><text x="62" y="25">EI30</text><text class="label" x="18" y="45">D02</text><text class="label" x="62" y="45">&#8212;</text><text class="label" x="18" y="65">D03</text><text class="label" x="62" y="65">&#8212;</text></svg><span data-i18n>After</span></div>
+                    </figure>
                     <span class="who" data-i18n>Read</span>
                     <h3 data-i18n>Count and check</h3>
                     <p data-i18n>&ldquo;How many doors does each story have, and which have no fire rating?&rdquo; The AI reads elements, their properties and classifications, and answers in a table.</p>
                 </article>
                 <article class="way">
+                    <figure class="ui-ba" aria-hidden="true">
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><path class="ink" d="M10 44H26M42 44H72M88 44H110"/><path class="thin" d="M26 44V28A16 16 0 0 1 42 44M72 44V28A16 16 0 0 1 88 44"/><path class="dash" d="M22 22H46V48H22ZM68 22H92V48H68Z"/><rect class="paper" x="17" y="52" width="34" height="24"/><text class="label" x="22" y="62">D02</text><text class="label" x="22" y="72">&#8212;</text><rect class="paper" x="63" y="52" width="34" height="24"/><text class="label" x="68" y="62">D03</text><text class="label" x="68" y="72">&#8212;</text></svg><span data-i18n>Before</span></div>
+                        <b>&rarr;</b>
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><path class="ink" d="M10 44H26M42 44H72M88 44H110"/><path class="thin" d="M26 44V28A16 16 0 0 1 42 44M72 44V28A16 16 0 0 1 88 44"/><path class="dash" d="M22 22H46V48H22ZM68 22H92V48H68Z"/><rect class="tint" x="17" y="52" width="34" height="24"/><rect class="hi-line" x="17" y="52" width="34" height="24"/><text class="label" x="22" y="62">D02</text><text class="label" x="22" y="72">EI30</text><rect class="tint" x="63" y="52" width="34" height="24"/><rect class="hi-line" x="63" y="52" width="34" height="24"/><text class="label" x="68" y="62">D03</text><text class="label" x="68" y="72">EI30</text></svg><span data-i18n>After</span></div>
+                    </figure>
                     <span class="who" data-i18n>Change</span>
                     <h3 data-i18n>Change settings in bulk</h3>
                     <p data-i18n>&ldquo;Set the fire rating of the selected doors to 30 minutes.&rdquo; It changes the properties, classifications and settings of the elements you name.</p>
                 </article>
                 <article class="way">
+                    <figure class="ui-ba" aria-hidden="true">
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><path class="thin" stroke-dasharray="2 4" d="M20 18H100V66H20Z"/><circle class="hi" cx="20" cy="18" r="3"/><circle class="hi" cx="100" cy="18" r="3"/><circle class="hi" cx="100" cy="66" r="3"/><circle class="hi" cx="20" cy="66" r="3"/></svg><span data-i18n>Before</span></div>
+                        <b>&rarr;</b>
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><defs><pattern id="mcp-fill-wall" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" class="paper"/><path d="M0 0 V4 M0 0 H4" stroke="currentColor" stroke-width=".45"/></pattern></defs><path fill="url(#mcp-fill-wall)" fill-rule="evenodd" d="M16 14H104V70H16ZM24 22H96V62H24Z"/><path class="ink" d="M16 14H104V70H16ZM24 22H96V62H24Z"/><circle class="hi" cx="20" cy="18" r="3"/><circle class="hi" cx="100" cy="18" r="3"/><circle class="hi" cx="100" cy="66" r="3"/><circle class="hi" cx="20" cy="66" r="3"/></svg><span data-i18n>After</span></div>
+                    </figure>
                     <span class="who" data-i18n>Create</span>
                     <h3 data-i18n>Draw elements</h3>
                     <p data-i18n>&ldquo;Draw a 30 cm wall through these four points on the ground floor.&rdquo; It creates walls, slabs, columns, zones, objects and labels.</p>
                 </article>
                 <article class="way">
+                    <figure class="ui-ba" aria-hidden="true">
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><path class="paper" d="M14 12h10l3 3h15v12H14z"/><path class="thin" d="M20 27V68M20 42H30M20 55H30M20 68H30"/><rect class="paper" x="31" y="38" width="8" height="8"/><text class="label" x="48" y="45">AA</text><rect class="paper" x="31" y="51" width="8" height="8"/><text class="label" x="48" y="58">BB</text><rect class="paper" x="31" y="64" width="8" height="8"/><text class="label" x="48" y="71">CC</text></svg><span data-i18n>Before</span></div>
+                        <b>&rarr;</b>
+                        <div><svg class="ui-draw" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" focusable="false"><path class="paper" d="M14 12h10l3 3h15v12H14z"/><path class="thin" d="M20 27V68M20 42H30M20 55H30M20 68H30"/><rect class="paper" x="31" y="38" width="8" height="8"/><rect class="tint" x="44" y="36" width="40" height="12"/><rect class="hi-line" x="44" y="36" width="40" height="12"/><text class="label" x="48" y="45">S-AA</text><rect class="paper" x="31" y="51" width="8" height="8"/><rect class="tint" x="44" y="49" width="40" height="12"/><rect class="hi-line" x="44" y="49" width="40" height="12"/><text class="label" x="48" y="58">S-BB</text><rect class="paper" x="31" y="64" width="8" height="8"/><rect class="tint" x="44" y="62" width="40" height="12"/><rect class="hi-line" x="44" y="62" width="40" height="12"/><text class="label" x="48" y="71">S-CC</text></svg><span data-i18n>After</span></div>
+                    </figure>
                     <span class="who" data-i18n>Organise</span>
                     <h3 data-i18n>Views, layouts and issues</h3>
                     <p data-i18n>&ldquo;Rename the views in the Sections folder to start with S-.&rdquo; It works with the View Map, layouts and issues.</p>
@@ -674,7 +694,7 @@ it would change.</code></pre>
             </div>
         </section>
 
-        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Questions</span><i></i></div>
+        <div class="dim" aria-hidden="true"><i></i><span data-i18n>Common questions</span><i></i></div>
         <section aria-labelledby="faq">
             <div class="sec-head">
                 <h2 id="faq" data-i18n>Before you <em>start.</em></h2>

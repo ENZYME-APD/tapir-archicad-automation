@@ -2,7 +2,7 @@
    The two prompts are translated too (an AI tool understands them in any language), the Python
    example stays as it is. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Tapir Archicad MCP server: Claude, ChatGPT and other AI': 'Server MCP Tapir Archicad: Claude, ChatGPT e altre IA',
+    'Tapir Archicad MCP server for Claude and ChatGPT | Tapir': 'Server MCP Tapir Archicad per Claude e ChatGPT | Tapir',
     'The free Tapir Archicad MCP server: connect Claude, ChatGPT, Codex, Antigravity or a local model (LM Studio, Ollama) to Archicad through Tapir in four steps, with a prompt to start with and how to let an AI write a script.':
         'Il server MCP gratuito Tapir Archicad: collega Claude, ChatGPT, Codex, Antigravity o un modello locale (LM Studio, Ollama) ad Archicad tramite Tapir in quattro passi, con un prompt per iniziare e come far scrivere uno script a un\'IA.',
     '<a href="../">Tapir</a> / AI': '<a href="../">Tapir</a> / IA',

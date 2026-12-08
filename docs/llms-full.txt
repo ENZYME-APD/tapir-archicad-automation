@@ -1210,7 +1210,7 @@ A drawn example. Your assistant's words will differ, but it works the same way: 
 
 ### What you can *ask.*
 
-The server gives the AI Tapir’s commands, more than 800 of them. A few requests that work:
+The server gives the AI Tapir’s commands, more than 800 of them. Here are four kinds of request it handles, with an example of each.
 
 Read
 
