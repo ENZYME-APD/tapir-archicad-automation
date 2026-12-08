@@ -1145,7 +1145,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `api-coverage` branches, `main`, a commit) reads it with `window.TapirData.read (url, type)` of
   `docs/assets/site.js`, which also reads jsDelivr's copy when GitHub has not answered within three
   seconds or failed, as some visitors' networks reach GitHub's raw files very slowly; a page's inline
-  script waits for `DOMContentLoaded` first, by when the deferred `site.js` has run.
+  script waits for `DOMContentLoaded` first, by when the deferred `site.js` has run. jsDelivr keeps a
+  branch's file for up to 12 hours, so the workflows that publish a data branch (`site_data.yml`,
+  `api_coverage.yml`) refresh its copy of every file they pushed with `.github/scripts/purge_jsdelivr.sh`;
+  a new workflow that publishes data the site reads does the same.
 - **Less code, no freeze (#3214).** The add-on is being made smaller while fixes keep merging:
   - New and changed code reuses what exists: the `CommandBase` helpers, the shared element loops
     (`ExecuteCreateWithElements` / `ExecuteModifyWithResults`) and one apply function per element
