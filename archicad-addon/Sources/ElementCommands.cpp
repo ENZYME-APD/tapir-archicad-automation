@@ -11002,11 +11002,14 @@ GS::ObjectState GetCollisionsCommand::Execute (const GS::ObjectState& parameters
     bool hasPlanFilter = false;
     GS::Array<API_Guid> allIds = elemIds1;
     allIds.Append (elemIds2);
+    // In a model window with no filter of the project that shows every element (a project without
+    // "Show All Elements"), Archicad would check one of them without its joins, as from a Layout.
+    bool noFilterShowsAll = false;
     if (hasStartingDatabase && !allIds.IsEmpty ()) {
         ChangeToContainingDatabase (allIds.GetFirst (), currentDatabase);
         hasPlanFilter = mayChangeRenovationFilter && ACAPI_Renovation_GetActualRenovationFilter (&planFilter) == NoError;
         if (hasPlanFilter) {
-            ShowByRenovationFilter (allIds, APINULLGuid);
+            noFilterShowsAll = ShowByRenovationFilter (allIds, APINULLGuid) == APINULLGuid;
         }
         for (UIndex i = 0; !hasPlanFilter && i < allIds.GetSize (); ++i) {
             if (!ACAPI_Element_Filter (allIds[i], APIFilt_IsVisibleByRenovation)) {
@@ -11017,7 +11020,7 @@ GS::ObjectState GetCollisionsCommand::Execute (const GS::ObjectState& parameters
     }
 
     GS::Array<GS::Pair<API_CollisionElem, API_CollisionElem>> resultArray;
-    GSErrCode err = ACAPI_Element_GetCollisions (elemIds1, elemIds2, resultArray, collisionSettings);
+    GSErrCode err = noFilterShowsAll ? APIERR_GENERAL : ACAPI_Element_GetCollisions (elemIds1, elemIds2, resultArray, collisionSettings);
 
     // Each filter is set back only when it differs, as setting one also changes the front window's.
     API_Guid filterNow = APINULLGuid;
@@ -11029,6 +11032,9 @@ GS::ObjectState GetCollisionsCommand::Execute (const GS::ObjectState& parameters
         if (hasFrontWindowFilter && ACAPI_Renovation_GetActualRenovationFilter (&filterNow) == NoError && filterNow != frontWindowFilter) {
             ACAPI_Renovation_SetActualRenovationFilter (&frontWindowFilter);
         }
+    }
+    if (noFilterShowsAll) {
+        return CreateErrorResponse (APIERR_GENERAL, "No renovation filter of the project shows every element, so Archicad would check one of them without its joins. Add a filter that shows all elements (as \"Show All Elements\" does) and call GetCollisions again.");
     }
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to perform collision detection.");
