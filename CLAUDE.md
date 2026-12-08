@@ -191,7 +191,7 @@ sandbox/                 Experiments / scratch
   (`UnpackBuiltInScripts`), so a change there reaches users with the next release.
 - **Online checks:** what Tapir does online by itself (the update lookup and the download of the
   repositories a user added and of the marketplace catalogue, at start) follows the `onlineChecks`
-  setting of `config.json` (`everyStart`, `daily` (default), `onRequest`; also three Tapir menu items),
+  setting of `config.json` (`everyStart`, `daily` (default), `onRequest`; also the Tapir > Online Checks submenu),
   in `OnlineChecks.cpp` with its rules in `OnlineCheckRules.cpp`. What a user asks for (Check for
   Updates, Reload scripts, the Script Manager) always goes online. A new automatic request follows it too.
 - **UI:** the Add-On adds a menu + palette ([TapirPalette](archicad-addon/Sources/TapirPalette.cpp)),
