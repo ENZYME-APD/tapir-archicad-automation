@@ -1,0 +1,243 @@
+#include "AppCommandCommands.hpp"
+#include "ObjectState.hpp"
+
+#include "DGApplication.hpp"
+#include "DGCommandDescriptor.hpp"
+
+#include <algorithm>
+#include <vector>
+
+namespace {
+
+// The menu text without the "&" marks of the mnemonic letters, in the language of Archicad.
+const GS::UniString& GetMenuText (const DG::CommandDescriptor& descriptor)
+{
+#ifdef ServerMainVers_3000
+    return descriptor.GetDisplayText ();
+#else
+    return descriptor.GetCleanText ();
+#endif
+}
+
+// A menu item that opens a dialog ends its text with an ellipsis, on Windows and on macOS.
+bool OpensDialog (const GS::UniString& menuText)
+{
+    static const GS::UniString ellipsis ("\xE2\x80\xA6", CC_UTF8);
+    return menuText.EndsWith (GS::UniString ("...")) || menuText.EndsWith (ellipsis);
+}
+
+GS::ObjectState CreateAppCommandIdObjectState (const DG::Command& command)
+{
+    GS::ObjectState appCommandId;
+    appCommandId.Add ("commandId", static_cast<UInt32> (command.GetCommandId ()));
+    appCommandId.Add ("developerId", static_cast<UInt32> (command.GetDeveloperId ()));
+    appCommandId.Add ("productId", static_cast<UInt32> (command.GetProductId ()));
+    return appCommandId;
+}
+
+bool GetAppCommandFromObjectState (const GS::ObjectState& appCommandId, DG::Command& command)
+{
+    UInt32 commandId = 0;
+    UInt32 developerId = 0;
+    UInt32 productId = 0;
+    if (!appCommandId.Get ("commandId", commandId) || !appCommandId.Get ("developerId", developerId) || !appCommandId.Get ("productId", productId)) {
+        return false;
+    }
+    command = DG::Command (commandId, developerId, productId);
+    return true;
+}
+
+}
+
+// ---------------------------------------------------------------------------
+// GetAppCommands
+// ---------------------------------------------------------------------------
+
+GetAppCommandsCommand::GetAppCommandsCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String GetAppCommandsCommand::GetName () const
+{
+    return "GetAppCommands";
+}
+
+GS::Optional<GS::UniString> GetAppCommandsCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "text": {
+                "type": "string",
+                "description": "Only the commands whose menu text contains this text, ignoring case, e.g. 'Undo' or 'Close'. The texts are in the language of Archicad. Default: every command."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    })";
+}
+
+GS::Optional<GS::UniString> GetAppCommandsCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "appCommands": {
+                "type": "array",
+                "description": "The commands of Archicad's command table (the menu items, the commands of add-ons included) that have a menu text, sorted by their text.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "appCommandId": {
+                            "$ref": "#/AppCommandId"
+                        },
+                        "text": {
+                            "type": "string",
+                            "description": "The menu text as Archicad shows it now, in its language. Some commands change it with the project's state, e.g. 'Undo Create Morph'."
+                        },
+                        "category": {
+                            "type": "string",
+                            "description": "The command's category in the Work Environment's shortcut and menu lists, e.g. 'Edit'."
+                        },
+                        "isEnabled": {
+                            "type": "boolean",
+                            "description": "Whether the menu item can be chosen now. ExecuteAppCommand refuses a command that is not enabled."
+                        },
+                        "isChecked": {
+                            "type": "boolean",
+                            "description": "Whether the menu item shows a tick, for the commands that switch something on and off."
+                        },
+                        "opensDialog": {
+                            "type": "boolean",
+                            "description": "The menu text ends with an ellipsis, so the command opens a dialog. ExecuteAppCommand refuses it, as a modal dialog stops Archicad answering any call until someone closes it."
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                        "appCommandId",
+                        "text",
+                        "category",
+                        "isEnabled",
+                        "isChecked",
+                        "opensDialog"
+                    ]
+                }
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "appCommands"
+        ]
+    })";
+}
+
+GS::ObjectState GetAppCommandsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::UniString textFilter;
+    parameters.Get ("text", textFilter);
+    textFilter.SetToLowerCase ();
+
+    std::vector<const DG::CommandDescriptor*> descriptors;
+    const DG::CommandTable& commandTable = DG::CommandDescriptor::GetCommandTable ();
+    for (auto it = commandTable.EnumerateValues (); it != nullptr; ++it) {
+        const DG::CommandDescriptor* descriptor = *it;
+        if (descriptor == nullptr) {
+            continue;
+        }
+        const GS::UniString& text = GetMenuText (*descriptor);
+        if (text.IsEmpty ()) {
+            continue;
+        }
+        if (!textFilter.IsEmpty ()) {
+            GS::UniString lowerText = text;
+            lowerText.SetToLowerCase ();
+            if (!lowerText.Contains (textFilter)) {
+                continue;
+            }
+        }
+        descriptors.push_back (descriptor);
+    }
+    std::sort (descriptors.begin (), descriptors.end (), [] (const DG::CommandDescriptor* a, const DG::CommandDescriptor* b) {
+        return GetMenuText (*a).IsLess (GetMenuText (*b), GS::CaseInsensitive);
+    });
+
+    GS::ObjectState response;
+    const auto& appCommands = response.AddList<GS::ObjectState> ("appCommands");
+    for (const DG::CommandDescriptor* descriptor : descriptors) {
+        const GS::UniString& text = GetMenuText (*descriptor);
+        GS::ObjectState appCommand;
+        appCommand.Add ("appCommandId", CreateAppCommandIdObjectState (descriptor->GetCommand ()));
+        appCommand.Add ("text", text);
+        appCommand.Add ("category", descriptor->GetCategory ());
+        appCommand.Add ("isEnabled", descriptor->IsEnabled ());
+        appCommand.Add ("isChecked", descriptor->IsChecked ());
+        appCommand.Add ("opensDialog", OpensDialog (text));
+        appCommands (appCommand);
+    }
+    return response;
+}
+
+// ---------------------------------------------------------------------------
+// ExecuteAppCommand
+// ---------------------------------------------------------------------------
+
+ExecuteAppCommandCommand::ExecuteAppCommandCommand () :
+    CommandBase (CommonSchema::Used)
+{
+}
+
+GS::String ExecuteAppCommandCommand::GetName () const
+{
+    return "ExecuteAppCommand";
+}
+
+GS::Optional<GS::UniString> ExecuteAppCommandCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "appCommandId": {
+                "$ref": "#/AppCommandId"
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "appCommandId"
+        ]
+    })";
+}
+
+GS::Optional<GS::UniString> ExecuteAppCommandCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "$ref": "#/ExecutionResult"
+    })";
+}
+
+GS::ObjectState ExecuteAppCommandCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    GS::ObjectState appCommandId;
+    DG::Command command;
+    if (!parameters.Get ("appCommandId", appCommandId) || !GetAppCommandFromObjectState (appCommandId, command)) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "appCommandId needs its commandId, developerId and productId.");
+    }
+
+    DG::CommandDescriptor* const* descriptor = DG::CommandDescriptor::GetCommandTable ().GetPtr (command);
+    if (descriptor == nullptr || *descriptor == nullptr) {
+        return CreateFailedExecutionResult (APIERR_BADID, "Archicad has no command with this appCommandId. GetAppCommands lists them.");
+    }
+    const GS::UniString& text = GetMenuText (**descriptor);
+    if (OpensDialog (text)) {
+        return CreateFailedExecutionResult (APIERR_REFUSEDCMD, "'" + text + "' opens a dialog, which would stop Archicad answering until someone closes it.");
+    }
+    if (!(*descriptor)->IsEnabled ()) {
+        return CreateFailedExecutionResult (APIERR_REFUSEDCMD, "'" + text + "' is not enabled now.");
+    }
+
+    DG::Application* application = DG::Application::GetInstance ();
+    if (application == nullptr || !application->PostCommandMessage (command)) {
+        return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not take the command '" + text + "'.");
+    }
+    return CreateSuccessfulExecutionResult ();
+}
