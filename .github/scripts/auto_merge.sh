@@ -463,13 +463,15 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
           case "$cap" in ''|*[!0-9]*) cap=6 ;; esac
           wait=$(( cap * 3600 ))
           why="until the last Archicad version of $waitingTesters is in"
-        elif [ "${placedPass:-0}" -eq 0 ]; then
+        elif [ "$(wc -w <<<"$passedTests")" -gt "${placedPass:-0}" ]; then
+          # a trusted pass without a place: an older runner's, whose other
+          # versions may still come
           settle=${BOT_TEST_SETTLE_MINUTES:-10}
           case "$settle" in ''|*[!0-9]*) settle=10 ;; esac
           wait=$(( settle * 60 ))
           why="for the tester's other Archicad versions"
         else
-          wait=0   # every tester that said where it stands posted its last version
+          wait=0   # every trusted pass says where it stands, and each tester's last version is in
         fi
         passAge=$(( $(date -u +%s) - $(date -u -d "$firstPass" +%s) ))
         if [ "$passAge" -lt "$wait" ]; then
