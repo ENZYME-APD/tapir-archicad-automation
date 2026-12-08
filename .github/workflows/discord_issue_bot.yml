@@ -66,8 +66,10 @@ on:
 
 # A group keeps one waiting run, and a newer one replaces it, so a scan queued
 # behind a running one would cancel a waiting "File as issue" run: a picked
-# message has a group of its own. It may run next to a scan; the check mark and
-# the issue search for the message ID keep the two from filing it twice.
+# message has a group of its own. It may run next to a scan: should both reach
+# the same message at the same moment, both may file it (GitHub's issue search
+# lags behind a new issue), a rare duplicate accepted for the picked run never
+# being dropped. Otherwise the check mark and the search keep them apart.
 concurrency:
   group: ${{ inputs.picked_message_id && format('discord-issue-bot-pick-{0}', inputs.picked_message_id) || 'discord-issue-bot' }}
   cancel-in-progress: false

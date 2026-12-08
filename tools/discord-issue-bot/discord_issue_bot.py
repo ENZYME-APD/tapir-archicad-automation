@@ -65,7 +65,9 @@ Configuration (environment variables):
                         /triage Worker sends them). It is filed whatever the
                         classifier thinks of it and however short it is, as a
                         person decided; the classifier only writes its title
-                        and summary. The 👀 checkpoint stays where it is, the
+                        and summary. Only a channel the scan watches, or a
+                        public thread of one, is allowed: the text goes into a
+                        public issue. The 👀 checkpoint stays where it is, the
                         daily cap does not apply, and a message filed before is
                         not filed again.
   PICKED_BY             The Discord name of that person, named in the issue.
@@ -91,6 +93,7 @@ PROCESSED_MARK = "\N{WHITE HEAVY CHECK MARK}"   # an issue was filed for this me
 SEEN_MARK = "\N{EYES}"                          # the last message checked in the channel
 ISSUE_MARKER_PREFIX = "discord-message-id:"
 SNOWFLAKE = re.compile(r"^\d{15,22}$")  # a Discord ID
+PUBLIC_THREAD_TYPES = (10, 11)  # announcement and public threads; 12 is a private thread
 # The only author the bot ever files issues as (issues created with the
 # workflow's GITHUB_TOKEN); dedupe hits from any other author are hostile
 # or at least not the bot's and must not suppress a report.
@@ -1479,13 +1482,31 @@ def process_picked_message(config, discord, github, classifier, state):
     picked_channel_id and picked_message_id). A person decided, so it is
     filed whatever the classifier thinks of it and however short it is; the
     classifier only writes the title, summary and type. Only a message of a
-    person is filed, and in a share channel only one with a script. The 👀
+    person is filed, only in a channel the scan watches or a public thread of
+    one (its text goes into a public issue, so a staff-only channel or a
+    private thread is refused), and in a share channel only one with a
+    script. The 👀
     checkpoint is left alone: the scheduled scan skips the message by its
     check mark. Returns False when the run should fail (the message could not
     be read, classified or filed), True otherwise."""
     channel_id, message_id = config.picked_channel_id, config.picked_message_id
     picked_by = config.picked_by or "someone"
     channel = discord.get_channel(channel_id)
+    if channel is not None:
+        watched = scanned_channel_ids(config)
+        parent_id = str(channel.get("parent_id") or "")
+        in_public_thread = channel.get("type") in PUBLIC_THREAD_TYPES and parent_id in watched
+        if channel_id not in watched and not in_public_thread:
+            log("  message {}: not filed, channel {} is not one the bot watches (or a public "
+                "thread of one)".format(message_id, channel_id))
+            append_summary("- The message picked by {} was not filed: its channel is not "
+                           "one the bot watches, and its text would go into a public "
+                           "issue.".format(picked_by))
+            return True
+        # A thread is a share channel's when its channel is.
+        share = (is_share_channel(channel, channel_id, config)
+                 or (in_public_thread and is_share_channel(
+                     discord.get_channel(parent_id), parent_id, config)))
     message = discord.get_message(channel_id, message_id) if channel is not None else None
     if message is None:
         log("ERROR: the picked message {} of channel {} could not be read - it may "
@@ -1510,7 +1531,6 @@ def process_picked_message(config, discord, github, classifier, state):
     candidate = {"id": message["id"], "channel": channel_name,
                  "author": author.get("global_name") or author.get("username", "unknown"),
                  "content": message.get("content", "")}
-    share = is_share_channel(channel, channel_id, config)
     if share:
         classifier = ShareScriptReader({message["id"]: message}, discord)
     classification = classifier.classify_batch([candidate]).get(message["id"])

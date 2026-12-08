@@ -139,8 +139,11 @@ handles only that message:
 - It is filed whatever the classifier thinks of it and however short it is,
   as a person decided; the classifier only writes the title, summary and
   type (bug or feature). The issue says who picked it.
-- Only a message of a person is filed, and in the share channel only one
-  with a script, as a `script-share` issue.
+- Only a message of a person is filed, and only in a channel the scan
+  watches or a public thread of one: its text goes into a public issue, so a
+  message in a staff-only channel or a private thread is refused. In the share
+  channel (or a thread of it) only a message with a script is filed, as a
+  `script-share` issue.
 - A message filed before (its ✅, or an issue with its ID) is not filed again.
 - The 👀 checkpoint stays where it is, and the daily cap does not apply: it
   is one message a person chose. The scheduled scan skips it by its ✅.
