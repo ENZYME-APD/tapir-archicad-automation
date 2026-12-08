@@ -1,0 +1,57 @@
+{
+  "title": "Radial dimensions: textLeaderLine written by CreateRadialDimensions and ModifyRadialDimensions and read back by GetDetailsOfElements (#3794 part 2)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a circle with a 2 m radius (centre x 1060, y 900)",
+      "command": "CreateCircles",
+      "params": { "circlesData": [ { "origin": { "x": 1060.0, "y": 900.0 }, "radius": 2.0, "floorInd": 0 } ] },
+      "save": { "c": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "circle created" } ]
+    },
+    {
+      "id": "radial dimension created without a leader line",
+      "command": "CreateRadialDimensions",
+      "params": {
+        "radialDimensionsData": [
+          { "elementId": { "guid": "${c}" }, "dimensionLineEnd": { "x": 1063.0, "y": 900.0 }, "textLeaderLine": false }
+        ]
+      },
+      "save": { "d": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "created, and the command read textLeaderLine back" }
+      ]
+    },
+    {
+      "id": "no leader line read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "RadialDimension", "name": "a radial dimension" },
+        { "path": "detailsOfElements[0].details.textLeaderLine", "eq": false, "name": "no leader line, as created" }
+      ]
+    },
+    {
+      "id": "ModifyRadialDimensions turns the leader line on (the case the DevKit does not list)",
+      "command": "ModifyRadialDimensions",
+      "creates": false,
+      "params": {
+        "radialDimensionsWithDetails": [ { "elementId": { "guid": "${d}" }, "textLeaderLine": true } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "leader line turned on (an error naming textLeaderLine means Archicad did not keep it)" }
+      ]
+    },
+    {
+      "id": "the leader line after the change",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.textLeaderLine", "eq": true, "name": "leader line kept" },
+        { "path": "detailsOfElements[0].details.radius", "approx": 2.0, "name": "still measures 2 m" }
+      ]
+    }
+  ]
+}

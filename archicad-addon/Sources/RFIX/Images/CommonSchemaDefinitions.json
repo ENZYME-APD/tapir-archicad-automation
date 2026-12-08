@@ -20771,6 +20771,10 @@
                 "type": "boolean",
                 "description": "Whether only the dimension text is shown, without the dimension line."
             },
+            "textLeaderLine": {
+                "type": "boolean",
+                "description": "Whether the dimension text has a leader line (API note.useLeaderLine). CreateRadialDimensions and ModifyRadialDimensions take it with the same key."
+            },
             "prefix": {
                 "type": "string",
                 "description": "The text shown before the measured radius, e.g. R in R 7.55 (API prefix, prefixUStr). Empty when the dimension has none."
@@ -20794,6 +20798,7 @@
             "textContent",
             "showOrigin",
             "onlyDimensionText",
+            "textLeaderLine",
             "prefix",
             "textBox"
         ]

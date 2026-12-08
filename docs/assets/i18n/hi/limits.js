@@ -64,6 +64,8 @@
     'Move the lines or the arc of an angle dimension': 'किसी angle dimension की lines या arc को खिसकाना',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'उसे हटाएँ और <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> से फिर से बनाएँ।',
+    'Give the texts of a level dimension a leader line':
+        'किसी level dimension के texts को leader line देना',
     'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
         'किसी linear dimension का Static dimension checkbox या layered element options (total, core, reference line) बदलना',
     'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
