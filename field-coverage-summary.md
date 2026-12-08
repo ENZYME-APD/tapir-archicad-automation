@@ -1,4 +1,4 @@
-**3053 of 3662** fields of the Archicad element types that a command can write or read have a command key of their own (83 %; 3906 fields in all): ✏️ 1984 key, written, 👁️ 1069 key, read, 🔧 609 generic only, ➖ 135 not needed, 🔒 109 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
+**3056 of 3662** fields of the Archicad element types that a command can write or read have a command key of their own (83 %; 3906 fields in all): ✏️ 1985 key, written, 👁️ 1071 key, read, 🔧 606 generic only, ➖ 135 not needed, 🔒 109 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
 
 **Measured** on Archicad 30 3001 by `archicad-addon/Test/FieldAudit/field_round_trip_audit.py`: of the 104 fields written through their own key, 95 took effect (91 %) and 5 silently did not (success without a warning); through SetElementFields, 651 of 883 took effect (74 %).
 
@@ -30,7 +30,7 @@
 | [`API_DoorType`](#api_doortype) | 100 % | 46 | 40 | 6 |  |  |  |
 | [`API_WindowType`](#api_windowtype) | 100 % | 46 | 40 | 6 |  |  |  |
 | [`API_RailingPatternType`](#api_railingpatterntype) | 100 % | 45 | 4 | 37 |  |  | 4 |
-| [`API_ZoneType`](#api_zonetype) | 96 % | 45 | 42 | 1 | 2 |  |  |
+| [`API_ZoneType`](#api_zonetype) | 100 % | 45 | 43 | 2 |  |  |  |
 | [`API_CWFrameType`](#api_cwframetype) | 100 % | 43 | 9 | 34 |  |  |  |
 | [`API_MeshType`](#api_meshtype) | 100 % | 42 | 36 | 6 |  |  |  |
 | [`API_LampType`](#api_lamptype) | 98 % | 41 | 36 | 4 | 1 |  |  |
@@ -52,7 +52,7 @@
 | [`API_PolyLineType`](#api_polylinetype) | 53 % | 19 | 10 |  | 9 |  |  |
 | [`API_RailingBalusterSetType`](#api_railingbalustersettype) | 82 % | 18 | 12 | 2 | 3 |  | 1 |
 | [`API_SplineType`](#api_splinetype) | 41 % | 17 | 6 | 1 | 10 |  |  |
-| [`API_RailingRailEndType`](#api_railingrailendtype) | 93 % | 16 | 12 | 2 | 1 |  | 1 |
+| [`API_RailingRailEndType`](#api_railingrailendtype) | 100 % | 16 | 12 | 3 |  |  | 1 |
 | [`API_RailingRailConnectionType`](#api_railingrailconnectiontype) | 100 % | 13 | 2 | 11 |  |  |  |
 | [`API_StairTreadType`](#api_stairtreadtype) | 100 % | 13 | 5 | 8 |  |  |  |
 | [`API_ChangeMarkerType`](#api_changemarkertype) | 100 % | 12 | 11 | 1 |  |  |  |
@@ -72,4 +72,4 @@
 | [`API_RailingFinishType`](#api_railingfinishtype) | 100 % | 2 |  | 2 |  |  |  |
 | [`API_ExternalElemType`](#api_externalelemtype) | 0 % | 1 |  |  | 1 |  |  |
 
-Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-08 04:50 UTC.
+Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-08 09:43 UTC.

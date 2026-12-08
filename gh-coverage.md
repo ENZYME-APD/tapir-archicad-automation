@@ -34,7 +34,7 @@ Parameters of the 840 used commands: 🟢 759 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  |  | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 2 |  |  |  |
 
-Updated 2026-12-08 04:48 UTC.
+Updated 2026-12-08 09:42 UTC.
 
 | | Status |
 |---|---|
@@ -316,7 +316,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `ModifyAssociativeDimensions` 🟡 10/28 parameters – `ModifyAssociativeDimensionsComponent`<br><sub>no input: `dimensionsWithDetails.clipDimensionLine`, `dimensionsWithDetails.clipWitnessLine`, `dimensionsWithDetails.elevationMarker`, `dimensionsWithDetails.elevationOrigin`, `dimensionsWithDetails.layeredElementDimensions`, `dimensionsWithDetails.onlyDimensionText`, `dimensionsWithDetails.openingHeightsInChain`, `dimensionsWithDetails.openingHeightsNominal`, `dimensionsWithDetails.staticDimension`, `dimensionsWithDetails.textBox`, `dimensionsWithDetails.textFillOrder`, `dimensionsWithDetails.textPlacement`, `dimensionsWithDetails.textStyle`, `dimensionsWithDetails.witnessExtensionLine`, `dimensionsWithDetails.witnessPointCoordinates`, `dimensionsWithDetails.witnessPointCoordinates.coordinate`, `dimensionsWithDetails.witnessPointCoordinates.index`, `dimensionsWithDetails.witnessPointTexts`</sub>
 - ✅ `GetDimensionData` 🟢 2/2 parameters – `GetDimensionDataComponent`
 - ✅ `GetOpeningTransformations` 🟢 1/1 parameters – `GetOpeningTransformationsComponent`
-- ✅ `CreateZones` 🟡 21/26 parameters – `CreateZonesComponent`, `ZonesComponent`<br><sub>no input: `zonesData.polygonDisplay`, `zonesData.reducePercent`, `zonesData.roomLSize`, `zonesData.stampPen`, `zonesData.surface`</sub>
+- ✅ `CreateZones` 🟡 21/27 parameters – `CreateZonesComponent`, `ZonesComponent`<br><sub>no input: `zonesData.linkToSettings`, `zonesData.polygonDisplay`, `zonesData.reducePercent`, `zonesData.roomLSize`, `zonesData.stampPen`, `zonesData.surface`</sub>
 - ✅ `CreatePolylines` 🟡 12/19 parameters – `CreatePolylinesComponent`, `PolylinesComponent`<br><sub>no input: `databaseId`, `polylinesData.drawSegmentMode`, `polylinesData.endArrow`, `polylinesData.lineCategory`, `polylinesData.lineTypeId`, `polylinesData.linkedArrowAttributes`, `polylinesData.startArrow`</sub>
 - ✅ `ModifyPolylines` 🟠 12/13 parameters – `ModifyPolylinesComponent`<br><sub>no input: `polylinesWithDetails.lineCategory`</sub>
 - ✅ `CreateLineElements` 🟡 11/16 parameters – `CreateLineElementsComponent`, `LinesComponent`<br><sub>no input: `databaseId`, `linesData.endArrow`, `linesData.lineCategory`, `linesData.linkedArrowAttributes`, `linesData.startArrow`</sub>
@@ -372,7 +372,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `RecreateZones` 🟢 4/4 parameters – `RecreateZonesComponent`
 - ✅ `RecreateAngleDimensions` 🟢 5/5 parameters – `RecreateAngleDimensionsComponent`
 - ✅ `ChangeTextContent` 🟢 1/1 parameters – `ChangeTextContentComponent`
-- ✅ `ModifyZones` 🟡 17/22 parameters – `ModifyZonesComponent`, `ZonesComponent`<br><sub>no input: `zonesWithDetails.polygonDisplay`, `zonesWithDetails.reducePercent`, `zonesWithDetails.roomLSize`, `zonesWithDetails.stampPen`, `zonesWithDetails.surface`</sub>
+- ✅ `ModifyZones` 🟡 17/23 parameters – `ModifyZonesComponent`, `ZonesComponent`<br><sub>no input: `zonesWithDetails.linkToSettings`, `zonesWithDetails.polygonDisplay`, `zonesWithDetails.reducePercent`, `zonesWithDetails.roomLSize`, `zonesWithDetails.stampPen`, `zonesWithDetails.surface`</sub>
 - ✅ `MeasureTexts` 🟢 10/10 parameters – `MeasureTextsComponent`
 - ✅ `GetElementPreviewImage` 🟢 5/5 parameters – `GetElementPreviewImageComponent`
 - ✅ `GetRoomImage` 🟢 7/7 parameters – `GetRoomImageComponent`

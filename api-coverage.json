@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-08 04:48 UTC",
+ "generatedAt": "2026-12-08 09:42 UTC",
  "versions": [
   25,
   26,
@@ -1486,12 +1486,7 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": [
-    {
-     "number": 3662,
-     "title": "Analytical create commands return an id, not an error item, for an empty group name and for a load case that does not exist (AC27 GER)"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_Analytical_CreateElementFromCurveMember",
@@ -5787,10 +5782,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3761,
-     "title": "Combined test build"
-    },
-    {
      "number": 3696,
      "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
     },
@@ -6979,10 +6970,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3761,
-     "title": "Combined test build"
-    },
     {
      "number": 3751,
      "title": "Create morphs and MEP elements in the model from any window"
@@ -26691,6 +26678,10 @@
      "title": "Favorites: read a folder's path with FavoriteFolder::GetPath"
     },
     {
+     "number": 3761,
+     "title": "Combined test build"
+    },
+    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -26834,6 +26825,10 @@
     {
      "number": 3766,
      "title": "Favorites: read a folder's path with FavoriteFolder::GetPath"
+    },
+    {
+     "number": 3761,
+     "title": "Combined test build"
     }
    ],
    "issues": []
@@ -26873,6 +26868,10 @@
     {
      "number": 3766,
      "title": "Favorites: read a folder's path with FavoriteFolder::GetPath"
+    },
+    {
+     "number": 3761,
+     "title": "Combined test build"
     }
    ],
    "issues": [
@@ -26917,6 +26916,10 @@
     {
      "number": 3766,
      "title": "Favorites: read a folder's path with FavoriteFolder::GetPath"
+    },
+    {
+     "number": 3761,
+     "title": "Combined test build"
     }
    ],
    "issues": []
@@ -27262,6 +27265,10 @@
     {
      "number": 3766,
      "title": "Favorites: read a folder's path with FavoriteFolder::GetPath"
+    },
+    {
+     "number": 3761,
+     "title": "Combined test build"
     }
    ],
    "issues": []
@@ -30870,6 +30877,22 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3778,
+     "title": "[4/6] GetDetailsOfElements: a curtain wall accessory's pen and library part"
+    },
+    {
+     "number": 3777,
+     "title": "[3/6] GetDetailsOfElements: a curtain wall segment's pen, category, contour and pattern cell counts"
+    },
+    {
+     "number": 3776,
+     "title": "[2/6] GetDetailsOfElements: a curtain wall junction's pen, library part and clamped frame orientations"
+    },
+    {
+     "number": 3774,
+     "title": "[1/6] GetDetailsOfElements: curtain wall panel centroid and default panel class"
+    },
+    {
      "number": 3761,
      "title": "Combined test build"
     },
@@ -30880,10 +30903,6 @@
     {
      "number": 3696,
      "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
-    },
-    {
-     "number": 3692,
-     "title": "[6/6] Railing default node: library parts of the rail end and connection models"
     },
     {
      "number": 3678,
@@ -43990,6 +44009,22 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3778,
+     "title": "[4/6] GetDetailsOfElements: a curtain wall accessory's pen and library part"
+    },
+    {
+     "number": 3777,
+     "title": "[3/6] GetDetailsOfElements: a curtain wall segment's pen, category, contour and pattern cell counts"
+    },
+    {
+     "number": 3776,
+     "title": "[2/6] GetDetailsOfElements: a curtain wall junction's pen, library part and clamped frame orientations"
+    },
+    {
+     "number": 3774,
+     "title": "[1/6] GetDetailsOfElements: curtain wall panel centroid and default panel class"
+    },
+    {
      "number": 3761,
      "title": "Combined test build"
     },
@@ -44000,10 +44035,6 @@
     {
      "number": 3696,
      "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
-    },
-    {
-     "number": 3692,
-     "title": "[6/6] Railing default node: library parts of the rail end and connection models"
     },
     {
      "number": 3678,
@@ -47130,6 +47161,22 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3778,
+     "title": "[4/6] GetDetailsOfElements: a curtain wall accessory's pen and library part"
+    },
+    {
+     "number": 3777,
+     "title": "[3/6] GetDetailsOfElements: a curtain wall segment's pen, category, contour and pattern cell counts"
+    },
+    {
+     "number": 3776,
+     "title": "[2/6] GetDetailsOfElements: a curtain wall junction's pen, library part and clamped frame orientations"
+    },
+    {
+     "number": 3774,
+     "title": "[1/6] GetDetailsOfElements: curtain wall panel centroid and default panel class"
+    },
+    {
      "number": 3761,
      "title": "Combined test build"
     },
@@ -47140,10 +47187,6 @@
     {
      "number": 3696,
      "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
-    },
-    {
-     "number": 3692,
-     "title": "[6/6] Railing default node: library parts of the rail end and connection models"
     },
     {
      "number": 3678,

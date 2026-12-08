@@ -1,12 +1,12 @@
 {
- "generatedAt": "2026-12-08 04:50 UTC",
+ "generatedAt": "2026-12-08 09:43 UTC",
  "devkit": 30,
  "counts": {
-  "key, written": 1984,
-  "key, read": 1069,
+  "key, written": 1985,
+  "key, read": 1071,
   "not needed": 135,
   "read only": 109,
-  "generic only": 609
+  "generic only": 606
  },
  "types": [
   {
@@ -17025,14 +17025,13 @@
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     }
    ],
    "counts": {
-    "key, read": 2,
+    "key, read": 3,
     "key, written": 12,
-    "read only": 1,
-    "generic only": 1
+    "read only": 1
    }
   },
   {
@@ -31358,7 +31357,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, written",
      "measured": {
       "generic": "applied"
      }
@@ -31368,7 +31367,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "refused"
      }
@@ -31509,9 +31508,8 @@
     }
    ],
    "counts": {
-    "key, written": 42,
-    "key, read": 1,
-    "generic only": 2
+    "key, written": 43,
+    "key, read": 2
    }
   }
  ],
