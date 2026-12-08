@@ -1,10 +1,10 @@
 {
- "generatedAt": "2026-12-07 11:01 UTC",
+ "generatedAt": "2026-12-08 02:34 UTC",
  "devkit": 30,
  "counts": {
-  "key, written": 1935,
-  "generic only": 762,
-  "key, read": 965,
+  "key, written": 1970,
+  "generic only": 662,
+  "key, read": 1030,
   "not needed": 135,
   "read only": 109
  },
@@ -907,7 +907,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, written",
      "measured": {
       "generic": "applied"
      }
@@ -1119,8 +1119,8 @@
     }
    ],
    "counts": {
-    "key, written": 12,
-    "generic only": 11,
+    "key, written": 13,
+    "generic only": 10,
     "key, read": 1
    }
   },
@@ -1226,7 +1226,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "leftMaterial",
@@ -1279,9 +1279,8 @@
     }
    ],
    "counts": {
-    "key, read": 1,
-    "key, written": 19,
-    "generic only": 1
+    "key, read": 2,
+    "key, written": 19
    }
   },
   {
@@ -1365,7 +1364,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "applied"
      }
@@ -1445,7 +1444,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "applied"
      }
@@ -1455,7 +1454,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "refused"
      }
@@ -1977,9 +1976,9 @@
    ],
    "counts": {
     "key, written": 50,
-    "generic only": 8,
-    "read only": 1,
-    "key, read": 4
+    "key, read": 7,
+    "generic only": 5,
+    "read only": 1
    }
   },
   {
@@ -2061,42 +2060,42 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "material",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "useOwnMaterial",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "buildingMaterial",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "cutLineType",
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "cutLinePen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "d",
@@ -2145,7 +2144,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "objectType",
@@ -2159,7 +2158,7 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "classID",
@@ -2180,28 +2179,28 @@
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "hasSymbol",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "deleteFlag",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "defaultSubElem",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segmentID",
@@ -2313,21 +2312,21 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "joinedCWFramesEndCNum",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "assocCWPanelsNum",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "libInd",
@@ -2341,14 +2340,14 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "contourID",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "className",
@@ -2359,9 +2358,8 @@
     }
    ],
    "counts": {
-    "generic only": 17,
-    "key, read": 20,
-    "key, written": 6
+    "key, read": 34,
+    "key, written": 9
    }
   },
   {
@@ -2853,14 +2851,14 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "perspPars.showTo",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "active",
@@ -2886,7 +2884,7 @@
    ],
    "counts": {
     "key, written": 9,
-    "generic only": 2
+    "key, read": 2
    }
   },
   {
@@ -3054,7 +3052,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "perspCam.pen",
@@ -3082,21 +3080,21 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "perspCam.lenNext",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "perspCam.dirAng",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "perspCam.active",
@@ -3107,9 +3105,8 @@
     }
    ],
    "counts": {
-    "key, written": 16,
-    "key, read": 10,
-    "generic only": 4
+    "key, written": 17,
+    "key, read": 13
    }
   },
   {
@@ -3264,7 +3261,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, written",
      "measured": {
       "generic": "applied"
      }
@@ -3476,8 +3473,8 @@
     }
    ],
    "counts": {
-    "key, written": 12,
-    "generic only": 11,
+    "key, written": 13,
+    "generic only": 10,
     "key, read": 1
    }
   },
@@ -3583,7 +3580,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "extrusionSurfaceMaterial",
@@ -3629,9 +3626,8 @@
     }
    ],
    "counts": {
-    "key, read": 2,
-    "key, written": 17,
-    "generic only": 1
+    "key, read": 3,
+    "key, written": 17
    }
   },
   {
@@ -3725,7 +3721,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, written",
      "measured": {
       "generic": "applied"
      }
@@ -3915,7 +3911,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "applied"
      }
@@ -3925,7 +3921,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "refused"
      }
@@ -4285,10 +4281,9 @@
     }
    ],
    "counts": {
-    "key, written": 47,
-    "generic only": 3,
-    "read only": 3,
-    "key, read": 4
+    "key, written": 48,
+    "key, read": 6,
+    "read only": 3
    }
   },
   {
@@ -4302,7 +4297,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "pen",
@@ -4337,35 +4332,35 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "distanceOutside",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "boundaryFramePosition",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "linkToSettings.homeStoryDifference",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "linkToSettings.newCreationMode",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "visibility.showOnHome",
@@ -4540,28 +4535,28 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segmentData.pen",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segmentData.category",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segmentData.gridAngle",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segmentData.begC.x",
@@ -4672,7 +4667,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segmentData.owner",
@@ -4852,7 +4847,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "cornerFrameData.deleteFlag",
@@ -5012,7 +5007,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "cornerFrameData.auxPanelDirsNum",
@@ -5166,7 +5161,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "boundaryFrameData.deleteFlag",
@@ -5326,7 +5321,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "boundaryFrameData.auxPanelDirsNum",
@@ -5361,7 +5356,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "junctionData.owner",
@@ -5382,7 +5377,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "junctionData.flipped",
@@ -5420,7 +5415,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "accessoryData.pen",
@@ -5434,7 +5429,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "accessoryData.owner",
@@ -5455,7 +5450,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "accessoryData.flipped",
@@ -5469,7 +5464,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "accessoryData.refFrame",
@@ -5656,11 +5651,11 @@
     }
    ],
    "counts": {
-    "generic only": 81,
-    "key, written": 42,
-    "key, read": 6,
+    "key, written": 45,
+    "key, read": 24,
     "not needed": 48,
-    "read only": 10
+    "read only": 10,
+    "generic only": 60
    }
   },
   {
@@ -5807,7 +5802,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "segment.vertMin",
@@ -6115,28 +6110,28 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segment.exclBlockWalls",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segment.showCutElements",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segment.byLimitLines",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segment.shAppearance",
@@ -6213,7 +6208,7 @@
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segment.shMarkerFont",
@@ -6227,7 +6222,7 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "segment.shMarkerTextSize",
@@ -6364,10 +6359,10 @@
     }
    ],
    "counts": {
-    "key, written": 67,
-    "generic only": 19,
-    "key, read": 12,
-    "read only": 1
+    "key, written": 69,
+    "key, read": 17,
+    "read only": 1,
+    "generic only": 12
    }
   },
   {
@@ -8297,7 +8292,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "segment.vertMin",
@@ -8605,28 +8600,28 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segment.exclBlockWalls",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segment.showCutElements",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segment.byLimitLines",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segment.shAppearance",
@@ -8703,7 +8698,7 @@
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segment.shMarkerFont",
@@ -8717,7 +8712,7 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "segment.shMarkerTextSize",
@@ -8854,10 +8849,10 @@
     }
    ],
    "counts": {
-    "key, written": 67,
-    "generic only": 19,
-    "key, read": 12,
-    "read only": 1
+    "key, written": 69,
+    "key, read": 17,
+    "read only": 1,
+    "generic only": 12
    }
   },
   {
@@ -9951,7 +9946,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segment.vertMin",
@@ -10259,28 +10254,28 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segment.exclBlockWalls",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segment.showCutElements",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segment.byLimitLines",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segment.shAppearance",
@@ -10357,7 +10352,7 @@
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "segment.shMarkerFont",
@@ -10371,7 +10366,7 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "segment.shMarkerTextSize",
@@ -10529,10 +10524,10 @@
     }
    ],
    "counts": {
-    "key, written": 20,
-    "key, read": 65,
-    "generic only": 12,
-    "read only": 5
+    "key, written": 21,
+    "key, read": 71,
+    "read only": 5,
+    "generic only": 5
    }
   },
   {
@@ -12890,7 +12885,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "applied"
      }
@@ -12900,7 +12895,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "refused"
      }
@@ -12950,7 +12945,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "applied"
      }
@@ -13023,8 +13018,7 @@
    ],
    "counts": {
     "key, written": 36,
-    "generic only": 3,
-    "key, read": 3
+    "key, read": 6
    }
   },
   {
@@ -14352,35 +14346,35 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "origBox.yMin",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "origBox.xMax",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "origBox.yMax",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "colorDepth",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "anchorPoint",
@@ -14413,8 +14407,7 @@
    ],
    "counts": {
     "key, written": 13,
-    "generic only": 5,
-    "key, read": 2
+    "key, read": 7
    }
   },
   {
@@ -16838,14 +16831,14 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "type",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "railEndOffset",
@@ -16912,7 +16905,8 @@
     }
    ],
    "counts": {
-    "key, read": 13
+    "key, read": 11,
+    "key, written": 2
    }
   },
   {
@@ -16942,84 +16936,84 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "baseConnection",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "firstExtrusionOffset",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "firstExtrusionLength",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "filletRadius",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "fixtureConnection",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "arcAngleMode",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "arcAngle",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "arcRadius",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "secondExtrusionLength",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "thirdExtrusionLength",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "secondExtrusionMode",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "key, read"
+     "status": "key, written"
     },
     {
      "path": "finishDef.owner",
@@ -17037,7 +17031,8 @@
     }
    ],
    "counts": {
-    "key, read": 14,
+    "key, read": 2,
+    "key, written": 12,
     "read only": 1,
     "generic only": 1
    }
@@ -17742,21 +17737,21 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "defNode.unifyPatterns",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "defNode.isStatic",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "defNode.defPost.owner",
@@ -17777,14 +17772,14 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "defNode.defPost.verticalPosition.topRailIndex",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "defNode.defRailEnd.owner",
@@ -19314,10 +19309,10 @@
     }
    ],
    "counts": {
-    "key, written": 13,
+    "key, written": 18,
     "read only": 31,
-    "generic only": 180,
-    "key, read": 4
+    "key, read": 4,
+    "generic only": 175
    }
   },
   {
@@ -19768,7 +19763,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "applied"
      }
@@ -19778,7 +19773,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "refused"
      }
@@ -19808,7 +19803,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "refused"
      }
@@ -19818,7 +19813,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "refused"
      }
@@ -19858,7 +19853,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "applied"
      }
@@ -20262,8 +20257,8 @@
    ],
    "counts": {
     "key, written": 79,
-    "key, read": 23,
-    "generic only": 6
+    "key, read": 28,
+    "generic only": 1
    }
   },
   {
@@ -20761,7 +20756,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "applied"
      }
@@ -20771,7 +20766,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "refused"
      }
@@ -20801,7 +20796,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "applied"
      }
@@ -20811,7 +20806,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "refused"
      }
@@ -20851,7 +20846,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, written",
      "measured": {
       "generic": "applied"
      }
@@ -21482,14 +21477,14 @@
      "kind": "Real",
      "readOnly": false,
      "variant": "u.revolvedShell",
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "u.revolvedShell.distortionVector.y",
      "kind": "Real",
      "readOnly": false,
      "variant": "u.revolvedShell",
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "u.revolvedShell.begShapeEdgeData.edgeTrim.sideType",
@@ -21941,9 +21936,9 @@
     }
    ],
    "counts": {
-    "key, written": 108,
-    "key, read": 70,
-    "generic only": 11
+    "key, written": 109,
+    "key, read": 76,
+    "generic only": 4
    }
   },
   {

@@ -1,13 +1,13 @@
 {
- "generatedAt": "2026-12-07 11:00 UTC",
+ "generatedAt": "2026-12-08 02:33 UTC",
  "counts": {
   "done": 840,
   "not applicable": 2
  },
  "parameters": {
-  "all": 764,
-  "partial": 13,
-  "json": 63
+  "all": 761,
+  "partial": 15,
+  "json": 64
  },
  "items": [
   {
@@ -5396,7 +5396,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 30,
+   "parameterCount": 31,
    "coveredParameters": [
     "columnsData",
     "columnsData.axisRotationAngle",
@@ -5429,7 +5429,8 @@
    ],
    "missingParameters": [
     "columnsData.begCut",
-    "columnsData.endCut"
+    "columnsData.endCut",
+    "columnsData.zoneRel"
    ],
    "pullRequests": [],
    "issues": []
@@ -6356,7 +6357,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 34,
+   "parameterCount": 35,
    "coveredParameters": [
     "shellsData",
     "shellsData.buildingMaterialId",
@@ -6388,6 +6389,7 @@
     "shellsData.extrusionStart",
     "shellsData.favoriteName",
     "shellsData.id",
+    "shellsData.junctionOrder",
     "shellsData.morphingRule",
     "shellsData.profilePlane",
     "shellsData.secondProfile",
@@ -7039,7 +7041,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 20,
+   "parameterCount": 21,
    "coveredParameters": [
     "arcsData",
     "arcsData.angle",
@@ -7058,6 +7060,7 @@
    ],
    "missingParameters": [
     "arcsData.endArrow",
+    "arcsData.lineCategory",
     "arcsData.linkedArrowAttributes",
     "arcsData.ratio",
     "arcsData.reflected",
@@ -7085,7 +7088,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 12,
+   "parameterCount": 13,
    "coveredParameters": [
     "circlesData",
     "circlesData.drawIndex",
@@ -7100,6 +7103,7 @@
     "circlesData.roomSeparator"
    ],
    "missingParameters": [
+    "circlesData.lineCategory",
     "databaseId"
    ],
    "pullRequests": [],
@@ -8117,7 +8121,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 47,
+   "parameterCount": 48,
    "coveredParameters": [
     "columnsWithDetails",
     "columnsWithDetails.aboveViewLinePen",
@@ -8167,7 +8171,8 @@
    "missingParameters": [
     "columnsWithDetails.begCut",
     "columnsWithDetails.endCut",
-    "columnsWithDetails.segments"
+    "columnsWithDetails.segments",
+    "columnsWithDetails.zoneRel"
    ],
    "pullRequests": [],
    "issues": []
@@ -8456,7 +8461,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 46,
+   "parameterCount": 47,
    "coveredParameters": [
     "shellsWithDetails",
     "shellsWithDetails.buildingMaterialId",
@@ -8488,6 +8493,7 @@
     "shellsWithDetails.fillVisibility",
     "shellsWithDetails.floorFill",
     "shellsWithDetails.isAutoOnStoryVisibility",
+    "shellsWithDetails.junctionOrder",
     "shellsWithDetails.materialsChained",
     "shellsWithDetails.morphingRule",
     "shellsWithDetails.profile",
@@ -8552,7 +8558,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 45,
+   "parameterCount": 46,
    "coveredParameters": [
     "railingsWithDetails",
     "railingsWithDetails.bottomOffset",
@@ -8567,6 +8573,7 @@
     "railingsWithDetails.visibility"
    ],
    "missingParameters": [
+    "railingsWithDetails.defaultNode",
     "railingsWithDetails.nodes",
     "railingsWithDetails.nodes.autoConnectionOffset",
     "railingsWithDetails.nodes.connectionOffset",
@@ -8814,7 +8821,7 @@
    "id": "ModifyCurtainWalls",
    "group": "Element Commands",
    "version": "1.8.0",
-   "brief": "Modifies Curtain Wall elements in place, keeping their GUID, properties and classifications: the height, the bottom elevation and story, the reference line (with the same number of segments), and the column (primary) and row (secondary) pattern with its cell assignments, in the fields of CreateCurtainWalls; the side of the reference line (flipped), the panel offset from the reference line and the nominal width; and the floor plan display settings GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and overhead projection modes, and the pens and line types of the frame and panel cut lines and of the uncut and overhead lines.",
+   "brief": "Modifies Curtain Wall elements in place, keeping their GUID, properties and classifications: the height, the bottom elevation and story, the reference line (with the same number of segments), and the column (primary) and row (secondary) pattern with its cell assignments, in the fields of CreateCurtainWalls; the side of the reference line (flipped), the panel offset from the reference line and the nominal width; the relation to zones and the theoretical inside and outside borders; the settings of the corner frames (cornerFrame: cut line, building material, panel connection hole, contour, angle, object type and connection priority); and the floor plan display settings GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and overhead projection modes, and the pens and line types of the frame and panel cut lines and of the uncut and overhead lines.",
    "status": "done",
    "reason": "",
    "components": [
@@ -8827,8 +8834,8 @@
      "path": "Components/ElementsComponents/ModifyCurtainWallsComponent.cs"
     }
    ],
-   "parameters": "all",
-   "parameterCount": 30,
+   "parameters": "json",
+   "parameterCount": 34,
    "coveredParameters": [
     "curtainWallsWithDetails",
     "curtainWallsWithDetails.aboveViewLinePen",
@@ -8861,7 +8868,12 @@
     "curtainWallsWithDetails.visibility",
     "curtainWallsWithDetails.zCoordinate"
    ],
-   "missingParameters": [],
+   "missingParameters": [
+    "curtainWallsWithDetails.cornerFrame",
+    "curtainWallsWithDetails.distanceInside",
+    "curtainWallsWithDetails.distanceOutside",
+    "curtainWallsWithDetails.zoneRel"
+   ],
    "pullRequests": [],
    "issues": []
   },
@@ -10017,7 +10029,7 @@
    "id": "CreateFavoritesFromElements",
    "group": "Favorites Commands",
    "version": "1.1.2",
-   "brief": "Create favorites from the given elements.",
+   "brief": "Create favorites from the given elements. From Archicad 29 an MEP route (Duct, Pipe or Cable Carrier) gives a Favorite of its settings too; its folder must exist.",
    "status": "done",
    "reason": "",
    "components": [
@@ -14783,7 +14795,7 @@
    "id": "UpdateLibraryPartSections",
    "group": "Library Commands",
    "version": "2.0.0",
-   "brief": "Replaces the text of existing sections (scripts, comment, keywords, copyright) of a loaded library part, found by its name. Each section is read back after the update, and the output has one execution result per section.",
+   "brief": "Replaces the text of existing sections (scripts, comment, keywords, copyright) of a loaded library part, found by its name. Each section is read back after the update, and the output has one execution result per section. A part of the embedded library that Archicad does not report editable, as in a saved project or one made by CreateLibraryPartFromElements, is changed in a temporary copy that then replaces it, keeping its main GUID, and the libraries are reloaded; there only the scripts, the comment and the keywords with subIdent 0 can be replaced (the author and license of the copyright with SetLibraryPartMetadata). From Archicad 28; before that such a part is refused.",
    "status": "done",
    "reason": "",
    "components": [
@@ -16742,7 +16754,7 @@
    "id": "GetCameras",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "brief": "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own.",
+   "brief": "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, the frames the animation waits at it, the Bezier direction of the path at it, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own.",
    "status": "done",
    "reason": "",
    "components": [
@@ -16811,7 +16823,7 @@
    "id": "CreateCameras",
    "group": "Navigator Commands",
    "version": "2.0.1",
-   "brief": "Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and target positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun (by angles or by date and time) and pen; the rest comes from the Camera tool defaults. Returns their element ids, which GetCameras lists. Delete them with DeleteElements.",
+   "brief": "Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and target positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera; the rest comes from the Camera tool defaults, and Archicad computes the Bezier direction of the path at the camera, which GetCameras reads. Returns their element ids, which GetCameras lists. Delete them with DeleteElements.",
    "status": "done",
    "reason": "",
    "components": [
@@ -16820,8 +16832,8 @@
      "path": "Components/NavigatorComponents/CreateCamerasComponent.cs"
     }
    ],
-   "parameters": "all",
-   "parameterCount": 9,
+   "parameters": "partial",
+   "parameterCount": 10,
    "coveredParameters": [
     "cameras",
     "cameras.cameraPosition",
@@ -16833,7 +16845,9 @@
     "cameras.targetPosition",
     "cameras.viewCone"
    ],
-   "missingParameters": [],
+   "missingParameters": [
+    "cameras.waitFrames"
+   ],
    "pullRequests": [],
    "issues": []
   },
@@ -16841,7 +16855,7 @@
    "id": "ModifyCameras",
    "group": "Navigator Commands",
    "version": "2.0.1",
-   "brief": "Changes perspective cameras: the camera and target positions (with their heights), view cone, roll angle, two-point perspective, sun (by angles or by date and time) and pen. Values not given are kept; each camera keeps its element id, its Camera Set and its place in the path. View cone and roll angle are in the units GetCameras returns them.",
+   "brief": "Changes perspective cameras: the camera and target positions (with their heights), view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera. Values not given are kept; each camera keeps its element id, its Camera Set and its place in the path. View cone and roll angle are in the units GetCameras returns them.",
    "status": "done",
    "reason": "",
    "components": [
@@ -16850,8 +16864,8 @@
      "path": "Components/NavigatorComponents/ModifyCamerasComponent.cs"
     }
    ],
-   "parameters": "all",
-   "parameterCount": 9,
+   "parameters": "partial",
+   "parameterCount": 10,
    "coveredParameters": [
     "cameras",
     "cameras.cameraElementId",
@@ -16863,7 +16877,9 @@
     "cameras.targetPosition",
     "cameras.viewCone"
    ],
-   "missingParameters": [],
+   "missingParameters": [
+    "cameras.waitFrames"
+   ],
    "pullRequests": [],
    "issues": []
   },

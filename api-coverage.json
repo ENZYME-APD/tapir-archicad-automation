@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-07 11:00 UTC",
+ "generatedAt": "2026-12-08 02:33 UTC",
  "versions": [
   25,
   26,
@@ -4761,6 +4761,14 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3751,
+     "title": "Create morphs and MEP elements in the model from any window"
+    },
+    {
+     "number": 3750,
+     "title": "GetCollisions: give the same answer from any window"
+    },
+    {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
     },
@@ -4860,12 +4868,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3421,
-     "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -4889,6 +4892,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3751,
+     "title": "Create morphs and MEP elements in the model from any window"
+    },
+    {
+     "number": 3750,
+     "title": "GetCollisions: give the same answer from any window"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -5774,6 +5785,22 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3761,
+     "title": "Combined test build"
+    },
+    {
+     "number": 3745,
+     "title": "ModifyWalls: change a polygonal wall's outline, and refuse a switch between Straight and Polygonal with a reason (#3742)"
+    },
+    {
+     "number": 3697,
+     "title": "[2/6] Line Category (lineCategory) of lines, polylines, arcs, circles and splines"
+    },
+    {
+     "number": 3696,
+     "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
+    },
     {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
@@ -6721,16 +6748,24 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3761,
+     "title": "Combined test build"
+    },
+    {
+     "number": 3745,
+     "title": "ModifyWalls: change a polygonal wall's outline, and refuse a switch between Straight and Polygonal with a reason (#3742)"
+    },
+    {
+     "number": 3697,
+     "title": "[2/6] Line Category (lineCategory) of lines, polylines, arcs, circles and splines"
+    },
+    {
      "number": 3683,
      "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
     },
     {
      "number": 3593,
      "title": "ModifyLabels: move a label by dragging it, and put it back when a point misses (#3234)"
-    },
-    {
-     "number": 3421,
-     "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
     }
    ],
    "issues": [
@@ -6877,7 +6912,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3745,
+     "title": "ModifyWalls: change a polygonal wall's outline, and refuse a switch between Straight and Polygonal with a reason (#3742)"
+    }
+   ],
    "issues": []
   },
   {
@@ -6959,12 +6999,24 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3660,
-     "title": "Create analytical supports, links and loads from an empty element, as the DevKit example does"
+     "number": 3761,
+     "title": "Combined test build"
     },
     {
-     "number": 3421,
-     "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
+     "number": 3751,
+     "title": "Create morphs and MEP elements in the model from any window"
+    },
+    {
+     "number": 3703,
+     "title": "[6/6] Skylight X-axis mirroring keys; marker link state and hotlink group read"
+    },
+    {
+     "number": 3697,
+     "title": "[2/6] Line Category (lineCategory) of lines, polylines, arcs, circles and splines"
+    },
+    {
+     "number": 3660,
+     "title": "Create analytical supports, links and loads from an empty element, as the DevKit example does"
     }
    ],
    "issues": [
@@ -6996,7 +7048,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3683,
+     "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
+    }
+   ],
    "issues": []
   },
   {
@@ -7039,6 +7096,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3750,
+     "title": "GetCollisions: give the same answer from any window"
+    },
     {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
@@ -7131,12 +7192,12 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3593,
-     "title": "ModifyLabels: move a label by dragging it, and put it back when a point misses (#3234)"
+     "number": 3761,
+     "title": "Combined test build"
     },
     {
-     "number": 3421,
-     "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
+     "number": 3593,
+     "title": "ModifyLabels: move a label by dragging it, and put it back when a point misses (#3234)"
     }
    ],
    "issues": []
@@ -7229,6 +7290,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3750,
+     "title": "GetCollisions: give the same answer from any window"
+    },
+    {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
     }
@@ -7255,8 +7320,24 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3685,
-     "title": "[5/5] Arcs and circles: lineCategory read and written by name"
+     "number": 3761,
+     "title": "Combined test build"
+    },
+    {
+     "number": 3745,
+     "title": "ModifyWalls: change a polygonal wall's outline, and refuse a switch between Straight and Polygonal with a reason (#3742)"
+    },
+    {
+     "number": 3703,
+     "title": "[6/6] Skylight X-axis mirroring keys; marker link state and hotlink group read"
+    },
+    {
+     "number": 3697,
+     "title": "[2/6] Line Category (lineCategory) of lines, polylines, arcs, circles and splines"
+    },
+    {
+     "number": 3683,
+     "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
     },
     {
      "number": 3676,
@@ -7273,10 +7354,6 @@
     {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
-    },
-    {
-     "number": 3421,
-     "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
     },
     {
      "number": 2797,
@@ -7408,7 +7485,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3750,
+     "title": "GetCollisions: give the same answer from any window"
+    }
+   ],
    "issues": []
   },
   {
@@ -7819,6 +7901,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3745,
+     "title": "ModifyWalls: change a polygonal wall's outline, and refuse a switch between Straight and Polygonal with a reason (#3742)"
+    },
     {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
@@ -11823,12 +11909,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -12097,12 +12178,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -13251,7 +13327,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3751,
+     "title": "Create morphs and MEP elements in the model from any window"
+    }
+   ],
    "issues": []
   },
   {
@@ -13275,6 +13356,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3751,
+     "title": "Create morphs and MEP elements in the model from any window"
+    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -16794,6 +16879,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3750,
+     "title": "GetCollisions: give the same answer from any window"
+    },
+    {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
     }
@@ -16845,6 +16934,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3750,
+     "title": "GetCollisions: give the same answer from any window"
+    },
+    {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
     }
@@ -16895,6 +16988,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3750,
+     "title": "GetCollisions: give the same answer from any window"
+    },
     {
      "number": 3312,
      "title": "DeleteElements: delete elements the renovation filter hides"
@@ -19948,10 +20045,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3421,
-     "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
-    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -25186,52 +25279,52 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3761,
+     "title": "Combined test build"
+    },
+    {
+     "number": 3745,
+     "title": "ModifyWalls: change a polygonal wall's outline, and refuse a switch between Straight and Polygonal with a reason (#3742)"
+    },
+    {
+     "number": 3703,
+     "title": "[6/6] Skylight X-axis mirroring keys; marker link state and hotlink group read"
+    },
+    {
+     "number": 3701,
+     "title": "[4/6] Hatch area text pen, size and leader line; stair tread, riser and structure ids read"
+    },
+    {
+     "number": 3697,
+     "title": "[2/6] Line Category (lineCategory) of lines, polylines, arcs, circles and splines"
+    },
+    {
+     "number": 3696,
+     "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
+    },
+    {
+     "number": 3692,
+     "title": "[6/6] Railing default node: library parts of the rail end and connection models"
+    },
+    {
      "number": 3688,
      "title": "[5/6] Railing default node: handrail connection models"
-    },
-    {
-     "number": 3685,
-     "title": "[5/5] Arcs and circles: lineCategory read and written by name"
-    },
-    {
-     "number": 3684,
-     "title": "[4/6] Railing default node: rail connection model"
     },
     {
      "number": 3683,
      "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
     },
     {
-     "number": 3682,
-     "title": "[4/5] Curtain walls: default junction and accessory in ModifyCurtainWalls and GetDetailsOfElements"
-    },
-    {
-     "number": 3681,
-     "title": "[3/6] Railing default node: the top rail end model"
-    },
-    {
      "number": 3680,
      "title": "[3/5] Curtain walls: boundary frame settings in ModifyCurtainWalls and GetDetailsOfElements"
-    },
-    {
-     "number": 3679,
-     "title": "[3/5] Section and Interior Elevation segment settings: line length, story handle marker style, IE switches"
     },
     {
      "number": 3678,
      "title": "[2/6] Railing default node: the two handrail end models"
     },
     {
-     "number": 3677,
-     "title": "[2/5] Curtain walls: corner frame settings in ModifyCurtainWalls and GetDetailsOfElements"
-    },
-    {
      "number": 3675,
      "title": "[1/6] Railing default node: flags, post model and rail end model"
-    },
-    {
-     "number": 3673,
-     "title": "[1/5] Curtain walls: zoneRel, theoretical borders and boundary frame position by name"
     },
     {
      "number": 3568,
@@ -26497,12 +26590,7 @@
    "olderNames": [],
    "status": "not applicable",
    "reason": "add-on infrastructure (undo scopes, results): the undo scope and result types the add-on wraps around its own calls; every Tapir command that changes the project already runs in one",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -28566,12 +28654,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -28697,12 +28780,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -28738,12 +28816,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -28761,12 +28834,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -28836,12 +28904,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -28877,12 +28940,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -28900,12 +28958,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -28923,12 +28976,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -28964,12 +29012,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -29005,12 +29048,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -29046,12 +29084,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -29087,12 +29120,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -29162,12 +29190,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -29185,12 +29208,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -29244,12 +29262,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -29285,12 +29298,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -29344,12 +29352,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -29367,12 +29370,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -29462,12 +29460,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -29503,12 +29496,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -29526,12 +29514,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -30068,12 +30051,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -30091,12 +30069,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -30947,56 +30920,44 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3761,
+     "title": "Combined test build"
+    },
+    {
+     "number": 3750,
+     "title": "GetCollisions: give the same answer from any window"
+    },
+    {
+     "number": 3703,
+     "title": "[6/6] Skylight X-axis mirroring keys; marker link state and hotlink group read"
+    },
+    {
+     "number": 3701,
+     "title": "[4/6] Hatch area text pen, size and leader line; stair tread, riser and structure ids read"
+    },
+    {
+     "number": 3697,
+     "title": "[2/6] Line Category (lineCategory) of lines, polylines, arcs, circles and splines"
+    },
+    {
+     "number": 3696,
+     "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
+    },
+    {
+     "number": 3692,
+     "title": "[6/6] Railing default node: library parts of the rail end and connection models"
+    },
+    {
      "number": 3688,
      "title": "[5/6] Railing default node: handrail connection models"
-    },
-    {
-     "number": 3685,
-     "title": "[5/5] Arcs and circles: lineCategory read and written by name"
-    },
-    {
-     "number": 3684,
-     "title": "[4/6] Railing default node: rail connection model"
     },
     {
      "number": 3683,
      "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
     },
     {
-     "number": 3682,
-     "title": "[4/5] Curtain walls: default junction and accessory in ModifyCurtainWalls and GetDetailsOfElements"
-    },
-    {
-     "number": 3681,
-     "title": "[3/6] Railing default node: the top rail end model"
-    },
-    {
-     "number": 3680,
-     "title": "[3/5] Curtain walls: boundary frame settings in ModifyCurtainWalls and GetDetailsOfElements"
-    },
-    {
-     "number": 3679,
-     "title": "[3/5] Section and Interior Elevation segment settings: line length, story handle marker style, IE switches"
-    },
-    {
      "number": 3678,
      "title": "[2/6] Railing default node: the two handrail end models"
-    },
-    {
-     "number": 3677,
-     "title": "[2/5] Curtain walls: corner frame settings in ModifyCurtainWalls and GetDetailsOfElements"
-    },
-    {
-     "number": 3675,
-     "title": "[1/6] Railing default node: flags, post model and rail end model"
-    },
-    {
-     "number": 3673,
-     "title": "[1/5] Curtain walls: zoneRel, theoretical borders and boundary frame position by name"
-    },
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
     },
     {
      "number": 3312,
@@ -31685,12 +31646,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -33390,12 +33346,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -33998,12 +33949,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -34638,12 +34584,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -35045,12 +34986,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -35568,12 +35504,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -37475,6 +37406,34 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3761,
+     "title": "Combined test build"
+    },
+    {
+     "number": 3745,
+     "title": "ModifyWalls: change a polygonal wall's outline, and refuse a switch between Straight and Polygonal with a reason (#3742)"
+    },
+    {
+     "number": 3703,
+     "title": "[6/6] Skylight X-axis mirroring keys; marker link state and hotlink group read"
+    },
+    {
+     "number": 3701,
+     "title": "[4/6] Hatch area text pen, size and leader line; stair tread, riser and structure ids read"
+    },
+    {
+     "number": 3697,
+     "title": "[2/6] Line Category (lineCategory) of lines, polylines, arcs, circles and splines"
+    },
+    {
+     "number": 3696,
+     "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
+    },
+    {
+     "number": 3692,
+     "title": "[6/6] Railing default node: library parts of the rail end and connection models"
+    },
+    {
      "number": 3688,
      "title": "[5/6] Railing default node: handrail connection models"
     },
@@ -37483,40 +37442,16 @@
      "title": "[5/5] Angle dimensions: 3D locations of the measured points and the text layer"
     },
     {
-     "number": 3685,
-     "title": "[5/5] Arcs and circles: lineCategory read and written by name"
-    },
-    {
-     "number": 3684,
-     "title": "[4/6] Railing default node: rail connection model"
-    },
-    {
      "number": 3683,
      "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
-    },
-    {
-     "number": 3682,
-     "title": "[4/5] Curtain walls: default junction and accessory in ModifyCurtainWalls and GetDetailsOfElements"
-    },
-    {
-     "number": 3681,
-     "title": "[3/6] Railing default node: the top rail end model"
     },
     {
      "number": 3680,
      "title": "[3/5] Curtain walls: boundary frame settings in ModifyCurtainWalls and GetDetailsOfElements"
     },
     {
-     "number": 3679,
-     "title": "[3/5] Section and Interior Elevation segment settings: line length, story handle marker style, IE switches"
-    },
-    {
      "number": 3678,
      "title": "[2/6] Railing default node: the two handrail end models"
-    },
-    {
-     "number": 3677,
-     "title": "[2/5] Curtain walls: corner frame settings in ModifyCurtainWalls and GetDetailsOfElements"
     },
     {
      "number": 3676,
@@ -37531,16 +37466,8 @@
      "title": "[1/5] Labels: symbolStyle keys for the pens and attributes of a Symbol label"
     },
     {
-     "number": 3673,
-     "title": "[1/5] Curtain walls: zoneRel, theoretical borders and boundary frame position by name"
-    },
-    {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
-    },
-    {
-     "number": 3421,
-     "title": "CreateObjects/ModifyObjects/CreateLamps/ModifyLamps: keep the z of coordinates and origin"
     },
     {
      "number": 3262,
@@ -40811,12 +40738,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -41417,12 +41339,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -42025,12 +41942,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -42626,12 +42538,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -43918,12 +43825,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -44194,56 +44096,44 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3761,
+     "title": "Combined test build"
+    },
+    {
+     "number": 3750,
+     "title": "GetCollisions: give the same answer from any window"
+    },
+    {
+     "number": 3703,
+     "title": "[6/6] Skylight X-axis mirroring keys; marker link state and hotlink group read"
+    },
+    {
+     "number": 3701,
+     "title": "[4/6] Hatch area text pen, size and leader line; stair tread, riser and structure ids read"
+    },
+    {
+     "number": 3697,
+     "title": "[2/6] Line Category (lineCategory) of lines, polylines, arcs, circles and splines"
+    },
+    {
+     "number": 3696,
+     "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
+    },
+    {
+     "number": 3692,
+     "title": "[6/6] Railing default node: library parts of the rail end and connection models"
+    },
+    {
      "number": 3688,
      "title": "[5/6] Railing default node: handrail connection models"
-    },
-    {
-     "number": 3685,
-     "title": "[5/5] Arcs and circles: lineCategory read and written by name"
-    },
-    {
-     "number": 3684,
-     "title": "[4/6] Railing default node: rail connection model"
     },
     {
      "number": 3683,
      "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
     },
     {
-     "number": 3682,
-     "title": "[4/5] Curtain walls: default junction and accessory in ModifyCurtainWalls and GetDetailsOfElements"
-    },
-    {
-     "number": 3681,
-     "title": "[3/6] Railing default node: the top rail end model"
-    },
-    {
-     "number": 3680,
-     "title": "[3/5] Curtain walls: boundary frame settings in ModifyCurtainWalls and GetDetailsOfElements"
-    },
-    {
-     "number": 3679,
-     "title": "[3/5] Section and Interior Elevation segment settings: line length, story handle marker style, IE switches"
-    },
-    {
      "number": 3678,
      "title": "[2/6] Railing default node: the two handrail end models"
-    },
-    {
-     "number": 3677,
-     "title": "[2/5] Curtain walls: corner frame settings in ModifyCurtainWalls and GetDetailsOfElements"
-    },
-    {
-     "number": 3675,
-     "title": "[1/6] Railing default node: flags, post model and rail end model"
-    },
-    {
-     "number": 3673,
-     "title": "[1/5] Curtain walls: zoneRel, theoretical borders and boundary frame position by name"
-    },
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
     },
     {
      "number": 3312,
@@ -47366,56 +47256,44 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3761,
+     "title": "Combined test build"
+    },
+    {
+     "number": 3750,
+     "title": "GetCollisions: give the same answer from any window"
+    },
+    {
+     "number": 3703,
+     "title": "[6/6] Skylight X-axis mirroring keys; marker link state and hotlink group read"
+    },
+    {
+     "number": 3701,
+     "title": "[4/6] Hatch area text pen, size and leader line; stair tread, riser and structure ids read"
+    },
+    {
+     "number": 3697,
+     "title": "[2/6] Line Category (lineCategory) of lines, polylines, arcs, circles and splines"
+    },
+    {
+     "number": 3696,
+     "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
+    },
+    {
+     "number": 3692,
+     "title": "[6/6] Railing default node: library parts of the rail end and connection models"
+    },
+    {
      "number": 3688,
      "title": "[5/6] Railing default node: handrail connection models"
-    },
-    {
-     "number": 3685,
-     "title": "[5/5] Arcs and circles: lineCategory read and written by name"
-    },
-    {
-     "number": 3684,
-     "title": "[4/6] Railing default node: rail connection model"
     },
     {
      "number": 3683,
      "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
     },
     {
-     "number": 3682,
-     "title": "[4/5] Curtain walls: default junction and accessory in ModifyCurtainWalls and GetDetailsOfElements"
-    },
-    {
-     "number": 3681,
-     "title": "[3/6] Railing default node: the top rail end model"
-    },
-    {
-     "number": 3680,
-     "title": "[3/5] Curtain walls: boundary frame settings in ModifyCurtainWalls and GetDetailsOfElements"
-    },
-    {
-     "number": 3679,
-     "title": "[3/5] Section and Interior Elevation segment settings: line length, story handle marker style, IE switches"
-    },
-    {
      "number": 3678,
      "title": "[2/6] Railing default node: the two handrail end models"
-    },
-    {
-     "number": 3677,
-     "title": "[2/5] Curtain walls: corner frame settings in ModifyCurtainWalls and GetDetailsOfElements"
-    },
-    {
-     "number": 3675,
-     "title": "[1/6] Railing default node: flags, post model and rail end model"
-    },
-    {
-     "number": 3673,
-     "title": "[1/5] Curtain walls: zoneRel, theoretical borders and boundary frame position by name"
-    },
-    {
-     "number": 3536,
-     "title": "UpdateLibraryPartSections: change embedded parts Archicad does not report editable, as the Set* commands do"
     },
     {
      "number": 3312,
