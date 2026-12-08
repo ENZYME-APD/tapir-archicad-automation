@@ -5408,6 +5408,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("floorThickness", elem.zone.roomFlThick);
                 // In millimetres, as Archicad stores it (#2867).
                 typeSpecificDetails.Add ("roomLSize", elem.zone.roomLSize);
+                typeSpecificDetails.Add ("linkToSettings", CreateLinkToSettingsObjectState (elem.zone.linkToSettings));
                 AddPolygonWithHolesFromMemoCoords (elem.header.guid, typeSpecificDetails, "polygonOutline", "polygonArcs", "holes", "polygonOutline", "polygonArcs");
                 break;
 
@@ -7927,10 +7928,10 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         executionResults (CreateFailedExecutionResult (err, "The zone was changed, but Archicad did not apply topOffset."));
                         continue;
                     }
-                    // A cover fill origin or angle Archicad did not keep (#3409).
-                    const GS::Optional<GS::UniString> coverFillError = GetUnappliedZoneCoverFill (elem.header.guid, *typeSpecificDetails);
-                    if (coverFillError.HasValue ()) {
-                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *coverFillError));
+                    // A cover fill origin or angle (#3409) or a home story link (#3773) Archicad did not keep.
+                    const GS::Optional<GS::UniString> unappliedError = GetUnappliedZoneSettings (elem.header.guid, *typeSpecificDetails);
+                    if (unappliedError.HasValue ()) {
+                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError));
                         continue;
                     }
                 }
