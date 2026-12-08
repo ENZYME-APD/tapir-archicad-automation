@@ -886,7 +886,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   Archicad. For a PR that adds or changes a check in `archicad-addon/Test/checks/` or changes
   `archicad-addon/Sources/` (both get `needs-test`; the runners run its own and its related checks)
   that is an `archicad-test/AC<version>` success that `archicad_test_status.yml` marks
-  `, trusted tester` (it then starts auto-merge); for one labelled `needs-try` or changing
+  `, trusted tester`, at least `BOT_TEST_SETTLE_MINUTES` (default 10) old, as the tester's runner posts
+  its other Archicad versions one after the other and a failure among them blocks (#3783 merged on AC27's
+  pass while AC25 and AC26 failed; `archicad_test_status.yml` starts auto-merge when that time is up); for one labelled `needs-try` or changing
   `builtin-scripts/`, a trusted tester's `tapir-try: … WORKS` comment for the head (read from the
   comments, picked up by the next run); a PR that is both needs both. Anyone can post a result, so
   anyone else's pass counts for nothing, and anyone's failure, or `tapir-try: … PROBLEM`, blocks.
@@ -919,7 +921,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   merge follows the review at once.
 - `test_bundle.yml` — the combined test build, so testers do not test every pull request on its own: twice a
   day, by hand and by the steward's sweep when its last run started more than 13 hours ago (GitHub drops
-  scheduled runs), it merges every open, non-draft pull request of this repository labelled `needs-test`
+  scheduled runs) or, at most once per `TEST_BUNDLE_REMAKE_MINUTES` (default 60), when a pull request labelled
+  `needs-test` with a green build and no failed test has a head it neither holds nor left out (the runners hold
+  such a head for the next combined build), it merges every open, non-draft pull request of this repository labelled `needs-test`
   (oldest first; left out: a failed `archicad-test/*` status on its head, no green add-on build, a change
   under `.github/`, a conflict with those before it, more than `TEST_BUNDLE_MAX`, default 40) into `main`,
   pushes the result as one commit with `main` as its only parent to the `test-bundle` branch, keeps one
