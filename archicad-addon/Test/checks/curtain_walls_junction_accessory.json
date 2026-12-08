@@ -1,0 +1,44 @@
+{
+  "title": "Curtain walls: GetDetailsOfElements reads the default junction and accessory (junction, accessory) with the read-only junctionInfo and accessoryInfo (#3671)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "create a curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [
+              { "x": 960.0, "y": 990.0 },
+              { "x": 966.0, "y": 990.0 }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0
+          }
+        ]
+      },
+      "save": { "cw": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "read the default junction and accessory as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "CurtainWall", "name": "it is a curtain wall" },
+        { "path": "detailsOfElements[0].details.junction.flipped", "exists": true, "name": "details report whether the default junction is flipped" },
+        { "path": "detailsOfElements[0].details.accessory.flipped", "exists": true, "name": "details report whether the default accessory is flipped" },
+        { "path": "detailsOfElements[0].details.junctionInfo.category", "exists": true, "name": "details report the default junction category" },
+        { "path": "detailsOfElements[0].details.junctionInfo.libraryPartGuid", "exists": true, "name": "details report the default junction library part" },
+        { "path": "detailsOfElements[0].details.junctionInfo.libraryPartIndex", "exists": true, "name": "details report the default junction library part index" },
+        { "path": "detailsOfElements[0].details.accessoryInfo.category", "exists": true, "name": "details report the default accessory category" },
+        { "path": "detailsOfElements[0].details.accessoryInfo.hasLibraryPart", "exists": true, "name": "details report whether the default accessory is a library part" },
+        { "path": "detailsOfElements[0].details.accessoryInfo.pen", "exists": true, "name": "details report the default accessory pen" }
+      ]
+    }
+  ]
+}

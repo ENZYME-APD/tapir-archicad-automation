@@ -31,6 +31,10 @@
     'A camera with a name of its own, or an axonometric camera': '独自の名前を持つカメラ、またはアクソメのカメラ',
     'Name the Camera Set the camera is in. For an axonometric view, set the 3D window with <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a>.':
         'カメラが入っている Camera Set に名前を付けてください。アクソメのビューには、<a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a> で 3D ウィンドウを設定します。',
+    'Switch a mesh\'s cover fill to the fill of its surface material (Vectorial 3D Hatch)':
+        'メッシュのカバー塗りつぶしを表面材質の塗りつぶし（ベクトル3Dハッチング）に切り替える',
+    'Read it as <code>floorFill.use3DHatching</code> with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and set it in the Mesh Settings dialog.':
+        '<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> で <code>floorFill.use3DHatching</code> として読み取り、メッシュ設定ダイアログで設定してください。',
     'Remove one direction of a trim between two roofs or shells that trim each other':
         '互いにトリムし合う 2 つの屋根またはシェルの間のトリムを、片方向だけ削除する',
     'Remove the trim with <a href="../archicad-addon/#RemoveElementTrims">RemoveElementTrims</a>, which removes both directions, then trim the other direction again with <a href="../archicad-addon/#TrimElements">TrimElements</a>.':

@@ -156,7 +156,7 @@ class RunInstalledTest(unittest.TestCase):
         control = r.Control()
         state = {"running": False}
 
-        def start(self, control_):
+        def start(self, control_, close_dialogs=False):
             state["running"] = True
             control_.stop_now()  # pressed while Archicad starts
             control_.check()
@@ -182,7 +182,7 @@ class RunInstalledTest(unittest.TestCase):
         control = r.Control()
         state = {"running": False, "closed": 0}
 
-        def start(self, control_):
+        def start(self, control_, close_dialogs=False):
             state["running"] = True
             return mock.Mock(return_value={})
 

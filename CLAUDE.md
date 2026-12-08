@@ -721,7 +721,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (it searches the `test-blocker` label), or a new one it writes, which its `verdict` job (no
   model) opens with that label and hands to the issue bot. That job then parks the PR with the
   steward's `steward-fix` status "waits for #N" and says so on it (at most two issues per PR, then
-  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). The steward merges `main` into it
+  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). Never on the issue the PR itself fixes
+  (`Fixes #N`): that failure is the PR's own, so the verdict job records it as blocking, lifts such a
+  park and the steward starts a fix round. Any other blocking review of a head parked on an issue
+  lifts the park too, as the failure it found is the change's own; a failure outside the change that
+  remains parks the fixed head again. The steward merges `main` into it
   with Update branch once #N is closed as fixed, so the testers test the fix with the change, and
   hands it over when #N is closed without one. It does so without re-posting open findings, and resolves the threads it
   opened once the change or the discussion settles them. Automatic events skip
@@ -750,9 +754,13 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   turns it off.
 - `claude_bot_pr_steward.yml` — drives the issue bot's PRs to mergeable without a
   maintainer (their `GITHUB_TOKEN` pushes start no runs): an hourly sweep, also
-  started by the issue bot, the review and every build check that finishes on a `claude/` branch,
-  as GitHub drops most of the hourly runs (sweeps start at least `BOT_PR_SWEEP_SPACING`,
-  default 20, minutes apart: a later start waits, so the shared API limit holds; a sweep reads all
+  started by the issue bot, the review and every build check that finishes on a `claude/` branch
+  (its last job, `start_steward`, dispatches the sweep, which waits for that run to end: GitHub
+  starts no `workflow_run` for a run `GITHUB_TOKEN` started, and the steward starts these builds),
+  as GitHub drops most of the hourly runs (sweeps start at least `BOT_PR_SWEEP_MIN_SPACING`,
+  default 2, minutes apart while `BOT_PR_SWEEP_ROOM`, default 50, percent of the token's REST and
+  GraphQL limits is left, else `BOT_PR_SWEEP_SPACING`, default 20: a later start waits, so a tester's
+  result or a finished build is acted on within minutes and the shared API limit holds; a sweep reads all
   open pull requests in one GraphQL query per 25, their head's statuses and check suites included,
   so one that is green, reviewed and has its test build links (or built no add-on to link), which
   the commit status `steward-test-build` marks, costs no further call), dispatches the build checks and the
@@ -767,13 +775,23 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   it labels the PR `needs-maintainer` and stops; removing the label hands the PR
   back with its fix round and review counts reset. `BOT_PR_STEWARD=false` turns it
   off; `needs-maintainer`, `do-not-merge` or draft takes a PR out of its hands.
-  `main` is merged in by the model and pushed with `GITHUB_TOKEN`; there is no
-  GitHub App for it (#1623). A step without a model checks the merge first and
-  hands the PR over at once (`needs-maintainer`, asking a person to merge `main`
-  in with "Update branch" or by hand and then remove the label) when `main`
-  brings changes under `.github/`, which `GITHUB_TOKEN` may not push, or the
-  merge conflicts under `.github/`, `tools/`, `archicad-addon/Tools/` or
-  `archicad-addon/Installer/`, which never go to the model. A person's push
+  `main` is merged in by the model and pushed with `GITHUB_TOKEN`. When `main`
+  brings changes under `.github/`, which `GITHUB_TOKEN` may not push, the model
+  only commits the merge and the `relay` job (no model, a checkout of `main`
+  without credentials, the commits as a git bundle) pushes it with the
+  `STEWARD_MERGE_TOKEN` secret, a fine-grained token of this repository only
+  (Contents, Workflows and Pull requests read and write), after checking that
+  the old head and the merged `main` are ancestors of the new head and that every
+  file under `.github/`, `tools/`, `archicad-addon/Tools/` and
+  `archicad-addon/Installer/` is `main`'s where `main` changed it since the merge
+  base, else the old head's; the sweep's Update
+  branch (a fixed test blocker, a branch older than its builds' dispatch trigger)
+  uses the same token. A step without a model checks the merge first and hands
+  the PR over at once (`needs-maintainer`, asking a person to merge `main` in
+  with "Update branch" or by hand and then remove the label) when the merge
+  conflicts under `.github/`, `tools/`, `archicad-addon/Tools/` or
+  `archicad-addon/Installer/`, which never go to the model, or when `main` brings
+  changes under `.github/` and the secret is not set. A person's push
   starts the build checks itself, so the sweep counts runs queued on a head as
   started. A fix run that pushes nothing ends its comment with
   `<!-- steward-fix-outcome: <outcome> <nonce> -->`: `transient-ci` re-runs the
@@ -856,6 +874,26 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `Fixes #<n>`) needs no test in Archicad (its green build is the fix), and its merge starts `weekly_release.yml`;
   `claude_pr_review.yml` starts auto-merge when it records a passing verdict, so the
   merge follows the review at once.
+- `test_bundle.yml` — the combined test build, so testers do not test every pull request on its own: twice a
+  day and by hand it merges every open, non-draft pull request of this repository labelled `needs-test`
+  (oldest first; left out: a failed `archicad-test/*` status on its head, no green add-on build, a change
+  under `.github/`, a conflict with those before it, more than `TEST_BUNDLE_MAX`, default 40) into `main`,
+  pushes the result as one commit with `main` as its only parent to the `test-bundle` branch, keeps one
+  pull request open for it (*Combined test build*, labelled `needs-test` and `do-not-merge`, its body a
+  `<!-- test-bundle: {...} -->` manifest naming its commit, members and left-out ones), vouches for that
+  manifest with the commit status `test-bundle` naming its SHA-256 (only jobs without a model hold
+  `statuses: write`, so a list a model run wrote is not trusted) and dispatches the build check on it;
+  without members it closes that pull request. The community test runner tests it first, in one Archicad
+  session per version, and posts on each member labelled `needs-test` at the listed head whose own rows
+  all passed those rows as a result for its head (`test_bundle` in the runner), so
+  `archicad_test_status.yml` and auto-merge work as for a test of its own; members wait for it, and what it
+  left out or did not pass is tested alone, so a failure is always one of the member's own build. The
+  review skips it. It also keeps one issue open, labelled `test-baseline`, on which the runners post
+  their results of `main` itself (`test_baseline` in the runner: the newest build of `main` with every
+  check, after the pull requests, at most once per build and per 20 hours and Archicad version); the
+  review reads it to tell a failure `main` has too from one of the change, and the issue bot's `reply`
+  job ignores `tapir-test:` comments. The runner tests a pull request that fixes an open `test-blocker`
+  issue before the others. No model; `TEST_BUNDLE=false` turns it off.
 - `try_again_notice.yml` — after the add-on build check of a new head succeeds (`workflow_run`), hourly
   and by hand: on every open, non-draft pull request labelled `needs-try` that someone tried, when no
   `tapir-try:` result names its head and that head has a successful build, posts one comment per
@@ -943,7 +981,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
 - `field_coverage_issues.yml` — works through the field coverage's generic-only fields, a few issues
   at a time. While fewer than `FIELD_COVERAGE_PARALLEL` (default 4; the model's run limit, not the testers, sets it) issues labelled `field-coverage` are
   open, `tools/field_coverage_issue.py` picks the next fields (the element type with the most first,
-  whole types, at most six parts of `FIELD_COVERAGE_BATCH`, default 15; never a type of a family an open
+  whole types, at most six parts split by element type, the issue's Part column: one type per part, so two
+  parts rarely change the same definition, a type of more than `FIELD_COVERAGE_BATCH` fields, default 15, in
+  several of about equal size; never a type of a family an open
   issue works on (railings, stairs and curtain walls with their parts, and the other `FAMILIES` of the
   script), so two issues never change the same commands; fields the field round trip audit measured as
   refused by `SetElementFields` left out), opens an issue that asks for a key of their own in the type's
@@ -956,7 +996,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (`<!-- field-coverage-left: ... -->`) and a comment for a person, and later issues skip them. An issue
   a pull request closed (`Fixes #n`, or auto-merge after the last part) gets that list too. It runs
   after a merge on a `claude/issue-` branch (`pull_request_target` for a person's, a dispatch from
-  `.github/scripts/auto_merge.sh` for auto-merge's), after every API coverage run, and by hand; when an
+  `.github/scripts/auto_merge.sh` for auto-merge's), after every API coverage run (its own through `api_coverage.yml`'s `follow`
+  job, for the same reason), and by hand; when an
   issue only waits for a coverage of its merges, it starts the API coverage run itself (only when the
   last one started before the merge, and none is on its way), so the next issue follows a merge within
   minutes. No model; it checks out only the script from `main`; `FIELD_COVERAGE_ISSUES=false` turns it off.
