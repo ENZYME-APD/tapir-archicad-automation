@@ -6,9 +6,9 @@
 #include <optional>
 #include <vector>
 
-namespace ACAPI { class ElementDefault; }
-
 #ifdef ServerMainVers_2800
+#include "ACAPI/ElementDefault.hpp"
+
 // The parts that carry the 3D model of a routing element (its rigid segments, elbows - bends in
 // Archicad 28 - and transitions) or of a routing segment (its rigid segments). Empty for any other
 // element: those carry their own 3D model.
