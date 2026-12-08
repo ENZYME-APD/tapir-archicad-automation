@@ -1,7 +1,7 @@
 {
   "title": "CreateHatches, ModifyHatches and SetDetailsOfElements write the pen, size and leader line of a hatch's area text, and GetDetailsOfElements reads them back (#3693)",
   "minTapir": "2.2.1",
-  "requiresEmpty": [ "Hatch" ],
+  "requiresEmpty": [],
   "steps": [
     {
       "id": "a hatch with its area text shown, pen 7, 3.5 mm, no leader line",
@@ -85,7 +85,7 @@
       ]
     },
     {
-      "id": "an area text size of 0 is not in the schema",
+      "id": "ModifyHatches refuses an area text size of 0",
       "command": "ModifyHatches",
       "creates": false,
       "allowEnvelopeError": true,
@@ -95,7 +95,7 @@
         ]
       },
       "expect": [
-        { "path": "__envelopeError__", "exists": true, "name": "areaTextSize 0 refused by the schema" }
+        { "path": "executionResults[0].success", "eq": false, "name": "areaTextSize 0 refused by the command" }
       ]
     },
     {
