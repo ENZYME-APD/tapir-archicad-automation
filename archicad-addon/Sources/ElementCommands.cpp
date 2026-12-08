@@ -4231,7 +4231,8 @@ static void AddCurtainWallClasses (const API_Element& elem, GS::ObjectState& typ
             GS::ObjectState panelClassOS (
                 "classIndex", static_cast<Int32> (APICWPanelClass_FirstCustomClass + i),
                 "className", GS::UniString (panelClass.className),
-                "thickness", panelClass.thickness);
+                "thickness", panelClass.thickness,
+                "isDefault", panelClass.defaultSubElem);
             const auto addSurface = [&panelClassOS] (const char* key, const API_OverriddenAttribute& surface) {
                 API_AttributeIndex index = ACAPI_CreateAttributeIndex (0);
                 if (GetOverriddenAttribute (surface, index)) {
@@ -6095,6 +6096,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 for (const API_Guid& frameGuid : panelFrameGuids) {
                     frames (CreateElementIdObjectState (frameGuid));
                 }
+                typeSpecificDetails.Add ("centroid", Create3DCoordinateObjectState (elem.cwPanel.centroid));
                 typeSpecificDetails.Add ("isHidden", elem.cwPanel.hidden);
                 bool isDegenerate = false;
                 if (ACAPI_CurtainWall_IsCWPanelDegenerate (&elem.header.guid, &isDegenerate) == NoError) {
