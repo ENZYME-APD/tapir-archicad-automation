@@ -73,6 +73,26 @@
     {
      "text": "SetSectionsAndElevationsDetails and SetInteriorElevationsDetails set the length of a segmented section line and the bold, italic and underline style of the story level markers, and GetDetailsOfElements shows an interior elevation segment's solid operations on zones, excluded view blocking walls, cut elements and detection by limit lines.",
      "highlight": false
+    },
+    {
+     "text": "CreateFavoritesFromElements makes a Favorite from a Duct, Pipe or Cable Carrier route too (Archicad 29 and later).",
+     "highlight": false
+    },
+    {
+     "text": "ModifyCurtainWalls sets the corner frames of a curtain wall (cut line, surface, building material, contour, panel connection hole, angle, object type and connection priority under cornerFrame), and GetDetailsOfElements reads them.",
+     "highlight": false
+    },
+    {
+     "text": "CreateSkylights and ModifySkylights can mirror a skylight to its X axis (oSide, refSide), and GetDetailsOfElements tells whether a Detail or Worksheet marker is a source, linked or unlinked marker.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyRailings sets the two handrail connection models of a railing's default node (connection type, base connection, offsets, extrusion lengths and fillets), and GetDetailsOfElements reads them.",
+     "highlight": false
+    },
+    {
+     "text": "CreateLineElements, CreatePolylines, CreateArcs, CreateCircles, CreateSplines, ModifyPolylines and SetDetailsOfElements set the Line Category (Drafting, Cut or Skin Separator) of lines, polylines, arcs, circles and splines, and GetDetailsOfElements reads it.",
+     "highlight": false
     }
    ],
    "count": 0
@@ -87,7 +107,14 @@
   "When CreateLabels cannot create a label, its error now names the layer the label was to go on and says whether that layer exists.",
   "CreateLabels creates a label without a layerIndex also in templates whose Label tool settings name a layer the project does not have, placing it on the Archicad Layer instead of failing.",
   "CreateCircles, CreateLines and the other Create commands no longer fail with \"Failed to create new ...\" when the layer of the tool defaults is not in the project; the element is placed on the Archicad Layer.",
-  "When CreateDetailMarkers or CreateWorksheetMarkers cannot place a marker, the error now says whether the tool's default layer and marker symbol are missing from the project."
+  "When CreateDetailMarkers or CreateWorksheetMarkers cannot place a marker, the error now says whether the tool's default layer and marker symbol are missing from the project.",
+  "Create commands such as CreateRailings, CreateCurtainWalls, CreateSections, CreateDetailMarkers, CreateLabels and CreateHatches no longer fail with \"Failed to create new ...\" in a project from an office template whose tool settings name a missing layer; the new element goes on the Archicad layer.",
+  "GetCurrentViewImage reports the real width and height in pixels of the image it returns on a Retina Mac, instead of half of them.",
+  "UpdateLibraryPartSections changes the scripts, Comment and Keywords of a part made by CreateLibraryPartFromElements, or of the embedded library of a saved project, instead of refusing it as not editable.",
+  "GetUnusedAttributes no longer lists a layer, fill, surface or other attribute as unused when only an MEP (Pipe, Duct, Cable Carrier) Favorite uses it, and deleting or replacing an attribute now updates those Favorites too (Archicad 29 and later).",
+  "ModifyCurtainWallClasses changes the classes of curtain walls that Archicad refused to write together with their frames and panels, and otherwise says which part of the change Archicad refused.",
+  "CreateSkylights now keeps a skylight mirrored to its X axis (oSide, refSide) instead of creating it unmirrored.",
+  "ModifyWalls changes the outline of a polygonal wall instead of failing with \"Failed to change the outline of the polygonal wall.\", and says why it cannot turn a straight wall polygonal."
  ],
  "newScripts": [],
  "newCommands": []
