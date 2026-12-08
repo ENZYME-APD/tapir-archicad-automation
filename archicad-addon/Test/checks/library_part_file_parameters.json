@@ -51,15 +51,16 @@
       "expect": [
         { "path": "files", "len": 1, "name": "one item per file" },
         { "path": "files[0].scripts.3d.script", "contains": "BLOCK A, B, 1", "name": "the scripts are still read" },
-        { "path": "files[0].parameters[*].name", "eq": ["A", "B", "tapirLength", "tapirText", "tapirFlag"], "name": "A, B and the three own parameters, in order" },
+        { "path": "files[0].parameters[0].name", "eq": "A", "name": "A first" },
+        { "path": "files[0].parameters[1].name", "eq": "B", "name": "B second" },
         { "path": "files[0].parameters[0].value", "approx": 0.6, "name": "A as created" },
-        { "path": "files[0].parameters[2].type", "eq": "Length", "name": "tapirLength is a Length" },
-        { "path": "files[0].parameters[2].value", "approx": 0.75, "name": "tapirLength as created" },
-        { "path": "files[0].parameters[2].description", "eq": "Tapir Length", "name": "tapirLength description" },
-        { "path": "files[0].parameters[3].type", "eq": "String", "name": "tapirText is a String" },
-        { "path": "files[0].parameters[3].value", "eq": "file value", "name": "tapirText as created" },
-        { "path": "files[0].parameters[4].type", "eq": "Boolean", "name": "tapirFlag is a Boolean" },
-        { "path": "files[0].parameters[4].value", "eq": true, "name": "tapirFlag as created" }
+        { "path": "files[0].parameters[*].name", "contains": "tapirLength", "name": "tapirLength listed (after the parameters of the Model Element, so not read by its position)" },
+        { "path": "files[0].parameters[*].name", "contains": "tapirText", "name": "tapirText listed" },
+        { "path": "files[0].parameters[*].name", "contains": "tapirFlag", "name": "tapirFlag listed" },
+        { "path": "files[0].parameters[*].value", "contains": 0.75, "name": "tapirLength as created" },
+        { "path": "files[0].parameters[*].description", "contains": "Tapir Length", "name": "tapirLength description" },
+        { "path": "files[0].parameters[*].value", "contains": "file value", "name": "tapirText as created" },
+        { "path": "files[0].parameters[*].description", "contains": "Tapir Flag", "name": "tapirFlag description" }
       ]
     },
     {

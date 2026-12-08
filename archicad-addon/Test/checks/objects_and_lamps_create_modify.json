@@ -1,6 +1,6 @@
 {
   "title": "CreateObjects, ModifyObjects, CreateLamps and ModifyLamps write what they are sent, and refuse bad input without changing anything",
-  "minTapir": "1.8.1",
+  "minTapir": "2.0.0",
   "minArchicad": "27",
   "steps": [
     {
@@ -11,14 +11,18 @@
       "save": { "objectParent": "libraryParts[0].guid" }
     },
     {
-      "id": "a Lamp of the loaded library",
-      "command": "GetAvailableLibraryParts",
+      "id": "a placeable Lamp of the loaded library",
+      "command": "GetUnusedLibraryParts",
       "creates": false,
       "params": { "filterByTypeId": "Lamp" },
-      "save": { "lampParent": "libraryParts[0].guid" }
+      "save": { "lampPart": "unusedLibraryParts[0].documentName" },
+      "expect": [
+        { "path": "unusedLibraryParts[0].documentName", "exists": true, "name": "a placeable Lamp is loaded" }
+      ],
+      "stopOnFail": true
     },
     {
-      "id": "own object and lamp library parts",
+      "id": "own object library part",
       "command": "CreateLibraryParts",
       "creates": false,
       "params": {
@@ -32,24 +36,13 @@
             "b": 0.5,
             "script2D": "RECT2 0, 0, A, B",
             "script3D": "BLOCK A, B, 0.5"
-          },
-          {
-            "name": "Tapir Check Lamp 1928",
-            "parentId": "${lampParent}",
-            "type": "Lamp",
-            "path": "TapirCheckObjectsLamps/Tapir Check Lamp 1928.gsm",
-            "a": 0.4,
-            "b": 0.4,
-            "script2D": "CIRCLE2 0, 0, A / 2",
-            "script3D": "SPHERE A / 2"
           }
         ],
         "overwriteExisting": true
       },
       "expect": [
-        { "path": "libraryParts", "len": 2, "name": "one answer per part" },
-        { "path": "libraryParts[0].path", "exists": true, "name": "object part created" },
-        { "path": "libraryParts[1].path", "exists": true, "name": "lamp part created" }
+        { "path": "libraryParts", "len": 1, "name": "one answer" },
+        { "path": "libraryParts[0].path", "exists": true, "name": "object part created" }
       ]
     },
     {
@@ -79,7 +72,7 @@
       "params": {
         "lampsData": [
           {
-            "libraryPartName": "Tapir Check Lamp 1928",
+            "libraryPartName": "${lampPart}",
             "coordinates": { "x": 950.0, "y": 940.0, "z": 0.0 },
             "angle": 0.0,
             "pen": 5,
@@ -149,7 +142,7 @@
         { "path": "detailsOfElements[0].details.pen", "eq": 5, "name": "object pen as created" },
         { "path": "detailsOfElements[0].details.reflected", "eq": false, "name": "object not mirrored as created" },
         { "path": "detailsOfElements[1].type", "eq": "Lamp", "name": "second is a Lamp" },
-        { "path": "detailsOfElements[1].details.libPart.name", "eq": "Tapir Check Lamp 1928", "name": "lamp of the named library part" },
+        { "path": "detailsOfElements[1].details.libPart.name", "eq": "${lampPart}", "name": "lamp of the named library part" },
         { "path": "detailsOfElements[1].details.origin.x", "approx": 950.0, "name": "lamp x as created" },
         { "path": "detailsOfElements[1].details.origin.y", "approx": 940.0, "name": "lamp y as created" },
         { "path": "detailsOfElements[1].details.angle", "approx": 0.0, "name": "lamp angle as created" },

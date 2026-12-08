@@ -1,6 +1,6 @@
 {
   "title": "SetGDLParametersOfElements reports a written parameter that the object's Parameter Script sets back, and still writes the other given parameters (#2396)",
-  "minTapir": "1.8.1",
+  "minTapir": "2.0.1",
   "minArchicad": "27",
   "steps": [
     {
@@ -114,12 +114,11 @@
       "id": "read back",
       "command": "GetGDLParametersOfElements",
       "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ] },
+      "params": { "elements": [ { "elementId": { "guid": "${object}" } } ], "parameterNames": [ "tapirFixed", "tapirFree" ], "includePossibleValues": false },
       "expect": [
-        { "path": "gdlParametersOfElements[0].parameters[2].name", "eq": "tapirFixed", "name": "third parameter is tapirFixed" },
-        { "path": "gdlParametersOfElements[0].parameters[2].value", "eq": "fixed", "name": "tapirFixed is what the script sets" },
-        { "path": "gdlParametersOfElements[0].parameters[3].name", "eq": "tapirFree", "name": "fourth parameter is tapirFree" },
-        { "path": "gdlParametersOfElements[0].parameters[3].value", "eq": "three", "name": "the other given parameter was written" }
+        { "path": "gdlParametersOfElements[0].parameters[*].name", "eq": [ "tapirFixed", "tapirFree" ], "name": "the two own parameters, asked for by name (the parent's parameters come before them)" },
+        { "path": "gdlParametersOfElements[0].parameters[0].value", "eq": "fixed", "name": "tapirFixed is what the script sets" },
+        { "path": "gdlParametersOfElements[0].parameters[1].value", "eq": "three", "name": "the other given parameter was written" }
       ]
     }
   ],
