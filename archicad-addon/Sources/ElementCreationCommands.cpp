@@ -4186,6 +4186,21 @@ static const char* HatchSettingsSchemaProperties = R"(
                         "type": "boolean",
                         "description": "Optional: show the area text of the hatch."
                     },
+                    "areaTextPen": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 255,
+                        "description": "Optional pen index of the area text (the Fill Settings' area text pen)."
+                    },
+                    "areaTextSize": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "description": "Optional height of the area text's characters, in millimeters on paper."
+                    },
+                    "areaTextLeaderLine": {
+                        "type": "boolean",
+                        "description": "Optional: whether the area text is drawn with a leader line. The leader line keeps the points Archicad stored for it (note.begC, note.midC, note.endC, which GetElementFields reads and SetElementFields writes)."
+                    },
                     "fillOrientation": {
                         "$ref": "#/HatchOrientation",
                         "description": "Optional orientation, origin and distortion of the fill pattern, as SetDetailsOfElements writes it. Omitted properties keep the current ones (the tool defaults for a new hatch). A given origin detaches the fill from the project origin, and a Global fill becomes Rotated unless a type is given as well. Archicad ignores the orientation of Solid fills."
@@ -4381,6 +4396,29 @@ static GS::Optional<GS::ObjectState> ApplyHatchSettings (const GS::ObjectState& 
     }
     if (parameters.Get ("showArea", hatch.showArea) && mask != nullptr) {
         ACAPI_ELEMENT_MASK_SET (*mask, API_HatchType, showArea);
+    }
+    Int32 areaTextPen = 0;
+    if (parameters.Get ("areaTextPen", areaTextPen)) {
+        if (areaTextPen < 1 || areaTextPen > 255) {
+            return CreateErrorResponse (APIERR_BADPARS, "'areaTextPen' must be between 1 and 255.");
+        }
+        hatch.note.notePen = static_cast<short> (areaTextPen);
+        if (mask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET (*mask, API_HatchType, note.notePen);
+        }
+    }
+    double areaTextSize = 0.0;
+    if (parameters.Get ("areaTextSize", areaTextSize)) {
+        if (areaTextSize <= 0.0) {
+            return CreateErrorResponse (APIERR_BADPARS, "'areaTextSize' must be greater than 0.");
+        }
+        hatch.note.noteSize = areaTextSize;
+        if (mask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET (*mask, API_HatchType, note.noteSize);
+        }
+    }
+    if (parameters.Get ("areaTextLeaderLine", hatch.note.useLeaderLine) && mask != nullptr) {
+        ACAPI_ELEMENT_MASK_SET (*mask, API_HatchType, note.useLeaderLine);
     }
 
     GS::ObjectState fillOrientationOs;
@@ -4660,6 +4698,15 @@ static GS::ObjectState ModifyOneHatch (const GS::ObjectState& item)
     }
     if (item.Contains ("showArea") && kept.showArea != given.showArea) {
         notApplied += " showArea";
+    }
+    if (item.Contains ("areaTextPen") && kept.note.notePen != given.note.notePen) {
+        notApplied += " areaTextPen";
+    }
+    if (item.Contains ("areaTextSize") && std::abs (kept.note.noteSize - given.note.noteSize) > 1e-6) {
+        notApplied += " areaTextSize";
+    }
+    if (item.Contains ("areaTextLeaderLine") && kept.note.useLeaderLine != given.note.useLeaderLine) {
+        notApplied += " areaTextLeaderLine";
     }
     if (item.Contains ("fillCategory") && kept.determination != given.determination) {
         notApplied += " fillCategory";
