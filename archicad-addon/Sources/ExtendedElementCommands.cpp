@@ -21948,12 +21948,108 @@ GS::Optional<GS::UniString> ApplyCurtainWallDisplay (const GS::ObjectState& item
 // writes them when it changes a curtain wall. Here the vertices on the top edge of every contour
 // are moved to the new height, and the contours are written with the height. Nothing is
 // written when a contour is not that shape; the reason is returned instead.
+//
+// The curtain wall itself only returns the contours when they were edited: ACAPinc.h lists
+// cWSegContour under API_CurtainWallSegmentID, not API_CurtainWallID, and the German templates'
+// curtain walls return none (#3782). The contours are then read from each segment, and a straight
+// segment without one gets its rectangle, as long as the segment and as high as the curtain wall.
+static GS::Optional<GS::UniString> ReadCurtainWallSegmentContours (const API_Element& element, double actualHeight, API_ElementMemo& memo)
+{
+    if (ACAPI_Element_GetMemo (element.header.guid, &memo, APIMemoMask_CWSegContour) == NoError && memo.cWSegContour != nullptr &&
+        BMpGetSize (reinterpret_cast<GSPtr> (memo.cWSegContour)) >= static_cast<GSSize> (sizeof (API_CWContourData))) {
+        return {};
+    }
+    if (memo.cWSegContour != nullptr) {
+        BMpKill (reinterpret_cast<GSPtr*> (&memo.cWSegContour));
+    }
+
+    API_ElementMemo cwMemo = {};
+    const GS::OnExit cwMemoGuard ([&cwMemo] () { ACAPI_DisposeElemMemoHdls (&cwMemo); });
+    if (ACAPI_Element_GetMemo (element.header.guid, &cwMemo, APIMemoMask_CWallSegments) != NoError || cwMemo.cWallSegments == nullptr) {
+        return GS::UniString ("its segments could not be read");
+    }
+    const UInt32 nSegments = static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (cwMemo.cWallSegments)) / sizeof (API_CWSegmentType));
+    if (nSegments == 0) {
+        return GS::UniString ("it has no segments");
+    }
+
+    GS::Array<API_CWContourData> contours;
+    const GS::OnExit contoursGuard ([&contours] () {
+        for (API_CWContourData& contour : contours) {
+            if (contour.coords != nullptr) BMKillHandle (reinterpret_cast<GSHandle*> (&contour.coords));
+            if (contour.pends != nullptr) BMKillHandle (reinterpret_cast<GSHandle*> (&contour.pends));
+            if (contour.parcs != nullptr) BMKillHandle (reinterpret_cast<GSHandle*> (&contour.parcs));
+            if (contour.vertexIDs != nullptr) BMKillHandle (reinterpret_cast<GSHandle*> (&contour.vertexIDs));
+        }
+    });
+    for (UInt32 s = 0; s < nSegments; ++s) {
+        const API_CWSegmentType& segment = cwMemo.cWallSegments[s];
+        API_ElementMemo segmentMemo = {};
+        const GS::OnExit segmentMemoGuard ([&segmentMemo] () { ACAPI_DisposeElemMemoHdls (&segmentMemo); });
+        if (ACAPI_Element_GetMemo (segment.head.guid, &segmentMemo, APIMemoMask_CWSegContour) == NoError && segmentMemo.cWSegContour != nullptr) {
+            const UInt32 nSegmentContours = static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (segmentMemo.cWSegContour)) / sizeof (API_CWContourData));
+            if (nSegmentContours > 0) {
+                // The handles are taken over, so the segment's memo no longer owns them.
+                for (UInt32 c = 0; c < nSegmentContours; ++c) {
+                    API_CWContourData& source = segmentMemo.cWSegContour[c];
+                    contours.Push (source);
+                    source.coords = nullptr;
+                    source.pends = nullptr;
+                    source.parcs = nullptr;
+                    source.vertexIDs = nullptr;
+                }
+                continue;
+            }
+        }
+        if (segment.segmentType == APICWSeT_Arc) {
+            return GS::UniString::Printf ("segment %u is curved and has no contour to change", s);
+        }
+        const double length = std::hypot (segment.endC.x - segment.begC.x, segment.endC.y - segment.begC.y);
+        API_CWContourData rectangle = {};
+        rectangle.polygon.nCoords = 5;
+        rectangle.polygon.nSubPolys = 1;
+        rectangle.polygon.nArcs = 0;
+        rectangle.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle (6 * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
+        rectangle.pends = reinterpret_cast<Int32**> (BMAllocateHandle (2 * sizeof (Int32), ALLOCATE_CLEAR, 0));
+        rectangle.parcs = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (0, ALLOCATE_CLEAR, 0));
+        rectangle.vertexIDs = reinterpret_cast<UInt32**> (BMAllocateHandle (6 * sizeof (UInt32), ALLOCATE_CLEAR, 0));
+        contours.Push (rectangle);
+        if (rectangle.coords == nullptr || rectangle.pends == nullptr || rectangle.vertexIDs == nullptr) {
+            return GS::UniString ("memory for the segment contours could not be allocated");
+        }
+        (*rectangle.coords)[1] = { 0.0, 0.0 };
+        (*rectangle.coords)[2] = { length, 0.0 };
+        (*rectangle.coords)[3] = { length, actualHeight };
+        (*rectangle.coords)[4] = { 0.0, actualHeight };
+        (*rectangle.coords)[5] = (*rectangle.coords)[1];
+        (*rectangle.pends)[0] = 0;
+        (*rectangle.pends)[1] = 5;
+        (*rectangle.vertexIDs)[0] = 4;
+        for (UInt32 i = 1; i <= 4; ++i) {
+            (*rectangle.vertexIDs)[i] = i;
+        }
+        (*rectangle.vertexIDs)[5] = 1;
+    }
+
+    memo.cWSegContour = reinterpret_cast<API_CWContourData*> (BMAllocatePtr (contours.GetSize () * sizeof (API_CWContourData), ALLOCATE_CLEAR, 0));
+    if (memo.cWSegContour == nullptr) {
+        return GS::UniString ("memory for the segment contours could not be allocated");
+    }
+    // The memo owns the handles from here on.
+    for (UIndex c = 0; c < contours.GetSize (); ++c) {
+        memo.cWSegContour[c] = contours[c];
+        contours[c] = {};
+    }
+    return {};
+}
+
 GS::Optional<GS::UniString> ChangeCurtainWallHeightWithContours (const API_Element& element, double actualHeight, double height)
 {
     API_ElementMemo memo = {};
     const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-    if (ACAPI_Element_GetMemo (element.header.guid, &memo, APIMemoMask_CWSegContour) != NoError || memo.cWSegContour == nullptr) {
-        return GS::UniString ("the contours of its segments could not be read");
+    const auto readError = ReadCurtainWallSegmentContours (element, actualHeight, memo);
+    if (readError.HasValue ()) {
+        return GS::UniString ("the contours of its segments could not be read: ") + readError.Get ();
     }
 
     const UInt32 nContours = static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (memo.cWSegContour)) / sizeof (API_CWContourData));
@@ -22417,7 +22513,7 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
         ACAPI_ELEMENT_MASK_SET (heightMask, API_CurtainWallType, height);
         err = ACAPI_Element_Change (&heightElement, &heightMask, nullptr, 0, true);
         if (err != NoError) {
-            return CreateFailedExecutionResult (err, "Failed to modify the height of the curtain wall.");
+            return CreateFailedExecutionResult (err, GS::UniString::Printf ("Archicad refused the height (error %d); the curtain wall was not changed.", err));
         }
         // Applied when the height of the curtain wall or its actual height (the one
         // GetDetailsOfElements reports as actualHeight) is the new one.
@@ -22445,13 +22541,14 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
             // instead, and the height is read back again.
             const auto contourError = ChangeCurtainWallHeightWithContours (readBack, actualHeight, height);
             if (contourError.HasValue ()) {
-                return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply the height to the curtain wall, and it could not be changed through its segment contours: " + contourError.Get () + ". No other field was changed.");
+                // The reason first, so a shortened report of the message still shows it (#3782).
+                return CreateFailedExecutionResult (APIERR_GENERAL, "Height not changed: " + contourError.Get () + ". Archicad ignored the height of the curtain wall, so it was to be changed through its segment contours. No other field was changed.");
             }
             if (!readHeight ()) {
                 return CreateFailedExecutionResult (APIERR_GENERAL, "Failed to read back the modified curtain wall.");
             }
             if (!heightApplied ()) {
-                return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Archicad did not apply the height to the curtain wall, also not through its segment contours (its height is %.4f m, its actual height %.4f m); the contours were written, no other field was changed.", readBack.curtainWall.height, actualHeight));
+                return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Height not changed: it is still %.4f m (actual height %.4f m) after Archicad ignored it and the segment contours were written. No other field was changed.", readBack.curtainWall.height, actualHeight));
             }
         }
     }

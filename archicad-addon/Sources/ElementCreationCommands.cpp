@@ -7753,6 +7753,14 @@ GS::Optional<GS::UniString> CreateCurtainWallsCommand::GetInputParametersSchema 
                         "description": "Optional height of the curtain wall. When omitted, the height of the favorite (or of the Curtain Wall tool defaults) is kept.",
                         "minimum": 0.0, "not": {"enum": [0.0]}
                     },
+                    "flipped": {
+                        "type": "boolean",
+                        "description": "Optional side of the reference line the curtain wall is on (API_CurtainWallType::flipped), as ModifyCurtainWalls takes it and GetDetailsOfElements returns it. When omitted, the side of the favorite (or of the Curtain Wall tool defaults) is kept."
+                    },
+                    "offset": {
+                        "type": "number",
+                        "description": "Optional offset of the panels from the reference line in meters (API_CurtainWallType::offset), as ModifyCurtainWalls takes it and GetDetailsOfElements returns it. The segments lie at this distance from the given coordinates, so their lengths, and the number of panels a pattern gives, depend on it. When omitted, the offset of the favorite (or of the Curtain Wall tool defaults) is kept; give 0 to place the segments on the coordinates whatever the template's default."
+                    },
                     "angle": {
                         "type": "number",
                         "description": "Optional slant angle of the curtain wall plane in degrees, measured from the horizontal: 90 is vertical, less than 90 leans to the left of the reference line (seen from its first coordinate), more than 90 to the right. It is the value GetDetailsOfElements returns as angle. A slanted curtain wall needs a straight reference line (exactly 2 coordinates); height stays its vertical height, and zCoordinate the elevation of its reference line (Archicad raises the bottom of the panels by offset times the cosine of the angle). Give it even with a slanted favorite: Archicad does not take the slant of a favorite or of the tool defaults on creation, so without angle the curtain wall comes out vertical (seen in Archicad 29).",
@@ -8144,6 +8152,18 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
     double height = 0.0;
     if (parameters.Get ("height", height)) {
         element.curtainWall.height = height;
+    }
+
+    // The side of the reference line and the offset of the panels from it, as ModifyCurtainWalls
+    // takes them. A template's default offset moves every segment off the given coordinates and
+    // changes their lengths, and so the number of panels (#3782).
+    bool flipped = false;
+    if (parameters.Get ("flipped", flipped)) {
+        element.curtainWall.flipped = flipped;
+    }
+    double offset = 0.0;
+    if (parameters.Get ("offset", offset)) {
+        element.curtainWall.offset = offset;
     }
 
     // The slant. ACAPI_Element_Create ignores API_CurtainWallType::angle (and so the angle of a
