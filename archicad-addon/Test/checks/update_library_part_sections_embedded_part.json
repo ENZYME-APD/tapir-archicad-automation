@@ -1,0 +1,122 @@
+{
+  "title": "UpdateLibraryPartSections changes a part of the embedded library made by CreateLibraryPartFromElements, which Archicad does not report editable, as SetLibraryPartScripts does (#3509)",
+  "minTapir": "2.1.1",
+  "minArchicad": "28",
+  "requiresEmpty": [ "Circle" ],
+  "steps": [
+    {
+      "id": "circle for the symbol",
+      "command": "CreateCircles",
+      "params": {
+        "circlesData": [
+          { "origin": { "x": 0.5, "y": 0.5 }, "radius": 0.3 }
+        ]
+      },
+      "save": { "circle": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "circle created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "library part of the circle",
+      "command": "CreateLibraryPartFromElements",
+      "creates": false,
+      "params": {
+        "name": "TapirCheck Sections 3509",
+        "elements": [ { "elementId": { "guid": "${circle}" } } ],
+        "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+        "folder": "TapirCheck3509",
+        "overwrite": true,
+        "scripts": { "3D": "BLOCK 0.1, 0.1, 0.1" },
+        "comment": "TapirCheck comment",
+        "keywords": "TapirCheck"
+      },
+      "save": { "fileName": "fileName" },
+      "expect": [
+        { "path": "error", "exists": false, "name": "created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "[3D script, comment, keywords] of the part",
+      "command": "UpdateLibraryPartSections",
+      "creates": false,
+      "params": {
+        "name": "${fileName}",
+        "sections": [
+          { "type": "3DScript", "text": "BLOCK 0.3, 0.3, 0.3 ! tapirCheck3509a" },
+          { "type": "Comment", "text": "TapirCheck comment 3509" },
+          { "type": "Keywords", "text": "TapirCheck, 3509" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 3, "name": "one result per section" },
+        { "path": "executionResults[0].success", "eq": true, "name": "3D script replaced and read back (was refused as not editable)" },
+        { "path": "executionResults[1].success", "eq": true, "name": "comment replaced and read back" },
+        { "path": "executionResults[2].success", "eq": true, "name": "keywords replaced and read back" }
+      ]
+    },
+    {
+      "id": "3D script after the update",
+      "command": "GetLibraryPartScripts",
+      "creates": false,
+      "params": {
+        "libraryParts": [{ "libraryPartName": "${fileName}" }],
+        "scripts": ["3d"]
+      },
+      "expect": [
+        { "path": "libraryParts[0].scripts.3d.script", "contains": "tapirCheck3509a", "name": "the new 3D script" }
+      ]
+    },
+    {
+      "id": "after SetLibraryPartScripts",
+      "command": "SetLibraryPartScripts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          { "name": "${fileName}", "scripts": { "3d": "BLOCK 0.5, 0.5, 0.5 ! tapirCheck3509b" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "3D script set" }
+      ]
+    },
+    {
+      "id": "3D script again, the order of the issue",
+      "command": "UpdateLibraryPartSections",
+      "creates": false,
+      "params": {
+        "name": "${fileName}",
+        "sections": [
+          { "type": "3DScript", "text": "BLOCK 0.2, 0.2, 0.2 ! tapirCheck3509c" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "3D script replaced after SetLibraryPartScripts" }
+      ]
+    },
+    {
+      "id": "3D script after the second update",
+      "command": "GetLibraryPartScripts",
+      "creates": false,
+      "params": {
+        "libraryParts": [{ "libraryPartName": "${fileName}" }],
+        "scripts": ["3d"]
+      },
+      "expect": [
+        { "path": "libraryParts[0].scripts.3d.script", "contains": "tapirCheck3509c", "name": "the newest 3D script" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteEmbeddedLibraryItems",
+      "params": {
+        "embeddedLibraryItems": [
+          { "path": "TapirCheck3509" }
+        ]
+      }
+    }
+  ]
+}
