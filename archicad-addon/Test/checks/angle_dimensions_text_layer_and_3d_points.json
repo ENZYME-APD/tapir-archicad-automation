@@ -1,0 +1,116 @@
+{
+  "title": "Angle dimensions: the layer of the dimension text (textBox.layerId) and the 3D locations of the measured points (begCoordinate3D, endCoordinate3D) are read back and refused on input (#3672 part 5)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "plan dimension: created without 3D points",
+      "command": "CreateAngleDimensions",
+      "params": {
+        "angleDimensionsData": [
+          {
+            "firstLine": { "begCoordinate": { "x": 960.0, "y": 900.0 }, "endCoordinate": { "x": 964.0, "y": 900.0 } },
+            "secondLine": { "begCoordinate": { "x": 960.0, "y": 900.0 }, "endCoordinate": { "x": 963.4641016, "y": 902.0 } },
+            "arcPosition": { "x": 962.8977775, "y": 900.7764571 },
+            "smallArc": true
+          }
+        ]
+      },
+      "save": { "flat": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "created" }
+      ]
+    },
+    {
+      "id": "plan dimension: 3D points read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${flat}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.measuredAngle", "approx": 0.5235988, "name": "measures 30 degrees" },
+        { "path": "detailsOfElements[0].details.firstLine.begCoordinate3D.z", "exists": true, "name": "first line start in 3D returned" },
+        { "path": "detailsOfElements[0].details.firstLine.endCoordinate3D.x", "exists": true, "name": "first line end in 3D returned" },
+        { "path": "detailsOfElements[0].details.secondLine.begCoordinate3D.y", "exists": true, "name": "second line start in 3D returned" },
+        { "path": "detailsOfElements[0].details.secondLine.endCoordinate3D.z", "exists": true, "name": "second line end in 3D returned" },
+        { "path": "detailsOfElements[0].details.firstLine.begCoordinate.x", "approx": 960.0, "name": "plan point kept" },
+        { "path": "detailsOfElements[0].details.textBox.layerId.guid", "exists": true, "name": "text layer returned" }
+      ]
+    },
+    {
+      "id": "text layer: a layer for the dimension text",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": {
+        "layerDataArray": [
+          { "name": "Tapir check angle dimension text layer", "isHidden": false, "isLocked": false }
+        ]
+      },
+      "save": { "layer": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer created" }
+      ]
+    },
+    {
+      "id": "text layer: ModifyAngleDimensions refuses it",
+      "command": "ModifyAngleDimensions",
+      "creates": false,
+      "params": {
+        "angleDimensionsWithDetails": [
+          { "elementId": { "guid": "${flat}" }, "textBox": { "layerId": { "guid": "${layer}" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "an existing layer is refused with an error, not success" }
+      ]
+    },
+    {
+      "id": "text layer: unchanged after the refused ModifyAngleDimensions",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${flat}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.textBox.layerId.guid", "exists": true, "name": "text layer still returned" },
+        { "path": "detailsOfElements[0].details.measuredAngle", "approx": 0.5235988, "name": "still 30 degrees" }
+      ]
+    },
+    {
+      "id": "text layer: CreateAngleDimensions refuses it",
+      "command": "CreateAngleDimensions",
+      "params": {
+        "angleDimensionsData": [
+          {
+            "firstLine": { "begCoordinate": { "x": 970.0, "y": 900.0 }, "endCoordinate": { "x": 974.0, "y": 900.0 } },
+            "secondLine": { "begCoordinate": { "x": 970.0, "y": 900.0 }, "endCoordinate": { "x": 973.4641016, "y": 902.0 } },
+            "arcPosition": { "x": 972.8977775, "y": 900.7764571 },
+            "smallArc": true,
+            "textBox": { "layerId": { "guid": "${layer}" } }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one item" },
+        { "path": "elements[0].error", "exists": true, "name": "error item in place of the element, not success" }
+      ]
+    },
+    {
+      "id": "3D points on input: refused with an error",
+      "command": "CreateAngleDimensions",
+      "params": {
+        "angleDimensionsData": [
+          {
+            "firstLine": {
+              "begCoordinate": { "x": 980.0, "y": 900.0 }, "endCoordinate": { "x": 984.0, "y": 900.0 },
+              "begCoordinate3D": { "x": 980.0, "y": 900.0, "z": 0.0 }
+            },
+            "secondLine": { "begCoordinate": { "x": 980.0, "y": 900.0 }, "endCoordinate": { "x": 983.4641016, "y": 902.0 } },
+            "arcPosition": { "x": 982.8977775, "y": 900.7764571 },
+            "smallArc": true
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one item" },
+        { "path": "elements[0].error", "exists": true, "name": "error item in place of the element, not success" }
+      ]
+    }
+  ]
+}

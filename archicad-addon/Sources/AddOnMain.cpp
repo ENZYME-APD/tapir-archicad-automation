@@ -1513,7 +1513,7 @@ GSErrCode Initialize (void)
             "Modifies Curtain Wall elements in place, keeping their GUID, properties and classifications: the height, the bottom elevation and story, the reference line (with the same number of segments), and the column (primary) and row (secondary) pattern with its cell assignments, in the fields of CreateCurtainWalls; "
             "the side of the reference line (flipped), the panel offset from the reference line and the nominal width; "
             "the relation to zones and the theoretical inside and outside borders; "
-            "the settings of the corner frames (cornerFrame: cut line, building material, panel connection hole, contour, angle, object type and connection priority); "
+            "the settings of the corner and boundary frames (cornerFrame, boundaryFrame: cut line, building material, panel connection hole, contour, angle, object type and connection priority); "
             "and the floor plan display settings GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and overhead projection modes, "
             "and the pens and line types of the frame and panel cut lines and of the uncut and overhead lines."
         );
@@ -3073,7 +3073,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<SetSectionsAndElevationsDetailsCommand> (
             navigatorCommands, "2.0.0",
-            "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers. The name and the reference ID are changed with ModifySections."
+            "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, and whether it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not keep one written through its API, and a change Archicad does not keep fails the item). The name and the reference ID are changed with ModifySections."
         );
         err |= RegisterCommand<SetInteriorElevationsDetailsCommand> (
             navigatorCommands, "2.0.1",

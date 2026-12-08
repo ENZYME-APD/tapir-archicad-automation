@@ -1,5 +1,5 @@
-"""Creates a Section, limits its horizontal and vertical range with SetSectionsAndElevationsDetails
-and reads the settings back.
+"""Creates a Section, limits its horizontal and vertical range with SetSectionsAndElevationsDetails,
+makes its marker refer to the drawing placed from it, and reads the settings back.
 
 The name and the reference ID are changed with ModifySections instead. Deletes the section at the end.
 """
@@ -24,12 +24,14 @@ aclib.PrintJson (aclib.RunTapirCommand ('SetSectionsAndElevationsDetails', {
             'verticalRangeMin': 0.5,
             'verticalRangeMax': 2.5,
             'linePenIndex': 5,
+            # The marker shows the reference of the drawing placed from the section.
+            'markerReference': {'referToDrawing': True},
             'storyHandleMarkerBold': True
         }
     }]
 }))
 
 detail = aclib.RunTapirCommand ('GetSectionsAndElevationsDetails', {'elements': [section]})['detailsOfElements'][0]
-aclib.PrintJson ({key: detail.get (key) for key in ('horizontalRange', 'verticalRange', 'verticalRangeMin', 'verticalRangeMax', 'linePenIndex', 'storyHandleMarkerBold')})
+aclib.PrintJson ({key: detail.get (key) for key in ('horizontalRange', 'verticalRange', 'verticalRangeMin', 'verticalRangeMax', 'linePenIndex', 'markerReference', 'storyHandleMarkerBold')})
 
 aclib.RunTapirCommand ('DeleteElements', {'elements': [section]})

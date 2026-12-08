@@ -352,6 +352,9 @@ public:
 // textPen (onlyDimensionText, textPosition, textDirection, witnessForm, witnessValue, marker and
 // textBox), with the same keys (#3133).
 void AddAngleDimensionSettingsDetails (const API_AngleDimensionType& angleDimension, GS::ObjectState& details);
+// The measured lines of an angle dimension for GetDetailsOfElements (firstLine and secondLine,
+// #/AngleDimensionLine), with the 3D locations of their points.
+void AddAngleDimensionLinesDetails (const API_AngleDimensionType& angleDimension, GS::ObjectState& details);
 
 // The text box of a dimension text (#/DimensionNote, API_NoteType), shared by the angle dimension
 // commands and the radial dimension commands (ExtendedElementCommands.cpp, #3133).
