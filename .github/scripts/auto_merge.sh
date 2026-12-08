@@ -133,6 +133,7 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
   releaseFix=false
   passedTests=""
   firstPass=""
+  lastVersion=0
   pj=$(jq -c --argjson n "$pr" 'first(.[] | select(.number == $n))' <<<"$prs")
   case "$EXCLUDE" in
     *" $pr "*) echo "skip: left out by the person who started the run"; echo "::endgroup::"; continue ;;
@@ -258,6 +259,12 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     # waits BOT_TEST_SETTLE_MINUTES after it for the others (below).
     firstPass=$(jq -r '[.[] | select(.__typename == "StatusContext" and (.context | startswith("archicad-test/"))
                        and .state == "SUCCESS" and ((.description // "") | endswith(", trusted tester"))) | .createdAt // empty] | min // ""' <<<"$contexts")
+    # Whether a trusted tester's runner has posted the last version of its
+    # pass ("version 5 of 5", archicad_test_status.yml): then the others are
+    # in, and the merge need not wait.
+    lastVersion=$(jq -r '[.[] | select(.__typename == "StatusContext" and (.context | startswith("archicad-test/"))
+                         and .state == "SUCCESS") | (.description // "")
+                         | capture("version (?<k>[0-9]+) of (?<m>[0-9]+), trusted tester$") | select(.k == .m)] | length' <<<"$contexts")
   fi
 
   # Gate 2: every check has to have passed. Pending, failing or
@@ -435,11 +442,12 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       fi
       # The first version's pass is not the tester's last word: the runner
       # tests its other Archicad versions next, and a failure there blocks
-      # (gate 1). So the merge waits BOT_TEST_SETTLE_MINUTES (default 10)
-      # after the first trusted pass; archicad_test_status.yml starts this
-      # workflow again once that time is up. #3783 merged on AC27's pass
-      # while AC25 and AC26 were still being tested, and failed there.
-      if [ -n "$passedTests" ] && [ -n "$firstPass" ]; then
+      # (gate 1). So the merge waits until the tester's runner has posted the
+      # last version of its pass, or BOT_TEST_SETTLE_MINUTES (default 10)
+      # after the first trusted pass for a runner that does not say it;
+      # archicad_test_status.yml starts this workflow again then. #3783
+      # merged on AC27's pass while AC25 and AC26 were still being tested.
+      if [ -n "$passedTests" ] && [ -n "$firstPass" ] && [ "${lastVersion:-0}" -eq 0 ]; then
         settle=${BOT_TEST_SETTLE_MINUTES:-10}
         case "$settle" in ''|*[!0-9]*) settle=10 ;; esac
         passAge=$(( $(date -u +%s) - $(date -u -d "$firstPass" +%s) ))

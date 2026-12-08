@@ -563,15 +563,22 @@ def report(rows: list[dict], ac_version: str, tapir_version: str, sha: str, temp
 COMMENT_LIMIT = 60000  # GitHub refuses a comment longer than 65536 characters (422 "Body is too long")
 
 
+def place_note(place: tuple[int, int] | None) -> str:
+    """Where a result stands in the pass, for the first line: " (2 of 5 versions)". A pass tests one
+    Archicad version after the other, so auto-merge merges a head once the tester's last version is in,
+    instead of waiting BOT_TEST_SETTLE_MINUTES after the first one (archicad_test_status.yml)."""
+    return f" ({place[0]} of {place[1]} versions)" if place else ""
+
+
 def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str, limit: int = COMMENT_LIMIT,
-                 template: str = "") -> str:
+                 template: str = "", place: tuple[int, int] | None = None) -> str:
     """The report to post on the pull request: the first line, which the workflows and the runner read,
     the counts, and only the failures, grouped by check, as they are what a fix needs. The passing rows
     stay in the runner's own report (report(), the window, `trial`): a pull request read like a log of
     every row, up to 30,000 characters a comment, and could not post at all with many checks (#3230).
     Then the check files it ran, with their rows passed (checks_run). Failures beyond limit are cut with a
-    count, and the list of checks gets the room the failures left."""
-    first = report(rows, ac_version, tapir_version, sha).splitlines()[0]
+    count, and the list of checks gets the room the failures left. place: see place_note."""
+    first = report(rows, ac_version, tapir_version, sha).splitlines()[0] + place_note(place)
     scored = [r for r in rows if r["ok"] is not None]
     failures = [r for r in rows if r["ok"] is False]
     skipped = sum(1 for r in rows if r["ok"] is None and r["what"] != LEFT_BEHIND)
@@ -1740,7 +1747,8 @@ def fetch_build(gh: GitHub, sha: str, ac: dict, work: Path) -> tuple[Path | None
 
 
 def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: bool,
-              every: bool = False, retest: bool = False, control: Control = NO_CONTROL) -> dict:
+              every: bool = False, retest: bool = False, control: Control = NO_CONTROL,
+              place: tuple[int, int] | None = None) -> dict:
     number, sha = pull["number"], pull["head"]["sha"]
     owner = fork_owner(cfg, pull)
     if owner and not cfg.get("allowForks", False) and owner not in cfg.get("trustedForks", []):
@@ -1770,7 +1778,7 @@ def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: boo
         return outcome(pull, ac, "skipped", "nothing was tested: " + reason)
     body = report(rows, label, version, sha, template_name(ac))
     if post:
-        gh.comment(number, comment_body(rows, label, version, sha, template=template_name(ac)))
+        gh.comment(number, comment_body(rows, label, version, sha, template=template_name(ac), place=place))
     return outcome(pull, ac, "tested", body.splitlines()[0], rows, body, label)
 
 
@@ -1913,16 +1921,17 @@ def bundle_results(rows: list[dict], members: list[int], owners: dict[str, set[i
 
 
 def member_comment(rows: list[dict], label: str, version: str, sha: str, bundle: int, bundle_sha: str,
-                   others: int, template: str = "") -> str:
+                   others: int, template: str = "", place: tuple[int, int] | None = None) -> str:
     """A member's result: its rows as a result for its own head, with a line on the combined build."""
-    first, rest = comment_body(rows, label, version, sha, template=template).split("\n", 1)
+    first, rest = comment_body(rows, label, version, sha, template=template, place=place).split("\n", 1)
     note = (f"Tested in the combined build #{bundle} (commit {bundle_sha[:7]}), with {others} other pull "
             "request(s) merged in; this is the result of this pull request's checks.")
     return f"{first}\n\n{note}\n{rest}"
 
 
 def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login: str, post: bool,
-                every: bool = False, retest: bool = False, control: Control = NO_CONTROL) -> dict:
+                every: bool = False, retest: bool = False, control: Control = NO_CONTROL,
+                place: tuple[int, int] | None = None) -> dict:
     number, sha = pull["number"], pull["head"]["sha"]
     if not retest and login and gh.already_reported(number, sha, ac["version"], login):
         return outcome(pull, ac, "skipped", f"already reported for {sha[:7]}")
@@ -1968,10 +1977,10 @@ def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login
     body = report(rows, label, version, sha, template_name(ac))
     judged = bundle_results(rows, members, owners, whole)
     if post:
-        gh.comment(number, comment_body(rows, label, version, sha, template=template_name(ac)))
+        gh.comment(number, comment_body(rows, label, version, sha, template=template_name(ac), place=place))
         for n, own in judged.items():
             gh.comment(n, member_comment(own, label, version, bundle["members"][n], number, sha, len(members) - 1,
-                                         template_name(ac)))
+                                         template_name(ac), place))
     text = body.splitlines()[0] + (f"; passed for #{', #'.join(map(str, sorted(judged)))}" if judged
                                    else "; no member passed, they are tested alone")
     return outcome(pull, ac, "tested", text, rows, body, label)
@@ -2249,7 +2258,9 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
     if not as_brief:
         log(f"{len(pulls)} pull request(s) to look at")
     results: list[dict] = []
-    for ac in pick_archicads(cfg, versions):
+    chosen = pick_archicads(cfg, versions)
+    for index, ac in enumerate(chosen, 1):
+        place = (index, len(chosen))  # each result says where it stands in the pass (place_note)
         if archicad_running(ac["archicadExe"]):
             log(f"AC{ac['version']} is open - skipped (the runner only works while it is closed; "
                 "'check' runs against an open one)")
@@ -2263,11 +2274,12 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
                 return results
             try:
                 if pull["number"] in bundles:
-                    result = test_bundle(gh, cfg, pull, bundles[pull["number"]], ac, login, post, every, retest, control)
+                    result = test_bundle(gh, cfg, pull, bundles[pull["number"]], ac, login, post, every, retest, control,
+                                         place)
                 elif members_wait and (why := waits_for_bundle(gh, cfg, pull, list(bundles.values()), states, ac, login)):
                     result = outcome(pull, ac, "skipped", why)
                 else:
-                    result = test_pull(gh, cfg, pull, ac, login, post, every, retest, control)
+                    result = test_pull(gh, cfg, pull, ac, login, post, every, retest, control, place)
             except Stopped as exc:
                 result = outcome(pull, ac, "stopped", f"{exc}; your add-on is back, nothing was posted")
                 results.append(result)

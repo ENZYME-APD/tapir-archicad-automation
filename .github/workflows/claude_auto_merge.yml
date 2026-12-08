@@ -38,11 +38,12 @@ run-name: "${{ inputs.pr_smasher && 'PR Smasher' || 'Auto Merge' }}"
 #       - the add-on's code (archicad-addon/Sources/) or a check in
 #         archicad-addon/Test/checks/: an `archicad-test/AC<version>`
 #         success whose description archicad_test_status.yml ended in
-#         ", trusted tester", recorded at least BOT_TEST_SETTLE_MINUTES
-#         (repository variable, default 10) before, as the tester's runner
-#         posts its other Archicad versions one after the other and a
-#         failure among them blocks (archicad_test_status.yml starts this
-#         workflow when that time is up).
+#         ", trusted tester", once that tester's runner has posted the last
+#         Archicad version of its pass ("version 5 of 5" in the
+#         description), else at least BOT_TEST_SETTLE_MINUTES (repository
+#         variable, default 10) after the first pass, as the runner posts its
+#         versions one after the other and a failure among them blocks
+#         (archicad_test_status.yml starts this workflow then).
 #         The steward labels both needs-test, and the runners run the pull
 #         request's own checks and those of the commands its change reaches
 #         (every check on a new Archicad version);
