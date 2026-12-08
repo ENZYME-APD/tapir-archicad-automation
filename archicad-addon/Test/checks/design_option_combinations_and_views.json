@@ -330,10 +330,10 @@
       "params": { "navigatorMapId": "ProjectMap" },
       "stopOnFail": true,
       "save": {
-        "story": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+        "story": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
       },
       "expect": [
-        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.type", "eq": "StoryItem" }
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.type", "eq": "StoryItem" }
       ]
     },
     {
