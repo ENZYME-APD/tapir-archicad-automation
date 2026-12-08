@@ -106,7 +106,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          one-example-per-command checker (check_examples.py),
                          Grasshopper GUI label table checker (check_tool_settings.py),
                          API coverage generator (generate_api_coverage.py,
-                         fetch_api_coverage_github_data.py, api_coverage_rules.json),
+                         fetch_api_coverage_github_data.py, api_coverage_rules.json) and the
+                         next issue of its open items for the issue bot (api_coverage_issue.py),
                          Grasshopper coverage generator (generate_gh_coverage.py,
                          gh_coverage_rules.json),
                          element field coverage generator (generate_field_coverage.py,
@@ -1007,6 +1008,23 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   issue only waits for a coverage of its merges, it starts the API coverage run itself (only when the
   last one started before the merge, and none is on its way), so the next issue follows a merge within
   minutes. No model; it checks out only the script from `main`; `FIELD_COVERAGE_ISSUES=false` turns it off.
+- `api_coverage_issues.yml` — works through the Archicad API items no command calls yet, the API
+  coverage's open items (most come with a new Archicad version, whose DevKit `archicad_devkit_update.yml`
+  adds), the way `field_coverage_issues.yml` works through fields. While fewer than
+  `API_COVERAGE_PARALLEL` (default 1) issues labelled `api-coverage` are open, `tools/api_coverage_issue.py`
+  picks the next open items (by header, the header with the most first, whole headers, at most six parts of
+  about `API_COVERAGE_BATCH`, default 8, items; items an earlier issue left or an open issue names left out),
+  opens an issue that asks to put each where a script looks for it (a field of the command that reads the
+  thing, an optional parameter of the one that writes it, or a new command) with a check that proves it,
+  and an item no command can use left out with the reason on the issue, and starts the issue bot on it. Its
+  pull requests change `archicad-addon/Sources/`, so they get `needs-test` and go the way of the field ones.
+  An issue is closed once Tapir uses every item it names on `main`, or once its pull requests are merged or
+  closed and the coverage run started after the last merge, or after two days in which it opened nothing;
+  the items still unused go into its body (`<!-- api-coverage-left: ... -->`) and a comment for a person,
+  who uses them or marks them in `tools/api_coverage_rules.json`, and later issues skip them. It runs when
+  `field_coverage_issues.yml` does (after every API coverage run, after a merge on a `claude/issue-` branch,
+  by hand) and starts the API coverage run the same way. No model; it checks out only the script from
+  `main`; `API_COVERAGE_ISSUES=false` turns it off.
 - `site_data.yml` — daily, by hand and on pushes to `main` that change
   `marketplace/`, `tools/check_marketplace.py` or `tools/generate_catalogue.py`:
   `tools/generate_community_data.py` counts,
