@@ -162,7 +162,9 @@ changed with `blankTemplate` in the configuration. Setup picks the stock templat
 defaults folder in any language (a name with the word template, "Vorlage", "Modèle", ...; then Graphisoft's
 numbering), not a special one (MEP, landscape) whose defaults may lack what the checks place, as a German
 Archicad 30 got (#3709, #3718); a template the older rule had picked is replaced by that rule when the runner
-starts; one you chose, from that folder or anywhere else, stays. Every posted result names the template in its last line. An Archicad that answers on its port but not with Tapir
+starts, and so is one whose file is gone; one you chose, from that folder or anywhere else, stays. When the template in
+`runner.json` is not the one setup (*Settings*) finds, setup shows both and asks which to keep, the found one
+first (#3786); `setup --yes` keeps yours. Every posted result names the template in its last line. An Archicad that answers on its port but not with Tapir
 (the test build did not load) stops the start after a minute, on both systems: the log then says
 what Archicad answered and that its Add-On Manager shows whether TapirAddOn is listed and loaded,
 not that a dialog waits.
