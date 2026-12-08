@@ -353,7 +353,9 @@ python test_examples.py
 - Pull requests and local builds are tested on real Archicad with
   [tools/community-test-runner/](tools/community-test-runner/) (JSON checks in
   `archicad-addon/Test/checks/`). Use its `--brief` output (`prs`, `test … --brief --no-post`,
-  `trial … --brief`, `check --brief`) rather than reading reports or its source; its skill is
+  `trial … --brief`, `check --brief`) rather than reading reports or its source. Testers' runners update
+  themselves from `main` between two tests, at start and every three hours (`"autoUpdate": false` turns it
+  off), so a change to the runner merged to `main` runs on their machines within hours; its skill is
   `tools/community-test-runner/claude-skill/tapir-pr-test/SKILL.md`; testers set it up with the
   website's guide, <https://archicad-api.com/test/> (`docs/test/index.html`). Runners test what is
   labelled `needs-test`: a person sets it on a PR, and the bot PR steward sets it by itself on a

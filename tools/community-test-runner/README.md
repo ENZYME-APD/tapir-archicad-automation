@@ -371,11 +371,17 @@ The runner installs native code from a pull request. Hence:
   posts nothing (it posted `FAIL 0/0` before). It remembers such a commit in `untested.json` in its
   state folder, so the next pass does not start Archicad for it again (`test --retest` does). A posted FAIL starts the review bot, which reads
   the failing rows and says what causes them (`claude_pr_review.yml`).
-- it never updates itself. At start (the window, `prs`, `test`, `once`, `poll`) it compares its own
-  Python files with `main`'s, through GitHub's listing of this folder, and says when a newer runner is
-  there; downloading it is left to the tester (the website's guide, step 2, links to
-  `TapirTestRunner.zip`, which `site_data.yml` packs from `main` with `tools/package_test_runner.py`). A git checkout is not
-  checked: git shows what changed.
+- it updates itself. At start and every three hours (the window and `poll`; `prs`, `test` and `once`
+  only say so at start) it compares its own Python files with `main`'s, through GitHub's listing of
+  this folder. When they differ it downloads `main`'s changed files between two tests, never during
+  one, checks each against the id GitHub lists and that a Python file compiles before it writes any,
+  and starts again with the same arguments. Testers left the window open for days and never saw the
+  old *Update the runner* button, so results came from runners without the fixes since (#3774).
+  `"autoUpdate": false` in the configuration keeps the button instead. A result posted by a runner that
+  knows it is behind says so under it. A git checkout is not checked: git shows what changed. The
+  first download is the website's guide, step 2, which links to `TapirTestRunner.zip` (`site_data.yml`
+  packs it from `main` with `tools/package_test_runner.py`); a runner from before this cannot update
+  itself and is downloaded once more.
 
 ## Verified so far (Windows)
 
