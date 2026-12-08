@@ -45,7 +45,9 @@ name: Claude Bot PR Steward
 #            (claude_pr_review.yml), is handed over with `needs-maintainer`:
 #            nothing would ever merge it otherwise (#3676). The sweep first
 #            waits for a review of the failed test that is queued or running,
-#            or for up to two hours for one to start.
+#            or for up to two hours for one to start. So is one parked on an
+#            issue whose fix is parked on this one's own issue: neither moves
+#            until one carries the other's change (#3663 and #3716).
 #   restart- acts on what a fix run that pushed nothing said (see "Runs that
 #            push nothing"), then starts the sweep again, which builds and
 #            reviews the new head.
@@ -665,6 +667,28 @@ jobs:
                   ;;
                 ISSUE_CLOSED_*)
                   handOver "$pr" "it waits for #$dep, which was closed without a fix (${depState#ISSUE_CLOSED_}), so the failed test that parked it still stands"
+                  echo "::endgroup::"; continue
+                  ;;
+                ISSUE_OPEN_*)
+                  # A cycle: the pull request that fixes #dep (its claude/issue-<dep>-
+                  # branch) waits for this one's own issue. Each failed its test only
+                  # on the other's bug, so neither moves until one carries the other's
+                  # fix (#3663 and #3716 waited on each other for a day): a person's.
+                  own=$(sed -nE 's#^claude/issue-([0-9]+)-.*#\1#p' <<<"$branch")
+                  cycle=""
+                  if [ -n "$own" ]; then
+                    cycle=$(jq -r --arg dep "$dep" --arg own "$own" '[.[]
+                        | select(.headRefName | startswith("claude/issue-" + $dep + "-"))
+                        | select(any(.commits.nodes[0].commit.status.contexts[]?;
+                            .context == "steward-fix" and (.state | ascii_downcase) == "pending"
+                            and ((.description // "") | test("^waits for #" + $own + "([^0-9]|$)"))))
+                        | .number] | first // ""' <<<"$prs")
+                  fi
+                  if [ -n "$cycle" ]; then
+                    handOver "$pr" "it waits for #$dep, whose fix #$cycle waits for #$own, the issue this pull request fixes - neither can move: carry one's change into the other (merge its branch in), close the other, then remove the label"
+                  else
+                    echo "waits for #$dep ($depState)"
+                  fi
                   echo "::endgroup::"; continue
                   ;;
                 *)
