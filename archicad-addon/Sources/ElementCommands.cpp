@@ -15967,6 +15967,8 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
 
     GS::Array<bool> existedBeforeDelete;
     GS::Array<API_Guid> hiddenByRenovation;
+    GS::Array<API_Guid> databaseIdsOfHiddenGuids;
+    GS::HashTable<API_Guid, GS::Array<API_Guid>> hiddenGuidsByDatabaseId;
     GS::Array<API_Guid> zoneGuids;
     GS::Array<API_Guid> databaseIdsOfOtherGuids;
     GS::HashTable<API_Guid, GS::Array<API_Guid>> otherGuidsByDatabaseId;
@@ -15981,13 +15983,21 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
             continue;
         }
         changeReporter.Add (elemGuid);
+        const API_Guid databaseId = DatabaseIdResolver::Instance ().GetIdOfDatabase (currentDatabase);
+        if (!ACAPI_Element_Filter (elemGuid, APIFilt_IsVisibleByRenovation)) {
+            hiddenByRenovation.Push (elemGuid);
+            if (!hiddenGuidsByDatabaseId.ContainsKey (databaseId)) {
+                databaseIdsOfHiddenGuids.Push (databaseId);
+                hiddenGuidsByDatabaseId.Add (databaseId, {});
+            }
+            hiddenGuidsByDatabaseId[databaseId].Push (elemGuid);
+        }
         if (GetElemTypeId (elemHead) == API_ZoneID) {
             zoneGuids.Push (elemGuid);
         } else {
             if (GetElemTypeId (elemHead) == API_CameraID) {
                 cameraGuids.Add (elemGuid);
             }
-            const API_Guid databaseId = DatabaseIdResolver::Instance ().GetIdOfDatabase (currentDatabase);
             if (!otherGuidsByDatabaseId.ContainsKey (databaseId)) {
                 databaseIdsOfOtherGuids.Push (databaseId);
                 otherGuidsByDatabaseId.Add (databaseId, {});
@@ -16026,9 +16036,9 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
     // The elements a renovation filter hides are shown by another of the project's filters while they
     // are deleted, and each filter is put back afterwards. The filter that counts is the one of the
     // database an element is deleted in: the floor plan's for a model element, even with the 3D window
-    // in front, whose own filter may show it (#3310). So the check and the switch are made with that
-    // database current. A viewpoint that does not rebuild itself would ask about a change of its filter
-    // in a modal dialog, so with one in front no filter is changed.
+    // in front, whose own filter may show it (#3310). So the check (in the loop above) and the switch
+    // are made with that database current. A viewpoint that does not rebuild itself would ask about a
+    // change of its filter in a modal dialog, so with one in front no filter is changed.
     struct ChangedRenovationFilter {
         API_DatabaseInfo database;
         API_Guid ownFilter;
@@ -16043,24 +16053,6 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
     // with the 3D window in front changes the 3D window's filter too, so it is put back last.
     API_Guid frontWindowFilter = APINULLGuid;
     const bool hasFrontWindowFilter = hasStartingDatabase && ACAPI_Renovation_GetActualRenovationFilter (&frontWindowFilter) == NoError;
-    GS::Array<API_Guid> databaseIdsOfHiddenGuids;
-    GS::HashTable<API_Guid, GS::Array<API_Guid>> hiddenGuidsByDatabaseId;
-    for (UIndex i = 0; i < elemGuids.GetSize (); ++i) {
-        if (!existedBeforeDelete[i]) {
-            continue;
-        }
-        changeToContainingDatabase (elemGuids[i]);
-        if (ACAPI_Element_Filter (elemGuids[i], APIFilt_IsVisibleByRenovation)) {
-            continue;
-        }
-        hiddenByRenovation.Push (elemGuids[i]);
-        const API_Guid databaseId = DatabaseIdResolver::Instance ().GetIdOfDatabase (currentDatabase);
-        if (!hiddenGuidsByDatabaseId.ContainsKey (databaseId)) {
-            databaseIdsOfHiddenGuids.Push (databaseId);
-            hiddenGuidsByDatabaseId.Add (databaseId, {});
-        }
-        hiddenGuidsByDatabaseId[databaseId].Push (elemGuids[i]);
-    }
     if (mayChangeRenovationFilter) {
         for (const API_Guid& databaseId : databaseIdsOfHiddenGuids) {
             const GS::Array<API_Guid>& hiddenGuids = hiddenGuidsByDatabaseId[databaseId];
@@ -16073,6 +16065,9 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
         }
     }
     const bool renovationFilterChanged = !changedRenovationFilters.IsEmpty ();
+    // ShowByRenovationFilter sets filters also when none of them shows the elements, and with the 3D
+    // window in front that changes the 3D window's filter too, so it is put back whenever one was tried.
+    const bool renovationFilterTried = mayChangeRenovationFilter && !databaseIdsOfHiddenGuids.IsEmpty ();
     GSErrCode deleteErr = NoError;
     if (!zoneGuids.IsEmpty () || !databaseIdsOfOtherGuids.IsEmpty ()) {
         CallUndoableCommandUnlessDryRun (dryRun, "DeleteElementsCommand", [&]() {
@@ -16114,7 +16109,7 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
         ACAPI_Database_ChangeCurrentDatabase (&currentDatabase);
         ACAPI_Renovation_SetActualRenovationFilter (&changed.ownFilter);
     }
-    if (renovationFilterChanged && hasFrontWindowFilter) {
+    if (renovationFilterTried && hasFrontWindowFilter) {
         currentDatabase = startingDatabase;
         ACAPI_Database_ChangeCurrentDatabase (&currentDatabase);
         API_Guid filterNow = APINULLGuid;
