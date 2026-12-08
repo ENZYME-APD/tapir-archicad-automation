@@ -238,10 +238,10 @@ GS::ObjectState CreateAnalyticalVisibilitySettingsObjectState (const API_AM_Visi
     for (const VisibilityFlag& flag : AnalyticalVisibilityFlags) {
         settingsOS.Add (flag.name, settings.*(flag.field));
     }
+    // Archicad can hold a load visibility mode the API has no name for (#3843): answer it as Unknown
+    // rather than leaving the field out.
     const char* loadVisibilityMode = EnumToString (AnalyticalLoadVisibilityModeNames, settings.loadVisibilityMode);
-    if (loadVisibilityMode != nullptr) {
-        settingsOS.Add ("loadVisibilityMode", GS::UniString (loadVisibilityMode));
-    }
+    settingsOS.Add ("loadVisibilityMode", GS::UniString (loadVisibilityMode != nullptr ? loadVisibilityMode : "Unknown"));
     return settingsOS;
 }
 #endif
@@ -2737,6 +2737,9 @@ GS::ObjectState SetAnalyticalVisibilitySettingsCommand::Execute (const GS::Objec
         settingsOS->Get (flag.name, settings.*(flag.field));
     }
     GS::UniString loadVisibilityMode;
+    if (settingsOS->Get ("loadVisibilityMode", loadVisibilityMode) && loadVisibilityMode == "Unknown") {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "loadVisibilityMode Unknown cannot be set: give FilterByActive, HideAll or ShowAll.");
+    }
     if (settingsOS->Get ("loadVisibilityMode", loadVisibilityMode) && !EnumFromString (AnalyticalLoadVisibilityModeNames, loadVisibilityMode, settings.loadVisibilityMode)) {
         return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("Unknown loadVisibilityMode '%T'.", loadVisibilityMode.ToPrintf ()));
     }
