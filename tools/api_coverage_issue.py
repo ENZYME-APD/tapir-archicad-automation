@@ -32,10 +32,10 @@ import sys
 MARKER = re.compile (r'<!-- api-coverage: ([^>]*?) -->')
 LEFT_MARKER = re.compile (r'<!-- api-coverage-left: ([^>]*?) -->')
 MAX_PARTS = 6
-# Not used and not ruled out: an issue's item in one of these is left. Its own issue makes it
-# claimed; done, merged, in progress (an open pull request), skipped or not applicable (a person's
-# rule) are not left.
-LEFT = ('open', 'claimed')
+# Not used on main and not ruled out: an issue's item in one of these is left. Its own issue makes
+# it claimed, an open pull request that calls it in progress (the issue waits for that pull request);
+# done, merged, skipped or not applicable (a person's rule) are not left.
+LEFT = ('open', 'claimed', 'in progress')
 
 
 def Named (bodies, marker=MARKER):

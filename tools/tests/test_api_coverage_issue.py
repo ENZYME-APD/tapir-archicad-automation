@@ -77,10 +77,11 @@ class NextTest (unittest.TestCase):
 
 
 class LeftTest (unittest.TestCase):
-    def test_items_used_ruled_out_or_gone_are_not_left(self):
+    def test_items_used_on_main_ruled_out_or_gone_are_not_left(self):
         coverage = Coverage (Item ('A', 'a.h', 'claimed'), Item ('B', 'a.h', 'done'), Item ('C', 'a.h', 'merged'),
                              Item ('D', 'a.h', 'in progress'), Item ('E', 'a.h', 'skipped'), Item ('F', 'a.h'))
-        self.assertEqual (issue.Left (coverage, '<!-- api-coverage: A B C D E F G -->'), ['A', 'F'])
+        # D: an open pull request calls it, so the issue waits for that pull request to merge.
+        self.assertEqual (issue.Left (coverage, '<!-- api-coverage: A B C D E F G -->'), ['A', 'D', 'F'])
 
     def test_a_body_without_the_list_is_not_ours(self):
         self.assertEqual (issue.Left (Coverage (), 'Please add ACAPI_Foo'), ['?'])
