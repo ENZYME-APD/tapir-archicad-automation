@@ -1,12 +1,12 @@
 {
- "generatedAt": "2026-12-08 02:34 UTC",
+ "generatedAt": "2026-12-08 04:50 UTC",
  "devkit": 30,
  "counts": {
-  "key, written": 1970,
-  "generic only": 662,
-  "key, read": 1030,
+  "key, written": 1984,
+  "key, read": 1069,
   "not needed": 135,
-  "read only": 109
+  "read only": 109,
+  "generic only": 609
  },
  "types": [
   {
@@ -104,7 +104,7 @@
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note.noteSize",
@@ -442,21 +442,21 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "base[0].loc3D.y",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "base[0].loc3D.z",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "base[1].base.type.typeID",
@@ -556,21 +556,21 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "base[1].loc3D.y",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "base[1].loc3D.z",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "base[2].base.type.typeID",
@@ -670,21 +670,21 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "base[2].loc3D.y",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "base[2].loc3D.z",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "base[3].base.type.typeID",
@@ -784,21 +784,21 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "base[3].loc3D.y",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "base[3].loc3D.z",
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "pos.x",
@@ -845,8 +845,7 @@
    ],
    "counts": {
     "key, written": 59,
-    "generic only": 13,
-    "key, read": 1,
+    "key, read": 14,
     "not needed": 36,
     "read only": 4
    }
@@ -6313,21 +6312,21 @@
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "linkData.referredDrawing",
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "linkData.referredPMViewPoint",
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "linkData.sourceMarker",
@@ -6341,28 +6340,28 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "linkData.referToDrawing",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "linkData.referringLevel",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     }
    ],
    "counts": {
-    "key, written": 69,
-    "key, read": 17,
+    "key, written": 72,
+    "key, read": 20,
     "read only": 1,
-    "generic only": 12
+    "generic only": 6
    }
   },
   {
@@ -6509,14 +6508,14 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "linkData.referToDrawing",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "linkData.referringLevel",
@@ -6528,8 +6527,7 @@
    ],
    "counts": {
     "key, written": 14,
-    "key, read": 6,
-    "generic only": 2
+    "key, read": 8
    }
   },
   {
@@ -6662,7 +6660,7 @@
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "defNote.noteSize",
@@ -7257,8 +7255,8 @@
    ],
    "counts": {
     "key, written": 68,
-    "generic only": 16,
-    "key, read": 7,
+    "key, read": 8,
+    "generic only": 15,
     "not needed": 9,
     "read only": 1
    }
@@ -8803,21 +8801,21 @@
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "linkData.referredDrawing",
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "linkData.referredPMViewPoint",
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "linkData.sourceMarker",
@@ -8831,28 +8829,28 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "linkData.referToDrawing",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "linkData.referringLevel",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     }
    ],
    "counts": {
-    "key, written": 69,
-    "key, read": 17,
+    "key, written": 72,
+    "key, read": 20,
     "read only": 1,
-    "generic only": 12
+    "generic only": 6
    }
   },
   {
@@ -9034,7 +9032,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, written",
      "measured": {
       "generic": "applied"
      }
@@ -9054,7 +9052,7 @@
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, read",
      "measured": {
       "generic": "refused"
      }
@@ -9064,7 +9062,7 @@
      "kind": "Real",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, written",
      "measured": {
       "generic": "applied"
      }
@@ -9194,7 +9192,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, written",
      "measured": {
       "generic": "applied"
      }
@@ -9582,9 +9580,9 @@
     }
    ],
    "counts": {
-    "key, written": 52,
-    "generic only": 6,
-    "key, read": 12
+    "key, written": 55,
+    "generic only": 2,
+    "key, read": 13
    }
   },
   {
@@ -9612,7 +9610,7 @@
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "transformation.tmx[0]",
@@ -9743,7 +9741,7 @@
    ],
    "counts": {
     "key, written": 20,
-    "generic only": 1
+    "key, read": 1
    }
   },
   {
@@ -11803,7 +11801,7 @@
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note1.noteSize",
@@ -12062,7 +12060,7 @@
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note2.noteSize",
@@ -12368,8 +12366,8 @@
    ],
    "counts": {
     "key, written": 73,
-    "generic only": 4,
-    "key, read": 12
+    "key, read": 14,
+    "generic only": 2
    }
   },
   {
@@ -12428,7 +12426,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, written",
      "measured": {
       "generic": "applied"
      }
@@ -12575,8 +12573,8 @@
     }
    ],
    "counts": {
-    "key, written": 10,
-    "generic only": 9
+    "key, written": 11,
+    "generic only": 8
    }
   },
   {
@@ -14466,7 +14464,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, written",
      "measured": {
       "generic": "applied"
      }
@@ -14604,8 +14602,8 @@
     }
    ],
    "counts": {
-    "key, written": 9,
-    "generic only": 10
+    "key, written": 10,
+    "generic only": 9
    }
   },
   {
@@ -14703,7 +14701,7 @@
      "kind": "AttributeIndex",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "note.noteSize",
@@ -15072,8 +15070,8 @@
    ],
    "counts": {
     "key, written": 56,
-    "generic only": 2,
-    "key, read": 7
+    "key, read": 8,
+    "generic only": 1
    }
   },
   {
@@ -22113,14 +22111,14 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "openingBase.refSide",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, written"
     },
     {
      "path": "openingBase.wallCutUsing",
@@ -22215,8 +22213,7 @@
     }
    ],
    "counts": {
-    "key, written": 35,
-    "generic only": 2,
+    "key, written": 37,
     "key, read": 1
    }
   },
@@ -22801,7 +22798,7 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only",
+     "status": "key, written",
      "measured": {
       "generic": "applied"
      }
@@ -22933,8 +22930,8 @@
     }
    ],
    "counts": {
-    "key, written": 5,
-    "generic only": 11,
+    "key, written": 6,
+    "generic only": 10,
     "key, read": 1
    }
   },
@@ -22991,21 +22988,21 @@
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "sequenceNumber",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "subElemId",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "visible",
@@ -23024,8 +23021,7 @@
    ],
    "counts": {
     "key, written": 5,
-    "key, read": 3,
-    "generic only": 3
+    "key, read": 6
    }
   },
   {
@@ -23046,21 +23042,21 @@
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "sequenceNumber",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "subElemId",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "visible",
@@ -23074,7 +23070,7 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "structType",
@@ -23366,8 +23362,7 @@
    ],
    "counts": {
     "read only": 1,
-    "generic only": 4,
-    "key, read": 31,
+    "key, read": 35,
     "key, written": 11
    }
   },
@@ -23438,21 +23433,21 @@
      "kind": "Guid",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "sequenceNumber",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "subElemId",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "zOffset",
@@ -23470,9 +23465,8 @@
     }
    ],
    "counts": {
-    "key, read": 5,
-    "key, written": 5,
-    "generic only": 3
+    "key, read": 8,
+    "key, written": 5
    }
   },
   {
@@ -31039,14 +31033,14 @@
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "linkData.referToDrawing",
      "kind": "Bool",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "linkData.referringLevel",
@@ -31058,8 +31052,7 @@
    ],
    "counts": {
     "key, written": 14,
-    "key, read": 6,
-    "generic only": 2
+    "key, read": 8
    }
   },
   {

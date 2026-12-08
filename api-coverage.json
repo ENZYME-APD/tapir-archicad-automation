@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-08 02:33 UTC",
+ "generatedAt": "2026-12-08 04:48 UTC",
  "versions": [
   25,
   26,
@@ -12,7 +12,8 @@
   "not applicable": 563,
   "done": 2283,
   "skipped": 31,
-  "open": 2
+  "claimed": 1,
+  "in progress": 1
  },
  "items": [
   {
@@ -5790,14 +5791,6 @@
      "title": "Combined test build"
     },
     {
-     "number": 3745,
-     "title": "ModifyWalls: change a polygonal wall's outline, and refuse a switch between Straight and Polygonal with a reason (#3742)"
-    },
-    {
-     "number": 3697,
-     "title": "[2/6] Line Category (lineCategory) of lines, polylines, arcs, circles and splines"
-    },
-    {
      "number": 3696,
      "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
     },
@@ -6654,10 +6647,15 @@
    "olderNames": [
     "APIAny_CalcCoreOffsetToSideOffsetID"
    ],
-   "status": "open",
+   "status": "claimed",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3765,
+     "title": "Use 2 Archicad API items no command calls yet"
+    }
+   ]
   },
   {
    "id": "ACAPI_Element_CalcSideOffsetToCoreOffset",
@@ -6750,18 +6748,6 @@
     {
      "number": 3761,
      "title": "Combined test build"
-    },
-    {
-     "number": 3745,
-     "title": "ModifyWalls: change a polygonal wall's outline, and refuse a switch between Straight and Polygonal with a reason (#3742)"
-    },
-    {
-     "number": 3697,
-     "title": "[2/6] Line Category (lineCategory) of lines, polylines, arcs, circles and splines"
-    },
-    {
-     "number": 3683,
-     "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
     },
     {
      "number": 3593,
@@ -6912,12 +6898,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3745,
-     "title": "ModifyWalls: change a polygonal wall's outline, and refuse a switch between Straight and Polygonal with a reason (#3742)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7007,14 +6988,6 @@
      "title": "Create morphs and MEP elements in the model from any window"
     },
     {
-     "number": 3703,
-     "title": "[6/6] Skylight X-axis mirroring keys; marker link state and hotlink group read"
-    },
-    {
-     "number": 3697,
-     "title": "[2/6] Line Category (lineCategory) of lines, polylines, arcs, circles and splines"
-    },
-    {
      "number": 3660,
      "title": "Create analytical supports, links and loads from an empty element, as the DevKit example does"
     }
@@ -7048,12 +7021,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3683,
-     "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7322,22 +7290,6 @@
     {
      "number": 3761,
      "title": "Combined test build"
-    },
-    {
-     "number": 3745,
-     "title": "ModifyWalls: change a polygonal wall's outline, and refuse a switch between Straight and Polygonal with a reason (#3742)"
-    },
-    {
-     "number": 3703,
-     "title": "[6/6] Skylight X-axis mirroring keys; marker link state and hotlink group read"
-    },
-    {
-     "number": 3697,
-     "title": "[2/6] Line Category (lineCategory) of lines, polylines, arcs, circles and splines"
-    },
-    {
-     "number": 3683,
-     "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
     },
     {
      "number": 3676,
@@ -7901,10 +7853,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3745,
-     "title": "ModifyWalls: change a polygonal wall's outline, and refuse a switch between Straight and Polygonal with a reason (#3742)"
-    },
     {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
@@ -21049,7 +20997,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3765,
+     "title": "Use 2 Archicad API items no command calls yet"
+    }
+   ]
   },
   {
    "id": "ACAPI_IFC_APIGuidToIFCGuid",
@@ -25283,40 +25236,8 @@
      "title": "Combined test build"
     },
     {
-     "number": 3745,
-     "title": "ModifyWalls: change a polygonal wall's outline, and refuse a switch between Straight and Polygonal with a reason (#3742)"
-    },
-    {
-     "number": 3703,
-     "title": "[6/6] Skylight X-axis mirroring keys; marker link state and hotlink group read"
-    },
-    {
-     "number": 3701,
-     "title": "[4/6] Hatch area text pen, size and leader line; stair tread, riser and structure ids read"
-    },
-    {
-     "number": 3697,
-     "title": "[2/6] Line Category (lineCategory) of lines, polylines, arcs, circles and splines"
-    },
-    {
      "number": 3696,
      "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
-    },
-    {
-     "number": 3692,
-     "title": "[6/6] Railing default node: library parts of the rail end and connection models"
-    },
-    {
-     "number": 3688,
-     "title": "[5/6] Railing default node: handrail connection models"
-    },
-    {
-     "number": 3683,
-     "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
-    },
-    {
-     "number": 3680,
-     "title": "[3/5] Curtain walls: boundary frame settings in ModifyCurtainWalls and GetDetailsOfElements"
     },
     {
      "number": 3678,
@@ -26766,6 +26687,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3766,
+     "title": "Favorites: read a folder's path with FavoriteFolder::GetPath"
+    },
+    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -26905,7 +26830,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3766,
+     "title": "Favorites: read a folder's path with FavoriteFolder::GetPath"
+    }
+   ],
    "issues": []
   },
   {
@@ -26937,10 +26867,20 @@
     30
    ],
    "olderNames": [],
-   "status": "open",
+   "status": "in progress",
    "reason": "",
-   "pullRequests": [],
-   "issues": []
+   "pullRequests": [
+    {
+     "number": 3766,
+     "title": "Favorites: read a folder's path with FavoriteFolder::GetPath"
+    }
+   ],
+   "issues": [
+    {
+     "number": 3765,
+     "title": "Use 2 Archicad API items no command calls yet"
+    }
+   ]
   },
   {
    "id": "ACAPI::Favorite::FavoriteFolder::GetSubFolders",
@@ -26973,7 +26913,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3766,
+     "title": "Favorites: read a folder's path with FavoriteFolder::GetPath"
+    }
+   ],
    "issues": []
   },
   {
@@ -27313,7 +27258,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3766,
+     "title": "Favorites: read a folder's path with FavoriteFolder::GetPath"
+    }
+   ],
    "issues": []
   },
   {
@@ -30928,32 +30878,12 @@
      "title": "GetCollisions: give the same answer from any window"
     },
     {
-     "number": 3703,
-     "title": "[6/6] Skylight X-axis mirroring keys; marker link state and hotlink group read"
-    },
-    {
-     "number": 3701,
-     "title": "[4/6] Hatch area text pen, size and leader line; stair tread, riser and structure ids read"
-    },
-    {
-     "number": 3697,
-     "title": "[2/6] Line Category (lineCategory) of lines, polylines, arcs, circles and splines"
-    },
-    {
      "number": 3696,
      "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
     },
     {
      "number": 3692,
      "title": "[6/6] Railing default node: library parts of the rail end and connection models"
-    },
-    {
-     "number": 3688,
-     "title": "[5/6] Railing default node: handrail connection models"
-    },
-    {
-     "number": 3683,
-     "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
     },
     {
      "number": 3678,
@@ -37410,44 +37340,8 @@
      "title": "Combined test build"
     },
     {
-     "number": 3745,
-     "title": "ModifyWalls: change a polygonal wall's outline, and refuse a switch between Straight and Polygonal with a reason (#3742)"
-    },
-    {
-     "number": 3703,
-     "title": "[6/6] Skylight X-axis mirroring keys; marker link state and hotlink group read"
-    },
-    {
-     "number": 3701,
-     "title": "[4/6] Hatch area text pen, size and leader line; stair tread, riser and structure ids read"
-    },
-    {
-     "number": 3697,
-     "title": "[2/6] Line Category (lineCategory) of lines, polylines, arcs, circles and splines"
-    },
-    {
      "number": 3696,
      "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
-    },
-    {
-     "number": 3692,
-     "title": "[6/6] Railing default node: library parts of the rail end and connection models"
-    },
-    {
-     "number": 3688,
-     "title": "[5/6] Railing default node: handrail connection models"
-    },
-    {
-     "number": 3686,
-     "title": "[5/5] Angle dimensions: 3D locations of the measured points and the text layer"
-    },
-    {
-     "number": 3683,
-     "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
-    },
-    {
-     "number": 3680,
-     "title": "[3/5] Curtain walls: boundary frame settings in ModifyCurtainWalls and GetDetailsOfElements"
     },
     {
      "number": 3678,
@@ -44104,32 +43998,12 @@
      "title": "GetCollisions: give the same answer from any window"
     },
     {
-     "number": 3703,
-     "title": "[6/6] Skylight X-axis mirroring keys; marker link state and hotlink group read"
-    },
-    {
-     "number": 3701,
-     "title": "[4/6] Hatch area text pen, size and leader line; stair tread, riser and structure ids read"
-    },
-    {
-     "number": 3697,
-     "title": "[2/6] Line Category (lineCategory) of lines, polylines, arcs, circles and splines"
-    },
-    {
      "number": 3696,
      "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
     },
     {
      "number": 3692,
      "title": "[6/6] Railing default node: library parts of the rail end and connection models"
-    },
-    {
-     "number": 3688,
-     "title": "[5/6] Railing default node: handrail connection models"
-    },
-    {
-     "number": 3683,
-     "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
     },
     {
      "number": 3678,
@@ -47264,32 +47138,12 @@
      "title": "GetCollisions: give the same answer from any window"
     },
     {
-     "number": 3703,
-     "title": "[6/6] Skylight X-axis mirroring keys; marker link state and hotlink group read"
-    },
-    {
-     "number": 3701,
-     "title": "[4/6] Hatch area text pen, size and leader line; stair tread, riser and structure ids read"
-    },
-    {
-     "number": 3697,
-     "title": "[2/6] Line Category (lineCategory) of lines, polylines, arcs, circles and splines"
-    },
-    {
      "number": 3696,
      "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
     },
     {
      "number": 3692,
      "title": "[6/6] Railing default node: library parts of the rail end and connection models"
-    },
-    {
-     "number": 3688,
-     "title": "[5/6] Railing default node: handrail connection models"
-    },
-    {
-     "number": 3683,
-     "title": "[4/5] Section and Elevation marker reference keys (markerReference)"
     },
     {
      "number": 3678,

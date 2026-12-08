@@ -1,12 +1,12 @@
 {
- "generatedAt": "2026-12-08 02:33 UTC",
+ "generatedAt": "2026-12-08 04:48 UTC",
  "counts": {
   "done": 840,
   "not applicable": 2
  },
  "parameters": {
-  "all": 761,
-  "partial": 15,
+  "all": 759,
+  "partial": 17,
   "json": 64
  },
  "items": [
@@ -6414,7 +6414,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 30,
+   "parameterCount": 32,
    "coveredParameters": [
     "skylightsData",
     "skylightsData.anchorPoint",
@@ -6439,6 +6439,8 @@
     "skylightsData.displayOption",
     "skylightsData.id",
     "skylightsData.lineTypeId",
+    "skylightsData.oSide",
+    "skylightsData.refSide",
     "skylightsData.sectionContourPen",
     "skylightsData.sectionFillBackgroundPen",
     "skylightsData.sectionFillId",
@@ -6466,7 +6468,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 27,
+   "parameterCount": 29,
    "coveredParameters": [
     "skylightsWithDetails",
     "skylightsWithDetails.anchorPoint",
@@ -6488,6 +6490,8 @@
     "skylightsWithDetails.cutLineTypeId",
     "skylightsWithDetails.displayOption",
     "skylightsWithDetails.lineTypeId",
+    "skylightsWithDetails.oSide",
+    "skylightsWithDetails.refSide",
     "skylightsWithDetails.sectionContourPen",
     "skylightsWithDetails.sectionFillBackgroundPen",
     "skylightsWithDetails.sectionFillId",
@@ -6923,7 +6927,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 18,
+   "parameterCount": 19,
    "coveredParameters": [
     "polylinesData",
     "polylinesData.arcs",
@@ -6942,6 +6946,7 @@
     "databaseId",
     "polylinesData.drawSegmentMode",
     "polylinesData.endArrow",
+    "polylinesData.lineCategory",
     "polylinesData.lineTypeId",
     "polylinesData.linkedArrowAttributes",
     "polylinesData.startArrow"
@@ -6962,8 +6967,8 @@
      "path": "Components/ElementsComponents/ModifyPolylinesComponent.cs"
     }
    ],
-   "parameters": "all",
-   "parameterCount": 12,
+   "parameters": "partial",
+   "parameterCount": 13,
    "coveredParameters": [
     "databaseId",
     "polylinesWithDetails",
@@ -6978,7 +6983,9 @@
     "polylinesWithDetails.roomSeparator",
     "polylinesWithDetails.startArrow"
    ],
-   "missingParameters": [],
+   "missingParameters": [
+    "polylinesWithDetails.lineCategory"
+   ],
    "pullRequests": [],
    "issues": []
   },
@@ -7000,7 +7007,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 15,
+   "parameterCount": 16,
    "coveredParameters": [
     "linesData",
     "linesData.begCoordinate",
@@ -7017,6 +7024,7 @@
    "missingParameters": [
     "databaseId",
     "linesData.endArrow",
+    "linesData.lineCategory",
     "linesData.linkedArrowAttributes",
     "linesData.startArrow"
    ],
@@ -7199,7 +7207,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 22,
+   "parameterCount": 25,
    "coveredParameters": [
     "hatchesData",
     "hatchesData.arcs",
@@ -7222,6 +7230,9 @@
    ],
    "missingParameters": [
     "databaseId",
+    "hatchesData.areaTextLeaderLine",
+    "hatchesData.areaTextPen",
+    "hatchesData.areaTextSize",
     "hatchesData.contourLineTypeId",
     "hatchesData.fillCategory",
     "hatchesData.fillOrientation"
@@ -7242,8 +7253,8 @@
      "path": "Components/ElementsComponents/ModifyHatchesComponent.cs"
     }
    ],
-   "parameters": "all",
-   "parameterCount": 18,
+   "parameters": "partial",
+   "parameterCount": 21,
    "coveredParameters": [
     "databaseId",
     "hatchesWithDetails",
@@ -7264,7 +7275,11 @@
     "hatchesWithDetails.roomSpecial",
     "hatchesWithDetails.showArea"
    ],
-   "missingParameters": [],
+   "missingParameters": [
+    "hatchesWithDetails.areaTextLeaderLine",
+    "hatchesWithDetails.areaTextPen",
+    "hatchesWithDetails.areaTextSize"
+   ],
    "pullRequests": [],
    "issues": []
   },
@@ -7286,7 +7301,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 15,
+   "parameterCount": 16,
    "coveredParameters": [
     "splinesData",
     "splinesData.closed",
@@ -7303,6 +7318,7 @@
    "missingParameters": [
     "databaseId",
     "splinesData.endArrow",
+    "splinesData.lineCategory",
     "splinesData.linkedArrowAttributes",
     "splinesData.startArrow"
    ],
@@ -8821,7 +8837,7 @@
    "id": "ModifyCurtainWalls",
    "group": "Element Commands",
    "version": "1.8.0",
-   "brief": "Modifies Curtain Wall elements in place, keeping their GUID, properties and classifications: the height, the bottom elevation and story, the reference line (with the same number of segments), and the column (primary) and row (secondary) pattern with its cell assignments, in the fields of CreateCurtainWalls; the side of the reference line (flipped), the panel offset from the reference line and the nominal width; the relation to zones and the theoretical inside and outside borders; the settings of the corner frames (cornerFrame: cut line, building material, panel connection hole, contour, angle, object type and connection priority); and the floor plan display settings GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and overhead projection modes, and the pens and line types of the frame and panel cut lines and of the uncut and overhead lines.",
+   "brief": "Modifies Curtain Wall elements in place, keeping their GUID, properties and classifications: the height, the bottom elevation and story, the reference line (with the same number of segments), and the column (primary) and row (secondary) pattern with its cell assignments, in the fields of CreateCurtainWalls; the side of the reference line (flipped), the panel offset from the reference line and the nominal width; the relation to zones and the theoretical inside and outside borders; the settings of the corner and boundary frames (cornerFrame, boundaryFrame: cut line, building material, panel connection hole, contour, angle, object type and connection priority); and the floor plan display settings GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and overhead projection modes, and the pens and line types of the frame and panel cut lines and of the uncut and overhead lines.",
    "status": "done",
    "reason": "",
    "components": [
@@ -8835,7 +8851,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 34,
+   "parameterCount": 35,
    "coveredParameters": [
     "curtainWallsWithDetails",
     "curtainWallsWithDetails.aboveViewLinePen",
@@ -8869,6 +8885,7 @@
     "curtainWallsWithDetails.zCoordinate"
    ],
    "missingParameters": [
+    "curtainWallsWithDetails.boundaryFrame",
     "curtainWallsWithDetails.cornerFrame",
     "curtainWallsWithDetails.distanceInside",
     "curtainWallsWithDetails.distanceOutside",
@@ -17549,7 +17566,7 @@
    "id": "SetSectionsAndElevationsDetails",
    "group": "Navigator Commands",
    "version": "2.0.0",
-   "brief": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers. The name and the reference ID are changed with ModifySections.",
+   "brief": "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, and whether it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not keep one written through its API, and a change Archicad does not keep fails the item). The name and the reference ID are changed with ModifySections.",
    "status": "done",
    "reason": "",
    "components": [

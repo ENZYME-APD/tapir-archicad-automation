@@ -23,10 +23,10 @@
 <text x="24" y="187" font-size="13" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3">Parameters</text>
 <clipPath id="params"><rect x="180" y="176" width="400" height="12" rx="6"/></clipPath>
 <rect x="180" y="176" width="400" height="12" rx="6" fill="#33373d"/>
-<rect x="180.0" y="176" width="362.4" height="12" fill="#9ec5f4" clip-path="url(#params)"/>
-<rect x="542.4" y="176" width="30.5" height="12" fill="#5598e7" clip-path="url(#params)"/>
-<rect x="572.9" y="176" width="7.1" height="12" fill="#256abf" clip-path="url(#params)"/>
+<rect x="180.0" y="176" width="361.4" height="12" fill="#9ec5f4" clip-path="url(#params)"/>
+<rect x="541.4" y="176" width="30.5" height="12" fill="#5598e7" clip-path="url(#params)"/>
+<rect x="571.9" y="176" width="8.1" height="12" fill="#256abf" clip-path="url(#params)"/>
 <text x="736" y="187" font-size="13" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3"><tspan font-weight="600">90 %</tspan><tspan style="fill:#9198a1"> complete</tspan></text>
-<text x="180" y="208" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3" style="fill:#9198a1">761 with every parameter, 64 with the rest through a JSON input, 15 with some missing</text>
-<text x="24" y="238" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3" style="fill:#9198a1">Not applicable and skipped commands are left out. Updated 2026-12-08 02:33 UTC.</text>
+<text x="180" y="208" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3" style="fill:#9198a1">759 with every parameter, 64 with the rest through a JSON input, 17 with some missing</text>
+<text x="24" y="238" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#e6edf3" style="fill:#9198a1">Not applicable and skipped commands are left out. Updated 2026-12-08 04:48 UTC.</text>
 </svg>

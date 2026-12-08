@@ -1,13 +1,13 @@
 **840 of 840** applicable Tapir commands have a Grasshopper component (100 %): ✅ 840 done, ➖ 2 not applicable.
 
-Parameters of the 840 used commands: 🟢 761 every parameter has an input, 🟡 64 the rest through a JSON input, 🟠 15 some parameters missing.
+Parameters of the 840 used commands: 🟢 759 every parameter has an input, 🟡 64 the rest through a JSON input, 🟠 17 some parameters missing.
 
 | Command group | Used | Applicable | ✅ | 🔀 | 🚧 | 🙋 | ⬜ | ⛔ | ➖ | 🟢 | 🟡 | 🟠 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Application Commands | 100 % | 43 | 43 |  |  |  |  |  |  | 43 |  |  |
 | Project Commands | 100 % | 70 | 70 |  |  |  |  |  |  | 69 |  | 1 |
 | Custom Data Commands | 100 % | 2 | 2 |  |  |  |  |  |  | 2 |  |  |
-| Element Commands | 100 % | 206 | 206 |  |  |  |  |  |  | 156 | 48 | 2 |
+| Element Commands | 100 % | 206 | 206 |  |  |  |  |  |  | 154 | 48 | 4 |
 | Element grouping Commands | 100 % | 15 | 15 |  |  |  |  |  |  | 15 |  |  |
 | Favorites Commands | 100 % | 27 | 27 |  |  |  |  |  |  | 26 |  | 1 |
 | Property Commands | 100 % | 32 | 32 |  |  |  |  |  |  | 32 |  |  |
@@ -30,4 +30,4 @@ Parameters of the 840 used commands: 🟢 761 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  |  | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 2 |  |  |  |
 
-Updated 2026-12-08 02:33 UTC.
+Updated 2026-12-08 04:48 UTC.

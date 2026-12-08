@@ -4,14 +4,14 @@ Every JSON command of the Tapir Add-On, whether a Grasshopper component calls it
 
 **840 of 840** applicable Tapir commands have a Grasshopper component (100 %): ✅ 840 done, ➖ 2 not applicable.
 
-Parameters of the 840 used commands: 🟢 761 every parameter has an input, 🟡 64 the rest through a JSON input, 🟠 15 some parameters missing.
+Parameters of the 840 used commands: 🟢 759 every parameter has an input, 🟡 64 the rest through a JSON input, 🟠 17 some parameters missing.
 
 | Command group | Used | Applicable | ✅ | 🔀 | 🚧 | 🙋 | ⬜ | ⛔ | ➖ | 🟢 | 🟡 | 🟠 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Application Commands | 100 % | 43 | 43 |  |  |  |  |  |  | 43 |  |  |
 | Project Commands | 100 % | 70 | 70 |  |  |  |  |  |  | 69 |  | 1 |
 | Custom Data Commands | 100 % | 2 | 2 |  |  |  |  |  |  | 2 |  |  |
-| Element Commands | 100 % | 206 | 206 |  |  |  |  |  |  | 156 | 48 | 2 |
+| Element Commands | 100 % | 206 | 206 |  |  |  |  |  |  | 154 | 48 | 4 |
 | Element grouping Commands | 100 % | 15 | 15 |  |  |  |  |  |  | 15 |  |  |
 | Favorites Commands | 100 % | 27 | 27 |  |  |  |  |  |  | 26 |  | 1 |
 | Property Commands | 100 % | 32 | 32 |  |  |  |  |  |  | 32 |  |  |
@@ -34,7 +34,7 @@ Parameters of the 840 used commands: 🟢 761 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  |  | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 2 |  |  |  |
 
-Updated 2026-12-08 02:33 UTC.
+Updated 2026-12-08 04:48 UTC.
 
 | | Status |
 |---|---|
@@ -305,8 +305,8 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `CreateMorphs` 🟢 41/41 parameters – `CreateMorphsComponent`, `MorphsComponent`
 - ✅ `CreateRoofs` 🟡 17/18 parameters – `CreateRoofsComponent`, `RoofsComponent`<br><sub>no input: `roofsData.fitSkylightToCurve`</sub>
 - ✅ `CreateShells` 🟡 13/35 parameters – `CreateShellsComponent`<br><sub>no input: `shellsData.axis`, `shellsData.basePlane`, `shellsData.begPlaneTilt`, `shellsData.begShapeEdgeTrim`, `shellsData.begSideEdgeTrim`, `shellsData.beginAngle`, `shellsData.contour`, `shellsData.distortionAngle`, `shellsData.drawIndex`, `shellsData.endPlaneTilt`, `shellsData.endShapeEdgeTrim`, `shellsData.endSideEdgeTrim`, `shellsData.extrusionStart`, `shellsData.favoriteName`, `shellsData.id`, `shellsData.junctionOrder`, `shellsData.morphingRule`, `shellsData.profilePlane`, `shellsData.secondProfile`, `shellsData.secondProfilePlane`, `shellsData.segmentsByCircle`, `shellsData.shapePlaneTilt`</sub>
-- ✅ `CreateSkylights` 🟡 13/30 parameters – `CreateSkylightsComponent`<br><sub>no input: `skylightsData.aboveViewLinePen`, `skylightsData.aboveViewLineTypeId`, `skylightsData.belowViewLinePen`, `skylightsData.belowViewLineTypeId`, `skylightsData.cutLineTypeId`, `skylightsData.displayOption`, `skylightsData.id`, `skylightsData.lineTypeId`, `skylightsData.sectionContourPen`, `skylightsData.sectionFillBackgroundPen`, `skylightsData.sectionFillId`, `skylightsData.sectionFillPen`, `skylightsData.surfaceId`, `skylightsData.useObjectLineTypes`, `skylightsData.useObjectMaterials`, `skylightsData.useObjectPens`, `skylightsData.useObjectSectionAttributes`</sub>
-- ✅ `ModifySkylights` 🟡 11/27 parameters – `ModifySkylightsComponent`<br><sub>no input: `skylightsWithDetails.aboveViewLinePen`, `skylightsWithDetails.aboveViewLineTypeId`, `skylightsWithDetails.belowViewLinePen`, `skylightsWithDetails.belowViewLineTypeId`, `skylightsWithDetails.cutLineTypeId`, `skylightsWithDetails.displayOption`, `skylightsWithDetails.lineTypeId`, `skylightsWithDetails.sectionContourPen`, `skylightsWithDetails.sectionFillBackgroundPen`, `skylightsWithDetails.sectionFillId`, `skylightsWithDetails.sectionFillPen`, `skylightsWithDetails.surfaceId`, `skylightsWithDetails.useObjectLineTypes`, `skylightsWithDetails.useObjectMaterials`, `skylightsWithDetails.useObjectPens`, `skylightsWithDetails.useObjectSectionAttributes`</sub>
+- ✅ `CreateSkylights` 🟡 13/32 parameters – `CreateSkylightsComponent`<br><sub>no input: `skylightsData.aboveViewLinePen`, `skylightsData.aboveViewLineTypeId`, `skylightsData.belowViewLinePen`, `skylightsData.belowViewLineTypeId`, `skylightsData.cutLineTypeId`, `skylightsData.displayOption`, `skylightsData.id`, `skylightsData.lineTypeId`, `skylightsData.oSide`, `skylightsData.refSide`, `skylightsData.sectionContourPen`, `skylightsData.sectionFillBackgroundPen`, `skylightsData.sectionFillId`, `skylightsData.sectionFillPen`, `skylightsData.surfaceId`, `skylightsData.useObjectLineTypes`, `skylightsData.useObjectMaterials`, `skylightsData.useObjectPens`, `skylightsData.useObjectSectionAttributes`</sub>
+- ✅ `ModifySkylights` 🟡 11/29 parameters – `ModifySkylightsComponent`<br><sub>no input: `skylightsWithDetails.aboveViewLinePen`, `skylightsWithDetails.aboveViewLineTypeId`, `skylightsWithDetails.belowViewLinePen`, `skylightsWithDetails.belowViewLineTypeId`, `skylightsWithDetails.cutLineTypeId`, `skylightsWithDetails.displayOption`, `skylightsWithDetails.lineTypeId`, `skylightsWithDetails.oSide`, `skylightsWithDetails.refSide`, `skylightsWithDetails.sectionContourPen`, `skylightsWithDetails.sectionFillBackgroundPen`, `skylightsWithDetails.sectionFillId`, `skylightsWithDetails.sectionFillPen`, `skylightsWithDetails.surfaceId`, `skylightsWithDetails.useObjectLineTypes`, `skylightsWithDetails.useObjectMaterials`, `skylightsWithDetails.useObjectPens`, `skylightsWithDetails.useObjectSectionAttributes`</sub>
 - ✅ `CreateRailings` 🟡 8/9 parameters – `RailingsComponent`<br><sub>no input: `railingsData.templateElementId`</sub>
 - ✅ `CreateRailingsFromPolyline` 🟡 6/8 parameters – `CreateRailingsFromPolylineComponent`<br><sub>no input: `railingsData.polylineArcs`, `railingsData.templateElementId`</sub>
 - ✅ `CreateCurtainWalls` 🟡 12/13 parameters – `CreateCurtainWallsComponent`, `CurtainWallsComponent`<br><sub>no input: `curtainWallsData.templateElementId`</sub>
@@ -317,16 +317,16 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetDimensionData` 🟢 2/2 parameters – `GetDimensionDataComponent`
 - ✅ `GetOpeningTransformations` 🟢 1/1 parameters – `GetOpeningTransformationsComponent`
 - ✅ `CreateZones` 🟡 21/26 parameters – `CreateZonesComponent`, `ZonesComponent`<br><sub>no input: `zonesData.polygonDisplay`, `zonesData.reducePercent`, `zonesData.roomLSize`, `zonesData.stampPen`, `zonesData.surface`</sub>
-- ✅ `CreatePolylines` 🟡 12/18 parameters – `CreatePolylinesComponent`, `PolylinesComponent`<br><sub>no input: `databaseId`, `polylinesData.drawSegmentMode`, `polylinesData.endArrow`, `polylinesData.lineTypeId`, `polylinesData.linkedArrowAttributes`, `polylinesData.startArrow`</sub>
-- ✅ `ModifyPolylines` 🟢 12/12 parameters – `ModifyPolylinesComponent`
-- ✅ `CreateLineElements` 🟡 11/15 parameters – `CreateLineElementsComponent`, `LinesComponent`<br><sub>no input: `databaseId`, `linesData.endArrow`, `linesData.linkedArrowAttributes`, `linesData.startArrow`</sub>
+- ✅ `CreatePolylines` 🟡 12/19 parameters – `CreatePolylinesComponent`, `PolylinesComponent`<br><sub>no input: `databaseId`, `polylinesData.drawSegmentMode`, `polylinesData.endArrow`, `polylinesData.lineCategory`, `polylinesData.lineTypeId`, `polylinesData.linkedArrowAttributes`, `polylinesData.startArrow`</sub>
+- ✅ `ModifyPolylines` 🟠 12/13 parameters – `ModifyPolylinesComponent`<br><sub>no input: `polylinesWithDetails.lineCategory`</sub>
+- ✅ `CreateLineElements` 🟡 11/16 parameters – `CreateLineElementsComponent`, `LinesComponent`<br><sub>no input: `databaseId`, `linesData.endArrow`, `linesData.lineCategory`, `linesData.linkedArrowAttributes`, `linesData.startArrow`</sub>
 - ✅ `CreateArcs` 🟡 14/21 parameters – `ArcsComponent`, `CreateArcsComponent`<br><sub>no input: `arcsData.endArrow`, `arcsData.lineCategory`, `arcsData.linkedArrowAttributes`, `arcsData.ratio`, `arcsData.reflected`, `arcsData.startArrow`, `databaseId`</sub>
 - ✅ `CreateCircles` 🟡 11/13 parameters – `CirclesComponent`, `CreateCirclesComponent`<br><sub>no input: `circlesData.lineCategory`, `databaseId`</sub>
 - ✅ `CreateHotspots` 🟡 9/10 parameters – `CreateHotspotsComponent`, `HotspotsComponent`<br><sub>no input: `databaseId`</sub>
 - ✅ `CreatePictures` 🟢 15/15 parameters – `CreatePicturesComponent`
-- ✅ `CreateHatches` 🟡 18/22 parameters – `CreateHatchesComponent`, `FillsComponent`<br><sub>no input: `databaseId`, `hatchesData.contourLineTypeId`, `hatchesData.fillCategory`, `hatchesData.fillOrientation`</sub>
-- ✅ `ModifyHatches` 🟢 18/18 parameters – `ModifyHatchesComponent`
-- ✅ `CreateSplines` 🟡 11/15 parameters – `CreateSplinesComponent`, `SplinesComponent`<br><sub>no input: `databaseId`, `splinesData.endArrow`, `splinesData.linkedArrowAttributes`, `splinesData.startArrow`</sub>
+- ✅ `CreateHatches` 🟡 18/25 parameters – `CreateHatchesComponent`, `FillsComponent`<br><sub>no input: `databaseId`, `hatchesData.areaTextLeaderLine`, `hatchesData.areaTextPen`, `hatchesData.areaTextSize`, `hatchesData.contourLineTypeId`, `hatchesData.fillCategory`, `hatchesData.fillOrientation`</sub>
+- ✅ `ModifyHatches` 🟠 18/21 parameters – `ModifyHatchesComponent`<br><sub>no input: `hatchesWithDetails.areaTextLeaderLine`, `hatchesWithDetails.areaTextPen`, `hatchesWithDetails.areaTextSize`</sub>
+- ✅ `CreateSplines` 🟡 11/16 parameters – `CreateSplinesComponent`, `SplinesComponent`<br><sub>no input: `databaseId`, `splinesData.endArrow`, `splinesData.lineCategory`, `splinesData.linkedArrowAttributes`, `splinesData.startArrow`</sub>
 - ✅ `CreateObjects` 🟢 31/31 parameters – `CreateObjectsComponent`, `ObjectsComponent`
 - ✅ `CreateLamps` 🟢 33/33 parameters – `CreateLampsComponent`, `LampsComponent`
 - ✅ `GetGridElementDefaults` 🟢 0/0 parameters – `GetGridElementDefaultsComponent`
@@ -358,7 +358,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `ModifyTexts` 🟢 9/9 parameters – `ModifyTextsComponent`, `TextsComponent`
 - ✅ `ModifyPictures` 🟢 11/11 parameters – `ModifyPicturesComponent`
 - ✅ `ModifyLabels` 🟡 10/11 parameters – `LabelsComponent`, `ModifyLabelsComponent`<br><sub>no input: `labelsWithDetails.textWay`</sub>
-- ✅ `ModifyCurtainWalls` 🟡 30/34 parameters – `CurtainWallsComponent`, `ModifyCurtainWallsComponent`<br><sub>no input: `curtainWallsWithDetails.cornerFrame`, `curtainWallsWithDetails.distanceInside`, `curtainWallsWithDetails.distanceOutside`, `curtainWallsWithDetails.zoneRel`</sub>
+- ✅ `ModifyCurtainWalls` 🟡 30/35 parameters – `CurtainWallsComponent`, `ModifyCurtainWallsComponent`<br><sub>no input: `curtainWallsWithDetails.boundaryFrame`, `curtainWallsWithDetails.cornerFrame`, `curtainWallsWithDetails.distanceInside`, `curtainWallsWithDetails.distanceOutside`, `curtainWallsWithDetails.zoneRel`</sub>
 - ✅ `ModifyCurtainWallFrames` 🟢 5/5 parameters – `ModifyCurtainWallFramesComponent`
 - ✅ `ModifyCurtainWallPanels` 🟢 3/3 parameters – `ModifyCurtainWallPanelsComponent`
 - ✅ `ModifyCurtainWallClasses` 🟠 5/15 parameters – `ModifyCurtainWallClassesComponent`<br><sub>no input: `curtainWallsWithClasses.frameClasses.classIndex`, `curtainWallsWithClasses.frameClasses.className`, `curtainWallsWithClasses.frameClasses.frameContour`, `curtainWallsWithClasses.frameClasses.frameContour.a1`, `curtainWallsWithClasses.frameClasses.frameContour.a2`, `curtainWallsWithClasses.frameClasses.frameContour.b1`, `curtainWallsWithClasses.frameClasses.frameContour.b2`, `curtainWallsWithClasses.panelClasses.edgeSurfaceId`, `curtainWallsWithClasses.panelClasses.innerSurfaceId`, `curtainWallsWithClasses.panelClasses.outerSurfaceId`</sub>
