@@ -50,7 +50,7 @@ Run in Terminal after unzipping the installermacOS
 sudo TapirInstaller.app/Contents/MacOS/TapirInstaller --console --allUsers --versions 28,29
 ```
 
-It downloads the Add-On every time it runs, also when the newest one is installed already. So run it only for a new release: once a day, ask `api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest` for its `tag_name` and compare it with the version you installed. Never fetch the files on a timer to see whether they changed: every fetch counts as a download.
+Installers of releases after 2.2.0 download nothing for an Archicad whose Tapir is up to date; earlier ones download the Add-On every time they run. Fetching the installer counts too, so run it only for a new release: once a day, ask `api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest` for its `tag_name` and compare it with the version you installed. Never fetch the files on a timer to see whether they changed: every fetch counts as a download.
 
 Every option, and how to let your deployment decide when users update, is in the [README](https://github.com/ENZYME-APD/tapir-archicad-automation#installing-for-a-whole-office).
 
