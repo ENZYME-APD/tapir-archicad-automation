@@ -17087,6 +17087,10 @@
                 "type": "number",
                 "description": "Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements), so this value may not change how the stamp looks."
             },
+            "linkToSettings": {
+                "$ref": "#/LinkToSettings",
+                "description": "The link of the zone to its home story (API_ZoneType::linkToSettings); homeStoryDifference is a number of stories. ModifyZones and SetDetailsOfElements write homeStoryDifference."
+            },
             "contourLine": {
                 "$ref": "#/ZoneContourLine"
             },
@@ -24013,6 +24017,10 @@
             "referencePosition": {
                 "$ref": "#/Coordinate2D",
                 "description": "Moves the reference point of an automatic zone; the zone is found around the new point when zones are next updated. Ignored for a manual zone (isManual true)."
+            },
+            "linkToSettings": {
+                "$ref": "#/LinkToSettings",
+                "description": "The link of the zone to its home story: homeStoryDifference, a number of stories, is written and read back, and the item fails when Archicad does not keep it. newCreationMode is refused, as it only applies when a zone is created (CreateZones)."
             },
             "contourLine": {
                 "$ref": "#/ZoneContourLine"
