@@ -4,43 +4,17 @@
   "requiresEmpty": [ "Mesh" ],
   "steps": [
     {
-      "id": "a fill of the project",
+      "id": "two fills of the project",
       "command": "GetAttributesByType",
       "creates": false,
       "params": { "attributeType": "Fill" },
       "save": {
-        "fillA": "attributes[1].attributeId.guid"
+        "fillA": "attributes[1].attributeId.guid",
+        "fillB": "attributes[2].attributeId.guid"
       },
       "expect": [
-        { "path": "attributes[1].attributeId.guid", "exists": true, "name": "the project has two fills" }
+        { "path": "attributes[2].attributeId.guid", "exists": true, "name": "the project has three fills" }
       ]
-    },
-    {
-      "id": "a vector fill, so the cover fill origin and angle are kept (a template's solid or empty fill has no orientation)",
-      "command": "CreateFills",
-      "creates": false,
-      "params": {
-        "fillDataArray": [
-          {
-            "name": "Tapir check mesh cover fill",
-            "subType": "Vector",
-            "scaleWithPlan": true,
-            "useForWalls": true,
-            "useForDraft": true,
-            "useForCover": true,
-            "horizontalSpacing": 1.0,
-            "verticalSpacing": 1.0,
-            "angle": 0.0,
-            "bitPattern": "AA55AA55AA55AA55",
-            "lineItems": [
-              { "frequency": 0.2, "direction": 0.7853981633974483, "offsetLine": 0.0, "offset": { "x": 0.0, "y": 0.0 } }
-            ]
-          }
-        ],
-        "overwriteExisting": false
-      },
-      "save": { "fillB": "attributeIds[0].attributeId.guid" },
-      "expect": [ { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "vector fill created" } ]
     },
     {
       "id": "a solid mesh with floor plan settings, and a mesh with an unknown cover fill",
@@ -165,13 +139,6 @@
         { "path": "detailsOfElements[0].details.floorFill.angle", "approx": 0.5 },
         { "path": "detailsOfElements[0].details.polygonCoordinates[2].z", "approx": 0.4, "name": "outline kept" }
       ]
-    }
-  ],
-  "teardown": [
-    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${m1}" } } ] } },
-    {
-      "command": "DeleteAttributes",
-      "params": { "attributesToDelete": [ { "attributeType": "Fill", "attributeId": { "attributeId": { "guid": "${fillB}" } } } ] }
     }
   ]
 }
