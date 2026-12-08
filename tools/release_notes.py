@@ -482,6 +482,31 @@ def NextMonday (now=None):
     return (now + datetime.timedelta (days=days)).strftime ('%Y-%m-%d')
 
 
+def NextVersion (carried, kind):
+    """The version a release of kind ships as when main carries carried, as weekly_release.yml works it
+    out: a patch keeps it, a minor goes to the next minor (2.2.1 -> 2.3.0) and a major to the next major
+    (2.2.1 -> 3.0.0), unless carried already has that form (2.3.0 for a minor), set by hand."""
+    major, minor, patch = (int (part) for part in carried.split ('.'))
+    if kind == 'minor' and patch != 0:
+        return '{}.{}.0'.format (major, minor + 1)
+    if kind == 'major' and (minor != 0 or patch != 0):
+        return '{}.0.0'.format (major + 1)
+    return carried
+
+
+def NextReleaseVersion (previous, current):
+    """{'version', 'kind'} of the next release by what it changes (ReleaseType), or None when that
+    cannot be told. A pull request labelled major-release, which the release also counts, is not seen."""
+    try:
+        carried = json.loads (FileAt (current, 'tools/package_info.json') or '{}').get ('version', '')
+        if not re.match (r'^\d+\.\d+\.\d+$', carried):
+            return None
+        kind, _ = ReleaseType (previous, current)
+    except (Exception, SystemExit):
+        return None
+    return {'version': NextVersion (carried, kind), 'kind': kind}
+
+
 def NextRelease (previous, current, now=None):
     """What the next release brings, for the website's Roadmap page (docs/roadmap/next-release.js): the
     same lines, groups and counts as Summary, as data. The page shows the lines as written (English,
@@ -512,6 +537,7 @@ def NextRelease (previous, current, now=None):
     return {
         'version': 1,
         'since': previous,
+        'next': NextReleaseVersion (previous, current),
         'date': NextMonday (now),
         'groups': groups,
         'fixes': fixes,
