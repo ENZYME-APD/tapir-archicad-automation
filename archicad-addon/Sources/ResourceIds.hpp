@@ -119,6 +119,9 @@
 #define ID_ADDON_MENU_MY_SHARES                   1
 
 // When Tapir goes online by itself (OnlineChecks.hpp): the onlineChecks setting of config.json, one item each
+// A menu resource with more than one item puts them in a submenu whose title is the string after the menu's
+// ("Online Checks"); without it the first item became the title, showing its ^E codes, and the items were
+// counted from the second, so each pick set the setting of the item above it.
 #define ID_ADDON_MENU_FOR_ONLINE_CHECKS      32136
 #define ID_ADDON_MENU_ONLINE_EVERY_START          1
 #define ID_ADDON_MENU_ONLINE_DAILY                2
