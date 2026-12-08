@@ -112,8 +112,8 @@
       "creates": false,
       "params": {},
       "expect": [
-        { "path": "hotlinks", "len": 1, "name": "one node" },
-        { "path": "hotlinks[0].hotlinkNodeId.guid", "eq": "${updated}", "name": "the id UpdateHotlinks returned" },
+        { "path": "hotlinks[*].instances[*].elementId.guid", "len": 1, "name": "one placed instance in the project; the old node Archicad may keep after the relink has none (#3502)" },
+        { "path": "hotlinks[0].hotlinkNodeId.guid", "eq": "${updated}", "name": "the placed node first, under the id UpdateHotlinks returned" },
         { "path": "hotlinks[0].location", "contains": "TapirCheckRelinkB", "name": "points at module B" },
         { "path": "hotlinks[0].instances", "len": 1, "name": "one placed instance" },
         { "path": "hotlinks[0].instances[0].elementId.guid", "eq": "${inst}", "name": "the instance placed before the relink" }
@@ -136,11 +136,14 @@
       "expect": [{ "path": "executionResults[0].success", "eq": true, "name": "broken" }]
     },
     {
-      "id": "no hotlink is listed after the break",
+      "id": "no placed hotlink is left after the break",
       "command": "GetHotlinks",
       "creates": false,
       "params": {},
-      "expect": [{ "path": "hotlinks", "len": 0, "name": "no node left" }]
+      "expect": [
+        { "path": "hotlinks[*].instances[*].elementId.guid", "len": 0, "name": "no placed instance left; Archicad keeps the nodes without one (#3502)" },
+        { "path": "hotlinks[*].hotlinkNodeId.guid", "contains": "${updated}", "name": "the broken node is kept, without its instance" }
+      ]
     },
     {
       "id": "[breaking it again]",
