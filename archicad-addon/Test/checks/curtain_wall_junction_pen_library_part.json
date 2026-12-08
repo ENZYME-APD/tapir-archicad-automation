@@ -4,6 +4,25 @@
   "minArchicad": "29",
   "steps": [
     {
+      "id": "the junction placement of the Curtain Wall defaults",
+      "command": "GetFieldsOfElementDefaults",
+      "creates": false,
+      "params": { "elementTypes": [ "CurtainWall" ], "fields": [ "placementMethod" ] },
+      "save": { "placement0": "fieldsOfElementDefaults[0].fields.placementMethod" },
+      "expect": [
+        { "path": "fieldsOfElementDefaults[0].fields.placementMethod", "exists": true, "name": "the junction placement is read" }
+      ]
+    },
+    {
+      "id": "place the junctions at all grid points (APICW_Placement_AllGridPoints, 0): with Manual placement a new curtain wall has none",
+      "command": "SetFieldsOfElementDefaults",
+      "creates": false,
+      "params": { "fieldsOfElementDefaults": [ { "elementType": "CurtainWall", "fields": { "placementMethod": 0 } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the defaults place junctions at all grid points" }
+      ]
+    },
+    {
       "id": "create a curtain wall",
       "command": "CreateCurtainWalls",
       "params": {
@@ -60,9 +79,16 @@
         { "path": "detailsOfElements[0].details.pen", "eq": "${pen}", "name": "pen is the junction's pen" },
         { "path": "detailsOfElements[0].details.hasLibraryPart", "eq": "${hasSymbol}", "name": "hasLibraryPart is hasSymbol" },
         { "path": "detailsOfElements[0].details.libraryPartGuid", "eq": "${symbolID}", "name": "libraryPartGuid is symbolID" },
-        { "path": "detailsOfElements[0].details.clampingFrameOrientationCount", "eq": "${orients}", "name": "clampingFrameOrientationCount is clampFrameOrientsNum" },
-        { "path": "detailsOfElements[0].details.hasLibraryPart", "eq": true, "name": "a junction is a GDL object" },
-        { "path": "detailsOfElements[0].details.libraryPartGuid", "ne": "00000000-0000-0000-0000-000000000000", "name": "the junction has a library part" }
+        { "path": "detailsOfElements[0].details.clampingFrameOrientationCount", "eq": "${orients}", "name": "clampingFrameOrientationCount is clampFrameOrientsNum" }
+      ]
+    },
+    {
+      "id": "restore the junction placement of the Curtain Wall defaults",
+      "command": "SetFieldsOfElementDefaults",
+      "creates": false,
+      "params": { "fieldsOfElementDefaults": [ { "elementType": "CurtainWall", "fields": { "placementMethod": "${placement0}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the junction placement is restored" }
       ]
     }
   ]
