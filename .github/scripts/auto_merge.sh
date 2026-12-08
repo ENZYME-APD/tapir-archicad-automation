@@ -614,12 +614,14 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
           || echo "::warning::could not start the next part of #$issue"
       fi
     fi
-    # A field-coverage issue's pull request: field_coverage_issues.yml closes the
+    # A field-coverage or api-coverage issue's pull request: its workflow closes the
     # issue and opens the next one, which a merge with this token would not start.
-    # It sorts out itself which merges are its own; its runs are cheap.
+    # Each sorts out itself which merges are its own; their runs are cheap.
     case "$headName" in claude/issue-*)
-      gh workflow run field_coverage_issues.yml --repo "$REPO" --ref main \
-        || echo "::warning::could not start field_coverage_issues.yml after #$pr" ;;
+      for workflow in field_coverage_issues.yml api_coverage_issues.yml; do
+        gh workflow run "$workflow" --repo "$REPO" --ref main \
+          || echo "::warning::could not start $workflow after #$pr"
+      done ;;
     esac
   fi
   echo "::endgroup::"

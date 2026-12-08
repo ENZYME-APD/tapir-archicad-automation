@@ -2714,7 +2714,7 @@ GS::Optional<GS::UniString> CreateRadialDimensionsCommand::GetInputParametersSch
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Optional. Layer attribute index to place the dimension on. By default the layer of the favorite or the Radial Dimension tool default is used."
+                        "description": "Optional. Layer attribute index to place the dimension on. By default the layer of the favorite or the Radial Dimension tool default is used, or the Archicad layer when that layer is not in the project."
                     },)") + RadialDimensionSettingsSchemaProperties + R"(
                 },
                 "additionalProperties": false,
@@ -4105,6 +4105,89 @@ static void MoveOutlineOntoCircle (API_ElementMemo& memo, Int32 outlineCount, In
     memo.parcs = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (0, ALLOCATE_CLEAR, 0));
 }
 
+// Puts the given corners (without a closing point) into the first contour of an EXISTING memo
+// (from ACAPI_Element_GetMemo, its holes already deleted), keeping the vertex IDs Archicad gave
+// it, for ACAPI_Element_ChangeMemo (slabs) or ACAPI_Element_Change (walls): the way of the
+// DevKit's Element_Modify_Polygon.cpp example.
+// Shared by ApplySlabPolygonChange (#452) and ModifyWalls' outline of a polygonal wall (#3742).
+// The outline is resized by repeatedly inserting/deleting node 1 - the coordinate value used for
+// an inserted placeholder node does not matter, every point is overwritten with the real final
+// coordinates right after. The arcs are dropped when the point count changes; the caller writes
+// the new ones. The memo is checked before it is written: a mismatch fails the item instead of
+// writing past a handle (#2504).
+static GS::Optional<GS::UniString> SetMemoOutlineInPlace (API_ElementMemo& memo, const GS::Array<API_Coord>& outline)
+{
+    if (memo.coords == nullptr || memo.pends == nullptr || BMGetHandleSize ((GSHandle) memo.pends) / sizeof (Int32) < 2) {
+        return GS::UniString ("The outline of the element has unexpected polygon data.");
+    }
+    Int32 outlineCount = (*memo.pends)[1] - 1; // real points, excluding the closing duplicate
+    const Int32 desiredOutlineCount = (Int32) outline.GetSize ();
+    if (outlineCount < 3 || GetMemoCoordsHandleCount (memo) < outlineCount + 2) {
+        return GS::UniString ("The outline of the element has unexpected polygon data.");
+    }
+    if (outlineCount > desiredOutlineCount) {
+        MoveOutlineOntoCircle (memo, outlineCount, desiredOutlineCount);
+    }
+    while (outlineCount > desiredOutlineCount) {
+        Int32 idx = 1;
+        GSErrCode err = TAPIR_Polygon_DeletePolyNode (&memo, &idx);
+        if (err != NoError) {
+            return GS::UniString ("Failed to adjust the outline's point count.");
+        }
+        --outlineCount;
+    }
+    // Growing (#2818): every placeholder used to be inserted in the middle of the edge between nodes 1
+    // and 2, so that edge was halved by each insert. After about 20-30 inserts (depending on how long
+    // the first edge was) its points coincided within Archicad's tolerance, and Archicad answered
+    // APIERR_BADPOLY or left the memo with fewer points than requested. Now the outline is first put
+    // on a regular polygon on a circle (MoveOutlineOntoCircle with the same point count, which also
+    // drops the arcs, so no placeholder lands on an arc edge), and each placeholder goes in the middle
+    // of the longest edge. The polygon stays convex, and the edges are split evenly, so none gets
+    // much shorter than an edge of a regular polygon with the requested point count.
+    if (outlineCount < desiredOutlineCount) {
+        MoveOutlineOntoCircle (memo, outlineCount, outlineCount);
+    }
+    while (outlineCount < desiredOutlineCount) {
+        // The longest edge between node i and node i + 1, i < outlineCount: the closing edge (from
+        // the last node back to node 1) is never split, so the new node never goes after the last one.
+        Int32 longestEdgeBegin = 1;
+        double longestEdgeLength = -1.0;
+        for (Int32 i = 1; i < outlineCount; ++i) {
+            const API_Coord& p = (*memo.coords)[i];
+            const API_Coord& q = (*memo.coords)[i + 1];
+            const double length = std::sqrt ((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y));
+            if (length > longestEdgeLength) {
+                longestEdgeLength = length;
+                longestEdgeBegin = i;
+            }
+        }
+        // Per Graphisoft's own DevKit reference example (Do_Poly_InsertNode), nodeIndex is set to
+        // the clicked edge's begin-node index + 1 - i.e. the position the NEW node will occupy
+        // (shifting what was there up by one), not "insert after this existing node" as the header
+        // doc's wording alone suggests. To insert between existing nodes i and i + 1, that means
+        // nodeIndex = i + 1, not i.
+        Int32 idx = longestEdgeBegin + 1;
+        const API_Coord p1 = (*memo.coords)[longestEdgeBegin];
+        const API_Coord p2 = (*memo.coords)[longestEdgeBegin + 1];
+        API_Coord placeholder = {(p1.x + p2.x) / 2.0, (p1.y + p2.y) / 2.0};
+        GSErrCode err = TAPIR_Polygon_InsertPolyNode (&memo, &idx, &placeholder);
+        if (err != NoError) {
+            return GS::UniString ("Failed to adjust the outline's point count.");
+        }
+        ++outlineCount;
+    }
+
+    if ((*memo.pends)[1] != desiredOutlineCount + 1 ||
+        GetMemoCoordsHandleCount (memo) < desiredOutlineCount + 2) {
+        return GS::UniString ("Failed to adjust the outline's point count.");
+    }
+    for (Int32 i = 0; i < desiredOutlineCount; ++i) {
+        (*memo.coords)[i + 1] = outline[i];
+    }
+    (*memo.coords)[desiredOutlineCount + 1] = (*memo.coords)[1];
+    return {};
+}
+
 // Applies a new outline/arcs/holes shape to an EXISTING slab's memo (already populated via
 // ACAPI_Element_GetMemo), for use with ACAPI_Element_ChangeMemo. Uses Graphisoft's own
 // polygon-editing primitives - TAPIR_Polygon_InsertPolyNode/DeletePolyNode/InsertSubPoly/
@@ -4182,79 +4265,18 @@ static GS::Optional<GS::UniString> ApplySlabPolygonChange (
         }
     }
 
-    // Step 2: resize the main outline (subpoly 1) to the requested point count by repeatedly
-    // inserting/deleting node 1 - the coordinate value used for an inserted placeholder node does
-    // not matter, every point is overwritten with the real final coordinates right after.
-    // The memo is checked before it is written: a mismatch fails the item instead of writing past a
-    // handle (#2504).
-    if (BMGetHandleSize ((GSHandle) memo.pends) / sizeof (Int32) < 2) {
-        return "The outline of the element has unexpected polygon data.";
-    }
-    Int32 outlineCount = (*memo.pends)[1] - 1; // real points, excluding the closing duplicate
-    const Int32 desiredOutlineCount = (Int32) polygonOutline.GetSize ();
-    if (outlineCount < 3 || GetMemoCoordsHandleCount (memo) < outlineCount + 2) {
-        return "The outline of the element has unexpected polygon data.";
-    }
-    if (outlineCount > desiredOutlineCount) {
-        MoveOutlineOntoCircle (memo, outlineCount, desiredOutlineCount);
-    }
-    while (outlineCount > desiredOutlineCount) {
-        Int32 idx = 1;
-        GSErrCode err = TAPIR_Polygon_DeletePolyNode (&memo, &idx);
-        if (err != NoError) {
-            return "Failed to adjust the slab outline's point count.";
+    // Step 2: resize the main outline (subpoly 1) to the requested point count and write it
+    // (SetMemoOutlineInPlace).
+    {
+        GS::Array<API_Coord> outline;
+        for (const GS::ObjectState& coordOs : polygonOutline) {
+            outline.Push (Get2DCoordinateFromObjectState (coordOs));
         }
-        --outlineCount;
-    }
-    // Growing (#2818): every placeholder used to be inserted in the middle of the edge between nodes 1
-    // and 2, so that edge was halved by each insert. After about 20-30 inserts (depending on how long
-    // the first edge was) its points coincided within Archicad's tolerance, and Archicad answered
-    // APIERR_BADPOLY or left the memo with fewer points than requested. Now the outline is first put
-    // on a regular polygon on a circle (MoveOutlineOntoCircle with the same point count, which also
-    // drops the arcs, so no placeholder lands on an arc edge), and each placeholder goes in the middle
-    // of the longest edge. The polygon stays convex, and the edges are split evenly, so none gets
-    // much shorter than an edge of a regular polygon with the requested point count.
-    if (outlineCount < desiredOutlineCount) {
-        MoveOutlineOntoCircle (memo, outlineCount, outlineCount);
-    }
-    while (outlineCount < desiredOutlineCount) {
-        // The longest edge between node i and node i + 1, i < outlineCount: the closing edge (from
-        // the last node back to node 1) is never split, so the new node never goes after the last one.
-        Int32 longestEdgeBegin = 1;
-        double longestEdgeLength = -1.0;
-        for (Int32 i = 1; i < outlineCount; ++i) {
-            const API_Coord& p = (*memo.coords)[i];
-            const API_Coord& q = (*memo.coords)[i + 1];
-            const double length = std::sqrt ((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y));
-            if (length > longestEdgeLength) {
-                longestEdgeLength = length;
-                longestEdgeBegin = i;
-            }
+        auto outlineError = SetMemoOutlineInPlace (memo, outline);
+        if (outlineError.HasValue ()) {
+            return outlineError;
         }
-        // Per Graphisoft's own DevKit reference example (Do_Poly_InsertNode), nodeIndex is set to
-        // the clicked edge's begin-node index + 1 - i.e. the position the NEW node will occupy
-        // (shifting what was there up by one), not "insert after this existing node" as the header
-        // doc's wording alone suggests. To insert between existing nodes i and i + 1, that means
-        // nodeIndex = i + 1, not i.
-        Int32 idx = longestEdgeBegin + 1;
-        const API_Coord p1 = (*memo.coords)[longestEdgeBegin];
-        const API_Coord p2 = (*memo.coords)[longestEdgeBegin + 1];
-        API_Coord placeholder = {(p1.x + p2.x) / 2.0, (p1.y + p2.y) / 2.0};
-        GSErrCode err = TAPIR_Polygon_InsertPolyNode (&memo, &idx, &placeholder);
-        if (err != NoError) {
-            return "Failed to adjust the slab outline's point count.";
-        }
-        ++outlineCount;
     }
-
-    if ((*memo.pends)[1] != desiredOutlineCount + 1 ||
-        GetMemoCoordsHandleCount (memo) < desiredOutlineCount + 2) {
-        return "Failed to adjust the outline's point count.";
-    }
-    for (Int32 i = 0; i < desiredOutlineCount; ++i) {
-        (*memo.coords)[i + 1] = Get2DCoordinateFromObjectState (polygonOutline[i]);
-    }
-    (*memo.coords)[desiredOutlineCount + 1] = (*memo.coords)[1];
 
     // Resized to the EXACT new arc count, not just overwritten in place: reusing a stale-sized
     // handle left old arc entries beyond the new count untouched (e.g. going from 2 arcs to 1, or
@@ -6547,6 +6569,109 @@ GS::Optional<GS::UniString> PreparePolygonalWall (
     ACAPI_ELEMENT_MASK_SET (mask, API_WallType, thickness1);
     ACAPI_ELEMENT_MASK_SET (mask, API_WallType, polyCanChange);
     outlineGiven = true;
+    return {};
+}
+
+// The corners of the first contour of a polygonal wall's memo, without the closing point.
+GS::Array<API_Coord> GetWallOutlineCorners (const API_ElementMemo& memo)
+{
+    GS::Array<API_Coord> corners;
+    if (memo.coords == nullptr || memo.pends == nullptr) {
+        return corners;
+    }
+    const Int32 nCoords = static_cast<Int32> (BMGetHandleSize (reinterpret_cast<GSHandle> (memo.coords)) / sizeof (API_Coord)) - 1;
+    const Int32 nPends = static_cast<Int32> (BMGetHandleSize (reinterpret_cast<GSHandle> (memo.pends)) / sizeof (Int32));
+    const Int32 end = nPends > 1 ? std::min ((*memo.pends)[1], nCoords) : nCoords;
+    for (Int32 i = 1; i < end; ++i) {
+        corners.Push ((*memo.coords)[i]);
+    }
+    return corners;
+}
+
+// ModifyWalls writes a polygonal wall's new outline into the wall's own memo (from
+// ACAPI_Element_GetMemo with APIMemoMask_Polygon), keeping the vertex and edge IDs Archicad gave
+// it (#3742, as slabs since #452), with the arcs of the memo PreparePolygonalWall built.
+GS::Optional<GS::UniString> SetWallOutlineInOwnMemo (
+    API_ElementMemo& ownMemo,
+    const GS::Array<API_Coord>& outline,
+    const API_ElementMemo& newMemo,
+    Int32 nArcs)
+{
+    if (ownMemo.coords == nullptr || ownMemo.pends == nullptr) {
+        return GS::UniString ("the wall has no polygon");
+    }
+    if (BMGetHandleSize (reinterpret_cast<GSHandle> (ownMemo.pends)) / sizeof (Int32) != 2) {
+        return GS::UniString ("the wall's polygon has more than one contour");
+    }
+    // The polygon editing functions need these handles (ApplySlabPolygonChange, #452).
+    if (ownMemo.vertexIDs == nullptr) {
+        const Int32 nCoords = static_cast<Int32> (BMGetHandleSize (reinterpret_cast<GSHandle> (ownMemo.coords)) / sizeof (API_Coord)) - 1;
+        ownMemo.vertexIDs = reinterpret_cast<UInt32**> (BMAllocateHandle ((nCoords + 1) * sizeof (UInt32), ALLOCATE_CLEAR, 0));
+    }
+    if (ownMemo.parcs == nullptr) {
+        ownMemo.parcs = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (0, ALLOCATE_CLEAR, 0));
+    }
+    auto outlineError = SetMemoOutlineInPlace (ownMemo, outline);
+    if (outlineError.HasValue ()) {
+        return outlineError;
+    }
+    // A changed point count leaves edgeIDs at the old size; new edges get ID 0, which Archicad
+    // numbers itself (API_ElementMemo: "New vertices, edges and contours should be inserted with ID = 0").
+    const Int32 finalNCoords = static_cast<Int32> (BMGetHandleSize (reinterpret_cast<GSHandle> (ownMemo.coords)) / sizeof (API_Coord)) - 1;
+    if (ownMemo.edgeIDs != nullptr &&
+        static_cast<Int32> (BMGetHandleSize (reinterpret_cast<GSHandle> (ownMemo.edgeIDs)) / sizeof (UInt32)) != finalNCoords + 1) {
+        BMKillHandle (reinterpret_cast<GSHandle*> (&ownMemo.edgeIDs));
+        ownMemo.edgeIDs = reinterpret_cast<UInt32**> (BMAllocateHandle ((finalNCoords + 1) * sizeof (UInt32), ALLOCATE_CLEAR, 0));
+    }
+    BMKillHandle (reinterpret_cast<GSHandle*> (&ownMemo.parcs));
+    ownMemo.parcs = reinterpret_cast<API_PolyArc**> (BMAllocateHandle (nArcs * sizeof (API_PolyArc), ALLOCATE_CLEAR, 0));
+    if (ownMemo.parcs == nullptr || ownMemo.vertexIDs == nullptr) {
+        return GS::UniString ("failed to allocate the polygon");
+    }
+    for (Int32 i = 0; i < nArcs; ++i) {
+        (*ownMemo.parcs)[i] = (*newMemo.parcs)[i];
+    }
+    return {};
+}
+
+// ModifyWalls' read back of a polygonal wall's new outline (#3742): the same corners (in any
+// starting point, as Archicad may start the contour elsewhere) and the reference line on the edge
+// it was given. Otherwise the item fails instead of reporting a change that did not happen.
+GS::Optional<GS::UniString> CheckWallOutlineTakesEffect (
+    const API_Element& changedWall,
+    const GS::Array<API_Coord>& requestedOutline,
+    const API_Coord& requestedBegC,
+    const API_Coord& requestedEndC)
+{
+    API_ElementMemo storedMemo = {};
+    const GS::OnExit memoGuard ([&storedMemo] () { ACAPI_DisposeElemMemoHdls (&storedMemo); });
+    const GSErrCode err = ACAPI_Element_GetMemo (changedWall.header.guid, &storedMemo, APIMemoMask_Polygon);
+    if (err != NoError) {
+        return GS::UniString::Printf ("the outline could not be read back (ACAPI_Element_GetMemo error %d)", (int) err);
+    }
+    const GS::Array<API_Coord> stored = GetWallOutlineCorners (storedMemo);
+    bool same = stored.GetSize () == requestedOutline.GetSize ();
+    for (const API_Coord& corner : requestedOutline) {
+        if (!same) {
+            break;
+        }
+        same = false;
+        for (const API_Coord& storedCorner : stored) {
+            if (IsSame2DCoordinate (corner, storedCorner)) {
+                same = true;
+                break;
+            }
+        }
+    }
+    if (!same) {
+        return GS::UniString::Printf ("Archicad answered NoError, but the wall has %d corners that are not the %d given in polygonOutline",
+            (int) stored.GetSize (), (int) requestedOutline.GetSize ());
+    }
+    if (!IsSame2DCoordinate (changedWall.wall.begC, requestedBegC) || !IsSame2DCoordinate (changedWall.wall.endC, requestedEndC)) {
+        return GS::UniString::Printf ("the outline was changed, but Archicad put the reference line from (%.4f, %.4f) to (%.4f, %.4f) instead of the edge from (%.4f, %.4f) to (%.4f, %.4f)",
+            changedWall.wall.begC.x, changedWall.wall.begC.y, changedWall.wall.endC.x, changedWall.wall.endC.y,
+            requestedBegC.x, requestedBegC.y, requestedEndC.x, requestedEndC.y);
+    }
     return {};
 }
 
@@ -9678,6 +9803,8 @@ GS::UniString SkylightDetailSchemaFields ()
         "azimuthAngle": { "type": "number", "description": "Rotation angle of the skylight in the horizontal plane, measured clockwise, in radians (API_SkylightType::azimuthAngle)." },
         "elevationAngle": { "type": "number", "description": "Elevation angle of the owner's surface at the skylight, in radians (API_SkylightType::elevationAngle). Archicad may set it again from the owner roof or shell." },
         "reflected": { "type": "boolean", "description": "Mirror the skylight (API_OpeningBaseType::reflected)." },
+        "oSide": { "type": "boolean", "description": "Mirror the skylight to its X axis (API_OpeningBaseType::oSide). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (a new skylight is deleted again)." },
+        "refSide": { "type": "boolean", "description": "Mirror the skylight to its X axis, as oSide (API_OpeningBaseType::refSide). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (a new skylight is deleted again)." },
         "displayOption": { "$ref": "#/DisplayOption" },
         "pen": { "type": "integer", "minimum": 0, "maximum": 255, "description": "Pen of the skylight's floor plan symbol; used unless useObjectPens is true." },
         "lineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the skylight's floor plan symbol; used unless useObjectLineTypes is true." },
@@ -9775,6 +9902,17 @@ GS::Optional<GS::UniString> ApplySkylightDetails (API_Element& element, API_Elem
     if (details.Get ("reflected", boolValue)) {
         opening.reflected = boolValue;
         ACAPI_ELEMENT_MASK_SET (mask, API_SkylightType, openingBase.reflected);
+        changed = true;
+    }
+    // The mirroring to the X axis, with the names of the window and door keys (#3693).
+    if (details.Get ("oSide", boolValue)) {
+        opening.oSide = boolValue;
+        ACAPI_ELEMENT_MASK_SET (mask, API_SkylightType, openingBase.oSide);
+        changed = true;
+    }
+    if (details.Get ("refSide", boolValue)) {
+        opening.refSide = boolValue;
+        ACAPI_ELEMENT_MASK_SET (mask, API_SkylightType, openingBase.refSide);
         changed = true;
     }
 
@@ -9892,6 +10030,22 @@ GS::Optional<GS::UniString> ApplySkylightDetails (API_Element& element, API_Elem
     return {};
 }
 
+// The mirroring keys of #3693 (oSide, refSide) that `details` gives and the stored skylight does
+// not have, as " oSide (it stored false)"; empty when Archicad kept them. Used by the read-backs
+// of CreateSkylights and ModifySkylights.
+GS::UniString GetSkylightMirroringNotKept (const API_Element& stored, const GS::ObjectState& details)
+{
+    GS::UniString notKept;
+    bool wanted = false;
+    if (details.Get ("oSide", wanted) && stored.skylight.openingBase.oSide != wanted) {
+        notKept += GS::UniString (" oSide (it stored ") + (stored.skylight.openingBase.oSide ? "true" : "false") + ")";
+    }
+    if (details.Get ("refSide", wanted) && stored.skylight.openingBase.refSide != wanted) {
+        notKept += GS::UniString (" refSide (it stored ") + (stored.skylight.openingBase.refSide ? "true" : "false") + ")";
+    }
+    return notKept;
+}
+
 }
 
 // Adds the window and door settings of #2575 to their GetDetailsOfElements answer: the ones
@@ -9961,6 +10115,8 @@ void AddSkylightDetails (const API_Element& elem, GS::ObjectState& typeSpecificD
     typeSpecificDetails.Add ("azimuthAngle", skylight.azimuthAngle);
     typeSpecificDetails.Add ("elevationAngle", skylight.elevationAngle);
     typeSpecificDetails.Add ("reflected", opening.reflected);
+    typeSpecificDetails.Add ("oSide", opening.oSide);
+    typeSpecificDetails.Add ("refSide", opening.refSide);
     typeSpecificDetails.Add ("displayOption", ElemDisplayOptionToString (opening.displayOption));
     typeSpecificDetails.Add ("pen", (Int32) opening.pen);
     if (opening.ltypeInd != APIInvalidAttributeIndex) {
@@ -10260,7 +10416,7 @@ void AddMorphBodyFromMemo (const API_Element& elem, GS::ObjectState& typeSpecifi
 // ApplyWallDetails, declared once so that the two schemas cannot drift apart. Each line
 // ends with a comma, so the fragment is followed by at least one more property.
 static const char* WallSharedSettingsSchemaProperties = R"(
-                        "geometryType": { "$ref": "#/WallModificationGeometryType", "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. A wall with windows or doors cannot become polygonal. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again). ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted; send Straight or Trapezoid to change its outline to one of those. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on." },
+                        "geometryType": { "$ref": "#/WallModificationGeometryType", "description": "Plan outline of the wall. Trapezoid makes begThickness and endThickness the wall's thickness at its begin and end point. Polygonal makes the wall the shape of polygonOutline (with polygonArcs), the keys GetDetailsOfElements returns for a polygonal wall; begCoordinate and endCoordinate must then be the two ends of one straight edge of the outline, in its order, which carries the reference line. Archicad makes polygonal walls single-fill only, so a polygonal wall is Basic: an explicit Composite or Profile structure (structureType, compositeId, profileId) fails the item, and a Composite or Profile tool default, favorite or wall becomes Basic. Its referenceLineLocation is always Outside and its profileType Normal; thickness, begThickness, endThickness, logDetails, a non-zero arcAngle, offset or logHeight, and flipped true with a new outline fail the item. The wall is read back, and an item fails when Archicad did not make it polygonal (a new wall is then deleted again) or, in ModifyWalls, did not take the new outline. ModifyWalls keeps a polygonal wall polygonal when geometryType is omitted, and cannot switch an existing wall between Polygonal and Straight or Trapezoid, which the Archicad API does not allow: such an item fails and nothing is written; create the new wall with CreateWalls instead. CreateWalls makes a Straight wall when this is omitted. This is unrelated to slantAlpha/slantBeta - see profileType for the cross section shape those depend on." },
                         "polygonOutline": {
                             "type": "array",
                             "description": "The outline of a Polygonal wall (geometryType), at least 3 points, as GetDetailsOfElements returns it: a closing point that repeats the first one is dropped. Replaces the outline of a polygonal wall in ModifyWalls; its begCoordinate and endCoordinate (the item's, or else the wall's own) must be the two ends of one of its straight edges, in its order.",
@@ -10319,7 +10475,7 @@ GS::Optional<GS::UniString> CreateWallsCommand::GetInputParametersSchema () cons
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "begCoordinate": { "$ref": "#/Coordinate2D" },
                         "endCoordinate": { "$ref": "#/Coordinate2D" },
@@ -10627,7 +10783,7 @@ GS::Optional<GS::UniString> CreateBeamsCommand::GetInputParametersSchema () cons
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "begCoordinate": { "$ref": "#/Coordinate2D" },
                         "endCoordinate": { "$ref": "#/Coordinate2D" },
@@ -11180,7 +11336,7 @@ GS::Optional<GS::UniString> CreateStairsCommand::GetInputParametersSchema () con
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "baseLinePoints": {
                             "type": "array",
@@ -12664,12 +12820,15 @@ GS::Optional<GS::ObjectState> CreateSkylightsCommand::SetTypeSpecificParameters 
     return {};
 }
 
-// ACAPI_Element_Create keeps a new skylight unmirrored whatever openingBase.reflected it is given
-// (#3468), so a given reflected is written again by a change, as ModifySkylights writes it. An
-// error deletes the new skylight and fails the item.
+// ACAPI_Element_Create keeps a new skylight unmirrored whatever openingBase.reflected, oSide or
+// refSide it is given (#3468, #3693), so the given mirroring keys are written again by a change,
+// as ModifySkylights writes them. An error deletes the new skylight and fails the item.
 GSErrCode CreateSkylightsCommand::AfterCreate (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
-    if (!parameters.Contains ("reflected")) {
+    const bool hasReflected = parameters.Contains ("reflected");
+    const bool hasOSide = parameters.Contains ("oSide");
+    const bool hasRefSide = parameters.Contains ("refSide");
+    if (!hasReflected && !hasOSide && !hasRefSide) {
         return NoError;
     }
     API_Element element = {};
@@ -12678,31 +12837,54 @@ GSErrCode CreateSkylightsCommand::AfterCreate (const API_Element& requestedEleme
     if (err != NoError) {
         return err;
     }
-    if (element.skylight.openingBase.reflected == requestedElement.skylight.openingBase.reflected) {
-        return NoError;
-    }
-    element.skylight.openingBase.reflected = requestedElement.skylight.openingBase.reflected;
+    const API_OpeningBaseType& requested = requestedElement.skylight.openingBase;
+    API_OpeningBaseType& stored = element.skylight.openingBase;
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
-    ACAPI_ELEMENT_MASK_SET (mask, API_SkylightType, openingBase.reflected);
+    bool differs = false;
+    if (hasReflected && stored.reflected != requested.reflected) {
+        stored.reflected = requested.reflected;
+        ACAPI_ELEMENT_MASK_SET (mask, API_SkylightType, openingBase.reflected);
+        differs = true;
+    }
+    if (hasOSide && stored.oSide != requested.oSide) {
+        stored.oSide = requested.oSide;
+        ACAPI_ELEMENT_MASK_SET (mask, API_SkylightType, openingBase.oSide);
+        differs = true;
+    }
+    if (hasRefSide && stored.refSide != requested.refSide) {
+        stored.refSide = requested.refSide;
+        ACAPI_ELEMENT_MASK_SET (mask, API_SkylightType, openingBase.refSide);
+        differs = true;
+    }
+    if (!differs) {
+        return NoError;
+    }
     return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
 }
 
-// A new skylight that did not keep the given reflected is deleted again and the item fails.
+// A new skylight that did not keep the given reflected, oSide or refSide is deleted again and
+// the item fails.
 GS::UniString CreateSkylightsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
-    if (!parameters.Contains ("reflected")) {
+    const bool hasReflected = parameters.Contains ("reflected");
+    if (!hasReflected && !parameters.Contains ("oSide") && !parameters.Contains ("refSide")) {
         return {};
     }
     API_Element created = {};
     created.header.guid = newElementGuid;
     if (ACAPI_Element_Get (&created) != NoError) {
-        return " The new skylight could not be read back to check 'reflected'.";
+        return " The new skylight could not be read back to check its mirroring.";
     }
-    if (created.skylight.openingBase.reflected != requestedElement.skylight.openingBase.reflected) {
-        return GS::UniString (" Archicad kept 'reflected' ") + (created.skylight.openingBase.reflected ? "true" : "false") + ".";
+    GS::UniString notKept;
+    if (hasReflected && created.skylight.openingBase.reflected != requestedElement.skylight.openingBase.reflected) {
+        notKept += GS::UniString (" Archicad kept 'reflected' ") + (created.skylight.openingBase.reflected ? "true" : "false") + ".";
     }
-    return {};
+    const GS::UniString mirroringNotKept = GetSkylightMirroringNotKept (created, parameters);
+    if (!mirroringNotKept.IsEmpty ()) {
+        notKept += " Archicad did not keep:" + mirroringNotKept + ".";
+    }
+    return notKept;
 }
 
 SolveStairBaselineCommand::SolveStairBaselineCommand () :
@@ -16233,7 +16415,7 @@ static GS::UniString WindowOrDoorIdAndLayerSchemaFields ()
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },)";
 }
 
@@ -16484,6 +16666,7 @@ static GS::ObjectState CreateWindowsOrDoors (const GS::ObjectState& parameters,
                 elements.Push (*layerError);
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
             if (libInd > 0) {
                 err = ApplyWindowOrDoorLibraryPart (libInd, element, memo);
                 if (err != NoError) {
@@ -17838,6 +18021,7 @@ GS::ObjectState CreateOpeningsCommand::Execute (const GS::ObjectState& parameter
                 elements.Push (CreateErrorResponse (err, "Failed to prepare opening defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             element.opening.owner = GetGuidFromObjectState (*data.Get ("ownerElementId"));
             element.opening.extrusionGeometryData.frame.basePoint = basePoint;
@@ -18878,7 +19062,7 @@ GS::Optional<GS::UniString> CreateMorphsCommand::GetInputParametersSchema () con
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "basePoint": { "$ref": "#/Coordinate3D", "description": "Origin of the morph (the corner of a size box, the (0, 0, 0) of a body). Its z is absolute, measured from the project zero, unless level is given, which then decides the height instead." },
                         "size": {
@@ -19054,6 +19238,7 @@ GS::ObjectState CreateMorphsCommand::Execute (const GS::ObjectState& parameters,
                 elements.Push (CreateErrorResponse (err, "Failed to prepare morph defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             if (data.Get ("basePoint") == nullptr) {
                 elements.Push (CreateErrorResponse (APIERR_BADPARS, "Missing required 'basePoint' field."));
@@ -19322,7 +19507,7 @@ GS::Optional<GS::UniString> CreateRoofsCommand::GetInputParametersSchema () cons
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "level": {
                             "type": "number",
@@ -19420,6 +19605,7 @@ GS::ObjectState CreateRoofsCommand::Execute (const GS::ObjectState& parameters, 
                 elements.Push (CreateErrorResponse (err, "Failed to prepare roof defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             GS::Array<GS::ObjectState> roofLevels;
             if (isSinglePlane && (data.Get ("levels", roofLevels) || GetOptionalDouble (data, "eavesOverhang").HasValue () || data.Contains ("fitSkylightToCurve"))) {
@@ -19611,7 +19797,7 @@ GS::Optional<GS::UniString> CreateAssociativeDimensionsCommand::GetInputParamete
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults."
+                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults, or the Archicad layer when that layer is not in the project."
                         },)") + DimensionSettingsSchemaProperties + R"(,
                         "referencePoint": { "$ref": "#/Coordinate2D" },
                         "direction": { "$ref": "#/Coordinate2D" },
@@ -19730,6 +19916,7 @@ GS::ObjectState CreateAssociativeDimensionsCommand::Execute (const GS::ObjectSta
                 elements.Push (*layerError);
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
 
             auto error = PopulateAssociativeDimensionMemo (witnessPoints, element, memo);
             if (error.HasValue ()) {
@@ -19808,7 +19995,7 @@ GS::Optional<GS::UniString> CreateAssociativeDimensionsOnSectionCommand::GetInpu
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults."
+                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults, or the Archicad layer when that layer is not in the project."
                         },)") + DimensionSettingsSchemaProperties + R"(,
                         "sectionElementId": {
                             "$ref": "#/ElementId",
@@ -19933,6 +20120,7 @@ GS::ObjectState CreateAssociativeDimensionsOnSectionCommand::Execute (const GS::
                 elements.Push (*layerError);
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
 
             auto error = PopulateAssociativeDimensionMemo (witnessPoints, element, memo);
 
@@ -19998,7 +20186,7 @@ GS::Optional<GS::UniString> CreateWallThicknessDimensionsCommand::GetInputParame
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults."
+                            "description": "Optional layer attribute index to place the new dimension on. It must be an existing, unlocked layer. When omitted the dimension gets the layer of the favorite or of the Dimension tool defaults, or the Archicad layer when that layer is not in the project."
                         },)") + DimensionSettingsSchemaProperties + R"(,
                         "wallId": { "$ref": "#/ElementId" },
                         "referencePoint": { "$ref": "#/Coordinate2D" },
@@ -20089,6 +20277,7 @@ GS::ObjectState CreateWallThicknessDimensionsCommand::Execute (const GS::ObjectS
                 elements.Push (*layerError);
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
             element.dimension.nDimElem = 2;
 
             memo.dimElems = reinterpret_cast<API_DimElem**> (BMhAllClear (element.dimension.nDimElem * sizeof (API_DimElem)));
@@ -20589,8 +20778,8 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             const double previousSlantAlpha = element.wall.slantAlpha;
             const double previousSlantBeta = element.wall.slantBeta;
-            const bool wasPolygonal = element.wall.type == APIWtyp_Poly;
-            const bool hasOpenings = element.wall.hasWindow || element.wall.hasDoor;
+            const API_WallTypeID previousType = element.wall.type;
+            const bool wasPolygonal = previousType == APIWtyp_Poly;
             const API_Coord previousBegC = element.wall.begC;
             const API_Coord previousEndC = element.wall.endC;
             bool changed = ApplyWallDetails (element, mask, item);
@@ -20619,13 +20808,15 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "'begCoordinate' and 'endCoordinate' of a Polygonal wall are the ends of its reference edge: send them with 'polygonOutline' in the same item to move them. Nothing was written."));
                 continue;
             }
-            // Archicad cannot put an opening into a polygonal wall (see IsPolygonalWall), so what
-            // would happen to the ones a wall has is not tried.
-            if (isPolygonal && !wasPolygonal && hasOpenings) {
-                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "The wall has windows or doors, which a Polygonal wall cannot have: delete them first."));
+            // ACAPI_Element_Change "cannot switch between polygon-based and non-polygon-based wall
+            // types" (ACAPinc.h, API_WallID, AC27-AC30); Archicad 29 refused every such change of
+            // a wall with APIERR_BADPOLY (#3742). Refused before anything is written.
+            if (isPolygonal != wasPolygonal) {
+                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString ("The wall is ") + WallGeometryTypeName (previousType) +
+                    ", and the Archicad API cannot switch a wall between Polygonal and the other geometry types. Create the new wall with CreateWalls and delete this one with DeleteElements. Nothing was written."));
                 continue;
             }
-            changed = changed || outlineGiven || (isPolygonal && !wasPolygonal);
+            changed = changed || outlineGiven;
             auto slantError = CheckWallSlantTakesEffect (element, previousSlantAlpha, previousSlantBeta, item);
             if (slantError.HasValue ()) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, slantError.Get ()));
@@ -20647,26 +20838,79 @@ GS::ObjectState ModifyWallsCommand::Execute (const GS::ObjectState& parameters, 
                 continue;
             }
 
-            // A new outline: changed with the Wall tool default on a Basic structure, as a new
-            // polygonal wall is created (#1914), and read back.
+            // A new outline of a polygonal wall (#3742), changed with the Wall tool default on a
+            // Basic structure, as a new polygonal wall is created (#1914), and read back.
+            // The testers' runs of the first fix (AC26, AC28, AC30) took the wall's own outline
+            // but no other one, as slabs did with a memo built from scratch (#452). So the new
+            // corners first go into the wall's own memo, keeping the vertex and edge IDs Archicad
+            // gave it, as the DevKit's Element_Modify_Polygon.cpp example edits a polygon, and are
+            // written with ACAPI_Element_Change together with the rest of the item. When Archicad
+            // refuses that or keeps the old outline, the memo built from scratch is written the
+            // same way. Each try is read back, and a failed item names what each try did.
+            // Not ACAPI_Element_ChangeMemo: it is for slabs and roofs only (ACAPinc.h, AC25-AC30),
+            // and the testers' runs of the second fix showed it answering NoError on a wall
+            // without changing its outline.
+            // ACAPI_Element_Change takes type, begC, endC and angle "for non-polygonal walls only"
+            // (ACAPinc.h, API_WallID, AC27-AC30), and Archicad 29 answered APIERR_BADPOLY to every
+            // outline change that sent them, even the wall's own outline: they are left out, the
+            // reference line follows from the outline and rLinInd.
+            ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_WallType, type);
+            ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_WallType, begC);
+            ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_WallType, endC);
+            ACAPI_ELEMENT_MASK_CLEAR1 (mask, API_WallType, angle);
+            const GS::Array<API_Coord> requestedOutline = GetWallOutlineCorners (memo);
+            const API_Coord requestedBegC = element.wall.begC;
+            const API_Coord requestedEndC = element.wall.endC;
+            // Writes the outline in polygonMemo with the rest of the item and reads the wall back:
+            // empty when it took effect, otherwise what Archicad did.
+            const auto writeOutline = [&] (const API_ElementMemo& polygonMemo) -> GS::Optional<GS::UniString> {
+                API_Element elementToChange = element;
+                const GSErrCode changeErr = ACAPI_Element_Change (&elementToChange, &mask, &polygonMemo, APIMemoMask_Polygon, true);
+                if (changeErr != NoError) {
+                    return GS::UniString::Printf ("ACAPI_Element_Change error %d", (int) changeErr);
+                }
+                API_Element changedWall = {};
+                changedWall.header.guid = element.header.guid;
+                const GSErrCode getErr = ACAPI_Element_Get (&changedWall);
+                if (getErr != NoError) {
+                    return GS::UniString::Printf ("the wall could not be read back (error %d)", (int) getErr);
+                }
+                if (changedWall.wall.type != APIWtyp_Poly) {
+                    return GS::UniString ("Archicad made a ") + WallGeometryTypeName (changedWall.wall.type) + " wall instead of the Polygonal one";
+                }
+                return CheckWallOutlineTakesEffect (changedWall, requestedOutline, requestedBegC, requestedEndC);
+            };
+            GS::UniString ownMemoResult;
+            GS::Optional<GS::UniString> newMemoResult;
+            bool written = false;
             {
                 const WallDefaultBasicStructureScope basicStructureDefault;
-                err = ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_Polygon, true);
+                API_ElementMemo ownMemo = {};
+                const GS::OnExit ownMemoGuard ([&ownMemo] () { ACAPI_DisposeElemMemoHdls (&ownMemo); });
+                const GSErrCode ownErr = ACAPI_Element_GetMemo (element.header.guid, &ownMemo, APIMemoMask_Polygon);
+                if (ownErr != NoError) {
+                    ownMemoResult = GS::UniString::Printf ("ACAPI_Element_GetMemo error %d", (int) ownErr);
+                } else {
+                    auto outlineError = SetWallOutlineInOwnMemo (ownMemo, requestedOutline, memo, element.wall.poly.nArcs);
+                    if (outlineError.HasValue ()) {
+                        ownMemoResult = outlineError.Get ();
+                    } else {
+                        auto ownWriteError = writeOutline (ownMemo);
+                        if (ownWriteError.HasValue ()) {
+                            ownMemoResult = ownWriteError.Get ();
+                        } else {
+                            written = true;
+                        }
+                    }
+                }
+                if (!written) {
+                    newMemoResult = writeOutline (memo);
+                    written = !newMemoResult.HasValue ();
+                }
             }
-            if (err != NoError) {
-                results.Push (CreateFailedExecutionResult (err, "Failed to change the outline of the polygonal wall."));
-                continue;
-            }
-            API_Element changedWall = {};
-            changedWall.header.guid = element.header.guid;
-            err = ACAPI_Element_Get (&changedWall);
-            if (err != NoError) {
-                results.Push (CreateFailedExecutionResult (err, "Failed to read the wall back after changing its outline."));
-                continue;
-            }
-            if (changedWall.wall.type != APIWtyp_Poly) {
-                results.Push (CreateFailedExecutionResult (APIERR_GENERAL,
-                    GS::UniString ("Archicad made a ") + WallGeometryTypeName (changedWall.wall.type) + " wall instead of the Polygonal one. Undo the command (Edit > Undo Modify Walls) to get the wall back."));
+            if (!written) {
+                results.Push (CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not take the new outline of the polygonal wall (written into its own polygon: ") + ownMemoResult +
+                    GS::UniString ("; written as a new polygon: ") + newMemoResult.Get () + GS::UniString ("). Undo the command (Edit > Undo Modify Walls) if the wall changed anyway.")));
                 continue;
             }
             results.Push (CreateSuccessfulExecutionResult ());
@@ -21364,7 +21608,7 @@ GS::Optional<GS::UniString> ModifyCurtainWallsCommand::GetInputParametersSchema 
         "properties": {
             "curtainWallsWithDetails": {
                 "type": "array",
-                "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth, zoneRel, distanceInside and distanceOutside, so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
+                "description": "Array of Curtain Wall elements to modify, with the fields to change. Only the given fields are changed; the others, and the frames and panels not affected by them, are left as they are. The fields are those of CreateCurtainWalls, plus flipped, offset, nominalWidth, zoneRel, distanceInside, distanceOutside and the corner frame settings (cornerFrame), so a curtain wall can be changed in place instead of being deleted and recreated, keeping its GUID, properties and classifications, and the floor plan display fields GetDetailsOfElements returns for a curtain wall, under the same names. Every given field is read back, and one Archicad did not apply fails the item.",
                 "items": {
                     "type": "object",
                     "properties": {
@@ -21402,6 +21646,10 @@ GS::Optional<GS::UniString> ModifyCurtainWallsCommand::GetInputParametersSchema 
                             "type": "number",
                             "description": "The new nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth, the nominalWidth value GetDetailsOfElements returns).",
                             "minimum": 0.0, "not": {"enum": [0.0]}
+                        },
+                        "cornerFrame": {
+                            "$ref": "#/CurtainWallFrameSettings",
+                            "description": "The new settings of the curtain wall's corner frames, the frames where two of its segments meet (API_CurtainWallType::cornerFrameData, the cornerFrame value GetDetailsOfElements returns). Only the given keys are changed; at least one must be given."
                         },
                         "zoneRel": {
                             "$ref": "#/WallZoneRelation",
@@ -21799,6 +22047,123 @@ GS::UniString CheckCurtainWallDisplay (const GS::ObjectState& item, const API_Cu
     return notApplied;
 }
 
+// The settings of a curtain wall's default frame (cornerFrameData, #3671) under the names of the
+// CurtainWallFrameSettings definition, which GetDetailsOfElements reads them with. Writes the given
+// ones into frame and their flags into maskFrame (the same member of the mask); returns an error
+// text and leaves the curtain wall unchanged when one of them is not valid. The surface
+// (API_CWFrameType::material) is not written: Archicad 26, 28 and 30 did not keep it on a placed
+// curtain wall, also with useOwnMaterial true (tested on PR #3677).
+GS::Optional<GS::UniString> ApplyCurtainWallFrameSettings (const GS::ObjectState& settings, const char* key, API_CWFrameType& frame, API_CWFrameType& maskFrame, bool& changed)
+{
+    // ACAPI_ELEMENT_MASK_SET marks the first byte of a member, which is the flag Archicad reads.
+    bool given = false;
+    const auto setMask = [&given] (auto& maskMember) {
+        *reinterpret_cast<char*> (&maskMember) = -1;
+        given = true;
+    };
+    Int32 pen = 0;
+    if (settings.Get ("cutLinePen", pen)) {
+        if (pen < 1 || pen > 255) {
+            return GS::UniString::Printf ("'%s.cutLinePen' must be a pen index between 1 and 255.", key);
+        }
+        frame.cutLinePen = static_cast<short> (pen);
+        setMask (maskFrame.cutLinePen);
+    }
+    const struct { const char* name; API_AttrTypeID type; API_AttributeIndex& target; API_AttributeIndex& maskTarget; } attributes[] = {
+        { "cutLineTypeId",      API_LinetypeID,         frame.cutLineType,      maskFrame.cutLineType },
+        { "buildingMaterialId", API_BuildingMaterialID, frame.buildingMaterial, maskFrame.buildingMaterial }
+    };
+    for (const auto& attribute : attributes) {
+        bool hasValue = false;
+        API_AttributeIndex index = APIInvalidAttributeIndex;
+        const GS::Optional<GS::UniString> attributeError = TryResolveAttributeField (settings, attribute.name, attribute.type, hasValue, index);
+        if (attributeError.HasValue ()) {
+            return GS::UniString (key) + ": " + attributeError.Get ();
+        }
+        if (hasValue) {
+            attribute.target = index;
+            setMask (attribute.maskTarget);
+        }
+    }
+    bool useOwnSurface = false;
+    if (settings.Get ("useOwnSurface", useOwnSurface)) {
+        frame.useOwnMaterial = useOwnSurface;
+        setMask (maskFrame.useOwnMaterial);
+    }
+    const GS::ObjectState* hole = settings.Get ("panelConnectionHole");
+    if (hole != nullptr) {
+        if (hole->Get ("d", frame.d)) setMask (maskFrame.d);
+        if (hole->Get ("w", frame.w)) setMask (maskFrame.w);
+        if (frame.d < 0.0 || frame.w < 0.0) {
+            return GS::UniString::Printf ("'%s.panelConnectionHole' d and w must not be negative.", key);
+        }
+    }
+    const GS::ObjectState* contour = settings.Get ("frameContour");
+    if (contour != nullptr) {
+        if (contour->Get ("a1", frame.a1)) setMask (maskFrame.a1);
+        if (contour->Get ("a2", frame.a2)) setMask (maskFrame.a2);
+        if (contour->Get ("b1", frame.b1)) setMask (maskFrame.b1);
+        if (contour->Get ("b2", frame.b2)) setMask (maskFrame.b2);
+        if (frame.a1 < 0.0 || frame.a2 < 0.0 || frame.b1 < 0.0 || frame.b2 < 0.0) {
+            return GS::UniString::Printf ("'%s.frameContour' a1, a2, b1 and b2 must not be negative.", key);
+        }
+    }
+    if (settings.Get ("angle", frame.angle)) {
+        setMask (maskFrame.angle);
+    }
+    GS::UniString objectType;
+    if (settings.Get ("objectType", objectType)) {
+        if (objectType == "Invisible")                      frame.objectType = APICWFrObjectType_Invisible;
+        else if (objectType == "GDL")                       frame.objectType = APICWFrObjectType_GDL;
+        else if (objectType == "InvisibleConnectedTurning") frame.objectType = APICWFrObjectType_InvisibleConnectedTurning;
+        else if (objectType == "InvisibleConnectedStill")   frame.objectType = APICWFrObjectType_InvisibleConnectedStill;
+        else return GS::UniString::Printf ("Invalid '%s.objectType': use Invisible, GDL, InvisibleConnectedTurning or InvisibleConnectedStill.", key);
+        setMask (maskFrame.objectType);
+    }
+    Int32 connectionPriority = 0;
+    if (settings.Get ("connectionPriority", connectionPriority)) {
+        if (connectionPriority < 1 || connectionPriority > 19) {
+            return GS::UniString::Printf ("'%s.connectionPriority' must be between 1 and 19.", key);
+        }
+        frame.connPriority = static_cast<unsigned short> (connectionPriority);
+        setMask (maskFrame.connPriority);
+    }
+    if (!given) {
+        return GS::UniString::Printf ("'%s' has none of the keys ModifyCurtainWalls writes.", key);
+    }
+    changed = true;
+    return {};
+}
+
+// The keys of the given frame settings that the read back frame does not have, as a text listing
+// them, empty when every given one was applied.
+GS::UniString CheckCurtainWallFrameSettings (const GS::ObjectState& settings, const char* key, const API_CWFrameType& wanted, const API_CWFrameType& got)
+{
+    GS::UniString notApplied;
+    const auto check = [&] (bool given, bool same, const char* name) {
+        if (given && !same) {
+            notApplied += GS::UniString::Printf (" %s.%s was not applied.", key, name);
+        }
+    };
+    const auto sameValue = [] (double a, double b) { return std::fabs (a - b) <= 1e-6; };
+    const GS::ObjectState* hole = settings.Get ("panelConnectionHole");
+    const GS::ObjectState* contour = settings.Get ("frameContour");
+    check (settings.Contains ("cutLinePen"), wanted.cutLinePen == got.cutLinePen, "cutLinePen");
+    check (settings.Contains ("cutLineTypeId"), wanted.cutLineType == got.cutLineType, "cutLineTypeId");
+    check (settings.Contains ("buildingMaterialId"), wanted.buildingMaterial == got.buildingMaterial, "buildingMaterialId");
+    check (settings.Contains ("useOwnSurface"), wanted.useOwnMaterial == got.useOwnMaterial, "useOwnSurface");
+    check (hole != nullptr && hole->Contains ("d"), sameValue (wanted.d, got.d), "panelConnectionHole.d");
+    check (hole != nullptr && hole->Contains ("w"), sameValue (wanted.w, got.w), "panelConnectionHole.w");
+    check (contour != nullptr && contour->Contains ("a1"), sameValue (wanted.a1, got.a1), "frameContour.a1");
+    check (contour != nullptr && contour->Contains ("a2"), sameValue (wanted.a2, got.a2), "frameContour.a2");
+    check (contour != nullptr && contour->Contains ("b1"), sameValue (wanted.b1, got.b1), "frameContour.b1");
+    check (contour != nullptr && contour->Contains ("b2"), sameValue (wanted.b2, got.b2), "frameContour.b2");
+    check (settings.Contains ("angle"), sameValue (wanted.angle, got.angle), "angle");
+    check (settings.Contains ("objectType"), wanted.objectType == got.objectType, "objectType");
+    check (settings.Contains ("connectionPriority"), wanted.connPriority == got.connPriority, "connectionPriority");
+    return notApplied;
+}
+
 GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& stories)
 {
     if (item.Get ("elementId") == nullptr) {
@@ -21935,6 +22300,14 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
     const auto displayError = ApplyCurtainWallDisplay (item, element, mask, changed);
     if (displayError.HasValue ()) {
         return CreateFailedExecutionResult (APIERR_BADPARS, displayError.Get ());
+    }
+    // The settings of the corner frames (cornerFrameData, #3671), read back with the others below.
+    const GS::ObjectState* cornerFrame = item.Get ("cornerFrame");
+    if (cornerFrame != nullptr) {
+        const auto frameError = ApplyCurtainWallFrameSettings (*cornerFrame, "cornerFrame", element.curtainWall.cornerFrameData, mask.curtainWall.cornerFrameData, changed);
+        if (frameError.HasValue ()) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, frameError.Get ());
+        }
     }
 
     GS::Array<GS::ObjectState> coordinates;
@@ -22137,6 +22510,12 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
         const GS::UniString displayNotApplied = CheckCurtainWallDisplay (item, element.curtainWall, readBack.curtainWall);
         if (!displayNotApplied.IsEmpty ()) {
             return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not apply every floor plan display field to the curtain wall:") + displayNotApplied);
+        }
+        if (cornerFrame != nullptr) {
+            const GS::UniString frameNotApplied = CheckCurtainWallFrameSettings (*cornerFrame, "cornerFrame", element.curtainWall.cornerFrameData, readBack.curtainWall.cornerFrameData);
+            if (!frameNotApplied.IsEmpty ()) {
+                return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not apply every corner frame setting to the curtain wall:") + frameNotApplied);
+            }
         }
     }
 
@@ -22902,10 +23281,16 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
 
     // The frames and panels of the changed classes take the new values. Customized ones have the
     // classID APICWFrameClass_Customized/APICWPanelClass_Customized and keep theirs.
-    bool framesChanged = false;
+    const auto isChangedFrame = [&changedFrameClasses] (const API_CWFrameType& frame) {
+        return frame.classID >= APICWFrameClass_FirstCustomClass && changedFrameClasses.Contains (frame.classID - APICWFrameClass_FirstCustomClass);
+    };
+    const auto isChangedPanel = [&changedPanelClasses] (const API_CWPanelType& panel) {
+        return !panel.hidden && panel.classID >= APICWPanelClass_FirstCustomClass && changedPanelClasses.Contains (panel.classID - APICWPanelClass_FirstCustomClass);
+    };
+    UInt32 nChangedFrames = 0;
     for (UInt32 i = 0; i < nFrames; ++i) {
         API_CWFrameType& frame = memo.cWallFrames[i];
-        if (frame.classID < APICWFrameClass_FirstCustomClass || !changedFrameClasses.Contains (frame.classID - APICWFrameClass_FirstCustomClass)) {
+        if (!isChangedFrame (frame)) {
             continue;
         }
         const API_CWFrameType& frameClass = memo.cWallFrameDefaults[frame.classID - APICWFrameClass_FirstCustomClass];
@@ -22913,12 +23298,12 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
         frame.a2 = frameClass.a2;
         frame.b1 = frameClass.b1;
         frame.b2 = frameClass.b2;
-        framesChanged = true;
+        ++nChangedFrames;
     }
-    bool panelsChanged = false;
+    UInt32 nChangedPanels = 0;
     for (UInt32 i = 0; i < nPanels; ++i) {
         API_CWPanelType& panel = memo.cWallPanels[i];
-        if (panel.hidden || panel.classID < APICWPanelClass_FirstCustomClass || !changedPanelClasses.Contains (panel.classID - APICWPanelClass_FirstCustomClass)) {
+        if (!isChangedPanel (panel)) {
             continue;
         }
         const API_CWPanelType& panelClass = memo.cWallPanelDefaults[panel.classID - APICWPanelClass_FirstCustomClass];
@@ -22926,24 +23311,38 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
         panel.outerSurfaceMaterial = panelClass.outerSurfaceMaterial;
         panel.innerSurfaceMaterial = panelClass.innerSurfaceMaterial;
         panel.cutSurfaceMaterial = panelClass.cutSurfaceMaterial;
-        panelsChanged = true;
+        ++nChangedPanels;
     }
 
-    const UInt64 writeMask = (changedFrameClasses.IsEmpty () ? 0 : APIMemoMask_CWallFrameClasses) |
-                             (changedPanelClasses.IsEmpty () ? 0 : APIMemoMask_CWallPanelClasses) |
-                             (framesChanged ? APIMemoMask_CWallFrames : 0) |
-                             (panelsChanged ? APIMemoMask_CWallPanels : 0);
+    const UInt64 classMask = (changedFrameClasses.IsEmpty () ? 0 : APIMemoMask_CWallFrameClasses) |
+                             (changedPanelClasses.IsEmpty () ? 0 : APIMemoMask_CWallPanelClasses);
+    const UInt64 writeMask = classMask |
+                             (nChangedFrames > 0 ? APIMemoMask_CWallFrames : 0) |
+                             (nChangedPanels > 0 ? APIMemoMask_CWallPanels : 0);
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
     err = ACAPI_Element_Change (&curtainWall, &mask, &memo, writeMask, true);
-    if (err != NoError) {
-        return CreateFailedExecutionResult (err, "Failed to change the classes of the curtain wall.");
+    // Archicad refuses the write of the frames and panels of some curtain walls (#3743). The
+    // classes are then written alone, and the read-back below tells whether their frames and
+    // panels followed them.
+    GSErrCode membersError = NoError;
+    if (err != NoError && writeMask != classMask) {
+        membersError = err;
+        err = ACAPI_Element_Change (&curtainWall, &mask, &memo, classMask, true);
+        if (err != NoError) {
+            return CreateFailedExecutionResult (err, GS::UniString::Printf (
+                "Archicad refused to change the classes of the curtain wall: writing the classes with their %u frames and %u panels failed with error %d, and writing the classes alone with error %d.",
+                nChangedFrames, nChangedPanels, static_cast<int> (membersError), static_cast<int> (err)));
+        }
+    } else if (err != NoError) {
+        return CreateFailedExecutionResult (err, "Archicad refused to write the classes of the curtain wall (the curtain wall has no frame or panel of the changed classes).");
     }
 
     // Read it back: a change Archicad accepted but did not apply is a failure, not a success.
     API_ElementMemo checkMemo = {};
     const GS::OnExit checkGuard ([&checkMemo] () { ACAPI_DisposeElemMemoHdls (&checkMemo); });
-    if (ACAPI_Element_GetMemo (curtainWall.header.guid, &checkMemo, APIMemoMask_CWallFrameClasses | APIMemoMask_CWallPanelClasses) != NoError) {
+    const UInt64 checkMask = APIMemoMask_CWallFrameClasses | APIMemoMask_CWallPanelClasses | (membersError != NoError ? (APIMemoMask_CWallFrames | APIMemoMask_CWallPanels) : 0);
+    if (ACAPI_Element_GetMemo (curtainWall.header.guid, &checkMemo, checkMask) != NoError) {
         return CreateFailedExecutionResult (APIERR_GENERAL, "The change was written, but the classes could not be read back.");
     }
     const auto differs = [] (double a, double b) { return std::fabs (a - b) > 1e-6; };
@@ -22958,6 +23357,14 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
             return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad accepted the change but did not apply the frame contour of the frame class '") + GS::UniString (expected.className) + GS::UniString ("'."));
         }
     }
+    // Whether a panel or panel class has the thickness and the surfaces the item of its class set.
+    const auto panelApplied = [&differs] (const API_CWPanelType& actual, const API_CWPanelType& expected, const GS::ObjectState& classItem) {
+        API_AttributeIndex expectedSurface = ACAPI_CreateAttributeIndex (0);
+        return !differs (actual.thickness, expected.thickness) &&
+            (!classItem.Contains ("outerSurfaceId") || (GetOverriddenAttribute (expected.outerSurfaceMaterial, expectedSurface) && IsSameOverriddenAttribute (actual.outerSurfaceMaterial, expectedSurface))) &&
+            (!classItem.Contains ("innerSurfaceId") || (GetOverriddenAttribute (expected.innerSurfaceMaterial, expectedSurface) && IsSameOverriddenAttribute (actual.innerSurfaceMaterial, expectedSurface))) &&
+            (!classItem.Contains ("edgeSurfaceId") || (GetOverriddenAttribute (expected.cutSurfaceMaterial, expectedSurface) && IsSameOverriddenAttribute (actual.cutSurfaceMaterial, expectedSurface)));
+    };
     const UInt32 nCheckPanelClasses = checkMemo.cWallPanelDefaults != nullptr ? static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (checkMemo.cWallPanelDefaults)) / sizeof (API_CWPanelType)) : 0;
     for (UIndex k = 0; k < changedPanelClasses.GetSize (); ++k) {
         const UInt32 position = changedPanelClasses[k];
@@ -22966,14 +23373,42 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
         }
         const API_CWPanelType& expected = memo.cWallPanelDefaults[position];
         const API_CWPanelType& actual = checkMemo.cWallPanelDefaults[position];
-        const GS::ObjectState& classItem = panelClassItems[k];
-        API_AttributeIndex expectedSurface = ACAPI_CreateAttributeIndex (0);
-        const bool surfacesApplied =
-            (!classItem.Contains ("outerSurfaceId") || (GetOverriddenAttribute (expected.outerSurfaceMaterial, expectedSurface) && IsSameOverriddenAttribute (actual.outerSurfaceMaterial, expectedSurface))) &&
-            (!classItem.Contains ("innerSurfaceId") || (GetOverriddenAttribute (expected.innerSurfaceMaterial, expectedSurface) && IsSameOverriddenAttribute (actual.innerSurfaceMaterial, expectedSurface))) &&
-            (!classItem.Contains ("edgeSurfaceId") || (GetOverriddenAttribute (expected.cutSurfaceMaterial, expectedSurface) && IsSameOverriddenAttribute (actual.cutSurfaceMaterial, expectedSurface)));
-        if (differs (actual.thickness, expected.thickness) || !surfacesApplied) {
+        if (!panelApplied (actual, expected, panelClassItems[k])) {
             return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad accepted the change but did not apply it to the panel class '") + GS::UniString (expected.className) + GS::UniString ("'."));
+        }
+    }
+
+    if (membersError != NoError) {
+        // Only the classes were written: the change is complete only when the frames and panels
+        // of the changed classes took the new values by themselves.
+        UInt32 nOldFrames = 0;
+        const UInt32 nCheckFrames = checkMemo.cWallFrames != nullptr ? static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (checkMemo.cWallFrames)) / sizeof (API_CWFrameType)) : 0;
+        for (UInt32 i = 0; i < nCheckFrames; ++i) {
+            const API_CWFrameType& frame = checkMemo.cWallFrames[i];
+            if (!isChangedFrame (frame)) {
+                continue;
+            }
+            const API_CWFrameType& frameClass = memo.cWallFrameDefaults[frame.classID - APICWFrameClass_FirstCustomClass];
+            if (differs (frame.a1, frameClass.a1) || differs (frame.a2, frameClass.a2) || differs (frame.b1, frameClass.b1) || differs (frame.b2, frameClass.b2)) {
+                ++nOldFrames;
+            }
+        }
+        UInt32 nOldPanels = 0;
+        const UInt32 nCheckPanels = checkMemo.cWallPanels != nullptr ? static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (checkMemo.cWallPanels)) / sizeof (API_CWPanelType)) : 0;
+        for (UInt32 i = 0; i < nCheckPanels; ++i) {
+            const API_CWPanelType& panel = checkMemo.cWallPanels[i];
+            if (!isChangedPanel (panel)) {
+                continue;
+            }
+            const UInt32 position = panel.classID - APICWPanelClass_FirstCustomClass;
+            if (!panelApplied (panel, memo.cWallPanelDefaults[position], panelClassItems[changedPanelClasses.FindFirst (position)])) {
+                ++nOldPanels;
+            }
+        }
+        if (nOldFrames > 0 || nOldPanels > 0) {
+            return CreateFailedExecutionResult (membersError, GS::UniString::Printf (
+                "The classes were changed, but Archicad refused to write their frames and panels (error %d), and %u frames and %u panels of the changed classes keep their old values.",
+                static_cast<int> (membersError), nOldFrames, nOldPanels));
         }
     }
     return CreateSuccessfulExecutionResult ();
@@ -25992,7 +26427,23 @@ GS::ObjectState ModifySkylightsCommand::Execute (const GS::ObjectState& paramete
             }
 
             err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
-            results.Push (err == NoError ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify skylight.", err, element.header)));
+            if (err != NoError) {
+                results.Push (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify skylight.", err, element.header)));
+                continue;
+            }
+
+            // The mirroring keys of #3693 are read back: a skylight Archicad did not mirror fails.
+            GS::UniString notKept;
+            if (item.Contains ("oSide") || item.Contains ("refSide")) {
+                API_Element stored = {};
+                stored.header.guid = element.header.guid;
+                if (ACAPI_Element_Get (&stored) != NoError) {
+                    notKept = " (the skylight could not be read back)";
+                } else {
+                    notKept = GetSkylightMirroringNotKept (stored, item);
+                }
+            }
+            results.Push (notKept.IsEmpty () ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept + "."));
         }
     });
 }
@@ -26648,6 +27099,196 @@ static API_CutPlanePlanConn StringToPlanConn (const GS::UniString& s)
     return APICutPl_Online;
 }
 
+static const char* ReferringLevelToString (API_ReferringLevel level)
+{
+    switch (level) {
+        case API_ReferringLevel::ReferredToViewPoint:   return "Viewpoint";
+        case API_ReferringLevel::ReferredToView:        return "View";
+        case API_ReferringLevel::ReferredToDrawing:     return "Drawing";
+        default:                                        return "NotReferred";
+    }
+}
+
+static GS::Optional<API_ReferringLevel> StringToReferringLevel (const GS::UniString& s)
+{
+    if (s == "Viewpoint") return API_ReferringLevel::ReferredToViewPoint;
+    if (s == "View") return API_ReferringLevel::ReferredToView;
+    if (s == "Drawing") return API_ReferringLevel::ReferredToDrawing;
+    if (s == "NotReferred") return API_ReferringLevel::NotReferred;
+    return {};
+}
+
+// The kind of a Section or Elevation marker (the Marker Reference of its settings): a source marker
+// has a viewpoint of its own, a linked one refers to another viewpoint, a view or a drawing, and an
+// unlinked (custom) one refers to nothing.
+static const char* SectionMarkerTypeToString (const API_CutPlaneType& cutPlane)
+{
+    if (cutPlane.linkData.sourceMarker) return "Source";
+    if (cutPlane.linkData.customMarker) return "Unlinked";
+    return "Linked";
+}
+
+// What a marker refers to, the referringLevel of markerReference: only a linked marker refers to
+// something. Archicad keeps a referringLevel for a source marker (Viewpoint, its own) and an
+// unlinked one (Drawing in Archicad 27), which is NotReferred here, so a markerReference read back
+// can be sent back unchanged.
+static API_ReferringLevel GetSectionMarkerReferringLevel (const API_CutPlaneType& cutPlane)
+{
+    if (cutPlane.linkData.sourceMarker || cutPlane.linkData.customMarker) {
+        return API_ReferringLevel::NotReferred;
+    }
+    return cutPlane.linkData.referringLevel;
+}
+
+// The guid of linkData that referringLevel names; the other two carry nothing (DevKit).
+static API_Guid GetSectionMarkerReferredGuid (const API_CutPlaneType& cutPlane)
+{
+    switch (GetSectionMarkerReferringLevel (cutPlane)) {
+        case API_ReferringLevel::ReferredToViewPoint:   return cutPlane.linkData.referredPMViewPoint;
+        case API_ReferringLevel::ReferredToView:        return cutPlane.linkData.referredView;
+        case API_ReferringLevel::ReferredToDrawing:     return cutPlane.linkData.referredDrawing;
+        default:                                        return APINULLGuid;
+    }
+}
+
+// The marker reference of a Section or an Elevation (API_CutPlaneType::linkData), the
+// markerReference key of SectionElevationDetails.
+static GS::ObjectState CreateSectionMarkerReference (const API_CutPlaneType& cutPlane)
+{
+    GS::ObjectState os;
+    os.Add ("markerType", GS::UniString (SectionMarkerTypeToString (cutPlane)));
+    os.Add ("referToDrawing", cutPlane.linkData.referToDrawing);
+    const API_ReferringLevel level = GetSectionMarkerReferringLevel (cutPlane);
+    os.Add ("referringLevel", GS::UniString (ReferringLevelToString (level)));
+    if (level != API_ReferringLevel::NotReferred) {
+        os.Add ("referredId", CreateGuidObjectState (GetSectionMarkerReferredGuid (cutPlane)));
+    }
+    return os;
+}
+
+// Applies markerReference of SectionElevationSettableDetails onto cutPlane.linkData. Only
+// SetSectionsAndElevationsDetails (mask non-null) changes the kind of a marker, and only to an
+// unlinked one: a link to a viewpoint, view or drawing is refused, as Archicad does not keep it.
+// CreateSections and CreateElevations make source markers and take only referToDrawing, which they
+// set after the element is made (KeepCreatedSectionReferToDrawing), as Archicad 30 refused to make
+// a section with it. A marker that is not a source marker cannot be made one, as only a new Section
+// or Elevation gets a viewpoint.
+static GS::Optional<GS::UniString> ApplySectionMarkerReference (const GS::ObjectState& details, API_CutPlaneType& cutPlane, API_Element* mask)
+{
+    const GS::ObjectState* reference = details.Get ("markerReference");
+    if (reference == nullptr) {
+        return {};
+    }
+
+    bool referToDrawing = false;
+    if (mask != nullptr && reference->Get ("referToDrawing", referToDrawing)) {
+        cutPlane.linkData.referToDrawing = referToDrawing;
+        ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referToDrawing);
+    }
+
+    GS::UniString markerType;
+    reference->Get ("markerType", markerType);
+    GS::UniString levelStr;
+    reference->Get ("referringLevel", levelStr);
+    const GS::ObjectState* referredId = reference->Get ("referredId");
+    // GetSectionsAndElevationsDetails returns NotReferred for a source or an unlinked marker, so a
+    // markerReference read back and sent unchanged takes it as nothing given.
+    if (levelStr == "NotReferred" && referredId == nullptr) {
+        levelStr.Clear ();
+    }
+    if (markerType.IsEmpty () && levelStr.IsEmpty () && referredId == nullptr) {
+        return {};
+    }
+    if (mask == nullptr) {
+        if (markerType == "Source" && levelStr.IsEmpty () && referredId == nullptr) {
+            return {};
+        }
+        return GS::UniString ("markerReference: a new Section or Elevation is a source marker, so only referToDrawing is taken here. Make it an unlinked marker with SetSectionsAndElevationsDetails.");
+    }
+    if (markerType.IsEmpty ()) {
+        markerType = SectionMarkerTypeToString (cutPlane);
+    }
+
+    if (markerType == "Source") {
+        if (!cutPlane.linkData.sourceMarker) {
+            return GS::UniString ("markerReference: a linked or an unlinked marker cannot be made a source marker, as only a new Section or Elevation gets a viewpoint of its own.");
+        }
+        if (!levelStr.IsEmpty () || referredId != nullptr) {
+            return GS::UniString ("markerReference: a source marker refers to its own viewpoint; referringLevel and referredId are for a linked marker.");
+        }
+        return {};
+    }
+
+    if (markerType == "Unlinked") {
+        if (!levelStr.IsEmpty () || referredId != nullptr) {
+            return GS::UniString ("markerReference: an unlinked marker refers to nothing; referringLevel and referredId are for a linked marker.");
+        }
+        cutPlane.linkData.sourceMarker = false;
+        cutPlane.linkData.customMarker = true;
+        cutPlane.linkData.referringLevel = API_ReferringLevel::NotReferred;
+    } else if (markerType == "Linked") {
+        if (levelStr.IsEmpty () || referredId == nullptr) {
+            return GS::UniString ("markerReference: a linked marker needs referringLevel (Viewpoint, View or Drawing) and referredId.");
+        }
+        const GS::Optional<API_ReferringLevel> level = StringToReferringLevel (levelStr);
+        if (!level.HasValue () || level.Get () == API_ReferringLevel::NotReferred) {
+            return GS::UniString ("markerReference: the referringLevel of a linked marker is Viewpoint, View or Drawing.");
+        }
+        const API_Guid guid = GetGuidFromObjectState (*referredId);
+        if (guid == APINULLGuid) {
+            return GS::UniString ("markerReference: referredId is not a valid guid.");
+        }
+        // A linked marker's reference read back and sent unchanged changes nothing.
+        if (!cutPlane.linkData.sourceMarker && !cutPlane.linkData.customMarker &&
+            cutPlane.linkData.referringLevel == level.Get () && GetSectionMarkerReferredGuid (cutPlane) == guid) {
+            return {};
+        }
+        // Archicad 28 and 30 did not keep a link written into linkData with ACAPI_Element_Change: a
+        // source marker stayed a source marker, and an unlinked one became linked to a viewpoint of
+        // its own instead of the view given (#3672). The DevKit has no other call that links a marker.
+        return GS::UniString ("markerReference: Archicad does not keep a link to a viewpoint, view or drawing written through its API, so a marker cannot be made a linked one or linked to something else here. Link it in the Marker Reference panel of the Section or Elevation settings in Archicad.");
+    } else {
+        return GS::UniString ("markerReference: markerType is Source, Linked or Unlinked.");
+    }
+
+    ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.sourceMarker);
+    ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.customMarker);
+    ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, linkData.referringLevel);
+    return {};
+}
+
+// Names (each with a leading space, with the value Archicad stored) what of markerReference in
+// details a Section or an Elevation read back after ACAPI_Element_Change did not keep.
+static GS::UniString GetSectionMarkerReferenceNotKept (const GS::ObjectState& details, const API_CutPlaneType& stored)
+{
+    const GS::ObjectState* reference = details.Get ("markerReference");
+    if (reference == nullptr) {
+        return {};
+    }
+
+    GS::UniString notKept;
+    const auto add = [&notKept] (const GS::UniString& what) {
+        notKept += GS::UniString (notKept.IsEmpty () ? " " : ", ") + what;
+    };
+    bool referToDrawing = false;
+    if (reference->Get ("referToDrawing", referToDrawing) && referToDrawing != stored.linkData.referToDrawing) {
+        add (GS::UniString ("markerReference.referToDrawing (stored ") + (stored.linkData.referToDrawing ? "true" : "false") + ")");
+    }
+    GS::UniString markerType;
+    if (reference->Get ("markerType", markerType) && markerType != SectionMarkerTypeToString (stored)) {
+        add ("markerReference.markerType (stored " + GS::UniString (SectionMarkerTypeToString (stored)) + ")");
+    }
+    GS::UniString levelStr;
+    if (reference->Get ("referringLevel", levelStr) && levelStr != ReferringLevelToString (GetSectionMarkerReferringLevel (stored))) {
+        add ("markerReference.referringLevel (stored " + GS::UniString (ReferringLevelToString (GetSectionMarkerReferringLevel (stored))) + ")");
+    }
+    const GS::ObjectState* referredId = reference->Get ("referredId");
+    if (referredId != nullptr && GetGuidFromObjectState (*referredId) != GetSectionMarkerReferredGuid (stored)) {
+        add ("markerReference.referredId (stored " + APIGuidToString (GetSectionMarkerReferredGuid (stored)) + ")");
+    }
+    return notKept;
+}
+
 // The settings of one section segment, the keys of SectionElevationDetails. cutPlane, when given,
 // adds the settings a Section or an Elevation keeps outside its segment (showOnStories,
 // storyToShowOn, markerShowType) in their place; an Interior Elevation segment has none of them.
@@ -26727,6 +27368,7 @@ static void AddSectionSegmentDetails (GS::ObjectState& os, const API_SectionSegm
         os.Add ("showOnStories", CutPlaneShowTypeToString (cutPlane->cutPlShow));
         os.Add ("storyToShowOn", cutPlane->storyToShowOn);
         os.Add ("markerShowType", cutPlane->markerShow == APICutPl_ShowWingMarkers ? GS::UniString ("WingMarkers") : GS::UniString ("MiddleMarker"));
+        os.Add ("markerReference", CreateSectionMarkerReference (*cutPlane));
     } else {
         // Settings of an Interior Elevation segment only (the DevKit: "for interior elevations only").
         os.Add ("solidOperationsOnZones", seg.solidOperationsOnZones);
@@ -27147,7 +27789,7 @@ static GS::Optional<GS::UniString> ApplySectionElevationSettableDetails (const G
         if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, markerShow);
     }
 
-    return {};
+    return ApplySectionMarkerReference (details, cutPlane, mask);
 }
 
 // Checks that no two neighbouring points of a section line are on each other, and that every segment
@@ -27274,6 +27916,59 @@ static GS::Optional<GS::UniString> LimitHorizontalRangeForDepth (const GS::Optio
     }
     if (segment.horizRange != APIHorRange_Limited) {
         return GS::UniString ("'depth' only applies when the horizontal range is Limited, but details.horizontalRange is ") + range + ". Leave 'depth' out, or set horizontalRange to Limited.";
+    }
+    return {};
+}
+
+// Sets markerReference.referToDrawing of a CreateSections or CreateElevations item's details on the
+// element ACAPI_Element_CreateExt has just made: Archicad 30 refused to make a section with
+// linkData.referToDrawing set (#3672), so it is written afterwards with ACAPI_Element_Change, as
+// SetSectionsAndElevationsDetails does, and read back. A value that is not kept is returned as an
+// error, with err set.
+static GS::Optional<GS::UniString> KeepCreatedSectionReferToDrawing (const API_Guid& guid, const GS::ObjectState* details, GSErrCode& err)
+{
+    err = NoError;
+    const GS::ObjectState* reference = details != nullptr ? details->Get ("markerReference") : nullptr;
+    bool referToDrawing = false;
+    if (reference == nullptr || !reference->Get ("referToDrawing", referToDrawing)) {
+        return {};
+    }
+
+    API_Element element = {};
+    element.header.guid = guid;
+    err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return GS::UniString ("Failed to read the new element back.");
+    }
+    const bool isElevation = GetElemTypeId (element.header) == API_ElevationID;
+    API_CutPlaneType& cutPlane = isElevation ? element.elevation : element.cutPlane;
+    if (cutPlane.linkData.referToDrawing == referToDrawing) {
+        return {};
+    }
+
+    cutPlane.linkData.referToDrawing = referToDrawing;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    if (isElevation) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_ElevationType, linkData.referToDrawing);
+    } else {
+        ACAPI_ELEMENT_MASK_SET (mask, API_CutPlaneType, linkData.referToDrawing);
+    }
+    err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    if (err != NoError) {
+        return GS::UniString ("Archicad refused to set markerReference.referToDrawing on the new element.");
+    }
+
+    API_Element changed = {};
+    changed.header.guid = guid;
+    err = ACAPI_Element_Get (&changed);
+    if (err != NoError) {
+        return GS::UniString ("Failed to read the new element back after setting markerReference.referToDrawing.");
+    }
+    const API_CutPlaneType& stored = isElevation ? changed.elevation : changed.cutPlane;
+    if (stored.linkData.referToDrawing != referToDrawing) {
+        err = APIERR_REFUSEDPAR;
+        return GS::UniString ("Archicad did not keep markerReference.referToDrawing.");
     }
     return {};
 }
@@ -27438,6 +28133,7 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
                 elements.Push (CreateErrorResponse (err, "Failed to prepare section defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             GS::Array<API_Coord> mainCoords;
             const GS::Optional<GS::UniString> coordsError = GetSectionMainCoordinates (data, mainCoords);
@@ -27510,7 +28206,10 @@ GS::ObjectState CreateSectionsCommand::Execute (const GS::ObjectState& parameter
                 elements.Push (CreateErrorResponse (err, "Failed to create section." + GetSectionCreateContext (element, marker) + GetMissingIndicesOfNewElement (err, element, &memo, &marker, &data)));
                 continue;
             }
-            const GS::Optional<GS::UniString> notKept = KeepCreatedSectionNameIdAndDepth (element.header.guid, requestedName, requestedId, requestedDepth, err);
+            GS::Optional<GS::UniString> notKept = KeepCreatedSectionNameIdAndDepth (element.header.guid, requestedName, requestedId, requestedDepth, err);
+            if (!notKept.HasValue ()) {
+                notKept = KeepCreatedSectionReferToDrawing (element.header.guid, details, err);
+            }
             if (notKept.HasValue ()) {
                 elements.Push (CreateErrorResponse (err != NoError ? err : APIERR_GENERAL, notKept.Get () + " The section was not finished, " + DeleteUnfinishedElement (element.header.guid) + "."));
                 continue;
@@ -28151,6 +28850,7 @@ GS::ObjectState CreateElevationsCommand::Execute (const GS::ObjectState& paramet
                 elements.Push (CreateErrorResponse (err, "Failed to prepare elevation defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             if (data.Get ("startCoordinate") == nullptr || data.Get ("endCoordinate") == nullptr) {
                 elements.Push (CreateErrorResponse (APIERR_BADPARS, "Missing required 'startCoordinate' or 'endCoordinate' field."));
@@ -28235,7 +28935,10 @@ GS::ObjectState CreateElevationsCommand::Execute (const GS::ObjectState& paramet
                 elements.Push (CreateErrorResponse (err, "Failed to create elevation." + GetMissingIndicesOfNewElement (err, element, &memo, &marker, &data)));
                 continue;
             }
-            const GS::Optional<GS::UniString> notKept = KeepCreatedSectionNameIdAndDepth (element.header.guid, requestedName, requestedId, requestedDepth, err);
+            GS::Optional<GS::UniString> notKept = KeepCreatedSectionNameIdAndDepth (element.header.guid, requestedName, requestedId, requestedDepth, err);
+            if (!notKept.HasValue ()) {
+                notKept = KeepCreatedSectionReferToDrawing (element.header.guid, details, err);
+            }
             if (notKept.HasValue ()) {
                 elements.Push (CreateErrorResponse (err != NoError ? err : APIERR_GENERAL, notKept.Get () + " The elevation was not finished, " + DeleteUnfinishedElement (element.header.guid) + "."));
                 continue;
@@ -28369,8 +29072,8 @@ GS::Optional<GS::UniString> SetSectionsAndElevationsDetailsCommand::GetRawRespon
 }
 
 // Reads a Section or an Elevation back after ACAPI_Element_Change and names (each with a leading
-// space, with the value Archicad stored) the section line settings and story handle marker styles
-// given in details that it did not keep: Archicad 29 reports success for showLineAtBeginning,
+// space, with the value Archicad stored) the section line settings, story handle marker styles and
+// the markerReference fields given in details that it did not keep: Archicad 29 reports success for showLineAtBeginning,
 // showLineAtMiddle and showLineAtEnd but leaves them as they were (#3484).
 static GS::UniString GetSectionLineFlagsNotKept (const GS::ObjectState& details, const API_Guid& guid, API_ElemTypeID typeID)
 {
@@ -28397,6 +29100,13 @@ static GS::UniString GetSectionLineFlagsNotKept (const GS::ObjectState& details,
     double lineLength = 0.0;
     if (details.Get ("lineLength", lineLength) && std::abs (lineLength - seg.lineLength) > 1e-6) {
         notKept += GS::UniString (notKept.IsEmpty () ? " " : ", ") + GS::UniString::Printf ("lineLength (stored %g)", seg.lineLength);
+    }
+
+    // The marker reference (API_CutPlaneType::linkData) is read back too: whether Archicad changes
+    // the kind of a placed marker or what it refers to is not documented.
+    const GS::UniString referenceNotKept = GetSectionMarkerReferenceNotKept (details, (typeID == API_CutPlaneID) ? stored.cutPlane : stored.elevation);
+    if (!referenceNotKept.IsEmpty ()) {
+        notKept += notKept.IsEmpty () ? referenceNotKept : "," + referenceNotKept;
     }
     return notKept;
 }
@@ -28716,7 +29426,7 @@ static GS::ObjectState SetOneInteriorElevationDetails (const GS::ObjectState& it
         if (settings == nullptr) {
             continue;
         }
-        for (const char* elementLevelKey : { "showOnStories", "storyToShowOn", "markerShowType" }) {
+        for (const char* elementLevelKey : { "showOnStories", "storyToShowOn", "markerShowType", "markerReference" }) {
             if (settings->Contains (elementLevelKey)) {
                 segmentError = GS::UniString::Printf ("segments[%u].settings: '%s' is not a setting of a segment; showOnStories and storyToShowOn are set on the interior elevation itself.", i, elementLevelKey);
                 break;
@@ -28973,6 +29683,7 @@ static GS::ObjectState CreateInteriorElevationsOnActiveStory (const GS::Array<GS
                 elements.Push (CreateErrorResponse (err, "Failed to prepare interior elevation defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             // The marker's parameters come from the marker's OWN library part, not from a
             // separately resolved marker parent: taking them from anywhere else pairs a
@@ -31007,6 +31718,7 @@ static GS::ObjectState ExecuteCreateDetailMarkers (const GS::ObjectState& parame
                 elements.Push (CreateErrorResponse (err, "Failed to read the marker defaults."));
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             GS::Array<GS::ObjectState> clipPolygon;
             GS::Array<GS::ObjectState> clipPolygonArcs;
@@ -33774,6 +34486,12 @@ struct RailingDefaultNodeChange {
     GS::Optional<RailingRailEndChange>  railEnd;
     GS::Optional<RailingRailConnectionChange> railConnection;
     GS::Optional<RailingRailEndChange>  toprailEnd;
+    GS::Optional<RailingRailConnectionChange> handrailConnections[2];
+
+    bool HasHandrailConnections () const
+    {
+        return handrailConnections[0].HasValue () || handrailConnections[1].HasValue ();
+    }
 };
 
 // Reads the defaultNode object of a ModifyRailings item. Returns an error text, or nothing.
@@ -33832,9 +34550,31 @@ GS::Optional<GS::UniString> ReadRailingDefaultNodeChange (const GS::ObjectState&
         }
         change.toprailEnd = toprailEndChange;
     }
+    GS::Array<GS::ObjectState> handrailConnections;
+    if (os.Get ("handrailConnections", handrailConnections)) {
+        for (const GS::ObjectState& handrailConnection : handrailConnections) {
+            Int32 index = -1;
+            if (!handrailConnection.Get ("index", index) || index < 0 || index > 1) {
+                return GS::UniString ("defaultNode: handrailConnections: every item needs an index of 0 or 1.");
+            }
+            if (change.handrailConnections[index].HasValue ()) {
+                return GS::UniString::Printf ("defaultNode: handrailConnections: handrail connection %d is given more than once.", static_cast<int> (index));
+            }
+            GS::ObjectState settings;
+            if (!handrailConnection.Get ("settings", settings)) {
+                return GS::UniString::Printf ("defaultNode: handrailConnections: handrail connection %d has no settings to modify.", static_cast<int> (index));
+            }
+            RailingRailConnectionChange handrailConnectionChange;
+            GS::Optional<GS::UniString> error = ReadRailingRailConnectionChange (settings, GS::UniString::Printf ("defaultNode: handrailConnections: handrail connection %d: ", static_cast<int> (index)), handrailConnectionChange);
+            if (error.HasValue ()) {
+                return error;
+            }
+            change.handrailConnections[index] = handrailConnectionChange;
+        }
+    }
     if (!change.visible.HasValue () && !change.unifyPatterns.HasValue () && !change.isStatic.HasValue () &&
         !change.postBottomRailIndex.HasValue () && !change.postTopRailIndex.HasValue () && !change.railEnd.HasValue () &&
-        !change.railConnection.HasValue () && !change.toprailEnd.HasValue ()) {
+        !change.railConnection.HasValue () && !change.toprailEnd.HasValue () && !change.HasHandrailConnections ()) {
         return GS::UniString ("defaultNode: no fields to modify.");
     }
     result = change;
@@ -33873,6 +34613,11 @@ void ApplyRailingDefaultNodeChange (API_Element& element, API_Element& mask, con
     if (change.toprailEnd.HasValue ()) {
         ApplyRailingRailEndChange (element.railing.defNode.defToprailEnd, mask.railing.defNode.defToprailEnd, change.toprailEnd.Get ());
     }
+    for (UIndex i = 0; i < 2; ++i) {
+        if (change.handrailConnections[i].HasValue ()) {
+            ApplyRailingRailConnectionChange (element.railing.defNode.defHandrailConnection[i], mask.railing.defNode.defHandrailConnection[i], change.handrailConnections[i].Get ());
+        }
+    }
 }
 
 // Compares the default node read back after the command with the change asked for, and appends what
@@ -33905,6 +34650,12 @@ void AppendRailingDefaultNodeNotApplied (GS::UniString& notApplied, const Railin
     if (change.toprailEnd.HasValue ()) {
         AppendRailingRailEndNotApplied (notApplied, "the top rail end model of the default node", change.toprailEnd.Get (), got.defNode.defToprailEnd, tolerance);
     }
+    if (change.handrailConnections[0].HasValue ()) {
+        AppendRailingRailConnectionNotApplied (notApplied, "handrail connection model 0 of the default node", change.handrailConnections[0].Get (), got.defNode.defHandrailConnection[0], tolerance);
+    }
+    if (change.handrailConnections[1].HasValue ()) {
+        AppendRailingRailConnectionNotApplied (notApplied, "handrail connection model 1 of the default node", change.handrailConnections[1].Get (), got.defNode.defHandrailConnection[1], tolerance);
+    }
 }
 
 // What ModifyRailings asked a railing for, read back once the undoable command has ended.
@@ -33928,7 +34679,7 @@ struct RailingCheck {
 
 // The fields of the railing element itself are changed first, without its memo: the reference line,
 // posts and rails stay as they are. So is its default node (defNode, #3669), the node model with its
-// post, rail end, rail connection and top rail end models. The height goes to defSegment.height, as the DevKit's Element_Test
+// post, rail end, rail connection, top rail end and handrail connection models. The height goes to defSegment.height, as the DevKit's Element_Test
 // (Do_Railing_Edit) changes it, and to every segment as a subelement. Then single segments and nodes are
 // changed as subelements (ChangeRailingSegment, ChangeRailingNode), and so are the top rail, rails and
 // handrails of a segment (ChangeRailingComponent, #2572), its inner posts, panels and baluster sets and

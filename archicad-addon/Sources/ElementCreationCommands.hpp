@@ -143,6 +143,7 @@ public:
     CreatePolylinesCommand ();
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
+    virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const override;
 };
 
 class ModifyPolylinesCommand : public CommandBase
@@ -161,6 +162,7 @@ public:
     CreateLineElementsCommand ();
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
+    virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const override;
 };
 
 class CreateArcsCommand : public CreateElementsCommandBase
@@ -221,6 +223,7 @@ public:
     CreateSplinesCommand ();
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
+    virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const override;
 };
 
 class CreateObjectsCommand : public CreateElementsCommandBase
@@ -349,6 +352,9 @@ public:
 // textPen (onlyDimensionText, textPosition, textDirection, witnessForm, witnessValue, marker and
 // textBox), with the same keys (#3133).
 void AddAngleDimensionSettingsDetails (const API_AngleDimensionType& angleDimension, GS::ObjectState& details);
+// The measured lines of an angle dimension for GetDetailsOfElements (firstLine and secondLine,
+// #/AngleDimensionLine), with the 3D locations of their points.
+void AddAngleDimensionLinesDetails (const API_AngleDimensionType& angleDimension, GS::ObjectState& details);
 
 // The text box of a dimension text (#/DimensionNote, API_NoteType), shared by the angle dimension
 // commands and the radial dimension commands (ExtendedElementCommands.cpp, #3133).
@@ -484,6 +490,15 @@ public:
     virtual GS::Optional<GS::UniString> GetRawResponseSchema () const override;
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
 };
+
+// The image formats the Picture tool takes (API_PictureFormat), told apart by their first bytes.
+enum class PictureFileFormat { Unknown, Bitmap, GIF, TIFF, JPEG, PNG };
+
+// Reads the format and the size in pixels from the header of an image file. Returns false when
+// the data is none of PNG, JPEG, GIF, TIFF and BMP or its size cannot be found. Only the header is
+// read: the image itself is decoded by Archicad. CreatePictures needs the size to keep the
+// proportions when only the width or only the height is given; GetCurrentViewImage reports it.
+bool GetPictureFileInfo (const unsigned char* data, UInt64 size, PictureFileFormat& format, UInt32& width, UInt32& height);
 
 // Shared helpers for Text/Label style, content and leader-line fields - declared here so
 // GetDetailsOfElementsCommand (ElementCommands.cpp) can read them back via AddXDetails.

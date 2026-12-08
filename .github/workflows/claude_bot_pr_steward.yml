@@ -275,6 +275,29 @@ jobs:
           else
             echo "The last sweep started at $last - sweeping now."
           fi
+      # The combined test build (test_bundle.yml) is scheduled twice a day, but
+      # GitHub drops scheduled runs when it is busy: it had not run once in the
+      # 13 hours after it was added (7 Dec 2026), so neither the combined build
+      # nor the baseline issue the review reads existed. The sweeps run many
+      # times an hour, so one starts it when its newest run started more than
+      # 13 hours ago and none is on its way. One call per sweep.
+      - name: Start the combined test build when its schedule was dropped
+        if: vars.TEST_BUNDLE != 'false'
+        run: |
+          runs=$(gh api "repos/$REPO/actions/workflows/test_bundle.yml/runs?per_page=5" \
+            --jq '[.workflow_runs[] | {status, created_at}]') || { echo "::warning::could not read the combined build's runs"; exit 0; }
+          if jq -e 'any(.[]; .status != "completed")' <<<"$runs" >/dev/null; then
+            echo "A combined test build is on its way."
+            exit 0
+          fi
+          last=$(jq -r '.[0].created_at // ""' <<<"$runs")
+          if [ -n "$last" ] && [ "$(( $(date -u +%s) - $(date -u -d "$last" +%s) ))" -lt $((13 * 3600)) ]; then
+            echo "The last combined test build started at $last."
+            exit 0
+          fi
+          gh workflow run test_bundle.yml --repo "$REPO" --ref main \
+            && echo "Started the combined test build (the last one: ${last:-none})." \
+            || echo "::warning::could not start test_bundle.yml"
       # A build check that started this sweep (its start_steward job) is still
       # running while it dispatches, and the sweep counts a head with a build
       # run in progress as still building: so it waits for that run to finish,

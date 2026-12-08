@@ -3,6 +3,7 @@
 #include "SchemaDefinitions.hpp"
 #include "MigrationHelper.hpp"
 #include "FileSystem.hpp"
+#include "MissingIndices.hpp"
 
 #include <cmath>
 
@@ -978,8 +979,8 @@ bool HatchFillCategoryFromString (const GS::UniString& str, short& determination
 GS::UniString LineCategoryToString (short determination)
 {
     switch (determination) {
-        case APILine_DetInnerLine:   return "SkinSeparator";
         case APILine_DetContourLine: return "Cut";
+        case APILine_DetInnerLine:   return "SkinSeparator";
         case APILine_DetOrigin:
         default:                     return "Drafting";
     }
@@ -988,9 +989,21 @@ GS::UniString LineCategoryToString (short determination)
 bool LineCategoryFromString (const GS::UniString& str, short& determination)
 {
     if (str == "Drafting")      { determination = APILine_DetOrigin;      return true; }
+    if (str == "Cut")          { determination = APILine_DetContourLine; return true; }
     if (str == "SkinSeparator") { determination = APILine_DetInnerLine;   return true; }
-    if (str == "Cut")           { determination = APILine_DetContourLine; return true; }
     return false;
+}
+
+short GetLineFamilyDetermination (const API_Element& elem)
+{
+    switch (GetElemTypeId (elem.header)) {
+        case API_LineID:     return elem.line.determination;
+        case API_PolyLineID: return elem.polyLine.determination;
+        case API_ArcID:
+        case API_CircleID:   return elem.arc.determination;
+        case API_SplineID:   return elem.spline.determination;
+        default:             return APILine_DetOrigin;
+    }
 }
 
 GS::UniString DrawingNameTypeToString (API_NameTypeValues nameType)
@@ -2525,6 +2538,19 @@ GSErrCode GetLayerChangeError (const API_AttributeIndex& layer, GS::UniString& r
         return APIERR_HIDDENLAY;
     }
     return NoError;
+}
+
+bool UseArchicadLayerForMissingDefaultLayer (API_Elem_Head& header, const GS::ObjectState* item)
+{
+    Int32 requestedLayer = 0;
+    if (item != nullptr && item->Get ("layerIndex", requestedLayer) && requestedLayer > 0) {
+        return false;
+    }
+    if (AttributeIndexExists (API_LayerID, GetAttributeIndex (header.layer))) {
+        return false;
+    }
+    header.layer = ACAPI_CreateAttributeIndex (1);
+    return true;
 }
 
 

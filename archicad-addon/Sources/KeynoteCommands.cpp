@@ -1112,6 +1112,7 @@ GS::ObjectState CreateKeynoteLabelsCommand::Execute (const GS::ObjectState& para
                 ACAPI_DisposeElemMemoHdls (&memo);
                 continue;
             }
+            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
             const API_Coord coordinate = Get2DCoordinateFromObjectState (*position);
             element.label.labelClass = APILblClass_Text;
