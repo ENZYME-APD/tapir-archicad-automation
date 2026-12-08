@@ -64,9 +64,26 @@ class TestBodyAndLeft (unittest.TestCase):
         coverage['types'][0]['fields'][0]['status'] = 'key, written'
         self.assertEqual (fci.Left (coverage, body), ['API_T:two'])
 
-    def test_a_large_issue_asks_for_parts (self):
+    def test_a_large_type_gets_parts_of_about_equal_size (self):
         coverage = Coverage (('API_T', [Field (f'f{i}') for i in range (5)]))
-        self.assertIn ('Split this issue into parts of about 2 fields', fci.Next (coverage, [], 2))
+        body = fci.Next (coverage, [], 2)
+        self.assertIn ('exactly the 3 parts of the Part column, split by element type', body)
+        self.assertEqual ([line.split (' | ')[0] for line in body.splitlines () if line.startswith ('| ') and '`API_T`' in line],
+                          ['| 1', '| 1', '| 2', '| 2', '| 3'])
+
+    def test_each_part_is_one_element_type (self):
+        coverage = Coverage (('API_A', [Field ('a1'), Field ('a2'), Field ('a3')]), ('API_B', [Field ('b1')]),
+                             ('API_C', [Field ('c1')]))
+        chosen = fci.Choose (coverage, set (), 15)
+        self.assertEqual ([(t['struct'], [f['path'] for f in fields]) for t, fields in fci.Parts (chosen, 15)],
+                          [('API_A', ['a1', 'a2', 'a3']), ('API_B', ['b1']), ('API_C', ['c1'])])
+        body = fci.Next (coverage, [], 15)
+        self.assertIn ('| 2 | `API_B` | `b1` |', body)
+        self.assertIn ('exactly the 3 parts', body)
+
+    def test_at_most_six_parts_however_small_the_types (self):
+        coverage = Coverage (*[(f'API_T{i}', [Field ('x')]) for i in range (8)])
+        self.assertEqual (len (fci.Choose (coverage, set (), 15)), 6)
 
     def test_a_body_without_the_list_is_not_judged (self):
         self.assertEqual (fci.Left (Coverage (), 'written by a person'), ['?'])

@@ -268,6 +268,8 @@ GS::UniString WallReferenceLineLocationToString (API_WallReferenceLineLocationID
 API_WallReferenceLineLocationID WallReferenceLineLocationFromString (const GS::UniString& str, API_WallReferenceLineLocationID defaultValue = APIWallRefLine_Outside);
 GS::UniString ZoneRelToString (API_ZoneRelID zoneRel);
 API_ZoneRelID ZoneRelFromString (const GS::UniString& str, API_ZoneRelID defaultValue = APIZRel_Boundary);
+bool IsKnownZoneRel (const GS::UniString& str);
+GS::Optional<GS::UniString> CWBoundaryFramePositionToString (API_CWBoundaryFramePosID position);
 GS::ObjectState CreateStoryVisibilityObjectState (const API_StoryVisibility& visibility);
 API_StoryVisibility GetStoryVisibilityFromObjectState (const GS::ObjectState& os);
 GS::UniString SlabReferencePlaneLocationToString (API_SlabReferencePlaneLocationID location);
@@ -302,7 +304,6 @@ void ApplyHatchFillOrientation (const GS::ObjectState& os, API_HatchOrientation&
 // The fill category of a Hatch (API_HatchType::determination): Drafting, Cut or Cover.
 GS::UniString HatchFillCategoryToString (short determination);
 bool HatchFillCategoryFromString (const GS::UniString& str, short& determination);
-
 // The Line Category of a Line, PolyLine, Arc, Circle or Spline (their determination,
 // APILine_DetOrigin/DetContourLine/DetInnerLine): Drafting, Cut or SkinSeparator (definition LineCategory).
 GS::UniString LineCategoryToString (short determination);
@@ -616,6 +617,14 @@ struct SolidElementLinksOfElement {
 
 // Reads every Solid Element Operation link of elemGuid. Defined in CommandBase.cpp.
 GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementLinksOfElement& links);
+
+// Whether the element is in the floor plan database (model elements and the 2D elements drawn
+// on the floor plan). False when its database cannot be determined. Defined in CommandBase.cpp.
+bool IsElementInFloorPlanDatabase (const API_Guid& elemGuid);
+
+// Drags the element by moveVector with ACAPI_Element_Edit (APIEdit_Drag), or a copy of it
+// when withCopy. Defined in CommandBase.cpp.
+GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector, bool withCopy);
 
 // Pushes the named favorite into the tool defaults of expectedTypeId, so a subsequent
 // ACAPI_Element_GetDefaults returns the favorite's settings as the baseline for a new

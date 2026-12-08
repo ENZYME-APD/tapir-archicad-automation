@@ -10,15 +10,16 @@ name: Field Coverage Issues
 #   - While fewer than FIELD_COVERAGE_PARALLEL issues labelled field-coverage
 #     are open (repository variable, default 4), it opens one for the next
 #     fields (tools/field_coverage_issue.py chooses them: the element type with
-#     the most generic-only fields first, whole types, at most six parts of
-#     FIELD_COVERAGE_BATCH fields each, repository variable, default 15; never a
+#     the most generic-only fields first, whole types, at most six parts split
+#     by element type: one type per part, a type of more than FIELD_COVERAGE_BATCH
+#     fields (repository variable, default 15) in several; never a
 #     type of a family an open issue works on - railings, stairs and curtain
 #     walls with their parts, and the other FAMILIES of the script - so two
 #     issues' pull requests never change the same commands at once) and starts the issue bot (claude_issue_triage.yml)
 #     on it.
 #   - The issue bot gives each field a key in its element type's commands and
 #     a check that writes and reads it back, in one pull request or one per
-#     part. The steward, the review, the testers' community test runners
+#     part as the issue's Part column says. The steward, the review, the testers' community test runners
 #     (the pull requests change archicad-addon/Sources/ and add checks, so
 #     they get needs-test) and auto-merge carry them like any bot pull request.
 #   - It closes an issue once none of its fields is generic only on main any
