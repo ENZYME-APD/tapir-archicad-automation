@@ -17,6 +17,8 @@ GS::Optional<GS::UniString> GetCommonSchemaDefinitionsFor (const GS::Array<GS::U
 // annotations, so that Archicad parses far less text while Tapir registers its commands, and with each
 // "$ref": "#/<Name>" written as "#/definitions/<Name>", the way Archicad resolves it. The sources, the docs and
 // GetCommands keep the schemas as they are. A schema that cannot be read only gets its references rewritten.
+// Both write every character outside ASCII as a \uXXXX escape: Archicad's JSON module does not read a schema
+// with such a character in it (#3832).
 GS::UniString ToArchicadSchema (const GS::UniString& schema);
 
 // The schema with each "$ref": "#/<Name>" written as "#/definitions/<Name>" in the text as it is, whitespace and
