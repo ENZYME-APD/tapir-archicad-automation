@@ -13,7 +13,8 @@ name: Field Coverage Issues
 #     fixed; an issue whose pull requests only wait for a test or a person does
 #     not count, so issues waiting for the testers never stop the loop), and
 #     while the pull requests waiting for a test, with six more for each busy
-#     issue, fit in one combined test build (TEST_BUNDLE_MAX, default 40, as
+#     issue, fit in FIELD_COVERAGE_TEST_BUILDS combined test builds (repository
+#     variable, default 3, of TEST_BUNDLE_MAX each, default 40, as
 #     test_bundle.yml), it opens one for the next
 #     fields (tools/field_coverage_issue.py chooses them: the element type with
 #     the most generic-only fields first, whole types, at most six parts split
@@ -119,15 +120,19 @@ jobs:
           REPO: ${{ github.repository }}
           BATCH: ${{ vars.FIELD_COVERAGE_BATCH || '15' }}
           PARALLEL: ${{ vars.FIELD_COVERAGE_PARALLEL || '4' }}
-          # What one combined test build carries (test_bundle.yml): pull requests waiting for a test
-          # beyond it wait for a second session of the testers, so no new issue adds to them then.
-          BACKLOG: ${{ vars.TEST_BUNDLE_MAX || '40' }}
+          # What one combined test build carries (test_bundle.yml), and how many of them the pull
+          # requests waiting for a test may fill (FIELD_COVERAGE_TEST_BUILDS, default 3: two a day are
+          # built, so the testers clear that in about a day and a half of sessions).
+          BUNDLE: ${{ vars.TEST_BUNDLE_MAX || '40' }}
+          BUILDS: ${{ vars.FIELD_COVERAGE_TEST_BUILDS || '3' }}
           LABEL: field-coverage
         run: |
           set -euo pipefail
           case "$BATCH" in ''|*[!0-9]*|0) BATCH=15 ;; esac
           case "$PARALLEL" in ''|*[!0-9]*|0) PARALLEL=4 ;; esac
-          case "$BACKLOG" in ''|*[!0-9]*|0) BACKLOG=40 ;; esac
+          case "$BUNDLE" in ''|*[!0-9]*|0) BUNDLE=40 ;; esac
+          case "$BUILDS" in ''|*[!0-9]*|0) BUILDS=3 ;; esac
+          BACKLOG=$((BUNDLE * BUILDS))
           PARTS=6   # the most pull requests one issue becomes (its split plan's parts)
           script=tools/field_coverage_issue.py
 
@@ -275,7 +280,7 @@ jobs:
           fi
 
           # 3. The next issues, while fewer than PARALLEL are busy and what they may still bring
-          # fits in one combined test build: the pull requests waiting for a test now (the combined
+          # fits in BUILDS combined test builds: the pull requests waiting for a test now (the combined
           # test build's own, labelled do-not-merge, left out) and PARTS for each busy issue.
           waitingTests=0
           for page in 1 2 3; do
@@ -283,14 +288,14 @@ jobs:
             waitingTests=$((waitingTests + $(jq '[.[] | select(.pull_request) | select([.labels[].name] | index("do-not-merge") | not)] | length' <<<"$part")))
             [ "$(jq length <<<"$part")" -lt 100 ] && break
           done
-          echo "Busy issues: $busy of $PARALLEL; pull requests waiting for a test: $waitingTests (one combined test build carries $BACKLOG)."
+          echo "Busy issues: $busy of $PARALLEL; pull requests waiting for a test: $waitingTests ($BUILDS combined test builds carry $BACKLOG)."
           jq '[.[].body]' <<<"$closed" | jq --argjson j "$justClosed" '. + $j' > closed.json
           gh api "repos/$REPO/labels" -f name="$LABEL" -f color=0e8a16 \
             -f description="Command keys for element fields, opened by field_coverage_issues.yml" >/dev/null 2>&1 || true
           opened=""
           while [ "$busy" -lt "$PARALLEL" ]; do
             if [ $((waitingTests + PARTS * (busy + 1))) -gt "$BACKLOG" ]; then
-              echo "No new issue: with $waitingTests pull requests waiting for a test, another issue's could not be tested in one combined test build."; break
+              echo "No new issue: with $waitingTests pull requests waiting for a test, another issue's would not fit in $BUILDS combined test builds."; break
             fi
             echo "$stillOpen" > open-bodies.json
             python3 -I "$script" next coverage.json closed.json open-bodies.json "$BATCH" > body.md
