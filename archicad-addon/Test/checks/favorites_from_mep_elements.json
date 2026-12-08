@@ -1,5 +1,5 @@
 {
-  "title": "CreateFavoritesFromElements and UpdateFavoritesFromElements take MEP elements, which are not API_Elements: a Piping route, whose Favorite keeps its node settings (#3746), and a Piping terminal",
+  "title": "CreateFavoritesFromElements and UpdateFavoritesFromElements take MEP elements, which are not API_Elements: a route, whose Favorite keeps its node and segment settings (#3746), and a terminal",
   "minTapir": "2.2.1",
   "minArchicad": "29",
   "steps": [
@@ -13,22 +13,22 @@
       }
     },
     {
-      "id": "an untouched pipe route",
+      "id": "an untouched duct route",
       "command": "CreateMEPRoutingElements",
       "stopOnFail": true,
       "params": {
         "routingElementsData": [
           {
-            "domain": "Piping",
+            "domain": "Ventilation",
             "nodeCoordinates": [
               {
-                "x": 936,
-                "y": 940,
+                "x": 930,
+                "y": 936,
                 "z": 1
               },
               {
-                "x": 938,
-                "y": 940,
+                "x": 932,
+                "y": 936,
                 "z": 1
               }
             ]
@@ -46,7 +46,7 @@
       ]
     },
     {
-      "id": "a Favorite of the Piping tool's settings, to put them back",
+      "id": "a Favorite of the Ventilation tool's settings, to put them back",
       "command": "CreateFavoritesFromElements",
       "creates": false,
       "params": {
@@ -55,7 +55,7 @@
             "elementId": {
               "guid": "${untouched}"
             },
-            "favorite": "TapirCheck Piping tool before"
+            "favorite": "TapirCheck Ventilation tool before"
           }
         ]
       },
@@ -68,19 +68,147 @@
       ]
     },
     {
-      "id": "the Piping tool's elbow radius factor",
+      "id": "the Ventilation tool's settings are not the duct's below",
       "command": "GetMEPToolDefaults",
       "creates": false,
       "params": {
         "domains": [
-          "Piping"
+          "Ventilation"
         ]
       },
       "expect": [
         {
           "path": "toolDefaults[0].routingElement.routingNode.elbow.factorRadius",
-          "ne": 2.75,
-          "name": "not the route's factor"
+          "ne": 2.75
+        },
+        {
+          "path": "toolDefaults[0].routingElement.routingSegment.crossSectionWidth",
+          "ne": 0.45
+        }
+      ]
+    },
+    {
+      "id": "a duct route",
+      "command": "CreateMEPRoutingElements",
+      "stopOnFail": true,
+      "params": {
+        "routingElementsData": [
+          {
+            "domain": "Ventilation",
+            "nodeCoordinates": [
+              {
+                "x": 934,
+                "y": 936,
+                "z": 1
+              },
+              {
+                "x": 936,
+                "y": 936,
+                "z": 1
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "duct": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "the duct's elbow radius factor and section",
+      "command": "SetMEPRoutingParameters",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${duct}"
+            },
+            "routingNodeParameters": {
+              "elbow": {
+                "factorRadius": 2.75
+              }
+            },
+            "routingSegmentParameters": {
+              "crossSectionWidth": 0.45,
+              "crossSectionHeight": 0.25
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "a Favorite from the duct route",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${duct}"
+            },
+            "favorite": "TapirCheck Duct route favorite"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "created"
+        }
+      ]
+    },
+    {
+      "id": "the duct's Favorite made the Ventilation tool's settings",
+      "command": "ApplyFavoriteToToolDefault",
+      "creates": false,
+      "params": {
+        "favoriteName": "TapirCheck Duct route favorite"
+      },
+      "expect": [
+        {
+          "path": "elementType",
+          "exists": true
+        }
+      ]
+    },
+    {
+      "id": "the tool now has the duct's node and segment settings",
+      "command": "GetMEPToolDefaults",
+      "creates": false,
+      "params": {
+        "domains": [
+          "Ventilation"
+        ]
+      },
+      "expect": [
+        {
+          "path": "toolDefaults[0].routingElement.routingNode.elbow.factorRadius",
+          "approx": 2.75,
+          "name": "elbow radius factor taken over (#3746)"
+        },
+        {
+          "path": "toolDefaults[0].routingElement.routingSegment.crossSectionWidth",
+          "approx": 0.45,
+          "name": "section width taken over (#3746)"
+        },
+        {
+          "path": "toolDefaults[0].routingElement.routingSegment.crossSectionHeight",
+          "approx": 0.25,
+          "name": "section height taken over (#3746)"
         }
       ]
     },
@@ -118,31 +246,6 @@
       ]
     },
     {
-      "id": "the route's elbow radius factor 2.75",
-      "command": "SetMEPRoutingParameters",
-      "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${route}"
-            },
-            "routingNodeParameters": {
-              "elbow": {
-                "factorRadius": 2.75
-              }
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true
-        }
-      ]
-    },
-    {
       "id": "a Favorite from the route",
       "command": "CreateFavoritesFromElements",
       "creates": false,
@@ -173,37 +276,6 @@
         {
           "path": "favorites[*].name",
           "contains": "TapirCheck Pipe route favorite"
-        }
-      ]
-    },
-    {
-      "id": "the route's Favorite made the Piping tool's settings",
-      "command": "ApplyFavoriteToToolDefault",
-      "creates": false,
-      "params": {
-        "favoriteName": "TapirCheck Pipe route favorite"
-      },
-      "expect": [
-        {
-          "path": "elementType",
-          "exists": true
-        }
-      ]
-    },
-    {
-      "id": "the tool now has the route's elbow radius factor",
-      "command": "GetMEPToolDefaults",
-      "creates": false,
-      "params": {
-        "domains": [
-          "Piping"
-        ]
-      },
-      "expect": [
-        {
-          "path": "toolDefaults[0].routingElement.routingNode.elbow.factorRadius",
-          "approx": 2.75,
-          "name": "the Favorite kept the route's node settings (#3746)"
         }
       ]
     },
@@ -324,11 +396,11 @@
   ],
   "teardown": [
     {
-      "id": "the Piping tool's settings put back",
+      "id": "the Ventilation tool's settings put back",
       "command": "ApplyFavoriteToToolDefault",
       "creates": false,
       "params": {
-        "favoriteName": "TapirCheck Piping tool before"
+        "favoriteName": "TapirCheck Ventilation tool before"
       }
     },
     {
@@ -338,7 +410,8 @@
       "params": {
         "favorites": [
           "TapirCheck Pipe route favorite",
-          "TapirCheck Piping tool before",
+          "TapirCheck Duct route favorite",
+          "TapirCheck Ventilation tool before",
           "TapirCheck Piping terminal favorite"
         ]
       }
