@@ -653,9 +653,10 @@ inline GSErrCode SwitchCurrentDatabaseToFloorPlan (API_DatabaseInfo& previousDat
 
 // Makes one database of a scan over every view and layout database the current one, and tells
 // whether to scan it. A database Archicad answers does not exist (APIERR_BADDATABASE) holds no
-// element and is skipped without a warning: a view that was never generated (#3527), or the
-// database of a 3D Document whose Project Map item was deleted, which Archicad still lists
-// (#3814). Any other failure is named in `warnings`, with its error code.
+// element and is skipped without a warning: a view that was never generated (#3527), or a
+// database whose window was never opened, such as a new 3D Document's, which Archicad lists
+// but answers this way until it is opened (#3159, #3814). Any other failure is named in
+// `warnings`, with its error code.
 bool ChangeToScannedDatabase (const API_DatabaseInfo& database, GS::Array<GS::UniString>& warnings);
 
 bool LoadElementHeaderByGuid (const API_Guid& elementGuid, API_Elem_Head& elementHeader);

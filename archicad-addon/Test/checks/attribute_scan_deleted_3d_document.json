@@ -1,5 +1,5 @@
 {
-  "title": "DeleteAndReplaceAttributes gives no warning for the database of a 3D Document whose Project Map item was deleted (#3814)",
+  "title": "DeleteAndReplaceAttributes gives no warning for the database of a 3D Document that was never opened (#3814)",
   "minTapir": "2.1.1",
   "minArchicad": "27",
   "steps": [
@@ -40,7 +40,7 @@
       ]
     },
     {
-      "id": "without a deleted 3D Document: replace A by B, dry run",
+      "id": "without the 3D Document: replace A by B, dry run",
       "command": "DeleteAndReplaceAttributes",
       "creates": false,
       "params": {
@@ -54,18 +54,27 @@
       ]
     },
     {
-      "id": "a 3D Document",
+      "id": "a 3D Document, never opened",
       "command": "Create3DDocuments",
       "creates": false,
       "params": {
         "documentsData": [
-          { "name": "TapirCheck 3814 deleted 3D Document", "referenceId": "TC3814" }
+          { "name": "TapirCheck 3814 unopened 3D Document", "referenceId": "TC3814" }
         ]
       },
       "save": { "docNav": "databases[0].navigatorItemId.guid" },
       "expect": [
         { "path": "databases[0].databaseId.guid", "exists": true, "name": "3D Document created" },
         { "path": "databases[0].navigatorItemId.guid", "exists": true, "name": "its Project Map item found" }
+      ]
+    },
+    {
+      "id": "the item is a 3D Document",
+      "command": "Get3DDocumentSettings",
+      "creates": false,
+      "params": { "navigatorItemId": { "guid": "${docNav}" } },
+      "expect": [
+        { "path": "settings", "exists": true, "name": "read as a 3D Document" }
       ]
     },
     {
@@ -78,16 +87,7 @@
       ]
     },
     {
-      "id": "delete the 3D Document's Project Map item",
-      "command": "DeleteNavigatorItems",
-      "creates": false,
-      "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${docNav}" } } ] },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "Project Map item deleted" }
-      ]
-    },
-    {
-      "id": "after the deleted 3D Document: replace A by B, dry run",
+      "id": "with the unopened 3D Document: replace A by B, dry run",
       "command": "DeleteAndReplaceAttributes",
       "creates": false,
       "params": {
@@ -97,11 +97,11 @@
       },
       "expect": [
         { "path": "attributes[0].error", "exists": false, "name": "no error" },
-        { "path": "attributes[0].warnings", "exists": false, "name": "no warning about the deleted 3D Document's database (before #3814: 'could not be opened, so its elements were not checked')" }
+        { "path": "attributes[0].warnings", "exists": false, "name": "no warning about the unopened 3D Document's database (before #3814: 'could not be opened, so its elements were not checked'; with this change a remaining warning names Archicad's error code)" }
       ]
     },
     {
-      "id": "after the deleted 3D Document: replace A by B",
+      "id": "with the unopened 3D Document: replace A by B",
       "command": "DeleteAndReplaceAttributes",
       "creates": false,
       "params": {
@@ -110,7 +110,7 @@
       },
       "expect": [
         { "path": "attributes[0].error", "exists": false, "name": "no error" },
-        { "path": "attributes[0].warnings", "exists": false, "name": "no warning about the deleted 3D Document's database" }
+        { "path": "attributes[0].warnings", "exists": false, "name": "no warning about the unopened 3D Document's database" }
       ]
     }
   ],
