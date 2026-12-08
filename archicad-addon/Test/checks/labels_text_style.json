@@ -8,6 +8,7 @@
       "params": {
         "labelsData": [
           { "labelClass": "Text", "text": "Tapir label style", "textWay": "General",
+            "leaderLine": { "hasLeaderLine": true, "leaderShape": "Segmented" },
             "style": {
               "penIndex": 5, "bold": true, "italic": false, "underline": true,
               "justification": "Center", "height": 3.5, "angle": 0.25,
@@ -32,6 +33,8 @@
       "params": { "elements": [ { "elementId": { "guid": "${l1}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].details.labelClass", "eq": "Text", "name": "a text label" },
+        { "path": "detailsOfElements[0].details.hasLeaderLine", "eq": true, "name": "the given leader line, not the Label tool default's" },
+        { "path": "detailsOfElements[0].details.leaderLine.leaderShape", "eq": "Segmented", "name": "a segmented leader line, not the Label tool default's shape" },
         { "path": "detailsOfElements[0].details.text", "eq": "Tapir label style", "name": "text kept" },
         { "path": "detailsOfElements[0].details.style.penIndex", "eq": 5, "name": "created: pen (u.text.pen)" },
         { "path": "detailsOfElements[0].details.style.bold", "eq": true, "name": "created: bold (u.text.faceBits)" },
