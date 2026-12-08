@@ -8,7 +8,11 @@
         "totals": {"commits": 4321, "discordMessages": 12345, "discordMembers": 678,
                    "discordMembersChange": {"diff": 23, "days": 30}, "participants": 234},
         "topContributors": [{"name": "Jane Doe", "login": "janedoe", "commits": 120, "reports": 6,
-                             "tests": 3}, ...]}
+                             "tests": 3, "since": "2025-04",
+                             "commands": {"count": 37, "names": ["CreateWalls", ...]},
+                             "components": {"count": 3, "names": ["Walls", ...]},
+                             "scripts": ["Room Finishes Schedule", ...],
+                             "notes": ["CreateWalls takes a favorite's name.", ...]}, ...]}
    Every key but "version" is optional, and so is every key inside "totals".
    months: the months follow one another without gaps, oldest first, from the first month of the
    project; the current, unfinished month is left out, or its values read as a drop. The chart
@@ -36,6 +40,14 @@
    that only differ in case or accents are one person, and so are the names in ALIASES. The five
    with the most commits, reports and tests together are shown, each with the counts above 0 as
    separate numbers ("44 commits · 11 reports · 24 tests"), never their sum.
+   Each name opens a profile (details/summary, so a tap or Enter opens it without this script's
+   help) of what their work brought, each part only when there is one: "since", the month of their
+   first commit; "commands" and "components", the JSON commands and Grasshopper components there today
+   whose first commit credits them (as author or co-author, so the person who asked for a command the
+   issue bot wrote is credited too), with how many and the newest names (a command links to its
+   reference); "scripts", the marketplace scripts they shared; "notes", the newest lines of the
+   release notes from their commits, in English like the release notes; and links to their GitHub
+   profile and their pull requests. The profile of a person listed under two names joins both.
    When the file cannot be read, or a part of it does not look right, that part stays hidden: a
    number that can't be read is left out, not shown wrong. Every text shown is in the page's HTML
    (data-change, data-commit(s), data-report(s), data-test(s), data-chart-label, data-months and
@@ -609,6 +621,46 @@
     // A GitHub login: letters, digits and single hyphens, at most 39 characters.
     var LOGIN_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 
+    // The names a profile shows of each list; the count says how many there are in all.
+    var PROFILE_NAMES = 6;
+    var PROFILE_NOTES = 3;
+    var MONTH_IN_DATA = /^([0-9]{4})-(0[1-9]|1[0-2])$/;
+    var COMMAND_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
+
+    function strings (list) {
+        return Array.isArray (list) ? list.filter (function (item) { return typeof item === 'string' && item.trim (); }) : [];
+    }
+
+    // Adds what one entry of community.json says a person brought to what is known of them.
+    function addProfile (person, entry) {
+        if (typeof entry.since === 'string' && MONTH_IN_DATA.test (entry.since) && (!person.since || entry.since < person.since)) {
+            person.since = entry.since;
+        }
+        ['commands', 'components'].forEach (function (kind) {
+            var value = entry[kind];
+            if (!value || typeof value !== 'object') {
+                return;
+            }
+            var names = strings (value.names).filter (function (name) { return COMMAND_NAME.test (name); });
+            var count = isCount (value.count) ? Math.max (value.count, names.length) : names.length;
+            if (count > 0) {
+                person[kind].count += count;
+                names.forEach (function (name) {
+                    if (person[kind].names.indexOf (name) < 0) {
+                        person[kind].names.push (name);
+                    }
+                });
+            }
+        });
+        ['scripts', 'notes'].forEach (function (kind) {
+            strings (entry[kind]).forEach (function (item) {
+                if (person[kind].indexOf (item) < 0) {
+                    person[kind].push (item);
+                }
+            });
+        });
+    }
+
     function total (person) {
         return person.commits + person.reports + person.tests;
     }
@@ -636,7 +688,10 @@
             var alias = aliasOf[personKey (entry.name)];
             var name = alias || entry.name.trim ();
             var key = personKey (name);
-            var person = people[key] || (people[key] = { name: name, login: null, commits: 0, reports: 0, tests: 0, shownBy: -1 });
+            var person = people[key] || (people[key] = {
+                name: name, login: null, commits: 0, reports: 0, tests: 0, shownBy: -1, since: null,
+                commands: { count: 0, names: [] }, components: { count: 0, names: [] }, scripts: [], notes: [] });
+            addProfile (person, entry);
             var counts = {};
             CONTRIBUTIONS.forEach (function (kind) {
                 counts[kind] = isCount (entry[kind]) ? entry[kind] : 0;
@@ -670,6 +725,108 @@
         return format (list.getAttribute (attribute) || list.getAttribute ('data-' + kind), { count: count.toLocaleString (LOCALE) });
     }
 
+    // "July 2024" in the page's language.
+    function monthText (month) {
+        var match = MONTH_IN_DATA.exec (month);
+        var date = new Date (Date.UTC (Number (match[1]), Number (match[2]) - 1, 15));
+        try {
+            return date.toLocaleDateString (LOCALE, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+        } catch (e) {
+            return month;
+        }
+    }
+
+    function element (tag, className, text) {
+        var node = document.createElement (tag);
+        if (className) {
+            node.className = className;
+        }
+        if (text !== undefined) {
+            node.textContent = text;
+        }
+        return node;
+    }
+
+    function link (text, href) {
+        var node = element ('a', '', text);
+        node.href = href;
+        return node;
+    }
+
+    // One part of a profile: its heading ("37 JSON commands") and what is in it.
+    function profilePart (list, kind, count, content) {
+        var part = element ('div', 'profile-part');
+        part.appendChild (element ('p', 'profile-head', countText (list, kind, count)));
+        part.appendChild (content);
+        return part;
+    }
+
+    // The newest names of a list as chips, a command linked to its reference, and "and 31 more"
+    // (a link to moreHref when there is one).
+    function nameChips (list, names, count, href, moreHref, tag) {
+        var chips = element ('ul', 'profile-names');
+        names.slice (0, PROFILE_NAMES).forEach (function (name) {
+            var item = element ('li');
+            var code = element (tag || 'code', 'chip', name);
+            if (href) {
+                var anchor = link ('', href (name));
+                anchor.appendChild (code);
+                item.appendChild (anchor);
+            } else {
+                item.appendChild (code);
+            }
+            chips.appendChild (item);
+        });
+        var more = count - Math.min (names.length, PROFILE_NAMES);
+        if (more > 0) {
+            var text = format (list.getAttribute ('data-more'), { count: more.toLocaleString (LOCALE) });
+            var item = element ('li', 'more');
+            item.appendChild (moreHref ? link (text, moreHref) : document.createTextNode (text));
+            chips.appendChild (item);
+        }
+        return chips;
+    }
+
+    // What a person's work brought, under their name; null when there is nothing to show.
+    function profile (list, person) {
+        var panel = element ('div', 'profile');
+        if (person.since) {
+            panel.appendChild (element ('p', 'profile-since', format (list.getAttribute ('data-since'), { month: monthText (person.since) })));
+        }
+        if (person.commands.count > 0) {
+            panel.appendChild (profilePart (list, 'commands', person.commands.count, nameChips (list, person.commands.names, person.commands.count, function (name) {
+                return '../archicad-addon/#' + name;
+            }, null)));
+        }
+        if (person.components.count > 0) {
+            panel.appendChild (profilePart (list, 'components', person.components.count,
+                nameChips (list, person.components.names, person.components.count, null, null)));
+        }
+        if (person.scripts.length > 0) {
+            panel.appendChild (profilePart (list, 'scripts', person.scripts.length,
+                nameChips (list, person.scripts, person.scripts.length, null, '../scripts/', 'span')));
+        }
+        if (person.notes.length > 0) {
+            var notes = element ('ul', 'profile-notes');
+            notes.lang = 'en';
+            person.notes.slice (0, PROFILE_NOTES).forEach (function (note) {
+                notes.appendChild (element ('li', '', note));
+            });
+            var part = element ('div', 'profile-part');
+            part.appendChild (element ('p', 'profile-head', list.getAttribute ('data-notes')));
+            part.appendChild (notes);
+            panel.appendChild (part);
+        }
+        if (person.login) {
+            var links = element ('p', 'profile-links');
+            links.appendChild (link (list.getAttribute ('data-github'), 'https://github.com/' + person.login));
+            links.appendChild (link (list.getAttribute ('data-pulls'),
+                'https://github.com/ENZYME-APD/tapir-archicad-automation/pulls?q=is%3Apr+author%3A' + person.login));
+            panel.appendChild (links);
+        }
+        return panel.childNodes.length > 0 ? panel : null;
+    }
+
     function renderMomentum (data) {
         var totals = data && data.version === 1 && data.totals && typeof data.totals === 'object' ? data.totals : {};
         var shown = 0;
@@ -701,12 +858,7 @@
         list.textContent = '';
         people.forEach (function (person) {
             var item = document.createElement ('li');
-            var name = document.createElement (person.login ? 'a' : 'span');
-            name.className = 'name';
-            name.textContent = person.name;
-            if (person.login) {
-                name.href = 'https://github.com/' + person.login;
-            }
+            var name = element ('span', 'name', person.name);
             // Each count above 0 on its own, never their sum.
             var counts = document.createElement ('span');
             counts.className = 'counts';
@@ -718,8 +870,21 @@
                 count.textContent = countText (list, kind, person[kind]);
                 counts.appendChild (count);
             });
-            item.appendChild (name);
-            item.appendChild (counts);
+            var panel = profile (list, person);
+            if (panel) {
+                // The name and counts open the profile: a details element, so it works by keyboard
+                // and screen reader as it is.
+                var details = element ('details');
+                var summary = element ('summary');
+                summary.appendChild (name);
+                summary.appendChild (counts);
+                details.appendChild (summary);
+                details.appendChild (panel);
+                item.appendChild (details);
+            } else {
+                item.appendChild (name);
+                item.appendChild (counts);
+            }
             list.appendChild (item);
         });
         box.hidden = people.length === 0;

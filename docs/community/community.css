@@ -18,14 +18,42 @@
 /* Each row is a small grid: the rank, then the name with the counts always on the line under it, so
    every row looks the same at every width (a counts line that fitted beside one name and not the next
    jumped to the right of a second line). */
-.contributor-list li { counter-increment: rank; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--line) }
-.contributor-list li::before { content: counter(rank, decimal-leading-zero); font: 700 .75rem var(--mono); color: var(--link) }
+.contributor-list > li { counter-increment: rank; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--line) }
+.contributor-list > li::before { content: counter(rank, decimal-leading-zero); font: 700 .75rem var(--mono); color: var(--link); font-variant-numeric: tabular-nums }
 .contributor-list .name { font-weight: 600 }
 .contributor-list a.name { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px }
 .contributor-list a.name:hover { text-decoration-color: currentColor }
 /* The counts wrap between the numbers ("44 commits · 11 reports · 24 tests"), never inside one. */
 .contributor-list .counts { grid-column: 2; color: var(--muted); font: 500 .8125rem var(--mono); font-variant-numeric: tabular-nums }
 .contributor-list .counts span { white-space: nowrap }
+/* A name opens the person's profile, what their work brought (community.js): the name and counts are
+   the summary, with a chevron after the name like the folded text of site.css (details.reveal), and
+   the open profile takes the whole row of the grid so its chips have room. */
+.contributor-list > li:has(> details[open]) { grid-column: 1 / -1 }
+.contributor-list details { grid-column: 2; min-width: 0 }
+.contributor-list summary { display: grid; gap: 2px; cursor: pointer; list-style: none }
+.contributor-list summary::-webkit-details-marker { display: none }
+.contributor-list summary .name { display: inline-flex; align-items: center; gap: 8px; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px }
+.contributor-list summary .name::after {
+    content: ""; flex: none; width: 6px; height: 6px; margin-top: -3px; border-right: 2px solid var(--link); border-bottom: 2px solid var(--link);
+    transform: rotate(45deg); transition: transform .15s ease }
+.contributor-list details[open] summary .name::after { margin-top: 3px; transform: rotate(-135deg) }
+.contributor-list summary:hover .name, .contributor-list summary:focus-visible .name { text-decoration-color: currentColor }
+.contributor-list summary .counts { grid-column: auto }
+.profile { display: grid; gap: 12px; margin-top: 12px; padding: 16px 0 4px; border-top: 1px dashed var(--line) }
+.profile p { margin: 0 }
+.profile-since { color: var(--muted); font-size: .875rem }
+.profile .profile-head { margin-bottom: 8px; font-size: .875rem; font-weight: 700 }
+.profile-names { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px }
+.profile-names li { display: inline-flex; align-items: center }
+.profile-names .chip { display: inline-block; padding: 2px 8px; border: 1px solid var(--line); background: var(--bg); font-size: .875rem; font-weight: 600; overflow-wrap: anywhere }
+.profile-names code.chip { font: 500 .8125rem var(--mono) }
+.profile-names a { text-decoration: none }
+.profile-names a .chip { color: var(--link) }
+.profile-names a:hover .chip { border-color: currentColor }
+.profile-names .more { color: var(--muted); font-size: .8125rem }
+.profile-notes { margin: 0; padding-left: 20px; display: grid; gap: 4px; max-width: 46em; font-size: .875rem }
+.profile-links { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: .875rem; font-weight: 600 }
 
 /* The growth chart, drawn by community.js as inline SVG: commits, issues and pull requests, and
    Discord messages stacked per month (moss, ochre, light moss: dark to light, so they differ in
@@ -162,7 +190,8 @@
 :root:root .contributors, :root:root .activity-card { border: 1px solid var(--line); border-radius: var(--radius-card) }
 :root:root .growth-tip { border-color: var(--line); border-radius: var(--radius-control) }
 :root:root .growth-legend { font-family: var(--body); font-weight: 600; letter-spacing: normal; text-transform: none }
-:root:root .contributor-list li::before, :root:root .contributor-list .counts { font-family: var(--body) }
+:root:root .contributor-list > li::before, :root:root .contributor-list .counts { font-family: var(--body) }
+:root:root .profile-names .chip { border-radius: var(--radius-control) }
 /* The map: a card with a light line and 12 px corners, the towns and the country bars in the link
    colour (so they follow the Display menu's Accent, and are blue in High contrast), and the town
    label with 8 px corners. */

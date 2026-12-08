@@ -80,14 +80,25 @@
     'Discord members <span class="change"></span>': 'Membres Discord <span class="change"></span>',
     'People taking part, last 12 months': 'Personnes participantes, 12 derniers mois',
     'Top contributors': 'Principaux contributeurs',
-    'Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed).':
-        'Sont comptés : les commits (co-auteurs compris), les issues signalées qu\'un correctif fusionné a fermées, et les pull requests testées dans Archicad (réussies ou non).',
+    'Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed). Tap a name to see what their work brought to Tapir.':
+        'Sont comptés : les commits (co-auteurs compris), les issues signalées qu\'un correctif fusionné a fermées, et les pull requests testées dans Archicad (réussies ou non). Touchez un nom pour voir ce que son travail a apporté à Tapir.',
     '{count} commit': '{count} commit',
     '{count} commits': '{count} commits',
     '{count} report': '{count} signalement',
     '{count} reports': '{count} signalements',
     '{count} test': '{count} test',
     '{count} tests': '{count} tests',
+    'Contributing since {month}': 'Contribue depuis {month}',
+    '{count} JSON command': '{count} commande JSON',
+    '{count} JSON commands': '{count} commandes JSON',
+    '{count} Grasshopper component': '{count} composant Grasshopper',
+    '{count} Grasshopper components': '{count} composants Grasshopper',
+    '{count} script shared': '{count} script partagé',
+    '{count} scripts shared': '{count} scripts partagés',
+    'In the release notes': 'Dans les notes de version',
+    'and {count} more': 'et {count} de plus',
+    'GitHub profile': 'Profil GitHub',
+    'Their pull requests': 'Ses pull requests',
 
     // Growth
     'Commits, issues and pull requests, and Discord messages per month, stacked, with the number of Discord members as a line, {first} to {last}. The table below lists every number.':

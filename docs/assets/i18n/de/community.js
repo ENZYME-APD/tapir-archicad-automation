@@ -80,14 +80,25 @@
     'Discord members <span class="change"></span>': 'Discord-Mitglieder <span class="change"></span>',
     'People taking part, last 12 months': 'Beteiligte Personen, letzte 12 Monate',
     'Top contributors': 'Die aktivsten Mitwirkenden',
-    'Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed).':
-        'Gezählt werden Commits (Co-Autoren eingeschlossen), von ihnen gemeldete Issues, die ein zusammengeführter Fix geschlossen hat, und Pull Requests, die sie in Archicad getestet haben (bestanden oder nicht).',
+    'Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed). Tap a name to see what their work brought to Tapir.':
+        'Gezählt werden Commits (Co-Autoren eingeschlossen), von ihnen gemeldete Issues, die ein zusammengeführter Fix geschlossen hat, und Pull Requests, die sie in Archicad getestet haben (bestanden oder nicht). Tippen Sie auf einen Namen, um zu sehen, was die Arbeit dieser Person Tapir gebracht hat.',
     '{count} commit': '{count} Commit',
     '{count} commits': '{count} Commits',
     '{count} report': '{count} Meldung',
     '{count} reports': '{count} Meldungen',
     '{count} test': '{count} Test',
     '{count} tests': '{count} Tests',
+    'Contributing since {month}': 'Dabei seit {month}',
+    '{count} JSON command': '{count} JSON-Befehl',
+    '{count} JSON commands': '{count} JSON-Befehle',
+    '{count} Grasshopper component': '{count} Grasshopper-Komponente',
+    '{count} Grasshopper components': '{count} Grasshopper-Komponenten',
+    '{count} script shared': '{count} geteiltes Skript',
+    '{count} scripts shared': '{count} geteilte Skripte',
+    'In the release notes': 'In den Versionshinweisen',
+    'and {count} more': 'und {count} weitere',
+    'GitHub profile': 'GitHub-Profil',
+    'Their pull requests': 'Ihre Pull Requests',
 
     // Growth
     'Commits, issues and pull requests, and Discord messages per month, stacked, with the number of Discord members as a line, {first} to {last}. The table below lists every number.':

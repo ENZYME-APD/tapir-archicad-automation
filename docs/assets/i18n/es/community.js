@@ -80,14 +80,25 @@
     'Discord members <span class="change"></span>': 'Miembros de Discord <span class="change"></span>',
     'People taking part, last 12 months': 'Personas que participan, últimos 12 meses',
     'Top contributors': 'Principales colaboradores',
-    'Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed).':
-        'Se cuentan los commits (coautores incluidos), los issues que informaron y que cerró una corrección fusionada, y las pull requests que probaron en Archicad (con éxito o no).',
+    'Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed). Tap a name to see what their work brought to Tapir.':
+        'Se cuentan los commits (coautores incluidos), los issues que informaron y que cerró una corrección fusionada, y las pull requests que probaron en Archicad (con éxito o no). Toque un nombre para ver lo que su trabajo ha aportado a Tapir.',
     '{count} commit': '{count} commit',
     '{count} commits': '{count} commits',
     '{count} report': '{count} informe',
     '{count} reports': '{count} informes',
     '{count} test': '{count} prueba',
     '{count} tests': '{count} pruebas',
+    'Contributing since {month}': 'Contribuye desde {month}',
+    '{count} JSON command': '{count} comando JSON',
+    '{count} JSON commands': '{count} comandos JSON',
+    '{count} Grasshopper component': '{count} componente de Grasshopper',
+    '{count} Grasshopper components': '{count} componentes de Grasshopper',
+    '{count} script shared': '{count} script compartido',
+    '{count} scripts shared': '{count} scripts compartidos',
+    'In the release notes': 'En las notas de la versión',
+    'and {count} more': 'y {count} más',
+    'GitHub profile': 'Perfil de GitHub',
+    'Their pull requests': 'Sus pull requests',
 
     // Growth
     'Commits, issues and pull requests, and Discord messages per month, stacked, with the number of Discord members as a line, {first} to {last}. The table below lists every number.':

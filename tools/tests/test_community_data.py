@@ -5,8 +5,12 @@ reading only what changed since, on GitHub and on Discord (both faked here).
 """
 
 import datetime
+import json
+import os
 import pathlib
+import subprocess
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -205,6 +209,83 @@ class TopContributorsTest (unittest.TestCase):
     def test_two_accounts_of_one_person_are_counted_together (self):
         top = community.top_contributors ([], {}, {}, {'stef-anl': 1}, {'Ste-Fan-L': 24, 'Stef-anL': 10})
         self.assertEqual (top, [{'name': 'Ste-Fan-L', 'login': 'Ste-Fan-L', 'commits': 0, 'reports': 1, 'tests': 34}])
+
+    def test_the_profile_joins_every_name_of_a_person (self):
+        credits = [('2025-04-02T10:00:00+02:00', 'Jane Doe'), ('2026-01-05T10:00:00+01:00', 'Jane Doe'),
+                   ('2024-11-20T10:00:00+01:00', 'jdoe')]
+        addresses = {'Jane Doe': {'github:janedoe'}, 'jdoe': {'github:janedoe'}}
+        commands = ['Command%d' % number for number in range (9)]
+        brought = {'Jane Doe': {'commands': commands[:5], 'components': [], 'notes': ['New note.', 'Older note.']},
+                   'jdoe': {'commands': commands[5:], 'components': ['Walls'], 'notes': ['Old note.', 'New note.', 'Oldest.']}}
+        top = community.top_contributors (credits, addresses, {}, {}, {}, brought=brought,
+                                          scripts={'janedoe': ['Room Finishes Schedule']})
+        self.assertEqual (len (top), 1)
+        person = top[0]
+        self.assertEqual ((person['name'], person['login'], person['commits']), ('Jane Doe', 'janedoe', 3))
+        self.assertEqual (person['since'], '2024-11')
+        self.assertEqual (person['commands'], {'count': 9, 'names': commands[:community.PROFILE_NAMES]})
+        self.assertEqual (person['components'], {'count': 1, 'names': ['Walls']})
+        self.assertEqual (person['scripts'], ['Room Finishes Schedule'])
+        self.assertEqual (person['notes'], ['New note.', 'Older note.', 'Old note.'])
+
+    def test_a_person_without_a_profile_has_only_the_counts (self):
+        top = community.top_contributors ([], {}, {}, {'reporter': 2}, {}, brought={}, scripts={})
+        self.assertEqual (top, [{'name': 'reporter', 'login': 'reporter', 'commits': 0, 'reports': 2, 'tests': 0}])
+
+
+class AchievementsTest (unittest.TestCase):
+    """What a person's commits brought, read from a small repository made here."""
+
+    def git (self, *args, env=None):
+        return subprocess.run (['git', *args], cwd=self.folder, check=True, capture_output=True, text=True,
+                               env=dict (os.environ, **(env or {}))).stdout
+
+    def commit (self, author, message, files, day):
+        for path, text in files.items ():
+            full = pathlib.Path (self.folder, path)
+            if text is None:
+                full.unlink ()
+                continue
+            full.parent.mkdir (parents=True, exist_ok=True)
+            full.write_text (text, encoding='utf-8')
+        self.git ('add', '-A')
+        date = f'2026-0{day}-01T12:00:00+00:00'
+        self.git ('commit', '-q', '-m', message, env={'GIT_AUTHOR_NAME': author, 'GIT_AUTHOR_EMAIL': author.lower () + '@example.com',
+                                                         'GIT_COMMITTER_NAME': 'x', 'GIT_COMMITTER_EMAIL': 'x@example.com',
+                                                         'GIT_AUTHOR_DATE': date, 'GIT_COMMITTER_DATE': date})
+        return self.git ('rev-parse', 'HEAD').strip ()
+
+    def setUp (self):
+        self.temp = tempfile.TemporaryDirectory ()
+        self.folder = self.temp.name
+        self.git ('init', '-q')
+        self.cwd = os.getcwd ()
+        self.addCleanup (os.chdir, self.cwd)
+        self.addCleanup (self.temp.cleanup)
+
+    def test_commands_components_scripts_and_notes (self):
+        main = community.ADDON_MAIN
+        component = community.COMPONENTS + '/Elements/{}Component.cs'
+        guid = 'public override Guid ComponentGuid => new Guid ("1");'
+        self.commit ('Ann', 'Add CreateWalls', {main: 'RegisterCommand<CreateWallsCommand> (group);\n',
+                                                component.format ('CreateWalls'): 'class CreateWallsComponent { ' + guid + ' }'}, 1)
+        self.commit ('Claude', 'Add GetWalls\n\nRelease-note: GetWalls reads walls.\n'
+                               'Co-authored-by: Bob <bob@example.com>',
+                     {main: 'RegisterCommand<CreateWallsCommand> (group);\nRegisterCommand<GetWallsCommand> (group);\n',
+                      component.format ('Base'): 'public abstract class BaseComponent { ' + guid + ' }',
+                      component.format ('Gone'): 'class GoneComponent { ' + guid + ' }'}, 2)
+        wrong = self.commit ('Bob', 'Fix\n\nRelease-note: A wrong line.', {'readme.txt': 'a'}, 3)
+        self.commit ('Bob', 'Remove Gone\n\nRelease-withdraw: ' + wrong[:9], {component.format ('Gone'): None}, 4)
+        listing = {'name': 'Wall Report', 'author': {'name': 'Bob', 'github': 'Bob-B'}}
+        self.commit ('Bob', 'Share a script', {'marketplace/wall-report/listing.json': json.dumps (listing)}, 5)
+        os.chdir (self.folder)
+        commits, credits, addresses, samples, credited = community.read_commits ()
+        brought = community.achievements (credited)
+        self.assertEqual (brought['Ann'], {'commands': ['CreateWalls'], 'components': ['CreateWalls'], 'notes': []})
+        # The bot's commit credits its co-author; an abstract base and a removed component are not components.
+        self.assertEqual (brought['Bob'], {'commands': ['GetWalls'], 'components': [], 'notes': ['GetWalls reads walls.']})
+        self.assertNotIn ('Claude', brought)
+        self.assertEqual (community.marketplace_authors (), {'bob-b': ['Wall Report']})
 
 
 if __name__ == '__main__':

@@ -80,14 +80,25 @@
     'Discord members <span class="change"></span>': 'Discord सदस्य <span class="change"></span>',
     'People taking part, last 12 months': 'भाग लेने वाले लोग, पिछले 12 महीने',
     'Top contributors': 'सबसे ज़्यादा योगदान देने वाले',
-    'Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed).':
-        'गिनती में: कमिट (co-authors समेत), उनके रिपोर्ट किए issues जिन्हें merge हुए fix ने बंद किया, और pull requests जिन्हें उन्होंने Archicad में टेस्ट किया (पास या फ़ेल)।',
+    'Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed). Tap a name to see what their work brought to Tapir.':
+        'गिनती में: कमिट (co-authors समेत), उनके रिपोर्ट किए issues जिन्हें merge हुए fix ने बंद किया, और pull requests जिन्हें उन्होंने Archicad में टेस्ट किया (पास या फ़ेल)। कोई नाम टैप करें और देखें कि उनके काम ने Tapir को क्या दिया।',
     '{count} commit': '{count} कमिट',
     '{count} commits': '{count} कमिट',
     '{count} report': '{count} रिपोर्ट',
     '{count} reports': '{count} रिपोर्ट',
     '{count} test': '{count} टेस्ट',
     '{count} tests': '{count} टेस्ट',
+    'Contributing since {month}': '{month} से योगदान',
+    '{count} JSON command': '{count} JSON कमांड',
+    '{count} JSON commands': '{count} JSON कमांड',
+    '{count} Grasshopper component': '{count} Grasshopper कंपोनेंट',
+    '{count} Grasshopper components': '{count} Grasshopper कंपोनेंट',
+    '{count} script shared': '{count} स्क्रिप्ट शेयर की',
+    '{count} scripts shared': '{count} स्क्रिप्ट शेयर कीं',
+    'In the release notes': 'रिलीज़ नोट्स में',
+    'and {count} more': 'और {count}',
+    'GitHub profile': 'GitHub प्रोफ़ाइल',
+    'Their pull requests': 'उनके pull requests',
 
     // Growth
     'Commits, issues and pull requests, and Discord messages per month, stacked, with the number of Discord members as a line, {first} to {last}. The table below lists every number.':

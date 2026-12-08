@@ -80,14 +80,25 @@
     'Discord members <span class="change"></span>': 'Membri di Discord <span class="change"></span>',
     'People taking part, last 12 months': 'Persone che partecipano, ultimi 12 mesi',
     'Top contributors': 'Principali contributori',
-    'Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed).':
-        'Si contano i commit (coautori inclusi), le issue segnalate che una correzione unita ha chiuso e le pull request provate in Archicad (riuscite o no).',
+    'Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed). Tap a name to see what their work brought to Tapir.':
+        'Si contano i commit (coautori inclusi), le issue segnalate che una correzione unita ha chiuso e le pull request provate in Archicad (riuscite o no). Tocca un nome per vedere che cosa il suo lavoro ha portato a Tapir.',
     '{count} commit': '{count} commit',
     '{count} commits': '{count} commit',
     '{count} report': '{count} segnalazione',
     '{count} reports': '{count} segnalazioni',
     '{count} test': '{count} test',
     '{count} tests': '{count} test',
+    'Contributing since {month}': 'Contribuisce dal {month}',
+    '{count} JSON command': '{count} comando JSON',
+    '{count} JSON commands': '{count} comandi JSON',
+    '{count} Grasshopper component': '{count} componente Grasshopper',
+    '{count} Grasshopper components': '{count} componenti Grasshopper',
+    '{count} script shared': '{count} script condiviso',
+    '{count} scripts shared': '{count} script condivisi',
+    'In the release notes': 'Nelle note di rilascio',
+    'and {count} more': 'e altri {count}',
+    'GitHub profile': 'Profilo GitHub',
+    'Their pull requests': 'Le sue pull request',
 
     // Growth
     'Commits, issues and pull requests, and Discord messages per month, stacked, with the number of Discord members as a line, {first} to {last}. The table below lists every number.':

@@ -1075,7 +1075,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   the people in `Co-authored-by` trailers, bots and AI assistants left out, each
   person once whatever names and addresses they used), and publishes
   `community.json` to the `site-data` branch (never to `main`), read by
-  `docs/community/community.js` (the Momentum figures and the growth chart). It reads only what
+  `docs/community/community.js` (the Momentum figures and the growth chart). Each top contributor also
+  gets a profile, opened from their name on the page: the month of their first commit, the JSON commands and
+  Grasshopper components there today whose first commit credits them (as author or co-author), the
+  marketplace scripts they shared and the newest `Release-note:` lines of their commits. It reads only what
   changed since the last run, from `community-state.json` next to it (the counts so far, the issues
   and pull requests, how far each Discord channel was read; Discord authors and commit addresses
   only as hashes), and everything again every 28 days, without that file, or when run by hand with

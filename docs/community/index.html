@@ -189,12 +189,18 @@
                 </div>
                 <div class="contributors" id="top-contributors" hidden>
                     <h3 data-i18n>Top contributors</h3>
-                    <p class="contributors-note" data-i18n>Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed).</p>
+                    <p class="contributors-note" data-i18n>Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed). Tap a name to see what their work brought to Tapir.</p>
                     <ol class="contributor-list"
                         data-commit="{count} commit" data-commits="{count} commits"
                         data-report="{count} report" data-reports="{count} reports"
                         data-test="{count} test" data-tests="{count} tests"
-                        data-i18n-attrs="data-commit data-commits data-report data-reports data-test data-tests"></ol>
+                        data-since="Contributing since {month}"
+                        data-command="{count} JSON command" data-commands="{count} JSON commands"
+                        data-component="{count} Grasshopper component" data-components="{count} Grasshopper components"
+                        data-script="{count} script shared" data-scripts="{count} scripts shared"
+                        data-notes="In the release notes" data-more="and {count} more"
+                        data-github="GitHub profile" data-pulls="Their pull requests"
+                        data-i18n-attrs="data-commit data-commits data-report data-reports data-test data-tests data-since data-command data-commands data-component data-components data-script data-scripts data-notes data-more data-github data-pulls"></ol>
                 </div>
             </section>
         </div>
