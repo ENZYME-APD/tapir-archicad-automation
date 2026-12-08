@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-08T08:05:48Z",
+ "generatedAt": "2026-12-08T14:21:05Z",
  "months": [
   {
    "month": "2022-07",
@@ -429,13 +429,13 @@
  ],
  "totals": {
   "commits": 1605,
-  "discordMessages": 13007,
-  "discordMembers": 729,
+  "discordMessages": 13029,
+  "discordMembers": 731,
   "discordMembersChange": {
-   "diff": 86,
+   "diff": 88,
    "days": 30
   },
-  "participants": 598
+  "participants": 601
  },
  "topContributors": [
   {
@@ -561,9 +561,9 @@
     "tests",
     "addon"
    ],
-   "assisted": 92,
+   "assisted": 93,
    "pulls": {
-    "count": 225,
+    "count": 237,
     "largest": [
      {
       "number": 3555,
@@ -585,7 +585,7 @@
    "login": "weltmaister",
    "commits": 59,
    "reports": 25,
-   "tests": 212,
+   "tests": 216,
    "since": "2026-05",
    "releases": 14,
    "commands": {
@@ -891,37 +891,13 @@
    "login": "Ste-Fan-L",
    "commits": 0,
    "reports": 0,
-   "tests": 59
-  },
-  {
-   "name": "fuzesArch",
-   "login": "fuzesArch",
-   "commits": 54,
-   "reports": 0,
-   "tests": 0,
-   "since": "2025-11",
-   "releases": 1,
-   "components": {
-    "built": 13
-   },
-   "parts": [
-    "grasshopper"
-   ],
-   "pulls": {
-    "count": 1,
-    "largest": [
-     {
-      "number": 339,
-      "title": "GrasshopperComponent upgrades"
-     }
-    ]
-   }
+   "tests": 70
   },
   {
    "name": "cmartif",
    "login": "cmartif",
-   "commits": 34,
-   "reports": 20,
+   "commits": 35,
+   "reports": 21,
    "tests": 0,
    "since": "2026-11",
    "releases": 4,
@@ -951,6 +927,30 @@
      {
       "number": 3327,
       "title": "Add JSON checks for zone, layer default and attribute import commands"
+     }
+    ]
+   }
+  },
+  {
+   "name": "fuzesArch",
+   "login": "fuzesArch",
+   "commits": 54,
+   "reports": 0,
+   "tests": 0,
+   "since": "2025-11",
+   "releases": 1,
+   "components": {
+    "built": 13
+   },
+   "parts": [
+    "grasshopper"
+   ],
+   "pulls": {
+    "count": 1,
+    "largest": [
+     {
+      "number": 339,
+      "title": "GrasshopperComponent upgrades"
      }
     ]
    }
@@ -1835,7 +1835,7 @@
   },
   {
    "date": "2026-12-08",
-   "members": 729
+   "members": 731
   }
  ]
 }
