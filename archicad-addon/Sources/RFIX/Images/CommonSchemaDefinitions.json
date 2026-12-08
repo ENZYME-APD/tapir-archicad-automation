@@ -17248,19 +17248,19 @@
             },
             "railEnd": {
                 "$ref": "#/RailingRailEndDetails",
-                "description": "The model of the rail ends of the default node (API_RailingNodeType::defRailEnd), with the settings of a RailingRailEnd. It has no owner or library part of its own."
+                "description": "The model of the rail ends of the default node (API_RailingNodeType::defRailEnd), with the settings of a RailingRailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model (a new railing's rail end model has none). ModifyRailings cannot set them: Archicad 30 did not keep a symbol written to a model of the default node. It has no owner of its own."
             },
             "railConnection": {
                 "$ref": "#/RailingRailConnectionDetails",
-                "description": "The model of the rail connections of the default node (API_RailingNodeType::defRailConnection), with the settings of a RailingRailConnection. It has no owner or library part of its own."
+                "description": "The model of the rail connections of the default node (API_RailingNodeType::defRailConnection), with the settings of a RailingRailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model. ModifyRailings cannot set the symbolId. It has no owner of its own."
             },
             "toprailEnd": {
                 "$ref": "#/RailingRailEndDetails",
-                "description": "The model of the top rail ends of the default node (API_RailingNodeType::defToprailEnd), with the settings of a RailingToprailEnd. It has no owner or library part of its own."
+                "description": "The model of the top rail ends of the default node (API_RailingNodeType::defToprailEnd), with the settings of a RailingToprailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model. ModifyRailings cannot set them. It has no owner of its own."
             },
             "handrailConnections": {
                 "type": "array",
-                "description": "The two models of the handrail connections of the default node (API_RailingNodeType::defHandrailConnection), index 0 first, each with the settings of a RailingHandrailConnection. They have no owner or library part of their own.",
+                "description": "The two models of the handrail connections of the default node (API_RailingNodeType::defHandrailConnection), index 0 first, each with the settings of a RailingHandrailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model; ModifyRailings cannot set the symbolId. They have no owner of their own.",
                 "items": {
                     "$ref": "#/RailingRailConnectionDetails"
                 },
@@ -18212,6 +18212,10 @@
                     "ToReferenceLine",
                     "ToHandrailSibling"
                 ]
+            },
+            "finishSymbolId": {
+                "$ref": "#/Guid",
+                "description": "Archicad's identifier of the symbol the finish at the end is drawn with (API_RailingRailEndType::finishDef.symbID), as Archicad stores it. Left out when it is empty."
             }
         },
         "additionalProperties": false,

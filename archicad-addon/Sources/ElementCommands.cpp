@@ -4816,6 +4816,14 @@ static void AddRailingRailEndSettings (GS::ObjectState& typeSpecificDetails, con
     typeSpecificDetails.Add ("secondExtrusionLength", railEnd.secondExtrusionLength);
     typeSpecificDetails.Add ("thirdExtrusionLength", railEnd.thirdExtrusionLength);
     typeSpecificDetails.Add ("secondExtrusionMode", secondExtrusionMode);
+    // A rail end element already has its symbolId from AddRailingComponentOwnerAndSymbol; a rail end
+    // model of a default node gets it here (#3669).
+    if (railEnd.symbID != APINULLGuid && !typeSpecificDetails.Contains ("symbolId")) {
+        typeSpecificDetails.Add ("symbolId", APIGuidToString (railEnd.symbID));
+    }
+    if (railEnd.finishDef.symbID != APINULLGuid) {
+        typeSpecificDetails.Add ("finishSymbolId", APIGuidToString (railEnd.finishDef.symbID));
+    }
 }
 
 static void AddRailingRailEndDetails (GS::ObjectState& typeSpecificDetails, const API_RailingRailEndType& railEnd)
@@ -4845,6 +4853,11 @@ static void AddRailingRailConnectionSettings (GS::ObjectState& typeSpecificDetai
     typeSpecificDetails.Add ("gooseneckOffset", connection.gooseneckOffset);
     typeSpecificDetails.Add ("verticalBottomFillet", connection.verticalBottomFillet);
     typeSpecificDetails.Add ("directFillet", connection.directFillet);
+    // A rail connection element already has its symbolId from AddRailingComponentOwnerAndSymbol; a
+    // rail connection model of a default node gets it here (#3669).
+    if (connection.symbID != APINULLGuid && !typeSpecificDetails.Contains ("symbolId")) {
+        typeSpecificDetails.Add ("symbolId", APIGuidToString (connection.symbID));
+    }
 }
 
 // The default node of a railing (API_RailingType::defNode), the model Archicad makes the nodes of the

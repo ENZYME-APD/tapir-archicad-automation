@@ -1,0 +1,80 @@
+{
+  "title": "GetDetailsOfElements reads the library parts of a railing's rail ends and ModifyRailings refuses to set those of its default node's models, which Archicad does not keep (#3669)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a two-segment railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          { "coordinates": [ { "x": 680.0, "y": 540.0 }, { "x": 684.0, "y": 540.0 }, { "x": 684.0, "y": 543.0 } ], "floorIndex": 0, "bottomOffset": 0.0, "height": 1.0 }
+        ]
+      },
+      "save": { "r": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "railing created" } ]
+    },
+    {
+      "id": "the top rail ends of the railing",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "save": { "toprailEnd": "subelements[0].railingToprailEnds[0].elementId.guid" },
+      "expect": [ { "path": "subelements[0].railingToprailEnds[0].elementId.guid", "exists": true, "name": "the railing has a top rail end" } ]
+    },
+    {
+      "id": "a top rail end still names its symbol",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${toprailEnd}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "RailingToprailEnd", "name": "a top rail end" },
+        { "path": "detailsOfElements[0].details.symbolId", "exists": true, "name": "the top rail end names its symbol" },
+        { "path": "detailsOfElements[0].details.endType", "exists": true, "name": "the top rail end keeps its settings" }
+      ]
+    },
+    {
+      "id": "the default node's models are read with their settings",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.endType", "exists": true, "name": "rail end model read" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.connectionType", "exists": true, "name": "rail connection model read" }
+      ]
+    },
+    {
+      "id": "a rail end model symbol is refused by the schema",
+      "command": "ModifyRailings",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "railingsWithDetails": [
+          { "elementId": { "guid": "${r}" }, "defaultNode": { "railEnd": { "endType": "Curve", "symbolId": "00000000-0000-0000-0000-00000000BEEF" } } }
+        ]
+      },
+      "expect": [ { "path": "__envelopeError__", "exists": true, "name": "symbolId of the rail end model refused" } ]
+    },
+    {
+      "id": "a rail connection model symbol is refused by the schema",
+      "command": "ModifyRailings",
+      "creates": false,
+      "allowEnvelopeError": true,
+      "params": {
+        "railingsWithDetails": [
+          { "elementId": { "guid": "${r}" }, "defaultNode": { "railConnection": { "connectionType": "GooseneckRailConnection", "symbolId": "00000000-0000-0000-0000-00000000BEEF" } } }
+        ]
+      },
+      "expect": [ { "path": "__envelopeError__", "exists": true, "name": "symbolId of the rail connection model refused" } ]
+    },
+    {
+      "id": "nothing was changed by the refused steps",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.endType", "ne": "Curve", "name": "rail end model type unchanged" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.connectionType", "ne": "GooseneckRailConnection", "name": "rail connection model type unchanged" }
+      ]
+    }
+  ]
+}
