@@ -1,8 +1,8 @@
 """Undoes the last step with ExecuteAppCommand, as Edit > Undo would, when there is one to undo.
 
-Edit > Undo is command 769 in every language (Window > Close Tab is 2582, Edit > Redo 770); its menu text changes
-with the step, e.g. 'Undo Create Morphs / Ground Floor'. Archicad runs the command after answering, so the next call sees its result. A command that is
-not enabled, or that opens a dialog, is refused.
+Edit > Undo is command 769 in every language (Edit > Redo is 770, Window > Close Tab 2582). Its menu text names the
+step, e.g. 'Undo Create Morphs / Ground Floor'. Archicad runs the command after answering, so the next call sees its
+result. A command that is not enabled, or that opens a dialog, is refused.
 """
 import aclib
 
