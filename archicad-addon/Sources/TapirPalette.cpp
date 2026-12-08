@@ -649,9 +649,12 @@ TapirPalette::TapirPalette ()
     , favouriteButton (GetReference (), ID_PALETTE_FAVOURITE_BUTTON)
     , scriptManagerButton (GetReference (), ID_PALETTE_SCRIPTMANAGER_BUTTON)
     , editButton (GetReference (), ID_PALETTE_EDIT_BUTTON)
+    , progressTextItem (GetReference (), ID_PALETTE_PROGRESS_TEXT)
+    , progressRingItem (GetReference (), ID_PALETTE_PROGRESS_RING)
 {
     Attach (*this);
     AttachToAllItems (*this);
+    AttachProgressDrawer ();
 
     paletteState.Load ();
     LoadScriptsToPopUp ();
@@ -664,6 +667,7 @@ TapirPalette::TapirPalette ()
 
 TapirPalette::~TapirPalette ()
 {
+    DetachProgressDrawer ();
     DetachFromAllItems (*this);
     EndEventProcessing ();
 }

@@ -547,6 +547,8 @@
 #define ID_PALETTE_FAVOURITE_BUTTON     4
 #define ID_PALETTE_SCRIPTMANAGER_BUTTON 5   // opens the Script Manager (#2408)
 #define ID_PALETTE_EDIT_BUTTON          6   // opens the selected script in an editor
+#define ID_PALETTE_PROGRESS_TEXT        7   // CommandProgress: what runs, over the script pop-up (#2193)
+#define ID_PALETTE_PROGRESS_RING        8   // CommandProgress: the ring over Run and the Stop button over the star
 
 #define ID_ABOUT_DIALOG                 32003
 #define ID_PALETTE                      32004

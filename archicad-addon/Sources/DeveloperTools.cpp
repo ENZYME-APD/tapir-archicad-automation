@@ -3,11 +3,13 @@
 #include "SchemaDefinitions.hpp"
 #include "TapirPalette.hpp"
 #include "OnlineChecks.hpp"
+#include "CommandProgress.hpp"
 
 #include "File.hpp"
 #include "JSON/SchemaDocument.hpp"
 
 #include <algorithm>
+#include <thread>
 #include <utility>
 
 static std::vector<CommandGroup> gCommandGroups;
@@ -845,5 +847,115 @@ GS::ObjectState GetAddOnStartupStatisticsCommand::Execute (const GS::ObjectState
     schemaLoading.Add ("full", SchemaVariantResult (full));
     schemaLoading.Add ("compact", SchemaVariantResult (compact));
     response.Add ("schemaLoading", schemaLoading);
+    return response;
+}
+
+TestProgressRingCommand::TestProgressRingCommand () :
+    CommandBase (CommonSchema::NotUsed)
+{
+}
+
+GS::String TestProgressRingCommand::GetName () const
+{
+    return "TestProgressRing";
+}
+
+GS::Optional<GS::UniString> TestProgressRingCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "steps": {
+                "type": "integer",
+                "description": "How many steps to count. Default: 50.",
+                "minimum": 1,
+                "maximum": 10000
+            },
+            "stepMilliseconds": {
+                "type": "integer",
+                "description": "The pause after each step, in milliseconds, so that a person can watch the ring and press Esc or the Stop button. Default: 100 (5 seconds for 50 steps).",
+                "minimum": 0,
+                "maximum": 1000
+            },
+            "countable": {
+                "type": "boolean",
+                "description": "false: show the ring as for a single Archicad call Tapir cannot count in, spinning with no percentage. Default: true."
+            },
+            "showProgress": {
+                "type": "boolean",
+                "description": "false: show nothing, and nothing stops the count. Default: true."
+            }
+        },
+        "additionalProperties": false,
+        "required": []
+    })";
+}
+
+GS::Optional<GS::UniString> TestProgressRingCommand::GetRawResponseSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "stepsCompleted": {
+                "type": "integer",
+                "description": "The steps counted: all of them, unless the count was stopped."
+            },
+            "cancelled": {
+                "type": "boolean",
+                "description": "Esc or the Stop button stopped the count."
+            },
+            "cancelledBy": {
+                "type": "string",
+                "enum": ["Esc", "StopButton", "None"],
+                "description": "What stopped it."
+            },
+            "paletteShown": {
+                "type": "boolean",
+                "description": "The Tapir Palette was open, so the ring was drawn in it. Whether Archicad also showed it while the command ran only a person can tell."
+            }
+        },
+        "additionalProperties": false,
+        "required": ["stepsCompleted", "cancelled", "cancelledBy", "paletteShown"]
+    })";
+}
+
+GS::ObjectState TestProgressRingCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
+{
+    Int32 steps = 50;
+    parameters.Get ("steps", steps);
+    Int32 stepMilliseconds = 100;
+    parameters.Get ("stepMilliseconds", stepMilliseconds);
+    bool countable = true;
+    parameters.Get ("countable", countable);
+    bool showProgress = true;
+    parameters.Get ("showProgress", showProgress);
+
+    Int32 stepsCompleted = 0;
+    bool cancelled = false;
+    GS::UniString cancelledBy = "None";
+    bool paletteShown = false;
+    {
+        CommandProgress progress ("Test progress ring", countable ? static_cast<UInt32> (steps) : 0, showProgress);
+        for (Int32 i = 0; i < steps; ++i) {
+            if (stepMilliseconds > 0) {
+                std::this_thread::sleep_for (std::chrono::milliseconds (stepMilliseconds));
+            }
+            ++stepsCompleted;
+            if (!progress.Step (static_cast<UInt32> (stepsCompleted))) {
+                break;
+            }
+        }
+        cancelled = progress.IsCancelled ();
+        if (cancelled) {
+            cancelledBy = progress.CancelledBy ();
+        }
+        paletteShown = progress.IsShown ();
+    }
+
+    GS::ObjectState response;
+    response.Add ("stepsCompleted", stepsCompleted);
+    response.Add ("cancelled", cancelled);
+    response.Add ("cancelledBy", cancelledBy);
+    response.Add ("paletteShown", paletteShown);
     return response;
 }
