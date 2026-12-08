@@ -18338,6 +18338,14 @@
                 "additionalProperties": false,
                 "required": ["pen", "category", "gridAngle"]
             },
+            "cornerFrame": {
+                "$ref": "#/CurtainWallFrameSettings",
+                "description": "The settings of the curtain wall's corner frames, the frames where two of its segments meet (API_CurtainWallType::cornerFrameData), as ModifyCurtainWalls takes them in cornerFrame. Every key is given, except an attribute Archicad reports as none."
+            },
+            "cornerFrameInfo": {
+                "$ref": "#/CurtainWallFrameInfo",
+                "description": "What Archicad keeps of the curtain wall's corner frame data besides its settings (API_CurtainWallType::cornerFrameData). Read only."
+            },
             "primaryPattern": {
                 "$ref": "#/CurtainWallPattern",
                 "description": "The column pattern of the curtain wall (the primary grid), as CreateCurtainWalls and ModifyCurtainWalls take it in primaryPattern, so it can be written back as it is. It is the curtain wall's own pattern (API_ElementMemo::cWSegPrimaryPattern of the curtain wall): those commands write one pattern for the whole curtain wall, and Archicad builds every segment from it. A segment whose scheme was changed on its own in Archicad may differ, and writing this pattern back applies it to every segment again. flexibleIndices is always given, because those commands rewrite it each time. Omitted when the pattern has no sizes or uses the number-of-divisions logic, which those commands cannot write; writing the details back without it keeps the pattern."
@@ -18796,6 +18804,157 @@
             "GDL",
             "InvisibleConnectedTurning",
             "InvisibleConnectedStill"
+        ]
+    },
+    "CurtainWallFrameSettings": {
+        "type": "object",
+        "description": "The settings of a kind of default frame of a curtain wall (an API_CWFrameType of the curtain wall itself, such as cornerFrameData), which GetDetailsOfElements reads and ModifyCurtainWalls writes. Lengths are in meters. When written, only the given keys are changed.",
+        "properties": {
+            "cutLinePen": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255,
+                "description": "The pen of the cut lines of the frames on the floor plan (API_CWFrameType::cutLinePen)."
+            },
+            "cutLineTypeId": {
+                "$ref": "#/AttributeId",
+                "description": "The line type of the cut lines of the frames on the floor plan (API_CWFrameType::cutLineType)."
+            },
+            "useOwnSurface": {
+                "type": "boolean",
+                "description": "True when the frames use their own surface (the surfaceId of the frame info GetDetailsOfElements returns), false when a GDL frame uses the surfaces of its library part (API_CWFrameType::useOwnMaterial)."
+            },
+            "buildingMaterialId": {
+                "$ref": "#/AttributeId",
+                "description": "The building material of the frames (API_CWFrameType::buildingMaterial)."
+            },
+            "panelConnectionHole": {
+                "$ref": "#/CurtainWallFramePanelConnectionHoleUpdate"
+            },
+            "frameContour": {
+                "$ref": "#/CurtainWallFrameContourUpdate",
+                "description": "The contour of the frames: a1 and a2 are equal and add up to the frame width of the Frame Settings, b2 is the depth outside (h) and b1 + b2 the whole depth (b), in meters."
+            },
+            "angle": {
+                "type": "number",
+                "description": "The angle of the frames (API_CWFrameType::angle), as Archicad stores it; GetDetailsOfElements reads the same number back."
+            },
+            "objectType": {
+                "$ref": "#/CurtainWallFrameObjectType",
+                "description": "The object type of the frames: invisible, a GDL frame, or invisible and connected (turning or still)."
+            },
+            "connectionPriority": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 19,
+                "description": "The priority of the frames where they meet other frames in 3D, from 1 to 19 (API_CWFrameType::connPriority)."
+            }
+        },
+        "additionalProperties": false
+    },
+    "CurtainWallFramePanelConnectionHoleUpdate": {
+        "type": "object",
+        "description": "The hole of a curtain wall frame the panels fit into, in meters. When written, only the given keys are changed.",
+        "properties": {
+            "d": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The depth of the panel connection hole (API_CWFrameType::d)."
+            },
+            "w": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The width of the panel connection hole (API_CWFrameType::w)."
+            }
+        },
+        "additionalProperties": false
+    },
+    "CurtainWallFrameInfo": {
+        "type": "object",
+        "description": "What Archicad keeps in a default frame of a curtain wall (an API_CWFrameType of the curtain wall itself, such as cornerFrameData) besides its settings: the frame class, the library part and the fields that describe one placed frame, which the default frame does not use. Read only: ModifyCurtainWalls does not take them.",
+        "properties": {
+            "pen": {
+                "type": "integer",
+                "description": "The pen of the frame (API_CWFrameType::pen), which the DevKit marks for internal use."
+            },
+            "surfaceId": {
+                "$ref": "#/AttributeId",
+                "description": "The surface of the frames (API_CWFrameType::material), used when useOwnSurface is true; omitted when Archicad reports none. Read only: ModifyCurtainWalls does not take it, as Archicad 26, 28 and 30 did not keep a surface written to a placed curtain wall's corner frames, with useOwnSurface true too, while it kept the building material written the same way (tested on PR #3677)."
+            },
+            "classIndex": {
+                "type": "integer",
+                "description": "The frame class (API_CWFrameType::classID), numbered as ModifyCurtainWallFrames takes it: 0 to 3 for the built-in classes (0 Deleted, 1 Division, 2 Corner, 3 Boundary), 4 and up for the frame classes of the curtain wall, -1 for a customized frame."
+            },
+            "className": {
+                "type": "string",
+                "description": "The name of the frame class (API_CWFrameType::className)."
+            },
+            "hasLibraryPart": {
+                "type": "boolean",
+                "description": "True when the frame is a GDL object (API_CWFrameType::hasSymbol)."
+            },
+            "libraryPartGuid": {
+                "$ref": "#/Guid",
+                "description": "The object identifier of the frame's library part (API_CWFrameType::symbolID); a null GUID when it has none."
+            },
+            "libraryPartIndex": {
+                "type": "integer",
+                "description": "The index of the frame's library part in the loaded libraries (API_CWFrameType::libInd), for a GDL frame."
+            },
+            "deleteFlag": {
+                "type": "boolean",
+                "description": "True when the frame class is marked for deletion (API_CWFrameType::deleteFlag)."
+            },
+            "isDefaultSubElement": {
+                "type": "boolean",
+                "description": "True when this is the default frame of the curtain wall (API_CWFrameType::defaultSubElem)."
+            },
+            "segmentIndex": {
+                "type": "integer",
+                "description": "The segment of a placed frame (API_CWFrameType::segmentID)."
+            },
+            "cellIndex": {
+                "type": "integer",
+                "description": "The cell of a placed frame (API_CWFrameType::cellID)."
+            },
+            "joinedFramesAtStart": {
+                "type": "integer",
+                "description": "The number of frames joined at the start of a placed frame (API_CWFrameType::joinedCWFramesBegCNum)."
+            },
+            "joinedFramesAtEnd": {
+                "type": "integer",
+                "description": "The number of frames joined at the end of a placed frame (API_CWFrameType::joinedCWFramesEndCNum)."
+            },
+            "associatedPanels": {
+                "type": "integer",
+                "description": "The number of panels a placed frame borders (API_CWFrameType::assocCWPanelsNum)."
+            },
+            "auxiliaryPanelDirections": {
+                "type": "integer",
+                "description": "The number of additional panel clamping vectors (API_CWFrameType::auxPanelDirsNum)."
+            },
+            "contourId": {
+                "type": "integer",
+                "description": "The contour of a contour frame (API_CWFrameType::contourID); another value for other frames."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "pen",
+            "classIndex",
+            "className",
+            "hasLibraryPart",
+            "libraryPartGuid",
+            "libraryPartIndex",
+            "deleteFlag",
+            "isDefaultSubElement",
+            "segmentIndex",
+            "cellIndex",
+            "joinedFramesAtStart",
+            "joinedFramesAtEnd",
+            "associatedPanels",
+            "auxiliaryPanelDirections",
+            "contourId"
         ]
     },
     "CurtainWallFrameDetails": {
