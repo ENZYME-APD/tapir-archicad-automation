@@ -22417,7 +22417,7 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
         ACAPI_ELEMENT_MASK_SET (heightMask, API_CurtainWallType, height);
         err = ACAPI_Element_Change (&heightElement, &heightMask, nullptr, 0, true);
         if (err != NoError) {
-            return CreateFailedExecutionResult (err, "Failed to modify the height of the curtain wall.");
+            return CreateFailedExecutionResult (err, GS::UniString::Printf ("Archicad refused the height (error %d); the curtain wall was not changed.", err));
         }
         // Applied when the height of the curtain wall or its actual height (the one
         // GetDetailsOfElements reports as actualHeight) is the new one.
@@ -22445,13 +22445,14 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
             // instead, and the height is read back again.
             const auto contourError = ChangeCurtainWallHeightWithContours (readBack, actualHeight, height);
             if (contourError.HasValue ()) {
-                return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply the height to the curtain wall, and it could not be changed through its segment contours: " + contourError.Get () + ". No other field was changed.");
+                // The reason first, so a shortened report of the message still shows it (#3782).
+                return CreateFailedExecutionResult (APIERR_GENERAL, "Height not changed: " + contourError.Get () + ". Archicad ignored the height of the curtain wall, so it was to be changed through its segment contours. No other field was changed.");
             }
             if (!readHeight ()) {
                 return CreateFailedExecutionResult (APIERR_GENERAL, "Failed to read back the modified curtain wall.");
             }
             if (!heightApplied ()) {
-                return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Archicad did not apply the height to the curtain wall, also not through its segment contours (its height is %.4f m, its actual height %.4f m); the contours were written, no other field was changed.", readBack.curtainWall.height, actualHeight));
+                return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Height not changed: it is still %.4f m (actual height %.4f m) after Archicad ignored it and the segment contours were written. No other field was changed.", readBack.curtainWall.height, actualHeight));
             }
         }
     }

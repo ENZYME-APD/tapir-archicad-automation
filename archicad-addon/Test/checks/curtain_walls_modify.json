@@ -102,7 +102,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "height change accepted" }
+        { "path": "executionResults[0].success", "eq": true, "name": "height change accepted" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal of the height change (shows Archicad's reason when refused)" }
       ]
     },
     {
@@ -560,7 +561,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "height change of a one-segment curtain wall accepted" }
+        { "path": "executionResults[0].success", "eq": true, "name": "height change of a one-segment curtain wall accepted" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal of B's height change (shows Archicad's reason when refused)" }
       ]
     },
     {
