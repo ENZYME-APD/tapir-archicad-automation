@@ -3300,7 +3300,15 @@ GS::Optional<GS::ObjectState> GetAnalyticalLoadCombinationFromObjectState (const
         }
         loadCombination.nationalStandard = nationalStandard;
     }
+    // The DevKit's StructuralAnalyticalModel_Test sets a national standard exactly for the ANS category and a type
+    // only for categories other than ANS and ALS; Archicad drops the others without an error (#3458).
+    if (loadCombination.nationalStandard.HasValue () && loadCombination.category != API_AnalyticalLoadCombination_ANS) {
+        return CreateErrorResponse (APIERR_BADPARS, "nationalStandard can only be given for the ANS category; Archicad does not keep it for other categories.");
+    }
     if (loadCombinationOS.Contains ("type")) {
+        if (loadCombination.category == API_AnalyticalLoadCombination_ANS || loadCombination.category == API_AnalyticalLoadCombination_ALS) {
+            return CreateErrorResponse (APIERR_BADPARS, "type cannot be given for the ANS and ALS categories; Archicad does not keep it for them.");
+        }
 #ifdef ServerMainVers_2700
         API_LoadCombinationType type = API_LoadCombinationType::API_LoadCombinationType_Linear;
         error = GetRequiredEnumField (loadCombinationOS, "type", AnalyticalLoadCombinationTypeNames, type);
@@ -3328,6 +3336,27 @@ GS::Optional<GS::ObjectState> GetAnalyticalLoadCombinationFromObjectState (const
         loadCombination.loadFactors.Push (loadFactor);
     }
     return GS::NoValue;
+}
+
+// Reads a new load combination back and names the optional fields it was created with that Archicad did not keep
+// (Archicad drops them without an error where the category does not allow them, #3458; the categories are checked before
+// creating, this catches what that check misses). Empty when it kept them or cannot be read back.
+GS::UniString GetAnalyticalLoadCombinationFieldsNotKept (const API_Guid& guid, const API_AnalyticalLoadCombination& sent)
+{
+    API_AnalyticalLoadCombination readBack = {};
+    if (TAPIR_GetAnalyticalLoadCombination (guid, readBack) != NoError) {
+        return GS::UniString ();
+    }
+    GS::UniString notKept;
+    if (sent.nationalStandard.HasValue () && (!readBack.nationalStandard.HasValue () || readBack.nationalStandard.Get () != sent.nationalStandard.Get ())) {
+        notKept = "nationalStandard";
+    }
+#ifdef ServerMainVers_2700
+    if (sent.type.HasValue () && (!readBack.type.HasValue () || readBack.type.Get () != sent.type.Get ())) {
+        notKept += notKept.IsEmpty () ? "type" : " and type";
+    }
+#endif
+    return notKept;
 }
 
 // Deletes the objects of the given ids in one undo step, with one execution result per id.
@@ -3863,22 +3892,23 @@ GS::ObjectState CreateAnalyticalLoadCombinationsCommand::Execute (const GS::Obje
                 loadCombinationIds (*error);
                 continue;
             }
-            const GS::Optional<API_AnalyticalLoadCombinationNationalStandard> requestedNationalStandard = loadCombination.nationalStandard;
+            const API_AnalyticalLoadCombination requested = loadCombination;
             const GSErrCode err = TAPIR_CreateAnalyticalLoadCombination (loadCombination);
             if (err != NoError) {
                 loadCombinationIds (CreateErrorResponse (err, "Failed to create the analytical load combination."));
                 continue;
             }
-            if (requestedNationalStandard.HasValue ()) {
-                // Archicad may drop the national code application, e.g. for a category other than ANS (#3712):
-                // read it back, and remove the combination rather than report a success it did not keep.
-                API_AnalyticalLoadCombination storedCombination = {};
-                const GSErrCode getErr = TAPIR_GetAnalyticalLoadCombination (loadCombination.guid, storedCombination);
-                if (getErr == NoError && (!storedCombination.nationalStandard.HasValue () || storedCombination.nationalStandard.Get () != requestedNationalStandard.Get ())) {
-                    TAPIR_DeleteAnalyticalLoadCombination (loadCombination.guid);
-                    loadCombinationIds (CreateErrorResponse (APIERR_BADPARS, "Archicad did not keep the nationalStandard of the load combination, so it was not created. Archicad keeps a national code application only for the category ANS (According National Standard)."));
+            const GS::UniString notKept = GetAnalyticalLoadCombinationFieldsNotKept (loadCombination.guid, requested);
+            if (!notKept.IsEmpty ()) {
+                const GS::UniString message = GS::UniString ("Archicad did not keep ") + notKept + " of the load combination";
+                if (TAPIR_DeleteAnalyticalLoadCombination (loadCombination.guid) != NoError) {
+                    loadCombinationIds (CreateErrorResponse (APIERR_BADPARS,
+                        message + ", and it could not be deleted again: the load combination " + APIGuidToString (loadCombination.guid) + " stays in the project without it."));
                     continue;
                 }
+                loadCombinationIds (CreateErrorResponse (APIERR_BADPARS,
+                    message + ", so it was not created. Leave it out to create the load combination without it."));
+                continue;
             }
             loadCombinationIds (GS::ObjectState ("loadCombinationId", CreateGuidObjectState (loadCombination.guid)));
         }
