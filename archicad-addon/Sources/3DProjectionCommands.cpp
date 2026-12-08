@@ -1879,6 +1879,16 @@ GS::ObjectState Set3DWindowSettingsCommand::Execute (const GS::ObjectState& para
         if (err != NoError) {
             return CreateErrorResponse (err, "Failed to set the size of the 3D window.");
         }
+#ifdef ServerMainVers_3000
+        // Archicad 30 resets the zoom of a resized 3D window only after the call returned: the
+        // zoom applied again below was answered, but the next Get3DWindowSettings read it back
+        // reset (#3831). Rebuilding the 3D window lets it take the new size now, so the zoom
+        // applied after it is the one that stays.
+        API_WindowInfo currentWindow {};
+        if (ACAPI_Window_GetCurrentWindow (&currentWindow) == NoError && currentWindow.typeID == APIWind_3DModelID) {
+            ACAPI_View_Rebuild ();
+        }
+#endif
         windowInfo.setWindowSize = false;
         windowInfo.setZoom = true;
     }
