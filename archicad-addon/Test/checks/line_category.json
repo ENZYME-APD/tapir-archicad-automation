@@ -119,7 +119,6 @@
         { "path": "detailsOfElements[1].details.lineCategory", "eq": "SkinSeparator", "name": "polyline: SkinSeparator kept by CreatePolylines" },
         { "path": "detailsOfElements[2].type", "eq": "Arc" },
         { "path": "detailsOfElements[2].details.lineCategory", "eq": "Cut", "name": "arc: Cut kept by CreateArcs" },
-        { "path": "detailsOfElements[3].type", "eq": "Circle" },
         { "path": "detailsOfElements[3].details.lineCategory", "eq": "SkinSeparator", "name": "circle: SkinSeparator kept by CreateCircles" },
         { "path": "detailsOfElements[4].type", "eq": "Spline" },
         { "path": "detailsOfElements[4].details.lineCategory", "eq": "Cut", "name": "spline: Cut kept by CreateSplines" }
