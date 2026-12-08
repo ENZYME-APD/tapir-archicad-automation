@@ -125,6 +125,10 @@
     {
      "text": "CreateCurtainWalls takes the offset of the panels from the reference line and the side (flipped), as ModifyCurtainWalls does, so a new curtain wall lies where it is meant to whatever the template's default.",
      "highlight": false
+    },
+    {
+     "text": "GetDetailsOfElements gives the 3D centre of each curtain wall panel and tells which panel class is the curtain wall's default.",
+     "highlight": false
     }
    ],
    "count": 0
@@ -147,7 +151,8 @@
   "ModifyCurtainWallClasses changes the classes of curtain walls that Archicad refused to write together with their frames and panels, and otherwise says which part of the change Archicad refused.",
   "CreateSkylights now keeps a skylight mirrored to its X axis (oSide, refSide) instead of creating it unmirrored.",
   "ModifyWalls changes the outline of a polygonal wall instead of failing with \"Failed to change the outline of the polygonal wall.\", and says why it cannot turn a straight wall polygonal.",
-  "ModifyCurtainWalls changes the height of a curtain wall again where Archicad ignored the new height and answered that the contours of its segments could not be read."
+  "ModifyCurtainWalls changes the height of a curtain wall again where Archicad ignored the new height and answered that the contours of its segments could not be read.",
+  "SetElementFields no longer zeroes the depth of a curtain wall's corner frame (cornerFrameData.d); it now refuses that field as read-only."
  ],
  "newScripts": [],
  "newCommands": []
