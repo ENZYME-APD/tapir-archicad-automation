@@ -19,11 +19,26 @@ const GS::UniString& GetMenuText (const DG::CommandDescriptor& descriptor)
 #endif
 }
 
-// A menu item that opens a dialog ends its text with an ellipsis, on Windows and on macOS.
+// A menu item that opens a dialog ends its text with an ellipsis, on Windows and on macOS. Some add-ons put a
+// space after it ("New PARAM-O Object\u2026 ").
 bool OpensDialog (const GS::UniString& menuText)
 {
     static const GS::UniString ellipsis ("\xE2\x80\xA6", CC_UTF8);
-    return menuText.EndsWith (GS::UniString ("...")) || menuText.EndsWith (ellipsis);
+    GS::UniString text = menuText;
+    text.TrimRight ();
+    return text.EndsWith (GS::UniString ("...")) || text.EndsWith (ellipsis);
+}
+
+// Archicad's own File menu commands that ask whether to save the project's changes, or open the Save dialog for an
+// untitled project, without an ellipsis in their text. SaveProject, OpenProject and QuitArchicad do these instead.
+bool AsksToSave (const DG::Command& command)
+{
+    enum : ULong { NewAndResetAll = 514, Save = 518, Quit = 528, CloseProject = 537 };
+    if (command.GetDeveloperId () != 0 || command.GetProductId () != 0) {
+        return false;
+    }
+    const ULong commandId = command.GetCommandId ();
+    return commandId == NewAndResetAll || commandId == Save || commandId == Quit || commandId == CloseProject;
 }
 
 GS::ObjectState CreateAppCommandIdObjectState (const DG::Command& command)
@@ -110,7 +125,7 @@ GS::Optional<GS::UniString> GetAppCommandsCommand::GetRawResponseSchema () const
                         },
                         "opensDialog": {
                             "type": "boolean",
-                            "description": "The menu text ends with an ellipsis, so the command opens a dialog. ExecuteAppCommand refuses it, as a modal dialog stops Archicad answering any call until someone closes it."
+                            "description": "The menu text ends with an ellipsis, so the command opens a dialog. ExecuteAppCommand refuses it, as a modal dialog stops Archicad answering any call until someone closes it. It also refuses File > New & Reset All, Save, Quit and Close Project, which can ask whether to save."
                         }
                     },
                     "additionalProperties": false,
@@ -238,6 +253,9 @@ GS::ObjectState ExecuteAppCommandCommand::Execute (const GS::ObjectState& parame
     }
     if (OpensDialog (text)) {
         return CreateFailedExecutionResult (APIERR_REFUSEDCMD, "'" + text + "' opens a dialog, which would stop Archicad answering until someone closes it.");
+    }
+    if (AsksToSave (command)) {
+        return CreateFailedExecutionResult (APIERR_REFUSEDCMD, "'" + text + "' can ask whether to save the project, which would stop Archicad answering until someone answers. Use SaveProject, OpenProject or QuitArchicad.");
     }
     if (!(*descriptor)->IsEnabled ()) {
         return CreateFailedExecutionResult (APIERR_REFUSEDCMD, "'" + text + "' is not enabled now.");
