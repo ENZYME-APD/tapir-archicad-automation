@@ -55,6 +55,8 @@
    issue, with the command areas ("for elements, properties and MEP", translated from the English
    words; the work of a pull request is its opener's, also when its commits name no one, as with work
    done with an assistant); "scripts", the marketplace scripts they shared; their tests and reports above;
+   "assisted", the percentage of the commits they wrote that an AI assistant wrote or co-wrote (Tapir is
+   largely written with them: a profile says what a person brought, not that they are a programmer);
    "pulls", how many pull requests of theirs were merged and the largest by what users get, each linked
    by its title (in English, as written); "highlights",
    the Release-highlight lines of their commits, in English like the release notes; "parts", the parts
@@ -644,9 +646,8 @@
     var OWN_LINES = 3;
     // The parts of the repository a person worked on (community.json's "parts"), as chip labels; translated.
     var PARTS = {
-        addon: 'Archicad Add-On (C++)', grasshopper: 'Grasshopper plugin (C#)', scripts: 'Scripts (Python)',
-        installer: 'Installer (Python)', tests: 'Tests in Archicad', automation: 'Build and bots (Python, GitHub Actions)',
-        website: 'Website (HTML, CSS, JavaScript)'
+        addon: 'Archicad Add-On', grasshopper: 'Grasshopper plugin', scripts: 'Scripts', installer: 'Installer',
+        tests: 'Tests in Archicad', automation: 'Build and bots', website: 'Website'
     };
     var PROFILES_URL = 'profiles.json';
 
@@ -686,6 +687,9 @@
         addUnique (person.scripts, strings (entry.scripts));
         addUnique (person.highlights, strings (entry.highlights), PROFILE_HIGHLIGHTS);
         addUnique (person.parts, strings (entry.parts).filter (function (part) { return PARTS.hasOwnProperty (part); }), PROFILE_PARTS);
+        if (isCount (entry.assisted) && entry.assisted <= 100) {
+            person.assisted = Math.max (person.assisted || 0, entry.assisted);
+        }
         var pulls = entry.pulls && typeof entry.pulls === 'object' ? entry.pulls : {};
         if (isCount (pulls.count)) {
             person.merged += pulls.count;
@@ -728,7 +732,7 @@
             var person = people[key] || (people[key] = {
                 name: name, login: null, commits: 0, reports: 0, tests: 0, shownBy: -1, since: null, releases: 0,
                 commands: { built: { count: 0, areas: [] }, asked: { count: 0, areas: [] } },
-                components: { built: 0, asked: 0 }, scripts: [], highlights: [], parts: [], merged: 0, largest: [] });
+                components: { built: 0, asked: 0 }, scripts: [], highlights: [], parts: [], merged: 0, largest: [], assisted: null });
             addProfile (person, entry);
             var counts = {};
             CONTRIBUTIONS.forEach (function (kind) {
@@ -844,6 +848,11 @@
         });
         if (person.merged > 0) {
             line (counted (list, 'merged', person.merged));
+        }
+        // How much of it an AI assistant wrote: Tapir is largely written with them, and a profile says so
+        // rather than presenting everyone as a programmer.
+        if (person.assisted !== null) {
+            line (format (list.getAttribute ('data-assisted'), { percent: person.assisted.toLocaleString (LOCALE) }));
         }
         ['built', 'asked'].forEach (function (role) {
             var commands = person.commands[role];

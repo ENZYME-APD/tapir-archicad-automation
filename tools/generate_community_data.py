@@ -13,7 +13,7 @@ docs/community/community.js; this script writes:
                           "since": "2023-04", "releases": 31,
                           "commands": {"built": {"count": 37, "areas": ["elements", ...]}, "asked": {...}},
                           "components": {"built": 3, "asked": 1}, "scripts": [...], "highlights": [...],
-                          "parts": ["addon", "grasshopper", ...],
+                          "parts": ["addon", "grasshopper", ...], "assisted": 85,
                           "pulls": {"count": 24, "largest": [{"number": 2968, "title": "..."}, ...]}}, ...],
      "memberHistory": [{"date": "2026-11-06", "members": 637}, ...]}
 
@@ -379,6 +379,11 @@ def part_of (path):
 PULL_MERGE = re.compile (r'Merge pull request #(\d+) from ')
 PULL_SQUASH = re.compile (r'^(.*) \(#(\d+)\)$')
 PROFILE_PULLS = 3       # the largest merged pull requests a profile names
+# A commit written with an AI assistant: authored by one, or with one in a Co-authored-by trailer (as
+# Claude Code and Copilot sign their commits). A commit an assistant wrote without saying so is not
+# found, so the share a profile gives is a lower bound.
+AI_AUTHOR = re.compile (r'^(claude|claude\[bot\]|copilot|github copilot|copilot-swe-agent(\[bot\])?|codex|devin(-ai-integration)?(\[bot\])?|cursor agent)$', re.I)
+AI_COAUTHOR = re.compile (r'@anthropic\.com|\bclaude\b|\bcopilot\b|@openai\.com|\bcodex\b|\bdevin\b|@cursor\.(com|sh)|\bcursoragent\b', re.I)
 # What users get, where a pull request's size is measured: the add-on, its installer, the scripts, the
 # Grasshopper plugin and the website (tests, tools and CI left out, as a bulk change there is not the
 # work a reader looks for).
@@ -455,13 +460,15 @@ def achievements (credited, pulls=None, authors=None):
         newest first, without the lines a later Release-withdraw took back (release_notes.py's reading).
       releases: the release tags that shipped a commit of theirs.
       parts: {part (PARTS): {commits}} of the commits they wrote.
+      written, assisted: the commits they wrote (built), and those of them an AI assistant wrote or co-wrote
+        (AI_AUTHOR, AI_COAUTHOR).
       pulls (only "@<login>"): {"count": merged pull requests, "largest": [(lines, number, title), ...]}.
     Abstract base classes of the plugin are not components."""
     import release_notes
     found = collections.defaultdict (lambda: {'commands': {'built': [], 'asked': []}, 'components': {'built': [], 'asked': []},
                                               'groups': {'built': collections.Counter (), 'asked': collections.Counter ()},
                                               'highlights': [], 'releases': set (),
-                                              'parts': collections.defaultdict (set)})
+                                              'parts': collections.defaultdict (set), 'written': set (), 'assisted': set ()})
     pulls, authors = pulls or {}, authors or {}
     opener = {}
     for number, pull in pulls.items ():
@@ -497,13 +504,19 @@ def achievements (credited, pulls=None, authors=None):
                     found[person]['groups'][role][groups[name]] += 1
     shipped = releases_of_commits ()
     lines, withdrawn = [], []
-    for record in git_lines ('log', '--no-merges', '--name-only', '--format=%x01%H%x02').split ('\x01')[1:]:
-        sha, _, files = record.partition ('\x02')
+    for record in git_lines ('log', '--no-merges', '--name-only',
+                             '--format=%x01%H%x02%an%x02%(trailers:key=Co-authored-by,valueonly,separator=%x1f)%x03').split ('\x01')[1:]:
+        head, _, files = record.partition ('\x03')
+        sha, author, coauthors = (head.split ('\x02') + ['', ''])[:3]
+        assisted = bool (AI_AUTHOR.match (author.strip ()) or AI_COAUTHOR.search (coauthors))
         built, asked = people (sha)
         for person in built + asked:
             if sha in shipped:
                 found[person]['releases'].add (shipped[sha])
         for person in built:
+            found[person]['written'].add (sha)
+            if assisted:
+                found[person]['assisted'].add (sha)
             for part in {part_of (path) for path in files.split ()} - {None}:
                 found[person]['parts'][part].add (sha)
     # Highlights, merges included: a person may write one in GitHub's merge dialog (CLAUDE.md). A merge's
@@ -665,7 +678,8 @@ def top_contributors (credits, addresses, logins, reports, tests, count=40, brou
     PROFILE_AREAS command areas (AREA_OF_GROUP) with the most of them; "components", {"built": n,
     "asked": n}; "scripts", the names of their marketplace scripts; "highlights", the newest
     PROFILE_HIGHLIGHTS Release-highlight lines; "parts", the parts of the repository (PARTS) they
-    wrote at least 3 commits and a twentieth of their commits in, the most first; and "pulls", {"count":
+    wrote at least 3 commits and a twentieth of their commits in, the most first; "assisted", the percentage
+    of the commits they wrote that an AI assistant wrote or co-wrote (with 3 commits or more); and "pulls", {"count":
     their merged pull requests, "largest": [{"number", "title"}] of the PROFILE_PULLS with the most lines}.
     What a pull request brought is its opener's (achievements), so brought is looked up by each name
     and by "@<login>"."""
@@ -756,6 +770,10 @@ def profile_of (found, since, scripts):
              if number >= 3 and number * 20 >= written][:PROFILE_PARTS]
     if shown:
         profile['parts'] = shown
+    written = set ().union (*(f['written'] for f in found)) if found else set ()
+    assisted = set ().union (*(f['assisted'] for f in found)) if found else set ()
+    if len (written) >= 3 and assisted:
+        profile['assisted'] = round (100 * len (assisted) / len (written))
     merged = sum (f.get ('merged', 0) for f in found)
     if merged:
         largest = sorted ({pull for f in found for pull in f.get ('largest', [])}, key=lambda pull: (-pull[0], pull[1]))

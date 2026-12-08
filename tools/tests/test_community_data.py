@@ -218,7 +218,8 @@ class TopContributorsTest (unittest.TestCase):
         def found (built, asked, groups, highlights, releases, parts):
             return {'commands': {'built': built, 'asked': asked}, 'components': {'built': ['Walls'], 'asked': []},
                     'groups': groups, 'highlights': highlights, 'releases': set (releases),
-                    'parts': {part: {f'{part}{n}' for n in range (number)} for part, number in parts.items ()}}
+                    'parts': {part: {f'{part}{n}' for n in range (number)} for part, number in parts.items ()},
+                    'written': set (), 'assisted': set ()}
 
         counter = community.collections.Counter
         brought = {
@@ -244,6 +245,17 @@ class TopContributorsTest (unittest.TestCase):
             'parts': ['addon'],
             'pulls': {'count': 4, 'largest': [{'number': 9, 'title': 'Bigger feature'}, {'number': 7, 'title': 'Big feature'},
                                              {'number': 8, 'title': 'Small fix'}]}}])
+
+    def test_the_share_written_with_an_assistant (self):
+        def found (written, assisted):
+            return {'commands': {'built': [], 'asked': []}, 'components': {'built': [], 'asked': []},
+                    'groups': {'built': {}, 'asked': {}}, 'highlights': [], 'releases': set (), 'parts': {},
+                    'written': set (written), 'assisted': set (assisted)}
+        # One commit under two names counts once: 2 of 3 commits.
+        self.assertEqual (community.profile_of ([found ('abc', 'a'), found ('c', 'c')], None, None), {'assisted': 67})
+        self.assertEqual (community.profile_of ([found ('abc', '')], None, None), {})
+        # Too few commits to say.
+        self.assertEqual (community.profile_of ([found ('ab', 'ab')], None, None), {})
 
     def test_a_person_without_a_profile_has_only_the_counts (self):
         top = community.top_contributors ([], {}, {}, {'reporter': 2}, {}, brought={}, scripts={})
@@ -367,6 +379,8 @@ class PullRequestsTest (RepositoryTest):
         self.assertEqual (jane['commands'], {'built': ['GetWalls'], 'asked': []})
         self.assertEqual ((jane['merged'], jane['largest']), (1, [(4, 12, 'Add GetWalls')]))
         self.assertEqual (set (jane['parts']), {'addon', 'website', 'automation'})
+        # Both commits of hers an assistant wrote (authored by Claude), the merge left out.
+        self.assertEqual ((len (jane['written']), len (jane['assisted'])), (1, 1))
         self.assertNotIn ('@github-actions[bot]', brought)
 
 if __name__ == '__main__':
