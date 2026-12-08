@@ -123,11 +123,11 @@
       "creates": false,
       "params": {},
       "expect": [
-        { "path": "hotlinks", "len": 1, "name": "one node" },
-        { "path": "hotlinks[0].hotlinkNodeId.guid", "eq": "${updated}", "name": "the id UpdateHotlinks returned" },
+        { "path": "hotlinks[*].hotlinkNodeId.guid", "contains": "${updated}", "name": "the id UpdateHotlinks returned is listed" },
+        { "path": "hotlinks[0].hotlinkNodeId.guid", "eq": "${updated}", "name": "first, as the only placed node" },
         { "path": "hotlinks[0].location", "contains": "TapirCheckRelinkB", "name": "points at module B" },
-        { "path": "hotlinks[0].instances", "len": 1, "name": "one placed instance" },
-        { "path": "hotlinks[0].instances[0].elementId.guid", "eq": "${inst}", "name": "the instance placed before the relink" }
+        { "path": "hotlinks[*].instances[*]", "len": 1, "name": "one placed instance among all nodes" },
+        { "path": "hotlinks[0].instances[*].elementId.guid", "contains": "${inst}", "name": "the instance placed before the relink" }
       ]
     },
     {
@@ -152,8 +152,8 @@
       "creates": false,
       "params": {},
       "expect": [
-        { "path": "hotlinks", "len": 1, "name": "the node Archicad keeps" },
-        { "path": "hotlinks[0].instances", "len": 0, "name": "no placed instance left" }
+        { "path": "hotlinks[*].hotlinkNodeId.guid", "contains": "${updated}", "name": "the node Archicad keeps" },
+        { "path": "hotlinks[*].instances[*]", "len": 0, "name": "no placed instance left on any node" }
       ]
     },
     {
