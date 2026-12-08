@@ -17,6 +17,12 @@ yourself for this, never read the runner's source to use it, and never print ful
 - Run `prs` once to choose, not per pull request.
 - Don't post results unless the user asked: add `--no-post`. Posting comments in the user's name
   is their decision.
+- When they ask, let the runner post: run the test without `--no-post` (add `--retest` for a
+  commit it already tested). It posts the short result the workflows read: the verdict line, the
+  counts, the failures and the check files it ran. Never post a result yourself (`gh pr comment`,
+  `gh api`, a report or a `--brief` line pasted into a comment): a printed report is a table of
+  every expectation, tens of thousands of characters that bury the pull request and can be too
+  long for GitHub to take at all (#3230), and a `--brief` line is not the form the workflows count.
 - Exit codes: 0 all passed or skipped, 1 a check failed, 2 the runner stopped (Archicad would not
   quit, a dialog, no answer). On 2, report the line and stop; don't retry in a loop.
 
