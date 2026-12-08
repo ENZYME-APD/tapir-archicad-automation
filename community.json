@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-08T14:21:05Z",
+ "generatedAt": "2026-12-08T17:21:53Z",
  "months": [
   {
    "month": "2022-07",
@@ -428,21 +428,21 @@
   }
  ],
  "totals": {
-  "commits": 1605,
-  "discordMessages": 13029,
-  "discordMembers": 731,
+  "commits": 1611,
+  "discordMessages": 13043,
+  "discordMembers": 732,
   "discordMembersChange": {
-   "diff": 88,
+   "diff": 89,
    "days": 30
   },
-  "participants": 601
+  "participants": 602
  },
  "topContributors": [
   {
    "name": "archispatialist",
    "login": "archispatialist",
-   "commits": 246,
-   "reports": 297,
+   "commits": 248,
+   "reports": 298,
    "tests": 0,
    "since": "2026-11",
    "releases": 5,
@@ -506,14 +506,14 @@
   {
    "name": "parikshit99",
    "login": "parikshit99",
-   "commits": 153,
-   "reports": 205,
+   "commits": 156,
+   "reports": 206,
    "tests": 3,
    "since": "2026-10",
    "releases": 8,
    "commands": {
     "built": {
-     "count": 27,
+     "count": 28,
      "areas": [
       "MEP",
       "attributes",
@@ -563,7 +563,7 @@
    ],
    "assisted": 93,
    "pulls": {
-    "count": 237,
+    "count": 245,
     "largest": [
      {
       "number": 3555,
@@ -584,8 +584,8 @@
    "name": "weltmaister",
    "login": "weltmaister",
    "commits": 59,
-   "reports": 25,
-   "tests": 216,
+   "reports": 26,
+   "tests": 226,
    "since": "2026-05",
    "releases": 14,
    "commands": {
@@ -764,6 +764,45 @@
    }
   },
   {
+   "name": "Ben Tristem",
+   "login": "BenTristem",
+   "commits": 100,
+   "reports": 29,
+   "tests": 0,
+   "since": "2026-10",
+   "releases": 5,
+   "commands": {
+    "built": {
+     "count": 1,
+     "areas": [
+      "MEP"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "tests",
+    "scripts"
+   ],
+   "pulls": {
+    "count": 33,
+    "largest": [
+     {
+      "number": 2710,
+      "title": "Add RebuildMEPRoutingElements: add or remove route nodes, purge, reset custom segments"
+     },
+     {
+      "number": 1750,
+      "title": "SetMEPRoutingParameters: make route preference table changes stick"
+     },
+     {
+      "number": 2817,
+      "title": "Modify a part of the embedded library in a temporary copy (SetLibraryPartScripts and the other Set commands)"
+     }
+    ]
+   }
+  },
+  {
    "name": "SzamosiMate",
    "login": "SzamosiMate",
    "commits": 117,
@@ -801,45 +840,6 @@
      {
       "number": 3118,
       "title": "Refine API schemas following Tapir 2.0.1: Library parts and GDL"
-     }
-    ]
-   }
-  },
-  {
-   "name": "Ben Tristem",
-   "login": "BenTristem",
-   "commits": 93,
-   "reports": 27,
-   "tests": 0,
-   "since": "2026-10",
-   "releases": 5,
-   "commands": {
-    "built": {
-     "count": 1,
-     "areas": [
-      "MEP"
-     ]
-    }
-   },
-   "parts": [
-    "addon",
-    "tests",
-    "scripts"
-   ],
-   "pulls": {
-    "count": 32,
-    "largest": [
-     {
-      "number": 2710,
-      "title": "Add RebuildMEPRoutingElements: add or remove route nodes, purge, reset custom segments"
-     },
-     {
-      "number": 1750,
-      "title": "SetMEPRoutingParameters: make route preference table changes stick"
-     },
-     {
-      "number": 2817,
-      "title": "Modify a part of the embedded library in a temporary copy (SetLibraryPartScripts and the other Set commands)"
      }
     ]
    }
@@ -1835,7 +1835,7 @@
   },
   {
    "date": "2026-12-08",
-   "members": 731
+   "members": 732
   }
  ]
 }

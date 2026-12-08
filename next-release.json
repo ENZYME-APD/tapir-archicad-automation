@@ -2,11 +2,25 @@
  "version": 1,
  "since": "2.2.0",
  "next": {
-  "version": "2.2.1",
-  "kind": "patch"
+  "version": "2.3.0",
+  "kind": "minor"
  },
  "date": "2026-12-14",
  "groups": [
+  {
+   "key": "archicad",
+   "lines": [
+    {
+     "text": "The Tapir Installer run from the command line (--console) downloads nothing for an Archicad whose Tapir is already the newest release, so a scheduled run on an office's computers no longer fetches the Add-On again and again; --reinstall installs it anyway.",
+     "highlight": false
+    },
+    {
+     "text": "The Tapir Palette can show a long command's progress as a ring with the percentage over its Run button, with a red Stop button and Esc to stop it; the TestProgressRing developer command tries it first.",
+     "highlight": false
+    }
+   ],
+   "count": 0
+  },
   {
    "key": "commands",
    "lines": [
@@ -131,7 +145,7 @@
      "highlight": false
     }
    ],
-   "count": 0
+   "count": 1
   }
  ],
  "fixes": [
@@ -159,8 +173,16 @@
   "CreateAnalyticalLoadCombinations no longer reports success for a load combination whose national code application Archicad did not keep; it says to use the category ANS instead.",
   "GetDetailsOfElements and ModifyCurtainWalls give and take the reference line of a flipped curtain wall where it is on the floor plan in Archicad 25 and 26, instead of mirrored to the other side of the origin.",
   "CreateAnalyticalLoadCombinations answers an error instead of success when it is given a nationalStandard for a category other than ANS, or a type for ANS or ALS, which Archicad does not keep.",
-  "CreateAnalyticalLoadGroups refuses a load group without a name and CreateAnalyticalLoadCombinations a load factor whose load case does not exist, instead of creating them."
+  "CreateAnalyticalLoadGroups refuses a load group without a name and CreateAnalyticalLoadCombinations a load factor whose load case does not exist, instead of creating them.",
+  "SaveProject's error after a cancelled \"earlier version\" alert now names that cause, and its description says to save a project from an older Archicad to a new path first, as a save in place waits on that alert."
  ],
  "newScripts": [],
- "newCommands": []
+ "newCommands": [
+  {
+   "group": "Developer",
+   "names": [
+    "TestProgressRing"
+   ]
+  }
+ ]
 }
