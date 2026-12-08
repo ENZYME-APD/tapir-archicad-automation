@@ -551,7 +551,8 @@ Under "Fixed" come at most three fixes, each oldest first and once, and the rest
 new commands, by name per command group; links, @-mentions and HTML are taken out, and a line over 200
 characters is cut to its first sentence. Write one line per feature, not one per parameter.
 `release_notes.py --json` writes the same lines, groups and counts for the commits of `main` since
-the last release as `next-release.json` (`site_data.yml`, every hour), which the Roadmap page shows
+the last release as `next-release.json` (`site_data.yml`, every hour), with the version the release will
+carry (`next`, by the same rules as the release; a `major-release` label is not seen), which the Roadmap page shows
 as "Coming on Monday", so what a commit's trailer says is on the website within the hour.
 The issue bot writes `Release-note:` and `Release-fix:` trailers too (its prompt in `claude_issue_triage.yml`).
 On a bot PR that changes what users notice (`archicad-addon/Sources/`, `builtin-scripts/`,
