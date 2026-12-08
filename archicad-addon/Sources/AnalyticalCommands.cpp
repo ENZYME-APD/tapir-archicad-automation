@@ -1209,6 +1209,7 @@ GS::ObjectState CreateAnalyticalElement (const API_Guid& classID, const char* ty
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to get the defaults of the %s.", typeName));
     }
+    UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
     err = setElement (element);
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to fill the %s element.", typeName));
@@ -1764,6 +1765,7 @@ GS::ObjectState CreateAnalyticalLoadElement (const API_Guid& classID, const char
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to get the defaults of the %s.", typeName));
     }
+    UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
     err = setElement (element);
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to fill the %s element.", typeName));

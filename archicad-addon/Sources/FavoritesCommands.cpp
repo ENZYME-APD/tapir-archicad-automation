@@ -15,6 +15,11 @@
 #include "ACAPI/Favorite.hpp"
 #include "ACAPI/Element/Opening/OpeningDefault.hpp"
 #include "ACAPI_Analytical.hpp"
+#include "ACAPI/MEPAdapter.hpp"
+#include "ACAPI/MEPRoutingElement.hpp"
+#include "ACAPI/MEPRoutingElementDefault.hpp"
+#include "ACAPI/MEPRoutingSegmentDefault.hpp"
+#include "ACAPI/MEPRoutingNodeDefault.hpp"
 #include <cmath>
 #include <optional>
 #endif
@@ -882,6 +887,49 @@ static GS::Optional<GS::ObjectState> BuildFavoriteFromElement (const API_Guid& e
     return CaptureOpeningMarker (favorite);
 }
 
+#ifdef ServerMainVers_2900
+static GSErrCode FindFavoriteFolderOfPath (const ACAPI::Favorite::FavoriteManager& manager, const GS::Array<GS::UniString>& path, std::optional<ACAPI::Favorite::FavoriteFolder>& folder, GS::UniString& errorMessage);
+
+// An MEP route (Duct, Pipe or Cable Carrier) is an element ACAPI_Favorite_Create takes no
+// API_Element of, so its Favorite is made by the Favorite manager from the route's picked-up
+// settings (layer, MEP system, segment and node settings), as Archicad's own pick-up does (#3746).
+// Returns nothing when the element is not an MEP route.
+static GS::Optional<GS::ObjectState> CreateFavoriteFromRoutingElement (const API_Guid& elemGuid, const GS::UniString& name, const GS::Array<GS::UniString>& folderPath)
+{
+    const ACAPI::Result<ACAPI::MEP::RoutingElement> routingElement = ACAPI::MEP::RoutingElement::Get (ACAPI::MEP::Adapter::UniqueID (elemGuid));
+    if (routingElement.IsErr ()) {
+        return GS::NoValue;
+    }
+
+    const ACAPI::Favorite::FavoriteManager manager = ACAPI::Favorite::GetFavoriteManager ();
+    std::optional<ACAPI::Favorite::FavoriteFolder> folder;
+    GS::UniString errorMessage;
+    const GSErrCode findErr = FindFavoriteFolderOfPath (manager, folderPath, folder, errorMessage);
+    if (findErr != NoError) {
+        return CreateFailedExecutionResult (findErr, errorMessage);
+    }
+
+    ACAPI::MEP::RoutingElementDefault routingElementDefault = routingElement->PickUpDefault ();
+    const ACAPI::MEP::RoutingSegmentDefault segmentDefault = routingElement->GetRoutingSegmentDefaultParameters ();
+    const ACAPI::MEP::RoutingNodeDefault nodeDefault = routingElement->GetRoutingNodeDefaultParameters ();
+    const ACAPI::Result<void> modified = routingElementDefault.Modify ([&] (ACAPI::MEP::RoutingElementDefault::Modifier& modifier) {
+        modifier.SetRoutingSegmentDefault (segmentDefault);
+        modifier.SetRoutingNodeDefault (nodeDefault);
+    });
+    if (modified.IsErr ()) {
+        return CreateFailedExecutionResult (modified.UnwrapErr ().kind,
+            GS::UniString::Printf ("Failed to take over the segment and node settings of the route: %s", modified.UnwrapErr ().text.c_str ()));
+    }
+
+    const auto created = manager.CreateFavorite (name, *folder, routingElementDefault);
+    if (created.IsErr ()) {
+        return CreateFailedExecutionResult (created.UnwrapErr ().kind,
+            GS::UniString::Printf ("Failed to create the favorite: %s", created.UnwrapErr ().text.c_str ()));
+    }
+    return CreateSuccessfulExecutionResult ();
+}
+#endif
+
 GS::ObjectState CreateFavoritesFromElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> favoritesFromElements;
@@ -913,6 +961,13 @@ GS::ObjectState CreateFavoritesFromElementsCommand::Execute (const GS::ObjectSta
             }
 
             const API_Guid elemGuid = GetGuidFromElementsArrayItem (favoriteFromElement);
+#ifdef ServerMainVers_2900
+            const GS::Optional<GS::ObjectState> routeResult = CreateFavoriteFromRoutingElement (elemGuid, favorite.name, folderParts);
+            if (routeResult.HasValue ()) {
+                executionResults (*routeResult);
+                continue;
+            }
+#endif
             auto buildErr = BuildFavoriteFromElement (elemGuid, favorite);
             if (buildErr.HasValue ()) {
                 executionResults (*buildErr);
@@ -957,11 +1012,20 @@ static API_FavoriteNameConflictResolutionPolicy ParseConflictPolicy (
     return fallback;
 }
 
-// The names of every Favorite of the project, of all element types; a type ACAPI_Favorite_GetNum
-// refuses is skipped, as in SearchFavorites.
-static std::vector<GS::UniString> GetAllFavoriteNames ()
+GS::Array<GS::UniString> GetAllFavoriteNames ()
 {
-    std::vector<GS::UniString> allNames;
+    GS::Array<GS::UniString> allNames;
+#ifdef ServerMainVers_2900
+    for (const ACAPI::Favorite::Favorite& favorite : ACAPI::Favorite::GetFavoriteManager ().GetAllFavorites ()) {
+        if (!favorite.IsValid ()) {
+            continue;
+        }
+        const auto name = favorite.GetName ();
+        if (name.IsOk ()) {
+            allNames.Push (name.Unwrap ());
+        }
+    }
+#else
     for (Int32 type = API_FirstElemType; type <= API_LastElemType; ++type) {
         GS::Array<GS::UniString> names;
 #ifdef ServerMainVers_2600
@@ -969,13 +1033,11 @@ static std::vector<GS::UniString> GetAllFavoriteNames ()
 #else
         const GSErrCode err = ACAPI_Favorite_GetNum (static_cast<API_ElemTypeID> (type), APIVarId_Generic, nullptr, nullptr, &names);
 #endif
-        if (err != NoError) {
-            continue;
-        }
-        for (const GS::UniString& name : names) {
-            allNames.push_back (name);
+        if (err == NoError) {
+            allNames.Append (names);
         }
     }
+#endif
     return allNames;
 }
 

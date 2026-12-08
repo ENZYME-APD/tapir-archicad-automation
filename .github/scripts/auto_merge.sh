@@ -306,9 +306,9 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     #   - a change to the add-on's code (archicad-addon/Sources/) or to a
     #     check in archicad-addon/Test/checks/: a trusted tester's
     #     community test of the head passed. The steward labels both
-    #     needs-test; the runners run the pull request's own checks, or
-    #     every check when it has none, so a change no check names is
-    #     still run against all of them;
+    #     needs-test; the runners run the pull request's own checks and
+    #     those of the commands its change reaches (every check on a new
+    #     Archicad version, or when no check reaches the change);
     #   - one labelled needs-try (a dialog, the palette, a menu, which no
     #     check reaches; the steward labels a change to builtin-scripts/
     #     and a pull request with a "## Try it in Archicad" section): a
@@ -614,6 +614,15 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
           || echo "::warning::could not start the next part of #$issue"
       fi
     fi
+    # A field-coverage or api-coverage issue's pull request: its workflow closes the
+    # issue and opens the next one, which a merge with this token would not start.
+    # Each sorts out itself which merges are its own; their runs are cheap.
+    case "$headName" in claude/issue-*)
+      for workflow in field_coverage_issues.yml api_coverage_issues.yml; do
+        gh workflow run "$workflow" --repo "$REPO" --ref main \
+          || echo "::warning::could not start $workflow after #$pr"
+      done ;;
+    esac
   fi
   echo "::endgroup::"
 done

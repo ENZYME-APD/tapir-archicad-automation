@@ -85,8 +85,8 @@
         '列表和按钮',
     '<strong>The list</strong> shows the changes (<em>pull requests</em>) waiting for a test, which Archicad versions are ready and the last results. Gray rows are ones you can\'t test; that\'s fine.':
         '<strong>列表</strong>显示等待测试的更改（<em>pull request</em>）、哪些 Archicad 版本已就绪，以及最近的结果。灰色的行是你无法测试的，这没关系。',
-    '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that.':
-        '<strong>自动测试：</strong>每 15 分钟，它会测试开发者标记为待测试的内容。勾选 <em>Pause automatic testing</em> 即可停止。',
+    '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that. Twice a day everything marked for testing is merged into one <em>Combined test build</em>, which it tests in one go: each change gets its own result from it. Once a day it also tests the current Tapir itself with every check, so a failure that was already there is not blamed on a change.':
+        '<strong>自动测试：</strong>每 15 分钟，它会测试开发者标记为待测试的内容。勾选 <em>Pause automatic testing</em> 即可停止。每天两次，所有标记为待测试的内容会合并成一个 <em>Combined test build</em>，运行器一次性测试它：每项更改都会从中得到自己的结果。 它每天还会用所有检查测试一次当前的 Tapir 本身，这样原本就存在的失败不会被归咎于某个改动。',
     '<strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.':
         '<strong>Test selected</strong> 测试你点击选中的行（按住 Ctrl 可选多行）；<strong>Test everything due</strong> 立即测试所有已标记的内容。',
     '<strong>Stop now</strong> ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.':
@@ -95,6 +95,8 @@
         '<strong>Put my add-on back</strong> 在测试被中断后恢复你自己的 Tapir。',
     '<strong>Try selected by hand</strong> is for changes an automatic test can\'t check, such as a new dialog or menu: their Checks column says <em>try</em>. Archicad starts where you can see it, with the change loaded, and the runner shows what to try. Try it, quit Archicad (your own Tapir is back at once), then click <em>It works</em> or <em>Something is wrong</em> and say what you saw.':
         '<strong>Try selected by hand</strong> 用于自动测试无法检查的更改，例如新的对话框或菜单：它们的 Checks 列显示 <em>try</em>。Archicad 会在你能看到的地方启动，并加载这项更改，运行器会显示要试什么。试一试，退出 Archicad（你自己的 Tapir 会立即回来），然后点击 <em>It works</em> 或 <em>Something is wrong</em>，并写下你看到的情况。',
+    '<strong>Try it again</strong> when a row\'s Last column starts with <em>try again</em>: the change was updated after you tried it, and a try counts only for what you tried. GitHub also mentions you on the pull request.':
+        '当某一行的 Last 列以 <em>try again</em> 开头时，<strong>请再试一次</strong>：你试过之后这项更改又更新了，而一次试用只对你试过的那个版本有效。GitHub 也会在拉取请求中提及你。',
     '<strong>Post results on GitHub:</strong> untick it to try the runner without posting anything.':
         '<strong>Post results on GitHub：</strong>取消勾选，即可试用运行器而不发布任何内容。',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Close Archicad</strong> Tests only run while Archicad is closed. While it is open, the log says <em>AC30 is open - skipped</em>, on purpose.':

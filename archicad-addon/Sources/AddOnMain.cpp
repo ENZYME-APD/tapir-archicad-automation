@@ -539,7 +539,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetHotlinksCommand> (
             projectCommands, "0.1.0",
-            "Gets the file system locations (path) of the hotlink modules and the instance elements placed from each node. The hotlinks can have tree hierarchy in the project."
+            "Gets the file system locations (path) of the hotlink modules and the instance elements placed from each node. The hotlinks can have tree hierarchy in the project. Nodes with no placed instance are listed too, with no instances (Archicad 26 and later): those created and not placed yet, and those whose instances were deleted, broken or merged, which Archicad keeps."
         );
         err |= RegisterCommand<CreateHotlinkNodesCommand> (
             projectCommands, "1.5.9",
@@ -563,15 +563,15 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<BreakHotlinkNodesCommand> (
             projectCommands, "1.8.0",
-            "Breaks hotlink nodes, as the Hotlink Manager's Break Hotlink does: the elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file."
+            "Breaks hotlink nodes, as the Hotlink Manager's Break Hotlink does: the elements of each node's placed instances stay in the project as ordinary elements, no longer tied to the source file. Archicad keeps the node afterwards with no placed instance (GetHotlinks lists it); a node that had no placed instance to break is reported as an error."
         );
         err |= RegisterCommand<DeleteHotlinkNodesCommand> (
             projectCommands, "1.8.0",
-            "Deletes hotlink nodes together with their placed instances, as the Hotlink Manager's Delete does."
+            "Deletes hotlink nodes together with their placed instances, as the Hotlink Manager's Delete does. Archicad keeps the node afterwards with no placed instance (GetHotlinks lists it); a node that had no placed instance to delete is reported as an error."
         );
         err |= RegisterCommand<MergeFileCommand> (
             projectCommands, "2.0.1",
-            "Merges an Archicad project or module file into the model, as File > Interoperability > Merge does, at an origin, rotation and mirroring, each story of the file on the story with the same index (or from floorIndex on). The Archicad API has no merge, so the file is placed as a hotlink and the hotlink is broken, in one undo step, and the elements that are new afterwards are returned; Archicad leaves them grouped together. A file the project already hotlinks is refused, because breaking would break that hotlink too."
+            "Merges an Archicad project or module file into the model, as File > Interoperability > Merge does, at an origin, rotation and mirroring, each story of the file on the story with the same index (or from floorIndex on). The Archicad API has no merge, so the file is placed as a hotlink and the hotlink is broken, in one undo step, and the elements that are new afterwards are returned; Archicad leaves them grouped together. A file the project already hotlinks is refused, because breaking would break that hotlink too; a node of the file with no placed instance is used for the merge instead. Archicad keeps the file's node afterwards with no placed instance (GetHotlinks lists it), and a later merge of the file uses it again."
         );
         err |= RegisterCommand<GetHotlinkOwnersOfElementsCommand> (
             projectCommands, "1.8.0",
@@ -1512,6 +1512,8 @@ GSErrCode Initialize (void)
             elementCommands, "1.8.0",
             "Modifies Curtain Wall elements in place, keeping their GUID, properties and classifications: the height, the bottom elevation and story, the reference line (with the same number of segments), and the column (primary) and row (secondary) pattern with its cell assignments, in the fields of CreateCurtainWalls; "
             "the side of the reference line (flipped), the panel offset from the reference line and the nominal width; "
+            "the relation to zones and the theoretical inside and outside borders; "
+            "the settings of the corner and boundary frames (cornerFrame, boundaryFrame: cut line, building material, panel connection hole, contour, angle, object type and connection priority); "
             "and the floor plan display settings GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and overhead projection modes, "
             "and the pens and line types of the frame and panel cut lines and of the uncut and overhead lines."
         );
@@ -1745,7 +1747,8 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateFavoritesFromElementsCommand> (
             favoritesCommands, "1.1.2",
-            "Create favorites from the given elements."
+            "Create favorites from the given elements. From Archicad 29 an MEP route (Duct, Pipe or Cable Carrier) "
+            "gives a Favorite of its settings too; its folder must exist."
         );
         err |= RegisterCommand<ImportFavoritesCommand> (
             favoritesCommands, "1.5.0",
@@ -2599,7 +2602,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<UpdateLibraryPartSectionsCommand> (
             libraryCommands, "2.0.0",
-            "Replaces the text of existing sections (scripts, comment, keywords, copyright) of a loaded library part, found by its name. Each section is read back after the update, and the output has one execution result per section."
+            "Replaces the text of existing sections (scripts, comment, keywords, copyright) of a loaded library part, found by its name. Each section is read back after the update, and the output has one execution result per section. A part of the embedded library that Archicad does not report editable, as in a saved project or one made by CreateLibraryPartFromElements, is changed in a temporary copy that then replaces it, keeping its main GUID, and the libraries are reloaded; there only the scripts, the comment and the keywords with subIdent 0 can be replaced (the author and license of the copyright with SetLibraryPartMetadata). From Archicad 28; before that such a part is refused."
         );
         err |= RegisterCommand<GetLibraryPart2DPrimitivesCommand> (
             libraryCommands, "2.0.0",
@@ -2955,7 +2958,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetCamerasCommand> (
             navigatorCommands, "2.0.0",
-            "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own."
+            "Gets the Camera Sets (camera paths) of the project with their name, whether the set is the active one, the first and last camera its animation shows, its current camera, and its cameras in path order. Each camera has its element id, whether it is active in the path, its pen, the frames the animation waits at it, the Bezier direction of the path at it, and its perspective: camera and target position, distance, azimuth, view cone, roll angle, two-point perspective and sun, in the shape Set3DProjectionSettings accepts, so passing a camera's perspective there shows its view in the 3D window. Archicad cameras are always perspective; they have no name of their own."
         );
         err |= RegisterCommand<CreateCameraSetsCommand> (
             navigatorCommands, "2.0.1",
@@ -2967,11 +2970,11 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateCamerasCommand> (
             navigatorCommands, "2.0.1",
-            "Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and target positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun (by angles or by date and time) and pen; the rest comes from the Camera tool defaults. Returns their element ids, which GetCameras lists. Delete them with DeleteElements."
+            "Creates perspective cameras, each added at the end of the path of the given Camera Set, from the camera and target positions (with their heights) and optionally the view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera; the rest comes from the Camera tool defaults, and Archicad computes the Bezier direction of the path at the camera, which GetCameras reads. Returns their element ids, which GetCameras lists. Delete them with DeleteElements."
         );
         err |= RegisterCommand<ModifyCamerasCommand> (
             navigatorCommands, "2.0.1",
-            "Changes perspective cameras: the camera and target positions (with their heights), view cone, roll angle, two-point perspective, sun (by angles or by date and time) and pen. Values not given are kept; each camera keeps its element id, its Camera Set and its place in the path. View cone and roll angle are in the units GetCameras returns them."
+            "Changes perspective cameras: the camera and target positions (with their heights), view cone, roll angle, two-point perspective, sun (by angles or by date and time), pen and the frames the animation waits at the camera. Values not given are kept; each camera keeps its element id, its Camera Set and its place in the path. View cone and roll angle are in the units GetCameras returns them."
         );
         err |= RegisterCommand<Get3DStylesCommand> (
             navigatorCommands, "2.0.0",
@@ -3070,7 +3073,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<SetSectionsAndElevationsDetailsCommand> (
             navigatorCommands, "2.0.0",
-            "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers. The name and the reference ID are changed with ModifySections."
+            "Sets settings of the given Section and Elevation elements: pens, line types, horizontal and vertical range, model effects, story handles and markers, and the marker reference (markerReference: makes a marker unlinked, and whether it refers to the drawing; a link to a viewpoint, view or drawing is refused, as Archicad does not keep one written through its API, and a change Archicad does not keep fails the item). The name and the reference ID are changed with ModifySections."
         );
         err |= RegisterCommand<SetInteriorElevationsDetailsCommand> (
             navigatorCommands, "2.0.1",

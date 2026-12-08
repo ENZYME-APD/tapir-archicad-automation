@@ -5,8 +5,12 @@ reading only what changed since, on GitHub and on Discord (both faked here).
 """
 
 import datetime
+import json
+import os
 import pathlib
+import subprocess
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -199,6 +203,185 @@ class StateTest (unittest.TestCase):
         first = community.stamped ({}, stamp, {'items': {}})
         self.assertEqual (first['fullAt'], '2026-12-05T03:17:00Z')
 
+
+class TopContributorsTest (unittest.TestCase):
+
+    def test_two_accounts_of_one_person_are_counted_together (self):
+        top = community.top_contributors ([], {}, {}, {'stef-anl': 1}, {'Ste-Fan-L': 24, 'Stef-anL': 10})
+        self.assertEqual (top, [{'name': 'Ste-Fan-L', 'login': 'Ste-Fan-L', 'commits': 0, 'reports': 1, 'tests': 34}])
+
+    def test_the_profile_joins_every_name_of_a_person (self):
+        credits = [('2025-04-02T10:00:00+02:00', 'Jane Doe'), ('2026-01-05T10:00:00+01:00', 'Jane Doe'),
+                   ('2024-11-20T10:00:00+01:00', 'jdoe')]
+        addresses = {'Jane Doe': {'github:janedoe'}, 'jdoe': {'github:janedoe'}}
+
+        def found (built, asked, groups, highlights, releases, parts):
+            return {'commands': {'built': built, 'asked': asked}, 'components': {'built': ['Walls'], 'asked': []},
+                    'groups': groups, 'highlights': highlights, 'releases': set (releases),
+                    'parts': {part: {f'{part}{n}' for n in range (number)} for part, number in parts.items ()},
+                    'written': set (), 'assisted': set ()}
+
+        counter = community.collections.Counter
+        brought = {
+            'Jane Doe': found (['A', 'B', 'C'], [], {'built': counter ({'Element Commands': 2, 'MEP Commands': 1}), 'asked': counter ()},
+                               ['New highlight.'], ['1.0.0', '1.1.0'], {'addon': 80, 'website': 3}),
+            'jdoe': found (['D'], ['E'], {'built': counter ({'MEP Commands (extended)': 2}), 'asked': counter ({'IFC Commands': 1})},
+                           ['Old highlight.', 'New highlight.', 'Oldest.'], ['1.1.0', '1.2.0'], {'addon': 5, 'grasshopper': 2})}
+        # What her pull requests brought, under her login: the same commits again, counted once, and the
+        # pull requests themselves.
+        brought['@janedoe'] = dict (found (['A'], [], {'built': counter (), 'asked': counter ()}, [], [], {'addon': 80}),
+                                    merged=4, largest=[(500, 7, 'Big feature'), (90, 8, 'Small fix'), (900, 9, 'Bigger feature'),
+                                                       (10, 10, 'Typo'), (0, 11, '')])
+        top = community.top_contributors (credits, addresses, {}, {}, {}, brought=brought,
+                                          scripts={'janedoe': ['Room Finishes Schedule']})
+        self.assertEqual (top, [{
+            'name': 'Jane Doe', 'login': 'janedoe', 'commits': 3, 'reports': 0, 'tests': 0,
+            'since': '2024-11', 'releases': 3,
+            # MEP Commands and its extended group are one area, the one with the most commands.
+            'commands': {'built': {'count': 4, 'areas': ['MEP', 'elements']}, 'asked': {'count': 1, 'areas': ['IFC']}},
+            'components': {'built': 1}, 'scripts': ['Room Finishes Schedule'],
+            'highlights': ['New highlight.', 'Old highlight.'],
+            # The website's 3 commits are fewer than a twentieth of 90, the plugin's 2 fewer than 3.
+            'parts': ['addon'],
+            'pulls': {'count': 4, 'largest': [{'number': 9, 'title': 'Bigger feature'}, {'number': 7, 'title': 'Big feature'},
+                                             {'number': 8, 'title': 'Small fix'}]}}])
+
+    def test_the_share_written_with_an_assistant (self):
+        def found (written, assisted):
+            return {'commands': {'built': [], 'asked': []}, 'components': {'built': [], 'asked': []},
+                    'groups': {'built': {}, 'asked': {}}, 'highlights': [], 'releases': set (), 'parts': {},
+                    'written': set (written), 'assisted': set (assisted)}
+        # One commit under two names counts once: 2 of 3 commits.
+        self.assertEqual (community.profile_of ([found ('abc', 'a'), found ('c', 'c')], None, None), {'assisted': 67})
+        self.assertEqual (community.profile_of ([found ('abc', '')], None, None), {})
+        # Too few commits to say.
+        self.assertEqual (community.profile_of ([found ('ab', 'ab')], None, None), {})
+
+    def test_a_person_without_a_profile_has_only_the_counts (self):
+        top = community.top_contributors ([], {}, {}, {'reporter': 2}, {}, brought={}, scripts={})
+        self.assertEqual (top, [{'name': 'reporter', 'login': 'reporter', 'commits': 0, 'reports': 2, 'tests': 0}])
+
+
+class RepositoryTest (unittest.TestCase):
+    """A small repository made here, for what the generator reads from git."""
+
+    def git (self, *args, env=None):
+        return subprocess.run (['git', *args], cwd=self.folder, check=True, capture_output=True, text=True,
+                               env=dict (os.environ, **(env or {}))).stdout
+
+    def commit (self, author, message, files, day):
+        for path, text in files.items ():
+            full = pathlib.Path (self.folder, path)
+            if text is None:
+                full.unlink ()
+                continue
+            full.parent.mkdir (parents=True, exist_ok=True)
+            full.write_text (text, encoding='utf-8')
+        self.git ('add', '-A')
+        date = f'2026-0{day}-01T12:00:00+00:00'
+        self.git ('commit', '-q', '-m', message, env={'GIT_AUTHOR_NAME': author, 'GIT_AUTHOR_EMAIL': author.lower () + '@example.com',
+                                                         'GIT_COMMITTER_NAME': 'x', 'GIT_COMMITTER_EMAIL': 'x@example.com',
+                                                         'GIT_AUTHOR_DATE': date, 'GIT_COMMITTER_DATE': date})
+        return self.git ('rev-parse', 'HEAD').strip ()
+
+    def setUp (self):
+        self.temp = tempfile.TemporaryDirectory ()
+        self.folder = self.temp.name
+        self.git ('init', '-q')
+        self.cwd = os.getcwd ()
+        self.addCleanup (os.chdir, self.cwd)
+        self.addCleanup (self.temp.cleanup)
+
+
+
+class AchievementsTest (RepositoryTest):
+    """What a person's commits brought."""
+
+    def test_commands_components_scripts_and_notes (self):
+        main = community.ADDON_MAIN
+        component = community.COMPONENTS + '/Elements/{}Component.cs'
+        guid = 'public override Guid ComponentGuid => new Guid ("1");'
+        group = 'CommandGroup elementCommands ("Element Commands");\n'
+        self.commit ('Ann', 'Add CreateWalls', {main: group + 'RegisterCommand<CreateWallsCommand> (group);\n',
+                                                component.format ('CreateWalls'): 'class CreateWallsComponent { ' + guid + ' }'}, 1)
+        self.commit ('Claude', 'Add GetWalls\n\nRelease-highlight: GetWalls is new.\n'
+                               'Co-authored-by: Bob <bob@example.com>',
+                     {main: group + 'RegisterCommand<CreateWallsCommand> (group);\nRegisterCommand<GetWallsCommand> (group);\n',
+                      component.format ('Base'): 'public abstract class BaseComponent { ' + guid + ' }',
+                      component.format ('Gone'): 'class GoneComponent { ' + guid + ' }'}, 2)
+        self.git ('tag', '1.0.0')
+        wrong = self.commit ('Bob', 'Fix\n\nRelease-highlight: A wrong line.', {'readme.txt': 'a'}, 3)
+        self.commit ('Bob', 'Remove Gone\n\nRelease-withdraw: ' + wrong[:9], {component.format ('Gone'): None}, 4)
+        listing = {'name': 'Wall Report', 'author': {'name': 'Bob', 'github': 'Bob-B'}}
+        self.commit ('Bob', 'Share a script', {'marketplace/wall-report/listing.json': json.dumps (listing)}, 5)
+        self.git ('tag', '1.1.0')
+        # Bob moves Ann's component to another folder (git sees a rename): it stays Ann's.
+        moved = community.COMPONENTS + '/Walls/CreateWallsComponent.cs'
+        pathlib.Path (self.folder, moved).parent.mkdir (parents=True)
+        self.git ('mv', component.format ('CreateWalls'), moved)
+        self.commit ('Bob', 'Move the wall components', {}, 6)
+        # Cara's work merged by Dan, with the highlight written in the merge commit.
+        self.git ('checkout', '-q', '-b', 'feature')
+        self.commit ('Cara', 'Add a palette button', {'builtin-scripts/button.py': 'x'}, 7)
+        self.git ('checkout', '-q', '-')
+        self.git ('merge', '-q', '--no-ff', 'feature', '-m', 'Merge feature\n\nRelease-highlight: A new palette button.',
+                  env={'GIT_AUTHOR_NAME': 'Dan', 'GIT_AUTHOR_EMAIL': 'dan@example.com', 'GIT_COMMITTER_NAME': 'Dan',
+                       'GIT_COMMITTER_EMAIL': 'dan@example.com'})
+        os.chdir (self.folder)
+        commits, credits, addresses, samples, credited = community.read_commits ()
+        brought = community.achievements (credited, community.pull_requests (), {})
+        ann, bob = brought['Ann'], brought['Bob']
+        self.assertEqual (ann['commands'], {'built': ['CreateWalls'], 'asked': []})
+        self.assertEqual (ann['components'], {'built': ['CreateWalls'], 'asked': []})
+        self.assertEqual (ann['groups']['built'], {'Element Commands': 1})
+        self.assertEqual ({part: len (commits) for part, commits in ann['parts'].items ()}, {'addon': 1, 'grasshopper': 1})
+        # The bot wrote GetWalls for Bob's issue: he asked for it. An abstract base and a removed
+        # component are not components.
+        self.assertEqual (bob['commands'], {'built': [], 'asked': ['GetWalls']})
+        self.assertEqual (bob['components'], {'built': [], 'asked': []})
+        self.assertEqual (bob['groups']['asked'], {'Element Commands': 1})
+        self.assertNotIn ('Claude', brought)
+        # Only highlights, and not the one a later commit withdrew.
+        self.assertEqual (bob['highlights'], ['GetWalls is new.'])
+        self.assertEqual (ann['releases'], {'1.0.0'})
+        self.assertEqual (bob['releases'], {'1.0.0', '1.1.0'})
+        self.assertEqual (brought['Cara']['highlights'], ['A new palette button.'])
+        self.assertNotIn ('Dan', brought)
+        self.assertEqual (community.marketplace_authors (), {'bob-b': ['Wall Report']})
+
+
+class PullRequestsTest (RepositoryTest):
+    """What a merged pull request brought is its opener's, also when its commits name no one."""
+
+    def test_the_opener_of_a_pull_request_gets_its_work (self):
+        main = community.ADDON_MAIN
+        group = 'CommandGroup elementCommands ("Element Commands");\n'
+        self.commit ('Ann', 'Start', {main: group, '.gitattributes': 'docs/generated.js linguist-generated\n'}, 1)
+        self.git ('checkout', '-q', '-b', 'feature')
+        # An assistant wrote the commits (Claude Code): they name no person.
+        self.commit ('Claude', 'Add GetWalls', {main: group + 'RegisterCommand<GetWallsCommand> (group);\n',
+                                                'docs/page.html': 'a\nb\nc\n', 'docs/generated.js': 'x\n' * 50,
+                                                'tools/helper.py': 'y\n' * 90}, 2)
+        self.git ('checkout', '-q', '-')
+        self.git ('merge', '-q', '--no-ff', 'feature', '-m', 'Merge pull request #12 from owner/feature\n\nAdd GetWalls',
+                  env={'GIT_AUTHOR_NAME': 'Ann', 'GIT_AUTHOR_EMAIL': 'ann@example.com', 'GIT_COMMITTER_NAME': 'Ann',
+                       'GIT_COMMITTER_EMAIL': 'ann@example.com'})
+        self.commit ('Claude', 'Fix a label (#13)', {'docs/page.html': 'a\nb\nc\nd\n'}, 3)
+        os.chdir (self.folder)
+        pulls = community.pull_requests ()
+        self.assertEqual (sorted (pulls), [12, 13])
+        # Lines added to what users get: the add-on's 1 and the page's 3, not the generated file's or the tool's.
+        self.assertEqual ((pulls[12]['title'], pulls[12]['lines']), ('Add GetWalls', 4))
+        self.assertEqual ((pulls[13]['title'], pulls[13]['lines']), ('Fix a label', 1))
+        commits, credits, addresses, samples, credited = community.read_commits ()
+        brought = community.achievements (credited, pulls, {12: 'Jane-Doe', 13: 'github-actions[bot]'})
+        jane = brought['@jane-doe']
+        self.assertEqual (jane['commands'], {'built': ['GetWalls'], 'asked': []})
+        self.assertEqual ((jane['merged'], jane['largest']), (1, [(4, 12, 'Add GetWalls')]))
+        self.assertEqual (set (jane['parts']), {'addon', 'website', 'automation'})
+        # Both commits of hers an assistant wrote (authored by Claude), the merge left out.
+        self.assertEqual ((len (jane['written']), len (jane['assisted'])), (1, 1))
+        self.assertNotIn ('@github-actions[bot]', brought)
 
 if __name__ == '__main__':
     unittest.main ()

@@ -55,9 +55,7 @@ def find_archicads(root: str = GRAPHISOFT_FOLDER) -> list[dict]:
         exe = next(filter(None, map(executable, sorted(folder.glob("*.app")))), None)
         if not match or exe is None:
             continue
-        templates = sorted(folder.glob("*/Archicad/*.tpl"), key=lambda p: ("template" not in p.name.lower(), len(str(p))))
-        found.append({"version": match.group(1), "archicadExe": str(exe),
-                      "blankTemplate": str(templates[0]) if templates else ""})
+        found.append({"version": match.group(1), "archicadExe": str(exe), "blankTemplate": rw.stock_template(folder)})
     return sorted(found, key=lambda a: -int(a["version"]))
 
 

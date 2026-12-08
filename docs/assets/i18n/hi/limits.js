@@ -31,6 +31,10 @@
     'A camera with a name of its own, or an axonometric camera': 'अपने नाम वाला camera, या axonometric camera',
     'Name the Camera Set the camera is in. For an axonometric view, set the 3D window with <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a>.':
         'जिस Camera Set में camera है, उसका नाम रखें। Axonometric view के लिए <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a> से 3D window सेट करें।',
+    'Switch a mesh\'s cover fill to the fill of its surface material (Vectorial 3D Hatch)':
+        'मेश के कवर फ़िल को उसके सरफ़ेस मटेरियल के फ़िल (Vectorial 3D Hatch) पर बदलना',
+    'Read it as <code>floorFill.use3DHatching</code> with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and set it in the Mesh Settings dialog.':
+        'इसे <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> से <code>floorFill.use3DHatching</code> के रूप में पढ़ें और Mesh Settings डायलॉग में सेट करें।',
     'Remove one direction of a trim between two roofs or shells that trim each other':
         'एक-दूसरे को trim करने वाली दो roofs या shells के बीच trim की केवल एक दिशा हटाना',
     'Remove the trim with <a href="../archicad-addon/#RemoveElementTrims">RemoveElementTrims</a>, which removes both directions, then trim the other direction again with <a href="../archicad-addon/#TrimElements">TrimElements</a>.':
@@ -251,5 +255,9 @@
     'Read the voltage drop of an electrical circuit in volts or percent':
         'किसी electrical circuit का voltage drop volts या percent में पढ़ना',
     'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':
-        'इसे खुद निकालें: <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> से circuit का <code>demandLoad</code>, <code>voltage</code> और <code>estimatedCableLength</code>, और <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a> से उसके wiring type का <code>crossSectionalArea</code> लें; single phase में copper के लिए लगभग 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts। Archicad जो <code>voltageDrop</code> देता है, वह voltage drop नहीं है।'
+        'इसे खुद निकालें: <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> से circuit का <code>demandLoad</code>, <code>voltage</code> और <code>estimatedCableLength</code>, और <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a> से उसके wiring type का <code>crossSectionalArea</code> लें; single phase में copper के लिए लगभग 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts। Archicad जो <code>voltageDrop</code> देता है, वह voltage drop नहीं है।',
+    'Turn a straight or trapezoid wall into a polygonal one, or back':
+        'सीधी या ट्रेपेज़ॉइड दीवार को बहुभुज दीवार में बदलना, या वापस',
+    'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
+        'नई दीवार <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> और <code>polygonOutline</code>) से बनाएँ और पुरानी को <a href="../archicad-addon/#DeleteElements">DeleteElements</a> से हटाएँ। जो दीवार पहले से बहुभुज है, उसकी रूपरेखा <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> बदलता है।'
 });

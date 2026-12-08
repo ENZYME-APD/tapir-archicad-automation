@@ -40,7 +40,8 @@ run-name: "${{ inputs.pr_smasher && 'PR Smasher' || 'Auto Merge' }}"
 #         success whose description archicad_test_status.yml ended in
 #         ", trusted tester" (it starts this workflow when it records one).
 #         The steward labels both needs-test, and the runners run the pull
-#         request's own checks, or every check when it has none;
+#         request's own checks and those of the commands its change reaches
+#         (every check on a new Archicad version);
 #       - labelled needs-try (a dialog, the palette, a menu: what no check
 #         reaches; the steward labels a change to builtin-scripts/ and a
 #         pull request whose body has a "## Try it in Archicad" section, and

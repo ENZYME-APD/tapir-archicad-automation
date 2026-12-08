@@ -76,6 +76,7 @@ A list of the changes waiting on GitHub at the top, a row of buttons, and a log 
 - **Stop now** ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.
 - **Put my add-on back** restores your own Tapir after a test that was interrupted.
 - **Try selected by hand** is for changes an automatic test can't check, such as a new dialog or menu: their Checks column says *try*. Archicad starts where you can see it, with the change loaded, and the runner shows what to try. Try it, quit Archicad (your own Tapir is back at once), then click *It works* or *Something is wrong* and say what you saw.
+- **Try it again** when a row's Last column starts with *try again*: the change was updated after you tried it, and a try counts only for what you tried. GitHub also mentions you on the pull request.
 - **Post results on GitHub:** untick it to try the runner without posting anything.
 
 **Close Archicad** Tests only run while Archicad is closed. While it is open, the log says *AC30 is open - skipped*, on purpose.

@@ -49,6 +49,9 @@
     'Coming next': 'Bientôt',
     'Coming <em>on Monday.</em>': 'Arrive <em>lundi.</em>',
     'Merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': 'Intégré depuis la version {version} et disponible dans la version du {date}. Chaque ligne est celle des notes de version, en anglais.',
+    'Nothing merged since version {version} is listed for the release on {date} yet. A change shows here within an hour of being merged, with the line the release notes will carry.': 'Rien d\'intégré depuis la version {version} n\'est encore annoncé pour la version du {date}. Une modification apparaît ici moins d\'une heure après son intégration, avec la ligne des notes de version.',
+    'Version {next}: merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': 'Version {next} : intégré depuis la version {version} et disponible dans la version du {date}. Chaque ligne est celle des notes de version, en anglais.',
+    'Nothing merged since version {version} is listed for version {next}, the release on {date}, yet. A change shows here within an hour of being merged, with the line the release notes will carry.': 'Rien d\'intégré depuis la version {version} n\'est encore annoncé pour la version {next}, celle du {date}. Une modification apparaît ici moins d\'une heure après son intégration, avec la ligne des notes de version.',
     'For scripts and AI assistants': 'Pour les scripts et les assistants IA',
     'Fixed': 'Corrigé',
     'What changes': 'Ce qui change',
@@ -60,6 +63,8 @@
     '{count} new commands': '{count} nouvelles commandes',
     '1 fix': '1 correction',
     '{count} fixes': '{count} corrections',
+    '1 change': '1 modification',
+    '{count} changes': '{count} modifications',
     'The new commands': 'Les nouvelles commandes',
     // Recently shipped
     'Recently shipped': 'Sorti récemment',

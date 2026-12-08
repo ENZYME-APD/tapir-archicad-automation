@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import ast
 import base64
+import datetime
 import glob
 import hashlib
 import io
@@ -87,10 +88,12 @@ def runner_version() -> str:
     return _version[0]
 
 
-def posted_by(tried: bool = False) -> str:
-    """The last line of a posted result: names the runner's version, so a result shows which runner made it."""
+def posted_by(tried: bool = False, template: str = "") -> str:
+    """The last line of a posted result: names the runner's version, so a result shows which runner made it, and
+    the template of the project the checks ran in, as its defaults can change a result (#3709, #3718)."""
     what = "a person tried the change by hand" if tried else "checks are JSON data from this pull request"
-    return f"<sub>Posted by the Tapir community test runner {runner_version()} ({what}).</sub>"
+    opened = f" The project was opened from the template {template}." if template else ""
+    return f"<sub>Posted by the Tapir community test runner {runner_version()} ({what}).{opened}</sub>"
 DEFAULT_TIMEOUT = 60.0
 BARE_POLLS = 12  # polls of 5 s in a row in which Archicad answers without Tapir before a start gives up
 PORTS = range(19723, 19744)  # Archicad's JSON server takes the first free one, in start order
@@ -322,20 +325,28 @@ class CheckRun:
     def run(self) -> list[dict]:
         steps = self.spec.get("steps", [])
         stopped = False
+        label = "-"
         try:
             for i, step in enumerate(steps, 1):
                 self.control.check()
                 self.control.report(step=i, steps=len(steps))
+                label = step.get("id", f"#{i}")
                 if not self._step(i, step):
                     break
         except TapirError as exc:
-            self._row("-", "connection", False, str(exc))
+            self._row(label, "connection", False, str(exc))  # the step Archicad stopped answering at
         except Stopped:
             stopped = True  # Archicad is closed next, untitled project and all: nothing to clean up
             raise
         finally:
             if not stopped:
-                self._cleanup()
+                try:
+                    self._cleanup()
+                except TapirError as exc:
+                    # Archicad no longer answers (a step timed out, or the cleanup did): this check's rows,
+                    # the step it stopped at among them, go with the error instead of being lost.
+                    exc.rows = self.rows
+                    raise
         return self.rows
 
     def _step(self, index: int, step: dict) -> bool:
@@ -419,7 +430,21 @@ def archicad_label(send: Callable[..., dict]) -> str:
     return " ".join(str(v) for v in (info.get("version", "?"), info.get("languageCode")) if v)
 
 
-def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Control = NO_CONTROL) -> tuple[list[dict], str]:
+def close_dialogs_by_themselves(send: Callable[..., dict]) -> None:
+    """Turns Tapir's dialog auto close on (SetDialogAutoClose): Archicad then answers a dialog or alert with its
+    default button instead of waiting for a person, who is not there. Archicad 26, 27 and 30 GER showed
+    'Kommentar: Sie haben einige Elemente erstellt ... auf aktuell nicht sichtbaren Geschossen' a few seconds
+    after they opened a tester's template, before or during the first check (also when the only check made
+    no element), and every later command timed out on it. Only in the Archicad the runner started: as soon
+    as Tapir answers there, and again before every check, as a check may turn it off in its teardown. A
+    build without the command answers with an error, which changes nothing."""
+    send("SetDialogAutoClose", {"enabled": True}, DEFAULT_TIMEOUT)
+
+
+def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Control = NO_CONTROL,
+               close_dialogs: bool = False) -> tuple[list[dict], str]:
+    """close_dialogs: in an Archicad the runner started, see close_dialogs_by_themselves; never in the
+    tester's own Archicad ('check'), where the tester answers them."""
     version = send("GetAddOnVersion", {}, DEFAULT_TIMEOUT).get("version", "?")
     ac = archicad_version(send)
     rows: list[dict] = []
@@ -429,25 +454,37 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
         name = spec.get("title", path.stem)
         control.report(phase="checks", file=number, files=len(spec_files), check=path.name,
                        step=0, steps=len(spec.get("steps", [])))
+        # Every row names its check file, so a combined build's result goes to the pull request whose
+        # check it is (bundle_results).
         needed = spec.get("minTapir")
         if needed and version_tuple(version) < version_tuple(needed):
-            rows.append({"check": name, "step": "-", "what": "minTapir", "ok": None,
+            rows.append({"check": name, "step": "-", "what": "minTapir", "ok": None, "file": path.name,
                          "detail": f"skipped: needs Tapir {needed}, running {version}"})
             continue
         needed = spec.get("minArchicad")
         if needed and version_tuple(ac) < version_tuple(str(needed)):
-            rows.append({"check": name, "step": "-", "what": "minArchicad", "ok": None,
+            rows.append({"check": name, "step": "-", "what": "minArchicad", "ok": None, "file": path.name,
                          "detail": f"skipped: needs Archicad {needed}, running {ac}"})
             continue
-        ok, reason = project_is_scratch(send, spec)
-        if not ok:
-            rows.append({"check": name, "step": "-", "what": "scratch project", "ok": False, "detail": reason})
-            continue
-        rows.extend(CheckRun(send, spec, name, control).run())
+        try:
+            if close_dialogs:
+                close_dialogs_by_themselves(send)
+            ok, reason = project_is_scratch(send, spec)
+            if not ok:
+                rows.append({"check": name, "step": "-", "what": "scratch project", "ok": False, "detail": reason,
+                             "file": path.name})
+                continue
+            rows.extend(dict(row, file=path.name) for row in CheckRun(send, spec, name, control).run())
+        except TapirError as exc:
+            # Archicad stopped answering: the rows so far go with the error, so the report still says
+            # which check and step it stopped at, and the Tapir version.
+            exc.rows = rows + [dict(row, file=path.name) for row in getattr(exc, "rows", [])]
+            exc.version, exc.file = version, path.name
+            raise
     return rows, version
 
 
-def report(rows: list[dict], ac_version: str, tapir_version: str, sha: str) -> str:
+def report(rows: list[dict], ac_version: str, tapir_version: str, sha: str, template: str = "") -> str:
     """ac_version: the version, or version and language ("28 GER") from archicad_label."""
     scored = [r for r in rows if r["ok"] is not None]
     passed = sum(1 for r in scored if r["ok"])
@@ -458,47 +495,87 @@ def report(rows: list[dict], ac_version: str, tapir_version: str, sha: str) -> s
         mark = "skipped" if r["ok"] is None else ("pass" if r["ok"] else "**FAIL**")
         detail = str(r["detail"]).replace("|", "\\|")
         lines.append(f"| {r['check']} | {r['step']} | `{r['what']}` | {mark} | {detail} |")
-    lines += ["", posted_by()]
+    lines += ["", posted_by(template=template)]
     return "\n".join(lines)
 
 
 COMMENT_LIMIT = 60000  # GitHub refuses a comment longer than 65536 characters (422 "Body is too long")
 
 
-def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str, limit: int = COMMENT_LIMIT) -> str:
-    """The report to post on the pull request: the full report when it fits in one comment; otherwise
-    the same first line, one row per check with its counts, and every failure in full. A pull request
-    with many checks (#3230: 22 files, 600 rows, about 190,000 characters) could not post at all."""
-    full = report(rows, ac_version, tapir_version, sha)
-    if len(full) <= limit:
-        return full
-    first = full.splitlines()[0]
-    counts: dict[str, list[int]] = {}
-    for r in rows:
-        c = counts.setdefault(r["check"], [0, 0, 0])
-        c[0 if r["ok"] else 2 if r["ok"] is None else 1] += 1
-    summary = ["| check | passed | failed | skipped |", "|---|---|---|---|"]
-    summary += [f"| {name.replace('|', chr(92) + '|')} | {p} | {'**' + str(f) + '**' if f else 0} | {k} |"
-                for name, (p, f, k) in counts.items()]
+def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str, limit: int = COMMENT_LIMIT,
+                 template: str = "") -> str:
+    """The report to post on the pull request: the first line, which the workflows and the runner read,
+    the counts, and only the failures, grouped by check, as they are what a fix needs. The passing rows
+    stay in the runner's own report (report(), the window, `trial`): a pull request read like a log of
+    every row, up to 30,000 characters a comment, and could not post at all with many checks (#3230).
+    Then the check files it ran, with their rows passed (checks_run). Failures beyond limit are cut with a
+    count, and the list of checks gets the room the failures left."""
+    first = report(rows, ac_version, tapir_version, sha).splitlines()[0]
+    scored = [r for r in rows if r["ok"] is not None]
     failures = [r for r in rows if r["ok"] is False]
-    note = (f"The full report has {len(rows)} rows, more than GitHub allows in one comment, so the passing rows "
-            "are left out. The runner's `trial` with this pull request's build shows them all.")
-    foot = ["", posted_by()]
-    head = [first, "", note, ""] + summary
-    table = ["", "**Failures**", "", "| check | step | expectation | detail |", "|---|---|---|---|"] if failures else []
-    used = len("\n".join(head + table + foot)) + 200
+    skipped = len(rows) - len(scored)
+    checks = list(dict.fromkeys(r["check"] for r in rows))
+    failed_checks = list(dict.fromkeys(r["check"] for r in failures))
+    counts = (f"{len(checks)} check{'s' if len(checks) != 1 else ''}, {len(scored) - len(failures)} of "
+              f"{len(scored)} rows passed" + (f", {skipped} skipped" if skipped else "") +
+              (f"; {len(failed_checks)} check{'s' if len(failed_checks) != 1 else ''} with failures:" if failures
+               else "."))
+    foot = ["", posted_by(template=template)]
+    lines = [first, "", counts]
+    used = len("\n".join(lines + foot)) + 200
     shown = 0
-    for r in failures:
-        detail = str(r["detail"]).replace("|", "\\|")
-        line = f"| {r['check']} | {r['step']} | `{r['what']}` | {detail} |"
-        if used + len(line) + 1 > limit:
+    for name in failed_checks:
+        own = [r for r in failures if r["check"] == name]
+        where = f" (`{own[0]['file']}`)" if own[0].get("file") else ""
+        block = ["", f"**{name}**{where}", "", "| step | expectation | detail |", "|---|---|---|"]
+        if used + len("\n".join(block)) + 1 > limit:
             break
-        table.append(line)
-        used += len(line) + 1
-        shown += 1
+        lines += block
+        used += len("\n".join(block)) + 1
+        for r in own:
+            detail = str(r["detail"]).replace("|", "\\|").replace("\n", " ")
+            line = f"| {r['step']} | `{r['what']}` | {detail} |"
+            if used + len(line) + 1 > limit:
+                break
+            lines.append(line)
+            used += len(line) + 1
+            shown += 1
+        if shown < sum(1 for r in failures if r["check"] in failed_checks[:failed_checks.index(name) + 1]):
+            break
     if shown < len(failures):
-        table += ["", f"... and {len(failures) - shown} more failures, left out to fit in one comment."]
-    return "\n".join(head + table + foot)
+        lines += ["", f"... and {len(failures) - shown} more failures, left out to fit in one comment."]
+    return "\n".join(lines + checks_run(rows, limit - len("\n".join(lines + foot)) - 100) + foot)
+
+
+def checks_run(rows: list[dict], room: int) -> list[str]:
+    """Which check files ran, each with its rows passed, so a result says what it tested: the pull request's
+    own checks or every check, and which passed (a pull request's result only counted them). Collapsed when
+    there are many; cut with a count when it would not fit in room characters. Bullets, not a table or bold
+    headings, which tools/baseline_failures.py reads as failures."""
+    files: dict[str, list[dict]] = {}
+    for r in rows:
+        files.setdefault(r.get("file") or r["check"], []).append(r)
+    items = []
+    for file, own in files.items():
+        scored = [r for r in own if r["ok"] is not None]
+        if not scored:
+            why = str(own[0]["detail"]).removeprefix("skipped: ")
+            items.append(f"- `{file}`: skipped ({why})")
+        else:
+            passed = sum(1 for r in scored if r["ok"])
+            items.append(f"- `{file}`: {passed} of {len(scored)} rows passed")
+    many = len(items) > 10
+    title = f"The {len(items)} check file{'s' if len(items) != 1 else ''} it ran"
+    head = ["", f"<details><summary>{title}</summary>", ""] if many else ["", f"{title}:", ""]
+    tail = ["", "</details>"] if many else []
+    out, used = head[:], len("\n".join(head + tail)) + 60
+    for n, item in enumerate(items):
+        if used + len(item) + 1 > room:
+            out.append(f"- ... and {len(items) - n} more")
+            break
+        out.append(item)
+        used += len(item) + 1
+    return out + tail
 
 
 def brief(rows: list[dict], ac_version: str, tapir_version: str, sha: str, max_failures: int = 5) -> str:
@@ -561,7 +638,41 @@ def load_config(path: str | Path | None) -> dict:
         sys.exit(f"no configuration at {path}; run 'python tapir_test_runner.py setup' first")
     cfg = dict(DEFAULTS, **json.loads(path.read_text(encoding="utf-8")))
     cfg["_path"] = str(path)
+    for ac in cfg.get("archicads", []):
+        stock = stock_template(ac)
+        if stock and stock_picked(ac) and ac.get("blankTemplate") != stock:
+            ac["blankTemplate"] = stock  # in memory: setup saves it, Settings shows it
     return cfg
+
+
+def archicad_folder(ac: dict) -> Path:
+    """The folder Archicad is installed in (on macOS the one that holds its .app)."""
+    return host.app_of(ac["archicadExe"]).parent if MACOS else Path(ac["archicadExe"]).parent
+
+
+def stock_template(ac: dict) -> str:
+    try:
+        return runner_windows.stock_template(archicad_folder(ac))
+    except (KeyError, OSError, IndexError):
+        return ""
+
+
+def stock_picked(ac: dict) -> bool:
+    """Whether the configured template is setup's pick and may follow the current rule: none, or the one an
+    older runner's rule picked (the first with "template" in its name, else the shortest path), which gave a
+    German Archicad 30 a special template whose defaults made nearly every element fail with APIERR_BADINDEX.
+    Any other template, also another one of the defaults folder, is the tester's choice and stays."""
+    template = ac.get("blankTemplate") or ""
+    if not template:
+        return True
+    try:
+        return template == runner_windows.legacy_template(archicad_folder(ac))
+    except (KeyError, OSError, IndexError):
+        return False
+
+
+def template_name(ac: dict) -> str:
+    return Path(ac.get("blankTemplate") or "").name
 
 
 def get_token(cfg: dict) -> str:
@@ -807,7 +918,8 @@ class Installation:
         """Where to answer a dialog: the runner's desktop is never shown on its own."""
         return HIDDEN_HINT if self.hidden() else ""
 
-    def start(self, control: Control = NO_CONTROL) -> Tapir:
+    def start(self, control: Control = NO_CONTROL, close_dialogs: bool = False) -> Tapir:
+        """close_dialogs: for a test, never for a try by hand, where the tester answers them."""
         exe = self.ac["archicadExe"]
         self.before = archicad_pids(exe)
         if MACOS:
@@ -854,6 +966,10 @@ class Installation:
         if "port" not in found:
             raise RuntimeError(self.give_up("showed a dialog instead of answering with Tapir loaded"))
         tapir = Tapir(found["port"])
+        # First of all: a note Archicad shows a few seconds after it opened the template would hold up
+        # every later command (see close_dialogs_by_themselves).
+        if close_dialogs:
+            close_dialogs_by_themselves(tapir)
         running = archicad_version(tapir)
         if running != str(self.ac["version"]):
             raise RuntimeError(f"port {found['port']} answers as Archicad {running}, not {self.ac['version']}; "
@@ -996,18 +1112,21 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
     tapir: Tapir | None = None
     try:
         control.report(phase="starting")
-        tapir = install.start(control)
+        tapir = install.start(control, close_dialogs=True)
         label = archicad_label(tapir)
         rows: list[dict] = []
         version = "?"
+        stopped_in = None  # the check file Archicad stopped answering in: a crash belongs to it too
         try:
-            rows, version = run_checks(tapir, checks, control)
+            rows, version = run_checks(tapir, checks, control, close_dialogs=True)
         except TapirError as exc:
             # An Archicad that stops answering mid-run is most often showing a dialog.
-            rows.append({"check": "Archicad", "step": "-", "what": "connection", "ok": False,
+            rows, version = list(getattr(exc, "rows", [])), getattr(exc, "version", version)
+            stopped_in = getattr(exc, "file", None)
+            rows.append({"check": "Archicad", "step": "-", "what": "connection", "ok": False, "file": stopped_in,
                          "detail": str(exc) + (install.shown() or "; Archicad may be showing a dialog")})
         if not archicad_running(exe):
-            rows.append({"check": "Archicad", "step": "-", "what": "crash", "ok": False,
+            rows.append({"check": "Archicad", "step": "-", "what": "crash", "ok": False, "file": stopped_in,
                          "detail": "Archicad closed during the checks" + (" (crash report open)" if crash_reporter_running(exe, reporters) else "")})
         else:
             try:
@@ -1052,8 +1171,11 @@ UPDATE_PAGE = "https://archicad-api.com/test/#download"
 
 
 def git_blob_sha(data: bytes) -> str:
-    """The id git gives a file with this content. Windows line ends count as \n, as git stores them."""
-    data = data.replace(b"\r\n", b"\n")
+    """The id git gives a file with this content. In a text file Windows line ends count as \n, as git
+    stores them; a binary file (a NUL in its first 8000 bytes, git's own test) is taken as it is, as
+    a PNG starts with \r\n and never matched, which stopped every 'Update the runner'."""
+    if b"\0" not in data[:8000]:
+        data = data.replace(b"\r\n", b"\n")
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
@@ -1124,6 +1246,11 @@ def update_runner(cfg: dict, folder: Path = RUNNER_DIR) -> list[str]:
 
 BUILD_CHECK = "Archicad Add-On Build Check"  # the workflow's name, as its runs carry it
 BUILD_WORKFLOW = "archicad_addon_build_check.yml"
+RELATED_ARTIFACT = "Tapir related checks"  # the build check's list of the checks a change reaches (related_checks)
+DEVKIT_BRANCH = "claude/devkit-"  # archicad_devkit_update.yml's pull requests: a new Archicad version
+CHECK_NAME = re.compile(r"[\w.-]+\.json")
+BLOCKER_LABEL = "test-blocker"    # an issue a failed test waits for (claude_pr_review.yml)
+BASELINE_LABEL = "test-baseline"  # the issue that holds the results of main itself (test_baseline)
 
 
 def build_state_of(latest: dict | None, versions: list[str]) -> str:
@@ -1210,8 +1337,20 @@ class GitHub:
             return payload
         return json.loads(payload.decode("utf-8")) if payload else {}  # 204: a started build answers nothing
 
+    def _pages(self, url: str) -> list:
+        """Every item of a listing GitHub answers in pages of 100 (url ends in per_page=100): one page
+        would leave out a long pull request's newest comments and results, or the open pull requests
+        past the first hundred."""
+        items, page = [], 1
+        while True:
+            part = self._request(f"{url}&page={page}")
+            items.extend(part)
+            if len(part) < 100 or page >= 50:  # at most 5000, so an answer that never ends cannot hang a pass
+                return items
+            page += 1
+
     def open_pulls(self) -> list[dict]:
-        return self._request("pulls?state=open&per_page=100")
+        return self._pages("pulls?state=open&per_page=100")
 
     def pulls_to_test(self, label: str) -> list[dict]:
         return [p for p in self.open_pulls() if any(lb["name"] == label for lb in p.get("labels", []))]
@@ -1221,7 +1360,7 @@ class GitHub:
 
     def reports(self, number: int) -> list[dict]:
         """The results posted on the pull request: checks run (tapir-test:) and tries by hand (tapir-try:)."""
-        return [c for c in self._request(f"issues/{number}/comments?per_page=100")
+        return [c for c in self._pages(f"issues/{number}/comments?per_page=100")
                 if c["body"].startswith((RESULT_MARKER, TRY_MARKER))]
 
     def already_reported(self, number: int, sha: str, ac_version: str, login: str) -> bool:
@@ -1262,9 +1401,11 @@ class GitHub:
     def build_artifact(self, sha: str, ac_version: str, dest: Path) -> Path | None:
         """The add-on that the repository's own build check made for exactly this commit."""
         run = self.build_run(sha)
-        if run is None:
-            return None
-        artifacts = self._request(f"actions/runs/{run['id']}/artifacts")["artifacts"]
+        return None if run is None else self.run_artifact(run["id"], ac_version, dest)
+
+    def run_artifact(self, run_id: int, ac_version: str, dest: Path) -> Path | None:
+        """The add-on one build check run made for this Archicad and system, unpacked to dest."""
+        artifacts = self._request(f"actions/runs/{run_id}/artifacts")["artifacts"]
         wanted = next((a for a in artifacts if a["name"] == f"Tapir Add-On AC{ac_version} {host.PLATFORM}"
                        and not a["expired"]), None)
         if wanted is None:
@@ -1272,10 +1413,27 @@ class GitHub:
         with zipfile.ZipFile(io.BytesIO(self._request(wanted["archive_download_url"], raw=True))) as zf:
             return host.unpack_build(zf, dest)
 
+    def related(self, sha: str) -> dict | None:
+        """The checks this commit's change reaches, from its build check run (see related_checks), or None
+        when that run has no list (a build from before it, or the list failed)."""
+        run = self.build_run(sha)
+        if run is None:
+            return None
+        artifacts = self._request(f"actions/runs/{run['id']}/artifacts")["artifacts"]
+        wanted = next((a for a in artifacts if a["name"] == RELATED_ARTIFACT and not a["expired"]), None)
+        if wanted is None:
+            return None
+        try:
+            with zipfile.ZipFile(io.BytesIO(self._request(wanted["archive_download_url"], raw=True))) as zf:
+                return parse_related(json.loads(zf.read("related-checks.json")))
+        except (KeyError, ValueError, zipfile.BadZipFile):
+            return None
+
     def check_paths(self, number: int, folder: str, every: bool = False, sha: str = "") -> list[str]:
         """The check files this pull request adds or changes; with every, also the rest of the folder."""
-        paths = [f["filename"] for f in self._request(f"pulls/{number}/files?per_page=100")
-                 if f["status"] != "removed" and f["filename"].startswith(folder) and f["filename"].endswith(".json")]
+        paths = [f["filename"] for f in self._pages(f"pulls/{number}/files?per_page=100")
+                 if f["status"] != "removed" and f["filename"].startswith(folder) and f["filename"].endswith(".json")] \
+            if number else []  # 0: no pull request, the folder only (the baseline of main)
         if every:
             try:
                 listed = self._request(f"contents/{folder.rstrip('/')}?ref={sha}")
@@ -1284,11 +1442,20 @@ class GitHub:
             paths += [f["path"] for f in listed if f["name"].endswith(".json") and f["path"] not in paths]
         return paths
 
-    def check_files(self, number: int, sha: str, folder: str, dest: Path, every: bool = False) -> list[Path]:
-        """The check files, fetched at the pull request's head commit."""
+    def check_files(self, number: int, sha: str, folder: str, dest: Path, every: bool = False,
+                    names: list[str] = ()) -> list[Path]:
+        """The check files, fetched at the pull request's head commit: its own (all with every), and the
+        ones of the folder named in names (its related checks); a named one not there is left out."""
         found = []
-        for name in self.check_paths(number, folder, every, sha):
-            content = self._request(f"contents/{name}?ref={sha}")
+        paths = self.check_paths(number, folder, every, sha)
+        extra = [folder + n for n in names if folder + n not in paths]
+        for name in paths + extra:
+            try:
+                content = self._request(f"contents/{name}?ref={sha}")
+            except urllib.error.HTTPError as exc:
+                if exc.code == 404 and name in extra:
+                    continue
+                raise
             path = dest / Path(name).name
             path.write_bytes(base64.b64decode(content["content"]))
             found.append(path)
@@ -1300,6 +1467,27 @@ class GitHub:
         except urllib.error.HTTPError as exc:  # say what GitHub said, not only "HTTP Error 422"
             detail = exc.read().decode("utf-8", "replace")[:300]
             raise RuntimeError(f"GitHub did not take the result comment on #{number} ({exc.code}): {detail}") from exc
+
+    def open_blockers(self) -> set[int]:
+        """The open issues labelled test-blocker: a community test fails for a reason outside the pull
+        request it tested, and the pull requests it parked wait for their fixes."""
+        return {i["number"] for i in self._request(f"issues?labels={BLOCKER_LABEL}&state=open&per_page=100")
+                if "pull_request" not in i}
+
+    def baseline_issue(self) -> dict | None:
+        """The issue test_bundle.yml keeps open for the results of main itself (see test_baseline)."""
+        return next((i for i in self._request(f"issues?labels={BASELINE_LABEL}&state=open&per_page=10")
+                     if "pull_request" not in i and i["user"]["login"] == BUNDLE_AUTHOR), None)
+
+    def main_build(self, ac_version: str) -> dict | None:
+        """The newest successful build check run of main that made this Archicad's add-on for this system
+        (a push that changed no code skips the build and makes none)."""
+        runs = self._request(f"actions/workflows/{BUILD_WORKFLOW}/runs?branch=main&event=push&status=success&per_page=20")
+        for run in runs["workflow_runs"]:
+            if run.get("name") == BUILD_CHECK and run["repository"]["full_name"] == self.repo \
+                    and str(ac_version) in self.artifact_versions(run["id"]):
+                return run
+        return None
 
 
 # --- orchestration -------------------------------------------------------------------------
@@ -1368,9 +1556,62 @@ def newer_archicad_needed(checks: list[Path], ac_version: str) -> str | None:
 
 
 def runs_every_check(cfg: dict, pull: dict) -> bool:
-    """A pull request labelled to test (needs-test) that adds or changes no check of its own is run with
-    every check: the steward labels a bot change to the add-on's code so, and auto-merge waits for a pass."""
+    """Whether the pull request is labelled to test (needs-test): the steward labels a bot change to the
+    add-on's code so, and auto-merge waits for a pass, so it is never skipped for want of checks."""
     return cfg.get("label", DEFAULTS["label"]) in [lb["name"] for lb in pull.get("labels", [])]
+
+
+def parse_related(data: Any) -> dict | None:
+    """The build check's related-checks.json, or None when it is not one: only plain check file names."""
+    if not isinstance(data, dict) or not isinstance(data.get("checks", []), list):
+        return None
+    checks = [str(c) for c in data.get("checks", [])]
+    if not all(CHECK_NAME.fullmatch(c) for c in checks):
+        return None
+    return {"checks": checks, "every": data.get("every") is True, "why": str(data.get("why") or "")[:200]}
+
+
+def selection(gh: GitHub, cfg: dict, pull: dict, folder: str) -> dict:
+    """The checks a pull request is tested with: {"own": its check paths, "related": names of the other
+    checks of the commands its change reaches, "every": whether every check runs instead, "why"}.
+    Its own checks prove its change; the related ones find what it breaks elsewhere (the build check's
+    list, tools/related_checks.py). Every check runs on a new Archicad version (a claude/devkit- branch),
+    when the list says only every check can test it, when no check reaches a change labelled to test, and,
+    for a build without the list, as before: labelled to test with no check of its own. Every check runs on
+    main once a day anyway (test_baseline)."""
+    own = gh.check_paths(pull["number"], folder)
+    labelled = runs_every_check(cfg, pull)
+    if str((pull.get("head") or {}).get("ref") or "").startswith(DEVKIT_BRANCH):
+        return {"own": own, "related": [], "every": True, "why": "a new Archicad version"}
+    try:
+        related = gh.related(pull["head"]["sha"])
+    except (OSError, ValueError):
+        related = None
+    if related is None:
+        return {"own": own, "related": [], "every": labelled and not own,
+                "why": "its build has no list of related checks" if labelled and not own else ""}
+    if related["every"]:
+        return {"own": own, "related": [], "every": True, "why": related["why"] or "its change reaches every check"}
+    names = [n for n in related["checks"] if folder + n not in own]
+    if labelled and not own and not names:
+        return {"own": own, "related": [], "every": True, "why": "no check reaches its change"}
+    return {"own": own, "related": names, "every": False, "why": ""}
+
+
+def fetch_build(gh: GitHub, sha: str, ac: dict, work: Path) -> tuple[Path | None, str]:
+    """The add-on the build check made for this commit and Archicad, or None and why there is none."""
+    build = gh.build_artifact(sha, ac["version"], work)
+    if build is not None:
+        return build, ""
+    # On a pull request the build check makes the Mac add-on for the oldest and the newest
+    # Archicad only (GitHub's 5 macOS runners): a finished build without this version stays so.
+    run = gh.build_run(sha)
+    built = gh.artifact_versions(run["id"]) if run else []
+    if built:
+        why = f"its build check made the {host.PLATFORM} add-on for AC{', AC'.join(built)} only"
+        remember_untested(sha, ac["version"], why)
+        return None, f"no AC{ac['version']} build for {sha[:7]}: {why}"
+    return None, f"no finished AC{ac['version']} build for {sha[:7]} yet"
 
 
 def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: bool,
@@ -1387,35 +1628,24 @@ def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: boo
         work = Path(tmp)
         control.report(phase="downloading", number=number, ac=ac["version"])
         folder = cfg.get("checkFolder", DEFAULTS["checkFolder"])
-        checks = gh.check_files(number, sha, folder, work, every)
-        if not checks and not every and runs_every_check(cfg, pull):
-            # Labelled to test with no check of its own (a change to the add-on that no check names):
-            # every check, so what it may break elsewhere is found before it is merged
-            checks = gh.check_files(number, sha, folder, work, True)
+        chosen = selection(gh, cfg, pull, folder)
+        checks = gh.check_files(number, sha, folder, work, every or chosen["every"], chosen["related"])
         if not checks:
             return outcome(pull, ac, "skipped", "no check files" + ("" if every else " (--every-check runs the whole check folder)"))
         newer = newer_archicad_needed(checks, ac["version"])
         if newer:
             return outcome(pull, ac, "skipped", f"every check needs Archicad {newer} or newer")
-        build = gh.build_artifact(sha, ac["version"], work)
+        build, why = fetch_build(gh, sha, ac, work)
         if build is None:
-            # On a pull request the build check makes the Mac add-on for the oldest and the newest
-            # Archicad only (GitHub's 5 macOS runners): a finished build without this version stays so.
-            run = gh.build_run(sha)
-            built = gh.artifact_versions(run["id"]) if run else []
-            if built:
-                why = f"its build check made the {host.PLATFORM} add-on for AC{', AC'.join(built)} only"
-                remember_untested(sha, ac["version"], why)
-                return outcome(pull, ac, "skipped", f"no AC{ac['version']} build for {sha[:7]}: {why}")
-            return outcome(pull, ac, "skipped", f"no finished AC{ac['version']} build for {sha[:7]} yet")
+            return outcome(pull, ac, "skipped", why)
         rows, version, label = run_installed(ac, build, checks, control)
     if not any(r["ok"] is not None for r in rows):  # nothing scored: no verdict to post (it read "FAIL 0/0")
         reason = "; ".join(sorted({str(r["detail"]) for r in rows}) or ["no rows"])[:200]
         remember_untested(sha, ac["version"], reason)
         return outcome(pull, ac, "skipped", "nothing was tested: " + reason)
-    body = report(rows, label, version, sha)
+    body = report(rows, label, version, sha, template_name(ac))
     if post:
-        gh.comment(number, comment_body(rows, label, version, sha))
+        gh.comment(number, comment_body(rows, label, version, sha, template=template_name(ac)))
     return outcome(pull, ac, "tested", body.splitlines()[0], rows, body, label)
 
 
@@ -1429,10 +1659,264 @@ def format_outcome(result: dict, as_brief: bool) -> str:
     return f"{head}\n{result['body']}"
 
 
+# --- the combined build ----------------------------------------------------------------------------
+# .github/workflows/test_bundle.yml merges every pull request of this repository labelled needs-test into
+# one branch, test-bundle, twice a day, builds it once and keeps one pull request open for it (labelled
+# needs-test and do-not-merge), whose body names what it holds:
+#   <!-- test-bundle: {"built": "<UTC time>", "commit": "<its own commit>", "members": {"<number>": "<head sha>", ...},
+#        "left": [<number>, ...]} -->
+# (one commit on main with every member's changes, so the body, written after the push, names the commit it
+# describes: a body that names another commit is out of date and not used). Any job with the repository's
+# token can write such a pull request, a bot's model run too, so the runner trusts the body only when the
+# workflow vouched for it: the commit status `test-bundle` on its commit, set by github-actions[bot] and
+# naming the body's SHA-256 (only jobs that run no model hold statuses: write, as for ", trusted tester"),
+# and it posts only on members that are labelled to test now, at the head the body names.
+# The runner tests that one build with the checks of all its members, their own and their related ones
+# (see selection; every check when a member is run with every check) in one Archicad session per version, instead of one session per pull request. It posts the
+# whole report on the combined pull request, and on each member whose own rows all passed those rows as a
+# result for the member's head, so archicad_test_status.yml and auto-merge treat it as that head's test. A
+# member with a failure gets no result from it and is tested alone in the same pass, so a failure is always
+# one of its own build, never one another member's code caused. What waits:
+# - a member at the head the combined build holds is not tested alone until the combined build is tested
+#   here (or its build failed);
+# - a pull request it left out (it conflicted, or could not be built with the others) is tested alone;
+# - a member the combined result does not pass (a failure of its own, its checks did not run because
+#   Archicad stopped, a failure no check file can be blamed for, such as Archicad not quitting; a member
+#   run with every check, whenever Archicad stopped) is tested alone after it;
+# - a newer pull request or head, made after the combined build, waits for the next one.
+# Nothing waits for a combined build more than BUNDLE_FRESH_HOURS old (test_bundle.yml stopped), one whose
+# build failed, or one with no build check run BUNDLE_BUILD_HOURS after it was made.
+# A member's rows: its own and its related checks; a member run with every check gets the rows of the
+# checks no member holds and the passes of the others.
+
+BUNDLE_BRANCH = "test-bundle"
+BUNDLE_AUTHOR = "github-actions[bot]"
+BUNDLE_MARKER = re.compile(r"<!-- test-bundle: (\{.*?\}) -->", re.S)
+BUNDLE_STATUS = "test-bundle"
+BUNDLE_FRESH_HOURS = 26
+BUNDLE_BUILD_HOURS = 2  # a combined build with no build check run this long after it was made gets none
+
+
+def bundle_manifest(cfg: dict, pull: dict) -> dict | None:
+    """The combined build a pull request is, or None: only test_bundle.yml's own pull request from this
+    repository's test-bundle branch counts, so nobody else can send results to other pull requests."""
+    if (pull.get("head") or {}).get("ref") != BUNDLE_BRANCH or (pull.get("user") or {}).get("login") != BUNDLE_AUTHOR:
+        return None
+    if fork_owner(cfg, pull) is not None:
+        return None
+    match = BUNDLE_MARKER.search(pull.get("body") or "")
+    if not match:
+        return None
+    try:
+        data = json.loads(match.group(1))
+        members = {int(n): str(sha) for n, sha in data.get("members", {}).items()
+                   if re.fullmatch(r"[0-9a-f]{40}", str(sha))}
+        left = {int(n) for n in data.get("left", [])}
+        built = str(data.get("built", ""))
+        commit = str(data.get("commit", ""))
+    except (ValueError, TypeError, AttributeError):
+        return None
+    if commit != pull["head"]["sha"]:
+        return None
+    return {"number": pull["number"], "sha": pull["head"]["sha"], "members": members, "left": left, "built": built,
+            "digest": hashlib.sha256(match.group(1).encode("utf-8")).hexdigest()}
+
+
+def bundle_vouched(gh: GitHub, bundle: dict) -> bool:
+    """Whether test_bundle.yml vouched for this body: its status on the commit names the body's SHA-256."""
+    try:
+        statuses = gh._pages(f"commits/{bundle['sha']}/statuses?per_page=100")
+    except (OSError, ValueError, RuntimeError):
+        return False
+    return any(st.get("context") == BUNDLE_STATUS and st.get("state") == "success"
+               and (st.get("creator") or {}).get("login") == BUNDLE_AUTHOR
+               and bundle["digest"] in (st.get("description") or "") for st in statuses)
+
+
+def hours_since(stamp: str, now: datetime.datetime | None = None) -> float:
+    try:
+        then = datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    except ValueError:
+        return float("inf")
+    if then.tzinfo is None:
+        then = then.replace(tzinfo=datetime.timezone.utc)
+    return ((now or datetime.datetime.now(datetime.timezone.utc)) - then).total_seconds() / 3600
+
+
+def waits_for_bundle(gh: GitHub, cfg: dict, pull: dict, bundles: list[dict], states: dict[int, str],
+                     ac: dict, login: str) -> str | None:
+    """Why this pull request is not tested alone now (see above), or None to test it alone."""
+    if fork_owner(cfg, pull) is not None or pull.get("draft"):
+        return None  # never in a combined build
+    number, sha = pull["number"], pull["head"]["sha"]
+    for bundle in bundles:
+        age = hours_since(bundle["built"])
+        state = states.get(bundle["number"])
+        if age >= BUNDLE_FRESH_HOURS or state == "failed" or (state == "none" and age >= BUNDLE_BUILD_HOURS) \
+                or number in bundle["left"]:
+            continue  # out of date (test_bundle.yml stopped), or it will never have a build to test
+        if bundle["members"].get(number) == sha:
+            if (login and gh.already_reported(bundle["number"], bundle["sha"], ac["version"], login)) \
+                    or remembered_untested(bundle["sha"], ac["version"]):
+                continue  # tested here: what it could not judge is tested alone
+            return f"waits for the combined build #{bundle['number']}"
+        return f"waits for the next combined build ({sha[:7]} is newer than #{bundle['number']})"
+    return None
+
+
+def bundle_results(rows: list[dict], members: list[int], owners: dict[str, set[int]],
+                   whole: list[int]) -> dict[int, list[dict]]:
+    """The members the combined result passes, with their rows (see above)."""
+    own: dict[int, list[dict]] = {n: [] for n in members}
+    unblamed = False
+    for row in rows:
+        name = row.get("file")
+        if not name:
+            unblamed = unblamed or row["ok"] is False
+            continue
+        holders = owners.get(name, set()) & set(members)
+        targets = (holders if row["ok"] is False else holders | set(whole)) if holders else set(whole)
+        for n in targets:
+            own[n].append(row)
+    # Only passes count: a member with a failure, one whose checks may not all have run (a member run with
+    # every check when Archicad stopped), or any member when a failure belongs to no check, is tested
+    # alone instead.
+    stopped = any(r["what"] in ("connection", "crash") and r["ok"] is False for r in rows)
+    return {n: rs for n, rs in own.items()
+            if any(r["ok"] is not None for r in rs) and all(r["ok"] is not False for r in rs)
+            and not unblamed and not (stopped and n in whole)}
+
+
+def member_comment(rows: list[dict], label: str, version: str, sha: str, bundle: int, bundle_sha: str,
+                   others: int, template: str = "") -> str:
+    """A member's result: its rows as a result for its own head, with a line on the combined build."""
+    first, rest = comment_body(rows, label, version, sha, template=template).split("\n", 1)
+    note = (f"Tested in the combined build #{bundle} (commit {bundle_sha[:7]}), with {others} other pull "
+            "request(s) merged in; this is the result of this pull request's checks.")
+    return f"{first}\n\n{note}\n{rest}"
+
+
+def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login: str, post: bool,
+                every: bool = False, retest: bool = False, control: Control = NO_CONTROL) -> dict:
+    number, sha = pull["number"], pull["head"]["sha"]
+    if not retest and login and gh.already_reported(number, sha, ac["version"], login):
+        return outcome(pull, ac, "skipped", f"already reported for {sha[:7]}")
+    if not retest and (why := remembered_untested(sha, ac["version"])):
+        return outcome(pull, ac, "skipped", f"nothing to test in {sha[:7]} ({why})")
+    folder = cfg.get("checkFolder", DEFAULTS["checkFolder"])
+    control.report(phase="downloading", number=number, ac=ac["version"])
+    if not bundle_vouched(gh, bundle):
+        return outcome(pull, ac, "skipped", f"test_bundle.yml has not vouched for #{number}'s list of pull requests "
+                       f"(no '{BUNDLE_STATUS}' status naming it on {sha[:7]})")
+    labelled = {p["number"]: p for p in gh.pulls_to_test(cfg.get("label", DEFAULTS["label"]))
+                if fork_owner(cfg, p) is None}
+    members = sorted(n for n, head in bundle["members"].items() if n in labelled and labelled[n]["head"]["sha"] == head)
+    if not members:
+        return outcome(pull, ac, "skipped", "the combined build holds no pull request that is labelled to test at that head")
+    # A check belongs to the members it is an own or a related check of; a member run with every check
+    # (see selection) is in whole
+    owners: dict[str, set[int]] = {}
+    whole, related = [], set()
+    for n in members:
+        chosen = selection(gh, cfg, labelled[n], folder)
+        if chosen["every"]:
+            whole.append(n)
+        for name in [Path(p).name for p in chosen["own"]] + chosen["related"]:
+            owners.setdefault(name, set()).add(n)
+        related.update(chosen["related"])
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        checks = gh.check_files(number, sha, folder, work, every or bool(whole), sorted(related))
+        if not checks:
+            return outcome(pull, ac, "skipped", "no check files")
+        newer = newer_archicad_needed(checks, ac["version"])
+        if newer:
+            return outcome(pull, ac, "skipped", f"every check needs Archicad {newer} or newer")
+        build, why = fetch_build(gh, sha, ac, work)
+        if build is None:
+            return outcome(pull, ac, "skipped", why)
+        rows, version, label = run_installed(ac, build, checks, control)
+    if not any(r["ok"] is not None for r in rows):
+        reason = "; ".join(sorted({str(r["detail"]) for r in rows}) or ["no rows"])[:200]
+        remember_untested(sha, ac["version"], reason)
+        return outcome(pull, ac, "skipped", "nothing was tested: " + reason)
+    body = report(rows, label, version, sha, template_name(ac))
+    judged = bundle_results(rows, members, owners, whole)
+    if post:
+        gh.comment(number, comment_body(rows, label, version, sha, template=template_name(ac)))
+        for n, own in judged.items():
+            gh.comment(n, member_comment(own, label, version, bundle["members"][n], number, sha, len(members) - 1,
+                                         template_name(ac)))
+    text = body.splitlines()[0] + (f"; passed for #{', #'.join(map(str, sorted(judged)))}" if judged
+                                   else "; no member passed, they are tested alone")
+    return outcome(pull, ac, "tested", text, rows, body, label)
+
+
 def trial(ac: dict, build: Path, checks: list[Path], as_brief: bool = False) -> str:
     """The full install-test-restore cycle for a local build, without GitHub."""
     rows, version, label = run_installed(ac, build, checks)
     return brief(rows, label, version, "local") if as_brief else report(rows, label, version, "local")
+
+
+# --- main itself (the baseline) ----------------------------------------------------------------------
+# A pull request's result alone cannot say whether a failing check fails because of the change or because
+# it fails on main too in this tester's Archicad (a setup step this Archicad or its language refuses, a bug
+# that is already released). So a pass also tests main: the newest build of main the build check made for
+# this Archicad, with every check, at most once per build of main and once every BASELINE_HOURS, after the
+# pull requests. It posts the result, the same `tapir-test:` line and report, on the issue test_bundle.yml
+# keeps open for it (labelled test-baseline, opened by github-actions[bot]: a person's issue with that
+# label is not used). archicad_test_status.yml reads only pull requests, so it sets no status; the review
+# reads it to tell a failure of the change from one main has too, and people read it to see what is
+# broken in what was shipped.
+
+BASELINE_HOURS = 20
+
+
+def test_baseline(gh: GitHub, cfg: dict, ac: dict, login: str, post: bool, retest: bool = False,
+                  control: Control = NO_CONTROL) -> dict | None:
+    """Tests main's newest build with every check and posts it on the baseline issue; None without that issue."""
+    issue = gh.baseline_issue()
+    if issue is None:
+        return None
+    target = {"number": issue["number"], "title": issue.get("title", "main"), "head": {"sha": ""}}
+    run = gh.main_build(ac["version"])
+    if run is None:
+        return outcome(target, ac, "skipped", f"main: no finished AC{ac['version']} {host.PLATFORM} build of main")
+    sha = target["head"]["sha"] = run["head_sha"]
+    if not retest:
+        mine = [c for c in gh.reports(issue["number"])
+                if c["user"]["login"] == login and c["body"].startswith(f"{RESULT_MARKER} AC{ac['version']} ")]
+        if any(f" build {sha[:7]} " in c["body"] for c in mine):
+            return outcome(target, ac, "skipped", f"main: already reported for {sha[:7]}")
+        if mine and hours_since(mine[-1]["created_at"]) < BASELINE_HOURS:
+            return outcome(target, ac, "skipped", f"main: tested here less than {BASELINE_HOURS} hours ago")
+        if why := remembered_untested(sha, ac["version"]):
+            return outcome(target, ac, "skipped", f"main: nothing to test in {sha[:7]} ({why})")
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        control.report(phase="downloading", number=issue["number"], ac=ac["version"])
+        checks = gh.check_files(0, sha, cfg.get("checkFolder", DEFAULTS["checkFolder"]), work, True)
+        if not checks:
+            return outcome(target, ac, "skipped", "main: no check files")
+        build = gh.run_artifact(run["id"], ac["version"], work)
+        if build is None:
+            return outcome(target, ac, "skipped", f"main: the AC{ac['version']} build of {sha[:7]} has expired")
+        rows, version, label = run_installed(ac, build, checks, control)
+    if not any(r["ok"] is not None for r in rows):
+        reason = "; ".join(sorted({str(r["detail"]) for r in rows}) or ["no rows"])[:200]
+        remember_untested(sha, ac["version"], reason)
+        return outcome(target, ac, "skipped", "main: nothing was tested: " + reason)
+    body = report(rows, label, version, sha, template_name(ac))
+    if post:
+        gh.comment(issue["number"], comment_body(rows, label, version, sha, template=template_name(ac)))
+    return outcome(target, ac, "tested", "main: " + body.splitlines()[0], rows, body, label)
+
+
+def fixes_blocker(pull: dict, blockers: set[int]) -> bool:
+    """A pull request that fixes an open test-blocker issue: the pull requests that issue parked wait for
+    it, so it is tested first."""
+    named = re.findall(r"\b(?:fix(?:e[sd])?|close[sd]?|resolve[sd]?)\s+#(\d+)", pull.get("body") or "", re.I)
+    return any(int(n) in blockers for n in named)
 
 
 # --- trying a change by hand -------------------------------------------------------------------
@@ -1627,6 +2111,16 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
     login = gh.login()
     restore_all(cfg, log)
     pulls = select_pulls(gh, cfg, numbers, every_open)
+    # The combined build first: its members wait for it (see test_bundle), unless chosen by number.
+    bundles = {p["number"]: b for p in pulls if (b := bundle_manifest(cfg, p))}
+    # Then what fixes a test blocker, as the pull requests that blocker parked wait for it.
+    try:
+        blockers = gh.open_blockers()
+    except (OSError, ValueError, KeyError, TypeError):
+        blockers = set()
+    pulls = sorted(pulls, key=lambda p: (p["number"] not in bundles, not fixes_blocker(p, blockers)))
+    members_wait = bool(bundles) and not numbers and not every_open
+    states = {n: gh.build_state(b["sha"])["state"] for n, b in bundles.items()} if members_wait else {}
     if not as_brief:
         log(f"{len(pulls)} pull request(s) to look at")
     results: list[dict] = []
@@ -1643,7 +2137,12 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
             if stop() or control.abort.is_set():
                 return results
             try:
-                result = test_pull(gh, cfg, pull, ac, login, post, every, retest, control)
+                if pull["number"] in bundles:
+                    result = test_bundle(gh, cfg, pull, bundles[pull["number"]], ac, login, post, every, retest, control)
+                elif members_wait and (why := waits_for_bundle(gh, cfg, pull, list(bundles.values()), states, ac, login)):
+                    result = outcome(pull, ac, "skipped", why)
+                else:
+                    result = test_pull(gh, cfg, pull, ac, login, post, every, retest, control)
             except Stopped as exc:
                 result = outcome(pull, ac, "stopped", f"{exc}; your add-on is back, nothing was posted")
                 results.append(result)
@@ -1654,6 +2153,18 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
                 results.append(result)
                 log(format_outcome(result, as_brief))
                 return results
+            results.append(result)
+            log(format_outcome(result, as_brief))
+        # Main itself, after the pull requests (see test_baseline); not when pull requests were chosen.
+        if numbers or every_open or stop() or control.abort.is_set():
+            continue
+        try:
+            result = test_baseline(gh, cfg, ac, login, post, retest, control)
+        except Stopped as exc:
+            result = outcome({"number": 0, "head": {"sha": ""}}, ac, "stopped", f"main: {exc}; your add-on is back")
+        except (RuntimeError, TapirError, urllib.error.URLError) as exc:
+            result = outcome({"number": 0, "head": {"sha": ""}}, ac, "error", f"main: stopped - {exc}")
+        if result is not None:
             results.append(result)
             log(format_outcome(result, as_brief))
     return results
@@ -1676,8 +2187,8 @@ def pull_rows(cfg: dict, every_open: bool = True,
                 "branch": "own" if not owner else owner + (" (trusted)" if trusted else " fork"),
                 "testable": bool(trusted), "labels": ",".join(labels) or "-",
                 "try": cfg.get("tryLabel", DEFAULTS["tryLabel"]) in labels,
-                "every": runs_every_check(cfg, pull),
-                "checks": None, "builds": None, "build": None, "last": None}
+                "every": False, "related": None,
+                "checks": None, "builds": None, "build": None, "last": None, "again": ""}
 
     def detail(pull: dict) -> dict:
         row = basic(pull)
@@ -1685,9 +2196,13 @@ def pull_rows(cfg: dict, every_open: bool = True,
             build = gh.build_state(pull["head"]["sha"])
         except OSError:  # one slow or refused answer about one build does not empty the whole list
             build = {"state": "unknown", "versions": []}
-        row.update(checks=len(gh.check_paths(pull["number"], cfg.get("checkFolder", DEFAULTS["checkFolder"]))),
+        reports = [c["body"] for c in gh.reports(pull["number"])]
+        chosen = selection(gh, cfg, pull, cfg.get("checkFolder", DEFAULTS["checkFolder"]))
+        row.update(checks=len(chosen["own"]), related=len(chosen["related"]), every=chosen["every"],
                    builds=build["versions"], build=build["state"],
-                   last=[last_result(c["body"]) for c in gh.reports(pull["number"])][-2:])
+                   last=[last_result(body, pull["head"]["sha"]) for body in reports][-2:],
+                   again=again_text(reports, pull["head"]["sha"],
+                                    cfg.get("label", DEFAULTS["label"]) in row["labels"].split(","), bool(row["try"])))
         return row
 
     rows = {p["number"]: basic(p) for p in pulls}
@@ -1704,12 +2219,35 @@ def pull_rows(cfg: dict, every_open: bool = True,
     return [rows[p["number"]] for p in pulls]
 
 
-def last_result(body: str) -> str:
-    """A posted result's first line for the Last column: "AC28 GER PASS 12/12 ...", or "tried AC29 INT WORKS ..."."""
+def result_sha(body: str) -> str:
+    """The commit a posted result is for, as its first line names it ("build 1a2b3c4"); "" without one."""
+    first = body.splitlines()[0] if body else ""
+    found = re.search(r" build ([0-9a-f]{7,40})\b", first)
+    return found.group(1)[:7] if found else ""
+
+
+def last_result(body: str, head: str = "") -> str:
+    """A posted result's first line for the Last column: "AC28 GER PASS 12/12 ...", or "tried AC29 INT WORKS ...";
+    with the pull request's head, one for an earlier commit says so, as it no longer counts."""
     first = body.splitlines()[0] if body else ""
     if first.startswith(TRY_MARKER):
-        return "tried " + first.removeprefix(TRY_MARKER).strip()
-    return first.removeprefix(RESULT_MARKER).strip()
+        text = "tried " + first.removeprefix(TRY_MARKER).strip()
+    else:
+        text = first.removeprefix(RESULT_MARKER).strip()
+    sha = result_sha(body)
+    return text + (" (older commit)" if head and sha and sha != head[:7] else "")
+
+
+def again_text(reports: list[str], head: str, to_test: bool, to_try: bool) -> str:
+    """Why a pull request needs a tester again: it was tested or tried, and has a newer commit since, which no
+    result is for yet (a fix of the bot, or main merged in). A result counts only for the commit it names, so
+    such a change waits until someone tests or tries it again. "" when nothing is due again."""
+    def due(marker: str) -> bool:
+        shas = [result_sha(b) for b in reports if b.startswith(marker)]
+        return bool(shas) and head[:7] not in shas
+    return "; ".join(text for wanted, marker, text in (
+        (to_try, TRY_MARKER, "try again: new commit since the last try"),
+        (to_test, RESULT_MARKER, "test again: new commit since the last test")) if wanted and due(marker))
 
 
 BUILD_WORDS = {"building": "building ...", "waiting": "waits for approval", "failed": "build failed", "none": "none yet",
@@ -1726,7 +2264,8 @@ def builds_text(row: dict) -> str:
 def list_pulls(cfg: dict, every_open: bool = True) -> list[str]:
     return [f"#{p['number']} {p['branch']} | {p['sha']} | labels {p['labels']} | checks {p['checks']}"
             f" | builds {builds_text(p)}"
-            f" | last {'; '.join(p['last']) if p['last'] else '-'} | {p['title'][:60]}"
+            f" | last {'; '.join(p['last']) if p['last'] else '-'}"
+            + (f" | {p['again']}" if p.get("again") else "") + f" | {p['title'][:60]}"
             for p in pull_rows(cfg, every_open)]
 
 

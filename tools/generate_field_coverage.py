@@ -299,18 +299,23 @@ def scan_sources (sources, members, nested):
         for start, end in function_bodies (blank):
             head = blank.rfind ('\n\n', 0, start)
             scope = blank[max (0, head):end]
-            aliases = {}
+            # A name can be declared again with another type in the same function (two loops that each
+            # have a `data`), so an access takes the last declaration of its name before it.
+            declarations = collections.defaultdict (list)
             for m in decl_re.finditer (scope):
-                aliases[m.group (2)] = typed[m.group (1)]
+                declarations[m.group (2)].append ((m.start (), typed[m.group (1)]))
             for m in auto_re.finditer (scope):
                 prefix = chain_path (m.group (3))
-                aliases[m.group (1)] = [(s, prefix + '.' if prefix else '') for s in member_structs[m.group (2)]]
-            aliases = {a: o for a, o in aliases.items () if o}
-            if not aliases:
+                declarations[m.group (1)].append ((m.start (), [(s, prefix + '.' if prefix else '') for s in member_structs[m.group (2)]]))
+            if not declarations:
                 continue
-            alias_re = re.compile (r'(?<![\w.>])(' + '|'.join (map (re.escape, aliases)) + r')' + CHAIN)
+            for name in declarations:
+                declarations[name].sort (key=lambda d: d[0])
+            alias_re = re.compile (r'(?<![\w.>])(' + '|'.join (map (re.escape, declarations)) + r')' + CHAIN)
             for m in alias_re.finditer (scope):
-                record (aliases[m.group (1)], chain_path (m.group (2)), kind_at (scope, m.end ()))
+                before = [owners for pos, owners in declarations[m.group (1)] if pos < m.start ()]
+                if before and before[-1]:
+                    record (before[-1], chain_path (m.group (2)), kind_at (scope, m.end ()))
     return found
 
 

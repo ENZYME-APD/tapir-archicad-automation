@@ -51,7 +51,7 @@ DISCORD = 'https://discord.gg/NAnSennmpY'
 # Pages drawn by script from live data (the coverage checklists) point to that data instead.
 PAGES = [
     ('', 'Docs'), ('start/', 'Docs'), ('docs/', 'Docs'), ('scripts/', 'Docs'), ('scripts/share/', 'Docs'),
-    ('grasshopper/', 'Docs'), ('ai/', 'Docs'), ('tutorials/', 'Docs'),
+    ('grasshopper/', 'Docs'), ('ai/', 'Docs'), ('mcp/', 'Docs'), ('tutorials/', 'Docs'),
     ('community/', 'Project'), ('roadmap/', 'Project'), ('test/', 'Project'), ('downloads/', 'Project'), ('about/', 'Project'),
 ]
 LIVE_PAGES = [

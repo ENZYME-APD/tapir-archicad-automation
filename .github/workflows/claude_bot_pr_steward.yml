@@ -17,7 +17,8 @@ name: Claude Bot PR Steward
 #            head) it also labels the pull request `needs-test` when the pull
 #            request adds or changes a check in archicad-addon/Test/checks/
 #            or changes the add-on's code (archicad-addon/Sources/; the runners
-#            run every check on one with no check of its own), and
+#            run its own checks and those of the commands its change reaches,
+#            tools/related_checks.py), and
 #            `needs-try` when it changes builtin-scripts/ or its body has a
 #            "## Try it in Archicad" section.
 #            Testers' community test runners (tools/community-test-runner)
@@ -39,6 +40,12 @@ name: Claude Bot PR Steward
 #            and pushes a fix to the pull request's branch. A conflict with
 #            main is merged first, by a step of its own (see "Merging main").
 #            A run that pushes nothing says why, in a marker in its comment.
+#            A pull request whose latest head failed a community test, that
+#            no review blocked or parked on the issue the failure belongs to
+#            (claude_pr_review.yml), is handed over with `needs-maintainer`:
+#            nothing would ever merge it otherwise (#3676). The sweep first
+#            waits for a review of the failed test that is queued or running,
+#            or for up to two hours for one to start.
 #   restart- acts on what a fix run that pushed nothing said (see "Runs that
 #            push nothing"), then starts the sweep again, which builds and
 #            reviews the new head.
@@ -57,21 +64,28 @@ name: Claude Bot PR Steward
 # runs already queued on a head as started and dispatches no second one.
 #
 # Merging main. GITHUB_TOKEN may not push a commit that brings in changes
-# under .github/workflows, and main has them more often than not. There is no
-# GitHub App to push such a merge: the maintainers dropped that path (#1623) -
-# its secrets never worked, a token that may push workflow changes would be
-# one more thing to guard, and the hand-over below costs a person one click.
-# So when a pull request conflicts with main, fix first checks the merge in a
-# step that runs no model, before the model, and hands the pull request over
-# at once, without running the model, when main brings changes under
-# .github/ (which the bot's token may not push) or when the merge conflicts
-# under .github/, tools/, archicad-addon/Tools/ or archicad-addon/Installer/
-# (which the model never resolves): a person merges main into it with Update
-# branch or by hand, then removes the `needs-maintainer` label. Otherwise the
-# model merges main itself, resolves the conflicts and pushes the merge with
-# GITHUB_TOKEN. A branch whose build checks refuse a dispatch because it
-# predates their trigger is handed over the same way: merging main brings
-# that trigger, under .github/.
+# under .github/workflows, and main has them more often than not. The
+# STEWARD_MERGE_TOKEN secret (a fine-grained token of this repository only:
+# Contents, Workflows and Pull requests read and write) pushes such a merge,
+# so the bot finishes it itself; it is only ever in steps without a model and
+# without a checkout of the pull request's code. When a pull request
+# conflicts with main, fix first checks the merge in a step that runs no
+# model, before the model. A merge that conflicts under .github/, tools/,
+# archicad-addon/Tools/ or archicad-addon/Installer/ (which the model never
+# resolves) is handed over at once, without running the model: a person
+# merges main into it with Update branch or by hand, then removes the
+# `needs-maintainer` label. Otherwise the model merges main, resolves the
+# conflicts and pushes the merge with GITHUB_TOKEN; when main brings changes
+# under .github/, it only commits, and the relay job (no model) pushes its
+# commits with STEWARD_MERGE_TOKEN after checking them: the old head and the
+# main it merged are ancestors of the new head, and every file under those
+# paths is main's where main changed it since the merge base, else the old
+# head's. Without the secret such a merge is
+# handed over as before. The sweep merges main into a pull request without
+# conflicts, whose test-blocker issue is fixed or whose build checks refuse a
+# dispatch because the branch predates their trigger, with GitHub's Update
+# branch and the same token (GITHUB_TOKEN without it, which fails when main
+# brings workflow changes, and then hands it over).
 #
 # Runs that push nothing. A fix run that pushes nothing ends its comment with
 # `<!-- steward-fix-outcome: <outcome> <nonce> -->` (the nonce is the run's
@@ -141,6 +155,22 @@ name: Claude Bot PR Steward
 #
 # Authenticates like the issue bot: CLAUDE_CODE_OAUTH_TOKEN.
 
+# When the sweep runs. The hourly schedule alone left the bot's pull requests
+# standing for hours: GitHub drops most scheduled runs when it is busy (on
+# 6-7 Dec 2026 five of thirty hourly sweeps ran), and the next step of a pull
+# request whose builds just finished - its review, its test build links, a
+# fix round for a failed build - waits for a sweep. So a build check that
+# finishes on a claude/ branch of this repository starts one too, whatever its
+# conclusion (a failed build needs its fix round as much as a green one its
+# review): its last job, start_steward, dispatches the sweep with after_run,
+# its own run id, and the sweep waits until that run has finished before it
+# reads the builds. Not a workflow_run trigger here: GitHub starts no
+# workflow_run for a run that GITHUB_TOKEN started, which every build of a
+# bot branch is (the sweep dispatches them), so that trigger never fired.
+# Several builds finishing together collapse into one pending sweep
+# (concurrency; the pending ones it replaces end as cancelled, which the
+# spacing does not count), and the sweeps are still spaced (below), so it adds
+# no load the spacing does not allow.
 on:
   schedule:
     - cron: '17 * * * *'
@@ -158,6 +188,10 @@ on:
         description: Run the fix on CLAUDE_ESCALATION_MODEL instead of CLAUDE_MODEL (the sweep sets it for the last round)
         type: boolean
         default: false
+      after_run:
+        description: A build check run that started this sweep; the sweep waits until it has finished
+        type: string
+        default: ''
 
 run-name: "${{ inputs.pr_number && format('Fix bot PR #{0}', inputs.pr_number) || 'Bot PR sweep' }}"
 
@@ -166,12 +200,14 @@ jobs:
   sweep:
     if: >
       vars.BOT_PR_STEWARD != 'false' &&
-      (github.event_name == 'schedule' || inputs.pr_number == '')
+      (github.event_name == 'schedule' ||
+       (github.event_name == 'workflow_dispatch' && inputs.pr_number == ''))
     runs-on: ubuntu-latest
     # About half a minute per pull request it starts work on or has to wait
     # for, so a full batch of BOT_PR_SWEEP_BATCH needs more than 15, plus up
-    # to BOT_PR_SWEEP_SPACING minutes of waiting (first step).
-    timeout-minutes: 55
+    # to BOT_PR_SWEEP_SPACING minutes of waiting (first step) and ten for the
+    # build that started it (second step).
+    timeout-minutes: 65
     # One sweep at a time; a burst of starts collapses into one pending sweep.
     concurrency:
       group: bot-pr-sweep
@@ -193,23 +229,48 @@ jobs:
       MAX_EMPTY: ${{ vars.BOT_PR_MAX_EMPTY_REVIEWS || '8' }}
       BATCH: ${{ vars.BOT_PR_SWEEP_BATCH || '15' }}
     steps:
-      # The issue bot, the review and every fix run start a sweep, so on a busy
+      # The issue bot, the review, every fix run and every finished build of a
+      # claude/ branch start a sweep, so on a busy
       # day sweeps ran every few minutes, each reading every bot pull request
       # with several REST calls: on 5 Dec 2026 that used up the GITHUB_TOKEN
       # limit every workflow shares. A sweep therefore starts at least
-      # BOT_PR_SWEEP_SPACING minutes (default 20) after the one before it. It
-      # waits rather than skips, so the event that started it is still acted
-      # on; starts during the wait collapse into one pending sweep (the
-      # concurrency group above).
+      # BOT_PR_SWEEP_SPACING minutes (default 20) after the one before it,
+      # but only while that limit is short: now that a sweep reads every pull
+      # request in one GraphQL query per 25, one costs little, and a tester's
+      # result or a finished build should not wait 20 minutes for its next
+      # step. While at least BOT_PR_SWEEP_ROOM percent (default 50) of both the
+      # REST and the GraphQL limit of the token is left, the spacing is
+      # BOT_PR_SWEEP_MIN_SPACING minutes (default 2), which still collapses a
+      # burst of starts. It waits rather than skips, so the event that started
+      # it is still acted on; starts during the wait collapse into one pending
+      # sweep (the concurrency group above).
       - name: Keep the sweeps apart
         env:
           SPACING: ${{ vars.BOT_PR_SWEEP_SPACING || '20' }}
+          MIN_SPACING: ${{ vars.BOT_PR_SWEEP_MIN_SPACING || '2' }}
+          ROOM: ${{ vars.BOT_PR_SWEEP_ROOM || '50' }}
           RUN_ID: ${{ github.run_id }}
         run: |
           case "$SPACING" in ''|*[!0-9]*) SPACING=20 ;; esac
-          last=$(gh api "repos/$REPO/actions/workflows/claude_bot_pr_steward.yml/runs?per_page=50" \
+          case "$MIN_SPACING" in ''|*[!0-9]*) MIN_SPACING=2 ;; esac
+          case "$ROOM" in ''|*[!0-9]*) ROOM=50 ;; esac
+          # The rate_limit endpoint does not count against the limit. When it
+          # cannot be read, the full spacing holds.
+          if limits=$(gh api rate_limit --jq '[.resources.core.remaining, .resources.core.limit,
+                                               .resources.graphql.remaining, .resources.graphql.limit] | map(tostring) | join(" ")'); then
+            read -r coreLeft coreLimit gqlLeft gqlLimit <<<"$limits"
+            echo "API limit left: REST $coreLeft of $coreLimit, GraphQL $gqlLeft of $gqlLimit."
+            if [[ "$coreLeft $coreLimit $gqlLeft $gqlLimit" =~ ^[0-9]+\ [0-9]+\ [0-9]+\ [0-9]+$ ]] &&
+               [ "$((coreLeft * 100))" -ge "$((ROOM * coreLimit))" ] && [ "$((gqlLeft * 100))" -ge "$((ROOM * gqlLimit))" ] &&
+               [ "$MIN_SPACING" -lt "$SPACING" ]; then
+              SPACING=$MIN_SPACING
+            fi
+          fi
+          # Only sweeps that ran: a pending one replaced by a newer start ends as
+          # cancelled without sweeping.
+          last=$(gh api "repos/$REPO/actions/workflows/claude_bot_pr_steward.yml/runs?per_page=100" \
             --jq "[.workflow_runs[] | select(.id != $RUN_ID and .display_title == \"Bot PR sweep\" and .status == \"completed\"
-                                        and .conclusion != \"skipped\")][0].run_started_at // \"\"") || last=""
+                                        and .conclusion != \"skipped\" and .conclusion != \"cancelled\")][0].run_started_at // \"\"") || last=""
           if [ -z "$last" ]; then
             echo "No earlier sweep found - sweeping now."
             exit 0
@@ -221,7 +282,51 @@ jobs:
           else
             echo "The last sweep started at $last - sweeping now."
           fi
+      # The combined test build (test_bundle.yml) is scheduled twice a day, but
+      # GitHub drops scheduled runs when it is busy: it had not run once in the
+      # 13 hours after it was added (7 Dec 2026), so neither the combined build
+      # nor the baseline issue the review reads existed. The sweeps run many
+      # times an hour, so one starts it when its newest run started more than
+      # 13 hours ago and none is on its way. One call per sweep.
+      - name: Start the combined test build when its schedule was dropped
+        if: vars.TEST_BUNDLE != 'false'
+        run: |
+          runs=$(gh api "repos/$REPO/actions/workflows/test_bundle.yml/runs?per_page=5" \
+            --jq '[.workflow_runs[] | {status, created_at}]') || { echo "::warning::could not read the combined build's runs"; exit 0; }
+          if jq -e 'any(.[]; .status != "completed")' <<<"$runs" >/dev/null; then
+            echo "A combined test build is on its way."
+            exit 0
+          fi
+          last=$(jq -r '.[0].created_at // ""' <<<"$runs")
+          if [ -n "$last" ] && [ "$(( $(date -u +%s) - $(date -u -d "$last" +%s) ))" -lt $((13 * 3600)) ]; then
+            echo "The last combined test build started at $last."
+            exit 0
+          fi
+          gh workflow run test_bundle.yml --repo "$REPO" --ref main \
+            && echo "Started the combined test build (the last one: ${last:-none})." \
+            || echo "::warning::could not start test_bundle.yml"
+      # A build check that started this sweep (its start_steward job) is still
+      # running while it dispatches, and the sweep counts a head with a build
+      # run in progress as still building: so it waits for that run to finish,
+      # at most ten minutes (a job that hangs ends the wait, not the sweep).
+      - name: Wait for the build that started the sweep
+        if: inputs.after_run != ''
+        env:
+          AFTER_RUN: ${{ inputs.after_run }}
+        run: |
+          case "$AFTER_RUN" in ''|*[!0-9]*) echo "after_run is not a run id - not waiting."; exit 0 ;; esac
+          for _ in $(seq 60); do
+            status=$(gh api "repos/$REPO/actions/runs/$AFTER_RUN" --jq .status) || status=""
+            if [ "$status" = "completed" ] || [ -z "$status" ]; then
+              echo "Run $AFTER_RUN: ${status:-not found} - sweeping."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Run $AFTER_RUN is still $status after ten minutes - sweeping anyway."
       - name: Sweep the bot's pull requests
+        env:
+          MERGE_TOKEN: ${{ secrets.STEWARD_MERGE_TOKEN }}
         run: |
           set -euo pipefail
           case "$MAX_ROUNDS" in ''|*[!0-9]*) MAX_ROUNDS=6 ;; esac
@@ -256,7 +361,7 @@ jobs:
                     timelineItems(itemTypes: [UNLABELED_EVENT], last: 20) {
                       nodes { ... on UnlabeledEvent { createdAt label { name } } } }
                     commits(last: 1) { nodes { commit { oid committedDate
-                      status { contexts { context state description } }
+                      status { contexts { context state description createdAt } }
                       checkSuites(last: 10) { totalCount nodes {
                         status
                         workflowRun { workflow { name } }
@@ -367,6 +472,12 @@ jobs:
             fi
           }
 
+          # GitHub's Update branch (merges main in, on GitHub, no checkout), with
+          # STEWARD_MERGE_TOKEN when it is set, as GITHUB_TOKEN may not bring
+          # main's workflow changes in. Prints the error and fails when refused.
+          updateBranch() {
+            GH_TOKEN="${MERGE_TOKEN:-$GH_TOKEN}" gh api -X PUT "repos/$REPO/pulls/$1/update-branch" -f expected_head_sha="$2" 2>&1 >/dev/null
+          }
           handOver() {
             echo "hand over: $2"
             gh label create needs-maintainer --repo "$REPO" --color D93F0B \
@@ -434,8 +545,8 @@ jobs:
             # A new green head: built, and with a check file of its own or a
             # change to the add-on's code, it goes to the community test runner
             # (tools/community-test-runner), which tests what is labelled
-            # needs-test on testers' Archicads - the pull request's own checks,
-            # or every check when it has none - and comments the result. A
+            # needs-test on testers' Archicads - the pull request's own checks
+            # and those of the commands its change reaches - and comments the result. A
             # change to builtin-scripts/, or one whose body has a "## Try it in
             # Archicad" section (a dialog, the palette, a menu), is labelled
             # needs-try, for a tester to try by hand. claude_auto_merge.yml
@@ -538,10 +649,11 @@ jobs:
                   ;;
                 ISSUE_CLOSED_COMPLETED)
                   # Fixed: main brings the fix into the build the testers
-                  # test. The merge is GitHub's Update branch, made with this
-                  # job's token (no checkout, no model); the new head starts
-                  # no run, so a later sweep builds it, and the runners test it.
-                  if err=$(gh api -X PUT "repos/$REPO/pulls/$pr/update-branch" -f expected_head_sha="$head" 2>&1 >/dev/null); then
+                  # test. The merge is GitHub's Update branch (no checkout, no
+                  # model), with STEWARD_MERGE_TOKEN, whose push starts the build
+                  # checks itself, else this job's token, whose push starts none,
+                  # so a later sweep builds it; then the runners test it.
+                  if err=$(updateBranch "$pr" "$head"); then
                     echo "#$dep is fixed - merged main in for a new test"
                     gh api "repos/$REPO/statuses/$head" -f state=success -f context=steward-fix \
                       -f description="#$dep is fixed, main merged in for a new test" >/dev/null || echo "::warning::could not update the steward-fix status of #$pr"
@@ -642,7 +754,14 @@ jobs:
             if ! jq -e 'any(.[]; .name == "build")' <<<"$checks" >/dev/null || wasCancelled '^build$'; then dispatch grasshopper_plugin_build_check.yml; fi
             if ! has build_installer || wasCancelled '^build_installer'; then dispatch installer_build_check.yml; fi
             if [ "$dispatchFailed" -eq 1 ]; then
-              handOver "$pr" "the build checks cannot be started on its branch, which predates their workflow_dispatch trigger - merge main into it with Update branch or by hand, then remove the label"
+              # Merging main brings the trigger; the new head is built by the
+              # pull_request runs the token's push starts, or by a later sweep.
+              if [ -n "${MERGE_TOKEN:-}" ] && err=$(updateBranch "$pr" "$head"); then
+                echo "the build checks predate their trigger on this branch - merged main in"
+                busy=$((busy + 1))
+              else
+                handOver "$pr" "the build checks cannot be started on its branch, which predates their workflow_dispatch trigger - merge main into it with Update branch or by hand, then remove the label"
+              fi
               echo "::endgroup::"; continue
             fi
             if [ "$started" -eq 1 ]; then
@@ -709,6 +828,30 @@ jobs:
               echo "::endgroup::"; continue
             fi
 
+            # 4. A failed community test that nothing will act on. The review
+            # reads every failed test: a cause in the change blocks (a fix round,
+            # step 3), a cause outside it parks the head on the issue it belongs
+            # to (steward-fix "waits for #N", above). A head whose failure the
+            # review passed without parking it (#3676: it named the open
+            # test-blocker only in a comment) would wait for ever with no label:
+            # auto-merge never merges a failed test, and no sweep starts work on
+            # it. So it goes to a person, once the review had its chance (its
+            # verdict is newer than the failure, or the failure is more than two
+            # hours old), and again only for a failure newer than a hand-back.
+            failedAt=$(jq -r '[.status.contexts[]? | select((.context | startswith("archicad-test/")) and (.state | ascii_downcase) == "failure") | .createdAt] | max // ""' <<<"$commit")
+            if [ -n "$failedAt" ] && [[ "$failedAt" > "$since" ]]; then
+              reviewedAt=$(jq -r 'first(.status.contexts[]? | select(.context == "claude-review")) | .createdAt // ""' <<<"$commit")
+              versions=$(jq -r '[.status.contexts[]? | select((.context | startswith("archicad-test/")) and (.state | ascii_downcase) == "failure") | .context | sub("archicad-test/"; "")] | join(", ")' <<<"$commit")
+              if jq -e --arg t "Claude review of PR #$pr" 'any(.[]; .displayTitle == $t and .status != "completed")' <<<"$reviewRuns" >/dev/null; then
+                echo "a review of the failed test is queued or running - waiting for its verdict"
+              elif [[ "$reviewedAt" < "$failedAt" ]] && [[ "$failedAt" > "$(date -u -d '2 hours ago' +%Y-%m-%dT%H:%M:%SZ)" ]]; then
+                echo "the review has not read the failed test ($versions) yet - waiting"
+              else
+                handOver "$pr" "a community test of its latest commit failed ($versions), and the review neither found a cause in the change to fix nor parked it on the issue the failure belongs to, so nothing would ever merge it - see the test results and the review above"
+              fi
+              echo "::endgroup::"; continue
+            fi
+
             echo "green and reviewed - waiting for claude_auto_merge.yml"
             echo "::endgroup::"
           done
@@ -768,6 +911,10 @@ jobs:
       head: ${{ steps.pr.outputs.head }}
       outcome: ${{ steps.outcome.outputs.outcome }}
       reason: ${{ steps.merge.outputs.reason }}
+      branch: ${{ steps.pr.outputs.branch }}
+      main: ${{ steps.merge.outputs.main }}
+      relay: ${{ steps.bundle.outputs.relay }}
+      new: ${{ steps.bundle.outputs.new }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
@@ -863,12 +1010,17 @@ jobs:
       # Checks the merge of main before the model runs, when the branch
       # conflicts with it (see "Merging main" in the header). Sets `mode`:
       #   blocked - a person has to merge main in; `reason` says why
-      #   model   - the model merges main itself
+      #   model   - the model merges main itself; with `relay` true it only
+      #             commits, and the relay job pushes (main brings changes
+      #             under .github/)
+      # and `main`, the commit of main the model merges.
       - name: Merge main
         id: merge
         if: >
           steps.pr.outputs.superseded != 'true' &&
           steps.pr.outputs.mergeable == 'CONFLICTING'
+        env:
+          HAS_MERGE_TOKEN: ${{ secrets.STEWARD_MERGE_TOKEN != '' }}
         run: |
           set -euo pipefail
           # What the model never resolves.
@@ -881,14 +1033,19 @@ jobs:
             } >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          echo "main=$(git rev-parse origin/main)" >> "$GITHUB_OUTPUT"
           brings=$(git diff --name-only "$(git merge-base HEAD origin/main)" origin/main -- .github)
           if [ -n "$brings" ]; then
-            echo "Main brings workflow changes - handing over."
-            {
-              echo "mode=blocked"
-              echo "reason=merging main into it brings changes under .github/, which the bot's token may not push - merge main into it with Update branch or by hand, then remove the label"
-            } >> "$GITHUB_OUTPUT"
-            exit 0
+            if [ "$HAS_MERGE_TOKEN" != true ]; then
+              echo "Main brings workflow changes and there is no STEWARD_MERGE_TOKEN - handing over."
+              {
+                echo "mode=blocked"
+                echo "reason=merging main into it brings changes under .github/, which the bot's token may not push - merge main into it with Update branch or by hand, then remove the label (or set the STEWARD_MERGE_TOKEN secret, so the bot does it itself)"
+              } >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Main brings workflow changes: the model commits the merge, the relay job pushes it."
+            echo "relay=true" >> "$GITHUB_OUTPUT"
           fi
           # The merge, made in git's object store only (the working tree
           # stays as it is): exit status 1 means conflicts, listed after the
@@ -1017,6 +1174,7 @@ jobs:
             CONTEXT: ${{ runner.temp }}/fix-context
             MERGEABLE WITH MAIN: ${{ steps.pr.outputs.mergeable }}
             MERGE: ${{ steps.merge.outputs.mode || 'none' }}
+            PUSH: ${{ steps.merge.outputs.relay == 'true' && 'relay' || 'yourself' }}
             NONCE: ${{ steps.pr.outputs.nonce }}
 
             This pull request was opened by the issue bot of the Tapir Archicad
@@ -1066,9 +1224,23 @@ jobs:
               finding needs; do not widen the pull request.
             - A finding you are sure is wrong, or that the change cannot fix:
               do not change code for it; say why in your comment, briefly.
+            - A finding that no commit has a release note line: end the
+              message of your fix commit with it, a `Release-fix:` or
+              `Release-note:` trailer of one sentence in plain words for an
+              architect, naming the command or the menu item (CLAUDE.md,
+              "Release notes"; the review suggests one). When nothing else
+              needs a change, commit it alone with `git commit --allow-empty`.
+              A finding that a commit's line is wrong: never rewrite history;
+              add `Release-withdraw: <full hash of that commit>` and the right
+              line to the same trailer paragraph of your commit (an empty one
+              when nothing else changes). It takes back every line of that
+              commit, so repeat any of its other lines that were right.
             - Commit on this branch and push it with
               `git push origin ${{ steps.pr.outputs.branch }}`. Never push
-              anywhere else, never force push, never rewrite history.
+              anywhere else, never force push, never rewrite history. When
+              PUSH is `relay`, do not push at all: main brings workflow
+              changes your token may not push, so a step after you pushes
+              your commits; commit everything and give the outcome `fixed`.
             - Post exactly one comment on the pull request with
               `gh pr comment ${{ inputs.pr_number }}`: one line per failure or
               finding, saying what you changed or why not. No preamble.
@@ -1202,13 +1374,132 @@ jobs:
             echo "outcome=$outcome"
           } >> "$GITHUB_OUTPUT"
 
+      # The commits the model made on a merge that brings workflow changes, as
+      # a git bundle (data: no hook runs, nothing is pushed here) for the relay
+      # job, which checks and pushes them with STEWARD_MERGE_TOKEN.
+      - name: Bundle the commits for the relay
+        id: bundle
+        if: >
+          steps.merge.outputs.relay == 'true' &&
+          steps.outcome.outputs.outcome == 'fixed'
+        env:
+          OLD: ${{ steps.pr.outputs.head }}
+          MAIN: ${{ steps.merge.outputs.main }}
+          BUNDLE: ${{ runner.temp }}/relay/commits.bundle
+        run: |
+          set -euo pipefail
+          new=$(git rev-parse HEAD)
+          if [ "$new" = "$OLD" ] || ! git merge-base --is-ancestor "$MAIN" HEAD; then
+            echo "Nothing to relay: the model did not commit a merge of main."
+            exit 0
+          fi
+          mkdir -p "$(dirname "$BUNDLE")"
+          git bundle create "$BUNDLE" HEAD "^$OLD" "^$MAIN"
+          echo "relay=true" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the bundle
+        if: steps.bundle.outputs.relay == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: relay-${{ inputs.pr_number }}
+          path: ${{ runner.temp }}/relay/commits.bundle
+          retention-days: 1
+          overwrite: true  # a re-run of the job uploads it again
+
+  # ----------------------------------------------------------------- relay --
+  # Pushes a merge of main that brings workflow changes, which GITHUB_TOKEN
+  # may not push, with STEWARD_MERGE_TOKEN (see "Merging main" in the header).
+  # No model, and no code of the pull request runs: a checkout of main without
+  # credentials, the bundle fetched as data, then checks before the push.
+  relay:
+    needs: fix
+    if: needs.fix.outputs.relay == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      reason: ${{ steps.push.outputs.reason }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Get the bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: relay-${{ inputs.pr_number }}
+          path: ${{ runner.temp }}/relay
+
+      - name: Check and push the commits
+        id: push
+        env:
+          MERGE_TOKEN: ${{ secrets.STEWARD_MERGE_TOKEN }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ needs.fix.outputs.branch }}
+          OLD: ${{ needs.fix.outputs.head }}
+          MAIN: ${{ needs.fix.outputs.main }}
+          NEW: ${{ needs.fix.outputs.new }}
+          BUNDLE: ${{ runner.temp }}/relay/commits.bundle
+        run: |
+          set -euo pipefail
+          refuse() {
+            echo "::error::$1"
+            echo "reason=its fix run merged main, which brings workflow changes, but the merge was not pushed: $1 - merge main into it with Update branch or by hand, then remove the label" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          # Any other failure hands the pull request over too, with its line.
+          trap 'refuse "the relay failed at line $LINENO"' ERR
+          [[ "$BRANCH" =~ ^claude/[A-Za-z0-9._/-]+$ ]] || refuse "'$BRANCH' is not a branch of the bot"
+          for sha in "$OLD" "$MAIN" "$NEW"; do
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || refuse "'$sha' is not a commit id"
+          done
+          # The old head, a prerequisite of the bundle (the checkout above
+          # fetches every branch already; this makes sure, without credentials).
+          git -c core.hooksPath=/dev/null fetch --no-tags origin "+refs/heads/$BRANCH:refs/relay/old"
+          [ "$(git rev-parse refs/relay/old)" = "$OLD" ] || refuse "the branch moved on while the fix ran"
+          git -c core.hooksPath=/dev/null fetch --no-tags "$BUNDLE" HEAD
+          [ "$(git rev-parse FETCH_HEAD)" = "$NEW" ] || refuse "the bundle does not hold the head the fix run made"
+          git merge-base --is-ancestor "$MAIN" origin/main || refuse "the commit it merged is not one of main's"
+          git merge-base --is-ancestor "$OLD" "$NEW" || refuse "the new head does not contain the old one"
+          git merge-base --is-ancestor "$MAIN" "$NEW" || refuse "the new head does not contain main"
+          # Every file under the paths the model never touches is exactly what
+          # the merge gives without the model: main's when main changed it
+          # since the merge base, else the old head's. So the push brings
+          # main's workflow changes, never undoes one, and adds nothing there.
+          base=$(git merge-base "$OLD" "$MAIN")
+          paths=(.github tools archicad-addon/Tools archicad-addon/Installer)
+          # An entry is the file's mode, type and id, so a changed mode or a
+          # file made a link counts as a change; -z keeps unusual names exact.
+          while IFS= read -r -d '' f; do
+            blob() { e=$(git ls-tree "$1" -- "$f" | cut -f1); echo "${e:-none}"; }
+            b=$(blob "$base"); m=$(blob "$MAIN"); o=$(blob "$OLD")
+            if [ "$m" != "$b" ] && [ "$o" != "$b" ] && [ "$m" != "$o" ]; then
+              refuse "$f was changed both on main and in the pull request"
+            fi
+            if [ "$m" != "$b" ]; then want=$m; else want=$o; fi
+            [ "$(blob "$NEW")" = "$want" ] || refuse "$f is not what merging main gives"
+          done < <(for c in "$NEW" "$MAIN" "$OLD" "$base"; do git ls-tree -r -z --name-only "$c" -- "${paths[@]}"; done | sort -zu)
+          remote=$(git ls-remote "https://github.com/$REPO.git" "refs/heads/$BRANCH" | cut -f1)
+          [ "$remote" = "$OLD" ] || refuse "the branch moved on while the fix ran"
+          # Not a force push: the remote branch is the old head, an ancestor.
+          # (GitHub masks the secret in the log.)
+          git -c core.hooksPath=/dev/null -c credential.helper= push \
+            "https://steward:${MERGE_TOKEN}@github.com/$REPO.git" "$NEW:refs/heads/$BRANCH" || refuse "the push was refused"
+          [ "$(git ls-remote "https://github.com/$REPO.git" "refs/heads/$BRANCH" | cut -f1)" = "$NEW" ] || refuse "the push was refused"
+          echo "Pushed ${NEW:0:7} to $BRANCH."
+
   # --------------------------------------------------------------- restart --
   # After a fix run that pushed nothing, acts on the outcome it gave (see
   # "Runs that push nothing" in the header). Then sweeps again, which builds
   # and reviews the new head (or counts the round and decides what is next).
   # Plain shell, no model.
   restart:
-    needs: fix
+    needs: [fix, relay]
     if: always() && needs.fix.result != 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -1229,7 +1520,7 @@ jobs:
         env:
           HEAD: ${{ needs.fix.outputs.head }}
           OUTCOME: ${{ needs.fix.outputs.outcome }}
-          REASON: ${{ needs.fix.outputs.reason }}
+          REASON: ${{ needs.fix.outputs.reason || needs.relay.outputs.reason }}
         run: |
           set -euo pipefail
           # How often a transient-ci or review-disputed outcome may be acted
