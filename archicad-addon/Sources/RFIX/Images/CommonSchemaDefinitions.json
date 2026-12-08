@@ -6992,6 +6992,15 @@
             "FromTopLeftToBottomRight"
         ]
     },
+    "CurtainWallBoundaryFramePosition": {
+        "type": "string",
+        "description": "Where the boundary frames of a curtain wall sit on the edge of its grid (API_CurtainWallType::boundaryFramePosition): outside the grid, centered on it, or inside it.",
+        "enum": [
+            "Outside",
+            "Center",
+            "Inside"
+        ]
+    },
     "BeamAnchorPoint": {
         "type": "string",
         "description": "Anchor point of the beam cross section on a 3x3 grid.",
@@ -14069,6 +14078,14 @@
             "anchorPoint": {
                 "$ref": "#/BeamAnchorPoint"
             },
+            "junctionSequence": {
+                "type": "integer",
+                "description": "Tie-breaker (0-999) used when two beams meet with the same priority, or when 3 or more beams meet in a junction (API_BeamType::sequence), as Archicad stores it, which can be a multiple of the value set in the dialog. Read only: CreateBeams and ModifyBeams do not write it, as Archicad does not keep the value written."
+            },
+            "linkToSettings": {
+                "$ref": "#/LinkToSettings",
+                "description": "The link of the beam to its home story. Read only: the home story is set with floorIndex or zCoordinate."
+            },
             "visibility": {
                 "$ref": "#/StoryVisibility",
                 "description": "The stories the beam is shown on (Show On Stories). While isAutoOnStoryVisibility is true, Archicad computes it from the beam's elevation."
@@ -14679,6 +14696,14 @@
                 "type": "number",
                 "description": "Absolute elevation (from the project zero) of the pivot line (single-plane) or the pivot polygon (multi-plane): level plus the elevation of the home story. For a single-plane roof it is the elevation of the roof's underside at the pivot line, not of its top. This is the value ModifyRoofs and CreateRoofs take as 'level'."
             },
+            "junctionOrder": {
+                "type": "integer",
+                "description": "The Junction Order of the roof (API_ShellBaseType::compositionPriority): which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. Read only: Archicad does not keep a written value as given (it stores a multiple of it), so CreateRoofs and ModifyRoofs do not take it."
+            },
+            "linkToSettings": {
+                "$ref": "#/LinkToSettings",
+                "description": "The link of the roof to its home story. Read only: the home story is set with floorIndex or level."
+            },
             "buildingMaterialId": {
                 "$ref": "#/AttributeId"
             },
@@ -15015,6 +15040,10 @@
                 "type": "number",
                 "description": "Revolved only: shear of the revolution, in radians; pi/2 is no shear."
             },
+            "distortionDirection": {
+                "$ref": "#/Coordinate2D",
+                "description": "Revolved only: the direction of the shear in the XY plane of axis (API_RevolvedShellData::distortionVector), which Archicad keeps with distortionAngle. Read only."
+            },
             "segmentType": {
                 "$ref": "#/ShellSegmentType"
             },
@@ -15072,6 +15101,18 @@
             "slantAngle": {
                 "type": "number",
                 "description": "Extruded and Revolved: slant of the extrusion vector or of the profile, in radians."
+            },
+            "junctionOrder": {
+                "type": "integer",
+                "description": "The Junction Order of the shell (API_ShellBaseType::compositionPriority): which element wins where elements intersect, used only when Use legacy intersection and Surface methods for model elements is on in Project Preferences / Legacy. It is the value Archicad keeps, not the number the dialog shows: a shell of the default settings reads 5200. CreateShells and ModifyShells take the same key."
+            },
+            "linkToSettings": {
+                "$ref": "#/LinkToSettings",
+                "description": "The link of the shell to its home story; only homeStoryDifference is reported. Read only."
+            },
+            "edgeTrim": {
+                "$ref": "#/RoofEdgeTrim",
+                "description": "The edge trim Archicad keeps for the shell as a whole (API_ShellBaseType::edgeTrim): its type and, for CustomAngle, its angle in radians. Read only. The trims of the shell's own edges are given to CreateShells as begShapeEdgeTrim, endShapeEdgeTrim, begSideEdgeTrim and endSideEdgeTrim."
             }
         },
         "additionalProperties": false,
@@ -15259,6 +15300,14 @@
             "relativeTopStory": {
                 "type": "number",
                 "description": "Non-zero links the column's top to another story instead of an explicit height - do not set together with 'height' via ModifyColumns in the same call."
+            },
+            "zoneRel": {
+                "$ref": "#/WallZoneRelation",
+                "description": "The column's Relation to Zones (API_ColumnType::zoneRel): it is a zone boundary, reduces the zone area, is subtracted from the zone (Archicad 27 and later) or has no effect. CreateColumns and ModifyColumns take the same key."
+            },
+            "linkToSettings": {
+                "$ref": "#/LinkToSettings",
+                "description": "The link of the column to its home story. Read only: the home story is set with floorIndex or zCoordinate."
             },
             "visibility": {
                 "$ref": "#/StoryVisibility",
@@ -15735,6 +15784,10 @@
             "taper": {
                 "$ref": "#/ColumnSegmentTaper"
             },
+            "relativeHomeStoryLevel": {
+                "type": "number",
+                "description": "The level of the segment relative to its Column's home story, in meters (API_AssemblySegmentData::relativeHomeStoryLevel). Archicad computes it; read only."
+            },
             "length": {
                 "$ref": "#/AssemblySegmentLength",
                 "description": "The length scheme of the segment, from its Column. Absent when Archicad does not return the Column's segment schemes."
@@ -15798,6 +15851,10 @@
             "isEndWidthAndHeightLinked": {
                 "type": "boolean",
                 "description": "Whether the end width and end height of a tapered segment are linked."
+            },
+            "relativeHomeStoryLevel": {
+                "type": "number",
+                "description": "The level of the segment relative to its Beam's home story, in meters (API_AssemblySegmentData::relativeHomeStoryLevel). Archicad computes it; read only."
             },
             "segmentIndex": {
                 "type": "integer",
@@ -16682,6 +16739,15 @@
             "zCoordinate"
         ]
     },
+    "LineCategory": {
+        "type": "string",
+        "description": "The Line Category of an Arc or Circle, as in its settings dialog. Drafting (the default): not affected by the Line Weight and Section Fill settings of Display Options. Cut: drawn bold when Display Options are set to Bold Cut Lines. SkinSeparator: a skin separator line, shown or hidden with the Cut Fill type chosen in Display Options.",
+        "enum": [
+            "Drafting",
+            "Cut",
+            "SkinSeparator"
+        ]
+    },
     "ArcDetails": {
         "type": "object",
         "description": "Geometry of an Arc or Circle element. begAngle/endAngle and startArrow/endArrow are only present for Arc (a Circle spans the full 0-2*PI range implicitly and has no ends).",
@@ -16732,6 +16798,9 @@
             "linkedArrowAttributes": {
                 "$ref": "#/LinkedArrowAttributes",
                 "description": "Are the size and pen of the two arrowheads linked? Only present for Arc, not Circle, from Archicad 29."
+            },
+            "lineCategory": {
+                "$ref": "#/LineCategory"
             },
             "zCoordinate": {
                 "type": "number"
@@ -17080,6 +17149,9 @@
             "contourPen": {
                 "type": "integer",
                 "description": "Pen index of the railing's contour line (API_RailingType::contourPen)."
+            },
+            "defaultNode": {
+                "$ref": "#/RailingDefaultNode"
             }
         },
         "additionalProperties": false,
@@ -17095,8 +17167,258 @@
             "visibility",
             "isAutoOnStoryVisibility",
             "referenceLinePen",
-            "contourPen"
+            "contourPen",
+            "defaultNode"
         ]
+    },
+    "RailingDefaultNode": {
+        "type": "object",
+        "description": "The default node of the railing (API_RailingType::defNode): the node model Archicad makes the nodes of the railing from, with the models of their post, rail ends and top rail ends. The nodes the railing already has keep their own settings (nodes); ModifyRailings changes the model with defaultNode.",
+        "properties": {
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the nodes made from the model are shown (API_RailingNodeType::visible)."
+            },
+            "unifyPatterns": {
+                "type": "boolean",
+                "description": "True when the pattern of the segments continues across the nodes made from the model, false when the segments are cropped at them (API_RailingNodeType::unifyPatterns)."
+            },
+            "isStatic": {
+                "type": "boolean",
+                "description": "Whether the nodes made from the model are static, not associated with the element the railing was placed on (API_RailingNodeType::isStatic)."
+            },
+            "post": {
+                "type": "object",
+                "description": "The post model of the default node (API_RailingNodeType::defPost).",
+                "properties": {
+                    "verticalPosition": {
+                        "$ref": "#/RailingVerticalPosition",
+                        "description": "Between which rails of the segment the posts stand (API_RailingPostType::verticalPosition)."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "verticalPosition"
+                ]
+            },
+            "railEnd": {
+                "$ref": "#/RailingRailEndDetails",
+                "description": "The model of the rail ends of the default node (API_RailingNodeType::defRailEnd), with the settings of a RailingRailEnd. It has no owner or library part of its own."
+            },
+            "railConnection": {
+                "$ref": "#/RailingRailConnectionDetails",
+                "description": "The model of the rail connections of the default node (API_RailingNodeType::defRailConnection), with the settings of a RailingRailConnection. It has no owner or library part of its own."
+            },
+            "toprailEnd": {
+                "$ref": "#/RailingRailEndDetails",
+                "description": "The model of the top rail ends of the default node (API_RailingNodeType::defToprailEnd), with the settings of a RailingToprailEnd. It has no owner or library part of its own."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "visible",
+            "unifyPatterns",
+            "isStatic",
+            "post",
+            "railEnd",
+            "railConnection",
+            "toprailEnd"
+        ]
+    },
+    "RailingDefaultNodeChange": {
+        "type": "object",
+        "description": "Changes to the default node of the railing (API_RailingType::defNode), the node model Archicad makes the nodes of the railing from, with the fields GetDetailsOfElements returns in defaultNode. Only the given fields change. The nodes the railing already has keep their own settings: change those with nodes.",
+        "properties": {
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the nodes made from the model are shown (API_RailingNodeType::visible)."
+            },
+            "unifyPatterns": {
+                "type": "boolean",
+                "description": "True continues the pattern of the segments across the nodes made from the model, false crops the segments at them (API_RailingNodeType::unifyPatterns)."
+            },
+            "isStatic": {
+                "type": "boolean",
+                "description": "Whether the nodes made from the model are static, not associated with the element the railing was placed on (API_RailingNodeType::isStatic). Archicad keeps it true on a railing that is not placed on an element; asking for false there returns an error."
+            },
+            "post": {
+                "type": "object",
+                "description": "Changes to the post model of the default node (API_RailingNodeType::defPost).",
+                "properties": {
+                    "verticalPosition": {
+                        "$ref": "#/RailingVerticalPositionChange"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "verticalPosition"
+                ]
+            },
+            "railEnd": {
+                "$ref": "#/RailingRailEndChange",
+                "description": "Changes to the model of the rail ends of the default node (API_RailingNodeType::defRailEnd)."
+            },
+            "railConnection": {
+                "$ref": "#/RailingRailConnectionChange",
+                "description": "Changes to the model of the rail connections of the default node (API_RailingNodeType::defRailConnection)."
+            },
+            "toprailEnd": {
+                "$ref": "#/RailingRailEndChange",
+                "description": "Changes to the model of the top rail ends of the default node (API_RailingNodeType::defToprailEnd)."
+            }
+        },
+        "additionalProperties": false
+    },
+    "RailingRailEndChange": {
+        "type": "object",
+        "description": "Changes to the settings of a rail end model (API_RailingRailEndType), with the fields GetDetailsOfElements returns for it. Only the given fields change. Lengths are in meters.",
+        "properties": {
+            "endType": {
+                "type": "string",
+                "description": "The shape of the end (API_RailingRailEndType::type).",
+                "enum": [
+                    "Extension",
+                    "Curve",
+                    "FullReturn",
+                    "ConnectWithDuplicate"
+                ]
+            },
+            "baseConnection": {
+                "type": "string",
+                "description": "How the end connects to the rail (API_RailingRailEndType::baseConnection).",
+                "enum": [
+                    "Horizontal",
+                    "Tangential"
+                ]
+            },
+            "firstExtrusionOffset": {
+                "type": "number",
+                "description": "The offset of the first extrusion of the end (API_RailingRailEndType::firstExtrusionOffset)."
+            },
+            "firstExtrusionLength": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The length of the first extrusion of the end (API_RailingRailEndType::firstExtrusionLength)."
+            },
+            "filletRadius": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The radius of the fillet of the end (API_RailingRailEndType::filletRadius)."
+            },
+            "fixtureConnection": {
+                "type": "string",
+                "description": "The direction a curved end curves in: in the plane of the segment, or horizontally to the right or left (API_RailingRailEndType::fixtureConnection).",
+                "enum": [
+                    "SegmentPlane",
+                    "HorizontalRight",
+                    "HorizontalLeft"
+                ]
+            },
+            "arcAngleMode": {
+                "type": "string",
+                "description": "Whether the arc of the end is set to vertical or has the custom arcAngle, relative to the first extrusion (API_RailingRailEndType::arcAngleMode).",
+                "enum": [
+                    "SetToVertical",
+                    "CustomAngle"
+                ]
+            },
+            "arcAngle": {
+                "type": "number",
+                "description": "The angle of the arc of the end, in radians, used with arcAngleMode CustomAngle (API_RailingRailEndType::arcAngle)."
+            },
+            "arcRadius": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The radius of the arc of the end (API_RailingRailEndType::arcRadius)."
+            },
+            "secondExtrusionLength": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The length of the second extrusion of the end, used with secondExtrusionMode CustomLength (API_RailingRailEndType::secondExtrusionLength)."
+            },
+            "thirdExtrusionLength": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The length of the third extrusion of the end (API_RailingRailEndType::thirdExtrusionLength)."
+            },
+            "secondExtrusionMode": {
+                "type": "string",
+                "description": "How the length of the second extrusion is set: secondExtrusionLength, to the reference line, or to the other handrail (API_RailingRailEndType::secondExtrusionMode). Archicad sets ToHandrailSibling on both handrail ends when it is set on one.",
+                "enum": [
+                    "CustomLength",
+                    "ToReferenceLine",
+                    "ToHandrailSibling"
+                ]
+            }
+        },
+        "additionalProperties": false
+    },
+    "RailingRailConnectionChange": {
+        "type": "object",
+        "description": "Changes to the settings of a rail connection model (API_RailingRailConnectionType): how two rails meet at a node, with the fields GetDetailsOfElements returns for it. Only the given fields change. Lengths are in meters.",
+        "properties": {
+            "connectionType": {
+                "type": "string",
+                "description": "The kind of connection: none (the rails are disconnected), a gooseneck or a direct connection (API_RailingRailConnectionType::type).",
+                "enum": [
+                    "NoRailConnection",
+                    "GooseneckRailConnection",
+                    "DirectRailConnection"
+                ]
+            },
+            "baseConnection": {
+                "type": "string",
+                "description": "How the connection meets the rails: horizontally or tangentially (API_RailingRailConnectionType::baseConnection).",
+                "enum": [
+                    "Horizontal",
+                    "Tangential"
+                ]
+            },
+            "railEndOffset": {
+                "type": "number",
+                "description": "The offset of the connection from the end of the rail (API_RailingRailConnectionType::railEndOffset)."
+            },
+            "railEndFillet": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The radius of the fillet at the end of the rail (API_RailingRailConnectionType::railEndFillet)."
+            },
+            "firstExtrusionLength": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The length of the first extrusion of the connection (API_RailingRailConnectionType::firstExtrusionLength)."
+            },
+            "secondExtrusionLength": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The length of the second extrusion of the connection (API_RailingRailConnectionType::secondExtrusionLength)."
+            },
+            "horizontalFillet": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The radius of the horizontal fillet of the connection (API_RailingRailConnectionType::horizontalFillet)."
+            },
+            "gooseneckFillet": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The radius of the fillet of a gooseneck connection (API_RailingRailConnectionType::gooseneckFillet)."
+            },
+            "gooseneckOffset": {
+                "type": "number",
+                "description": "The offset of a gooseneck connection (API_RailingRailConnectionType::gooseneckOffset)."
+            },
+            "verticalBottomFillet": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The radius of the vertical fillet at the bottom of the connection (API_RailingRailConnectionType::verticalBottomFillet)."
+            },
+            "directFillet": {
+                "type": "number",
+                "minimum": 0.0,
+                "description": "The radius of the fillet of a direct connection (API_RailingRailConnectionType::directFillet)."
+            }
+        },
+        "additionalProperties": false
     },
     "RailingSegmentDetails": {
         "type": "object",
@@ -17965,6 +18287,57 @@
                 "type": "number",
                 "description": "The nominal width (thickness) of the curtain wall (API_CurtainWallType::nominalWidth), as ModifyCurtainWalls takes it."
             },
+            "zoneRel": {
+                "$ref": "#/WallZoneRelation",
+                "description": "How the curtain wall relates to the zones around it (API_CurtainWallType::zoneRel): a zone boundary, it reduces the zone's area, no relation, or subtracted from the zone (SubtractFromZone from Archicad 27 on), as ModifyCurtainWalls takes it."
+            },
+            "distanceInside": {
+                "type": "number",
+                "description": "The distance of the curtain wall's theoretical inside border from its reference line, in meters (API_CurtainWallType::distanceInside), as ModifyCurtainWalls takes it. Archicad keeps distanceInside + distanceOutside at the same sum when one of them is changed."
+            },
+            "distanceOutside": {
+                "type": "number",
+                "description": "The distance of the curtain wall's theoretical outside border from its reference line, in meters (API_CurtainWallType::distanceOutside), as ModifyCurtainWalls takes it. Archicad keeps distanceInside + distanceOutside at the same sum when one of them is changed."
+            },
+            "boundaryFramePosition": {
+                "$ref": "#/CurtainWallBoundaryFramePosition",
+                "description": "Where the boundary frames sit on the edge of the grid (API_CurtainWallType::boundaryFramePosition). Read only: ModifyCurtainWalls does not set it, as Archicad kept its value when a test changed it through the API. Omitted when Archicad reports it as unknown."
+            },
+            "linkToSettings": {
+                "$ref": "#/LinkToSettings",
+                "description": "The link of the curtain wall to its home story (API_CurtainWallType::linkToSettings). Read only: Archicad fills homeStoryDifference from the home story, and newCreationMode is an instruction for creating an element; ModifyCurtainWalls moves a curtain wall to another story with floorIndex."
+            },
+            "junctionPlacement": {
+                "type": "string",
+                "enum": ["AllGridPoints", "Manual"],
+                "description": "Where the curtain wall's junctions are placed (API_CurtainWallType::placementMethod): at every grid point, or one by one by hand. Read only: the DevKit marks it a default-only member, kept for the Curtain Wall tool defaults."
+            },
+            "segmentDefaults": {
+                "type": "object",
+                "description": "The default segment data of the curtain wall (API_CurtainWallType::segmentData), the data its segments start from; each segment keeps its own, which GetDetailsOfElements reads on the CurtainWallSegment element. Read only.",
+                "properties": {
+                    "pen": {
+                        "type": "integer",
+                        "description": "The pen index of the segments (API_CWSegmentType::pen)."
+                    },
+                    "category": {
+                        "type": "string",
+                        "enum": ["System", "Custom"],
+                        "description": "System when the segments are generated from the curtain wall's settings, Custom when a segment has settings of its own (API_CWSegmentType::category)."
+                    },
+                    "gridAngle": {
+                        "type": "number",
+                        "description": "The angle of the rows to the columns of the grid, in radians (API_CWSegmentType::gridAngle)."
+                    },
+                    "segmentType": {
+                        "type": "string",
+                        "enum": ["Line", "Arc"],
+                        "description": "Whether the segment is straight or an arc (API_CWSegmentType::segmentType). Omitted when Archicad reports it as invalid."
+                    }
+                },
+                "additionalProperties": false,
+                "required": ["pen", "category", "gridAngle"]
+            },
             "primaryPattern": {
                 "$ref": "#/CurtainWallPattern",
                 "description": "The column pattern of the curtain wall (the primary grid), as CreateCurtainWalls and ModifyCurtainWalls take it in primaryPattern, so it can be written back as it is. It is the curtain wall's own pattern (API_ElementMemo::cWSegPrimaryPattern of the curtain wall): those commands write one pattern for the whole curtain wall, and Archicad builds every segment from it. A segment whose scheme was changed on its own in Archicad may differ, and writing this pattern back applies it to every segment again. flexibleIndices is always given, because those commands rewrite it each time. Omitted when the pattern has no sizes or uses the number-of-divisions logic, which those commands cannot write; writing the details back without it keeps the pattern."
@@ -17979,6 +18352,22 @@
                 "items": {
                     "$ref": "#/CurtainWallPatternCell"
                 }
+            },
+            "junction": {
+                "$ref": "#/CurtainWallMemberSettings",
+                "description": "The setting of the curtain wall's default junction, the one its junctions are made from (API_CurtainWallType::junctionData). Read only: ModifyCurtainWalls does not take it, as Archicad keeps the flipped value as it was when it is set through the API."
+            },
+            "junctionInfo": {
+                "$ref": "#/CurtainWallMemberInfo",
+                "description": "What Archicad keeps of the curtain wall's default junction besides its setting (API_CurtainWallType::junctionData). Read only."
+            },
+            "accessory": {
+                "$ref": "#/CurtainWallMemberSettings",
+                "description": "The setting of the curtain wall's default accessory, the one its accessories are made from (API_CurtainWallType::accessoryData). Read only: ModifyCurtainWalls does not take it, as Archicad keeps the flipped value as it was when it is set through the API."
+            },
+            "accessoryInfo": {
+                "$ref": "#/CurtainWallMemberInfo",
+                "description": "What Archicad keeps of the curtain wall's default accessory besides its setting (API_CurtainWallType::accessoryData). Read only."
             },
             "angle": {
                 "type": "number",
@@ -18353,6 +18742,52 @@
             "Custom"
         ]
     },
+    "CurtainWallMemberSettings": {
+        "type": "object",
+        "description": "The setting of the default junction or accessory of a curtain wall (API_CurtainWallType::junctionData or accessoryData, an API_CWJunctionType or API_CWAccessoryType), which GetDetailsOfElements reads. Read only. The junctions and accessories Archicad makes from the curtain wall's settings (category System) follow it.",
+        "properties": {
+            "flipped": {
+                "type": "boolean",
+                "description": "True when the junctions or accessories are flipped (API_CWJunctionType::flipped, API_CWAccessoryType::flipped)."
+            }
+        },
+        "additionalProperties": false
+    },
+    "CurtainWallMemberInfo": {
+        "type": "object",
+        "description": "What Archicad keeps in the default junction or accessory of a curtain wall (API_CurtainWallType::junctionData or accessoryData) besides its setting: its category and library part. Read only: ModifyCurtainWalls does not take them.",
+        "properties": {
+            "pen": {
+                "type": "integer",
+                "description": "The pen of the junction or accessory (pen), which the DevKit marks for internal use."
+            },
+            "category": {
+                "type": "string",
+                "enum": [ "System", "Custom" ],
+                "description": "System when the junctions or accessories are made from the curtain wall's settings, Custom when they have settings of their own (API_CWJunctionCategoryID, API_CWAccessoryCategoryID)."
+            },
+            "hasLibraryPart": {
+                "type": "boolean",
+                "description": "True when it is a GDL object, which it normally is (hasSymbol)."
+            },
+            "libraryPartGuid": {
+                "$ref": "#/Guid",
+                "description": "The object identifier of its library part (symbolID); a null GUID when it has none."
+            },
+            "libraryPartIndex": {
+                "type": "integer",
+                "description": "The index of its library part in the loaded libraries (libInd)."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "pen",
+            "category",
+            "hasLibraryPart",
+            "libraryPartGuid",
+            "libraryPartIndex"
+        ]
+    },
     "CurtainWallFrameObjectType": {
         "type": "string",
         "description": "The object type of a curtain wall frame (API_CWFrameType::objectType, API_CWFrameObjectTypeID): how the frame is drawn.",
@@ -18595,6 +19030,10 @@
             "level": {
                 "type": "number",
                 "description": "The Z reference level of coordinates."
+            },
+            "linkToSettings": {
+                "$ref": "#/LinkToSettings",
+                "description": "The link of the mesh to its home story. Read only: the home story is set with floorIndex."
             },
             "skirtType": {
                 "$ref": "#/MeshSkirtType"
@@ -21835,6 +22274,27 @@
             "BottomRight"
         ]
     },
+    "PictureColorDepth": {
+        "type": "string",
+        "enum": [
+            "FromSourceImage",
+            "BlackAndWhite",
+            "16Colors",
+            "256Colors",
+            "16Grays",
+            "256Grays",
+            "4Colors",
+            "4Grays",
+            "ThousandsOfColors",
+            "MillionsOfColors",
+            "MillionsOfColorsPlus",
+            "64KColors",
+            "TrueColor24",
+            "TrueColor32",
+            "Other"
+        ],
+        "description": "The colour depth of the image of a picture (API_PictureType::colorDepth), which Archicad keeps from the image it was placed from. Read only. 4Colors, 4Grays, ThousandsOfColors, MillionsOfColors and MillionsOfColorsPlus are only reported on macOS, 64KColors, TrueColor24 and TrueColor32 only on Windows; Other is a value this Tapir does not know."
+    },
     "PictureDetails": {
         "type": "object",
         "description": "The settings of a Picture element (an image placed with the Picture tool on a floor plan, worksheet, detail or layout).",
@@ -21885,6 +22345,13 @@
             },
             "anchorPoint": {
                 "$ref": "#/PictureAnchorPoint"
+            },
+            "originalBox": {
+                "$ref": "#/BoundingBox2D",
+                "description": "The original box of the picture (API_PictureType::origBox), which Archicad keeps from the image it was placed from, whatever size the picture is drawn at now. Read only."
+            },
+            "colorDepth": {
+                "$ref": "#/PictureColorDepth"
             }
         },
         "additionalProperties": false,
@@ -23453,6 +23920,10 @@
             "linkedArrowAttributes": {
                 "$ref": "#/LinkedArrowAttributes",
                 "description": "Optional: link (true) or unlink (false) the size and pen of the two arrowheads of an Arc. A Circle refuses it."
+            },
+            "lineCategory": {
+                "$ref": "#/LineCategory",
+                "description": "Optional line category of the Arc or Circle. It is read back, and an item fails when Archicad did not keep it."
             }
         },
         "additionalProperties": false,
@@ -25217,6 +25688,10 @@
             "angle": {
                 "type": "number",
                 "description": "Angle of the cover fill's reference vector in radians, used when useLocalOrigin is true."
+            },
+            "use3DHatching": {
+                "type": "boolean",
+                "description": "Use the fill of the surface material (Vectorial 3D Hatch) as the cover fill (API_MeshType::use3DHatching). Read only: the Archicad API reserves it for internal use, so CreateMeshes and ModifyMeshes refuse an item that gives a value other than the one the mesh (or the tool default) has."
             }
         },
         "additionalProperties": false
@@ -38173,6 +38648,7 @@
             "showLineAtBeginning": { "type": "boolean", "description": "Show line at the beginning point." },
             "showLineAtMiddle": { "type": "boolean", "description": "Show line at the middle point." },
             "showLineAtEnd": { "type": "boolean", "description": "Show line at the end point." },
+            "lineLength": { "type": "number", "description": "Length of the section line pieces drawn at the beginning, the middle and the end of the line (showLineAtBeginning, showLineAtMiddle, showLineAtEnd) when the line is not continuous; the DevKit calls it the length of the line (API_SectionSegment.lineLength). SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it." },
             "textSize": { "type": "number", "description": "Text size [mm] of the marker text." },
             "fontIndex": { "type": "integer", "description": "Font index of the marker text." },
             "effectVectorHatch": { "type": "boolean", "description": "Create vectorial 3D hatching." },
@@ -38208,6 +38684,9 @@
             "storyHandleLeftMarkerOffset": { "type": "number", "description": "Offset of the Story Level line beyond the limits of the Section/Elevation, left side." },
             "storyHandleRightMarkerOffset": { "type": "number", "description": "Offset of the Story Level line beyond the limits of the Section/Elevation, right side." },
             "storyHandleMarkerFontIndex": { "type": "integer", "description": "Font index of the Story Handle Marker." },
+            "storyHandleMarkerBold": { "type": "boolean", "description": "The text of the Story Handle Markers is bold. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it." },
+            "storyHandleMarkerItalic": { "type": "boolean", "description": "The text of the Story Handle Markers is italic. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it." },
+            "storyHandleMarkerUnderline": { "type": "boolean", "description": "The text of the Story Handle Markers is underlined. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it." },
             "storyHandleMarkerTextSize": { "type": "number", "description": "Text size [mm] of the Story Handle Marker." },
             "storyHandleMarkerSize": { "type": "number", "description": "Size [mm] of the Story Handle Marker." },
             "boundaryDisplayMode": { "type": "string", "enum": ["UncutContours", "NoContours", "OverrideContours"], "description": "Boundary contour display mode." },
@@ -38343,6 +38822,10 @@
             "showLineAtEnd": {
                 "type": "boolean",
                 "description": "Show line at the end point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+            },
+            "lineLength": {
+                "type": "number",
+                "description": "Length of the section line pieces drawn at the beginning, the middle and the end of the line (showLineAtBeginning, showLineAtMiddle, showLineAtEnd) when the line is not continuous; the DevKit calls it the length of the line (API_SectionSegment.lineLength). SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
             },
             "textSize": {
                 "type": "number",
@@ -38494,6 +38977,18 @@
                 "type": "integer",
                 "description": "Font index of the Story Handle Marker."
             },
+            "storyHandleMarkerBold": {
+                "type": "boolean",
+                "description": "The text of the Story Handle Markers is bold. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+            },
+            "storyHandleMarkerItalic": {
+                "type": "boolean",
+                "description": "The text of the Story Handle Markers is italic. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+            },
+            "storyHandleMarkerUnderline": {
+                "type": "boolean",
+                "description": "The text of the Story Handle Markers is underlined. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+            },
             "storyHandleMarkerTextSize": {
                 "type": "number",
                 "description": "Text size [mm] of the Story Handle Marker."
@@ -38549,6 +39044,22 @@
                     "Drawing"
                 ],
                 "description": "Intended plan connectivity: whether the Section/Elevation is automatically rebuilt from the model (Online), rebuilt only on demand (Offline), or exploded into unlinked 2D drawing elements (Drawing)."
+            },
+            "solidOperationsOnZones": {
+                "type": "boolean",
+                "description": "Use the solid operations on zones. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
+            },
+            "excludeViewBlockingWalls": {
+                "type": "boolean",
+                "description": "Exclude the walls that block the view. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
+            },
+            "showCutElements": {
+                "type": "boolean",
+                "description": "Show the cut elements. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
+            },
+            "detectByLimitLinesOnly": {
+                "type": "boolean",
+                "description": "Detect the elements the segment shows by its limit lines only. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
             },
             "distantAreaShadowFillId": {
                 "$ref": "#/AttributeId",
@@ -38611,6 +39122,10 @@
             "endMarkerElementId": {
                 "$ref": "#/ElementIdArrayItem",
                 "description": "Read-only: the Section Marker object at the end point of the section line."
+            },
+            "storyHandleMarkerElementId": {
+                "$ref": "#/ElementIdArrayItem",
+                "description": "Read-only: the Story Handle Marker object of the segment (API_SectionSegment.shSymbolId), which Archicad places."
             }
         },
         "additionalProperties": false

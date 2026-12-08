@@ -1,0 +1,181 @@
+{
+  "title": "Beams, columns, meshes and roofs: CreateColumns and ModifyColumns zoneRel, read back with GetDetailsOfElements, which also reports a beam's junctionSequence, a roof's junctionOrder and a mesh's floorFill.use3DHatching (all read only), their linkToSettings and the segments' relativeHomeStoryLevel (#3693)",
+  "minTapir": "2.2.1",
+  "requiresEmpty": [ "Beam", "Column", "Mesh", "Roof" ],
+  "steps": [
+    {
+      "id": "a beam",
+      "command": "CreateBeams",
+      "params": {
+        "beamsData": [
+          {
+            "begCoordinate": { "x": 900.0, "y": 900.0 },
+            "endCoordinate": { "x": 906.0, "y": 900.0 },
+            "zCoordinate": 3.0,
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": { "b1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "beam created" }
+      ]
+    },
+    {
+      "id": "read the new beam",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${b1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.junctionSequence", "exists": true, "name": "beam junctionSequence read" },
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "exists": true, "name": "beam home story link read" }
+      ]
+    },
+    {
+      "id": "find the beam segment",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${b1}" } } ] },
+      "save": { "bs1": "subelements[0].beamSegments[0].elementId.guid" },
+      "expect": [
+        { "path": "subelements[0].beamSegments[0].elementId.guid", "exists": true, "name": "the beam has a segment" }
+      ]
+    },
+    {
+      "id": "read the beam segment",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${bs1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "BeamSegment" },
+        { "path": "detailsOfElements[0].details.relativeHomeStoryLevel", "exists": true, "name": "beam segment relativeHomeStoryLevel read" }
+      ]
+    },
+    {
+      "id": "column with zoneRel None",
+      "command": "CreateColumns",
+      "params": {
+        "columnsData": [
+          {
+            "coordinates": { "x": 900.0, "y": 910.0, "z": 0.0 },
+            "floorIndex": 0,
+            "height": 3.0,
+            "zoneRel": "None"
+          }
+        ]
+      },
+      "save": { "c1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "column created" }
+      ]
+    },
+    {
+      "id": "read the new column",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.zoneRel", "eq": "None", "name": "zoneRel None kept at creation" },
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "exists": true, "name": "column home story link read" }
+      ]
+    },
+    {
+      "id": "ModifyColumns zoneRel ReduceArea",
+      "command": "ModifyColumns",
+      "creates": false,
+      "params": { "columnsWithDetails": [ { "elementId": { "guid": "${c1}" }, "zoneRel": "ReduceArea" } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "ModifyColumns reports success" }
+      ]
+    },
+    {
+      "id": "read the modified column",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.zoneRel", "eq": "ReduceArea", "name": "zoneRel ReduceArea read back" }
+      ]
+    },
+    {
+      "id": "find the column segment",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c1}" } } ] },
+      "save": { "cs1": "subelements[0].columnSegments[0].elementId.guid" },
+      "expect": [
+        { "path": "subelements[0].columnSegments[0].elementId.guid", "exists": true, "name": "the column has a segment" }
+      ]
+    },
+    {
+      "id": "read the column segment",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cs1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "ColumnSegment" },
+        { "path": "detailsOfElements[0].details.relativeHomeStoryLevel", "exists": true, "name": "column segment relativeHomeStoryLevel read" }
+      ]
+    },
+    {
+      "id": "a mesh with a cover fill",
+      "command": "CreateMeshes",
+      "params": {
+        "meshesData": [
+          {
+            "floorIndex": 0,
+            "level": 0.0,
+            "floorFill": { "use": true },
+            "polygonCoordinates": [
+              { "x": 900.0, "y": 920.0, "z": 0.0 },
+              { "x": 904.0, "y": 920.0, "z": 0.2 },
+              { "x": 904.0, "y": 924.0, "z": 0.4 },
+              { "x": 900.0, "y": 924.0, "z": 0.1 }
+            ]
+          }
+        ]
+      },
+      "save": { "m1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "mesh created" }
+      ]
+    },
+    {
+      "id": "read the new mesh",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${m1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.floorFill.use3DHatching", "exists": true, "name": "mesh use3DHatching read" },
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "exists": true, "name": "mesh home story link read" }
+      ]
+    },
+    {
+      "id": "a roof",
+      "command": "CreateRoofs",
+      "params": {
+        "roofsData": [
+          {
+            "level": 3.0, "floorIndex": 0, "thickness": 0.2, "structureType": "Basic", "eavesOverhang": 0.6,
+            "levels": [ { "levelHeight": 10.0, "levelAngle": 0.5235988 } ],
+            "polygonCoordinates": [ { "x": 900, "y": 930 }, { "x": 908, "y": 930 }, { "x": 908, "y": 936 }, { "x": 900, "y": 936 } ]
+          }
+        ]
+      },
+      "save": { "r1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "roof created" }
+      ]
+    },
+    {
+      "id": "read the new roof",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${r1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.junctionOrder", "exists": true, "name": "roof junctionOrder read" },
+        { "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference", "exists": true, "name": "roof home story link read" }
+      ]
+    }
+  ]
+}

@@ -25,12 +25,13 @@ aclib.PrintJson (aclib.RunTapirCommand ('SetSectionsAndElevationsDetails', {
             'verticalRangeMax': 2.5,
             'linePenIndex': 5,
             # The marker shows the reference of the drawing placed from the section.
-            'markerReference': {'referToDrawing': True}
+            'markerReference': {'referToDrawing': True},
+            'storyHandleMarkerBold': True
         }
     }]
 }))
 
 detail = aclib.RunTapirCommand ('GetSectionsAndElevationsDetails', {'elements': [section]})['detailsOfElements'][0]
-aclib.PrintJson ({key: detail.get (key) for key in ('horizontalRange', 'verticalRange', 'verticalRangeMin', 'verticalRangeMax', 'linePenIndex', 'markerReference')})
+aclib.PrintJson ({key: detail.get (key) for key in ('horizontalRange', 'verticalRange', 'verticalRangeMin', 'verticalRangeMax', 'linePenIndex', 'markerReference', 'storyHandleMarkerBold')})
 
 aclib.RunTapirCommand ('DeleteElements', {'elements': [section]})
