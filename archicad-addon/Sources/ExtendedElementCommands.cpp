@@ -1070,6 +1070,10 @@ static const char* DimensionSettingsSchemaProperties = R"(
                             "type": "boolean",
                             "description": "Optional: show only the dimension texts, without the dimension and witness lines (API onlyDimensionText). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
                         },
+                        "textLeaderLine": {
+                            "type": "boolean",
+                            "description": "Optional: whether the dimension texts have a leader line (API defNote.useLeaderLine), applied to every witness point (on creation after favoriteName). While a text has one, Archicad places it at the end of the leader line and its own position and angle are not used. The dimension is read back, and an item whose value Archicad did not keep fails."
+                        },
                         "openingHeightsInChain": {
                             "type": "boolean",
                             "description": "Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
@@ -1442,6 +1446,11 @@ static GS::Optional<GS::ObjectState> ApplyDimensionSettings (const GS::ObjectSta
         }
     }
 
+    // Whether the dimension texts have a leader line (#3794), in defNote like the other text settings.
+    if (data.Get ("textLeaderLine", element.dimension.defNote.useLeaderLine) && mask != nullptr) {
+        ACAPI_ELEMENT_MASK_SET (*mask, API_DimensionType, defNote.useLeaderLine);
+    }
+
     bool openingHeightsInChain = false;
     if (data.Get ("openingHeightsInChain", openingHeightsInChain)) {
         element.dimension.detailedHoleDim = openingHeightsInChain;
@@ -1580,13 +1589,14 @@ static bool ApplyDimensionSettingsToWitnessPoints (const GS::ObjectState& data, 
     const bool hasTextStyle = hasFont || hasFace || hasWidthFactor || hasSpacingFactor;
     const bool hasWitnessForm = data.Contains ("defaultWitnessForm");
     const bool hasWitnessVal = data.Contains ("defaultWitnessVal");
+    const bool hasTextLeaderLine = data.Contains ("textLeaderLine");
     const GS::ObjectState* textBox = data.Get ("textBox");
 #ifdef ServerMainVers_3000
     const GS::ObjectState* extension = data.Get ("witnessExtensionLine");
 #else
     const GS::ObjectState* extension = nullptr;
 #endif
-    if (!hasTextHeight && !hasTextPen && !hasTextFrame && !hasTextStyle && !hasWitnessForm && !hasWitnessVal && textBox == nullptr && extension == nullptr) {
+    if (!hasTextHeight && !hasTextPen && !hasTextFrame && !hasTextStyle && !hasWitnessForm && !hasWitnessVal && !hasTextLeaderLine && textBox == nullptr && extension == nullptr) {
         return false;
     }
     if (memo.dimElems == nullptr || *memo.dimElems == nullptr) {
@@ -1623,6 +1633,9 @@ static bool ApplyDimensionSettingsToWitnessPoints (const GS::ObjectState& data, 
         }
         if (hasWitnessVal) {
             dimElem.witnessVal = element.dimension.defWitnessVal;
+        }
+        if (hasTextLeaderLine) {
+            dimElem.note.useLeaderLine = element.dimension.defNote.useLeaderLine;
         }
         if (textBox != nullptr) {
             CopyDimensionNoteFields (*textBox, element.dimension.defNote, dimElem.note);
@@ -1679,6 +1692,15 @@ static GS::UniString GetDimensionSettingsNotKept (const GS::ObjectState& data, c
     const API_DimElem* firstPoint = nullptr;
     if (gotMemo != nullptr && gotMemo->dimElems != nullptr && *gotMemo->dimElems != nullptr && have.nDimElem > 0) {
         firstPoint = &(*gotMemo->dimElems)[0];
+    }
+
+    if (data.Contains ("textLeaderLine")) {
+        if (have.defNote.useLeaderLine != want.defNote.useLeaderLine) {
+            notKept += " textLeaderLine";
+        }
+        if (firstPoint != nullptr && firstPoint->note.useLeaderLine != want.defNote.useLeaderLine) {
+            notKept += " witnessPoints[0].textLeaderLine";
+        }
     }
 
 #ifdef ServerMainVers_3000
@@ -2130,6 +2152,13 @@ void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
     details.Add ("elevationMarker", CreateDimensionElevationMarkerObjectState (element));
     details.Add ("dimensionLinePosition", Create2DCoordinateObjectState (element.dimension.refC));
     details.Add ("direction", Create2DCoordinateObjectState (element.dimension.direction));
+    // The 3D placement of the dimension (#3794): where a dimension drawn in a 3D Document has its
+    // chain, its direction and the normal of its plane, and the base point of an arc dimension chain.
+    details.Add ("dimensionLinePosition3D", Create3DCoordinateObjectState (element.dimension.refC3D));
+    details.Add ("direction3D", Create3DCoordinateObjectState (element.dimension.direction3D));
+    details.Add ("planeNormal3D", Create3DCoordinateObjectState (element.dimension.normVect3D));
+    details.Add ("arcBasePoint", Create2DCoordinateObjectState (element.dimension.arcBase.loc));
+    details.Add ("arcBasePoint3D", Create3DCoordinateObjectState (element.dimension.arcBase.loc3D));
     details.Add ("witnessPointCount", static_cast<Int32> (element.dimension.nDimElem));
     details.Add ("linePen", static_cast<Int32> (element.dimension.linPen));
     details.Add ("marker", CreateDimensionMarkerObjectState (element));
@@ -2142,6 +2171,7 @@ void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
     details.Add ("defaultWitnessVal", element.dimension.defWitnessVal);
     details.Add ("staticDimension", element.dimension.defStaticDim);
     details.Add ("onlyDimensionText", element.dimension.onlyDimensionText);
+    details.Add ("textLeaderLine", element.dimension.defNote.useLeaderLine);
     details.Add ("openingHeightsInChain", element.dimension.detailedHoleDim);
     details.Add ("openingHeightsNominal", element.dimension.nominalHoleDim != 0);
     details.Add ("layeredElementDimensions", LayeredElementDimensionsToObjectState (element.dimension.compAutoThick));

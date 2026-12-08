@@ -20243,6 +20243,26 @@
                 "$ref": "#/Coordinate2D",
                 "description": "The direction of the dimension line."
             },
+            "dimensionLinePosition3D": {
+                "$ref": "#/Coordinate3D",
+                "description": "The position of the dimension chain in 3D, in meters, which a dimension drawn in a 3D Document has (API refC3D; Archicad uses it only in 3D). Read only, like dimensionLinePosition: move the dimension with MoveElements."
+            },
+            "direction3D": {
+                "$ref": "#/Coordinate3D",
+                "description": "The direction of the dimension line in 3D, as a vector (API direction3D; Archicad uses it only in 3D). Read only, like direction."
+            },
+            "planeNormal3D": {
+                "$ref": "#/Coordinate3D",
+                "description": "The normal vector of the plane the dimension is drawn in, in 3D (API normVect3D; Archicad uses it only in 3D). Read only."
+            },
+            "arcBasePoint": {
+                "$ref": "#/Coordinate2D",
+                "description": "The location of the base point of an arc dimension chain (the one that dimensions an arc or a curved wall), in meters (API arcBase.loc). Read only: it comes from the dimensioned element."
+            },
+            "arcBasePoint3D": {
+                "$ref": "#/Coordinate3D",
+                "description": "The base point of an arc dimension chain in 3D, in meters (API arcBase.loc3D). Read only, like arcBasePoint."
+            },
             "witnessPointCount": {
                 "type": "integer",
                 "description": "The number of witness points."
@@ -20292,6 +20312,10 @@
                 "type": "boolean",
                 "description": "Whether only the dimension texts are shown, without the dimension and witness lines (API onlyDimensionText)."
             },
+            "textLeaderLine": {
+                "type": "boolean",
+                "description": "Whether the dimension texts of the dimension's settings have a leader line (API defNote.useLeaderLine), as the textLeaderLine of ModifyAssociativeDimensions sets it. Each witness point keeps its own."
+            },
             "openingHeightsInChain": {
                 "type": "boolean",
                 "description": "Whether the opening heights are shown in the dimension chain (Dimension Details panel, API detailedHoleDim)."
@@ -20339,6 +20363,11 @@
             "elevationMarker",
             "dimensionLinePosition",
             "direction",
+            "dimensionLinePosition3D",
+            "direction3D",
+            "planeNormal3D",
+            "arcBasePoint",
+            "arcBasePoint3D",
             "witnessPointCount",
             "linePen",
             "marker",
@@ -20351,6 +20380,7 @@
             "defaultWitnessVal",
             "staticDimension",
             "onlyDimensionText",
+            "textLeaderLine",
             "openingHeightsInChain",
             "openingHeightsNominal",
             "layeredElementDimensions",

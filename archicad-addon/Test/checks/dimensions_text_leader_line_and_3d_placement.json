@@ -1,0 +1,104 @@
+{
+  "title": "Linear dimensions: textLeaderLine written on creation and by ModifyAssociativeDimensions and read back; the 3D placement and the arc base point read by GetDetailsOfElements (#3794 part 1)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "linear dimension without a leader line",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "textLeaderLine": false,
+            "referencePoint": { "x": 840.0, "y": 839.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "coordinate": { "x": 840.0, "y": 840.0 } },
+              { "coordinate": { "x": 843.0, "y": 840.0 } }
+            ]
+          }
+        ]
+      },
+      "save": { "plain": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "dimension without a leader line created" }
+      ]
+    },
+    {
+      "id": "the new keys read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${plain}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.textLeaderLine", "eq": false, "name": "no leader line, as created" },
+        { "path": "detailsOfElements[0].details.dimensionLinePosition3D.z", "exists": true, "name": "dimensionLinePosition3D returned" },
+        { "path": "detailsOfElements[0].details.direction3D.x", "exists": true, "name": "direction3D returned" },
+        { "path": "detailsOfElements[0].details.planeNormal3D.z", "exists": true, "name": "planeNormal3D returned" },
+        { "path": "detailsOfElements[0].details.arcBasePoint.x", "exists": true, "name": "arcBasePoint returned" },
+        { "path": "detailsOfElements[0].details.arcBasePoint3D.z", "exists": true, "name": "arcBasePoint3D returned" }
+      ]
+    },
+    {
+      "id": "linear dimension created with a leader line",
+      "command": "CreateAssociativeDimensions",
+      "params": {
+        "dimensionsData": [
+          {
+            "textLeaderLine": true,
+            "referencePoint": { "x": 840.0, "y": 844.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "coordinate": { "x": 840.0, "y": 845.0 } },
+              { "coordinate": { "x": 842.0, "y": 845.0 } }
+            ]
+          }
+        ]
+      },
+      "save": { "led": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "dimension with a leader line created (an error item names textLeaderLine when Archicad did not keep it)" }
+      ]
+    },
+    {
+      "id": "the leader line of the new dimension read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${led}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.textLeaderLine", "eq": true, "name": "leader line kept on creation" }
+      ]
+    },
+    {
+      "id": "ModifyAssociativeDimensions turns the leader line on and off",
+      "command": "ModifyAssociativeDimensions",
+      "creates": false,
+      "params": {
+        "dimensionsWithDetails": [
+          { "elementId": { "guid": "${plain}" }, "textLeaderLine": true },
+          { "elementId": { "guid": "${led}" }, "textLeaderLine": false }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "leader line turned on" },
+        { "path": "executionResults[1].success", "eq": true, "name": "leader line turned off" }
+      ]
+    },
+    {
+      "id": "the leader lines after the change",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${plain}" } },
+          { "elementId": { "guid": "${led}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.textLeaderLine", "eq": true, "name": "first now has a leader line" },
+        { "path": "detailsOfElements[0].details.witnessPointCount", "eq": 2, "name": "first keeps its witness points" },
+        { "path": "detailsOfElements[1].details.textLeaderLine", "eq": false, "name": "second no longer has one" }
+      ]
+    }
+  ]
+}
