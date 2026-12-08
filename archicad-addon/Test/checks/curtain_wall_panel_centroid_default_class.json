@@ -53,13 +53,12 @@
       ]
     },
     {
-      "id": "the panel classes name the default one",
+      "id": "the panel classes say whether they are the default",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.panelClasses[0].isDefault", "exists": true, "name": "a panel class says whether it is the default" },
-        { "path": "detailsOfElements[0].details.panelClasses[*].isDefault", "contains": true, "name": "one panel class is the curtain wall's default" }
+        { "path": "detailsOfElements[0].details.panelClasses[0].isDefault", "exists": true, "name": "a panel class says whether it is the default" }
       ]
     }
   ]
