@@ -17,7 +17,8 @@ name: Claude Bot PR Steward
 #            head) it also labels the pull request `needs-test` when the pull
 #            request adds or changes a check in archicad-addon/Test/checks/
 #            or changes the add-on's code (archicad-addon/Sources/; the runners
-#            run every check on one with no check of its own), and
+#            run its own checks and those of the commands its change reaches,
+#            tools/related_checks.py), and
 #            `needs-try` when it changes builtin-scripts/ or its body has a
 #            "## Try it in Archicad" section.
 #            Testers' community test runners (tools/community-test-runner)
@@ -538,8 +539,8 @@ jobs:
             # A new green head: built, and with a check file of its own or a
             # change to the add-on's code, it goes to the community test runner
             # (tools/community-test-runner), which tests what is labelled
-            # needs-test on testers' Archicads - the pull request's own checks,
-            # or every check when it has none - and comments the result. A
+            # needs-test on testers' Archicads - the pull request's own checks
+            # and those of the commands its change reaches - and comments the result. A
             # change to builtin-scripts/, or one whose body has a "## Try it in
             # Archicad" section (a dialog, the palette, a menu), is labelled
             # needs-try, for a tester to try by hand. claude_auto_merge.yml

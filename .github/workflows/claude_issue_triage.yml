@@ -438,7 +438,11 @@ jobs:
             layout of an existing file in archicad-addon/Test/checks/ (the
             format is in tools/community-test-runner/README.md, "Writing
             checks"). Testers run it on real Archicad once the build is green,
-            so it is how your change gets tried before it is merged: write the
+            so it is how your change gets tried before it is merged: it must fail
+            on main and pass with your change (the runners also run the existing
+            checks of the commands your change reaches, but those only show that
+            nothing else broke), and an existing check that still expects the old
+            behaviour is updated in the same pull request. Write the
             expectations from what the command must return, make every element
             it needs in its own steps (well away from the origin), and set
             "creates": false on steps that make nothing. Then post one comment
@@ -466,8 +470,8 @@ jobs:
             automatically; failures and blocking findings are fixed by the
             bot; and once every build is green and the review finds nothing
             blocking, it is merged automatically once a trusted tester has tried its build
-            in Archicad and it works (the community test runner runs its checks,
-            or every check when it has none, and a tester tries it by hand when
+            in Archicad and it works (the community test runner runs its checks
+            and those of the commands its change reaches, and a tester tries it by hand when
             it is labelled needs-try; a change to the website and docs alone is
             merged ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }} hours after a clean review,
             and a Grasshopper component or a marketplace script waits for a
@@ -1028,8 +1032,12 @@ jobs:
                archicad-addon/Test/checks/ (the format is in
                tools/community-test-runner/README.md, "Writing checks"). Testers
                run it on real Archicad once the build is green, so it is how
-               your change gets tried before it is merged: write the
-               expectations from what the command must return, make every
+               your change gets tried before it is merged: it must fail on
+               main and pass with your change (the runners also run the
+               existing checks of the commands your change reaches, but those
+               only show that nothing else broke), and an existing check that
+               still expects the old behaviour is updated in the same pull
+               request. Write the expectations from what the command must return, make every
                element it needs in its own steps (well away from the origin),
                and set "creates": false on steps that make nothing. Then post
                one comment on the issue linking
@@ -1055,8 +1063,8 @@ jobs:
                automatically; failures and blocking findings are fixed by the
                bot; and once every build is green and the review finds nothing
                blocking, it is merged automatically once a trusted tester has tried its build
-               in Archicad and it works (the community test runner runs its checks,
-               or every check when it has none, and a tester tries it by hand when
+               in Archicad and it works (the community test runner runs its checks
+               and those of the commands its change reaches, and a tester tries it by hand when
                it is labelled needs-try; a change to the website and docs alone is
                merged ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }} hours after a clean review,
                and a Grasshopper component or a marketplace script waits for a

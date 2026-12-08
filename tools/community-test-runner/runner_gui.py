@@ -56,9 +56,9 @@ def tapir_line(info: dict, busy: bool, number: int | None = None) -> str:
 
 
 def shown(row: dict, every: bool) -> bool:
-    """A row is listed unless its details say it has no checks of its own and every check is not run;
-    one labelled to try by hand is always listed, and so is one labelled to test, which then runs every check."""
-    return every or bool(row.get("try")) or bool(row.get("every")) or row.get("checks") != 0
+    """A row is listed unless its details say it has no checks to run (none of its own, none related, not
+    every check); one labelled to try by hand is always listed."""
+    return every or bool(row.get("try")) or bool(row.get("every")) or bool(row.get("related")) or row.get("checks") != 0
 
 
 def last_text(row: dict) -> str:
@@ -68,9 +68,11 @@ def last_text(row: dict) -> str:
 
 
 def checks_text(row: dict) -> str:
-    """The Checks column: how many checks, and 'try' when the change is to be tried by hand."""
-    own = row.get("checks")
-    count = "all" if own == 0 and row.get("every") else str(own) if own or not row.get("try") else ""
+    """The Checks column: how many checks (its own + the related ones, or all), and 'try' when the change is
+    to be tried by hand."""
+    own, related = row.get("checks"), row.get("related") or 0
+    count = "all" if row.get("every") else f"{own} + {related} related" if related \
+        else str(own) if own or not row.get("try") else ""
     return ", ".join(x for x in (count, "try" if row.get("try") else "") if x)
 
 

@@ -108,6 +108,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          Grasshopper component scaffolder (new_gh_component.py, its icon
                          renderer pinned in requirements-icons.txt),
                          one-example-per-command checker (check_examples.py),
+                         the checks a pull request's change reaches, which the community
+                         test runner runs besides its own (related_checks.py),
                          Grasshopper GUI label table checker (check_tool_settings.py),
                          API coverage generator (generate_api_coverage.py,
                          fetch_api_coverage_github_data.py, api_coverage_rules.json) and the
@@ -260,8 +262,12 @@ by hand.
    project and the answers they must give (format: its README, "Writing checks"). It is how a
    pull request gets run in real Archicad before it is merged: testers' runners test what is
    labelled `needs-test`, which the bot PR steward sets on a bot pull request once its builds are
-   green and it has a check or changes `archicad-addon/Sources/` (see CI); a labelled pull request
-   without a check of its own is run with every check in the folder. Make the elements it needs in its own steps, and make the
+   green and it has a check or changes `archicad-addon/Sources/` (see CI). The runners also run the
+   existing checks of the commands the change reaches (`tools/related_checks.py`), but they only show
+   that nothing else broke, so a change to `archicad-addon/Sources/` that changes what a command does
+   brings a check of its own that fails on `main` and passes with it, and changes an existing check that
+   still expects the old behaviour; the review blocks a bot pull request without one (a refactor part,
+   a new Archicad version and a `release-failure` fix need none). Make the elements it needs in its own steps, and make the
    expectations catch the bug or prove the feature, not only that the command answers. The command
    check runs `tools/check_contracts.py`, which validates a check's steps against the schemas of the
    commands they call - the parameters they send and the response paths they expect - so a typo or a
@@ -353,8 +359,15 @@ python test_examples.py
   labelled `needs-test`: a person sets it on a PR, and the bot PR steward sets it by itself on a
   bot PR with a check or a change to `archicad-addon/Sources/` once its builds are green, so testers'
   runners install those bot builds without a person looking first (see `claude_bot_pr_steward.yml`
-  under CI). A labelled PR without a check of its own is run with every check in the folder (the
-  runner's Checks column says *all*).
+  under CI). A PR runs its own checks, which prove its change, and the related ones, the existing
+  checks of the commands its change reaches through the helpers or shared schema definitions it
+  changes, which find what it breaks elsewhere: `tools/related_checks.py`, which the add-on build
+  check's `related_checks` job runs from `main`'s copy and uploads as the artifact *Tapir related
+  checks* (the runner's Checks column says *2 + 7 related*). Every check (*all*) runs on `main`'s daily
+  baseline, on a new Archicad version (a `claude/devkit-` branch), on a change the list can only test
+  with every check (`devkits.json`, the build files, a resource it cannot follow) and on a labelled
+  change no check reaches; a build from before the list runs as before (own checks, or every check
+  when labelled without one).
 - A change no check can test (a dialog, the palette, a menu, a message Archicad shows, a script in
   `builtin-scripts/`) gets a "## Try it in Archicad" section in its pull request body, steps a
   tester can follow in an empty project, and the `needs-try` label (the steward sets it on a bot PR
@@ -635,6 +648,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   a pull request labelled `refactor`, or one whose body says `Part <k> of <N> of #<n>` for an
   issue in the `REFACTOR_ISSUES` repository variable (default `3214`), must not change what any
   command accepts or returns; for any other pull request it is a report.
+  Its `related_checks` job (the same events, when the Windows build runs; never fails the run) lists
+  the checks the change reaches with `main`'s copy of `tools/related_checks.py`, so a pull request
+  cannot narrow its own tests, in the job summary and the artifact *Tapir related checks*, which the
+  community test runner reads.
 - `archicad_addon.yml`, `grasshopper_plugin.yml` — release/publish pipelines.
   `archicad_addon.yml` also builds the Tapir Installer executables
   (`TapirInstaller_Win.exe`, `TapirInstaller_Mac.zip`), and attaches them a second time
@@ -821,8 +838,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   The `needs-test` label is set by the sweep, which runs no model, only on the
   bot's own PRs (`claude/` branches of this repository, opened by the Actions bot),
   only once every build check of the head is green, and only when the PR adds or
-  changes a file in `archicad-addon/Test/checks/` or `archicad-addon/Sources/` (a PR
-  without a check of its own is run with every check). It is never removed by the
+  changes a file in `archicad-addon/Test/checks/` or `archicad-addon/Sources/` (the
+  runners run its own checks and the related ones, see *Testing the Add-On*). It is never removed by the
   steward. That label is what testers' community test runners poll, and they
   install the PR's built add-on on their own machines: so a bot PR's native code,
   written by a model from public issue text, reaches testers' Archicads with no
@@ -858,7 +875,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   person or change request stands, and a trusted tester (the repository's owner, members,
   collaborators and the logins in the `TRUSTED_TESTERS` repository variable) has tried the head in
   Archicad. For a PR that adds or changes a check in `archicad-addon/Test/checks/` or changes
-  `archicad-addon/Sources/` (both get `needs-test`; one without a check is run with every check)
+  `archicad-addon/Sources/` (both get `needs-test`; the runners run its own and its related checks)
   that is an `archicad-test/AC<version>` success that `archicad_test_status.yml` marks
   `, trusted tester` (it then starts auto-merge); for one labelled `needs-try` or changing
   `builtin-scripts/`, a trusted tester's `tapir-try: … WORKS` comment for the head (read from the

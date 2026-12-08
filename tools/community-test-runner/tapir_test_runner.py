@@ -508,7 +508,8 @@ def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str
     the counts, and only the failures, grouped by check, as they are what a fix needs. The passing rows
     stay in the runner's own report (report(), the window, `trial`): a pull request read like a log of
     every row, up to 30,000 characters a comment, and could not post at all with many checks (#3230).
-    Failures beyond limit are cut with a count."""
+    Then the check files it ran, with their rows passed (checks_run). Failures beyond limit are cut with a
+    count, and the list of checks gets the room the failures left."""
     first = report(rows, ac_version, tapir_version, sha).splitlines()[0]
     scored = [r for r in rows if r["ok"] is not None]
     failures = [r for r in rows if r["ok"] is False]
@@ -543,7 +544,38 @@ def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str
             break
     if shown < len(failures):
         lines += ["", f"... and {len(failures) - shown} more failures, left out to fit in one comment."]
-    return "\n".join(lines + foot)
+    return "\n".join(lines + checks_run(rows, limit - len("\n".join(lines + foot)) - 100) + foot)
+
+
+def checks_run(rows: list[dict], room: int) -> list[str]:
+    """Which check files ran, each with its rows passed, so a result says what it tested: the pull request's
+    own checks or every check, and which passed (a pull request's result only counted them). Collapsed when
+    there are many; cut with a count when it would not fit in room characters. Bullets, not a table or bold
+    headings, which tools/baseline_failures.py reads as failures."""
+    files: dict[str, list[dict]] = {}
+    for r in rows:
+        files.setdefault(r.get("file") or r["check"], []).append(r)
+    items = []
+    for file, own in files.items():
+        scored = [r for r in own if r["ok"] is not None]
+        if not scored:
+            why = str(own[0]["detail"]).removeprefix("skipped: ")
+            items.append(f"- `{file}`: skipped ({why})")
+        else:
+            passed = sum(1 for r in scored if r["ok"])
+            items.append(f"- `{file}`: {passed} of {len(scored)} rows passed")
+    many = len(items) > 10
+    title = f"The {len(items)} check file{'s' if len(items) != 1 else ''} it ran"
+    head = ["", f"<details><summary>{title}</summary>", ""] if many else ["", f"{title}:", ""]
+    tail = ["", "</details>"] if many else []
+    out, used = head[:], len("\n".join(head + tail)) + 60
+    for n, item in enumerate(items):
+        if used + len(item) + 1 > room:
+            out.append(f"- ... and {len(items) - n} more")
+            break
+        out.append(item)
+        used += len(item) + 1
+    return out + tail
 
 
 def brief(rows: list[dict], ac_version: str, tapir_version: str, sha: str, max_failures: int = 5) -> str:
@@ -1214,6 +1246,9 @@ def update_runner(cfg: dict, folder: Path = RUNNER_DIR) -> list[str]:
 
 BUILD_CHECK = "Archicad Add-On Build Check"  # the workflow's name, as its runs carry it
 BUILD_WORKFLOW = "archicad_addon_build_check.yml"
+RELATED_ARTIFACT = "Tapir related checks"  # the build check's list of the checks a change reaches (related_checks)
+DEVKIT_BRANCH = "claude/devkit-"  # archicad_devkit_update.yml's pull requests: a new Archicad version
+CHECK_NAME = re.compile(r"[\w.-]+\.json")
 BLOCKER_LABEL = "test-blocker"    # an issue a failed test waits for (claude_pr_review.yml)
 BASELINE_LABEL = "test-baseline"  # the issue that holds the results of main itself (test_baseline)
 
@@ -1378,6 +1413,22 @@ class GitHub:
         with zipfile.ZipFile(io.BytesIO(self._request(wanted["archive_download_url"], raw=True))) as zf:
             return host.unpack_build(zf, dest)
 
+    def related(self, sha: str) -> dict | None:
+        """The checks this commit's change reaches, from its build check run (see related_checks), or None
+        when that run has no list (a build from before it, or the list failed)."""
+        run = self.build_run(sha)
+        if run is None:
+            return None
+        artifacts = self._request(f"actions/runs/{run['id']}/artifacts")["artifacts"]
+        wanted = next((a for a in artifacts if a["name"] == RELATED_ARTIFACT and not a["expired"]), None)
+        if wanted is None:
+            return None
+        try:
+            with zipfile.ZipFile(io.BytesIO(self._request(wanted["archive_download_url"], raw=True))) as zf:
+                return parse_related(json.loads(zf.read("related-checks.json")))
+        except (KeyError, ValueError, zipfile.BadZipFile):
+            return None
+
     def check_paths(self, number: int, folder: str, every: bool = False, sha: str = "") -> list[str]:
         """The check files this pull request adds or changes; with every, also the rest of the folder."""
         paths = [f["filename"] for f in self._pages(f"pulls/{number}/files?per_page=100")
@@ -1391,11 +1442,20 @@ class GitHub:
             paths += [f["path"] for f in listed if f["name"].endswith(".json") and f["path"] not in paths]
         return paths
 
-    def check_files(self, number: int, sha: str, folder: str, dest: Path, every: bool = False) -> list[Path]:
-        """The check files, fetched at the pull request's head commit."""
+    def check_files(self, number: int, sha: str, folder: str, dest: Path, every: bool = False,
+                    names: list[str] = ()) -> list[Path]:
+        """The check files, fetched at the pull request's head commit: its own (all with every), and the
+        ones of the folder named in names (its related checks); a named one not there is left out."""
         found = []
-        for name in self.check_paths(number, folder, every, sha):
-            content = self._request(f"contents/{name}?ref={sha}")
+        paths = self.check_paths(number, folder, every, sha)
+        extra = [folder + n for n in names if folder + n not in paths]
+        for name in paths + extra:
+            try:
+                content = self._request(f"contents/{name}?ref={sha}")
+            except urllib.error.HTTPError as exc:
+                if exc.code == 404 and name in extra:
+                    continue
+                raise
             path = dest / Path(name).name
             path.write_bytes(base64.b64decode(content["content"]))
             found.append(path)
@@ -1496,9 +1556,46 @@ def newer_archicad_needed(checks: list[Path], ac_version: str) -> str | None:
 
 
 def runs_every_check(cfg: dict, pull: dict) -> bool:
-    """A pull request labelled to test (needs-test) that adds or changes no check of its own is run with
-    every check: the steward labels a bot change to the add-on's code so, and auto-merge waits for a pass."""
+    """Whether the pull request is labelled to test (needs-test): the steward labels a bot change to the
+    add-on's code so, and auto-merge waits for a pass, so it is never skipped for want of checks."""
     return cfg.get("label", DEFAULTS["label"]) in [lb["name"] for lb in pull.get("labels", [])]
+
+
+def parse_related(data: Any) -> dict | None:
+    """The build check's related-checks.json, or None when it is not one: only plain check file names."""
+    if not isinstance(data, dict) or not isinstance(data.get("checks", []), list):
+        return None
+    checks = [str(c) for c in data.get("checks", [])]
+    if not all(CHECK_NAME.fullmatch(c) for c in checks):
+        return None
+    return {"checks": checks, "every": data.get("every") is True, "why": str(data.get("why") or "")[:200]}
+
+
+def selection(gh: GitHub, cfg: dict, pull: dict, folder: str) -> dict:
+    """The checks a pull request is tested with: {"own": its check paths, "related": names of the other
+    checks of the commands its change reaches, "every": whether every check runs instead, "why"}.
+    Its own checks prove its change; the related ones find what it breaks elsewhere (the build check's
+    list, tools/related_checks.py). Every check runs on a new Archicad version (a claude/devkit- branch),
+    when the list says only every check can test it, when no check reaches a change labelled to test, and,
+    for a build without the list, as before: labelled to test with no check of its own. Every check runs on
+    main once a day anyway (test_baseline)."""
+    own = gh.check_paths(pull["number"], folder)
+    labelled = runs_every_check(cfg, pull)
+    if str((pull.get("head") or {}).get("ref") or "").startswith(DEVKIT_BRANCH):
+        return {"own": own, "related": [], "every": True, "why": "a new Archicad version"}
+    try:
+        related = gh.related(pull["head"]["sha"])
+    except (OSError, ValueError):
+        related = None
+    if related is None:
+        return {"own": own, "related": [], "every": labelled and not own,
+                "why": "its build has no list of related checks" if labelled and not own else ""}
+    if related["every"]:
+        return {"own": own, "related": [], "every": True, "why": related["why"] or "its change reaches every check"}
+    names = [n for n in related["checks"] if folder + n not in own]
+    if labelled and not own and not names:
+        return {"own": own, "related": [], "every": True, "why": "no check reaches its change"}
+    return {"own": own, "related": names, "every": False, "why": ""}
 
 
 def fetch_build(gh: GitHub, sha: str, ac: dict, work: Path) -> tuple[Path | None, str]:
@@ -1531,11 +1628,8 @@ def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: boo
         work = Path(tmp)
         control.report(phase="downloading", number=number, ac=ac["version"])
         folder = cfg.get("checkFolder", DEFAULTS["checkFolder"])
-        checks = gh.check_files(number, sha, folder, work, every)
-        if not checks and not every and runs_every_check(cfg, pull):
-            # Labelled to test with no check of its own (a change to the add-on that no check names):
-            # every check, so what it may break elsewhere is found before it is merged
-            checks = gh.check_files(number, sha, folder, work, True)
+        chosen = selection(gh, cfg, pull, folder)
+        checks = gh.check_files(number, sha, folder, work, every or chosen["every"], chosen["related"])
         if not checks:
             return outcome(pull, ac, "skipped", "no check files" + ("" if every else " (--every-check runs the whole check folder)"))
         newer = newer_archicad_needed(checks, ac["version"])
@@ -1577,8 +1671,8 @@ def format_outcome(result: dict, as_brief: bool) -> str:
 # workflow vouched for it: the commit status `test-bundle` on its commit, set by github-actions[bot] and
 # naming the body's SHA-256 (only jobs that run no model hold statuses: write, as for ", trusted tester"),
 # and it posts only on members that are labelled to test now, at the head the body names.
-# The runner tests that one build with the checks of all its members (every check when a member has none
-# of its own) in one Archicad session per version, instead of one session per pull request. It posts the
+# The runner tests that one build with the checks of all its members, their own and their related ones
+# (see selection; every check when a member is run with every check) in one Archicad session per version, instead of one session per pull request. It posts the
 # whole report on the combined pull request, and on each member whose own rows all passed those rows as a
 # result for the member's head, so archicad_test_status.yml and auto-merge treat it as that head's test. A
 # member with a failure gets no result from it and is tested alone in the same pass, so a failure is always
@@ -1592,8 +1686,8 @@ def format_outcome(result: dict, as_brief: bool) -> str:
 # - a newer pull request or head, made after the combined build, waits for the next one.
 # Nothing waits for a combined build more than BUNDLE_FRESH_HOURS old (test_bundle.yml stopped), one whose
 # build failed, or one with no build check run BUNDLE_BUILD_HOURS after it was made.
-# A member's rows: its own checks; a member without checks of its own (run with every check) gets the
-# rows of the checks no member changed and the passes of the others.
+# A member's rows: its own and its related checks; a member run with every check gets the rows of the
+# checks no member holds and the passes of the others.
 
 BUNDLE_BRANCH = "test-bundle"
 BUNDLE_AUTHOR = "github-actions[bot]"
@@ -1714,19 +1808,25 @@ def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login
     if not bundle_vouched(gh, bundle):
         return outcome(pull, ac, "skipped", f"test_bundle.yml has not vouched for #{number}'s list of pull requests "
                        f"(no '{BUNDLE_STATUS}' status naming it on {sha[:7]})")
-    labelled = {p["number"]: p["head"]["sha"] for p in gh.pulls_to_test(cfg.get("label", DEFAULTS["label"]))
+    labelled = {p["number"]: p for p in gh.pulls_to_test(cfg.get("label", DEFAULTS["label"]))
                 if fork_owner(cfg, p) is None}
-    members = sorted(n for n, head in bundle["members"].items() if labelled.get(n) == head)
+    members = sorted(n for n, head in bundle["members"].items() if n in labelled and labelled[n]["head"]["sha"] == head)
     if not members:
         return outcome(pull, ac, "skipped", "the combined build holds no pull request that is labelled to test at that head")
+    # A check belongs to the members it is an own or a related check of; a member run with every check
+    # (see selection) is in whole
     owners: dict[str, set[int]] = {}
+    whole, related = [], set()
     for n in members:
-        for path in gh.check_paths(n, folder):
-            owners.setdefault(Path(path).name, set()).add(n)
-    whole = [n for n in members if not any(n in held for held in owners.values())]
+        chosen = selection(gh, cfg, labelled[n], folder)
+        if chosen["every"]:
+            whole.append(n)
+        for name in [Path(p).name for p in chosen["own"]] + chosen["related"]:
+            owners.setdefault(name, set()).add(n)
+        related.update(chosen["related"])
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        checks = gh.check_files(number, sha, folder, work, every or bool(whole))
+        checks = gh.check_files(number, sha, folder, work, every or bool(whole), sorted(related))
         if not checks:
             return outcome(pull, ac, "skipped", "no check files")
         newer = newer_archicad_needed(checks, ac["version"])
@@ -2087,7 +2187,7 @@ def pull_rows(cfg: dict, every_open: bool = True,
                 "branch": "own" if not owner else owner + (" (trusted)" if trusted else " fork"),
                 "testable": bool(trusted), "labels": ",".join(labels) or "-",
                 "try": cfg.get("tryLabel", DEFAULTS["tryLabel"]) in labels,
-                "every": runs_every_check(cfg, pull),
+                "every": False, "related": None,
                 "checks": None, "builds": None, "build": None, "last": None, "again": ""}
 
     def detail(pull: dict) -> dict:
@@ -2097,7 +2197,8 @@ def pull_rows(cfg: dict, every_open: bool = True,
         except OSError:  # one slow or refused answer about one build does not empty the whole list
             build = {"state": "unknown", "versions": []}
         reports = [c["body"] for c in gh.reports(pull["number"])]
-        row.update(checks=len(gh.check_paths(pull["number"], cfg.get("checkFolder", DEFAULTS["checkFolder"]))),
+        chosen = selection(gh, cfg, pull, cfg.get("checkFolder", DEFAULTS["checkFolder"]))
+        row.update(checks=len(chosen["own"]), related=len(chosen["related"]), every=chosen["every"],
                    builds=build["versions"], build=build["state"],
                    last=[last_result(body, pull["head"]["sha"]) for body in reports][-2:],
                    again=again_text(reports, pull["head"]["sha"],
