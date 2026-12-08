@@ -880,7 +880,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `claude_pr_review.yml` starts auto-merge when it records a passing verdict, so the
   merge follows the review at once.
 - `test_bundle.yml` — the combined test build, so testers do not test every pull request on its own: twice a
-  day and by hand it merges every open, non-draft pull request of this repository labelled `needs-test`
+  day, by hand and by the steward's sweep when its last run started more than 13 hours ago (GitHub drops
+  scheduled runs), it merges every open, non-draft pull request of this repository labelled `needs-test`
   (oldest first; left out: a failed `archicad-test/*` status on its head, no green add-on build, a change
   under `.github/`, a conflict with those before it, more than `TEST_BUNDLE_MAX`, default 40) into `main`,
   pushes the result as one commit with `main` as its only parent to the `test-bundle` branch, keeps one
