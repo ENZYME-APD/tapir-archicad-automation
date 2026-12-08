@@ -1,0 +1,127 @@
+{
+  "title": "DeleteAndReplaceAttributes gives no warning for the database of a 3D Document whose Project Map item was deleted (#3814)",
+  "minTapir": "2.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "a surface",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Surface" },
+      "save": { "s1": "attributes[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributes[0].attributeId.guid", "exists": true, "name": "the project has a surface" }
+      ]
+    },
+    {
+      "id": "surfaces A and B, used by nothing",
+      "command": "DuplicateAttributes",
+      "creates": false,
+      "params": {
+        "attributes": [
+          { "attributeId": { "guid": "${s1}" }, "newName": "TapirCheck 3814 scan surface A" },
+          { "attributeId": { "guid": "${s1}" }, "newName": "TapirCheck 3814 scan surface B" }
+        ]
+      },
+      "save": { "sA": "attributeIds[0].attributeId.guid", "sB": "attributeIds[1].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds", "len": 2 },
+        { "path": "attributeIds[0].error", "exists": false, "name": "A made" },
+        { "path": "attributeIds[1].error", "exists": false, "name": "B made" }
+      ]
+    },
+    {
+      "id": "without a deleted 3D Document: replace A by B, dry run",
+      "command": "DeleteAndReplaceAttributes",
+      "creates": false,
+      "params": {
+        "attributeType": "Surface",
+        "dryRun": true,
+        "attributes": [ { "attributeId": { "guid": "${sA}" }, "replacementAttributeId": { "guid": "${sB}" } } ]
+      },
+      "expect": [
+        { "path": "attributes[0].error", "exists": false, "name": "no error" },
+        { "path": "attributes[0].warnings", "exists": false, "name": "no warnings before the 3D Document is made" }
+      ]
+    },
+    {
+      "id": "a 3D Document",
+      "command": "Create3DDocuments",
+      "creates": false,
+      "params": {
+        "documentsData": [
+          { "name": "TapirCheck 3814 deleted 3D Document", "referenceId": "TC3814" }
+        ]
+      },
+      "save": { "docNav": "databases[0].navigatorItemId.guid" },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true, "name": "3D Document created" },
+        { "path": "databases[0].navigatorItemId.guid", "exists": true, "name": "its Project Map item found" }
+      ]
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "delete the 3D Document's Project Map item",
+      "command": "DeleteNavigatorItems",
+      "creates": false,
+      "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${docNav}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "Project Map item deleted" }
+      ]
+    },
+    {
+      "id": "after the deleted 3D Document: replace A by B, dry run",
+      "command": "DeleteAndReplaceAttributes",
+      "creates": false,
+      "params": {
+        "attributeType": "Surface",
+        "dryRun": true,
+        "attributes": [ { "attributeId": { "guid": "${sA}" }, "replacementAttributeId": { "guid": "${sB}" } } ]
+      },
+      "expect": [
+        { "path": "attributes[0].error", "exists": false, "name": "no error" },
+        { "path": "attributes[0].warnings", "exists": false, "name": "no warning about the deleted 3D Document's database (before #3814: 'could not be opened, so its elements were not checked')" }
+      ]
+    },
+    {
+      "id": "after the deleted 3D Document: replace A by B",
+      "command": "DeleteAndReplaceAttributes",
+      "creates": false,
+      "params": {
+        "attributeType": "Surface",
+        "attributes": [ { "attributeId": { "guid": "${sA}" }, "replacementAttributeId": { "guid": "${sB}" } } ]
+      },
+      "expect": [
+        { "path": "attributes[0].error", "exists": false, "name": "no error" },
+        { "path": "attributes[0].warnings", "exists": false, "name": "no warning about the deleted 3D Document's database" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "Surface", "attributeId": { "attributeId": { "guid": "${sB}" } } } ] }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "Surface", "attributeId": { "attributeId": { "guid": "${sA}" } } } ] }
+    }
+  ]
+}
