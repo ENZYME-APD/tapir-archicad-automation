@@ -2740,8 +2740,6 @@ GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementL
     return NoError;
 }
 
-// Whether the element is in the floor plan database (model elements and the 2D elements drawn
-// on the floor plan). False when its database cannot be determined.
 ModelDatabaseScope::ModelDatabaseScope ()
 {
     API_DatabaseInfo currentDatabase = {};
@@ -2759,6 +2757,8 @@ ModelDatabaseScope::~ModelDatabaseScope ()
     }
 }
 
+// Whether the element is in the floor plan database (model elements and the 2D elements drawn
+// on the floor plan). False when its database cannot be determined.
 bool IsElementInFloorPlanDatabase (const API_Guid& elemGuid)
 {
     API_DatabaseInfo elemDb = {};
