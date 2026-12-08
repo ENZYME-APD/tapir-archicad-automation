@@ -16739,6 +16739,15 @@
             "zCoordinate"
         ]
     },
+    "LineCategory": {
+        "type": "string",
+        "description": "The Line Category of an Arc or Circle, as in its settings dialog. Drafting (the default): not affected by the Line Weight and Section Fill settings of Display Options. Cut: drawn bold when Display Options are set to Bold Cut Lines. SkinSeparator: a skin separator line, shown or hidden with the Cut Fill type chosen in Display Options.",
+        "enum": [
+            "Drafting",
+            "Cut",
+            "SkinSeparator"
+        ]
+    },
     "ArcDetails": {
         "type": "object",
         "description": "Geometry of an Arc or Circle element. begAngle/endAngle and startArrow/endArrow are only present for Arc (a Circle spans the full 0-2*PI range implicitly and has no ends).",
@@ -16789,6 +16798,9 @@
             "linkedArrowAttributes": {
                 "$ref": "#/LinkedArrowAttributes",
                 "description": "Are the size and pen of the two arrowheads linked? Only present for Arc, not Circle, from Archicad 29."
+            },
+            "lineCategory": {
+                "$ref": "#/LineCategory"
             },
             "zCoordinate": {
                 "type": "number"
@@ -23908,6 +23920,10 @@
             "linkedArrowAttributes": {
                 "$ref": "#/LinkedArrowAttributes",
                 "description": "Optional: link (true) or unlink (false) the size and pen of the two arrowheads of an Arc. A Circle refuses it."
+            },
+            "lineCategory": {
+                "$ref": "#/LineCategory",
+                "description": "Optional line category of the Arc or Circle. It is read back, and an item fails when Archicad did not keep it."
             }
         },
         "additionalProperties": false,

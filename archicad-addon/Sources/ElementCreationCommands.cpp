@@ -2587,6 +2587,68 @@ static const char* LineFamilySettingsSchemaProperties = R"(
                         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
                     })";
 
+// The line category of Arc/Circle creation (API_ArcType::determination), after LineFamilySettingsSchemaProperties.
+static const char* ArcLineCategorySchemaProperty = R"(,
+                    "lineCategory": {
+                        "$ref": "#/LineCategory",
+                        "description": "Optional line category. By default the line category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
+                    })";
+
+// Refuses an unknown lineCategory before the Arc or Circle is created. The category itself is
+// written by ApplyArcLineCategory after the create: ACAPI_Element_Create refused a new arc whose
+// determination was set (APIERR_BADINDEX in Archicad 30, #3671).
+static GS::Optional<GS::ObjectState> CheckArcLineCategoryParameter (const GS::ObjectState& parameters)
+{
+    GS::UniString lineCategory;
+    short determination = APILine_DetOrigin;
+    if (parameters.Get ("lineCategory", lineCategory) && !LineCategoryFromString (lineCategory, determination)) {
+        return CreateErrorResponse (APIERR_BADPARS, "lineCategory '" + lineCategory + "' is not Drafting, Cut or SkinSeparator.");
+    }
+    return {};
+}
+
+// Writes the lineCategory of a new Arc or Circle with ACAPI_Element_Change and reads it back, for
+// AfterCreateWithReason: one Archicad refuses or does not keep fails the item (#3671).
+static GSErrCode ApplyArcLineCategory (const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason)
+{
+    GS::UniString lineCategory;
+    short determination = APILine_DetOrigin;
+    if (!parameters.Get ("lineCategory", lineCategory) || !LineCategoryFromString (lineCategory, determination)) {
+        return NoError;
+    }
+    API_Element element = {};
+    element.header.guid = newElementGuid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        failureReason = "it could not be read to set its lineCategory";
+        return err;
+    }
+    if (element.arc.determination == determination) {
+        return NoError;
+    }
+    element.arc.determination = determination;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, determination);
+    err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    if (err != NoError) {
+        failureReason = "Archicad refused lineCategory " + lineCategory;
+        return err;
+    }
+    API_Element changed = {};
+    changed.header.guid = element.header.guid;
+    err = ACAPI_Element_Get (&changed);
+    if (err != NoError) {
+        failureReason = "its lineCategory could not be read back";
+        return err;
+    }
+    if (changed.arc.determination != determination) {
+        failureReason = "Archicad did not keep lineCategory: it is " + LineCategoryToString (changed.arc.determination) + " instead of " + lineCategory;
+        return APIERR_GENERAL;
+    }
+    return NoError;
+}
+
 // The arrowheads of Line/PolyLine/Arc/Spline creation (not Circle, which has no ends).
 static const char* LineArrowsSchemaProperties = R"(
                     "startArrow": {
@@ -3401,7 +3463,7 @@ GS::Optional<GS::UniString> CreateArcsCommand::GetInputParametersSchema () const
                     "reflected": {
                         "type": "boolean",
                         "description": "Optional: is the ellipse reflected onto its smaller axis? By default the tool's (or the favorite's) setting is kept."
-                    },)") + LineArrowsSchemaProperties + LineFamilySettingsSchemaProperties + R"(
+                    },)") + LineArrowsSchemaProperties + LineFamilySettingsSchemaProperties + ArcLineCategorySchemaProperty + R"(
                 },
                 "additionalProperties": false,
                 "required": [
@@ -3447,8 +3509,17 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
     parameters.Get ("endAngle", element.arc.endAng);
 
     SetLineFamilySettingsParameters (parameters, element.arc.linePen, element.arc.ltypeInd, element.arc.roomSeparator);
+    const GS::Optional<GS::ObjectState> lineCategoryError = CheckArcLineCategoryParameter (parameters);
+    if (lineCategoryError.HasValue ()) {
+        return lineCategoryError;
+    }
 
     return SetLineArrowsParameters (parameters, GetLineArrows (element.arc));
+}
+
+GSErrCode CreateArcsCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    return ApplyArcLineCategory (newElementGuid, parameters, failureReason);
 }
 
 CreateCirclesCommand::CreateCirclesCommand () :
@@ -3492,7 +3563,7 @@ GS::Optional<GS::UniString> CreateCirclesCommand::GetInputParametersSchema () co
                     },
                     "radius": {
                         "type": "number"
-                    },)") + LineFamilySettingsSchemaProperties + R"(
+                    },)") + LineFamilySettingsSchemaProperties + ArcLineCategorySchemaProperty + R"(
                 },
                 "additionalProperties": false,
                 "required": [
@@ -3531,8 +3602,12 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     element.circle.ratio = 1.0;
 
     SetLineFamilySettingsParameters (parameters, element.circle.linePen, element.circle.ltypeInd, element.circle.roomSeparator);
+    return CheckArcLineCategoryParameter (parameters);
+}
 
-    return {};
+GSErrCode CreateCirclesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    return ApplyArcLineCategory (newElementGuid, parameters, failureReason);
 }
 
 CreateHotspotsCommand::CreateHotspotsCommand () :

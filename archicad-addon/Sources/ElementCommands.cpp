@@ -5707,6 +5707,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 if (typeID == API_ArcID) {
                     AddLineArrowsDetails (typeSpecificDetails, GetLineArrows (elem.arc));
                 }
+                typeSpecificDetails.Add ("lineCategory", LineCategoryToString (elem.arc.determination));
                 typeSpecificDetails.Add ("zCoordinate", GetZPos (elem.header.floorInd, 0, stories));
             } break;
 
@@ -7209,6 +7210,17 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         if (penChanged) ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, linePen);
                         if (ltypeChanged) ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, ltypeInd);
                         if (roomSepChanged) ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, roomSeparator);
+                        GS::UniString lineCategory;
+                        if (typeSpecificDetails->Get ("lineCategory", lineCategory)) {
+                            short determination = APILine_DetOrigin;
+                            if (!LineCategoryFromString (lineCategory, determination)) {
+                                ACAPI_DisposeElemMemoHdls (&clipMemo);
+                                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "lineCategory '" + lineCategory + "' is not Drafting, Cut or SkinSeparator."));
+                                continue;
+                            }
+                            elem.arc.determination = determination;
+                            ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, determination);
+                        }
                         if (GetElemTypeId (elem.header) == API_CircleID &&
                             (typeSpecificDetails->Contains ("startArrow") || typeSpecificDetails->Contains ("endArrow") || typeSpecificDetails->Contains ("linkedArrowAttributes"))) {
                             ACAPI_DisposeElemMemoHdls (&clipMemo);
@@ -7782,6 +7794,20 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     const GS::Optional<GS::UniString> coverFillError = GetUnappliedZoneCoverFill (elem.header.guid, *typeSpecificDetails);
                     if (coverFillError.HasValue ()) {
                         executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *coverFillError));
+                        continue;
+                    }
+                }
+
+                // The line category of an Arc or Circle is read back, so one Archicad did not
+                // keep fails the item instead of answering success (#3671).
+                if (typeSpecificDetails != nullptr && typeSpecificDetails->Contains ("lineCategory") &&
+                    (GetElemTypeId (elem.header) == API_ArcID || GetElemTypeId (elem.header) == API_CircleID)) {
+                    API_Element changed = {};
+                    changed.header.guid = elem.header.guid;
+                    if (ACAPI_Element_Get (&changed) == NoError && changed.arc.determination != elem.arc.determination) {
+                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL,
+                            "Archicad did not apply lineCategory: it stayed " + LineCategoryToString (changed.arc.determination) +
+                            " instead of " + LineCategoryToString (elem.arc.determination) + ". The other details given were applied."));
                         continue;
                     }
                 }
