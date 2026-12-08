@@ -38648,6 +38648,7 @@
             "showLineAtBeginning": { "type": "boolean", "description": "Show line at the beginning point." },
             "showLineAtMiddle": { "type": "boolean", "description": "Show line at the middle point." },
             "showLineAtEnd": { "type": "boolean", "description": "Show line at the end point." },
+            "lineLength": { "type": "number", "description": "Length of the section line pieces drawn at the beginning, the middle and the end of the line (showLineAtBeginning, showLineAtMiddle, showLineAtEnd) when the line is not continuous; the DevKit calls it the length of the line (API_SectionSegment.lineLength). SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it." },
             "textSize": { "type": "number", "description": "Text size [mm] of the marker text." },
             "fontIndex": { "type": "integer", "description": "Font index of the marker text." },
             "effectVectorHatch": { "type": "boolean", "description": "Create vectorial 3D hatching." },
@@ -38683,6 +38684,9 @@
             "storyHandleLeftMarkerOffset": { "type": "number", "description": "Offset of the Story Level line beyond the limits of the Section/Elevation, left side." },
             "storyHandleRightMarkerOffset": { "type": "number", "description": "Offset of the Story Level line beyond the limits of the Section/Elevation, right side." },
             "storyHandleMarkerFontIndex": { "type": "integer", "description": "Font index of the Story Handle Marker." },
+            "storyHandleMarkerBold": { "type": "boolean", "description": "The text of the Story Handle Markers is bold. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it." },
+            "storyHandleMarkerItalic": { "type": "boolean", "description": "The text of the Story Handle Markers is italic. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it." },
+            "storyHandleMarkerUnderline": { "type": "boolean", "description": "The text of the Story Handle Markers is underlined. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it." },
             "storyHandleMarkerTextSize": { "type": "number", "description": "Text size [mm] of the Story Handle Marker." },
             "storyHandleMarkerSize": { "type": "number", "description": "Size [mm] of the Story Handle Marker." },
             "boundaryDisplayMode": { "type": "string", "enum": ["UncutContours", "NoContours", "OverrideContours"], "description": "Boundary contour display mode." },
@@ -38792,6 +38796,10 @@
             "showLineAtEnd": {
                 "type": "boolean",
                 "description": "Show line at the end point. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+            },
+            "lineLength": {
+                "type": "number",
+                "description": "Length of the section line pieces drawn at the beginning, the middle and the end of the line (showLineAtBeginning, showLineAtMiddle, showLineAtEnd) when the line is not continuous; the DevKit calls it the length of the line (API_SectionSegment.lineLength). SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
             },
             "textSize": {
                 "type": "number",
@@ -38943,6 +38951,18 @@
                 "type": "integer",
                 "description": "Font index of the Story Handle Marker."
             },
+            "storyHandleMarkerBold": {
+                "type": "boolean",
+                "description": "The text of the Story Handle Markers is bold. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+            },
+            "storyHandleMarkerItalic": {
+                "type": "boolean",
+                "description": "The text of the Story Handle Markers is italic. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+            },
+            "storyHandleMarkerUnderline": {
+                "type": "boolean",
+                "description": "The text of the Story Handle Markers is underlined. SetSectionsAndElevationsDetails reads it back and fails the item when Archicad did not keep it."
+            },
             "storyHandleMarkerTextSize": {
                 "type": "number",
                 "description": "Text size [mm] of the Story Handle Marker."
@@ -38998,6 +39018,22 @@
                     "Drawing"
                 ],
                 "description": "Intended plan connectivity: whether the Section/Elevation is automatically rebuilt from the model (Online), rebuilt only on demand (Offline), or exploded into unlinked 2D drawing elements (Drawing)."
+            },
+            "solidOperationsOnZones": {
+                "type": "boolean",
+                "description": "Use the solid operations on zones. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
+            },
+            "excludeViewBlockingWalls": {
+                "type": "boolean",
+                "description": "Exclude the walls that block the view. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
+            },
+            "showCutElements": {
+                "type": "boolean",
+                "description": "Show the cut elements. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
+            },
+            "detectByLimitLinesOnly": {
+                "type": "boolean",
+                "description": "Detect the elements the segment shows by its limit lines only. Read-only, Interior Elevation segments only: given in the segments of GetDetailsOfElements, not by GetSectionsAndElevationsDetails. SetInteriorElevationsDetails cannot set it, as Archicad does not keep it when it is written through the API."
             },
             "distantAreaShadowFillId": {
                 "$ref": "#/AttributeId",
@@ -39056,6 +39092,10 @@
             "endMarkerElementId": {
                 "$ref": "#/ElementIdArrayItem",
                 "description": "Read-only: the Section Marker object at the end point of the section line."
+            },
+            "storyHandleMarkerElementId": {
+                "$ref": "#/ElementIdArrayItem",
+                "description": "Read-only: the Story Handle Marker object of the segment (API_SectionSegment.shSymbolId), which Archicad places."
             }
         },
         "additionalProperties": false

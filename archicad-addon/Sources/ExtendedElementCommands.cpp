@@ -26675,6 +26675,7 @@ static void AddSectionSegmentDetails (GS::ObjectState& os, const API_SectionSegm
     os.Add ("showLineAtBeginning", seg.begLine);
     os.Add ("showLineAtMiddle", seg.middleLine);
     os.Add ("showLineAtEnd", seg.endLine);
+    os.Add ("lineLength", seg.lineLength);
     os.Add ("textSize", seg.textSize);
     os.Add ("fontIndex", seg.font);
     os.Add ("effectVectorHatch", (seg.effectBits & APICutPl_VectorHatch) != 0);
@@ -26714,6 +26715,9 @@ static void AddSectionSegmentDetails (GS::ObjectState& os, const API_SectionSegm
     os.Add ("storyHandleLeftMarkerOffset", seg.shLeftMarkerOffset);
     os.Add ("storyHandleRightMarkerOffset", seg.shRightMarkerOffset);
     os.Add ("storyHandleMarkerFontIndex", seg.shMarkerFont);
+    os.Add ("storyHandleMarkerBold", (seg.shMarkerFaceBits & APIFace_Bold) != 0);
+    os.Add ("storyHandleMarkerItalic", (seg.shMarkerFaceBits & APIFace_Italic) != 0);
+    os.Add ("storyHandleMarkerUnderline", (seg.shMarkerFaceBits & APIFace_Underline) != 0);
     os.Add ("storyHandleMarkerTextSize", seg.shMarkerTextSize);
     os.Add ("storyHandleMarkerSize", seg.shMarkerSize);
     os.Add ("boundaryDisplayMode", BoundaryDisplayToString (seg.boundaryDisplay));
@@ -26723,6 +26727,12 @@ static void AddSectionSegmentDetails (GS::ObjectState& os, const API_SectionSegm
         os.Add ("showOnStories", CutPlaneShowTypeToString (cutPlane->cutPlShow));
         os.Add ("storyToShowOn", cutPlane->storyToShowOn);
         os.Add ("markerShowType", cutPlane->markerShow == APICutPl_ShowWingMarkers ? GS::UniString ("WingMarkers") : GS::UniString ("MiddleMarker"));
+    } else {
+        // Settings of an Interior Elevation segment only (the DevKit: "for interior elevations only").
+        os.Add ("solidOperationsOnZones", seg.solidOperationsOnZones);
+        os.Add ("excludeViewBlockingWalls", seg.exclBlockWalls);
+        os.Add ("showCutElements", seg.showCutElements);
+        os.Add ("detectByLimitLinesOnly", seg.byLimitLines);
     }
     os.Add ("intendedPlanConnectivity", PlanConnToString (seg.intPlanConn));
 
@@ -26735,6 +26745,7 @@ static void AddSectionSegmentDetails (GS::ObjectState& os, const API_SectionSegm
         os.Add ("beginMarkerElementId", CreateElementIdObjectState (seg.begMarkerId));
         os.Add ("middleMarkerElementId", CreateElementIdObjectState (seg.midMarkerId));
         os.Add ("endMarkerElementId", CreateElementIdObjectState (seg.endMarkerId));
+        os.Add ("storyHandleMarkerElementId", CreateElementIdObjectState (seg.shSymbolId));
     }
 }
 
@@ -26910,6 +26921,9 @@ static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS:
     if (details.Get ("showLineAtEnd", seg.endLine)) {
         if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.endLine);
     }
+    if (details.Get ("lineLength", seg.lineLength)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.lineLength);
+    }
     if (details.Get ("textSize", seg.textSize)) {
         if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.textSize);
     }
@@ -27052,6 +27066,22 @@ static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS:
             if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shMarkerFont);
         }
     }
+    {
+        bool bold = (seg.shMarkerFaceBits & APIFace_Bold) != 0;
+        bool italic = (seg.shMarkerFaceBits & APIFace_Italic) != 0;
+        bool underline = (seg.shMarkerFaceBits & APIFace_Underline) != 0;
+        bool faceChanged = false;
+        faceChanged |= details.Get ("storyHandleMarkerBold", bold);
+        faceChanged |= details.Get ("storyHandleMarkerItalic", italic);
+        faceChanged |= details.Get ("storyHandleMarkerUnderline", underline);
+        if (faceChanged) {
+            // Only the three styles are replaced; any other bit Archicad keeps stays as it was.
+            const unsigned short styleBits = APIFace_Bold | APIFace_Italic | APIFace_Underline;
+            seg.shMarkerFaceBits = static_cast<unsigned short> ((seg.shMarkerFaceBits & ~styleBits) |
+                (bold ? APIFace_Bold : 0) | (italic ? APIFace_Italic : 0) | (underline ? APIFace_Underline : 0));
+            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shMarkerFaceBits);
+        }
+    }
     if (details.Get ("storyHandleMarkerTextSize", seg.shMarkerTextSize)) {
         if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.shMarkerTextSize);
     }
@@ -27077,6 +27107,15 @@ static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS:
     if (details.Get ("intendedPlanConnectivity", strVal)) {
         seg.intPlanConn = StringToPlanConn (strVal);
         if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_CutPlaneType, segment.intPlanConn);
+    }
+    // The Interior Elevation segment switches (solidOperationsOnZones, excludeViewBlockingWalls,
+    // showCutElements, detectByLimitLinesOnly) are read only: written through the segment memo with
+    // ACAPI_Element_ChangeExt, Archicad 27, 28 and 30 kept none of them (the testers' runs of #3679),
+    // so they are not in SectionElevationSettableDetails and are refused here too.
+    for (const char* readOnlyKey : { "solidOperationsOnZones", "excludeViewBlockingWalls", "showCutElements", "detectByLimitLinesOnly" }) {
+        if (details.Contains (readOnlyKey)) {
+            return GS::UniString ("'") + readOnlyKey + "' is read only: Archicad does not keep it when it is written through the API.";
+        }
     }
 
     return {};
@@ -28330,15 +28369,15 @@ GS::Optional<GS::UniString> SetSectionsAndElevationsDetailsCommand::GetRawRespon
 }
 
 // Reads a Section or an Elevation back after ACAPI_Element_Change and names (each with a leading
-// space, with the value Archicad stored) the section line flags given in details that it did not
-// keep: Archicad 29 reports success for showLineAtBeginning, showLineAtMiddle and showLineAtEnd
-// but leaves them as they were (#3484).
+// space, with the value Archicad stored) the section line settings and story handle marker styles
+// given in details that it did not keep: Archicad 29 reports success for showLineAtBeginning,
+// showLineAtMiddle and showLineAtEnd but leaves them as they were (#3484).
 static GS::UniString GetSectionLineFlagsNotKept (const GS::ObjectState& details, const API_Guid& guid, API_ElemTypeID typeID)
 {
     API_Element stored = {};
     stored.header.guid = guid;
     if (ACAPI_Element_Get (&stored) != NoError) {
-        return " the section line flags, as the element could not be read back";
+        return " the section line settings, as the element could not be read back";
     }
     const API_SectionSegment& seg = (typeID == API_CutPlaneID) ? stored.cutPlane.segment : stored.elevation.segment;
 
@@ -28352,6 +28391,13 @@ static GS::UniString GetSectionLineFlagsNotKept (const GS::ObjectState& details,
     check ("showLineAtBeginning", seg.begLine);
     check ("showLineAtMiddle", seg.middleLine);
     check ("showLineAtEnd", seg.endLine);
+    check ("storyHandleMarkerBold", (seg.shMarkerFaceBits & APIFace_Bold) != 0);
+    check ("storyHandleMarkerItalic", (seg.shMarkerFaceBits & APIFace_Italic) != 0);
+    check ("storyHandleMarkerUnderline", (seg.shMarkerFaceBits & APIFace_Underline) != 0);
+    double lineLength = 0.0;
+    if (details.Get ("lineLength", lineLength) && std::abs (lineLength - seg.lineLength) > 1e-6) {
+        notKept += GS::UniString (notKept.IsEmpty () ? " " : ", ") + GS::UniString::Printf ("lineLength (stored %g)", seg.lineLength);
+    }
     return notKept;
 }
 
@@ -28687,6 +28733,15 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
                     }
                     if (ACAPI_ELEMENT_MASK_CHECK (segMask, API_SectionSegment, cutPlIdStr) && (storedSeg == nullptr || GS::UniString (storedSeg->cutPlIdStr) != GS::UniString (entry.second.cutPlIdStr))) {
                         notApplied.Push (GS::UniString::Printf ("the id of segment %d", static_cast<int> (entry.first)));
+                    }
+                    const std::pair<bool, const char*> segmentFlags[] = {
+                        { ACAPI_ELEMENT_MASK_CHECK (segMask, API_SectionSegment, shMarkerFaceBits) && (storedSeg == nullptr || storedSeg->shMarkerFaceBits != entry.second.shMarkerFaceBits), "the story handle marker style" },
+                        { ACAPI_ELEMENT_MASK_CHECK (segMask, API_SectionSegment, lineLength) && (storedSeg == nullptr || std::abs (storedSeg->lineLength - entry.second.lineLength) > 1e-6), "lineLength" }
+                    };
+                    for (const auto& flag : segmentFlags) {
+                        if (flag.first) {
+                            notApplied.Push (GS::UniString::Printf ("%s of segment %d", flag.second, static_cast<int> (entry.first)));
+                        }
                     }
                 }
             }
