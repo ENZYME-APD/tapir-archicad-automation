@@ -1072,7 +1072,7 @@ static const char* DimensionSettingsSchemaProperties = R"(
                         },
                         "textLeaderLine": {
                             "type": "boolean",
-                            "description": "Optional: whether the dimension texts have a leader line (API defNote.useLeaderLine), applied to every witness point (on creation after favoriteName). While a text has one, Archicad places it at the end of the leader line and its own position and angle are not used. A text that gets a leader line here gets one from its witness point's place on the dimension line to where the text was (on the dimension line for a new dimension), and its position is fixed; drag the leader line in Archicad to move it. The dimension is read back, and an item whose value Archicad did not keep fails."
+                            "description": "Optional: whether the dimension texts have a leader line (API defNote.useLeaderLine), applied to every witness point (on creation after favoriteName). While a text has one, Archicad places it at the end of the leader line and its own position and angle are not used. A text that gets a leader line here gets one from its witness point's place on the dimension line to where the text was (on the dimension line for a new dimension), and its position is fixed; drag the leader line in Archicad to move it. The dimension is read back, and an item fails when a witness point's text did not keep the value (Archicad keeps it there, while it drops the dimension's own defNote.useLeaderLine when it creates a dimension)."
                         },
                         "openingHeightsInChain": {
                             "type": "boolean",
@@ -1693,6 +1693,23 @@ static bool ApplyDimensionSettingsToWitnessPoints (const GS::ObjectState& data, 
 }
 
 // Names (each with a leading space) the settings of #3133 given in data that Archicad did not keep:
+// Whether the texts of a linear dimension have a leader line (textLeaderLine, #3794): Archicad keeps
+// it on each witness point's note, but drops the dimension's own defNote.useLeaderLine when it
+// creates a dimension (AC26, AC28 and AC30, also after a second ACAPI_Element_Change). So it is read
+// from the witness points, all of which must have one, and from defNote only without them.
+static bool DimensionTextsHaveLeaderLine (const API_Element& element, const API_ElementMemo* memo)
+{
+    if (memo == nullptr || memo->dimElems == nullptr || *memo->dimElems == nullptr || element.dimension.nDimElem <= 0) {
+        return element.dimension.defNote.useLeaderLine;
+    }
+    for (Int32 i = 0; i < element.dimension.nDimElem; ++i) {
+        if (!(*memo->dimElems)[i].note.useLeaderLine) {
+            return false;
+        }
+    }
+    return true;
+}
+
 // wanted is the dimension as written, got the one read back, gotMemo its witness points (or nullptr).
 // The text box and the witness extension line are also checked on the first witness point, which
 // carries them for its text and its witness line, as ModifyAssociativeDimensions checks the text
@@ -1723,11 +1740,19 @@ static GS::UniString GetDimensionSettingsNotKept (const GS::ObjectState& data, c
     }
 
     if (data.Contains ("textLeaderLine")) {
-        if (have.defNote.useLeaderLine != want.defNote.useLeaderLine) {
-            notKept += " textLeaderLine";
+        // Every witness point must have the leader line given, or none have it (false).
+        bool kept = true;
+        if (gotMemo != nullptr && gotMemo->dimElems != nullptr && *gotMemo->dimElems != nullptr && have.nDimElem > 0) {
+            for (Int32 i = 0; i < have.nDimElem; ++i) {
+                if ((*gotMemo->dimElems)[i].note.useLeaderLine != want.defNote.useLeaderLine) {
+                    kept = false;
+                }
+            }
+        } else {
+            kept = have.defNote.useLeaderLine == want.defNote.useLeaderLine;
         }
-        if (firstPoint != nullptr && firstPoint->note.useLeaderLine != want.defNote.useLeaderLine) {
-            notKept += " witnessPoints[0].textLeaderLine";
+        if (!kept) {
+            notKept += " textLeaderLine";
         }
     }
 
@@ -1778,9 +1803,6 @@ static GS::UniString GetDimensionSettingsNotKept (const GS::ObjectState& data, c
 // Reads a new linear dimension back and names (each with a leading space) the settings of #3133
 // given in data that Archicad did not keep (GetDimensionSettingsNotKept); requested is the
 // dimension as it was created.
-// Archicad 30 drops the dimension's defNote.useLeaderLine on creation while its witness points keep
-// theirs, and keeps it when an existing dimension is changed (#3794): a textLeaderLine it dropped is
-// written to the new dimension in a second step, the way ModifyAssociativeDimensions writes it.
 static GS::UniString GetCreatedDimensionSettingsNotKept (const GS::ObjectState& data, const API_Element& requested)
 {
     API_Element created = {};
@@ -1790,24 +1812,7 @@ static GS::UniString GetCreatedDimensionSettingsNotKept (const GS::ObjectState& 
     }
     API_ElementMemo memo = {};
     const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-    bool hasMemo = created.header.hasMemo && ACAPI_Element_GetMemo (created.header.guid, &memo) == NoError;
-    if (data.Contains ("textLeaderLine") && created.dimension.defNote.useLeaderLine != requested.dimension.defNote.useLeaderLine) {
-        API_Element change = created;
-        change.dimension.defNote.useLeaderLine = requested.dimension.defNote.useLeaderLine;
-        API_Element mask = {};
-        ACAPI_ELEMENT_MASK_CLEAR (mask);
-        ACAPI_ELEMENT_MASK_SET (mask, API_DimensionType, defNote.useLeaderLine);
-        if (ACAPI_Element_Change (&change, &mask, hasMemo ? &memo : nullptr, 0, true) == NoError) {
-            ACAPI_DisposeElemMemoHdls (&memo);
-            memo = {};
-            created = {};
-            created.header.guid = requested.header.guid;
-            if (ACAPI_Element_Get (&created) != NoError) {
-                return " (the new dimension could not be read back)";
-            }
-            hasMemo = created.header.hasMemo && ACAPI_Element_GetMemo (created.header.guid, &memo) == NoError;
-        }
-    }
+    const bool hasMemo = created.header.hasMemo && ACAPI_Element_GetMemo (created.header.guid, &memo) == NoError;
     return GetDimensionSettingsNotKept (data, requested, created, hasMemo ? &memo : nullptr);
 }
 
@@ -2195,6 +2200,11 @@ static void CheckWitnessPointCoordinates (const GS::Array<WitnessPointCoordinate
 // GetDetailsOfElements in ElementCommands.cpp, so it needs external linkage.
 void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
 {
+    API_ElementMemo memo = {};
+    const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    const bool hasWitnessPoints = element.header.hasMemo && element.dimension.nDimElem > 0 &&
+        ACAPI_Element_GetMemo (element.header.guid, &memo) == NoError && memo.dimElems != nullptr && *memo.dimElems != nullptr;
+
     details.Add ("appearance", DimensionAppearanceToString (element.dimension.dimAppear));
     details.Add ("elevationOrigin", GS::UniString (DimensionOriginToString (element.dimension.ed_origin)));
     details.Add ("elevationMarker", CreateDimensionElevationMarkerObjectState (element));
@@ -2219,7 +2229,7 @@ void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
     details.Add ("defaultWitnessVal", element.dimension.defWitnessVal);
     details.Add ("staticDimension", element.dimension.defStaticDim);
     details.Add ("onlyDimensionText", element.dimension.onlyDimensionText);
-    details.Add ("textLeaderLine", element.dimension.defNote.useLeaderLine);
+    details.Add ("textLeaderLine", DimensionTextsHaveLeaderLine (element, hasWitnessPoints ? &memo : nullptr));
     details.Add ("openingHeightsInChain", element.dimension.detailedHoleDim);
     details.Add ("openingHeightsNominal", element.dimension.nominalHoleDim != 0);
     details.Add ("layeredElementDimensions", LayeredElementDimensionsToObjectState (element.dimension.compAutoThick));
@@ -2237,27 +2247,23 @@ void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
     // writes, so the list read can be sent back. The custom text only while it is shown, and the
     // text position only for a text moved by hand: sending it fixes the text there. Left out when
     // the witness points cannot be read, as ModifyAssociativeDimensions refuses an empty list.
-    if (element.header.hasMemo && element.dimension.nDimElem > 0) {
-        API_ElementMemo memo = {};
-        const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-        if (ACAPI_Element_GetMemo (element.header.guid, &memo) == NoError && memo.dimElems != nullptr && *memo.dimElems != nullptr) {
-            const auto& witnessPointTexts = details.AddList<GS::ObjectState> ("witnessPointTexts");
-            const GS::Optional<GS::UniString> measuredValueKeyword = GetMeasuredValueKeyword ();
-            for (Int32 i = 0; i < element.dimension.nDimElem; ++i) {
-                const API_NoteType& note = (*memo.dimElems)[i].note;
-                const bool isCustomText = note.contentType == API_NoteContent_Custom;
-                GS::ObjectState witnessPointText;
-                witnessPointText.Add ("index", i);
-                witnessPointText.Add ("content", GS::UniString (isCustomText ? "CustomText" : "MeasuredValue"));
-                if (isCustomText) {
-                    witnessPointText.Add ("customText", GetDimensionNoteTextWithPlaceholder (note, measuredValueKeyword));
-                }
-                witnessPointText.Add ("superscript", (note.effectBits & APIEffect_SuperScript) != 0);
-                if (note.fixPos) {
-                    witnessPointText.Add ("textPosition", Create2DCoordinateObjectState (note.pos));
-                }
-                witnessPointTexts (witnessPointText);
+    if (hasWitnessPoints) {
+        const auto& witnessPointTexts = details.AddList<GS::ObjectState> ("witnessPointTexts");
+        const GS::Optional<GS::UniString> measuredValueKeyword = GetMeasuredValueKeyword ();
+        for (Int32 i = 0; i < element.dimension.nDimElem; ++i) {
+            const API_NoteType& note = (*memo.dimElems)[i].note;
+            const bool isCustomText = note.contentType == API_NoteContent_Custom;
+            GS::ObjectState witnessPointText;
+            witnessPointText.Add ("index", i);
+            witnessPointText.Add ("content", GS::UniString (isCustomText ? "CustomText" : "MeasuredValue"));
+            if (isCustomText) {
+                witnessPointText.Add ("customText", GetDimensionNoteTextWithPlaceholder (note, measuredValueKeyword));
             }
+            witnessPointText.Add ("superscript", (note.effectBits & APIEffect_SuperScript) != 0);
+            if (note.fixPos) {
+                witnessPointText.Add ("textPosition", Create2DCoordinateObjectState (note.pos));
+            }
+            witnessPointTexts (witnessPointText);
         }
     }
 }

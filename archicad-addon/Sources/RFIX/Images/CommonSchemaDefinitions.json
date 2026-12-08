@@ -20314,7 +20314,7 @@
             },
             "textLeaderLine": {
                 "type": "boolean",
-                "description": "Whether the dimension texts of the dimension's settings have a leader line (API defNote.useLeaderLine), as the textLeaderLine of ModifyAssociativeDimensions sets it. Each witness point keeps its own."
+                "description": "Whether the dimension texts have a leader line, as the textLeaderLine of ModifyAssociativeDimensions sets it: true when every witness point's text has one (API_DimElem note.useLeaderLine), which Archicad keeps, while it drops the dimension's own defNote.useLeaderLine when it creates a dimension; without readable witness points, defNote.useLeaderLine."
             },
             "openingHeightsInChain": {
                 "type": "boolean",
