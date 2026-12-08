@@ -1,0 +1,97 @@
+{
+  "title": "CreateCurtainWalls in an empty project: a plain wall first, then the loaded libraries, then curtain walls with the tool defaults (#3709)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a plain wall (no library part) is created",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 1020.0, "y": 1020.0 },
+            "endCoordinate": { "x": 1023.0, "y": 1020.0 },
+            "zCoordinate": 0.0,
+            "height": 2.5,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "wall created, so elements can be created at all" }
+      ]
+    },
+    {
+      "id": "the project has a library loaded",
+      "command": "GetLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "libraries[0].path", "exists": true, "name": "at least one library is loaded" }
+      ]
+    },
+    {
+      "id": "curtain wall with the tool defaults, as in curtain_walls_modify_flip_offset",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [
+              { "x": 1040.0, "y": 1040.0 },
+              { "x": 1046.0, "y": 1040.0 }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0
+          }
+        ]
+      },
+      "save": { "cwA": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error (an error names the library parts that are not loaded)" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "read the first curtain wall back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cwA}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "CurtainWall", "name": "it is a curtain wall" },
+        { "path": "detailsOfElements[0].details.height", "approx": 3.0, "name": "height 3.0" }
+      ]
+    },
+    {
+      "id": "reported case: curtain wall from (960,990) to (966,990), as in curtain_walls_junction_accessory",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [
+              { "x": 960.0, "y": 990.0 },
+              { "x": 966.0, "y": 990.0 }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0
+          }
+        ]
+      },
+      "save": { "cwB": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error (an error names the library parts that are not loaded)" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "read the reported curtain wall back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cwB}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "CurtainWall", "name": "it is a curtain wall" },
+        { "path": "detailsOfElements[0].details.referenceLine[1].x", "approx": 966.0, "name": "reference line end x 966" }
+      ]
+    }
+  ]
+}

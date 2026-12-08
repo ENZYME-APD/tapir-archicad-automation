@@ -64,6 +64,8 @@
     'Move the lines or the arc of an angle dimension': '移动角度标注的线或弧',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         '删除它，然后用 <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> 重新创建。',
+    'Give the texts of a level or radial dimension a leader line':
+        '为标高标注或半径标注的文字添加引线',
     'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
         '更改线性标注的“静态标注”复选框或多层构件选项（总厚度、核心、参考线）',
     'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
@@ -250,5 +252,9 @@
     'Read the voltage drop of an electrical circuit in volts or percent':
         '以伏特或百分比读取电路的电压降',
     'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':
-        '自行计算：用 <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> 中电路的 <code>demandLoad</code>、<code>voltage</code> 和 <code>estimatedCableLength</code>，以及 <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a> 中其布线类型的 <code>crossSectionalArea</code>；单相铜线约为 2 × 长度 × 电流 (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / 截面积 伏特。Archicad 给出的 <code>voltageDrop</code> 并不是电压降。'
+        '自行计算：用 <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> 中电路的 <code>demandLoad</code>、<code>voltage</code> 和 <code>estimatedCableLength</code>，以及 <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a> 中其布线类型的 <code>crossSectionalArea</code>；单相铜线约为 2 × 长度 × 电流 (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / 截面积 伏特。Archicad 给出的 <code>voltageDrop</code> 并不是电压降。',
+    'Turn a straight or trapezoid wall into a polygonal one, or back':
+        '将直墙或梯形墙变为多边形墙，或反过来',
+    'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
+        '用 <a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> 和 <code>polygonOutline</code>）创建新墙，再用 <a href="../archicad-addon/#DeleteElements">DeleteElements</a> 删除旧墙。对于已经是多边形的墙，<a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> 可以修改其轮廓。'
 });

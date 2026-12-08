@@ -132,6 +132,9 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
   echo "::group::PR #$pr"
   releaseFix=false
   passedTests=""
+  firstPass=""
+  placedPass=0
+  waitingTesters=""
   pj=$(jq -c --argjson n "$pr" 'first(.[] | select(.number == $n))' <<<"$prs")
   case "$EXCLUDE" in
     *" $pr "*) echo "skip: left out by the person who started the run"; echo "::endgroup::"; continue ;;
@@ -252,6 +255,23 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     # pass counts for nothing, as anyone can post one.
     passedTests=$(jq -r '[.[] | select(.__typename == "StatusContext" and (.context | startswith("archicad-test/"))
                          and .state == "SUCCESS" and ((.description // "") | endswith(", trusted tester"))) | .context] | join(" ")' <<<"$contexts")
+    # When the first of those passes was recorded: a tester's runner posts
+    # one result per Archicad version, one after the other, so the merge
+    # waits BOT_TEST_SETTLE_MINUTES after it for the others (below).
+    firstPass=$(jq -r '[.[] | select(.__typename == "StatusContext" and (.context | startswith("archicad-test/"))
+                       and .state == "SUCCESS" and ((.description // "") | endswith(", trusted tester"))) | .createdAt // empty] | min // ""' <<<"$contexts")
+    # Where each trusted pass stands in its tester's pass: the runner ends its
+    # result with "(2 of 5 versions)", which archicad_test_status.yml writes
+    # as "tested by <login>, version 2 of 5" into the description. A tester
+    # whose runner said where it stands but has not posted its last version
+    # is still testing the others (each version of a combined build takes
+    # about 40 minutes), so the merge waits for that tester's last version.
+    placed=$(jq -c '[.[] | select(.__typename == "StatusContext" and (.context | startswith("archicad-test/"))
+                    and .state == "SUCCESS") | (.description // "")
+                    | capture("tested by (?<who>[^,]+), version (?<k>[0-9]+) of (?<m>[0-9]+), trusted tester$")]' <<<"$contexts")
+    placedPass=$(jq -r 'length' <<<"$placed")
+    waitingTesters=$(jq -r 'group_by(.who) | map(select(all(.[]; .k != .m)) | .[0].who
+                            + " (" + (map(.k) | sort | join(", ")) + " of " + .[0].m + ")") | join(", ")' <<<"$placed")
   fi
 
   # Gate 2: every check has to have passed. Pending, failing or
@@ -306,9 +326,9 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     #   - a change to the add-on's code (archicad-addon/Sources/) or to a
     #     check in archicad-addon/Test/checks/: a trusted tester's
     #     community test of the head passed. The steward labels both
-    #     needs-test; the runners run the pull request's own checks, or
-    #     every check when it has none, so a change no check names is
-    #     still run against all of them;
+    #     needs-test; the runners run the pull request's own checks and
+    #     those of the commands its change reaches (every check on a new
+    #     Archicad version, or when no check reaches the change);
     #   - one labelled needs-try (a dialog, the palette, a menu, which no
     #     check reaches; the steward labels a change to builtin-scripts/
     #     and a pull request with a "## Try it in Archicad" section): a
@@ -426,6 +446,39 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       if { [ "$hasCheck" = "true" ] || [ "$changesAddOn" = "true" ]; } && [ -z "$passedTests" ]; then
         echo "skip: waiting for a trusted tester's community test of $headOid (it changes the add-on or a check)"
         echo "::endgroup::"; continue
+      fi
+      # The first version's pass is not the tester's last word: the runner
+      # tests its other Archicad versions next, and a failure there blocks
+      # (gate 1). #3783 merged on AC27's pass while AC25 and AC26 were still
+      # being tested. A runner that says where each result stands in its pass
+      # ("version 2 of 5") is waited for until it posted its last version (at
+      # most BOT_TEST_LAST_VERSION_HOURS, default 6, after the first trusted
+      # pass, for a runner that stopped partway); archicad_test_status.yml
+      # starts this workflow after that last version. A runner that does not
+      # say it gets BOT_TEST_SETTLE_MINUTES (default 10) after the first
+      # trusted pass, and archicad_test_status.yml starts this workflow then.
+      if [ -n "$passedTests" ] && [ -n "$firstPass" ]; then
+        if [ -n "$waitingTesters" ]; then
+          cap=${BOT_TEST_LAST_VERSION_HOURS:-6}
+          case "$cap" in ''|*[!0-9]*) cap=6 ;; esac
+          wait=$(( cap * 3600 ))
+          why="until the last Archicad version of $waitingTesters is in"
+        elif [ "$(wc -w <<<"$passedTests")" -gt "${placedPass:-0}" ]; then
+          # a trusted pass without a place: an older runner's, whose other
+          # versions may still come
+          settle=${BOT_TEST_SETTLE_MINUTES:-10}
+          case "$settle" in ''|*[!0-9]*) settle=10 ;; esac
+          wait=$(( settle * 60 ))
+          why="for the tester's other Archicad versions"
+        else
+          wait=0   # every trusted pass says where it stands, and each tester's last version is in
+        fi
+        passAge=$(( $(date -u +%s) - $(date -u -d "$firstPass" +%s) ))
+        if [ "$passAge" -lt "$wait" ]; then
+          until=$(date -u -d "@$(( $(date -u -d "$firstPass" +%s) + wait ))" +"%d %b %H:%M")
+          echo "skip: a trusted tester passed it ($passedTests); waiting $why (at most until $until UTC)"
+          echo "::endgroup::"; continue
+        fi
       fi
       if [ "$needsTry" = "true" ] && [ -z "$worksBy" ]; then
         echo "skip: waiting for a trusted tester to try $headOid by hand (needs-try)"
@@ -614,12 +667,14 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
           || echo "::warning::could not start the next part of #$issue"
       fi
     fi
-    # A field-coverage issue's pull request: field_coverage_issues.yml closes the
+    # A field-coverage or api-coverage issue's pull request: its workflow closes the
     # issue and opens the next one, which a merge with this token would not start.
-    # It sorts out itself which merges are its own; its runs are cheap.
+    # Each sorts out itself which merges are its own; their runs are cheap.
     case "$headName" in claude/issue-*)
-      gh workflow run field_coverage_issues.yml --repo "$REPO" --ref main \
-        || echo "::warning::could not start field_coverage_issues.yml after #$pr" ;;
+      for workflow in field_coverage_issues.yml api_coverage_issues.yml; do
+        gh workflow run "$workflow" --repo "$REPO" --ref main \
+          || echo "::warning::could not start $workflow after #$pr"
+      done ;;
     esac
   fi
   echo "::endgroup::"

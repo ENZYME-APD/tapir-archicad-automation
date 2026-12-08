@@ -153,8 +153,8 @@
         '更新或移除',
     'Updating':
         '更新',
-    'When the runner on GitHub is newer than yours, the runner says so in its log when it starts. Download it again (step 2) and extract it over the old folder. Your answers and your token are kept.':
-        '当 GitHub 上的运行器比你的新时，运行器启动时会在日志中提示。重新下载（第 2 步），并解压覆盖旧文件夹。你的回答和 token 都会保留。',
+    'The runner keeps itself up to date: when the runner on GitHub is newer than yours, it updates itself between two tests and starts again. Your answers and your token are kept. An older runner cannot do this yet: download it again once (step 2) and extract it over the old folder.':
+        '运行器会自动保持最新：当 GitHub 上的运行器比你的新时，它会在两次测试之间自行更新并重新启动。你的回答和 token 都会保留。旧版运行器还不能这样做：请重新下载一次（第 2 步），并解压覆盖旧文件夹。',
     'Removing it':
         '移除',
     'Close Archicad and the runner\'s window.':

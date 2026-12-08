@@ -64,6 +64,8 @@
     'Move the lines or the arc of an angle dimension': 'Die Linien oder den Bogen einer Winkelbemaßung verschieben',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Löschen Sie sie und erstellen Sie sie mit <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> neu.',
+    'Give the texts of a level or radial dimension a leader line':
+        'Den Texten einer Höhenkote oder Radiusbemaßung eine Hinweislinie geben',
     'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
         'Das Kontrollkästchen „Statische Bemaßung“ oder die Optionen für mehrschichtige Bauteile (gesamt, Kern, Referenzlinie) einer Linearbemaßung ändern',
     'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
@@ -257,5 +259,9 @@
     'Read the voltage drop of an electrical circuit in volts or percent':
         'Den Spannungsfall eines Stromkreises in Volt oder Prozent lesen',
     'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':
-        'Berechnen Sie ihn selbst aus <code>demandLoad</code>, <code>voltage</code> und <code>estimatedCableLength</code> des Stromkreises aus <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> und der <code>crossSectionalArea</code> seines Leitungstyps aus <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; einphasig etwa 2 × Länge × Strom (<code>demandLoad</code> / <code>voltage</code>) × 0,0175 / Querschnitt Volt für Kupfer. Das <code>voltageDrop</code>, das Archicad liefert, ist keiner.'
+        'Berechnen Sie ihn selbst aus <code>demandLoad</code>, <code>voltage</code> und <code>estimatedCableLength</code> des Stromkreises aus <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> und der <code>crossSectionalArea</code> seines Leitungstyps aus <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; einphasig etwa 2 × Länge × Strom (<code>demandLoad</code> / <code>voltage</code>) × 0,0175 / Querschnitt Volt für Kupfer. Das <code>voltageDrop</code>, das Archicad liefert, ist keiner.',
+    'Turn a straight or trapezoid wall into a polygonal one, or back':
+        'Eine gerade oder trapezförmige Wand in eine polygonale umwandeln, oder zurück',
+    'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
+        'Erstellen Sie die neue Wand mit <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> und <code>polygonOutline</code>) und löschen Sie die alte mit <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> ändert den Umriss einer Wand, die bereits polygonal ist.'
 });

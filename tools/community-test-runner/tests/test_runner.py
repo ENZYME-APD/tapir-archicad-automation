@@ -52,8 +52,15 @@ class FakeArchicad:
         if command == "CreateWalls":
             return {"elements": [{"error": {"code": -2130313112, "message": "refused"}} if w.get("refuse") else self._new("Wall")
                                  for w in p["wallsData"]]}
+        if command == "UnlockElements":
+            for e in p["elements"]:
+                self.elements.get(e["elementId"]["guid"], {}).pop("locked", None)
+            return {"executionResults": [{"success": True} for _ in p["elements"]]}
         if command == "DeleteElements":
             guids = [e["elementId"]["guid"] for e in p["elements"]]
+            if any(self.elements.get(g, {}).get("locked") for g in guids):
+                return {"executionResults": [{"success": False, "error": {"code": -2130313113, "message": "locked"}}
+                                             for _ in guids]}
             if self.fixed:
                 results = []
                 for g in guids:
@@ -249,6 +256,92 @@ class EngineTest(unittest.TestCase):
         self.assertEqual([(row["check"], row["step"], row["what"]) for row in raised.exception.rows],
                          [("stuck", "#2", "connection")])
         self.assertIn("Hang", raised.exception.rows[0]["detail"])
+
+    def _left_behind_specs(self):
+        """leaves.json makes a wall it does not delete (creates: false), next.json needs a project without walls."""
+        folder = Path(tempfile.mkdtemp())
+        leaves = folder / "leaves.json"
+        leaves.write_text(json.dumps({"title": "leaves", "requiresEmpty": ["Zone"], "steps": [
+            {"command": "CreateWalls", "creates": False, "params": {"wallsData": [{}]}}]}), encoding="utf-8")
+        following = folder / "next.json"
+        following.write_text(json.dumps({"title": "next", "steps": [
+            {"command": "GetStories", "creates": False, "expect": [{"path": "actStory", "eq": 0}]}]}), encoding="utf-8")
+        return leaves, following
+
+    def test_what_a_check_leaves_behind_is_deleted_before_the_next_one(self):
+        # #3782: a check left a wall, and every later check stopped at 'scratch project'.
+        fake = FakeArchicad()
+        rows, _ = r.run_checks(fake, list(self._left_behind_specs()))
+        self.assertEqual(fake.elements, {})
+        self.assertEqual([(row["file"], row["what"], row["ok"]) for row in rows],
+                         [("leaves.json", r.LEFT_BEHIND, None), ("next.json", "actStory", True)])
+        self.assertIn("left 1 Wall element(s) behind, which the runner deleted", rows[0]["detail"])
+        body = r.comment_body(rows, "30 GER", "2.2.1", "abcdef123")
+        self.assertTrue(body.startswith("tapir-test: AC30 GER PASS 1/1 "))
+        self.assertIn("2 checks, 1 of 1 rows passed.", body)  # the note is not a skipped row
+        self.assertIn("- `leaves.json`: 0 of 0 rows passed; it left 1 Wall element(s) behind", body)
+        self.assertIn("| leaves | - | `left behind` | note |", r.report(rows, "30", "2.2.1", "abcdef123"))
+
+    def test_left_behind_zones_go_before_walls(self):
+        fake = FakeArchicad()
+        fake._new("Wall")
+        fake._new("Zone")
+        deleted = []
+
+        def send(command, params=None, timeout=None):
+            if command == "DeleteElements":
+                deleted.append(fake.elements[params["elements"][0]["elementId"]["guid"]]["kind"])
+            return fake(command, params, timeout)
+        note, remaining = r.clear_left_behind(send, ["Wall", "Zone"], set())
+        self.assertEqual(deleted, ["Zone", "Wall"])
+        self.assertEqual((remaining, fake.elements), (set(), {}))
+        self.assertIn("1 Wall, 1 Zone element(s)", note)
+
+    def test_locked_elements_left_behind_are_unlocked_and_deleted(self):
+        # A check that locked two walls and failed before unlocking them stopped 96 later checks of a combined
+        # build at 'scratch project'.
+        fake = FakeArchicad()
+        fake._new("Wall", locked=True)
+        fake._new("Zone")
+        note, remaining = r.clear_left_behind(fake, ["Wall", "Zone"], set())
+        self.assertEqual((remaining, fake.elements), (set(), {}))
+        self.assertIn("which the runner unlocked and deleted before the next check", note)
+        self.assertEqual(fake.calls.count("UnlockElements"), 1)
+
+    def test_nothing_is_unlocked_when_every_delete_works(self):
+        fake = FakeArchicad()
+        fake._new("Wall")
+        note, _ = r.clear_left_behind(fake, ["Wall"], set())
+        self.assertNotIn("UnlockElements", fake.calls)
+        self.assertIn("which the runner deleted before", note)
+
+    def test_the_elements_of_the_template_stay(self):
+        fake = FakeArchicad()
+        fake._new("Wall")  # in the project before the run: the template's, never deleted
+        rows, _ = r.run_checks(fake, list(self._left_behind_specs()))
+        self.assertEqual(len(fake.elements), 1)
+        self.assertIn("left 1 Wall", rows[0]["detail"])
+        self.assertEqual((rows[1]["what"], rows[1]["detail"]),
+                         ("scratch project", "the project already contains 1 Wall element(s)"))
+        leaves, _ = self._left_behind_specs()
+        # In a saved project nothing runs and nothing is deleted.
+        fake = FakeArchicad(untitled=False)
+        fake._new("Wall")
+        r.run_checks(fake, [leaves])
+        self.assertNotIn("DeleteElements", fake.calls)
+
+    def test_an_element_the_runner_cannot_delete_names_the_check_that_left_it(self):
+        fake = FakeArchicad()
+
+        def send(command, params=None, timeout=None):
+            if command == "DeleteElements":
+                return {"executionResults": [{"success": False, "error": {"code": -2130313113, "message": "locked"}}]}
+            return fake(command, params, timeout)
+        rows, _ = r.run_checks(send, list(self._left_behind_specs()))
+        self.assertIn("could not delete 1 of them", rows[0]["detail"])
+        self.assertIn("locked", rows[0]["detail"])
+        self.assertEqual((rows[1]["what"], rows[1]["ok"]), ("scratch project", False))
+        self.assertIn("(left behind by leaves.json)", rows[1]["detail"])
 
     def test_report_first_line_is_machine_readable(self):
         rows = [{"check": "c", "step": "s", "what": "w", "ok": True, "detail": "d"},

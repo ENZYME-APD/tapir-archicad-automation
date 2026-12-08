@@ -2,7 +2,7 @@
   "title": "SetDetailsOfElements changes the display order of a hatch in a 3D Document while the floor plan is active, and of a floor plan hatch in the same call (#3549)",
   "minTapir": "2.1.1",
   "minArchicad": "27",
-  "requiresEmpty": [ "Hatch" ],
+  "requiresEmpty": [],
   "steps": [
     {
       "id": "floor plan",

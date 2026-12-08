@@ -49,7 +49,8 @@
    jsDelivr's copy (cdn.jsdelivr.net/gh/<repository>@<branch>/<path>) when GitHub has failed or not
    answered within three seconds, and the first good answer is used: some visitors' networks reach
    GitHub's raw files very slowly. jsDelivr keeps a branch's file for up to 12 hours, so it is only the
-   second source. The live figures and the pages that read data from the repository use it; a page
+   second source; site_data.yml and api_coverage.yml refresh its copy of each file they publish
+   (.github/scripts/purge_jsdelivr.sh). The live figures and the pages that read data from the repository use it; a page
    script that runs before this one (the coverage pages' own scripts) waits for DOMContentLoaded. */
 (function () {
     'use strict';
@@ -1294,7 +1295,8 @@
     // Reads a file as 'json', 'text' or 'arrayBuffer'. A file on raw.githubusercontent.com is also read from jsDelivr
     // once GitHub has failed or not answered within MIRROR_AFTER_MS, and the first good answer wins;
     // the other read is stopped. Some networks reach GitHub's raw files slowly. jsDelivr keeps a branch's
-    // file for up to 12 hours, so its copy can be older, which is why it is only the second source.
+    // file for up to 12 hours, so its copy can be older, which is why it is only the second source; the
+    // workflows that publish the data branches refresh it (.github/scripts/purge_jsdelivr.sh).
     function readData (url, type) {
         var as = type === 'text' || type === 'arrayBuffer' ? type : 'json';
         var mirror = mirrorOf (url);

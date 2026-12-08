@@ -64,6 +64,8 @@
     'Move the lines or the arc of an angle dimension': '角度寸法の線または円弧を移動する',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         '削除してから、<a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> で作成し直してください。',
+    'Give the texts of a level or radial dimension a leader line':
+        'レベル寸法または半径寸法のテキストに引出線を付ける',
     'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
         '直線寸法の「静的寸法」チェックボックスまたは複層要素のオプション（全体、コア、基準線）を変更する',
     'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
@@ -253,5 +255,9 @@
     'Read the voltage drop of an electrical circuit in volts or percent':
         '電気回路の電圧降下をボルトまたはパーセントで読む',
     'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':
-        '<a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> の回路の <code>demandLoad</code>、<code>voltage</code>、<code>estimatedCableLength</code> と、<a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a> の配線タイプの <code>crossSectionalArea</code> から自分で計算します。単相・銅線ならおよそ 2 × 長さ × 電流 (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / 断面積 ボルトです。Archicad が返す <code>voltageDrop</code> は電圧降下ではありません。'
+        '<a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> の回路の <code>demandLoad</code>、<code>voltage</code>、<code>estimatedCableLength</code> と、<a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a> の配線タイプの <code>crossSectionalArea</code> から自分で計算します。単相・銅線ならおよそ 2 × 長さ × 電流 (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / 断面積 ボルトです。Archicad が返す <code>voltageDrop</code> は電圧降下ではありません。',
+    'Turn a straight or trapezoid wall into a polygonal one, or back':
+        '直線または台形の壁を多角形の壁に変える、またはその逆',
+    'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
+        '<a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> と <code>polygonOutline</code>）で新しい壁を作成し、古い壁を <a href="../archicad-addon/#DeleteElements">DeleteElements</a> で削除します。すでに多角形の壁の輪郭は <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> で変更できます。'
 });

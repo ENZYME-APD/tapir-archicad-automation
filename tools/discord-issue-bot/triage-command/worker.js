@@ -1,10 +1,13 @@
-// The /triage slash command of the Discord issue bot.
+// The /triage slash command and the "File as issue" message command of the
+// Discord issue bot.
 //
-// Discord sends a slash command to an HTTPS endpoint; GitHub Actions cannot
-// listen for it. This Cloudflare Worker is that endpoint. It checks Discord's
+// Discord sends a command to an HTTPS endpoint; GitHub Actions cannot listen
+// for it. This Cloudflare Worker is that endpoint. It checks Discord's
 // signature, checks that the person is allowed, and starts the "Discord Issue
-// Bot" workflow with workflow_dispatch - nothing else. It never reads
-// messages, never creates issues and never sees the Discord bot token.
+// Bot" workflow with workflow_dispatch - nothing else: /triage scans the
+// channels now, "File as issue" (a message's Apps menu) files the message it
+// was used on. It never reads messages, never creates issues and never sees
+// the Discord bot token.
 //
 // Its Cron Trigger (wrangler.toml) also starts the hourly count of the release
 // downloads, Site Data's run with downloads_only, every hour: GitHub's own
@@ -26,8 +29,14 @@ const MAX_LOOKBACK_MINUTES = 10080; // one week
 const MAX_SIGNATURE_AGE_SECONDS = 300;
 const EPHEMERAL = 64; // only the person who ran the command sees the reply
 
+const FILE_AS_ISSUE = 'File as issue'; // the message command's name, as register_command.py registers it
+const SNOWFLAKE = /^\d{15,22}$/; // a Discord ID
+const MAX_NAME_LENGTH = 100;
+
 const PING = 1;
 const APPLICATION_COMMAND = 2;
+const CHAT_INPUT = 1; // a slash command
+const MESSAGE = 3; // a command in a message's Apps menu
 const PONG = 1;
 const CHANNEL_MESSAGE = 4;
 const DEFERRED_CHANNEL_MESSAGE = 5;
@@ -105,6 +114,22 @@ export function parseOptions(interaction) {
   return { dryRun, lookback };
 }
 
+// The message "File as issue" was used on, and who used it, or { error }.
+export function parsePickedMessage(interaction) {
+  const messageId = String(interaction.data?.target_id ?? '');
+  const channelId = String(interaction.channel_id ?? interaction.channel?.id ?? '');
+  if (!SNOWFLAKE.test(messageId) || !SNOWFLAKE.test(channelId)) {
+    return { error: 'Discord did not say which message to file.' };
+  }
+  const message = interaction.data?.resolved?.messages?.[messageId];
+  if (message?.author?.bot) {
+    return { error: 'That message was posted by a bot; only messages of people are filed.' };
+  }
+  const user = interaction.member?.user ?? interaction.user ?? {};
+  const pickedBy = String(user.global_name || user.username || '').slice(0, MAX_NAME_LENGTH);
+  return { channelId, messageId, pickedBy };
+}
+
 function reply(content, type = CHANNEL_MESSAGE) {
   return Response.json({ type, data: { content, flags: EPHEMERAL, allowed_mentions: { parse: [] } } });
 }
@@ -113,6 +138,12 @@ export async function dispatchWorkflow(env, { dryRun, lookback }, fetchImpl = fe
   const inputs = { dry_run: dryRun ? 'true' : 'false' };
   if (lookback !== null) inputs.lookback_minutes = String(lookback);
   return dispatch(env, env.WORKFLOW_FILE || DEFAULT_WORKFLOW, inputs, fetchImpl);
+}
+
+export async function dispatchPickedMessage(env, { channelId, messageId, pickedBy }, fetchImpl = fetch) {
+  return dispatch(env, env.WORKFLOW_FILE || DEFAULT_WORKFLOW, {
+    dry_run: 'false', picked_channel_id: channelId, picked_message_id: messageId, picked_by: pickedBy,
+  }, fetchImpl);
 }
 
 // Starts Site Data with downloads_only: the release downloads, the marketplace list and
@@ -167,15 +198,19 @@ async function followUp(interaction, content, env, fetchImpl) {
 // work that continues after the immediate answer.
 export async function handleInteraction(interaction, env, { fetchImpl = fetch, defer = () => {} } = {}) {
   if (interaction.type === PING) return Response.json({ type: PONG });
-  if (interaction.type !== APPLICATION_COMMAND || interaction.data?.name !== 'triage') {
+  const commandType = interaction.data?.type ?? CHAT_INPUT;
+  const isTriage = commandType === CHAT_INPUT && interaction.data?.name === 'triage';
+  const isFileAsIssue = commandType === MESSAGE && interaction.data?.name === FILE_AS_ISSUE;
+  if (interaction.type !== APPLICATION_COMMAND || !(isTriage || isFileAsIssue)) {
     return reply('Unknown command.');
   }
   if (env.DISCORD_GUILD_ID && interaction.guild_id !== env.DISCORD_GUILD_ID) {
     return reply('This command only works on the Tapir server.');
   }
   if (!isAllowed(interaction, env)) {
-    return reply('You are not allowed to run /triage.');
+    return reply(isTriage ? 'You are not allowed to run /triage.' : 'You are not allowed to file messages as issues.');
   }
+  if (isFileAsIssue) return fileAsIssue(interaction, env, fetchImpl, defer);
   const parsed = parseOptions(interaction);
   if (parsed.error) return reply(parsed.error);
 
@@ -192,6 +227,25 @@ export async function handleInteraction(interaction, env, { fetchImpl = fetch, d
       }
     } catch (error) {
       message = 'The scan did not start: GitHub could not be reached.';
+    }
+    await followUp(interaction, message, env, fetchImpl);
+  })());
+  return Response.json({ type: DEFERRED_CHANNEL_MESSAGE, data: { flags: EPHEMERAL } });
+}
+
+function fileAsIssue(interaction, env, fetchImpl, defer) {
+  const picked = parsePickedMessage(interaction);
+  if (picked.error) return reply(picked.error);
+  defer((async () => {
+    let message;
+    try {
+      const status = await dispatchPickedMessage(env, picked, fetchImpl);
+      message = status === 204
+        ? 'Filing that message as an issue. The bot replies to it with the issue\'s link in a minute or two; '
+          + 'a message filed before is not filed again.'
+        : `The message was not filed. ${describeFailure(status)}`;
+    } catch (error) {
+      message = 'The message was not filed: GitHub could not be reached.';
     }
     await followUp(interaction, message, env, fetchImpl);
   })());

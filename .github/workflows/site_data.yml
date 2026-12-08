@@ -279,3 +279,5 @@ jobs:
           fi
           git commit -q -m "Update the site data"
           git push -q origin HEAD:site-data
+          # The website reads these files from jsDelivr when GitHub is slow; refresh its copy now.
+          "$GITHUB_WORKSPACE/.github/scripts/purge_jsdelivr.sh" site-data
