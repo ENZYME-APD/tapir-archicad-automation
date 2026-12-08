@@ -3,13 +3,31 @@
   "minTapir": "2.0.1",
   "steps": [
     {
-      "id": "a surface to assign",
-      "command": "GetAttributesByType",
+      "id": "a new surface to assign, which no template's panel class has already (#3799)",
+      "command": "CreateSurfaces",
       "creates": false,
-      "params": { "attributeType": "Surface" },
-      "save": { "surfA": "attributes[1].attributeId.guid" },
+      "params": {
+        "surfaceDataArray": [
+          {
+            "name": "Tapir check curtain wall panel surface",
+            "materialType": "Glass",
+            "ambientReflection": 40,
+            "diffuseReflection": 60,
+            "specularReflection": 30,
+            "transparency": 50,
+            "shine": 1500,
+            "transparencyAttenuation": 200,
+            "emissionAttenuation": 0,
+            "surfaceColor": { "red": 0.3, "green": 0.5, "blue": 0.7 },
+            "specularColor": { "red": 1.0, "green": 1.0, "blue": 1.0 },
+            "emissionColor": { "red": 0.0, "green": 0.0, "blue": 0.0 }
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "save": { "surfA": "attributeIds[0].attributeId.guid" },
       "expect": [
-        { "path": "attributes[1].attributeId.guid", "exists": true, "name": "the project has two surfaces" }
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "the surface is created" }
       ]
     },
     {
@@ -193,6 +211,12 @@
         { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.04, "name": "panel class still 40 mm thick" },
         { "path": "detailsOfElements[0].details.frameClasses[0].frameContour.a1", "approx": 0.03, "name": "frame class still 60 mm wide" }
       ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "Surface", "attributeId": { "attributeId": { "guid": "${surfA}" } } } ] }
     }
   ]
 }
