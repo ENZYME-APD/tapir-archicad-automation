@@ -165,6 +165,8 @@ jobs:
           base=$(git rev-parse -q --verify HEAD || true)
           git commit -q -m "Update the Archicad API, Grasshopper and field coverage checklists"
           if git push -q origin HEAD:api-coverage; then
+            # The website reads these files from jsDelivr when GitHub is slow; refresh its copy now.
+            "$GITHUB_WORKSPACE/.github/scripts/purge_jsdelivr.sh" api-coverage
             exit 0
           fi
           # A newer run may have pushed meanwhile: it had newer data, so give way.
