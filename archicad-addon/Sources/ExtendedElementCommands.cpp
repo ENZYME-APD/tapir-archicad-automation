@@ -2279,7 +2279,6 @@ void AddRadialDimensionDetails (GS::ObjectState& details, const API_Element& ele
     details.Add ("textContent", radial.note.contentType == API_NoteContent_Custom ? "Custom" : "Measured");
     details.Add ("showOrigin", radial.showOrigo);
     details.Add ("onlyDimensionText", radial.onlyDimensionText);
-    details.Add ("textLeaderLine", radial.note.useLeaderLine);
     details.Add ("prefix", GetRadialDimensionPrefix (element));
     details.Add ("textBox", CreateDimensionNoteObjectState (radial.note));
 }
@@ -2441,10 +2440,6 @@ static const char* RadialDimensionSettingsSchemaProperties = R"(
                         "type": "boolean",
                         "description": "Optional. Whether only the dimension text is shown, without the dimension line (onlyDimensionText)."
                     },
-                    "textLeaderLine": {
-                        "type": "boolean",
-                        "description": "Optional. Whether the dimension text has a leader line (note.useLeaderLine), as GetDetailsOfElements returns it. The dimension is read back, and the item fails, naming textLeaderLine, when Archicad did not keep it: the DevKit lists only angle dimensions, floor plan dimensions and hatches as notes that can be given a leader line."
-                    },
                     "prefix": {
                         "type": "string",
                         "description": "Optional. The text shown before the measured radius, e.g. R in R 7.55 (prefix, prefixUStr); an empty string removes it. GetDetailsOfElements returns it as prefix."
@@ -2551,10 +2546,6 @@ static GS::Optional<GS::ObjectState> ApplyRadialDimensionSettings (const GS::Obj
     if (parameters.Get ("onlyDimensionText", radial.onlyDimensionText) && mask != nullptr) {
         ACAPI_ELEMENT_MASK_SET (*mask, API_RadialDimensionType, onlyDimensionText);
     }
-    // Whether the dimension text has a leader line (#3794).
-    if (parameters.Get ("textLeaderLine", radial.note.useLeaderLine) && mask != nullptr) {
-        ACAPI_ELEMENT_MASK_SET (*mask, API_RadialDimensionType, note.useLeaderLine);
-    }
 
     // The custom text is passed through contentUStr, as the DevKit's Element_Test does in
     // Do_RadialDimension_Edit.
@@ -2638,9 +2629,6 @@ static GS::UniString GetRadialDimensionSettingsNotKept (const GS::ObjectState& p
     }
     if (parameters.Contains ("onlyDimensionText") && have.onlyDimensionText != want.onlyDimensionText) {
         notKept += have.onlyDimensionText ? GS::UniString (" onlyDimensionText is true.") : GS::UniString (" onlyDimensionText is false.");
-    }
-    if (parameters.Contains ("textLeaderLine") && have.note.useLeaderLine != want.note.useLeaderLine) {
-        notKept += have.note.useLeaderLine ? GS::UniString (" textLeaderLine is true.") : GS::UniString (" textLeaderLine is false.");
     }
     if (parameters.Contains ("customText") && have.note.contentType != API_NoteContent_Custom) {
         notKept += " the text is the measured radius, not customText.";

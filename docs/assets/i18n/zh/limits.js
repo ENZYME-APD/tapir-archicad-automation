@@ -64,8 +64,8 @@
     'Move the lines or the arc of an angle dimension': '移动角度标注的线或弧',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         '删除它，然后用 <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> 重新创建。',
-    'Give the texts of a level dimension a leader line':
-        '为标高标注的文字添加引线',
+    'Give the texts of a level or radial dimension a leader line':
+        '为标高标注或半径标注的文字添加引线',
     'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
         '更改线性标注的“静态标注”复选框或多层构件选项（总厚度、核心、参考线）',
     'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':

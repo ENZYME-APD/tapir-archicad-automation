@@ -1,6 +1,7 @@
 {
-  "title": "Radial dimensions: textLeaderLine written by CreateRadialDimensions and ModifyRadialDimensions and read back by GetDetailsOfElements (#3794 part 2)",
+  "title": "Radial dimensions: Archicad does not keep a leader line on the dimension text (note.useLeaderLine written by SetElementFields reads back false), the limits page's row of #3794 part 2",
   "minTapir": "2.2.1",
+  "minArchicad": "29",
   "steps": [
     {
       "id": "a circle with a 2 m radius (centre x 1060, y 900)",
@@ -10,47 +11,39 @@
       "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "circle created" } ]
     },
     {
-      "id": "radial dimension created without a leader line",
+      "id": "a radial dimension of the circle",
       "command": "CreateRadialDimensions",
       "params": {
         "radialDimensionsData": [
-          { "elementId": { "guid": "${c}" }, "dimensionLineEnd": { "x": 1063.0, "y": 900.0 }, "textLeaderLine": false }
+          { "elementId": { "guid": "${c}" }, "dimensionLineEnd": { "x": 1063.0, "y": 900.0 } }
         ]
       },
       "save": { "d": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "radial dimension created" } ]
+    },
+    {
+      "id": "the leader line of the new dimension",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ], "fields": [ "note.useLeaderLine" ] },
       "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "created, and the command read textLeaderLine back" }
+        { "path": "elementFields[0].fields.note.useLeaderLine", "eq": false, "name": "no leader line" }
       ]
     },
     {
-      "id": "no leader line read back",
-      "command": "GetDetailsOfElements",
+      "id": "SetElementFields writes note.useLeaderLine true",
+      "command": "SetElementFields",
       "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].type", "eq": "RadialDimension", "name": "a radial dimension" },
-        { "path": "detailsOfElements[0].details.textLeaderLine", "eq": false, "name": "no leader line, as created" }
-      ]
+      "params": { "elementsWithFields": [ { "elementId": { "guid": "${d}" }, "fields": { "note.useLeaderLine": true } } ] },
+      "expect": [ { "path": "executionResults[0]", "exists": true, "name": "answered" } ]
     },
     {
-      "id": "ModifyRadialDimensions turns the leader line on (the case the DevKit does not list)",
-      "command": "ModifyRadialDimensions",
+      "id": "the leader line after the write",
+      "command": "GetElementFields",
       "creates": false,
-      "params": {
-        "radialDimensionsWithDetails": [ { "elementId": { "guid": "${d}" }, "textLeaderLine": true } ]
-      },
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ], "fields": [ "note.useLeaderLine" ] },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "leader line turned on (an error naming textLeaderLine means Archicad did not keep it)" }
-      ]
-    },
-    {
-      "id": "the leader line after the change",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.textLeaderLine", "eq": true, "name": "leader line kept" },
-        { "path": "detailsOfElements[0].details.radius", "approx": 2.0, "name": "still measures 2 m" }
+        { "path": "elementFields[0].fields.note.useLeaderLine", "eq": false, "name": "Archicad did not keep the leader line (the limits page's row)" }
       ]
     }
   ]

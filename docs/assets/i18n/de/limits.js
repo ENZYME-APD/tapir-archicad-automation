@@ -64,8 +64,8 @@
     'Move the lines or the arc of an angle dimension': 'Die Linien oder den Bogen einer Winkelbemaßung verschieben',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Löschen Sie sie und erstellen Sie sie mit <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> neu.',
-    'Give the texts of a level dimension a leader line':
-        'Den Texten einer Höhenkote eine Hinweislinie geben',
+    'Give the texts of a level or radial dimension a leader line':
+        'Den Texten einer Höhenkote oder Radiusbemaßung eine Hinweislinie geben',
     'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
         'Das Kontrollkästchen „Statische Bemaßung“ oder die Optionen für mehrschichtige Bauteile (gesamt, Kern, Referenzlinie) einer Linearbemaßung ändern',
     'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
