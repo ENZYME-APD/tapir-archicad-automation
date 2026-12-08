@@ -21,6 +21,42 @@
     {
      "text": "CreateCameras and ModifyCameras set the frames the animation waits at a camera, GetCameras also reads the Bezier direction of the path and the cameras the animation shows, and CreateShells and ModifyShells set a shell's Junction Order.",
      "highlight": false
+    },
+    {
+     "text": "CreateBeams and ModifyBeams set a beam's junction sequence, CreateColumns and ModifyColumns a column's Relation to Zones, CreateMeshes and ModifyMeshes whether a mesh's cover fill uses the surface fill, and CreateRoofs and ModifyRoofs a roof's Junction Order.",
+     "highlight": false
+    },
+    {
+     "text": "CreateColumns and ModifyColumns set a column's Relation to Zones, CreateMeshes and ModifyMeshes whether a mesh's cover fill uses the surface fill, and CreateRoofs and ModifyRoofs a roof's Junction Order; GetDetailsOfElements also reads a beam's junction sequence.",
+     "highlight": false
+    },
+    {
+     "text": "CreateColumns and ModifyColumns set a column's Relation to Zones, and GetDetailsOfElements also reads a beam's junction sequence, a roof's Junction Order, whether a mesh's cover fill uses the surface fill, and the home story link of beams, columns, meshes and roofs.",
+     "highlight": false
+    },
+    {
+     "text": "CreateSections now says, when Archicad refuses a section, whether the Section tool's default layer and marker library part exist.",
+     "highlight": false
+    },
+    {
+     "text": "CreateCurtainWalls says which frame, panel, junction or accessory library parts are missing from the loaded libraries when Archicad refuses to create a curtain wall.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyRailings sets the top rail end model of a railing's default node (end type, connections, extrusions, fillet and arc), and GetDetailsOfElements reads it back.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyCurtainWalls sets a curtain wall's relation to zones, its theoretical inside and outside borders and the position of its boundary frames, and GetDetailsOfElements reads them.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyCurtainWalls can flip a curtain wall's default junctions and accessories (junction, accessory), and GetDetailsOfElements reads them with their category and library part.",
+     "highlight": false
+    },
+    {
+     "text": "GetDetailsOfElements reads a curtain wall's default junction and accessory (whether they are flipped, their category and library part).",
+     "highlight": false
     }
    ],
    "count": 0
@@ -31,7 +67,11 @@
   "When an element is locked with Locking in the Edit menu, the Modify commands, SetDetailsOfElements, MoveElements and DeleteElements now say the element itself is locked, not its layer.",
   "SetDetailsOfElements reports an error instead of success when Archicad does not keep the drawIndex asked for, such as a door below its host wall.",
   "When Archicad refuses to create an element, the Create commands now name the layer, attribute or library part the project does not have, and whether it came from the tool defaults or the request, instead of only \"Failed to create new Line\".",
-  "CreateObjects, ModifyObjects, CreateLamps and ModifyLamps keep the height (z) you give instead of leaving the object at level 0."
+  "CreateObjects, ModifyObjects, CreateLamps and ModifyLamps keep the height (z) you give instead of leaving the object at level 0.",
+  "When CreateLabels cannot create a label, its error now names the layer the label was to go on and says whether that layer exists.",
+  "CreateLabels creates a label without a layerIndex also in templates whose Label tool settings name a layer the project does not have, placing it on the Archicad Layer instead of failing.",
+  "CreateCircles, CreateLines and the other Create commands no longer fail with \"Failed to create new ...\" when the layer of the tool defaults is not in the project; the element is placed on the Archicad Layer.",
+  "When CreateDetailMarkers or CreateWorksheetMarkers cannot place a marker, the error now says whether the tool's default layer and marker symbol are missing from the project."
  ],
  "newScripts": [],
  "newCommands": []
