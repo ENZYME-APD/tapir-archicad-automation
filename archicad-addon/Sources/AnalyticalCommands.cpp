@@ -1221,6 +1221,50 @@ GS::ObjectState CreateAnalyticalElement (const API_Guid& classID, const char* ty
     return CreateElementIdObjectState (element.header.guid);
 }
 
+// Creates the items of CreateAnalyticalSupports or CreateAnalyticalLinks in one undo step; createItem (i) creates
+// item i and returns its result item. When Archicad throws while it creates one, ACAPI_CallUndoableCommand returns
+// APIERR_COMMANDFAILED and the step loses every item, so one item failed the whole command (#3842). Then each item
+// without an element is created again in an undo step of its own: the one Archicad throws on gets an error item
+// of its own, and the others are created. An item whose element is still there after the failed step is kept, not
+// created twice, and an error item of the first step (which made nothing) is kept as it is.
+template <typename CreateItem>
+GSErrCode CreateAnalyticalItems (const char* undoString, const char* typeName, UIndex count, const CreateItem& createItem, GS::Array<GS::ObjectState>& results)
+{
+    GS::Array<GS::ObjectState> batch;
+    const GSErrCode err = ACAPI_CallUndoableCommand (undoString, [&] () -> GSErrCode {
+        for (UIndex i = 0; i < count; ++i) {
+            batch.Push (createItem (i));
+        }
+        return NoError;
+    });
+    if (err != APIERR_COMMANDFAILED) {
+        results = batch;
+        return err;
+    }
+
+    for (UIndex i = 0; i < count; ++i) {
+        if (i < batch.GetSize ()) {
+            const API_Guid guid = GetGuidFromElementsArrayItem (batch[i]);
+            API_Elem_Head head = {};
+            head.guid = guid;
+            if (guid == APINULLGuid || ACAPI_Element_GetHeader (&head) == NoError) {
+                results.Push (batch[i]);
+                continue;
+            }
+        }
+        GS::ObjectState result;
+        const GSErrCode itemErr = ACAPI_CallUndoableCommand (undoString, [&] () -> GSErrCode {
+            result = createItem (i);
+            return NoError;
+        });
+        if (itemErr != NoError) {
+            result = CreateErrorResponse (itemErr, GS::UniString::Printf ("Archicad failed while it created the %s, and created none.", typeName));
+        }
+        results.Push (result);
+    }
+    return NoError;
+}
+
 // Loads are read from and written to their API_Element with the *FromElement and SetElementFrom*
 // functions, and refer to a member part, so they start with Archicad 26 as supports and links do.
 // The curve of an edge load and the contour of a surface load (their custom data) are kept in the
@@ -5282,22 +5326,22 @@ GS::ObjectState CreateAnalyticalSupportsCommand::Execute (const GS::ObjectState&
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
 
 #ifdef ServerMainVers_2600
-    const GSErrCode undoErr = ACAPI_CallUndoableCommand ("Create Analytical Supports", [&] () -> GSErrCode {
-        for (const GS::ObjectState& supportOS : supports) {
-            API_AnalyticalSupportType support {};
-            const GS::Optional<GS::ObjectState> supportError = GetAnalyticalSupportFromObjectState (supportOS, support);
-            if (supportError.HasValue ()) {
-                elements (*supportError);
-                continue;
-            }
-            elements (CreateAnalyticalElement (API_AnalyticalSupportID, "analytical support", [&] (API_Element& element) {
-                return TAPIR_SetElementFromSupport (support, element);
-            }));
+    GS::Array<GS::ObjectState> results;
+    const GSErrCode undoErr = CreateAnalyticalItems ("Create Analytical Supports", "analytical support", supports.GetSize (), [&] (UIndex i) -> GS::ObjectState {
+        API_AnalyticalSupportType support {};
+        const GS::Optional<GS::ObjectState> supportError = GetAnalyticalSupportFromObjectState (supports[i], support);
+        if (supportError.HasValue ()) {
+            return *supportError;
         }
-        return NoError;
-    });
+        return CreateAnalyticalElement (API_AnalyticalSupportID, "analytical support", [&] (API_Element& element) {
+            return TAPIR_SetElementFromSupport (support, element);
+        });
+    }, results);
     if (undoErr != NoError) {
         return CreateErrorResponse (undoErr, "Failed to create the supports.");
+    }
+    for (const GS::ObjectState& result : results) {
+        elements (result);
     }
 #else
     for (UIndex i = 0; i < supports.GetSize (); ++i) {
@@ -5363,22 +5407,22 @@ GS::ObjectState CreateAnalyticalLinksCommand::Execute (const GS::ObjectState& pa
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
 
 #ifdef ServerMainVers_2600
-    const GSErrCode undoErr = ACAPI_CallUndoableCommand ("Create Analytical Links", [&] () -> GSErrCode {
-        for (const GS::ObjectState& linkOS : links) {
-            API_AnalyticalLinkType link {};
-            const GS::Optional<GS::ObjectState> linkError = GetAnalyticalLinkFromObjectState (linkOS, link);
-            if (linkError.HasValue ()) {
-                elements (*linkError);
-                continue;
-            }
-            elements (CreateAnalyticalElement (API_AnalyticalLinkID, "analytical link", [&] (API_Element& element) {
-                return TAPIR_SetElementFromLink (link, element);
-            }));
+    GS::Array<GS::ObjectState> results;
+    const GSErrCode undoErr = CreateAnalyticalItems ("Create Analytical Links", "analytical link", links.GetSize (), [&] (UIndex i) -> GS::ObjectState {
+        API_AnalyticalLinkType link {};
+        const GS::Optional<GS::ObjectState> linkError = GetAnalyticalLinkFromObjectState (links[i], link);
+        if (linkError.HasValue ()) {
+            return *linkError;
         }
-        return NoError;
-    });
+        return CreateAnalyticalElement (API_AnalyticalLinkID, "analytical link", [&] (API_Element& element) {
+            return TAPIR_SetElementFromLink (link, element);
+        });
+    }, results);
     if (undoErr != NoError) {
         return CreateErrorResponse (undoErr, "Failed to create the links.");
+    }
+    for (const GS::ObjectState& result : results) {
+        elements (result);
     }
 #else
     for (UIndex i = 0; i < links.GetSize (); ++i) {
