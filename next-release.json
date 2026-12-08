@@ -1,6 +1,10 @@
 {
  "version": 1,
  "since": "2.2.0",
+ "next": {
+  "version": "2.2.1",
+  "kind": "patch"
+ },
  "date": "2026-12-14",
  "groups": [
   {
@@ -56,6 +60,18 @@
     },
     {
      "text": "GetDetailsOfElements reads a curtain wall's default junction and accessory (whether they are flipped, their category and library part).",
+     "highlight": false
+    },
+    {
+     "text": "CreateArcs, CreateCircles and SetDetailsOfElements set the Line Category of an arc or circle (Drafting, Cut or Skin Separator) with lineCategory, and GetDetailsOfElements reads it.",
+     "highlight": false
+    },
+    {
+     "text": "SetSectionsAndElevationsDetails sets the length of a segmented section line and the bold, italic and underline style of the story level markers, and SetInteriorElevationsDetails sets an interior elevation segment's solid operations on zones, excluded view blocking walls, cut elements and detection by limit lines.",
+     "highlight": false
+    },
+    {
+     "text": "SetSectionsAndElevationsDetails and SetInteriorElevationsDetails set the length of a segmented section line and the bold, italic and underline style of the story level markers, and GetDetailsOfElements shows an interior elevation segment's solid operations on zones, excluded view blocking walls, cut elements and detection by limit lines.",
      "highlight": false
     }
    ],
