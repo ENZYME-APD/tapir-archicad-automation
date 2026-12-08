@@ -162,7 +162,9 @@ changed with `blankTemplate` in the configuration. Setup picks the stock templat
 defaults folder in any language (a name with the word template, "Vorlage", "Modèle", ...; then Graphisoft's
 numbering), not a special one (MEP, landscape) whose defaults may lack what the checks place, as a German
 Archicad 30 got (#3709, #3718); a template the older rule had picked is replaced by that rule when the runner
-starts; one you chose, from that folder or anywhere else, stays. Every posted result names the template in its last line. An Archicad that answers on its port but not with Tapir
+starts, and so is one whose file is gone; one you chose, from that folder or anywhere else, stays. When the template in
+`runner.json` is not the one setup (*Settings*) finds, setup shows both and asks which to keep, the found one
+first (#3786); `setup --yes` keeps yours. Every posted result names the template in its last line. An Archicad that answers on its port but not with Tapir
 (the test build did not load) stops the start after a minute, on both systems: the log then says
 what Archicad answered and that its Add-On Manager shows whether TapirAddOn is listed and loaded,
 not that a dialog waits.
@@ -332,7 +334,10 @@ A pull request adds a JSON file to `archicad-addon/Test/checks/`. Example:
   items a `[*]` path gives), `exists`; `name` labels the row. The
   expected value may use `${name}` too (`"eq": "${surface}"`).
 - Every element a step creates is deleted at the end; set `"creates": false` on steps that
-  don't create anything. `teardown` steps run last.
+  don't create anything. `teardown` steps run last. After each check the runner also deletes the
+  elements of the `requiresEmpty` types that were not in the project when the run started, so an
+  element one check could not delete does not stop the later ones at `scratch project`; the result
+  names the check that left it ("it left 1 Wall element(s) behind") in its list of check files.
 - Checks run on every language version of Archicad, each with its own template and defaults (stair
   rules, pens, layers, units). Send every value the result depends on, and prefer differences
   (one more riser adds the going) over absolute values (the run is 4.15 m), which a template can shift.
@@ -371,11 +376,17 @@ The runner installs native code from a pull request. Hence:
   posts nothing (it posted `FAIL 0/0` before). It remembers such a commit in `untested.json` in its
   state folder, so the next pass does not start Archicad for it again (`test --retest` does). A posted FAIL starts the review bot, which reads
   the failing rows and says what causes them (`claude_pr_review.yml`).
-- it never updates itself. At start (the window, `prs`, `test`, `once`, `poll`) it compares its own
-  Python files with `main`'s, through GitHub's listing of this folder, and says when a newer runner is
-  there; downloading it is left to the tester (the website's guide, step 2, links to
-  `TapirTestRunner.zip`, which `site_data.yml` packs from `main` with `tools/package_test_runner.py`). A git checkout is not
-  checked: git shows what changed.
+- it updates itself. At start and every three hours (the window and `poll`; `prs`, `test` and `once`
+  only say so at start) it compares its own Python files with `main`'s, through GitHub's listing of
+  this folder. When they differ it downloads `main`'s changed files between two tests, never during
+  one, checks each against the id GitHub lists and that a Python file compiles before it writes any,
+  and starts again with the same arguments. Testers left the window open for days and never saw the
+  old *Update the runner* button, so results came from runners without the fixes since (#3774).
+  `"autoUpdate": false` in the configuration keeps the button instead. A result posted by a runner that
+  knows it is behind says so under it. A git checkout is not checked: git shows what changed. The
+  first download is the website's guide, step 2, which links to `TapirTestRunner.zip` (`site_data.yml`
+  packs it from `main` with `tools/package_test_runner.py`); a runner from before this cannot update
+  itself and is downloaded once more.
 
 ## Verified so far (Windows)
 

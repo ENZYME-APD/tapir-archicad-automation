@@ -138,7 +138,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          the pages load nothing from Google (self_host_fonts.py, run by hand),
                          release notes summary (release_notes.py)
   discord-issue-bot/     Discord -> GitHub issue bot (run by .github/workflows/discord_issue_bot.yml)
-    triage-command/      The Discord /triage slash command (Cloudflare Worker that starts that workflow;
+    triage-command/      The Discord /triage slash command and the "File as issue" message command
+                         (Cloudflare Worker that starts that workflow;
                          its Cron Trigger also starts the hourly downloads count of site_data.yml)
 sandbox/                 Experiments / scratch
 .github/workflows/       CI: build checks + release pipelines for both components
@@ -353,7 +354,9 @@ python test_examples.py
 - Pull requests and local builds are tested on real Archicad with
   [tools/community-test-runner/](tools/community-test-runner/) (JSON checks in
   `archicad-addon/Test/checks/`). Use its `--brief` output (`prs`, `test … --brief --no-post`,
-  `trial … --brief`, `check --brief`) rather than reading reports or its source; its skill is
+  `trial … --brief`, `check --brief`) rather than reading reports or its source. Testers' runners update
+  themselves from `main` between two tests, at start and every three hours (`"autoUpdate": false` turns it
+  off), so a change to the runner merged to `main` runs on their machines within hours; its skill is
   `tools/community-test-runner/claude-skill/tapir-pr-test/SKILL.md`; testers set it up with the
   website's guide, <https://archicad-api.com/test/> (`docs/test/index.html`). Runners test what is
   labelled `needs-test`: a person sets it on a PR, and the bot PR steward sets it by itself on a
@@ -750,7 +753,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (it searches the `test-blocker` label), or a new one it writes, which its `verdict` job (no
   model) opens with that label and hands to the issue bot. That job then parks the PR with the
   steward's `steward-fix` status "waits for #N" and says so on it (at most two issues per PR, then
-  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). Never on the issue the PR itself fixes
+  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). Never for a check the PR adds or changes: a
+  failing row of its own check (setup steps included, its `scratch project` rows not) is the change's own,
+  which the verdict job, without a model, makes blocking for a trusted tester's failed test of the head, and
+  says so on the PR (reviews of #3676 passed its own check that could never make its Symbol label). Never on the issue the PR itself fixes
   (`Fixes #N`): that failure is the PR's own, so the verdict job records it as blocking, lifts such a
   park and the steward starts a fix round. Any other blocking review of a head parked on an issue
   lifts the park too, as the failure it found is the change's own; a failure outside the change that
@@ -807,7 +813,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `BOT_PR_MAX_FIX_ROUNDS` (default 6) times, on at most `BOT_PR_SWEEP_BATCH`
   (default 15) PRs per sweep. Then
   it labels the PR `needs-maintainer` and stops; removing the label hands the PR
-  back with its fix round and review counts reset. `BOT_PR_STEWARD=false` turns it
+  back with its fix round and review counts reset. A PR whose head failed a community test that no review
+  blocked or parked on an issue is handed over the same way once the review of that test has had its turn,
+  as nothing would merge it otherwise (#3676), and so is a PR parked on an issue whose fix is parked on this PR's own
+  issue, as neither can move until one carries the other's change (#3663 and #3716). `BOT_PR_STEWARD=false` turns it
   off; `needs-maintainer`, `do-not-merge` or draft takes a PR out of its hands.
   `main` is merged in by the model and pushed with `GITHUB_TOKEN`. When `main`
   brings changes under `.github/`, which `GITHUB_TOKEN` may not push, the model
@@ -877,7 +886,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   Archicad. For a PR that adds or changes a check in `archicad-addon/Test/checks/` or changes
   `archicad-addon/Sources/` (both get `needs-test`; the runners run its own and its related checks)
   that is an `archicad-test/AC<version>` success that `archicad_test_status.yml` marks
-  `, trusted tester` (it then starts auto-merge); for one labelled `needs-try` or changing
+  `, trusted tester`, at least `BOT_TEST_SETTLE_MINUTES` (default 10) old, as the tester's runner posts
+  its other Archicad versions one after the other and a failure among them blocks (#3783 merged on AC27's
+  pass while AC25 and AC26 failed; `archicad_test_status.yml` starts auto-merge when that time is up); for one labelled `needs-try` or changing
   `builtin-scripts/`, a trusted tester's `tapir-try: … WORKS` comment for the head (read from the
   comments, picked up by the next run); a PR that is both needs both. Anyone can post a result, so
   anyone else's pass counts for nothing, and anyone's failure, or `tapir-try: … PROBLEM`, blocks.
@@ -910,7 +921,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   merge follows the review at once.
 - `test_bundle.yml` — the combined test build, so testers do not test every pull request on its own: twice a
   day, by hand and by the steward's sweep when its last run started more than 13 hours ago (GitHub drops
-  scheduled runs), it merges every open, non-draft pull request of this repository labelled `needs-test`
+  scheduled runs) or, at most once per `TEST_BUNDLE_REMAKE_MINUTES` (default 60), when a pull request labelled
+  `needs-test` with a green build and no failed test has a head it neither holds nor left out (the runners hold
+  such a head for the next combined build), it merges every open, non-draft pull request of this repository labelled `needs-test`
   (oldest first; left out: a failed `archicad-test/*` status on its head, no green add-on build, a change
   under `.github/`, a conflict with those before it, more than `TEST_BUNDLE_MAX`, default 40) into `main`,
   pushes the result as one commit with `main` as its only parent to the `test-bundle` branch, keeps one
@@ -966,7 +979,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   [tools/discord-issue-bot/README.md](tools/discord-issue-bot/README.md)). It is
   scheduled at :13 and :43, off the full and half hour that GitHub drops most.
   `/triage` in Discord starts it on demand through the Worker in
-  [tools/discord-issue-bot/triage-command/](tools/discord-issue-bot/triage-command/README.md).
+  [tools/discord-issue-bot/triage-command/](tools/discord-issue-bot/triage-command/README.md),
+  and *File as issue* in a message's Apps menu (same Worker, same people) files that one message
+  (the `picked_*` inputs), only in a watched channel or a public thread of one, as its text goes into a
+  public issue: whatever the classifier thinks of it, as a person picked it, leaving the
+  👀 checkpoint and the daily cap alone, in a concurrency group of its own.
 - `api_coverage.yml` — keeps the Archicad API coverage checklist current: every
   six hours (which picks up the changes of `main`, pull requests and issues), on a
   release and by hand, it runs
@@ -1033,9 +1050,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   loop), and while the pull requests waiting for a test, with six for each busy issue, fit in
   `FIELD_COVERAGE_TEST_BUILDS` (default 3) combined test builds of `TEST_BUNDLE_MAX` (default 40) each,
   `tools/field_coverage_issue.py` picks the next fields (the element type with the most first,
-  whole types, at most six parts split by element type, the issue's Part column: one type per part, so two
-  parts rarely change the same definition, a type of more than `FIELD_COVERAGE_BATCH` fields, default 15, in
-  several of about equal size; never a type of a family an open
+  whole types, at most six parts split by element type, the issue's Part column: each type in one part, so two
+  parts rarely change the same definition, small types sharing a part up to `FIELD_COVERAGE_BATCH` fields,
+  default 15, a larger type in several of about equal size; an issue of fewer than a third of that waits
+  while the open issues' families hold other fields back, as each part costs a whole round of the bots and a
+  test (#3772, #3773); never a type of a family an open
   issue works on (railings, stairs and curtain walls with their parts, and the other `FAMILIES` of the
   script), so two issues never change the same commands; fields the field round trip audit measured as
   refused by `SetElementFields` left out), opens an issue that asks for a key of their own in the type's

@@ -597,7 +597,14 @@ jobs:
               request (it fails on main too, a step or setup this pull
               request does not touch - an element the check needs that
               Archicad would not create - or something in the tester's
-              Archicad), name the issue it waits for. Whether a failing
+              Archicad), name the issue it waits for. A failing row of a
+              check file this pull request adds or changes is never outside
+              it, setup steps included: that check is how it proves the
+              change, so a check that cannot pass in a new, empty, untitled
+              project must change (or, when no command can make what it
+              needs there, give way to a "## Try it in Archicad" section),
+              and the verdict is blocking. Only its `scratch project` rows,
+              which elements another check left behind cause, are not its own. Whether a failing
               row fails on main too: the runners post their results of
               main itself, with every check, on the open issue labelled
               test-baseline (`gh issue list --repo ${{ github.repository }}
@@ -909,11 +916,89 @@ jobs:
               echo "The test fails on $own, which this pull request fixes: blocking, not parked."
             fi
           fi
+          # A failing row of a check this pull request adds or changes is its own failure, setup steps
+          # included: its check is how it proves the change. Reviews of #3676 called its own check's
+          # first step, which can never make a Symbol label in an empty project, a cause outside the
+          # change three times, and passed it. A trusted tester's failed result of this head that names
+          # such a check (any row but `scratch project`, which another check's leftovers cause) makes
+          # the verdict blocking, so it is never parked on an issue, and the steward starts a fix round.
+          ownCheck=""
+          if [ "$VERDICT" = clean ] && [ -z "$own" ]; then
+            testers=$(gh api --paginate "repos/$REPO/commits/$HEAD_SHA/statuses?per_page=100" \
+              --jq '.[] | select(.context | startswith("archicad-test/")) | {id, context, state, description}' \
+              | jq -rs '[group_by(.context)[] | max_by(.id) | select(.state == "failure") | (.description // "")
+                         | capture("tested by (?<t>[^,]+), trusted tester$").t] | unique[]') || testers=""
+            if [ -n "$testers" ]; then
+              checks="$RUNNER_TEMP/own-checks.tsv"
+              : > "$checks"
+              gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" \
+                --jq '.[] | select(.status != "removed" and (.filename | test("^archicad-addon/Test/checks/[^/]+[.]json$"))) | .filename' \
+                | while read -r path; do
+                    title=$(gh api "repos/$REPO/contents/$path?ref=$HEAD_SHA" -H "Accept: application/vnd.github.raw" \
+                      | jq -r '.title // ""' 2>/dev/null) || title=""
+                    printf '%s\t%s\n' "${path##*/}" "$title" >> "$checks"
+                  done || echo "::warning::could not list the check files of #$PR_NUMBER"
+              if [ -s "$checks" ]; then
+                gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" --jq '.[] | {user: .user.login, body}' \
+                  | jq -s . > "$RUNNER_TEMP/comments.json" || echo '[]' > "$RUNNER_TEMP/comments.json"
+                ownCheck=$(TESTERS="$testers" SHA="$HEAD_SHA" python3 -I - "$checks" "$RUNNER_TEMP/comments.json" <<'PY'
+          import json, os, re, sys
+          own = dict(line.rstrip("\n").split("\t", 1) for line in open(sys.argv[1], encoding="utf-8") if "\t" in line)
+          titles = {t: f for f, t in own.items() if t}
+          testers = set(os.environ["TESTERS"].split())
+          first = re.compile(r"^tapir-test: AC\S+(?: [A-Z]{2,5})? FAIL \d+/\d+ build " + os.environ["SHA"][:7])
+          heading = re.compile(r"^\*\*(.+?)\*\* \(`([^`]+[.]json)`\)\s*$")
+          row = re.compile(r"^\| (.*) \|\s*$")
+          found = []
+          for comment in json.load(open(sys.argv[2], encoding="utf-8")):
+              lines = (comment.get("body") or "").splitlines()
+              if comment.get("user") not in testers or not lines or not first.match(lines[0]):
+                  continue
+              current = None  # the check file of the block (posted only failures), else of each row (every row)
+              for line in lines:
+                  m = heading.match(line)
+                  if m:
+                      current = m.group(2)
+                      continue
+                  m = row.match(line)
+                  if not m or "`scratch project`" in line:
+                      continue
+                  cells = [c.strip() for c in m.group(1).split(" | ")]
+                  if current and len(cells) == 3 and cells[0] not in ("step", "---"):
+                      name = current
+                  elif len(cells) >= 5 and cells[3] == "**FAIL**":
+                      name = titles.get(cells[0])
+                  else:
+                      continue
+                  if name in own and name not in found:
+                      found.append(name)
+          print(" ".join(found))
+          PY
+                ) || ownCheck=""
+              fi
+            fi
+            if [ -n "$ownCheck" ]; then
+              VERDICT=blocking
+              echo "VERDICT=blocking" >> "$GITHUB_ENV"
+              echo "A trusted tester's test of $HEAD_SHA failed in its own check(s): $ownCheck - blocking."
+            fi
+          fi
           case "$VERDICT" in
             clean)    state=success; text="Nothing blocking found" ;;
             blocking) state=failure; text="Changes needed, see the review" ;;
             *) echo "::error::unexpected verdict '$VERDICT'"; exit 1 ;;
           esac
+          if [ -n "$ownCheck" ]; then
+            text="Its own check fails in Archicad: $ownCheck"
+            text=${text:0:140}
+            marker="<!-- own-check-failure: $HEAD_SHA -->"
+            said=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
+              --jq ".[] | select(.user.login == \"github-actions[bot]\") | .body | select(contains(\"$marker\")) | \"said\"") || said=""
+            if [ -z "$said" ]; then
+              gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" >/dev/null -f body="A trusted tester's community test of ${HEAD_SHA:0:7} failed in \`${ownCheck// /\`, \`}\`, which this pull request adds or changes. Its own check is how it proves the change in Archicad, so that failure is the change's own, setup steps included, whatever the review above says of its cause: it is not parked on an issue, and the steward starts a fix round. Make the check pass in a new, empty, untitled project: create in its own steps what it needs, from settings every template has. When no command can make what it needs there, say so with the evidence, take the check out and add a \"## Try it in Archicad\" section a tester can follow by hand instead.
+          $marker"
+            fi
+          fi
           if [ -n "$own" ]; then
             text="Its test still fails on $own, the issue it fixes"
             # An earlier review may have parked this head on $own: lift that.

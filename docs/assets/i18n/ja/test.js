@@ -153,8 +153,8 @@
         '更新と削除',
     'Updating':
         '更新する',
-    'When the runner on GitHub is newer than yours, the runner says so in its log when it starts. Download it again (step 2) and extract it over the old folder. Your answers and your token are kept.':
-        'GitHub 上のランナーがお使いのものより新しい場合は、起動時にランナーがログでそう知らせます。もう一度ダウンロードし（ステップ 2）、古いフォルダーに上書きして展開します。回答とトークンはそのまま残ります。',
+    'The runner keeps itself up to date: when the runner on GitHub is newer than yours, it updates itself between two tests and starts again. Your answers and your token are kept. An older runner cannot do this yet: download it again once (step 2) and extract it over the old folder.':
+        'ランナーは自分で最新の状態を保ちます。GitHub 上のランナーがお使いのものより新しい場合は、2 つのテストの合間に自分を更新して再起動します。回答とトークンはそのまま残ります。古いランナーにはまだこの機能がありません。一度だけもう一度ダウンロードし（ステップ 2）、古いフォルダーに上書きして展開してください。',
     'Removing it':
         '削除する',
     'Close Archicad and the runner\'s window.':
