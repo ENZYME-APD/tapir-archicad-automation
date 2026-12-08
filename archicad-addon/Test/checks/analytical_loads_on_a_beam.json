@@ -5,6 +5,15 @@
   "requiresEmpty": ["Wall", "Slab", "Stair", "Roof", "Zone", "Beam", "Column"],
   "steps": [
     {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
       "id": "load group",
       "command": "CreateAnalyticalLoadGroups",
       "creates": false,
@@ -36,13 +45,29 @@
       "command": "CreateBeams",
       "params": {
         "beamsData": [
-          { "begCoordinate": { "x": 700.0, "y": 700.0 }, "endCoordinate": { "x": 706.0, "y": 700.0 }, "zCoordinate": 3.0,
+          { "begCoordinate": { "x": 700.0, "y": 700.0 }, "endCoordinate": { "x": 706.0, "y": 700.0 }, "zCoordinate": 3.0, "floorIndex": 0,
             "width": 0.3, "height": 0.5, "isWidthAndHeightLinked": false, "anchorPoint": "TopCenter" }
         ]
       },
       "save": {
         "beam": "elements[0].elementId.guid"
-      }
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "beam created" }
+      ]
+    },
+    {
+      "id": "make the beam load-bearing, whatever the template's default",
+      "command": "SetCategoryValuesOfElements",
+      "creates": false,
+      "params": {
+        "elementCategoryValues": [
+          { "elementId": { "guid": "${beam}" }, "type": "StructuralFunction", "categoryValueId": { "guid": "C852BD7D-1198-2802-7E37-E4925B997B8B" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "beam load-bearing" }
+      ]
     },
     {
       "id": "update the Structural Analytical Model of the current view",
