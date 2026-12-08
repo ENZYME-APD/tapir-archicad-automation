@@ -121,6 +121,10 @@
     {
      "text": "GetDetailsOfElements reads a curtain wall segment's pen, whether it is a system or a custom segment, and how many contours and pattern cells it has.",
      "highlight": false
+    },
+    {
+     "text": "CreateCurtainWalls takes the offset of the panels from the reference line and the side (flipped), as ModifyCurtainWalls does, so a new curtain wall lies where it is meant to whatever the template's default.",
+     "highlight": false
     }
    ],
    "count": 0
@@ -142,7 +146,8 @@
   "GetUnusedAttributes no longer lists a layer, fill, surface or other attribute as unused when only an MEP (Pipe, Duct, Cable Carrier) Favorite uses it, and deleting or replacing an attribute now updates those Favorites too (Archicad 29 and later).",
   "ModifyCurtainWallClasses changes the classes of curtain walls that Archicad refused to write together with their frames and panels, and otherwise says which part of the change Archicad refused.",
   "CreateSkylights now keeps a skylight mirrored to its X axis (oSide, refSide) instead of creating it unmirrored.",
-  "ModifyWalls changes the outline of a polygonal wall instead of failing with \"Failed to change the outline of the polygonal wall.\", and says why it cannot turn a straight wall polygonal."
+  "ModifyWalls changes the outline of a polygonal wall instead of failing with \"Failed to change the outline of the polygonal wall.\", and says why it cannot turn a straight wall polygonal.",
+  "ModifyCurtainWalls changes the height of a curtain wall again where Archicad ignored the new height and answered that the contours of its segments could not be read."
  ],
  "newScripts": [],
  "newCommands": []
