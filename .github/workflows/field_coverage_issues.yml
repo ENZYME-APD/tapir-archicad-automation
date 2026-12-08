@@ -259,8 +259,15 @@ jobs:
             if [ ! -s body.md ]; then
               echo "No more fields to hand out now (the rest have a key, are left for a person or are an open issue's)."; break
             fi
-            count=$(grep -c '^| `API_' body.md)
-            types=$(grep -oE '^\| `API_[A-Za-z0-9]+Type`' body.md | sed -E 's/^\| `API_(.*)Type`/\1/' | uniq | paste -sd, - | sed 's/,/, /g')
+            # The table's rows: "| <part> | `API_<Type>` | `<field>` | ...". Read with || true, as grep
+            # exits 1 on no match and set -e would then stop the run without a word.
+            rows=$(grep -E '^\|( [0-9]+ \|)? `API_[A-Za-z0-9]+Type` \|' body.md || true)
+            count=$(grep -c . <<<"$rows" || true)
+            if [ "$count" -eq 0 ]; then
+              echo "::error::tools/field_coverage_issue.py wrote an issue without a table row this step can read; not opened."
+              exit 1
+            fi
+            types=$(grep -oE '`API_[A-Za-z0-9]+Type`' <<<"$rows" | sed -E 's/`API_(.*)Type`/\1/' | uniq | paste -sd, - | sed 's/,/, /g')
             noun=fields; [ "$count" -eq 1 ] && noun=field
             number=$(gh api "repos/$REPO/issues" -f title="Command keys for $count element $noun: $types" \
               -F body=@body.md -f "labels[]=$LABEL" --jq .number)
