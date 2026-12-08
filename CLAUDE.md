@@ -37,9 +37,10 @@ supported version.
 is the one list of them, each with its DevKit release. The build checks, the release,
 the weekly release's asset count, the API coverage, the bots' DevKit download,
 `build_all_win.bat` and the docs generator all read it through
-[tools/devkits.py](tools/devkits.py). A new Archicad version needs a person only to merge it:
+[tools/devkits.py](tools/devkits.py). A new Archicad version needs no person:
 `.github/workflows/archicad_devkit_update.yml` adds it there when Graphisoft publishes
-its DevKit, and the bot pipeline builds and fixes it (see CI). Never change a
+its DevKit, with its element field table, and the bot pipeline builds, fixes and, once a
+tester's runner passed it, merges it (see CI). Never change a
 listed version's release on a whim: add-ons built with a later DevKit build may need a
 later Archicad update.
 
@@ -751,9 +752,14 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   an Archicad version newer than the newest in `devkits.json` (its first public
   build, x.3000 or later, with Windows and macOS zips), `tools/devkits.py update` adds
   it there and to the README's download table, and this opens a bot PR on a
-  `claude/devkit-<version>-<release>` branch and starts the steward. The steward
-  builds it and fixes what the new DevKit breaks; it changes no check, so no tester's runner
-  tries it and a person merges it. `devkits.json` is a release critical path, so
+  `claude/devkit-<version>-<release>` branch and starts the steward. The pull request also adds the
+  new version to the element field table (`tools/generate_element_field_table.py --update`, from the new
+  DevKit's headers), without which `GetElementFields` and `SetElementFields` would answer that they are
+  not available there and the field coverage would not see its new fields; the tools tests fail a table
+  without the newest version in `devkits.json`, so the steward regenerates it when the workflow could
+  not. The steward builds it and fixes what the new DevKit breaks. As it changes `archicad-addon/Sources/`,
+  testers' runners test it with every check, and auto-merge merges it after a trusted tester's pass like
+  any tested bot PR. `devkits.json` is a release critical path, so
   auto-merge (the PR Smasher) lets a bot PR through with it only when the file is `main`'s with new
   versions appended (ascending, each `NN.NNNN` of its own version, nothing else
   changed) and the branch is named after the newest one. `DEVKIT_UPDATE=false`
