@@ -37,7 +37,8 @@
           "sha256": "76716a87a51a0b494efba261a00c3133fa57518d8670fdfbb9163427e5cf0f96",
           "date": "2026-11-12"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "building-material-property-audit",
@@ -76,7 +77,8 @@
           "sha256": "be5b86d6c4d1f88083bc8ae332d9c98191bf3d9de2a88e834c94b38fb26bd856",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "bulk-view-renamer",
@@ -166,7 +168,8 @@
           "sha256": "f4b22e49db56d8819fbe3fcc8aa351982a4b868f31beb09856fea6dba11220d0",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 2
     },
     {
       "slug": "classification-overview",
@@ -204,7 +207,8 @@
           "sha256": "e24f5c29f4fe53616e69bdc13681e3eff3435bde479a6e064485cf3dddec952b",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "contour-mesh",
@@ -237,7 +241,8 @@
           "sha256": "659a9d81af1f37ac7db9d6f67122c35bed514ce2785a3a8adc751adf42d15068",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "copy-settings-to-selection",
@@ -275,7 +280,8 @@
           "sha256": "c6b55bd66429a7a558307623864035c00a3f95cb9e3da5445a59a16ed56532a8",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "distribution-board-schedule",
@@ -315,7 +321,8 @@
           "sha256": "179b3b22df0c78dd321fbef8e7631a0796930f90e3debee4000ca0f76c20d764",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "door-window-numbering-by-zone",
@@ -369,7 +376,8 @@
           "sha256": "91ee830fc203a2fd3371413e25b00e63907d6bc3611715d69cf5a8502027a7e6",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "drawing-status-report",
@@ -458,7 +466,8 @@
           "sha256": "73e42f65d084c86c38d85e014591ffef64183be318133bc307907a4937a72dc4",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "electrical-plumbing-check",
@@ -498,7 +507,8 @@
           "sha256": "a815d98b75a6f3fd1055202c519ebe222dfbbffc637a6bc537445ff716111487",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 2
     },
     {
       "slug": "hatch-to-3d",
@@ -534,7 +544,8 @@
           "sha256": "1e5865ec387c6dd08cb998d6a47366fb04094834f83c5ebc529b21afe659d53d",
           "date": "2026-12-03"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "label-finder",
@@ -568,7 +579,8 @@
           "sha256": "91c51ea87ef8117f9cca127ac23e6c7493bfa6ca5ede8de7910712e6b8840512",
           "date": "2026-11-30"
         }
-      ]
+      ],
+      "downloads": 5
     },
     {
       "slug": "material-take-off",
@@ -607,7 +619,8 @@
           "sha256": "d9af986db576de67d99eafdd0aabc2f3eb7c88ba520e068d7547a318f41641e1",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "missing-library-parts",
@@ -647,7 +660,8 @@
           "sha256": "39fb5b4034f4cc4cbbdf4b652b2e3ca31ef3ae87170d741dcfcc506713d49ea5",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "object-counter",
@@ -689,7 +703,8 @@
           "sha256": "37c718f5c2f74c7d5be7bc5e693a893e9825f06bece0b76a646efec468ebfa49",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "place-symbols-in-rooms",
@@ -729,7 +744,8 @@
           "sha256": "1d1c593fb4c42fab77769dd0325b0b7c45e11db7a94d78cb3b2ac37d252e07b8",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "property-value-exporter",
@@ -767,7 +783,8 @@
           "sha256": "e2d28f13db4cf1a5ad212f16424fc7ae03f4b794fa589f59264d032dd9170778",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "property-value-importer",
@@ -805,7 +822,8 @@
           "sha256": "c6ff5aaf15a9934d41a164fffc4b360d7df5362aea6626485c8784b9058057d5",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "reduce-polyline-points",
@@ -845,7 +863,8 @@
           "sha256": "0fd368d6ca753135d9a0bf8a0efe731a8cbc182cf164b129c5fa647f747a1159",
           "date": "2026-11-26"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "relink-drawing-keep-placement",
@@ -882,7 +901,8 @@
           "sha256": "07483daac5670b53476b9a59c7c926638c57ad8469017c828286d106fce41ede",
           "date": "2026-11-18"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "room-finishes-from-zones",
@@ -988,7 +1008,8 @@
           "minTapirVersion": "1.8.0",
           "changelog": "First version: floor finishes and ceilings."
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "room-finishes-schedule",
@@ -1027,7 +1048,8 @@
           "sha256": "eab8e22e2500066370c540d6b9237d3669ceff5026d3a2aad073bbb3d2c64f74",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "run-lengths",
@@ -1085,7 +1107,8 @@
           "sha256": "d3206b916fff8f2d7715ee4d9e74ec719a7972340940d9dc6b61f1ae364d0c63",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "sheet-index-export",
@@ -1123,7 +1146,8 @@
           "sha256": "aded883a79a77fb740100d121d46f1fdb259d924f8ce8dc664655f7333894856",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "stories-to-stl",
@@ -1162,7 +1186,8 @@
           "sha256": "0d3fd1a8ed15c7595d9cbf54222df59d2a083cb93f9c1431dcaf8358f48f2c48",
           "date": "2026-11-24"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "story-level-keep-model",
@@ -1202,7 +1227,8 @@
           "sha256": "bb3f1f4646f104621056fd41406d4664c49aa986ead31631e444a0850dc9fb1f",
           "date": "2026-12-03"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "story-setup",
@@ -1241,7 +1267,8 @@
           "sha256": "adb64da536891b6d5f2b24eafa7656ff21b7a5389b4e0ee5011ed2c99e7dbaab",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "symbol-legend",
@@ -1281,7 +1308,8 @@
           "sha256": "e31dba2f819199e5ac60f25c52d03ca12250d1a351f7b87017013af7b8c62333",
           "date": "2026-11-08"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "symbol-numbering-by-circuit-and-zone",
@@ -1323,7 +1351,8 @@
           "sha256": "25c8d93748985f2ac8a0ecd1a651168fbd3522cff15ae1a9ba0253cb0dfea17d",
           "date": "2026-11-08"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "tapir-note",
@@ -1361,7 +1390,8 @@
           "sha256": "fb62abe2fc6e472df7bf150290bcb9a4052cb7692049d43e07adc26451bb7ee7",
           "date": "2026-11-20"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "text-find-replace",
@@ -1399,7 +1429,8 @@
           "sha256": "6b064247d3b51c613f398100fb8ffef60a3d7a4224a20d70d4b6554c8187d566",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "wall-clearance",
@@ -1439,7 +1470,8 @@
           "sha256": "b50ac0699ae14ba3aae5b5eeed362acf2cfd89c5ea30a91e3089dbfe54896e48",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "zone-area-check",
@@ -1512,7 +1544,8 @@
           "sha256": "8f0bba3365688af844e2ee6e62e6e0d3dae2c451d8d78e1c68dea10ce402c3e4",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 3
     },
     {
       "slug": "zone-area-dashboard",
@@ -1604,7 +1637,8 @@
           "sha256": "a7759d58b8dc1e54deb63eb8ff872c701fa3ca64830532b58e7e666c544bbfef",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     },
     {
       "slug": "zones-to-walls-and-slabs",
@@ -1731,7 +1765,8 @@
           "sha256": "02f162c4c58496f886a89914b36175b2cb455858cb15b858a1eeb66798b8ac69",
           "date": "2026-11-07"
         }
-      ]
+      ],
+      "downloads": 0
     }
   ]
 }
