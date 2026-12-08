@@ -199,6 +199,10 @@ GS::Optional<GS::UniString> ExecuteAppCommandCommand::GetInputParametersSchema (
         "properties": {
             "appCommandId": {
                 "$ref": "#/AppCommandId"
+            },
+            "text": {
+                "type": "string",
+                "description": "Run the command only if its menu text is exactly this now, as GetAppCommands returned it, e.g. 'Undo Create Morph'. An Undo given the text of the step it should take back is refused when another script or the user has made a step since. Default: any text."
             }
         },
         "additionalProperties": false,
@@ -228,6 +232,10 @@ GS::ObjectState ExecuteAppCommandCommand::Execute (const GS::ObjectState& parame
         return CreateFailedExecutionResult (APIERR_BADID, "Archicad has no command with this appCommandId. GetAppCommands lists them.");
     }
     const GS::UniString& text = GetMenuText (**descriptor);
+    GS::UniString expectedText;
+    if (parameters.Get ("text", expectedText) && expectedText != text) {
+        return CreateFailedExecutionResult (APIERR_REFUSEDCMD, "The command's menu text is '" + text + "' now, not '" + expectedText + "'.");
+    }
     if (OpensDialog (text)) {
         return CreateFailedExecutionResult (APIERR_REFUSEDCMD, "'" + text + "' opens a dialog, which would stop Archicad answering until someone closes it.");
     }

@@ -364,7 +364,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<ExecuteAppCommandCommand> (
             applicationCommands, "2.2.1",
-            "Runs one of Archicad's menu commands by the id GetAppCommands returns, as a click on its menu item would, e.g. Undo, Redo or Close (the current window tab). Archicad runs it after answering, so the next call sees its result. A command that is not enabled now, or whose menu text ends with an ellipsis because it opens a dialog, is refused: a modal dialog would stop Archicad answering any call until someone closes it."
+            "Runs one of Archicad's menu commands by the id GetAppCommands returns, as a click on its menu item would, e.g. Undo, Redo or Close (the current window tab). Archicad runs it after answering, so the next call sees its result. Given the menu text GetAppCommands returned (e.g. 'Undo Create Morph'), it runs the command only while the text is still the same, so an Undo can't take back another script's step. A command that is not enabled now, or whose menu text ends with an ellipsis because it opens a dialog, is refused: a modal dialog would stop Archicad answering any call until someone closes it."
         );
         err |= RegisterCommand<GetContainingDatabasesCommand> (
             applicationCommands, "1.7.3",
