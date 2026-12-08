@@ -1,4 +1,4 @@
-**3056 of 3662** fields of the Archicad element types that a command can write or read have a command key of their own (83 %; 3906 fields in all): ✏️ 1985 key, written, 👁️ 1071 key, read, 🔧 606 generic only, ➖ 135 not needed, 🔒 109 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
+**3060 of 3662** fields of the Archicad element types that a command can write or read have a command key of their own (84 %; 3906 fields in all): ✏️ 1985 key, written, 👁️ 1075 key, read, 🔧 602 generic only, ➖ 135 not needed, 🔒 109 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
 
 **Measured** on Archicad 30 3001 by `archicad-addon/Test/FieldAudit/field_round_trip_audit.py`: of the 104 fields written through their own key, 95 took effect (91 %) and 5 silently did not (success without a warning); through SetElementFields, 651 of 883 took effect (74 %).
 
@@ -41,7 +41,7 @@
 | [`API_ArcType`](#api_arctype) | 58 % | 24 | 13 | 1 | 10 |  |  |
 | [`API_CWPanelType`](#api_cwpaneltype) | 75 % | 24 | 13 | 5 | 6 |  |  |
 | [`API_CircleType`](#api_circletype) | 58 % | 24 | 13 | 1 | 10 |  |  |
-| [`API_CWSegmentType`](#api_cwsegmenttype) | 83 % | 23 |  | 19 | 4 |  |  |
+| [`API_CWSegmentType`](#api_cwsegmenttype) | 100 % | 23 |  | 23 |  |  |  |
 | [`API_DetailType`](#api_detailtype) | 100 % | 22 | 14 | 8 |  |  |  |
 | [`API_WorksheetType`](#api_worksheettype) | 100 % | 22 | 14 | 8 |  |  |  |
 | [`API_BeamSegmentType`](#api_beamsegmenttype) | 100 % | 21 | 19 | 2 |  |  |  |
@@ -72,4 +72,4 @@
 | [`API_RailingFinishType`](#api_railingfinishtype) | 100 % | 2 |  | 2 |  |  |  |
 | [`API_ExternalElemType`](#api_externalelemtype) | 0 % | 1 |  |  | 1 |  |  |
 
-Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-08 09:43 UTC.
+Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-08 10:26 UTC.

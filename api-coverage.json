@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-08 09:42 UTC",
+ "generatedAt": "2026-12-08 10:25 UTC",
  "versions": [
   25,
   26,
@@ -12,8 +12,8 @@
   "not applicable": 563,
   "done": 2283,
   "skipped": 31,
-  "claimed": 1,
-  "in progress": 1
+  "open": 1,
+  "merged": 1
  },
  "items": [
   {
@@ -6638,15 +6638,10 @@
    "olderNames": [
     "APIAny_CalcCoreOffsetToSideOffsetID"
    ],
-   "status": "claimed",
+   "status": "open",
    "reason": "",
    "pullRequests": [],
-   "issues": [
-    {
-     "number": 3765,
-     "title": "Use 2 Archicad API items no command calls yet"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_Element_CalcSideOffsetToCoreOffset",
@@ -20984,12 +20979,7 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": [
-    {
-     "number": 3765,
-     "title": "Use 2 Archicad API items no command calls yet"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_IFC_APIGuidToIFCGuid",
@@ -25219,6 +25209,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3783,
+     "title": "CreateCurtainWalls takes offset and flipped; curtain wall checks no longer depend on the template's offset"
+    },
+    {
      "number": 3761,
      "title": "Combined test build"
     },
@@ -26674,10 +26668,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3766,
-     "title": "Favorites: read a folder's path with FavoriteFolder::GetPath"
-    },
-    {
      "number": 3761,
      "title": "Combined test build"
     },
@@ -26823,10 +26813,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3766,
-     "title": "Favorites: read a folder's path with FavoriteFolder::GetPath"
-    },
-    {
      "number": 3761,
      "title": "Combined test build"
     }
@@ -26862,24 +26848,15 @@
     30
    ],
    "olderNames": [],
-   "status": "in progress",
+   "status": "merged",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3766,
-     "title": "Favorites: read a folder's path with FavoriteFolder::GetPath"
-    },
     {
      "number": 3761,
      "title": "Combined test build"
     }
    ],
-   "issues": [
-    {
-     "number": 3765,
-     "title": "Use 2 Archicad API items no command calls yet"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI::Favorite::FavoriteFolder::GetSubFolders",
@@ -26913,10 +26890,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3766,
-     "title": "Favorites: read a folder's path with FavoriteFolder::GetPath"
-    },
     {
      "number": 3761,
      "title": "Combined test build"
@@ -27262,10 +27235,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3766,
-     "title": "Favorites: read a folder's path with FavoriteFolder::GetPath"
-    },
     {
      "number": 3761,
      "title": "Combined test build"
@@ -30879,10 +30848,6 @@
     {
      "number": 3778,
      "title": "[4/6] GetDetailsOfElements: a curtain wall accessory's pen and library part"
-    },
-    {
-     "number": 3777,
-     "title": "[3/6] GetDetailsOfElements: a curtain wall segment's pen, category, contour and pattern cell counts"
     },
     {
      "number": 3776,
@@ -37354,6 +37319,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3783,
+     "title": "CreateCurtainWalls takes offset and flipped; curtain wall checks no longer depend on the template's offset"
+    },
     {
      "number": 3761,
      "title": "Combined test build"
@@ -44013,10 +43982,6 @@
      "title": "[4/6] GetDetailsOfElements: a curtain wall accessory's pen and library part"
     },
     {
-     "number": 3777,
-     "title": "[3/6] GetDetailsOfElements: a curtain wall segment's pen, category, contour and pattern cell counts"
-    },
-    {
      "number": 3776,
      "title": "[2/6] GetDetailsOfElements: a curtain wall junction's pen, library part and clamped frame orientations"
     },
@@ -47163,10 +47128,6 @@
     {
      "number": 3778,
      "title": "[4/6] GetDetailsOfElements: a curtain wall accessory's pen and library part"
-    },
-    {
-     "number": 3777,
-     "title": "[3/6] GetDetailsOfElements: a curtain wall segment's pen, category, contour and pattern cell counts"
     },
     {
      "number": 3776,

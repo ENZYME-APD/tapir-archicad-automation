@@ -1,12 +1,12 @@
 {
- "generatedAt": "2026-12-08 09:43 UTC",
+ "generatedAt": "2026-12-08 10:26 UTC",
  "devkit": 30,
  "counts": {
   "key, written": 1985,
-  "key, read": 1071,
+  "key, read": 1075,
   "not needed": 135,
   "read only": 109,
-  "generic only": 606
+  "generic only": 602
  },
  "types": [
   {
@@ -2635,14 +2635,14 @@
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "category",
      "kind": "SignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "gridAngle",
@@ -2782,19 +2782,18 @@
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     },
     {
      "path": "patternCellNum",
      "kind": "UnsignedInt",
      "readOnly": false,
      "variant": null,
-     "status": "generic only"
+     "status": "key, read"
     }
    ],
    "counts": {
-    "generic only": 4,
-    "key, read": 19
+    "key, read": 23
    }
   },
   {
