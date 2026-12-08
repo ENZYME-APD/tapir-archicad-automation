@@ -16038,7 +16038,8 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
     // database an element is deleted in: the floor plan's for a model element, even with the 3D window
     // in front, whose own filter may show it (#3310). So the check (in the loop above) and the switch
     // are made with that database current. A viewpoint that does not rebuild itself would ask about a
-    // change of its filter in a modal dialog, so with one in front no filter is changed.
+    // change of its filter in a modal dialog, so with one in front, or as an element's database, no
+    // filter is changed.
     struct ChangedRenovationFilter {
         API_DatabaseInfo database;
         API_Guid ownFilter;
@@ -16057,6 +16058,11 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
         for (const API_Guid& databaseId : databaseIdsOfHiddenGuids) {
             const GS::Array<API_Guid>& hiddenGuids = hiddenGuidsByDatabaseId[databaseId];
             changeToContainingDatabase (hiddenGuids.GetFirst ());
+            // The element's own database may be such a viewpoint too (a 2D element of a section that
+            // does not rebuild itself, with the floor plan in front), whose filter is left alone.
+            if (GetNonAutoRebuildViewpointOfCurrentWindow ().HasValue ()) {
+                continue;
+            }
             API_Guid ownFilter = APINULLGuid;
             if (ACAPI_Renovation_GetActualRenovationFilter (&ownFilter) == NoError &&
                 ShowByRenovationFilter (hiddenGuids, ownFilter) != APINULLGuid) {
