@@ -52,8 +52,15 @@ class FakeArchicad:
         if command == "CreateWalls":
             return {"elements": [{"error": {"code": -2130313112, "message": "refused"}} if w.get("refuse") else self._new("Wall")
                                  for w in p["wallsData"]]}
+        if command == "UnlockElements":
+            for e in p["elements"]:
+                self.elements.get(e["elementId"]["guid"], {}).pop("locked", None)
+            return {"executionResults": [{"success": True} for _ in p["elements"]]}
         if command == "DeleteElements":
             guids = [e["elementId"]["guid"] for e in p["elements"]]
+            if any(self.elements.get(g, {}).get("locked") for g in guids):
+                return {"executionResults": [{"success": False, "error": {"code": -2130313113, "message": "locked"}}
+                                             for _ in guids]}
             if self.fixed:
                 results = []
                 for g in guids:
@@ -289,6 +296,24 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(deleted, ["Zone", "Wall"])
         self.assertEqual((remaining, fake.elements), (set(), {}))
         self.assertIn("1 Wall, 1 Zone element(s)", note)
+
+    def test_locked_elements_left_behind_are_unlocked_and_deleted(self):
+        # A check that locked two walls and failed before unlocking them stopped 96 later checks of a combined
+        # build at 'scratch project'.
+        fake = FakeArchicad()
+        fake._new("Wall", locked=True)
+        fake._new("Zone")
+        note, remaining = r.clear_left_behind(fake, ["Wall", "Zone"], set())
+        self.assertEqual((remaining, fake.elements), (set(), {}))
+        self.assertIn("which the runner unlocked and deleted before the next check", note)
+        self.assertEqual(fake.calls.count("UnlockElements"), 1)
+
+    def test_nothing_is_unlocked_when_every_delete_works(self):
+        fake = FakeArchicad()
+        fake._new("Wall")
+        note, _ = r.clear_left_behind(fake, ["Wall"], set())
+        self.assertNotIn("UnlockElements", fake.calls)
+        self.assertIn("which the runner deleted before", note)
 
     def test_the_elements_of_the_template_stay(self):
         fake = FakeArchicad()

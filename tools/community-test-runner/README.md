@@ -71,7 +71,9 @@ For each pull request and each Archicad version:
 3. loads that build instead of your Tapir, starts Archicad with the template, runs the checks,
    asks Archicad to quit, and puts your Tapir back;
 4. posts one comment whose first line can be read by a workflow:
-   `tapir-test: AC28 GER PASS 12/12 build 1a2b3c4 tapir 1.7.1` (Archicad version and language),
+   `tapir-test: AC28 GER PASS 12/12 build 1a2b3c4 tapir 1.7.1 (2 of 5 versions)` (Archicad version and
+   language, and where that version stands in the pass: a pass tests one version after the other, and
+   auto-merge merges a pull request your runner passed once its last version is in),
    followed by the counts and only the failures, grouped by check, as they are what a fix needs, and
    then every check file it ran with its rows passed, so the result says which checks it tested (the
    window, `test` without `--post` and `trial` show every row).
@@ -98,8 +100,8 @@ member the combined result does not pass (a failure of its own, its checks did n
 stopped, or a failure that belongs to no check, such as Archicad not quitting). Turned off with the repository
 variable `TEST_BUNDLE=false`, everything is tested alone again.
 
-**Main itself (the baseline).** After the pull requests, a pass also tests the newest build of `main`
-with every check, at most once per build of `main` and once every 20 hours per Archicad version, and
+**Main itself (the baseline).** Before the pull requests of each Archicad version, a pass tests the newest
+build of `main` with every check, at most once per build of `main` and once every 20 hours per Archicad version, and
 posts the result on the issue `test_bundle.yml` keeps open for it (labelled `test-baseline`, opened by
 github-actions[bot]; nothing else is used). It sets no status: it says which checks fail on `main` in
 your Archicad and language, so the review does not blame a pull request for a failure `main` has too,
@@ -376,6 +378,18 @@ The runner installs native code from a pull request. Hence:
   posts nothing (it posted `FAIL 0/0` before). It remembers such a commit in `untested.json` in its
   state folder, so the next pass does not start Archicad for it again (`test --retest` does). A posted FAIL starts the review bot, which reads
   the failing rows and says what causes them (`claude_pr_review.yml`).
+- what it posts holds nothing of your user profile. Every comment goes through one function, which
+  writes your home folder (`C:\Users\<name>`, `/Users/<name>`, also as `/` and as JSON's doubled `\\`)
+  as `~`, and your user name where it is a folder of another path as `<user>`, before it is posted. The
+  first line, which the workflows read, is never changed (#3812).
+- `"neverPost": ["word", "regular expression", ...]` in the configuration keeps a result off GitHub
+  when its text holds one of them (case is ignored; an entry that is no valid expression is matched as
+  plain text), e.g. your name, your machine's or your office's. Such a result is not posted: the report
+  and the window keep it and say which entry matched, which is never part of a comment. The runner
+  remembers that commit like one with nothing to test, so the next poll does not test it again (`test
+  --retest` does). In a combined build, a member whose result holds an entry gets none from it, and is
+  tested alone. A `tapir-try:` note that holds one is not posted either: change the note and post again.
+  The list stays in your `runner.json` and is sent nowhere.
 - it updates itself. At start and every three hours (the window and `poll`; `prs`, `test` and `once`
   only say so at start) it compares its own Python files with `main`'s, through GitHub's listing of
   this folder. When they differ it downloads `main`'s changed files between two tests, never during

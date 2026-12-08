@@ -7813,6 +7813,24 @@ static bool ReplaceCWPatternArray (T*& array, const GS::Array<T>& values)
     return true;
 }
 
+// Archicad 25 and 26 give the memo.coords of a flipped vertical curtain wall back with y negated
+// (measured by curtain_walls_modify_flip_offset.json, #3791: a reference line at y 940 read -940,
+// drawn at y 940, and coordinates written at y 942 were drawn at y 942 but read -942; after flipping
+// back it read 942). They take written coordinates on the floor plan, so only reading is mapped.
+// A slanted curtain wall and Archicad 27 and later give them as they are.
+API_Coord CurtainWallMemoToFloorPlan (const API_CurtainWallType& curtainWall, const API_Coord& coord)
+{
+#ifdef ServerMainVers_2700
+    (void) curtainWall;
+    return coord;
+#else
+    if (!curtainWall.flipped || std::fabs (curtainWall.angle - 90.0) > 1e-6) {
+        return coord;
+    }
+    return API_Coord { coord.x, -coord.y };
+#endif
+}
+
 // Rewrites the column (primary) or row (secondary) pattern of the segment from the "sizes",
 // "logic", "origin" and "flexibleIndices" fields. Returns the reason when the fields are invalid.
 // Shared with ModifyCurtainWallsCommand (ExtendedElementCommands.cpp).

@@ -103,7 +103,8 @@ PORTS = range(19723, 19744)  # Archicad's JSON server takes the first free one, 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULTS = {"repo": "ENZYME-APD/tapir-archicad-automation", "label": "needs-test", "tryLabel": "needs-try",
             "checkFolder": "archicad-addon/Test/checks/", "tokenEnv": "TAPIR_RUNNER_TOKEN",
-            "pollMinutes": 15, "allowForks": False, "trustedForks": [], "archicads": [], "autoUpdate": True}
+            "pollMinutes": 15, "allowForks": False, "trustedForks": [], "archicads": [], "autoUpdate": True,
+            "neverPost": []}
 
 
 # --- Tapir connection ---------------------------------------------------------------------
@@ -443,19 +444,37 @@ def clear_left_behind(send: Callable[..., dict], types: list[str], before: set[s
     left = {guid: t for guid, t in elements_by_guid(send, types).items() if guid not in before}
     if not left:
         return "", set()
-    errors = []
-    # One call each, as in CheckRun._cleanup (#749), the zones first: a wall deleted before the zone it bounds
-    # can open Archicad's "No closed polygon" dialog (#901).
-    for guid in sorted(left, key=lambda g: left[g] != "Zone"):
-        answer = send("DeleteElements", {"elements": [{"elementId": {"guid": guid}}]}, DEFAULT_TIMEOUT)
-        error = next((r.get("error") for r in answer.get("executionResults", []) if isinstance(r, dict)
-                      and r.get("error")), None) or answer.get("__envelopeError__")
-        if error:
-            errors.append(json.dumps(error)[:150])
-    remaining = set(left) & set(elements_by_guid(send, sorted(set(left.values()))))
+
+    def delete(guids) -> list[str]:
+        errors = []
+        # One call each, as in CheckRun._cleanup (#749), the zones first: a wall deleted before the zone it bounds
+        # can open Archicad's "No closed polygon" dialog (#901).
+        for guid in sorted(guids, key=lambda g: left[g] != "Zone"):
+            answer = send("DeleteElements", {"elements": [{"elementId": {"guid": guid}}]}, DEFAULT_TIMEOUT)
+            error = next((r.get("error") for r in answer.get("executionResults", []) if isinstance(r, dict)
+                          and r.get("error")), None) or answer.get("__envelopeError__")
+            if error:
+                errors.append(json.dumps(error)[:150])
+        return errors
+
+    def still_there() -> set[str]:
+        return set(left) & set(elements_by_guid(send, sorted(set(left.values()))))
+
+    errors = delete(left)
+    remaining = still_there()
+    unlocked = False
+    if remaining:
+        # A check that locks elements and fails before it unlocks them leaves elements DeleteElements refuses
+        # ("locked"): two walls of one check stopped 96 later checks of a combined build at 'scratch project'
+        # (546 of 1210 rows). Unlock them (UnlockElements, since 1.5.2) and delete them once more.
+        send("UnlockElements", {"elements": [{"elementId": {"guid": g}} for g in sorted(remaining)]}, DEFAULT_TIMEOUT)
+        unlocked = True
+        errors = delete(remaining)
+        remaining = still_there()
     counts = ", ".join(f"{n} {t}" for t, n in sorted(Counter(left.values()).items()))
     if not remaining:
-        return f"it left {counts} element(s) behind, which the runner deleted before the next check", set()
+        how = "unlocked and deleted" if unlocked else "deleted"
+        return f"it left {counts} element(s) behind, which the runner {how} before the next check", set()
     return (f"it left {counts} element(s) behind, and the runner could not delete {len(remaining)} of them"
             + (f": {errors[0]}" if errors else ""), remaining)
 
@@ -563,15 +582,22 @@ def report(rows: list[dict], ac_version: str, tapir_version: str, sha: str, temp
 COMMENT_LIMIT = 60000  # GitHub refuses a comment longer than 65536 characters (422 "Body is too long")
 
 
+def place_note(place: tuple[int, int] | None) -> str:
+    """Where a result stands in the pass, for the first line: " (2 of 5 versions)". A pass tests one
+    Archicad version after the other, so auto-merge merges a head once the tester's last version is in,
+    instead of waiting BOT_TEST_SETTLE_MINUTES after the first one (archicad_test_status.yml)."""
+    return f" ({place[0]} of {place[1]} versions)" if place else ""
+
+
 def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str, limit: int = COMMENT_LIMIT,
-                 template: str = "") -> str:
+                 template: str = "", place: tuple[int, int] | None = None) -> str:
     """The report to post on the pull request: the first line, which the workflows and the runner read,
     the counts, and only the failures, grouped by check, as they are what a fix needs. The passing rows
     stay in the runner's own report (report(), the window, `trial`): a pull request read like a log of
     every row, up to 30,000 characters a comment, and could not post at all with many checks (#3230).
     Then the check files it ran, with their rows passed (checks_run). Failures beyond limit are cut with a
-    count, and the list of checks gets the room the failures left."""
-    first = report(rows, ac_version, tapir_version, sha).splitlines()[0]
+    count, and the list of checks gets the room the failures left. place: see place_note."""
+    first = report(rows, ac_version, tapir_version, sha).splitlines()[0] + place_note(place)
     scored = [r for r in rows if r["ok"] is not None]
     failures = [r for r in rows if r["ok"] is False]
     skipped = sum(1 for r in rows if r["ok"] is None and r["what"] != LEFT_BEHIND)
@@ -1429,9 +1455,66 @@ def request_build(cfg: dict, number: int) -> str:
         raise
 
 
+# --- what a posted result may hold (#3812) --------------------------------------------------------------
+# A result's rows carry what Archicad and Tapir answered on the tester's machine: a temp folder or a special
+# folder under the user's profile, and names read back from a template the tester changed. GitHub.comment()
+# is the one way out to GitHub, so it takes the profile path out of every body, and refuses a body that holds
+# an entry of the tester's own "neverPost" list: the result is then kept in the runner's report and window,
+# naming the entry, which is never part of a comment.
+
+class NotPosted(RuntimeError):
+    """The runner kept a result to itself: its text holds an entry of the tester's "neverPost"."""
+
+    def __init__(self, number: int, entry: str):
+        super().__init__(f"not posted on #{number}: it holds \"{entry}\" of your neverPost list")
+        self.number, self.entry = number, entry
+
+
+def user_name() -> str:
+    for key in ("USERNAME", "USER", "LOGNAME"):
+        if os.environ.get(key):
+            return os.environ[key]
+    return Path.home().name
+
+
+def without_personal_paths(body: str, home: str | None = None, user: str | None = None) -> str:
+    """The body with the user's home folder written as ~ and the user name in any other path as <user>, in
+    each way a path is written in a result: with / or \\, and with the doubled \\ of a JSON string. The
+    first line, which archicad_test_status.yml and auto-merge read, is left as it is."""
+    first, sep, rest = body.partition("\n")
+    home = str(home if home is not None else Path.home()).rstrip("/\\")
+    user = user if user is not None else user_name()
+    forms = set()
+    if len(home) > 3:  # never a bare drive or /
+        for form in (home, home.replace("\\", "/"), home.replace("/", "\\")):
+            forms.update({form, form.replace("\\", "\\\\")})
+    for form in sorted(forms, key=len, reverse=True):
+        rest = re.sub(re.escape(form) + r"(?=[/\\\"'\s`)\],;:]|$)", "~", rest, flags=re.I)
+    if len(user) >= 2:
+        # Only as a folder of a path (D:\Work\<user>\..., /mnt/<user>/...): a user named "test" or "pass"
+        # must not change the words of the report.
+        rest = re.sub(r"(?<=[/\\])" + re.escape(user) + r"(?=[/\\\"'\s`)\],;:]|$)", "<user>", rest, flags=re.I)
+    return first + sep + rest
+
+
+def never_post_entry(body: str, entries: list[str] | str | None) -> str | None:
+    """The first entry of the tester's "neverPost" list the body holds, case-insensitively: each entry a
+    regular expression, or its plain text when it is not a valid one."""
+    for entry in [entries] if isinstance(entries, str) else entries or []:
+        if not isinstance(entry, str) or not entry.strip():
+            continue
+        try:
+            pattern = re.compile(entry, re.I)
+        except re.error:
+            pattern = re.compile(re.escape(entry), re.I)
+        if pattern.search(body):
+            return entry
+    return None
+
+
 class GitHub:
-    def __init__(self, repo: str, token: str):
-        self.repo, self.token = repo, token
+    def __init__(self, repo: str, token: str, never_post: list[str] | None = None):
+        self.repo, self.token, self.never_post = repo, token, never_post or []
 
     class _NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *args, **kwargs):
@@ -1587,6 +1670,12 @@ class GitHub:
         return found
 
     def comment(self, number: int, body: str) -> None:
+        """Posts a result; every comment the runner makes goes through here. Raises NotPosted, having
+        posted nothing, when the body holds an entry of the tester's neverPost list."""
+        body = without_personal_paths(body)
+        entry = never_post_entry(body, self.never_post)
+        if entry is not None:
+            raise NotPosted(number, entry)
         try:
             self._request(f"issues/{number}/comments", {"body": body})
         except urllib.error.HTTPError as exc:  # say what GitHub said, not only "HTTP Error 422"
@@ -1740,7 +1829,8 @@ def fetch_build(gh: GitHub, sha: str, ac: dict, work: Path) -> tuple[Path | None
 
 
 def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: bool,
-              every: bool = False, retest: bool = False, control: Control = NO_CONTROL) -> dict:
+              every: bool = False, retest: bool = False, control: Control = NO_CONTROL,
+              place: tuple[int, int] | None = None) -> dict:
     number, sha = pull["number"], pull["head"]["sha"]
     owner = fork_owner(cfg, pull)
     if owner and not cfg.get("allowForks", False) and owner not in cfg.get("trustedForks", []):
@@ -1769,9 +1859,14 @@ def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: boo
         remember_untested(sha, ac["version"], reason)
         return outcome(pull, ac, "skipped", "nothing was tested: " + reason)
     body = report(rows, label, version, sha, template_name(ac))
+    kept = ""
     if post:
-        gh.comment(number, comment_body(rows, label, version, sha, template=template_name(ac)))
-    return outcome(pull, ac, "tested", body.splitlines()[0], rows, body, label)
+        try:
+            gh.comment(number, comment_body(rows, label, version, sha, template=template_name(ac), place=place))
+        except NotPosted as exc:  # tested, and not again at every poll: it would be refused again
+            remember_untested(sha, ac["version"], f"its result was {exc}")
+            kept = f" - {exc}"
+    return outcome(pull, ac, "tested", body.splitlines()[0] + kept, rows, body, label)
 
 
 def format_outcome(result: dict, as_brief: bool) -> str:
@@ -1913,16 +2008,17 @@ def bundle_results(rows: list[dict], members: list[int], owners: dict[str, set[i
 
 
 def member_comment(rows: list[dict], label: str, version: str, sha: str, bundle: int, bundle_sha: str,
-                   others: int, template: str = "") -> str:
+                   others: int, template: str = "", place: tuple[int, int] | None = None) -> str:
     """A member's result: its rows as a result for its own head, with a line on the combined build."""
-    first, rest = comment_body(rows, label, version, sha, template=template).split("\n", 1)
+    first, rest = comment_body(rows, label, version, sha, template=template, place=place).split("\n", 1)
     note = (f"Tested in the combined build #{bundle} (commit {bundle_sha[:7]}), with {others} other pull "
             "request(s) merged in; this is the result of this pull request's checks.")
     return f"{first}\n\n{note}\n{rest}"
 
 
 def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login: str, post: bool,
-                every: bool = False, retest: bool = False, control: Control = NO_CONTROL) -> dict:
+                every: bool = False, retest: bool = False, control: Control = NO_CONTROL,
+                place: tuple[int, int] | None = None) -> dict:
     number, sha = pull["number"], pull["head"]["sha"]
     if not retest and login and gh.already_reported(number, sha, ac["version"], login):
         return outcome(pull, ac, "skipped", f"already reported for {sha[:7]}")
@@ -1967,13 +2063,22 @@ def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login
         return outcome(pull, ac, "skipped", "nothing was tested: " + reason)
     body = report(rows, label, version, sha, template_name(ac))
     judged = bundle_results(rows, members, owners, whole)
+    kept = []
     if post:
-        gh.comment(number, comment_body(rows, label, version, sha, template=template_name(ac)))
-        for n, own in judged.items():
-            gh.comment(n, member_comment(own, label, version, bundle["members"][n], number, sha, len(members) - 1,
-                                         template_name(ac)))
+        try:
+            gh.comment(number, comment_body(rows, label, version, sha, template=template_name(ac), place=place))
+        except NotPosted as exc:
+            remember_untested(sha, ac["version"], f"its result was {exc}")
+            kept.append(str(exc))
+        for n, own in list(judged.items()):
+            try:
+                gh.comment(n, member_comment(own, label, version, bundle["members"][n], number, sha, len(members) - 1,
+                                             template_name(ac), place))
+            except NotPosted as exc:  # no result from the combined build: the member is tested alone
+                del judged[n]
+                kept.append(str(exc))
     text = body.splitlines()[0] + (f"; passed for #{', #'.join(map(str, sorted(judged)))}" if judged
-                                   else "; no member passed, they are tested alone")
+                                   else "; no member passed, they are tested alone") + "".join(f" - {k}" for k in kept)
     return outcome(pull, ac, "tested", text, rows, body, label)
 
 
@@ -1987,8 +2092,10 @@ def trial(ac: dict, build: Path, checks: list[Path], as_brief: bool = False) -> 
 # A pull request's result alone cannot say whether a failing check fails because of the change or because
 # it fails on main too in this tester's Archicad (a setup step this Archicad or its language refuses, a bug
 # that is already released). So a pass also tests main: the newest build of main the build check made for
-# this Archicad, with every check, at most once per build of main and once every BASELINE_HOURS, after the
-# pull requests. It posts the result, the same `tapir-test:` line and report, on the issue test_bundle.yml
+# this Archicad, with every check, at most once per build of main and once every BASELINE_HOURS, before the
+# pull requests of each Archicad version: after them, a pass that ended early (an error, Stop, the runner's
+# own update) or a queue that never emptied left main untested, and every pull request's test then carried
+# main's failures as its own (#3759 had no result a day after it was opened). It posts the result, the same `tapir-test:` line and report, on the issue test_bundle.yml
 # keeps open for it (labelled test-baseline, opened by github-actions[bot]: a person's issue with that
 # label is not used). archicad_test_status.yml reads only pull requests, so it sets no status; the review
 # reads it to tell a failure of the change from one main has too, and people read it to see what is
@@ -2032,9 +2139,14 @@ def test_baseline(gh: GitHub, cfg: dict, ac: dict, login: str, post: bool, retes
         remember_untested(sha, ac["version"], reason)
         return outcome(target, ac, "skipped", "main: nothing was tested: " + reason)
     body = report(rows, label, version, sha, template_name(ac))
+    kept = ""
     if post:
-        gh.comment(issue["number"], comment_body(rows, label, version, sha, template=template_name(ac)))
-    return outcome(target, ac, "tested", "main: " + body.splitlines()[0], rows, body, label)
+        try:
+            gh.comment(issue["number"], comment_body(rows, label, version, sha, template=template_name(ac)))
+        except NotPosted as exc:
+            remember_untested(sha, ac["version"], f"its result was {exc}")
+            kept = f" - {exc}"
+    return outcome(target, ac, "tested", "main: " + body.splitlines()[0] + kept, rows, body, label)
 
 
 def fixes_blocker(pull: dict, blockers: set[int]) -> bool:
@@ -2184,7 +2296,7 @@ def try_command(cfg: dict, number: int, wanted: str | None, post: bool,
     token = get_token(cfg)
     if not token:
         raise RuntimeError("no GitHub token: run 'setup' first")
-    gh = GitHub(cfg["repo"], token)
+    gh = GitHub(cfg["repo"], token, cfg.get("neverPost"))
     restore_all(cfg, say)
     pull = gh.pull(number)
     ac = try_version(cfg, gh.built_versions(pull["head"]["sha"]), wanted)
@@ -2232,7 +2344,7 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
     if not token:
         raise RuntimeError("no GitHub token: run 'setup', or set " + cfg.get("tokenEnv", "TAPIR_RUNNER_TOKEN")
                            + " (classic token with the public_repo scope: download builds, post comments)")
-    gh = GitHub(cfg["repo"], token)
+    gh = GitHub(cfg["repo"], token, cfg.get("neverPost"))
     login = gh.login()
     restore_all(cfg, log)
     pulls = select_pulls(gh, cfg, numbers, every_open)
@@ -2249,7 +2361,9 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
     if not as_brief:
         log(f"{len(pulls)} pull request(s) to look at")
     results: list[dict] = []
-    for ac in pick_archicads(cfg, versions):
+    chosen = pick_archicads(cfg, versions)
+    for index, ac in enumerate(chosen, 1):
+        place = (index, len(chosen))  # each result says where it stands in the pass (place_note)
         if archicad_running(ac["archicadExe"]):
             log(f"AC{ac['version']} is open - skipped (the runner only works while it is closed; "
                 "'check' runs against an open one)")
@@ -2258,16 +2372,34 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
         if waiting:
             log(f"AC{ac['version']} skipped: {autosave_note(ac, waiting)}")
             continue
+        # Main itself first (see test_baseline); not when pull requests were chosen.
+        if not (numbers or every_open):
+            if stop() or control.abort.is_set():
+                return results
+            try:
+                result = test_baseline(gh, cfg, ac, login, post, retest, control)
+            except Stopped as exc:
+                result = outcome({"number": 0, "head": {"sha": ""}}, ac, "stopped", f"main: {exc}; your add-on is back")
+                results.append(result)
+                log(format_outcome(result, as_brief))
+                return results
+            except (RuntimeError, TapirError, urllib.error.URLError) as exc:
+                # A problem with main's build does not keep the pull requests from being tested.
+                result = outcome({"number": 0, "head": {"sha": ""}}, ac, "error", f"main: stopped - {exc}")
+            if result is not None:
+                results.append(result)
+                log(format_outcome(result, as_brief))
         for pull in pulls:
             if stop() or control.abort.is_set():
                 return results
             try:
                 if pull["number"] in bundles:
-                    result = test_bundle(gh, cfg, pull, bundles[pull["number"]], ac, login, post, every, retest, control)
+                    result = test_bundle(gh, cfg, pull, bundles[pull["number"]], ac, login, post, every, retest, control,
+                                         place)
                 elif members_wait and (why := waits_for_bundle(gh, cfg, pull, list(bundles.values()), states, ac, login)):
                     result = outcome(pull, ac, "skipped", why)
                 else:
-                    result = test_pull(gh, cfg, pull, ac, login, post, every, retest, control)
+                    result = test_pull(gh, cfg, pull, ac, login, post, every, retest, control, place)
             except Stopped as exc:
                 result = outcome(pull, ac, "stopped", f"{exc}; your add-on is back, nothing was posted")
                 results.append(result)
@@ -2280,18 +2412,6 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
                 return results
             results.append(result)
             log(format_outcome(result, as_brief))
-        # Main itself, after the pull requests (see test_baseline); not when pull requests were chosen.
-        if numbers or every_open or stop() or control.abort.is_set():
-            continue
-        try:
-            result = test_baseline(gh, cfg, ac, login, post, retest, control)
-        except Stopped as exc:
-            result = outcome({"number": 0, "head": {"sha": ""}}, ac, "stopped", f"main: {exc}; your add-on is back")
-        except (RuntimeError, TapirError, urllib.error.URLError) as exc:
-            result = outcome({"number": 0, "head": {"sha": ""}}, ac, "error", f"main: stopped - {exc}")
-        if result is not None:
-            results.append(result)
-            log(format_outcome(result, as_brief))
     return results
 
 
@@ -2301,7 +2421,7 @@ def pull_rows(cfg: dict, every_open: bool = True,
     token = get_token(cfg)
     if not token:
         raise RuntimeError("no GitHub token yet: run 'python tapir_test_runner.py setup' (GitHub allows only 60 requests an hour without one)")
-    gh = GitHub(cfg["repo"], token)
+    gh = GitHub(cfg["repo"], token, cfg.get("neverPost"))
     pulls = select_pulls(gh, cfg, None, every_open)
 
     def basic(pull: dict) -> dict:

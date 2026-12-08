@@ -191,7 +191,7 @@ sandbox/                 Experiments / scratch
   (`UnpackBuiltInScripts`), so a change there reaches users with the next release.
 - **Online checks:** what Tapir does online by itself (the update lookup and the download of the
   repositories a user added and of the marketplace catalogue, at start) follows the `onlineChecks`
-  setting of `config.json` (`everyStart`, `daily` (default), `onRequest`; also three Tapir menu items),
+  setting of `config.json` (`everyStart`, `daily` (default), `onRequest`; also the Tapir > Online Checks submenu),
   in `OnlineChecks.cpp` with its rules in `OnlineCheckRules.cpp`. What a user asks for (Check for
   Updates, Reload scripts, the Script Manager) always goes online. A new automatic request follows it too.
 - **UI:** the Add-On adds a menu + palette ([TapirPalette](archicad-addon/Sources/TapirPalette.cpp)),
@@ -886,9 +886,13 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   Archicad. For a PR that adds or changes a check in `archicad-addon/Test/checks/` or changes
   `archicad-addon/Sources/` (both get `needs-test`; the runners run its own and its related checks)
   that is an `archicad-test/AC<version>` success that `archicad_test_status.yml` marks
-  `, trusted tester`, at least `BOT_TEST_SETTLE_MINUTES` (default 10) old, as the tester's runner posts
-  its other Archicad versions one after the other and a failure among them blocks (#3783 merged on AC27's
-  pass while AC25 and AC26 failed; `archicad_test_status.yml` starts auto-merge when that time is up); for one labelled `needs-try` or changing
+  `, trusted tester`, once that tester's runner has posted the last Archicad version of its pass (its result
+  line ends `(5 of 5 versions)`, the status says `version 5 of 5`; while a tester's results say `2 of 5` it
+  waits for that tester's last, at most `BOT_TEST_LAST_VERSION_HOURS`, default 6, as each version of a combined
+  build takes about 40 minutes), and for a runner that does not say it at least `BOT_TEST_SETTLE_MINUTES`
+  (default 10) after the first pass, as the runner posts its versions one after the other and a failure
+  among them blocks (#3783 merged on AC27's pass while AC25 and AC26 failed; `archicad_test_status.yml`
+  starts auto-merge then); for one labelled `needs-try` or changing
   `builtin-scripts/`, a trusted tester's `tapir-try: … WORKS` comment for the head (read from the
   comments, picked up by the next run); a PR that is both needs both. Anyone can post a result, so
   anyone else's pass counts for nothing, and anyone's failure, or `tapir-try: … PROBLEM`, blocks.
@@ -938,7 +942,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   left out or did not pass is tested alone, so a failure is always one of the member's own build. The
   review skips it. It also keeps one issue open, labelled `test-baseline`, on which the runners post
   their results of `main` itself (`test_baseline` in the runner: the newest build of `main` with every
-  check, after the pull requests, at most once per build and per 20 hours and Archicad version); the
+  check, before the pull requests, at most once per build and per 20 hours and Archicad version); the
   review reads it to tell a failure `main` has too from one of the change, and the issue bot's `reply`
   job ignores `tapir-test:` comments. The runner tests a pull request that fixes an open `test-blocker`
   issue before the others. No model; `TEST_BUNDLE=false` turns it off.

@@ -164,10 +164,21 @@
         { "path": "detailsOfElements[0].type", "eq": "Wall" },
         { "path": "detailsOfElements[0].fromOtherDatabase", "exists": false, "name": "wall read in full" }
       ]
+    },
+    {
+      "id": "the wall is still editable (an AC30 GER run could not delete it afterwards, #3796)",
+      "command": "FilterElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wall}" } } ], "filters": [ "IsEditable" ] },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "wall editable" }
+      ]
     }
   ],
   "teardown": [
     { "command": "ChangeWindow", "params": { "windowType": "FloorPlan" } },
+    { "command": "UnlockElements", "params": { "elements": [ { "elementId": { "guid": "${wall}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${wall}" } } ] } },
     { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${subset}" } } ] } },
     { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${master}" } } ] } },
     { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${ws}" } } ] } }
