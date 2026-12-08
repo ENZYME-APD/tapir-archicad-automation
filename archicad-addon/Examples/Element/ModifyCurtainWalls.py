@@ -1,4 +1,4 @@
-"""Creates a curtain wall, then makes it 4 m high with 1 m wide columns, flips it to the other side of its reference line, sets a 0.10 m panel offset, makes it reduce the area of the zones around it and gives its corner frames connection priority 12 with ModifyCurtainWalls.
+"""Creates a curtain wall, then makes it 4 m high with 1 m wide columns, flips it to the other side of its reference line, sets a 0.10 m panel offset, makes it reduce the area of the zones around it, gives its corner frames connection priority 12 and its boundary frames pen 5 for their cut lines with ModifyCurtainWalls.
 
 The curtain wall keeps its GUID, properties and classifications.
 """
@@ -18,5 +18,6 @@ aclib.PrintJson (aclib.RunTapirCommand ('ModifyCurtainWalls', {'curtainWallsWith
     'flipped': True,
     'offset': 0.1,
     'zoneRel': 'ReduceArea',
-    'cornerFrame': {'connectionPriority': 12}
+    'cornerFrame': {'connectionPriority': 12},
+    'boundaryFrame': {'cutLinePen': 5}
 }]}))
