@@ -138,6 +138,16 @@
       ]
     },
     {
+      "id": "isStatic false on a railing placed on no element is refused with the reason",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "defaultNode": { "isStatic": false } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "a node Archicad keeps static is an error" },
+        { "path": "executionResults[0].error.message", "contains": "keeps the nodes of a railing that is not placed on an element static", "name": "says Archicad keeps the nodes static" }
+      ]
+    },
+    {
       "id": "an empty defaultNode is refused",
       "command": "ModifyRailings",
       "creates": false,
