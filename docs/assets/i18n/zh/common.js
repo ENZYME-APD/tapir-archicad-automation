@@ -5,6 +5,7 @@
     'Get started': '快速开始',
     'Docs': '文档',
     'Scripts': '脚本',
+    'In Archicad': '在 Archicad 中',
     'Share': '分享',
     'Community': '社区',
     'About': '关于',

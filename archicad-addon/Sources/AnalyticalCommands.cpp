@@ -1747,17 +1747,20 @@ private:
 };
 
 // Creates one load element from the tool defaults: setElement fills the element from the load (the
-// SetElementFrom* functions set the type and the external element data), setMemo writes the custom data
-// into the memo before ACAPI_Element_Create.
+// SetElementFrom* functions set the type and the external element data). The defaults are read without
+// their memo, whose externalElemData holds the tool's default load, which refers to no member: with that
+// memo ACAPI_Element_Create made Archicad exit, for a point load as well (#3650; supports, #3606). As in the
+// DevKit's StructuralAnalyticalModel_Test, only a load on a custom part (CustomEdge, CustomSurface) gets a
+// memo, a new one that setMemo fills with its custom data; any other load is created without a memo.
 template <typename SetElement, typename SetMemo>
-GS::ObjectState CreateAnalyticalLoadElement (const API_Guid& classID, const char* typeName, const SetElement& setElement, const SetMemo& setMemo)
+GS::ObjectState CreateAnalyticalLoadElement (const API_Guid& classID, const char* typeName, const SetElement& setElement, bool hasCustomData, const SetMemo& setMemo)
 {
     API_Element element = {};
     API_ElementMemo memo = {};
     const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
 
     element.header.type = API_ElemType (classID);
-    GSErrCode err = ACAPI_Element_GetDefaults (&element, &memo);
+    GSErrCode err = ACAPI_Element_GetDefaults (&element, nullptr);
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to get the defaults of the %s.", typeName));
     }
@@ -1765,11 +1768,13 @@ GS::ObjectState CreateAnalyticalLoadElement (const API_Guid& classID, const char
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to fill the %s element.", typeName));
     }
-    err = setMemo (memo);
-    if (err != NoError) {
-        return CreateErrorResponse (err, GS::UniString::Printf ("Failed to write the custom data of the %s.", typeName));
+    if (hasCustomData) {
+        err = setMemo (memo);
+        if (err != NoError) {
+            return CreateErrorResponse (err, GS::UniString::Printf ("Failed to write the custom data of the %s.", typeName));
+        }
     }
-    err = ACAPI_Element_Create (&element, &memo);
+    err = ACAPI_Element_Create (&element, hasCustomData ? &memo : nullptr);
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to create the %s.", typeName));
     }
@@ -1809,7 +1814,7 @@ GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS, const Analy
         }
         return CreateAnalyticalLoadElement (API_AnalyticalPointLoadID, "analytical point load",
             [&] (API_Element& element) { return TAPIR_SetElementFromPointLoad (pointLoad, element); },
-            [] (API_ElementMemo&) -> GSErrCode { return NoError; });
+            false, [] (API_ElementMemo&) -> GSErrCode { return NoError; });
     }
 
     const GS::ObjectState* customDataOS = nullptr;
@@ -1834,6 +1839,7 @@ GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS, const Analy
         }
         return CreateAnalyticalLoadElement (API_AnalyticalEdgeLoadID, "analytical edge load",
             [&] (API_Element& element) { return TAPIR_SetElementFromEdgeLoad (edgeLoad, element); },
+            edgeLoad.loadedMemberPartRef.partRefType == API_AMPartRef_CustomEdge,
             [&] (API_ElementMemo& memo) { return TAPIR_SetMemoFromEdgeLoadCustomData (customData, memo); });
     }
 
@@ -1852,6 +1858,7 @@ GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS, const Analy
     }
     return CreateAnalyticalLoadElement (API_AnalyticalSurfaceLoadID, "analytical surface load",
         [&] (API_Element& element) { return TAPIR_SetElementFromSurfaceLoad (surfaceLoad, element); },
+        surfaceLoad.loadedMemberPartRef.partRefType == API_AMPartRef_CustomSurface,
         [&] (API_ElementMemo& memo) { return TAPIR_SetMemoFromSurfaceLoadCustomData (customData, memo); });
 }
 
@@ -5544,7 +5551,7 @@ GS::Optional<GS::UniString> CreateAnalyticalLoadsCommand::GetInputParametersSche
         "properties": {
             "loads": {
                 "type": "array",
-                "description": "The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created from the defaults of its tool. An edge load needs the curve and a surface load the contour it is applied on, in customData.",
+                "description": "The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created from the defaults of its tool. An edge load needs the curve and a surface load the contour it is applied on, in customData; it is stored with the load only on a CustomEdge or CustomSurface part, as a load on any other part follows the member's own edge or surface.",
                 "items": {
                     "type": "object",
                     "oneOf": [

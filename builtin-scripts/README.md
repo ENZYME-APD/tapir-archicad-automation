@@ -28,7 +28,9 @@ not exist yet. Its list of scripts is built when Archicad starts and again when 
   start, after a Tapir update, or when the system emptied its temporary folder), and Tapir asks
   GitHub nothing for them. So the built-in scripts are the ones of your Tapir release, which use the
   commands it has, and a script changed here reaches you with the next Tapir update. Remove the
-  entry to hide them.
+  entry to hide them. To keep one script as it is when Tapir is updated, tick *Keep this version*
+  for it in the Script Manager: a copy is installed like a marketplace script and listed in its
+  place (#3047); *Use Tapir's version* goes back to the built-in one.
 
   Every file below `relativeLoc` of any other repository, in its default branch, is downloaded into
   the same temporary folder, keeping its path. The download runs in the background, so Archicad
@@ -41,14 +43,20 @@ not exist yet. Its list of scripts is built when Archicad starts and again when 
   `displayName`.
 - **`localFolders`:** folders on your computer or a network drive (`displayName`, `path`). The
   scripts run from where they are; nothing is copied.
+
+  The Script Manager's *Add scripts...* button adds either for you (*A folder of scripts...*,
+  *A GitHub repository...*), keeping every other key of `config.json`; right-click the folder or
+  repository in its *My scripts* tab to take it out of the list again (nothing is deleted).
 - The `Documents/Tapir/custom-scripts` folder and the scripts added with the Script Manager's
-  *Add Script* button. To organize your scripts, put them in subfolders of `custom-scripts`:
+  *Add scripts... > A script file...* (or dropped on its list). *New script...* writes a new
+  script there, the website's first tutorial script, and opens it in your editor. To organize your scripts, put them in subfolders of `custom-scripts`:
   the `.py` files directly in each subfolder are listed after the folder's own files, under a
   bold heading with the subfolder's name, by folder and file name. Only one level is read, and
   folders whose name starts with `.` or `_` and `utilities` folders (helper modules) are skipped.
-  The *Scripts folder* button at the top right of the Script Manager's Scripts tab opens
-  `custom-scripts` in Explorer or the Finder (and creates it when it is missing); scripts put
-  there are listed after *Reload scripts...*.
+  *Add scripts... > Open my scripts folder* in the Script Manager opens `custom-scripts` in
+  Explorer or the Finder (and creates it when it is missing); scripts put there are listed after
+  *Reload scripts...*. A file deleted in the Script Manager goes to `Documents/Tapir/removed-scripts`,
+  and *Undo* puts it back until Archicad is started again.
 
 By default only the `.py` files directly in `relativeLoc` (or the local folder) are listed; files in
 subfolders, like `utilities/` here, are downloaded (here: written out) but not listed. That is how helper modules and

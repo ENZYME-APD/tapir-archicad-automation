@@ -161,6 +161,12 @@ GS::UniString DescribeDefinitionChangeError (GSErrCode err);
 // of a sentence ("its layer is hidden"); empty when the refusal has another cause. elemHead is the
 // element as it is in the project; targetLayer is the layer a change moves it to, if any.
 GS::UniString DescribeElementEditRefusal (GSErrCode err, const API_Elem_Head& elemHead, const GS::Optional<API_AttributeIndex>& targetLayer = GS::NoValue);
+// Why an element on an unlocked, visible layer is not editable, as the end of a sentence: the element
+// itself is locked (Edit > Locking, UnlockElements), or in a Teamwork project possibly not reserved.
+GS::UniString DescribeNotEditableElement ();
+// message ("Failed to modify wall.") with the reason DescribeElementEditRefusal gives, if any:
+// "Failed to modify wall, because it is locked (...).".
+GS::UniString AddElementEditRefusal (const GS::UniString& message, GSErrCode err, const API_Elem_Head& elemHead);
 
 // One of "Free", "Editable", "Locked", "NotAvailable", "NotExist".
 const char* LockableStatusToString (API_LockableStatus status);
@@ -262,6 +268,8 @@ GS::UniString WallReferenceLineLocationToString (API_WallReferenceLineLocationID
 API_WallReferenceLineLocationID WallReferenceLineLocationFromString (const GS::UniString& str, API_WallReferenceLineLocationID defaultValue = APIWallRefLine_Outside);
 GS::UniString ZoneRelToString (API_ZoneRelID zoneRel);
 API_ZoneRelID ZoneRelFromString (const GS::UniString& str, API_ZoneRelID defaultValue = APIZRel_Boundary);
+bool IsKnownZoneRel (const GS::UniString& str);
+GS::Optional<GS::UniString> CWBoundaryFramePositionToString (API_CWBoundaryFramePosID position);
 GS::ObjectState CreateStoryVisibilityObjectState (const API_StoryVisibility& visibility);
 API_StoryVisibility GetStoryVisibilityFromObjectState (const GS::ObjectState& os);
 GS::UniString SlabReferencePlaneLocationToString (API_SlabReferencePlaneLocationID location);
@@ -296,6 +304,10 @@ void ApplyHatchFillOrientation (const GS::ObjectState& os, API_HatchOrientation&
 // The fill category of a Hatch (API_HatchType::determination): Drafting, Cut or Cover.
 GS::UniString HatchFillCategoryToString (short determination);
 bool HatchFillCategoryFromString (const GS::UniString& str, short& determination);
+// The line category of an Arc or Circle (API_ArcType::determination, Line Category in the
+// settings dialog): Drafting, SkinSeparator or Cut.
+GS::UniString LineCategoryToString (short determination);
+bool LineCategoryFromString (const GS::UniString& str, short& determination);
 
 // ACAPI_ELEMENT_MASK_SET marks only the first byte of a field, so masking a whole
 // API_HatchOrientation would let only its type through: every member is masked on its own.
@@ -603,6 +615,14 @@ struct SolidElementLinksOfElement {
 
 // Reads every Solid Element Operation link of elemGuid. Defined in CommandBase.cpp.
 GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementLinksOfElement& links);
+
+// Whether the element is in the floor plan database (model elements and the 2D elements drawn
+// on the floor plan). False when its database cannot be determined. Defined in CommandBase.cpp.
+bool IsElementInFloorPlanDatabase (const API_Guid& elemGuid);
+
+// Drags the element by moveVector with ACAPI_Element_Edit (APIEdit_Drag), or a copy of it
+// when withCopy. Defined in CommandBase.cpp.
+GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector, bool withCopy);
 
 // Pushes the named favorite into the tool defaults of expectedTypeId, so a subsequent
 // ACAPI_Element_GetDefaults returns the favorite's settings as the baseline for a new

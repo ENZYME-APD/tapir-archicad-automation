@@ -57,16 +57,50 @@ For each pull request and each Archicad version:
 1. skips it if you already reported on its current commit, or if its branch is in a fork you
    don't trust;
 2. fetches the pull request's check files (`archicad-addon/Test/checks/*.json` it adds or
-   changes; with `--every-check` or **Run every check**, the whole folder) and the add-on the
+   changes; with `--every-check` or **Run every check**, the whole folder, and also when it is
+   labelled `needs-test` but has no check of its own, as the steward labels a bot change to the
+   add-on's code that no check names: the Checks column then says *all*) and the add-on the
    repository's **Archicad Add-On Build Check** built for that commit;
 3. loads that build instead of your Tapir, starts Archicad with the template, runs the checks,
    asks Archicad to quit, and puts your Tapir back;
 4. posts one comment whose first line can be read by a workflow:
    `tapir-test: AC28 GER PASS 12/12 build 1a2b3c4 tapir 1.7.1` (Archicad version and language),
-   followed by a table.
+   followed by the counts and only the failures, grouped by check, as they are what a fix needs (the
+   window, `test` without `--post` and `trial` show every row).
    From every tester, `.github/workflows/archicad_test_status.yml` turns that line into the commit status
    `archicad-test/AC<version>` on the pull request's head (success or failure); a failure
    holds back the issue bot's auto-merge, and the comment starts no Claude re-review.
+
+**The combined build.** Twice a day `.github/workflows/test_bundle.yml` merges every pull request
+labelled `needs-test` into one build and keeps one pull request open for it, *Combined test build*
+(branch `test-bundle`, labelled `do-not-merge`; never merged). The runner tests it first, with the
+checks of all its members, in one Archicad session per version instead of one per pull request, and
+posts the result there and, on each member whose own checks all passed, their result
+for the member's head (the comment says it came from the combined build), so the member's status and
+auto-merge follow as if it was tested alone. A member with a failure gets no result from it and is
+tested alone right after, so a failure is always found on its own build. The runner only uses a list
+of members that the workflow vouched for (the commit status `test-bundle`, naming the list's SHA-256),
+and posts only on pull requests labelled `needs-test` at the head the list names. Until the combined build is tested on your machine its members wait
+(*waits for the combined build #n*), and a pull request or commit newer than it waits for the next one;
+nothing waits for a combined build more than 26 hours old, one whose build failed, or one with no build
+two hours after it was made.
+Tested alone, as before: what it left out (its body says why: a failed test of that head, no green build
+yet, a conflict with the others), what is not from this repository, what you name (`test 3673`), and a
+member the combined result does not pass (a failure of its own, its checks did not run because Archicad
+stopped, or a failure that belongs to no check, such as Archicad not quitting). Turned off with the repository
+variable `TEST_BUNDLE=false`, everything is tested alone again.
+
+**Main itself (the baseline).** After the pull requests, a pass also tests the newest build of `main`
+with every check, at most once per build of `main` and once every 20 hours per Archicad version, and
+posts the result on the issue `test_bundle.yml` keeps open for it (labelled `test-baseline`, opened by
+github-actions[bot]; nothing else is used). It sets no status: it says which checks fail on `main` in
+your Archicad and language, so the review does not blame a pull request for a failure `main` has too,
+and so what is broken in what was already merged shows up on its own. Not when you name pull requests
+(`test 3673`) or test every open one.
+
+**Blocker fixes first.** A pull request whose body says it fixes (`Fixes #n`) an open issue labelled
+`test-blocker` is tested before the others, right after the combined build: the pull requests that issue
+parked wait for it.
 
 **How your Tapir is left alone.** Archicad keeps the list of add-ons from *Add-On Manager* in the
 registry (`HKCU\Software\GRAPHISOFT\Archicad\Archicad <version> …\Add-On Manager\Include` and
@@ -99,7 +133,13 @@ not tested yet. A Tapir that is only in the add-on list is no problem on any ver
 
 Ports follow the order in which Archicads start, so the runner asks each connection for its
 Archicad version and finds the right port itself. It only ever closes the Archicad a test started,
-never one you run yourself, and waits only for that one to quit. When it shows a dialog at the end
+never one you run yourself, and waits only for that one to quit. As soon as Tapir answers in that
+Archicad, and again before every check, the runner turns on Tapir's dialog auto close
+(`SetDialogAutoClose`), so a message Archicad shows by itself (Archicad 26-30 GER said a few seconds
+after opening a template that elements lie on stories that are not visible) is answered with its
+default button instead of holding up every later command; `check` in your own Archicad and a try by
+hand leave it as it is. When Archicad stops answering all the same, the report keeps the rows so far
+and names the check and step it stopped at. When it shows a dialog at the end
 of a test, or has not quit after `quitTimeout`, the runner writes what the dialog says into the
 result (a failed `quit` row) and closes that Archicad by force; its untitled project is never
 saved. Only if that fails too does the test build stay loaded: close Archicad and use **Put my
@@ -110,7 +150,11 @@ waits). The runner writes what the dialog says and which template it opened into
 that Archicad by force (its untitled project is never saved) and puts your add-on back, as it does
 after `startTimeout`: a dialog on the runner's hidden desktop could not be answered anyway. To see
 it, start that Archicad yourself by double-clicking the template the log names; a wrong template is
-changed with `blankTemplate` in the configuration. An Archicad that answers on its port but not with Tapir
+changed with `blankTemplate` in the configuration. Setup picks the stock template in the Archicad's
+defaults folder in any language (a name with the word template, "Vorlage", "Modèle", ...; then Graphisoft's
+numbering), not a special one (MEP, landscape) whose defaults may lack what the checks place, as a German
+Archicad 30 got (#3709, #3718); a template the older rule had picked is replaced by that rule when the runner
+starts; one you chose, from that folder or anywhere else, stays. Every posted result names the template in its last line. An Archicad that answers on its port but not with Tapir
 (the test build did not load) stops the start after a minute, on both systems: the log then says
 what Archicad answered and that its Add-On Manager shows whether TapirAddOn is listed and loaded,
 not that a dialog waits.
@@ -180,6 +224,15 @@ change, then quit Archicad without saving: your own Tapir is put back at once, a
 Then click **It works** or **Something is wrong**, with what you did and saw, or close the window to
 post nothing. Automatic testing waits while that window is open; **Stop now** closes Archicad as it
 does a test's.
+
+A try, like a test, counts only for the commit it names (`build 1a2b3c4`): auto-merge needs a trusted
+tester's *WORKS* for the pull request's head. So when a pull request gets a new commit after it was
+tried (a fix of the bot, or `main` merged in), its row starts its Last column with *try again: new
+commit since the last try*, in orange, the status line names it, and each result for an earlier commit
+says *(older commit)*; `prs` adds the same `| try again ...` to its line. A pull request labelled
+`needs-test` gets *test again* the same way, though an automatic pass tests a new head by itself.
+`.github/workflows/try_again_notice.yml` also mentions the people who tried it on the pull request
+once the new commit is built.
 
 What is posted starts with a line of its own, `tapir-try: AC29 INT WORKS build 0d36b57 tapir 1.7.1`
 (or `PROBLEM`), then your words quoted. Unlike `tapir-test:` it sets no commit status, as a person's

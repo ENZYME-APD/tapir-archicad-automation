@@ -119,9 +119,13 @@ jobs:
     # PASS starts no review (the review runs again on every new head anyway),
     # a FAIL does: the review reads the failing rows in trigger.json, says what
     # causes each, and blocks when the change or its check must change, which
-    # on the issue bot's pull requests starts the steward's fix round. Before,
-    # a person had to relay each failed result in a comment of their own
-    # (#3212). A result that scored nothing (FAIL 0/0: every check skipped by
+    # on the issue bot's pull requests starts the steward's fix round. When
+    # the cause is outside the change (a failing setup step, a bug main has
+    # too, the tester's Archicad), the review passes but names the issue the
+    # failure belongs to - an open one, or a new one it writes - and the
+    # verdict job parks the pull request on it (see "Park on a failure outside
+    # the change"). Before, a person had to relay each failed result in a
+    # comment of their own (#3212). A result that scored nothing (FAIL 0/0: every check skipped by
     # minArchicad on an older Archicad) starts none. A tester's report of
     # trying a change by hand (first line `tapir-try:`, the runner's `try`)
     # starts a review only when its first line says PROBLEM (` PROBLEM build `).
@@ -171,6 +175,9 @@ jobs:
       bot_pr: ${{ steps.pr.outputs.bot_pr }}
       head_sha: ${{ steps.pr.outputs.head_sha }}
       verdict: ${{ steps.verdict.outputs.verdict }}
+      blocker: ${{ steps.verdict.outputs.blocker }}
+      blocker_title: ${{ steps.verdict.outputs.blocker_title }}
+      blocker_body: ${{ steps.verdict.outputs.blocker_body }}
 
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -202,7 +209,12 @@ jobs:
           fi
           # Proves that a verdict marker was written by this run's review.
           echo "nonce=$(openssl rand -hex 16)" >> "$GITHUB_OUTPUT"
-          if [ "$(jq -r '.state' <<<"$info")" != "OPEN" ] ||
+          # The combined test build of test_bundle.yml is never merged: a tester's
+          # result on it goes to its members, whose own results start their reviews.
+          if jq -e '.headRefName == "test-bundle" and (.isCrossRepository | not)' <<<"$info" >/dev/null; then
+            echo "The combined test build (test_bundle.yml) - nothing to review."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ "$(jq -r '.state' <<<"$info")" != "OPEN" ] ||
              { [ "$(jq -r '.isDraft' <<<"$info")" = "true" ] && [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]; }; then
             echo "Not open, or draft without an explicit dispatch - nothing to review."
             echo "skip=true" >> "$GITHUB_OUTPUT"
@@ -455,6 +467,29 @@ jobs:
                request that only moves code (a part of #3214) must not change
                the moved text: compare it with what was removed.
 
+            8. A line for the release notes. A pull request opened by the
+               issue bot (a claude/ branch) that changes what the users of the
+               add-on, its palette scripts or the Grasshopper plugin notice
+               (archicad-addon/Sources/, builtin-scripts/, grasshopper-plugin/
+               or marketplace/) needs one commit whose message ends with a
+               `Release-fix:` trailer (a bug they could hit, now fixed) or a
+               `Release-note:` trailer (something new or changed): one
+               sentence in plain words for an architect, naming the command
+               or the menu item (CLAUDE.md, "Release notes"). Without it the
+               change is missing from the weekly release notes and from the
+               website's "Coming on Monday". Read the messages with
+               `gh pr view <PR NUMBER> --json commits`. When no commit has
+               one, that is a blocking finding: write the sentence you
+               suggest in the summary line. A change only to CI, tests, the
+               website, docs or the bots needs none, nor does a person's pull
+               request. A wrong line (it says what the change does not do, or
+               is in the wrong kind) is fixed by a later commit whose message
+               has `Release-withdraw: <hash of the commit with the wrong line>`
+               and the right line; tools/release_notes.py then leaves out every
+               line of that commit. Ask for exactly that, never for a rewritten
+               or squashed history, which the bots may not do; and once such a
+               commit is there, the wrong line is settled.
+
             Post inline comments on the specific lines, and exactly one summary
             comment, written once when the review is finished. Do not post a
             comment when you start, do not post progress updates, and do not
@@ -537,6 +572,47 @@ jobs:
               must change; a failure this pull request is not responsible
               for is named but does not block. Always post the summary for
               such a result, even when the rest of the review is unchanged.
+            - A failed result still holds the pull request back when your
+              verdict is clean, and a tester's runner tests a commit only
+              once, so nothing would move it. (A run no comment started
+              finds the head's newest failed result with `gh pr view
+              <number> --comments`.) So on a pull request opened by
+              the issue bot (a claude/ branch), when the result tested the
+              head and every failing row has a cause outside this pull
+              request (it fails on main too, a step or setup this pull
+              request does not touch - an element the check needs that
+              Archicad would not create - or something in the tester's
+              Archicad), name the issue it waits for. Whether a failing
+              row fails on main too: the runners post their results of
+              main itself, with every check, on the open issue labelled
+              test-baseline (`gh issue list --repo ${{ github.repository }}
+              --label test-baseline`, then `gh issue view <n> --comments`);
+              the newest result of the same tester, Archicad version and
+              language that names the same check and step tells. First look for one
+              that already describes that failure:
+              `gh issue list --repo ${{ github.repository }} --label test-blocker --state all --limit 50`
+              and `gh search issues --repo ${{ github.repository }} "<command or error message>"`.
+              If an open issue describes it, end the summary with
+              <!-- claude-review-test-blocker: #<number> ${{ steps.pr.outputs.nonce }} -->
+              Otherwise write the issue to .review-context/test-blocker.md:
+              its first line the title (plain text, under 100 characters,
+              naming the command and what goes wrong), a blank line, then
+              the body for whoever fixes it: the Archicad version and
+              language of the result, the check file and step, the failing
+              rows as Archicad answered them, why this pull request does not
+              cause it, and where in the code to start. Then end the summary
+              with
+              <!-- claude-review-test-blocker: new ${{ steps.pr.outputs.nonce }} -->
+              A closed issue whose fix did not stop the same failure on this
+              head gets a new issue that names it. Never name the issue this
+              pull request fixes (its `Fixes #<n>`): a failure that issue
+              describes is this pull request's own, and the verdict is
+              blocking. Write neither marker when
+              any failing row is this pull request's fault (the verdict is
+              then blocking), when the result tested an older commit, or on
+              any other pull request. The marker only parks the pull request
+              until that issue is fixed and it is tested again; it never
+              merges it.
             - If the triggering comment is a tester's report of trying the
               change by hand (its first line is `tapir-try: AC<version>
               [<language>] PROBLEM build <commit> tapir <version>`, then
@@ -595,7 +671,7 @@ jobs:
           claude_args: |
             --max-turns 120
             --model ${{ steps.pr.outputs.re_review == 'true' && (vars.CLAUDE_LIGHT_MODEL || 'sonnet') || (vars.CLAUDE_MODEL || 'opus') }}
-            --allowedTools "Read,Grep,Glob,Edit(./.review-context/summary.md),Write(./.review-context/summary.md),Edit(/${{ github.workspace }}/.review-context/summary.md),Write(/${{ github.workspace }}/.review-context/summary.md),mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr checks:*)"
+            --allowedTools "Read,Grep,Glob,Edit(./.review-context/summary.md),Write(./.review-context/summary.md),Edit(/${{ github.workspace }}/.review-context/summary.md),Write(/${{ github.workspace }}/.review-context/summary.md),Edit(./.review-context/test-blocker.md),Write(./.review-context/test-blocker.md),Edit(/${{ github.workspace }}/.review-context/test-blocker.md),Write(/${{ github.workspace }}/.review-context/test-blocker.md),mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr checks:*),Bash(gh issue list:*),Bash(gh issue view:*),Bash(gh search issues:*)"
 
       # What the run came to, in the job summary: the result message of its
       # execution file, with the error text of a failed run, so a failure can be
@@ -758,6 +834,23 @@ jobs:
           verdict=$(grep -oE "claude-review-verdict: (clean|blocking) $NONCE" <<<"$bodies" | tail -n 1 | awk '{print $2}' || true)
           echo "Verdict: ${verdict:-none (no new summary)}"
           echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+          # The issue a failed test outside the change waits for (see the
+          # prompt): an open issue's number, or a new one the review wrote to
+          # its file, passed on (base64) to the verdict job, which opens it.
+          blocker=$(grep -oE "claude-review-test-blocker: (new|#[0-9]+) $NONCE" <<<"$bodies" | tail -n 1 | awk '{print $2}' || true)
+          file=.review-context/test-blocker.md
+          if [ "$blocker" = new ]; then
+            title=$(head -n 1 "$file" 2>/dev/null | tr -d '\r' | sed -E 's/^#+ *//' | cut -c1-200 || true)
+            if [ -n "$title" ]; then
+              echo "blocker_title=$(printf '%s' "$title" | base64 -w0)" >> "$GITHUB_OUTPUT"
+              echo "blocker_body=$(tail -n +2 "$file" | head -c 50000 | base64 -w0)" >> "$GITHUB_OUTPUT"
+            else
+              echo "::warning::the review named a new test blocker but wrote no $file"
+              blocker=""
+            fi
+          fi
+          echo "Test blocker: ${blocker:-none}"
+          echo "blocker=$blocker" >> "$GITHUB_OUTPUT"
 
   # Records the verdict on a pull request the issue bot opened, as the commit
   # status `claude-review` on the commit that was reviewed, then lets the
@@ -771,8 +864,9 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-      statuses: write        # the claude-review status
-      actions: write         # start claude_bot_pr_steward.yml and claude_auto_merge.yml
+      statuses: write        # the claude-review status, and steward-fix "waits for #N"
+      actions: write         # start claude_bot_pr_steward.yml, claude_auto_merge.yml and the issue bot
+      issues: write          # open a test-blocker issue and say so on the pull request
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
@@ -781,17 +875,144 @@ jobs:
       VERDICT: ${{ needs.review.outputs.verdict }}
     steps:
       - name: Record the verdict
+        env:
+          BLOCKER: ${{ needs.review.outputs.blocker }}
         run: |
           set -euo pipefail
+          # A pull request's test that fails on the very issue it fixes is its
+          # own failure: parked on that issue it would wait for itself forever
+          # (#3694 waited for #3691, which it fixes). So it blocks, and the
+          # steward starts a fix round.
+          own=""
+          if [ "$VERDICT" = clean ] && [[ "$BLOCKER" =~ ^#[0-9]+$ ]]; then
+            fixes=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.body // ""' \
+              | grep -oiE '(fix(e[sd])?|close[sd]?|resolve[sd]?) +#[0-9]+' | grep -oE '[0-9]+' || true)
+            if grep -qx "${BLOCKER#\#}" <<<"$fixes"; then
+              own=$BLOCKER
+              VERDICT=blocking
+              echo "VERDICT=blocking" >> "$GITHUB_ENV"
+              echo "The test fails on $own, which this pull request fixes: blocking, not parked."
+            fi
+          fi
           case "$VERDICT" in
             clean)    state=success; text="Nothing blocking found" ;;
             blocking) state=failure; text="Changes needed, see the review" ;;
             *) echo "::error::unexpected verdict '$VERDICT'"; exit 1 ;;
           esac
+          if [ -n "$own" ]; then
+            text="Its test still fails on $own, the issue it fixes"
+            # An earlier review may have parked this head on $own: lift that.
+            gh api "repos/$REPO/statuses/$HEAD_SHA" -f state=success -f context=steward-fix \
+              -f description="Not parked: it is the fix for $own" >/dev/null
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" >/dev/null -f body="The community test of ${HEAD_SHA:0:7} still fails the way $own describes, and this pull request is the fix for $own, so the failure is its own: it is not parked on $own (it would wait for itself), and the steward starts a fix round instead."
+          fi
           gh api "repos/$REPO/statuses/$HEAD_SHA" -f state="$state" -f context=claude-review \
             -f description="$text" \
             -f target_url="https://github.com/$REPO/pull/$PR_NUMBER" >/dev/null
           echo "claude-review = $state on $HEAD_SHA"
+          # A head parked on a test-blocker issue (a failure outside the change,
+          # "Park on a failure outside the change" below) that this review
+          # blocks has a failure of its own as well: another tester's run, or
+          # another version, failed on the change itself (#3677: parked on
+          # #3709 for one tester's template, while another tester's runs
+          # failed its own rows). The park would hold its fix round until the
+          # issue is fixed and the head tested again, so it is lifted and the
+          # steward starts the round now. Only a park on an issue: one on a
+          # pull request ("waits for #N to be merged") is a dependency of the
+          # change and stays. A failure outside the change that remains parks
+          # the next head again.
+          if [ "$VERDICT" = blocking ] && [ -z "$own" ]; then
+            park=$(gh api "repos/$REPO/commits/$HEAD_SHA/status" \
+              --jq '[.statuses[] | select(.context == "steward-fix" and .state == "pending")][0].description // ""') || park=""
+            parkRe='^waits for #([0-9]+)$'
+            if [[ "$park" =~ $parkRe ]]; then
+              dep=${BASH_REMATCH[1]}
+              kind=$(gh api "repos/$REPO/issues/$dep" --jq 'if .pull_request then "pull" else "issue" end' || echo unknown)
+              if [ "$kind" = issue ]; then
+                gh api "repos/$REPO/statuses/$HEAD_SHA" -f state=success -f context=steward-fix \
+                  -f description="Not parked: the review found a failure of its own" >/dev/null
+                gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" >/dev/null -f body="This pull request no longer waits for #$dep: the review of ${HEAD_SHA:0:7} found a failure of the change itself, so the steward starts a fix round now instead of after #$dep is fixed. If the failure #$dep describes still shows on the fixed head, that head waits for #$dep again."
+                echo "Lifted the park on #$dep: the review blocks on the change's own failure."
+              fi
+            fi
+          fi
+
+      # A failed community test that the review traced to something outside
+      # the change (see the prompt) would hold the pull request forever: the
+      # review passes, the failure blocks the merge, and a runner tests a
+      # commit only once. So it is parked on the issue that failure waits
+      # for: an open one the review named, or a new one opened here from the
+      # review's text and handed to the issue bot. The steward's status
+      # steward-fix "waits for #N" holds it back; once #N is closed as fixed,
+      # the sweep merges main in and the testers test the new head (see
+      # claude_bot_pr_steward.yml). Only for a failure a trusted tester's test
+      # of this head reported, so nobody else's result opens issues, and at
+      # most twice per pull request, then a person looks.
+      - name: Park on a failure outside the change
+        if: env.VERDICT == 'clean' && needs.review.outputs.blocker != '' && vars.TEST_BLOCKER_PARK != 'false'
+        env:
+          BLOCKER: ${{ needs.review.outputs.blocker }}
+          BLOCKER_TITLE: ${{ needs.review.outputs.blocker_title }}
+          BLOCKER_BODY: ${{ needs.review.outputs.blocker_body }}
+        run: |
+          set -euo pipefail
+          trustedFailures=$(gh api --paginate "repos/$REPO/commits/$HEAD_SHA/statuses?per_page=100" \
+            --jq '.[] | select(.context | startswith("archicad-test/")) | {id, context, state, description}' \
+            | jq -s '[group_by(.context)[] | max_by(.id) | select(.state == "failure" and ((.description // "") | endswith(", trusted tester")))] | length')
+          if [ "$trustedFailures" -eq 0 ]; then
+            echo "No trusted tester's test of $HEAD_SHA failed - nothing to park."
+            exit 0
+          fi
+          # Earlier parks: "#<issue> <head>" each. A head parked already stays
+          # The label and the comments go through the REST issues API: this job's
+          # token has pull-requests: read, and `gh pr comment` / `gh pr edit` use
+          # GraphQL mutations that need pull-requests: write.
+          # so (another tester's failure of it changes nothing); the cap counts
+          # the different issues it waited for.
+          parked=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]") | .body | capture("<!-- test-blocker-park: (?<p>#[0-9]+ [0-9a-f]+) -->").p // empty')
+          if grep -q " $HEAD_SHA\$" <<<"$parked"; then
+            echo "$HEAD_SHA is parked already."
+            exit 0
+          fi
+          parks=$(awk 'NF {print $1}' <<<"$parked" | sort -u | grep -c . || true)
+          if [ "$parks" -ge 2 ]; then
+            gh label create needs-maintainer --repo "$REPO" --color D93F0B \
+              --description "The automation stopped; a maintainer has to look" 2>/dev/null || true
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/labels" -f "labels[]=needs-maintainer" >/dev/null \
+              || echo "::warning::could not label #$PR_NUMBER"
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" >/dev/null -f body="The automation stopped working on this pull request: its community test failed again outside its change after it waited for two issues. A maintainer has to take it from here (remove the \`needs-maintainer\` label to hand it back)."
+            exit 0
+          fi
+          if [ "$BLOCKER" = new ]; then
+            title=$(base64 -d <<<"$BLOCKER_TITLE")
+            {
+              base64 -d <<<"$BLOCKER_BODY"
+              printf '\n\n---\nFound by a community test of #%s (commit %s) that failed in Archicad. ' "$PR_NUMBER" "${HEAD_SHA:0:7}"
+              printf 'The review of #%s found the cause outside that pull request, so #%s waits for this issue: ' "$PR_NUMBER" "$PR_NUMBER"
+              printf 'once it is closed as fixed, main is merged into #%s and the testers test it again.\n' "$PR_NUMBER"
+            } > "$RUNNER_TEMP/test-blocker.md"
+            gh label create test-blocker --repo "$REPO" --color FBCA04 \
+              --description "A community test fails for a reason outside the pull request it tested" 2>/dev/null || true
+            url=$(gh issue create --repo "$REPO" --title "$title" --label test-blocker --body-file "$RUNNER_TEMP/test-blocker.md")
+            issue=${url##*/}
+            echo "Opened #$issue."
+            # Issues opened with GITHUB_TOKEN start no workflow by themselves.
+            gh workflow run claude_issue_triage.yml --repo "$REPO" --ref main -f issue_number="$issue" \
+              || echo "::warning::could not start the issue bot on #$issue"
+          else
+            issue=${BLOCKER#\#}
+            kind=$(gh api "repos/$REPO/issues/$issue" --jq 'if .pull_request then "pull request" else .state end' 2>/dev/null) || kind=missing
+            if [ "$kind" != open ]; then
+              echo "::warning::the review named #$issue, which is not an open issue ($kind) - not parked"
+              exit 0
+            fi
+          fi
+          gh api "repos/$REPO/statuses/$HEAD_SHA" -f state=pending -f context=steward-fix \
+            -f description="waits for #$issue" \
+            -f target_url="https://github.com/$REPO/issues/$issue" >/dev/null
+          gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" >/dev/null -f body="This pull request waits for #$issue: its community test failed for a reason outside this change (see the review above), so there is nothing to fix here. Once #$issue is closed as fixed, the steward merges main into this branch and the testers test it again; if #$issue is closed without a fix, a maintainer takes over.
+          <!-- test-blocker-park: #$issue ${HEAD_SHA} -->"
 
       - name: Start the steward
         run: |
@@ -811,8 +1032,8 @@ jobs:
         # A passing verdict can be the last gate a pull request waits for;
         # auto-merge otherwise only wakes on a finished build or every six
         # hours. It matters for a release fix (see claude_auto_merge.yml),
-        # which merges as soon as its review passes; for any other bot pull
-        # request auto-merge just finds the waiting time not yet over.
+        # which merges as soon as its review passes; any other bot pull
+        # request still waits for a trusted tester's test in Archicad.
         if: env.VERDICT == 'clean' && vars.RELEASE_FIX != 'false'
         run: |
           set -euo pipefail
@@ -829,6 +1050,6 @@ jobs:
 # This workflow only reviews. Merging is claude_auto_merge.yml, which requires
 # every check green and a diff touching none of the release critical paths,
 # plus a collaborator author, or - for the issue bot's own pull requests - a
-# `claude-review` success recorded at least BOT_AUTO_MERGE_DELAY_HOURS earlier
-# (or a trusted tester's passing community test of the head). See that file's
+# `claude-review` success and a trusted tester's passing test of the head in
+# Archicad (its community test, or its try by hand). See that file's
 # header for why those gates are shell rather than a model decision.

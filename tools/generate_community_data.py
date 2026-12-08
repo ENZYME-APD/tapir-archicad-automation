@@ -137,6 +137,16 @@ BOT_COAUTHOR = re.compile (r'(\[bot\]|^github-actions\b|^dependabot|@anthropic\.
 
 # A GitHub no-reply address, old (login@...) or new (id+login@...): the same account either way.
 NOREPLY_EMAIL = re.compile (r'^(?:\d+\+)?([^@]+)@users\.noreply\.github\.com$', re.I)
+# GitHub accounts that are one person, each to the account the person is shown under: a tester who
+# posted community test results from two accounts, both from German Archicads. Lower case on the left.
+SAME_PERSON = {'stef-anl': 'Ste-Fan-L'}
+
+
+def one_account (login):
+    """The account a person's counts go to: login, or their other account in SAME_PERSON."""
+    return SAME_PERSON.get (login.lower (), login)
+
+
 # Addresses that many people share, so they never tie two names together.
 SHARED_EMAILS = {'', 'none', 'noreply@github.com', 'you@example.com', 'root@localhost'}
 
@@ -362,7 +372,8 @@ def commit_logins (repo, samples, known=None):
 def top_contributors (credits, addresses, logins, reports, tests, count=40):
     """[{"name", "login", "commits", "reports", "tests"}] of the count people with the most of the
     three together. A name gets the login its addresses link to; names on one login are one person,
-    shown under the name with the most commits. Reports and tests are matched by login."""
+    shown under the name with the most commits. Reports and tests are matched by login, and the
+    accounts of SAME_PERSON are one person."""
     people = {}
 
     def person (key, name):
@@ -371,7 +382,7 @@ def top_contributors (credits, addresses, logins, reports, tests, count=40):
     for name, commits in collections.Counter (name for _, name in credits).items ():
         linked = sorted ({key[len ('github:'):] for key in addresses.get (name, ()) if key.startswith ('github:')} |
                          {logins[key] for key in addresses.get (name, ()) if key in logins})
-        linked = [login for login in linked if not BOT_NAME.search (login)]
+        linked = sorted ({one_account (login) for login in linked if not BOT_NAME.search (login)})
         # A name on several accounts: the account named like the person, else the first.
         login = next ((l for l in linked if name_key (l) == name_key (name)), linked[0] if linked else None)
         entry = person ('login:' + login.lower () if login else 'name:' + name, name)
@@ -381,6 +392,7 @@ def top_contributors (credits, addresses, logins, reports, tests, count=40):
             entry['name'], entry['shownBy'] = name, commits
     for counts, field in ((reports, 'reports'), (tests, 'tests')):
         for login, value in counts.items ():
+            login = one_account (login)
             entry = person ('login:' + login.lower (), login)
             entry['login'] = entry['login'] or login
             entry[field] += value
@@ -688,7 +700,7 @@ def main ():
             series['pullRequestsMerged'][month_of (date)] += 1
         for date, login in opened + pull_authors:
             if date >= year_ago and not BOT_NAME.search (login):
-                people.add ('github:' + login.lower ())
+                people.add ('github:' + one_account (login).lower ())
         # Without the tests or the logins the reports still count: a person is then matched by name.
         try:
             tested = count_tests (args.repo, github.get ('tests'), since_of (github))

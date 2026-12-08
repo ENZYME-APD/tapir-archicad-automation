@@ -69,7 +69,9 @@
     ];
     // The browser bar colour (the header's): [under prefers-color-scheme: dark, otherwise].
     var THEME_COLORS = { contrast: ['#FFFFFF', '#FFFFFF'], system: ['#11161D', '#FFFFFF'], light: ['#FFFFFF', '#FFFFFF'], dark: ['#11161D', '#11161D'] };
-    var READABLE_FONTS = 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap';
+    // The fonts are served from the site itself (tools/self_host_fonts.py), so that a visitor's browser
+    // contacts no one else for them; these are paths under the site's root.
+    var READABLE_FONTS = 'assets/fonts/readable.css';
     var CACHE_KEY = 'tapir-live-v1';
     var CACHE_MS = 60 * 60 * 1000;
     var REPO = 'ENZYME-APD/tapir-archicad-automation';
@@ -100,8 +102,8 @@
         { code: 'zh', tag: 'zh-Hans', name: '中文 (简体)' },
         { code: 'ja', tag: 'ja', name: '日本語' },
         // Inter has no Devanagari: the font stacks in site.css fall back to these, loaded
-        // only for Hindi (fonts is a Google Fonts css2 query).
-        { code: 'hi', tag: 'hi', name: 'हिन्दी', fonts: 'family=Noto+Serif+Devanagari:wght@500;700;900&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap' }
+        // only for Hindi (fonts is a stylesheet under the site's root).
+        { code: 'hi', tag: 'hi', name: 'हिन्दी', fonts: 'assets/fonts/devanagari.css' }
     ];
     // The header and footer every page shares, translated as if they were marked data-i18n.
     var SHARED_TEXT = '.skip-link, .site-nav a, .site-header .btn, .site-header .visually-hidden, ' +
@@ -178,12 +180,12 @@
 
     // Loads the fonts a language's script needs and the site's own fonts lack.
     function loadLanguageFonts (language) {
-        if (!language.fonts) {
+        if (!language.fonts || !siteRoot) {
             return;
         }
         var link = document.createElement ('link');
         link.rel = 'stylesheet';
-        link.href = 'https://fonts.googleapis.com/css2?' + language.fonts;
+        link.href = siteRoot + language.fonts;
         document.head.appendChild (link);
     }
 
@@ -419,8 +421,8 @@
         }
         // Atkinson Hyperlegible is only for Readable; once loaded, it stays, unused, if the visitor
         // chooses something else.
-        if (settings.font === 'readable') {
-            loadFonts ('font-readable', READABLE_FONTS);
+        if (settings.font === 'readable' && siteRoot) {
+            loadFonts ('font-readable', siteRoot + READABLE_FONTS);
         }
         var event;
         try {

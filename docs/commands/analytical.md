@@ -315,7 +315,7 @@ Example: [archicad-addon/Examples/Analytical/DeleteAnalyticalLoadCombinations.py
 
 ### AddLoadCasesToLoadCombination
 
-Adds load cases with their factors to the given structural analysis load combination in one undo step.
+Adds load cases with their factors to the given structural analysis load combination in one undo step. A load case that is already in the combination, or given twice, gets an error item: the Archicad API cannot change its factor.
 
 Group: Analytical Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#AddLoadCasesToLoadCombination
 
@@ -595,13 +595,13 @@ Example: [archicad-addon/Examples/Analytical/GetAnalyticalLoads.py](https://gith
 
 ### CreateAnalyticalLoads
 
-Creates analytical point, edge and surface loads from their settings, loaded member part and custom data, as GetAnalyticalLoads returns them, in one undo step. Available from Archicad 26.
+Creates analytical point, edge and surface loads from their settings, loaded member part and custom data, as GetAnalyticalLoads returns them, in one undo step. A load on an element that is not a member of the Structural Analytical Model of the current view (run UpdateAnalyticalModel first) is not created and answers an error item. Available from Archicad 26.
 
 Group: Analytical Commands. Added in Tapir 1.8.0. Docs: https://archicad-api.com/archicad-addon/#CreateAnalyticalLoads
 
 Parameters:
 
-- `loads` (array of object or object or object, required): The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created from the defaults of its tool. An edge load needs the curve and a surface load the contour it is applied on, in customData.
+- `loads` (array of object or object or object, required): The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created from the defaults of its tool. An edge load needs the curve and a surface load the contour it is applied on, in customData; it is stored with the load only on a CustomEdge or CustomSurface part, as a load on any other part follows the member's own edge or surface.
 
 Returns:
 
@@ -1381,12 +1381,12 @@ object: An analytical surface load: its settings and the member part it loads.
 
 ### AnalyticalEdgeLoadCustomData
 
-object: The curve of an analytical edge load. CreateAnalyticalLoads needs at least one curve.
+object: The curve of an analytical edge load. CreateAnalyticalLoads needs at least one curve, and stores it only for a load on a CustomEdge part.
 - `curve` (array of AnalyticalCurve, required)
 
 ### AnalyticalSurfaceLoadCustomData
 
-object: The contour of an analytical surface load. CreateAnalyticalLoads needs at least one curve.
+object: The contour of an analytical surface load. CreateAnalyticalLoads needs at least one curve, and stores it only for a load on a CustomSurface part.
 - `contour` (array of AnalyticalCurve, required)
 
 ### AnalyticalImportMappingTable
