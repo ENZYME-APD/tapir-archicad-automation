@@ -172,7 +172,8 @@ what Archicad answered and that its Add-On Manager shows whether TapirAddOn is l
 not that a dialog waits.
 
 **Unsaved work from a crash.** After a crash, or when it is closed by force, Archicad keeps the open
-project in its AutoSave folder (`AutoSave-<version>`, `-1`, `-2` … per open Archicad, in your
+project in its AutoSave folder (`AutoSave-<version>`, or `AutoSave-Archicad-<version>` as Archicad 30
+names it, `-1`, `-2` … per open Archicad, in your
 `Graphisoft` folder: `C:\Users\<you>\Graphisoft` by default) and empties it on a normal quit, also after
 "Don't Save". Started with a template, as the runner starts it, that Archicad first asks whether to open
 the recovered project, and declining deletes it for good. So the runner does not start an Archicad
@@ -180,7 +181,8 @@ whose AutoSave folder holds files: a pass skips it with a note, and the window s
 as a warning. Start that Archicad yourself, open the recovered project and save it (or close it
 without saving if you don't need it); the next pass tests it again. An AutoSave folder moved in
 *Options > Work Environment > Data Safety* is named with `"autoSaveFolder"` in that Archicad's
-configuration (the folder that holds the `AutoSave-<version>` folders, or a list of them). What the
+configuration (the folder that holds the `AutoSave-<version>` or `AutoSave-Archicad-<version>` folders,
+or a list of them). What the
 Archicad a test started leaves there, when the runner closes it by force or it crashes, is the test's
 own empty project: after the test the runner moves it to `autosave-of-tests` in its state folder
 (the last five are kept), but only when that test found the folder empty and no Archicad of that
@@ -448,7 +450,8 @@ The runner installs native code from a pull request. Hence:
 ## Not verified yet
 
 - Unsaved work from a crash: the AutoSave folder's name and place come from Graphisoft's support
-  articles, not from a machine; on macOS the runner looks in `~/Graphisoft` too, which is not
+  articles and one Windows machine (Archicad 26 wrote `AutoSave-26`, Archicad 30 `AutoSave-Archicad-30`
+  and `AutoSave-Archicad-30-1`, #3850); on macOS the runner looks in `~/Graphisoft` too, which is not
   confirmed. A tester saw the recovery dialog on Windows.
 - `once`/`poll`/`test` posting end to end: no pull request carries the `needs-test` label yet,
   and bot pull requests get no build today; the build check has to be dispatched for them.
