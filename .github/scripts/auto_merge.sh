@@ -133,6 +133,8 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
   releaseFix=false
   passedTests=""
   firstPass=""
+  placedPass=0
+  waitingTesters=""
   pj=$(jq -c --argjson n "$pr" 'first(.[] | select(.number == $n))' <<<"$prs")
   case "$EXCLUDE" in
     *" $pr "*) echo "skip: left out by the person who started the run"; echo "::endgroup::"; continue ;;
@@ -258,6 +260,18 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     # waits BOT_TEST_SETTLE_MINUTES after it for the others (below).
     firstPass=$(jq -r '[.[] | select(.__typename == "StatusContext" and (.context | startswith("archicad-test/"))
                        and .state == "SUCCESS" and ((.description // "") | endswith(", trusted tester"))) | .createdAt // empty] | min // ""' <<<"$contexts")
+    # Where each trusted pass stands in its tester's pass: the runner ends its
+    # result with "(2 of 5 versions)", which archicad_test_status.yml writes
+    # as "tested by <login>, version 2 of 5" into the description. A tester
+    # whose runner said where it stands but has not posted its last version
+    # is still testing the others (each version of a combined build takes
+    # about 40 minutes), so the merge waits for that tester's last version.
+    placed=$(jq -c '[.[] | select(.__typename == "StatusContext" and (.context | startswith("archicad-test/"))
+                    and .state == "SUCCESS") | (.description // "")
+                    | capture("tested by (?<who>[^,]+), version (?<k>[0-9]+) of (?<m>[0-9]+), trusted tester$")]' <<<"$contexts")
+    placedPass=$(jq -r 'length' <<<"$placed")
+    waitingTesters=$(jq -r 'group_by(.who) | map(select(all(.[]; .k != .m)) | .[0].who
+                            + " (" + (map(.k) | sort | join(", ")) + " of " + .[0].m + ")") | join(", ")' <<<"$placed")
   fi
 
   # Gate 2: every check has to have passed. Pending, failing or
@@ -435,17 +449,34 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       fi
       # The first version's pass is not the tester's last word: the runner
       # tests its other Archicad versions next, and a failure there blocks
-      # (gate 1). So the merge waits BOT_TEST_SETTLE_MINUTES (default 10)
-      # after the first trusted pass; archicad_test_status.yml starts this
-      # workflow again once that time is up. #3783 merged on AC27's pass
-      # while AC25 and AC26 were still being tested, and failed there.
+      # (gate 1). #3783 merged on AC27's pass while AC25 and AC26 were still
+      # being tested. A runner that says where each result stands in its pass
+      # ("version 2 of 5") is waited for until it posted its last version (at
+      # most BOT_TEST_LAST_VERSION_HOURS, default 6, after the first trusted
+      # pass, for a runner that stopped partway); archicad_test_status.yml
+      # starts this workflow after that last version. A runner that does not
+      # say it gets BOT_TEST_SETTLE_MINUTES (default 10) after the first
+      # trusted pass, and archicad_test_status.yml starts this workflow then.
       if [ -n "$passedTests" ] && [ -n "$firstPass" ]; then
-        settle=${BOT_TEST_SETTLE_MINUTES:-10}
-        case "$settle" in ''|*[!0-9]*) settle=10 ;; esac
+        if [ -n "$waitingTesters" ]; then
+          cap=${BOT_TEST_LAST_VERSION_HOURS:-6}
+          case "$cap" in ''|*[!0-9]*) cap=6 ;; esac
+          wait=$(( cap * 3600 ))
+          why="until the last Archicad version of $waitingTesters is in"
+        elif [ "$(wc -w <<<"$passedTests")" -gt "${placedPass:-0}" ]; then
+          # a trusted pass without a place: an older runner's, whose other
+          # versions may still come
+          settle=${BOT_TEST_SETTLE_MINUTES:-10}
+          case "$settle" in ''|*[!0-9]*) settle=10 ;; esac
+          wait=$(( settle * 60 ))
+          why="for the tester's other Archicad versions"
+        else
+          wait=0   # every trusted pass says where it stands, and each tester's last version is in
+        fi
         passAge=$(( $(date -u +%s) - $(date -u -d "$firstPass" +%s) ))
-        if [ "$passAge" -lt $(( settle * 60 )) ]; then
-          until=$(date -u -d "@$(( $(date -u -d "$firstPass" +%s) + settle * 60 ))" +%H:%M)
-          echo "skip: a trusted tester passed it ($passedTests); waiting until $until UTC for the tester's other Archicad versions"
+        if [ "$passAge" -lt "$wait" ]; then
+          until=$(date -u -d "@$(( $(date -u -d "$firstPass" +%s) + wait ))" +"%d %b %H:%M")
+          echo "skip: a trusted tester passed it ($passedTests); waiting $why (at most until $until UTC)"
           echo "::endgroup::"; continue
         fi
       fi

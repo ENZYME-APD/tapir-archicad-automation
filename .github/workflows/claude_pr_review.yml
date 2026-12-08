@@ -885,7 +885,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      pull-requests: read
+      pull-requests: write   # say on the pull request that its own check failed: with read, that comment got a 403 and the step stopped before the claude-review status (#3797, #3465)
       statuses: write        # the claude-review status, and steward-fix "waits for #N"
       actions: write         # start claude_bot_pr_steward.yml, claude_auto_merge.yml and the issue bot
       issues: write          # open a test-blocker issue and say so on the pull request
@@ -1063,10 +1063,10 @@ jobs:
             echo "No trusted tester's test of $HEAD_SHA failed - nothing to park."
             exit 0
           fi
+          # The label and the comments go through the REST issues API (`gh pr
+          # comment` / `gh pr edit` use GraphQL). A comment on a pull request
+          # needs pull-requests: write even there, hence the job's permission.
           # Earlier parks: "#<issue> <head>" each. A head parked already stays
-          # The label and the comments go through the REST issues API: this job's
-          # token has pull-requests: read, and `gh pr comment` / `gh pr edit` use
-          # GraphQL mutations that need pull-requests: write.
           # so (another tester's failure of it changes nothing); the cap counts
           # the different issues it waited for.
           parked=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \

@@ -4066,7 +4066,7 @@ GS::Optional<GS::UniString> SaveProjectCommand::GetInputParametersSchema () cons
         "properties": {
             "projectPath": {
                 "type": "string",
-                "description": "Optional. Full path of a .pln file to save the project to, as File > Save As does: the open project then refers to that file. This saves an untitled project, or one opened from an older Archicad version, which cannot be saved in place. An existing file at the path is overwritten, unless overwrite is false. When omitted, or when it is the project's own file, the project is saved in place, which keeps the refusal of a project opened read-only."
+                "description": "Optional. Full path of a .pln file to save the project to, as File > Save As does: the open project then refers to that file. This saves an untitled project, or one opened from an older Archicad version, which cannot be saved in place. An existing file at the path is overwritten, unless overwrite is false. When omitted, or when it is the project's own file, the project is saved in place, which keeps the refusal of a project opened read-only. A save in place of a project opened from an older Archicad version shows Archicad's alert that the file will no longer open in earlier versions, and the command waits until someone answers it (Cancel answers APIERR_READONLY); the API cannot tell such a project apart beforehand, so save it to a new path the first time, after which saves in place work without the alert."
             },
             "overwrite": {
                 "type": "boolean",
@@ -4135,7 +4135,7 @@ static GS::UniString DescribeSaveInPlaceFailure (GSErrCode err)
 {
     switch (err) {
         case APIERR_READONLY:
-            return "Failed to save the project (APIERR_READONLY): it is open read-only (from an archive, or a file that is locked or open elsewhere) or has never been saved; save it to a new file with projectPath. A save from another window than the Floor Plan also fails this way when the Floor Plan window could not be activated.";
+            return "Failed to save the project (APIERR_READONLY): it is open read-only (from an archive, or a file that is locked or open elsewhere) or has never been saved, or it was opened from an older Archicad version and Archicad's alert about saving it in the new version was cancelled; save it to a new file with projectPath. A save from another window than the Floor Plan also fails this way when the Floor Plan window could not be activated.";
         case APIERR_REFUSEDCMD:
             return "Failed to save the project (APIERR_REFUSEDCMD): Archicad refused the command, as it does while another add-on command or an unfinished input such as a selection rectangle is running. Try again when Archicad is idle.";
         default:
