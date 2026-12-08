@@ -363,6 +363,12 @@ public:
     virtual GS::ObjectState Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const override;
 };
 
+// Archicad keeps the layout context SetMasterLayoutContext sets in the add-on's own API globals until the add-on
+// resets it, and doesn't drop it when the project closes: destroyed when the add-on unloads at quit, after the
+// project it points into has gone, it crashed Archicad on exit. Called by the add-on's project event handler
+// (ProjectEventHandler.cpp) while the project is still open.
+void ReleaseMasterLayoutContext ();
+
 class SetMasterLayoutContextCommand : public CommandBase
 {
 public:
