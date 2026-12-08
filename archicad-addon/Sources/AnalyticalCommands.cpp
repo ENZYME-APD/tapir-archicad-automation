@@ -3173,6 +3173,10 @@ GS::Optional<GS::ObjectState> GetAnalyticalLoadGroupFromObjectState (const GS::O
     if (!loadGroupOS.Get ("name", loadGroup.name)) {
         return CreateErrorResponse (APIERR_BADPARS, "name is missing.");
     }
+    // Archicad creates a load group with an empty name and answers NoError (#3662).
+    if (loadGroup.name.IsEmpty ()) {
+        return CreateErrorResponse (APIERR_BADPARS, "name is empty.");
+    }
     GS::Optional<GS::ObjectState> error = GetRequiredEnumField (loadGroupOS, "groupType", AnalyticalLoadGroupTypeNames, loadGroup.groupType);
     if (error.HasValue ()) {
         return error;
@@ -3315,6 +3319,11 @@ GS::Optional<GS::ObjectState> GetAnalyticalLoadCombinationFromObjectState (const
         error = GetAnalyticalLoadFactorFromObjectState (loadFactorOS, loadFactor);
         if (error.HasValue ()) {
             return error;
+        }
+        // Archicad creates a combination whose load factor names a load case that does not exist and answers NoError (#3662).
+        API_AnalyticalLoadCase loadCase = {};
+        if (TAPIR_GetAnalyticalLoadCase (loadFactor.loadCaseGuid, loadCase) != NoError || loadCase.loadCaseGuid != loadFactor.loadCaseGuid) {
+            return CreateErrorResponse (APIERR_BADPARS, "The load case " + APIGuidToString (loadFactor.loadCaseGuid) + " does not exist.");
         }
         loadCombination.loadFactors.Push (loadFactor);
     }
@@ -3854,10 +3863,22 @@ GS::ObjectState CreateAnalyticalLoadCombinationsCommand::Execute (const GS::Obje
                 loadCombinationIds (*error);
                 continue;
             }
+            const GS::Optional<API_AnalyticalLoadCombinationNationalStandard> requestedNationalStandard = loadCombination.nationalStandard;
             const GSErrCode err = TAPIR_CreateAnalyticalLoadCombination (loadCombination);
             if (err != NoError) {
                 loadCombinationIds (CreateErrorResponse (err, "Failed to create the analytical load combination."));
                 continue;
+            }
+            if (requestedNationalStandard.HasValue ()) {
+                // Archicad may drop the national code application, e.g. for a category other than ANS (#3712):
+                // read it back, and remove the combination rather than report a success it did not keep.
+                API_AnalyticalLoadCombination storedCombination = {};
+                const GSErrCode getErr = TAPIR_GetAnalyticalLoadCombination (loadCombination.guid, storedCombination);
+                if (getErr == NoError && (!storedCombination.nationalStandard.HasValue () || storedCombination.nationalStandard.Get () != requestedNationalStandard.Get ())) {
+                    TAPIR_DeleteAnalyticalLoadCombination (loadCombination.guid);
+                    loadCombinationIds (CreateErrorResponse (APIERR_BADPARS, "Archicad did not keep the nationalStandard of the load combination, so it was not created. Archicad keeps a national code application only for the category ANS (According National Standard)."));
+                    continue;
+                }
             }
             loadCombinationIds (GS::ObjectState ("loadCombinationId", CreateGuidObjectState (loadCombination.guid)));
         }
