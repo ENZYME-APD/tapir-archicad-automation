@@ -639,7 +639,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   when a Mac job of the repository has waited more than 5 minutes for one, the `devkits` job sends
   the run's Mac jobs to Intel (`macos-15-intel`, the same universal add-on), with a cache of their
   own (`ccache-macintel-…`, as ccache's compiler check names the host's chip) that a nightly run
-  (`schedule`, Mac only) keeps current. A dispatch chooses with its `mac_runner` input
+  (`schedule`, Mac only) keeps current. That choice is made before the jobs start: when GitHub runs
+  short only later, a Mac job ends cancelled without ever getting a runner ("not acquired"), and the
+  `mac_fallback` job (no checkout, no model) starts the build check again on the same branch with
+  `mac_runner: intel`, whose check runs replace those of the run it follows (never from an Intel run,
+  a fork's pull request or the nightly run). A dispatch chooses with its `mac_runner` input
   (`auto`/`arm`/`intel`); one on `main` also saves the cache. Intel always was #3319, reverted for
   its cold builds of up to 11 minutes. `build_win` does the same with Ninja
   and ccache in depend mode (`CCACHE_DEPEND`, reading MSVC's `/showIncludes`, so an empty cache

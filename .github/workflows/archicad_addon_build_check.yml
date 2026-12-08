@@ -298,6 +298,7 @@ jobs:
     outputs:
       win: ${{ steps.list.outputs.win }}
       mac: ${{ steps.macrun.outputs.mac }}
+      macchoice: ${{ steps.macrun.outputs.choice }}
       newest: ${{ steps.list.outputs.newest }}
     steps:
     - name: Checkout repo
@@ -351,6 +352,7 @@ jobs:
                               cache = "macintel" if onIntel and e["acVersion"] >= 26 else "mac"))
         print (json.dumps (out))')
         echo "mac=$mac" >> "$GITHUB_OUTPUT"
+        echo "choice=$choice" >> "$GITHUB_OUTPUT"
         echo "### Mac runners: $choice" >> "$GITHUB_STEP_SUMMARY"
 
   build_win:
@@ -530,6 +532,48 @@ jobs:
   # A failed build of main names the pull requests merged since its last green build
   # (.github/actions/main-build-suspects): a newer push to main cancels the older run, so one
   # failing run can hold several merges.
+  # The choice above is made once, before the Mac jobs start. When GitHub runs short of Apple-silicon
+  # runners only after that, a Mac job waits until GitHub gives up on it ("The job was not acquired by
+  # Runner of type hosted even after multiple attempts", 15 minutes on main's build of d3a944111): it
+  # ends cancelled without ever running, and the run is red although nothing failed. A queued job
+  # cannot move to another runner, and re-running it keeps this run's choice, so this starts the build
+  # check again on the same branch with mac_runner intel, as the bot PR steward starts these builds
+  # (a workflow_dispatch, which GITHUB_TOKEN may start). Its check runs carry the same names on the
+  # same commit, so the newest of each is the Intel one. Only for a run whose Mac jobs were on Apple
+  # silicon, so an Intel run that GitHub cannot serve either never starts another; not for a pull
+  # request from a fork (no branch here to build) or the nightly run (Intel already). On main the new
+  # run supersedes this one (concurrency), which ends cancelled. No checkout, no model.
+  mac_fallback:
+    needs: [devkits, build_mac]
+    if: ${{ !cancelled() && needs.build_mac.result != 'success' && needs.build_mac.result != 'skipped' && needs.devkits.outputs.macchoice == 'arm' && github.event_name != 'schedule' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write   # read this run's jobs and start the build check again
+    steps:
+    - name: Build on Intel what no Apple-silicon runner took
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        RUN: ${{ github.run_id }}
+        ATTEMPT: ${{ github.run_attempt }}
+        BRANCH: ${{ github.head_ref || github.ref_name }}
+      run: |
+        set -euo pipefail
+        # A Mac job that never ran: cancelled, no runner, no step.
+        missed=$(gh api "repos/$REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs?per_page=100" \
+          --jq '[.jobs[] | select((.name | startswith("build_mac")) and .conclusion == "cancelled"
+                                  and ((.runner_name // "") == "") and ((.steps // []) | length) == 0) | .name]')
+        if [ "$(jq length <<<"$missed")" -eq 0 ]; then
+          echo "Every Mac job got a runner; a failure here is the build's own."; exit 0
+        fi
+        echo "No Apple-silicon runner took: $(jq -r 'join(", ")' <<<"$missed")"
+        gh api -X POST "repos/$REPO/actions/workflows/archicad_addon_build_check.yml/dispatches" \
+          -f ref="$BRANCH" -f "inputs[mac_runner]=intel"
+        echo "Started the build check again on $BRANCH with the Mac builds on Intel."
+        { echo "### Mac builds moved to Intel"
+          echo "No Apple-silicon runner took $(jq -r 'join(", ")' <<<"$missed"); the build check runs again on \`$BRANCH\` with \`mac_runner: intel\`."; } >> "$GITHUB_STEP_SUMMARY"
+
   suspects:
     needs: [generate_docs, devkits, build_win, build_mac]
     if: ${{ failure() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
