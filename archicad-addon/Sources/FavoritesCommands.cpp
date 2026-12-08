@@ -1125,9 +1125,47 @@ static GSErrCode FindFavoriteFolderOfPath (const ACAPI::Favorite::FavoriteManage
     return NoError;
 }
 
-// The path of `folder` from the root down, found by walking up its parents until the root.
+// The path of `folder` from the root down as FavoriteFolder::GetPath gives it. Its documentation
+// does not say whether it starts with the root folder (whose name is empty), so the path is taken
+// as it is or without its first name, whichever leads from the root to a folder of the same name;
+// false when neither does.
+static bool GetPathOfFavoriteFolderFromApi (const ACAPI::Favorite::FavoriteFolder& folder, GS::Array<GS::UniString>& path)
+{
+    const auto name = folder.GetName ();
+    if (name.IsErr ()) {
+        return false;
+    }
+
+    const std::vector<GS::UniString> apiPath = folder.GetPath ();
+    const ACAPI::Favorite::FavoriteManager manager = ACAPI::Favorite::GetFavoriteManager ();
+    for (size_t skip = 0; skip <= 1 && skip < apiPath.size (); ++skip) {
+        GS::Array<GS::UniString> candidate;
+        for (size_t ii = skip; ii < apiPath.size (); ++ii) {
+            candidate.Push (apiPath[ii]);
+        }
+        if (candidate.IsEmpty () || candidate.GetLast () != name.Unwrap ()) {
+            continue;
+        }
+        std::optional<ACAPI::Favorite::FavoriteFolder> found;
+        GS::UniString findError;
+        if (FindFavoriteFolderOfPath (manager, candidate, found, findError) != NoError || !found.has_value ()) {
+            continue;
+        }
+        path = candidate;
+        return true;
+    }
+    return false;
+}
+
+// The path of `folder` from the root down: GetPath's when it checks out, else found by walking up
+// its parents until the root.
 static GSErrCode GetPathOfFavoriteFolder (const ACAPI::Favorite::FavoriteFolder& folder, GS::Array<GS::UniString>& path, GS::UniString& errorMessage)
 {
+    const auto folderIsRoot = folder.IsRoot ();
+    if (folderIsRoot.IsOk () && !folderIsRoot.Unwrap () && GetPathOfFavoriteFolderFromApi (folder, path)) {
+        return NoError;
+    }
+
     // A guard against a parent chain that never reaches the root.
     const UIndex maxDepth = 1000;
 
