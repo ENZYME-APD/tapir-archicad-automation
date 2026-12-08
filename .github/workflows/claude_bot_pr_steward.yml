@@ -40,6 +40,14 @@ name: Claude Bot PR Steward
 #            and pushes a fix to the pull request's branch. A conflict with
 #            main is merged first, by a step of its own (see "Merging main").
 #            A run that pushes nothing says why, in a marker in its comment.
+#            A pull request whose latest head failed a community test, that
+#            no review blocked or parked on the issue the failure belongs to
+#            (claude_pr_review.yml), is handed over with `needs-maintainer`:
+#            nothing would ever merge it otherwise (#3676). The sweep first
+#            waits for a review of the failed test that is queued or running,
+#            or for up to two hours for one to start. So is one parked on an
+#            issue whose fix is parked on this one's own issue: neither moves
+#            until one carries the other's change (#3663 and #3716).
 #   restart- acts on what a fix run that pushed nothing said (see "Runs that
 #            push nothing"), then starts the sweep again, which builds and
 #            reviews the new head.
@@ -282,8 +290,19 @@ jobs:
       # nor the baseline issue the review reads existed. The sweeps run many
       # times an hour, so one starts it when its newest run started more than
       # 13 hours ago and none is on its way. One call per sweep.
-      - name: Start the combined test build when its schedule was dropped
+      # It also remakes the combined build when a pull request waits outside it:
+      # the runners hold a labelled head the combined build does not hold (a new
+      # pull request, or a member's new commit) until the next combined build, and
+      # the bots push new heads all day, so on 8 Dec 2026 five of the nine pull
+      # requests waiting for a test were held for the 16:23 run, seven hours away.
+      # At most once per TEST_BUNDLE_REMAKE_MINUTES (default 60), and only for a
+      # head whose build is green (its steward-test-build status) and that no test
+      # failed (the combined build would leave it out, and the runners test it
+      # alone): two calls, and one per such head, only when that time has passed.
+      - name: Start the combined test build when its schedule was dropped or a pull request waits outside it
         if: vars.TEST_BUNDLE != 'false'
+        env:
+          REMAKE_MINUTES: ${{ vars.TEST_BUNDLE_REMAKE_MINUTES || '60' }}
         run: |
           runs=$(gh api "repos/$REPO/actions/workflows/test_bundle.yml/runs?per_page=5" \
             --jq '[.workflow_runs[] | {status, created_at}]') || { echo "::warning::could not read the combined build's runs"; exit 0; }
@@ -292,12 +311,44 @@ jobs:
             exit 0
           fi
           last=$(jq -r '.[0].created_at // ""' <<<"$runs")
-          if [ -n "$last" ] && [ "$(( $(date -u +%s) - $(date -u -d "$last" +%s) ))" -lt $((13 * 3600)) ]; then
-            echo "The last combined test build started at $last."
-            exit 0
+          age=$(( $(date -u +%s) - $(date -u -d "${last:-1970-01-01T00:00:00Z}" +%s) ))
+          why=""
+          if [ -z "$last" ] || [ "$age" -ge $((13 * 3600)) ]; then
+            why="its schedule was dropped"
+          else
+            case "$REMAKE_MINUTES" in ''|*[!0-9]*) REMAKE_MINUTES=60 ;; esac
+            if [ "$age" -lt $((REMAKE_MINUTES * 60)) ]; then
+              echo "The last combined test build started at $last."
+              exit 0
+            fi
+            # Open pull requests from this repository's branches labelled needs-test, as
+            # test_bundle.yml takes them, whose head the combined build neither holds nor left out.
+            pulls=$(gh api "repos/$REPO/pulls?state=open&per_page=100") || { echo "::warning::could not read the open pull requests"; exit 0; }
+            outside=$(jq -r --arg repo "$REPO" '
+              ([.[] | select(.head.ref == "test-bundle" and .user.login == "github-actions[bot]" and .head.repo.full_name == $repo)
+                    | (.body // "") | capture("<!-- test-bundle: (?<m>[{].*?[}]) -->"; "s").m | fromjson][0]) as $bundle
+              | if $bundle == null then empty else
+                  .[] | select((.draft | not) and .head.repo.full_name == $repo and .head.ref != "test-bundle"
+                               and ([.labels[].name] | index("needs-test")))
+                      | .number as $n | select(($bundle.members[$n | tostring] // "") != .head.sha and (($bundle.left // []) | index($n) | not))
+                      | "\(.number) \(.head.sha)"
+                end' <<<"$pulls") || outside=""
+            waiting=""
+            while read -r n sha; do
+              [ -n "$n" ] || continue
+              ready=$(gh api "repos/$REPO/commits/$sha/status" --jq '
+                ([.statuses[] | select(.context == "steward-test-build" and .state == "success")] | length > 0)
+                and ([.statuses[] | select((.context | startswith("archicad-test/")) and .state == "failure")] | length == 0)') || ready=false
+              [ "$ready" = true ] && waiting="$waiting #$n"
+            done <<<"$outside"
+            if [ -z "$waiting" ]; then
+              echo "The last combined test build started at $last; no built pull request waits outside it."
+              exit 0
+            fi
+            why="${waiting# } wait(s) outside it"
           fi
           gh workflow run test_bundle.yml --repo "$REPO" --ref main \
-            && echo "Started the combined test build (the last one: ${last:-none})." \
+            && echo "Started the combined test build: $why (the last one: ${last:-none})." \
             || echo "::warning::could not start test_bundle.yml"
       # A build check that started this sweep (its start_steward job) is still
       # running while it dispatches, and the sweep counts a head with a build
@@ -355,7 +406,7 @@ jobs:
                     timelineItems(itemTypes: [UNLABELED_EVENT], last: 20) {
                       nodes { ... on UnlabeledEvent { createdAt label { name } } } }
                     commits(last: 1) { nodes { commit { oid committedDate
-                      status { contexts { context state description } }
+                      status { contexts { context state description createdAt } }
                       checkSuites(last: 10) { totalCount nodes {
                         status
                         workflowRun { workflow { name } }
@@ -661,6 +712,28 @@ jobs:
                   handOver "$pr" "it waits for #$dep, which was closed without a fix (${depState#ISSUE_CLOSED_}), so the failed test that parked it still stands"
                   echo "::endgroup::"; continue
                   ;;
+                ISSUE_OPEN_*)
+                  # A cycle: the pull request that fixes #dep (its claude/issue-<dep>-
+                  # branch) waits for this one's own issue. Each failed its test only
+                  # on the other's bug, so neither moves until one carries the other's
+                  # fix (#3663 and #3716 waited on each other for a day): a person's.
+                  own=$(sed -nE 's#^claude/issue-([0-9]+)-.*#\1#p' <<<"$branch")
+                  cycle=""
+                  if [ -n "$own" ]; then
+                    cycle=$(jq -r --arg dep "$dep" --arg own "$own" '[.[]
+                        | select(.headRefName | startswith("claude/issue-" + $dep + "-"))
+                        | select(any(.commits.nodes[0].commit.status.contexts[]?;
+                            .context == "steward-fix" and (.state | ascii_downcase) == "pending"
+                            and ((.description // "") | test("^waits for #" + $own + "([^0-9]|$)"))))
+                        | .number] | first // ""' <<<"$prs")
+                  fi
+                  if [ -n "$cycle" ]; then
+                    handOver "$pr" "it waits for #$dep, whose fix #$cycle waits for #$own, the issue this pull request fixes - neither can move: carry one's change into the other (merge its branch in), close the other, then remove the label"
+                  else
+                    echo "waits for #$dep ($depState)"
+                  fi
+                  echo "::endgroup::"; continue
+                  ;;
                 *)
                   echo "waits for #$dep ($depState)"
                   echo "::endgroup::"; continue
@@ -818,6 +891,30 @@ jobs:
                 echo "a review is queued or running - waiting for its verdict"
               else
                 tryFix "did not make the builds and the review pass" "build failed: $buildFailed, review: ${review:-none}"
+              fi
+              echo "::endgroup::"; continue
+            fi
+
+            # 4. A failed community test that nothing will act on. The review
+            # reads every failed test: a cause in the change blocks (a fix round,
+            # step 3), a cause outside it parks the head on the issue it belongs
+            # to (steward-fix "waits for #N", above). A head whose failure the
+            # review passed without parking it (#3676: it named the open
+            # test-blocker only in a comment) would wait for ever with no label:
+            # auto-merge never merges a failed test, and no sweep starts work on
+            # it. So it goes to a person, once the review had its chance (its
+            # verdict is newer than the failure, or the failure is more than two
+            # hours old), and again only for a failure newer than a hand-back.
+            failedAt=$(jq -r '[.status.contexts[]? | select((.context | startswith("archicad-test/")) and (.state | ascii_downcase) == "failure") | .createdAt] | max // ""' <<<"$commit")
+            if [ -n "$failedAt" ] && [[ "$failedAt" > "$since" ]]; then
+              reviewedAt=$(jq -r 'first(.status.contexts[]? | select(.context == "claude-review")) | .createdAt // ""' <<<"$commit")
+              versions=$(jq -r '[.status.contexts[]? | select((.context | startswith("archicad-test/")) and (.state | ascii_downcase) == "failure") | .context | sub("archicad-test/"; "")] | join(", ")' <<<"$commit")
+              if jq -e --arg t "Claude review of PR #$pr" 'any(.[]; .displayTitle == $t and .status != "completed")' <<<"$reviewRuns" >/dev/null; then
+                echo "a review of the failed test is queued or running - waiting for its verdict"
+              elif [[ "$reviewedAt" < "$failedAt" ]] && [[ "$failedAt" > "$(date -u -d '2 hours ago' +%Y-%m-%dT%H:%M:%SZ)" ]]; then
+                echo "the review has not read the failed test ($versions) yet - waiting"
+              else
+                handOver "$pr" "a community test of its latest commit failed ($versions), and the review neither found a cause in the change to fix nor parked it on the issue the failure belongs to, so nothing would ever merge it - see the test results and the review above"
               fi
               echo "::endgroup::"; continue
             fi

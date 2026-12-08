@@ -217,7 +217,7 @@ class RunInstalledTest(unittest.TestCase):
         pulls = [{"number": n, "title": "t", "head": {"sha": "abc1234"}} for n in (1, 2)]
         tested = []
 
-        def test_pull(gh, cfg, pull, ac, login, post, every, retest, control):
+        def test_pull(gh, cfg, pull, ac, login, post, every, retest, control, place=None):
             tested.append(pull["number"])
             raise r.Stopped("stopped by you; Archicad quit")
         logged = []

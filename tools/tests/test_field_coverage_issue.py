@@ -72,19 +72,39 @@ class TestBodyAndLeft (unittest.TestCase):
         self.assertEqual ([line.split (' | ')[0] for line in body.splitlines () if line.startswith ('| ') and '`API_T`' in line],
                           ['| 1', '| 1', '| 2', '| 2', '| 3'])
 
-    def test_each_part_is_one_element_type (self):
-        coverage = Coverage (('API_A', [Field ('a1'), Field ('a2'), Field ('a3')]), ('API_B', [Field ('b1')]),
-                             ('API_C', [Field ('c1')]))
+    def test_small_types_share_a_part_and_each_type_is_in_one (self):
+        # #3772: 19 fields of six small types were six pull requests of three fields each.
+        coverage = Coverage (('API_A', [Field (f'a{i}') for i in range (6)]), ('API_B', [Field (f'b{i}') for i in range (4)]),
+                             ('API_C', [Field (f'c{i}') for i in range (4)]), ('API_D', [Field (f'd{i}') for i in range (3)]),
+                             ('API_E', [Field ('e1')]), ('API_F', [Field ('f1')]))
         chosen = fci.Choose (coverage, set (), 15)
-        self.assertEqual ([(t['struct'], [f['path'] for f in fields]) for t, fields in fci.Parts (chosen, 15)],
-                          [('API_A', ['a1', 'a2', 'a3']), ('API_B', ['b1']), ('API_C', ['c1'])])
+        self.assertEqual ([[(t['struct'], len (fields)) for t, fields in part] for part in fci.Parts (chosen, 15)],
+                          [[('API_A', 6), ('API_B', 4), ('API_C', 4), ('API_E', 1)], [('API_D', 3), ('API_F', 1)]])
         body = fci.Next (coverage, [], 15)
-        self.assertIn ('| 2 | `API_B` | `b1` |', body)
-        self.assertIn ('exactly the 3 parts', body)
+        self.assertIn ('| 2 | `API_D` | `d0` |', body)
+        self.assertIn ('| 1 | `API_E` | `e1` |', body)
+        self.assertIn ('exactly the 2 parts', body)
+
+    def test_a_large_type_keeps_parts_of_its_own (self):
+        coverage = Coverage (('API_A', [Field (f'a{i}') for i in range (20)]), ('API_B', [Field ('b1')]))
+        parts = fci.Parts (fci.Choose (coverage, set (), 15), 15)
+        self.assertEqual ([[(t['struct'], len (fields)) for t, fields in part] for part in parts],
+                          [[('API_A', 10)], [('API_A', 10)], [('API_B', 1)]])
 
     def test_at_most_six_parts_however_small_the_types (self):
-        coverage = Coverage (*[(f'API_T{i}', [Field ('x')]) for i in range (8)])
+        coverage = Coverage (*[(f'API_T{i}', [Field (f'x{k}') for k in range (10)]) for i in range (8)])
         self.assertEqual (len (fci.Choose (coverage, set (), 15)), 6)
+        coverage = Coverage (*[(f'API_T{i}', [Field ('x')]) for i in range (8)])
+        self.assertEqual (len (fci.Choose (coverage, set (), 15)), 8)
+
+    def test_a_tiny_issue_waits_while_open_issues_hold_fields_back (self):
+        # #3773: one Zone field while the railing family was busy.
+        coverage = Coverage (('API_RailingType', [Field (f'r{i}') for i in range (100)]), ('API_ZoneType', [Field ('z')]))
+        openBody = fci.Next (coverage, [], 15)
+        self.assertNotIn ('API_ZoneType', openBody)
+        self.assertEqual (fci.Next (coverage, [], 15, [openBody]), '')
+        alone = Coverage (('API_ZoneType', [Field ('z')]))
+        self.assertTrue (fci.Next (alone, [], 15).startswith ('<!-- field-coverage: API_ZoneType:z -->'))
 
     def test_a_body_without_the_list_is_not_judged (self):
         self.assertEqual (fci.Left (Coverage (), 'written by a person'), ['?'])
@@ -118,6 +138,16 @@ class TestBodyAndLeft (unittest.TestCase):
         self.assertTrue (fci.Next (coverage, [], 2, [openBody]).startswith ('<!-- field-coverage: API_WallType:w -->'))
         self.assertEqual (fci.Family ('API_CWFrameType'), fci.Family ('API_CurtainWallType'))
         self.assertEqual (fci.Family ('API_LineType'), 'API_LineType')
+
+    def test_the_dimension_types_are_not_one_family (self):
+        # #3672 named angle dimensions; linear, level and radial ones have commands of their own.
+        coverage = Coverage (('API_AngleDimensionType', [Field (f'a{i}') for i in range (20)]),
+                             ('API_DimensionType', [Field (f'd{i}') for i in range (6)]))
+        openBody = fci.Next (coverage, [], 2)
+        self.assertNotIn ('API_DimensionType', openBody)
+        self.assertTrue (fci.Next (coverage, [], 2, [openBody]).startswith ('<!-- field-coverage: API_DimensionType:d0 '))
+        self.assertNotEqual (fci.Family ('API_LevelDimensionType'), fci.Family ('API_AngleDimensionType'))
+        self.assertEqual (fci.Family ('API_ElevationType'), fci.Family ('API_CutPlaneType'))
 
     def test_nothing_left_gives_no_body (self):
         self.assertEqual (fci.Next (Coverage (('API_T', [Field ('a', status='key, read')])), [], 15), '')

@@ -14563,6 +14563,14 @@
         ],
         "description": "Whether the accessory is a system accessory or a custom one (API_CWAccessoryType::category)."
     },
+    "CurtainWallSegmentCategory": {
+        "type": "string",
+        "enum": [
+            "System",
+            "Custom"
+        ],
+        "description": "System when the segments are generated from the curtain wall's settings, Custom when a segment has settings of its own (API_CWSegmentType::category)."
+    },
     "CurtainWallJunctionCategory": {
         "type": "string",
         "enum": [
@@ -17087,6 +17095,10 @@
                 "type": "number",
                 "description": "Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements), so this value may not change how the stamp looks."
             },
+            "linkToSettings": {
+                "$ref": "#/LinkToSettings",
+                "description": "The link of the zone to its home story (API_ZoneType::linkToSettings); homeStoryDifference is a number of stories. ModifyZones and SetDetailsOfElements write homeStoryDifference."
+            },
             "contourLine": {
                 "$ref": "#/ZoneContourLine"
             },
@@ -18406,9 +18418,7 @@
                         "description": "The pen index of the segments (API_CWSegmentType::pen)."
                     },
                     "category": {
-                        "type": "string",
-                        "enum": ["System", "Custom"],
-                        "description": "System when the segments are generated from the curtain wall's settings, Custom when a segment has settings of its own (API_CWSegmentType::category)."
+                        "$ref": "#/CurtainWallSegmentCategory"
                     },
                     "gridAngle": {
                         "type": "number",
@@ -18656,6 +18666,10 @@
                 "type": "number",
                 "description": "The thickness of the panels of the class."
             },
+            "isDefault": {
+                "type": "boolean",
+                "description": "Whether this is the default panel class of the curtain wall (API_CWPanelType::defaultSubElem). Read only."
+            },
             "outerSurfaceId": {
                 "$ref": "#/AttributeId",
                 "description": "The surface on the outer side of the panels (API_CWPanelType::outerSurfaceMaterial). Omitted when the class does not override it, so the panels show the surface of their building material."
@@ -18708,6 +18722,21 @@
             "isNegativeArc": {
                 "type": "boolean",
                 "description": "Indicates if the arc is negative."
+            },
+            "pen": {
+                "type": "integer",
+                "description": "The pen index of the segment (API_CWSegmentType::pen). Read only."
+            },
+            "category": {
+                "$ref": "#/CurtainWallSegmentCategory"
+            },
+            "contourCount": {
+                "type": "integer",
+                "description": "The number of contours of the segment, the items of its cWSegContour memo (API_CWSegmentType::contourNum). Read only."
+            },
+            "patternCellCount": {
+                "type": "integer",
+                "description": "The number of cells in the segment's pattern, the items of its cWSegPatternCells memo (API_CWSegmentType::patternCellNum). Read only."
             }
         },
         "additionalProperties": false,
@@ -18716,7 +18745,11 @@
             "endCoordinate",
             "extrusionVector",
             "gridOrigin",
-            "gridAngle"
+            "gridAngle",
+            "pen",
+            "category",
+            "contourCount",
+            "patternCellCount"
         ]
     },
     "CurtainWallJunctionDetails": {
@@ -18809,6 +18842,10 @@
                     "$ref": "#/Coordinate3D"
                 },
                 "minItems": 3
+            },
+            "centroid": {
+                "$ref": "#/Coordinate3D",
+                "description": "The centre of the panel in 3D (API_CWPanelType::centroid), in meters, as Archicad computes it from the panel's geometry. Read only: it moves with the curtain wall."
             },
             "isHidden": {
                 "type": "boolean",
@@ -24028,6 +24065,10 @@
             "referencePosition": {
                 "$ref": "#/Coordinate2D",
                 "description": "Moves the reference point of an automatic zone; the zone is found around the new point when zones are next updated. Ignored for a manual zone (isManual true)."
+            },
+            "linkToSettings": {
+                "$ref": "#/LinkToSettings",
+                "description": "The link of the zone to its home story: homeStoryDifference, a number of stories, is written and read back, and the item fails when Archicad does not keep it. newCreationMode is refused, as it only applies when a zone is created (CreateZones)."
             },
             "contourLine": {
                 "$ref": "#/ZoneContourLine"
