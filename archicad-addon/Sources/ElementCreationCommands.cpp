@@ -3715,10 +3715,12 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     }
     element.circle.angle = 0.0;
     element.circle.ratio = 1.0;
-    // Arcs and circles share one element structure, and Archicad tells a circle by whole: without it
-    // the new element was stored as an Arc, from the angles of the Arc/Circle tool defaults (#3814).
-    // The DevKit's Interface_Functions example makes a circle the same way, and its Do_Arc_Edit turns
-    // a circle into an arc by clearing whole.
+    // Arcs and circles share one element structure. whole is output only for a create (APIdefs_Elements.h):
+    // setting it alone still stored an Arc, from the begAng/endAng of the Arc/Circle tool defaults
+    // (tested on AC30, #3814). So the angles are set to a full turn too; AfterCreateWithReason turns an
+    // Arc Archicad stored anyway into a Circle as the DevKit's Do_Arc_Edit does, with whole in the mask.
+    element.circle.begAng = 0.0;
+    element.circle.endAng = 2.0 * 3.14159265358979323846;
     element.circle.whole = true;
 
     // Checked here and written by ApplyLineCategoryAfterCreate, as for an Arc (#3671).
@@ -3728,12 +3730,24 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
 
 GSErrCode CreateCirclesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
 {
+    // A circle that Archicad stored as an Arc is no circle: it took arrowheads, and a favorite made
+    // from it was an Arc favorite (#3814). An Arc is turned into a Circle as the DevKit's Do_Arc_Edit
+    // toggles them, with ACAPI_Element_Change and whole in the mask, before the lineCategory is written.
+    API_Element stored = {};
+    stored.header.guid = newElementGuid;
+    if (ACAPI_Element_Get (&stored) == NoError && GetElemTypeId (stored.header) == API_ArcID) {
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, whole);
+        stored.arc.whole = true;
+        ACAPI_Element_Change (&stored, &mask, nullptr, 0, true);
+    }
+
     const GSErrCode err = ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
     if (err != NoError) {
         return err;
     }
-    // A circle that Archicad stored as an Arc is no circle: it took arrowheads, and a favorite made
-    // from it was an Arc favorite (#3814). The item fails instead of answering success.
+    // The item fails instead of answering success when it is still no Circle.
     API_Elem_Head head = {};
     head.guid = newElementGuid;
     const GSErrCode headErr = ACAPI_Element_GetHeader (&head);
