@@ -136,8 +136,8 @@
     // Update or remove it
     'Update or remove it': 'Aggiornare o rimuovere',
     'Updating': 'Aggiornare',
-    'When the runner on GitHub is newer than yours, the runner says so in its log when it starts. Download it again (step 2) and extract it over the old folder. Your answers and your token are kept.':
-        'Quando il runner su GitHub è più recente del tuo, il runner lo dice nel suo log all\'avvio. Scaricalo di nuovo (passo 2) ed estrailo sopra la vecchia cartella. Le tue risposte e il tuo token restano.',
+    'The runner keeps itself up to date: when the runner on GitHub is newer than yours, it updates itself between two tests and starts again. Your answers and your token are kept. An older runner cannot do this yet: download it again once (step 2) and extract it over the old folder.':
+        'Il runner si tiene aggiornato da solo: quando il runner su GitHub è più recente del tuo, si aggiorna tra due test e riparte. Le tue risposte e il tuo token restano. Un runner più vecchio non lo fa ancora: scaricalo di nuovo una volta (passo 2) ed estrailo sopra la vecchia cartella.',
     'Removing it': 'Rimuoverlo',
     'Close Archicad and the runner\'s window.': 'Chiudi Archicad e la finestra del runner.',
     'Open the runner\'s folder, click the address bar, type <code>cmd</code> and press Enter.':

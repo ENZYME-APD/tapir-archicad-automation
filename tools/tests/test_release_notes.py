@@ -81,6 +81,33 @@ class ReleaseNoteTrailers (unittest.TestCase):
         self.assertIn ('**Grasshopper**\n- A Slabs component.', release_notes.Summary ('v1', 'HEAD', '9.9.9', None))
         self.assertRegex (data['date'], r'^\d{4}-\d{2}-\d{2}$')
 
+    def test_the_next_release_names_its_version (self):
+        root = self.folder.name
+        self.assertIsNone (release_notes.NextRelease ('v1', 'HEAD')['next'])  # no tools/package_info.json
+        os.makedirs (os.path.join (root, 'tools'), exist_ok=True)
+        with open (os.path.join (root, 'tools', 'package_info.json'), 'w') as file:
+            file.write ('{"version" : "2.2.1"}')
+        git ('add', '-A', cwd=root)
+        git ('commit', '-q', '-m', 'Version\n\nRelease-fix: CreateSlabs keeps its holes.', cwd=root)
+        self.assertEqual (release_notes.NextRelease ('v1', 'HEAD')['next'], {'version': '2.2.1', 'kind': 'patch'})
+
+    def test_a_later_commit_withdraws_a_wrong_line (self):
+        root = self.folder.name
+        git ('commit', '-q', '--allow-empty', '-m', 'Fix\n\nRelease-fix: CreateLabels makes labels on a hidden layer.\n'
+             'Release-note: A wrong second line.', cwd=root)
+        wrong = subprocess.run (['git', 'rev-parse', 'HEAD'], cwd=root, check=True, capture_output=True, text=True).stdout.strip ()
+        git ('commit', '-q', '--allow-empty', '-m', 'Release note\n\nRelease-withdraw: ' + wrong[:9].upper () + '\n'
+             'Release-fix: CreateLabels no longer fails when the label tool sits on a deleted layer.', cwd=root)
+        highlights, notes, fixes = release_notes.ReleaseNotesBetween ('v1', 'HEAD')
+        self.assertEqual (fixes, ['CreateLabels no longer fails when the label tool sits on a deleted layer.'])
+        self.assertNotIn ('A wrong second line.', notes)
+        self.assertIn ('GetModelSummary counts the elements of a project in one small answer.', notes)
+
+    def test_a_withdrawal_that_is_not_a_commit_hash_takes_nothing_back (self):
+        root = self.folder.name
+        git ('commit', '-q', '--allow-empty', '-m', 'Oops\n\nRelease-withdraw: the line above\nRelease-withdraw: abc', cwd=root)
+        self.assertEqual (len (release_notes.ReleaseNotesBetween ('v1', 'HEAD')[1]), 2)
+
     def test_no_notes_between_the_same_refs (self):
         self.assertEqual (release_notes.ReleaseNotesBetween ('HEAD', 'HEAD'), ([], [], []))
 
@@ -124,6 +151,13 @@ class ReleaseNoteTrailers (unittest.TestCase):
 
 
 class NextRelease (unittest.TestCase):
+
+    def test_the_next_version_by_kind (self):
+        self.assertEqual (release_notes.NextVersion ('2.2.1', 'patch'), '2.2.1')
+        self.assertEqual (release_notes.NextVersion ('2.2.1', 'minor'), '2.3.0')
+        self.assertEqual (release_notes.NextVersion ('2.2.1', 'major'), '3.0.0')
+        self.assertEqual (release_notes.NextVersion ('2.3.0', 'minor'), '2.3.0')  # set by hand
+        self.assertEqual (release_notes.NextVersion ('3.0.0', 'major'), '3.0.0')
 
     def test_the_next_monday (self):
         import datetime

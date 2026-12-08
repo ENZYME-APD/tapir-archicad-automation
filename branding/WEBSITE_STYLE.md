@@ -233,7 +233,7 @@ Every page has, in order:
 The header's six nav links are the ways into Tapir: Get started, Scripts, Grasshopper, AI, Docs and
 Community. Every page sits under one of them, which has `aria-current` (`"page"` on the section's own
 page, `"true"` on the pages under it): Scripts for the script schedule and Share, Grasshopper for the
-guide and the component reference, AI for the AI page, Docs for the references, the coverage pages,
+guide and the component reference, AI for the AI page and the MCP server page, Docs for the references, the coverage pages,
 the limits and the tutorials, Community for the roadmap, Help test, Downloads and About. The footer lists every
 page, in its Product (Get started, Scripts, Grasshopper, AI), Docs and Community columns; a new page
 gets a footer link in the column of its section, on every page.

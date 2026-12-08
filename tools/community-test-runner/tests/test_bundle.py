@@ -18,6 +18,7 @@ AC30 = {"version": "30", "archicadExe": "Archicad.exe"}
 CFG = {"repo": "o/r"}
 A, B, W = "a" * 40, "b" * 40, "c" * 40
 BUNDLE_SHA = "d" * 40
+F = r.DEFAULTS["checkFolder"]
 # The line archicad_test_status.yml reads (its regular expression, as there).
 STATUS_LINE = re.compile(r"^tapir-test: AC([0-9]{2}) ([A-Za-z_-]{2,8} )?(PASS|FAIL) ([0-9]+)/([0-9]+) build ([0-9a-f]{7,40}) ")
 
@@ -159,7 +160,8 @@ class TestBundleTest(StateDir):
     def gh(self, labelled=((1, A), (2, B), (3, W))):
         gh = mock.Mock()
         gh.already_reported.return_value = False
-        gh.check_paths.side_effect = lambda number, folder: {1: ["x/a.json"], 2: ["x/b.json"], 3: []}[number]
+        gh.check_paths.side_effect = lambda number, folder: {1: [F + "a.json"], 2: [F + "b.json"], 3: []}[number]
+        gh.related.return_value = None  # builds from before the list: 3, with no check of its own, runs every check
         gh.pulls_to_test.return_value = [member(n, sha) for n, sha in labelled]
         return gh
 
@@ -186,6 +188,22 @@ class TestBundleTest(StateDir):
             self.assertIn("combined build #9", posted[number])
         self.assertEqual(STATUS_LINE.match(posted[9]).group(6), BUNDLE_SHA[:7])
         self.assertIn("passed for #1, #3", result["text"])
+
+    def test_related_checks_belong_to_the_members_whose_change_reaches_them(self):
+        gh = self.gh()
+        lists = {A: {"checks": ["a.json", "r1.json"], "every": False, "why": ""},
+                 B: {"checks": ["b.json"], "every": False, "why": ""},
+                 W: {"checks": ["r2.json"], "every": False, "why": ""}}
+        gh.related.side_effect = lambda sha: lists[sha]
+        result, run, posted = self.run_bundle(gh, [row("a.json", True), row("r1.json", False), row("b.json", True),
+                                                   row("r2.json", True)],
+                                              files=("a.json", "r1.json", "b.json", "r2.json"))
+        # no member runs every check: own and related ones only
+        self.assertEqual(gh.check_files.call_args.args[4:], (False, ["r1.json", "r2.json"]))
+        # 1's change reaches r1.json, which failed: it is tested alone; 3 passes on its related check alone
+        self.assertEqual(sorted(posted), [2, 3, 9])
+        self.assertIn("r2.json", posted[3])
+        self.assertNotIn("a.json", posted[3])
 
     def test_a_list_the_workflow_did_not_vouch_for_starts_nothing(self):
         gh = self.gh()

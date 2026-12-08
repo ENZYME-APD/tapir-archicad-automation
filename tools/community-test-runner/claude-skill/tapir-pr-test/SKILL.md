@@ -27,7 +27,7 @@ yourself for this, never read the runner's source to use it, and never print ful
 | Is it set up? | `prs` (fails with "run setup first" if not; setup asks for a token, so the user runs `setup` themselves) |
 | What can be tested | `prs` → `#869 own \| bf11c1e \| labels - \| checks 2 \| builds AC25,…,30 \| last AC30 PASS 12/12 … \| title` |
 | Test chosen pull requests | `test 869 870 --ac 30 --brief --no-post` |
-| Test everything open | `test --all --brief --no-post` (add `--every-check` to also run the repo's whole check folder, for PRs without their own checks) |
+| Test everything open | `test --all --brief --no-post` (each PR runs its own checks and those of the commands it changes; add `--every-check` to run the repo's whole check folder) |
 | Test again on the same commit | add `--retest` |
 | Test a local build | `trial --ac 30 --build archicad-addon/Build/AC30/RelWithDebInfo/TapirAddOn_AC30_Win.apx --brief` (macOS: `--build …/TapirAddOn_AC29_Mac.bundle`) |
 | Archicad is already open with an empty untitled project | `check --brief` (this checkout's checks) or `check path/to/check.json --brief` |

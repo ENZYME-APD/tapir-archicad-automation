@@ -51,6 +51,8 @@
     'Coming <em>on Monday.</em>': '<em>सोमवार को</em> आ रहा है।',
     'Merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': 'संस्करण {version} के बाद जोड़ा गया और {date} की रिलीज़ में आएगा। हर पंक्ति रिलीज़ नोट्स की ही है, अंग्रेज़ी में।',
     'Nothing merged since version {version} is listed for the release on {date} yet. A change shows here within an hour of being merged, with the line the release notes will carry.': 'संस्करण {version} के बाद {date} की रिलीज़ के लिए अभी कुछ भी सूचीबद्ध नहीं है। कोई बदलाव जुड़ने के एक घंटे के भीतर यहाँ दिखता है, रिलीज़ नोट्स की उसी पंक्ति के साथ।',
+    'Version {next}: merged since version {version} and coming in the release on {date}. Each line is the one the release notes will carry, in English.': 'संस्करण {next}: संस्करण {version} के बाद जोड़ा गया और {date} की रिलीज़ में आएगा। हर पंक्ति रिलीज़ नोट्स की ही है, अंग्रेज़ी में।',
+    'Nothing merged since version {version} is listed for version {next}, the release on {date}, yet. A change shows here within an hour of being merged, with the line the release notes will carry.': 'संस्करण {version} के बाद {date} की रिलीज़ (संस्करण {next}) के लिए अभी कुछ भी सूचीबद्ध नहीं है। कोई बदलाव जुड़ने के एक घंटे के भीतर यहाँ दिखता है, रिलीज़ नोट्स की उसी पंक्ति के साथ।',
     'For scripts and AI assistants': 'स्क्रिप्ट और AI सहायकों के लिए',
     'Fixed': 'ठीक किया गया',
     'What changes': 'क्या बदलता है',
@@ -62,6 +64,8 @@
     '{count} new commands': '{count} नए कमांड',
     '1 fix': '1 सुधार',
     '{count} fixes': '{count} सुधार',
+    '1 change': '1 बदलाव',
+    '{count} changes': '{count} बदलाव',
     'The new commands': 'नए कमांड',
     // Recently shipped
     'Recently shipped': 'हाल में release हुआ',

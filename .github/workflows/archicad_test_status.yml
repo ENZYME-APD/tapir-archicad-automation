@@ -19,7 +19,8 @@ name: Archicad Test Status
 # A pass by a trusted tester is what a bot pull request with a check or a
 # change to archicad-addon/Sources/ waits
 # for before claude_auto_merge.yml merges it (nothing merges it untested), so
-# this starts claude_auto_merge.yml after setting one. Trusted: the repository's owner, members and collaborators
+# this starts claude_auto_merge.yml BOT_TEST_SETTLE_MINUTES (default 10) after
+# setting one, the time it waits for the tester's other Archicad versions. Trusted: the repository's owner, members and collaborators
 # (the comment's author_association) and the logins in the TRUSTED_TESTERS
 # repository variable (separated by spaces or commas). Anyone else's pass is
 # recorded the same way but leaves the head untested: everyone can post a
@@ -61,7 +62,8 @@ jobs:
       contents: read
       pull-requests: read
       statuses: write        # the archicad-test/AC<version> status
-      actions: write         # start claude_auto_merge.yml after a trusted pass
+    outputs:
+      trusted_pass: ${{ steps.set.outputs.trusted_pass }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
@@ -73,6 +75,7 @@ jobs:
       BODY: ${{ github.event.comment.body }}
     steps:
       - name: Set the status from the result line
+        id: set
         run: |
           set -euo pipefail
 
@@ -124,18 +127,48 @@ jobs:
             -f target_url="$COMMENT_URL" >/dev/null
           echo "archicad-test/AC$version = $status on $head ($description)"
 
-          # A trusted pass is what a bot pull request waits for
-          # (claude_auto_merge.yml checks every other gate), and auto-merge
-          # otherwise wakes only on a finished build or every six hours. A
-          # status set with GITHUB_TOKEN starts no workflow, so start it here,
-          # unless a run already waits.
+          # A trusted pass is what a bot pull request waits for, and
+          # auto-merge otherwise wakes only on a finished build or every six
+          # hours: the next job starts it once the tester's other Archicad
+          # versions have had their time.
           if [ "$status" = success ] && [ "$trusted" = true ]; then
-            waiting=$(gh api "repos/$REPO/actions/workflows/claude_auto_merge.yml/runs?per_page=50" \
-              --jq '[.workflow_runs[] | select(.status == "queued" or .status == "pending" or .status == "waiting" or .status == "requested")] | length' || echo 1)
-            if [ "$waiting" -eq 0 ]; then
-              gh workflow run claude_auto_merge.yml --repo "$REPO" --ref main \
-                || echo "::warning::could not start claude_auto_merge.yml"
-            else
-              echo "An auto-merge run is already waiting to run."
-            fi
+            echo "trusted_pass=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  start_auto_merge:
+    # claude_auto_merge.yml merges a head only BOT_TEST_SETTLE_MINUTES
+    # (default 10) after its first trusted pass, as the tester's runner posts
+    # its other Archicad versions one after the other and a failure among
+    # them blocks (#3783 merged on AC27's pass while AC25 and AC26 failed).
+    # So this waits that long and then starts it. A status set with
+    # GITHUB_TOKEN starts no workflow, so nothing else would. Every pass waits
+    # from its own time; the first one's wake is the one that merges, the
+    # later ones find nothing to do or a run already waiting.
+    needs: status
+    if: needs.status.outputs.trusted_pass == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    permissions:
+      actions: write         # start claude_auto_merge.yml
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      SETTLE: ${{ vars.BOT_TEST_SETTLE_MINUTES || '10' }}
+    steps:
+      - name: Start auto-merge once the other versions had their time
+        run: |
+          set -euo pipefail
+          case "$SETTLE" in ''|*[!0-9]*) SETTLE=10 ;; esac
+          if [ "$SETTLE" -gt 60 ]; then SETTLE=60; fi
+          if [ "$SETTLE" -gt 0 ]; then
+            echo "Waiting $SETTLE minutes for the tester's other Archicad versions."
+            sleep $(( SETTLE * 60 + 30 ))
+          fi
+          waiting=$(gh api "repos/$REPO/actions/workflows/claude_auto_merge.yml/runs?per_page=50" \
+            --jq '[.workflow_runs[] | select(.status == "queued" or .status == "pending" or .status == "waiting" or .status == "requested")] | length' || echo 1)
+          if [ "$waiting" -eq 0 ]; then
+            gh workflow run claude_auto_merge.yml --repo "$REPO" --ref main \
+              || echo "::warning::could not start claude_auto_merge.yml"
+          else
+            echo "An auto-merge run is already waiting to run."
           fi

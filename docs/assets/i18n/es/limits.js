@@ -31,6 +31,10 @@
     'A camera with a name of its own, or an axonometric camera': 'Una cámara con nombre propio, o una cámara axonométrica',
     'Name the Camera Set the camera is in. For an axonometric view, set the 3D window with <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a>.':
         'Ponga nombre al Camera Set en el que está la cámara. Para una vista axonométrica, ajuste la ventana 3D con <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a>.',
+    'Switch a mesh\'s cover fill to the fill of its surface material (Vectorial 3D Hatch)':
+        'Cambiar el relleno de cubierta de una malla al relleno de su material de superficie (sombreado vectorial 3D)',
+    'Read it as <code>floorFill.use3DHatching</code> with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and set it in the Mesh Settings dialog.':
+        'Léalo como <code>floorFill.use3DHatching</code> con <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> y ajústelo en el diálogo de configuración de la malla.',
     'Remove one direction of a trim between two roofs or shells that trim each other':
         'Quitar una sola dirección de un recorte entre dos cubiertas o láminas que se recortan mutuamente',
     'Remove the trim with <a href="../archicad-addon/#RemoveElementTrims">RemoveElementTrims</a>, which removes both directions, then trim the other direction again with <a href="../archicad-addon/#TrimElements">TrimElements</a>.':
@@ -251,5 +255,9 @@
     'Read the voltage drop of an electrical circuit in volts or percent':
         'Leer la caída de tensión de un circuito eléctrico en voltios o en porcentaje',
     'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':
-        'Calcúlela usted a partir de <code>demandLoad</code>, <code>voltage</code> y <code>estimatedCableLength</code> del circuito en <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> y la <code>crossSectionalArea</code> de su tipo de cableado en <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; en monofásico, unos 2 × longitud × corriente (<code>demandLoad</code> / <code>voltage</code>) × 0,0175 / sección voltios para el cobre. El <code>voltageDrop</code> que da Archicad no lo es.'
+        'Calcúlela usted a partir de <code>demandLoad</code>, <code>voltage</code> y <code>estimatedCableLength</code> del circuito en <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> y la <code>crossSectionalArea</code> de su tipo de cableado en <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; en monofásico, unos 2 × longitud × corriente (<code>demandLoad</code> / <code>voltage</code>) × 0,0175 / sección voltios para el cobre. El <code>voltageDrop</code> que da Archicad no lo es.',
+    'Turn a straight or trapezoid wall into a polygonal one, or back':
+        'Convertir un muro recto o trapezoidal en uno poligonal, o al revés',
+    'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
+        'Cree el muro nuevo con <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> y <code>polygonOutline</code>) y borre el antiguo con <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> cambia el contorno de un muro que ya es poligonal.'
 });
