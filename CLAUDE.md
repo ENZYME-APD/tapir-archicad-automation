@@ -678,7 +678,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `Installer/requirements-build.txt`, used by both workflows. The README's
   "Code signing policy" section is required by the SignPath Foundation.
 - `weekly_release.yml` — tags and releases `main` every Monday when it changed
-  (see Versioning for which version it ships); first regenerates
+  (see Versioning for which version it ships), unless the repository variable `RELEASE_SKIP_UNTIL`
+  holds a later date (`YYYY-MM-DD`, UTC; the Tuesday after a Monday skips that week): a scheduled run
+  then does nothing and says so in its summary, a value that is no date skips too, and a run a person
+  starts still releases; first regenerates
   `docs/archicad-addon` with `tools/generate_addon_docs.py`, then the Grasshopper
   component reference `docs/grasshopper-components` with `tools/generate_gh_docs.py`
   (a failure there only warns), then the index of every marketplace script in the Scripts page
