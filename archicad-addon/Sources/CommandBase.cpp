@@ -2792,3 +2792,33 @@ const char* RenovationStatusToString (API_RenovationStatusType status)
         default:                   return "Undefined";
     }
 }
+
+// Maps an arc of a CreateProfiles newSkins contour (begIndex/endIndex 0-based within the contour's own
+// polygonCoordinates, nVertices of them) onto the contour's closed vertex list, in which the closing edge
+// ends at the repeated first vertex, index nVertices (see BuildHatchPolygonGeometry). The arc must lie on
+// one edge of the contour, in either direction; the closing edge may be given as nVertices-1 -> 0 (as
+// CreateSlabs takes it) or nVertices-1 -> nVertices. The edge is always returned forward (i -> i+1), as
+// Archicad's polygons store their arcs; outReversed is true when the arc was given backwards, and its
+// arcAngle must then be negated to describe the same arc. Returns false for an arc that is not on an
+// edge of the contour.
+bool GetProfileContourArcEdge (Int32 begIndex, Int32 endIndex, Int32 nVertices, Int32& outBegIndex, Int32& outEndIndex, bool& outReversed)
+{
+    if (nVertices < 3 || begIndex < 0 || endIndex < 0 || begIndex > nVertices || endIndex > nVertices) {
+        return false;
+    }
+    const Int32 beg = begIndex % nVertices;
+    const Int32 end = endIndex % nVertices;
+    if ((beg + 1) % nVertices == end) {
+        outBegIndex = beg;
+        outEndIndex = beg + 1;
+        outReversed = false;
+        return true;
+    }
+    if ((end + 1) % nVertices == beg) {
+        outBegIndex = end;
+        outEndIndex = end + 1;
+        outReversed = true;
+        return true;
+    }
+    return false;
+}

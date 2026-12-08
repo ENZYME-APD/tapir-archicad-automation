@@ -415,6 +415,11 @@ Stories GetStories ();
 std::map<short, GS::UniString> GetStoryNames ();
 // The renovation status as the commands name it: Existing, New, Demolished or Undefined (#/RenovationStatus).
 const char* RenovationStatusToString (API_RenovationStatusType status);
+// Maps an arc given by begIndex/endIndex, 0-based into a closed contour of nVertices points, onto the
+// edge it lies on, returned forward (i -> i+1, the closing edge ending at index nVertices); outReversed
+// is true when it was given backwards, and its arcAngle must then be negated. False when the arc is not
+// on an edge of the contour. Used by CreateProfiles, the fill commands and SetOpeningDetails.
+bool GetProfileContourArcEdge (Int32 begIndex, Int32 endIndex, Int32 nVertices, Int32& outBegIndex, Int32& outEndIndex, bool& outReversed);
 // Returns the index of the highest story whose level is at or below zPos and the offset of zPos
 // from that level. A zPos below every story resolves to the lowest story with a negative offset.
 GS::Pair<short, double> GetFloorIndexAndOffset (const double zPos, const Stories& stories);
