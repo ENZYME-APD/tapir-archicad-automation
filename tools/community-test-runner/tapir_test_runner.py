@@ -703,7 +703,7 @@ def load_config(path: str | Path | None) -> dict:
     cfg["_path"] = str(path)
     for ac in cfg.get("archicads", []):
         stock = stock_template(ac)
-        if stock and stock_picked(ac) and ac.get("blankTemplate") != stock:
+        if stock and template_follows(ac) and ac.get("blankTemplate") != stock:
             ac["blankTemplate"] = stock  # in memory: setup saves it, Settings shows it
     return cfg
 
@@ -732,6 +732,19 @@ def stock_picked(ac: dict) -> bool:
         return template == runner_windows.legacy_template(archicad_folder(ac))
     except (KeyError, OSError, IndexError):
         return False
+
+
+def template_gone(ac: dict) -> bool:
+    """Whether the configured template is a file that no longer exists (moved, renamed, Archicad reinstalled):
+    no one's choice can be kept then, as Archicad cannot open it (#3786)."""
+    template = ac.get("blankTemplate") or ""
+    return bool(template) and not Path(template).is_file()
+
+
+def template_follows(ac: dict) -> bool:
+    """Whether the configured template follows the stock template without asking: setup's own pick (stock_picked)
+    or a file that is gone."""
+    return stock_picked(ac) or template_gone(ac)
 
 
 def template_name(ac: dict) -> str:
