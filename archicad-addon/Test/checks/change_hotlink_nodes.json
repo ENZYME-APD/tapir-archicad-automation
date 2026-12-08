@@ -1,5 +1,5 @@
 {
-  "title": "ChangeHotlinkNodes and UpdateHotlinks return the id the relinked node has afterwards, which GetHotlinks and the instance name; BreakHotlinkNodes breaks it and refuses it once it is gone",
+  "title": "ChangeHotlinkNodes and UpdateHotlinks return the id the relinked node has afterwards, which GetHotlinks and the instance name; BreakHotlinkNodes breaks it, leaving its wall as an ordinary element and the node with no placed instance, which Archicad keeps, and refuses it once it is broken",
   "minTapir": "2.1.1",
   "minArchicad": "27",
   "steps": [
@@ -57,6 +57,17 @@
       "stopOnFail": true,
       "params": { "moduleFilePath": "${tmp}/TapirCheckRelinkB.mod", "elements": [{ "elementId": { "guid": "${wb}" } }] },
       "expect": [{ "path": "success", "eq": true, "name": "module B saved" }]
+    },
+    {
+      "id": "delete the walls the modules were saved from, so the only wall after the break is the instance's",
+      "command": "DeleteElements",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "elements": [{ "elementId": { "guid": "${wa}" } }, { "elementId": { "guid": "${wb}" } }] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the wall of module A is deleted" },
+        { "path": "executionResults[1].success", "eq": true, "name": "the wall of module B is deleted" }
+      ]
     },
     {
       "id": "a node for module A",
@@ -136,11 +147,29 @@
       "expect": [{ "path": "executionResults[0].success", "eq": true, "name": "broken" }]
     },
     {
-      "id": "no hotlink is listed after the break",
+      "id": "after the break no instance is placed, only the node Archicad keeps (#3502)",
       "command": "GetHotlinks",
       "creates": false,
       "params": {},
-      "expect": [{ "path": "hotlinks", "len": 0, "name": "no node left" }]
+      "expect": [
+        { "path": "hotlinks", "len": 1, "name": "the node Archicad keeps" },
+        { "path": "hotlinks[0].instances", "len": 0, "name": "no placed instance left" }
+      ]
+    },
+    {
+      "id": "the break leaves the instance's wall in the project",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Wall" },
+      "save": { "brokenWall": "elements[0].elementId.guid" },
+      "expect": [{ "path": "elements", "len": 1, "name": "one wall, the one of module B" }]
+    },
+    {
+      "id": "the wall the break left is an ordinary element",
+      "command": "GetHotlinkOwnersOfElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${brokenWall}" } }] },
+      "expect": [{ "path": "hotlinkOwners[0].isInHotlink", "eq": false, "name": "not in a hotlink" }]
     },
     {
       "id": "[breaking it again]",
@@ -151,6 +180,7 @@
     }
   ],
   "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [{ "elementId": { "guid": "${brokenWall}" } }] } },
     { "command": "DeleteHotlinkNodes", "params": { "hotlinkNodes": [{ "hotlinkNodeId": { "guid": "${updated}" } }, { "hotlinkNodeId": { "guid": "${node}" } }] } }
   ]
 }
