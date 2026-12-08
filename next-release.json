@@ -93,6 +93,26 @@
     {
      "text": "CreateLineElements, CreatePolylines, CreateArcs, CreateCircles, CreateSplines, ModifyPolylines and SetDetailsOfElements set the Line Category (Drafting, Cut or Skin Separator) of lines, polylines, arcs, circles and splines, and GetDetailsOfElements reads it.",
      "highlight": false
+    },
+    {
+     "text": "GetDetailsOfElements returns the 3D location of each measured point of an angle dimension and the layer of a dimension's text.",
+     "highlight": false
+    },
+    {
+     "text": "GetSectionsAndElevationsDetails reads what a Section or Elevation marker refers to, CreateSections and CreateElevations take referToDrawing, and SetSectionsAndElevationsDetails switches referToDrawing and makes a marker unlinked.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyCurtainWalls sets the boundary frames of a curtain wall (boundaryFrame: cut line pen and line type, building material, panel connection hole, contour, angle, frame type and connection priority), and GetDetailsOfElements reads them.",
+     "highlight": false
+    },
+    {
+     "text": "CreateHatches, ModifyHatches and SetDetailsOfElements set the pen, text size and leader line of a fill's area text, and GetDetailsOfElements reads them, with the step number and library part of each stair tread, riser and structure.",
+     "highlight": false
+    },
+    {
+     "text": "GetDetailsOfElements shows which library parts the rail end, rail connection and handrail connection models of a railing's default node are drawn with.",
+     "highlight": false
     }
    ],
    "count": 0
