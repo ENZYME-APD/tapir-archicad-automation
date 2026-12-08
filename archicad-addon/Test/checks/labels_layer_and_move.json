@@ -47,6 +47,7 @@
             "labelClass": "Text",
             "text": "Tapir check 2",
             "floorInd": 0,
+            "leaderLine": { "hasLeaderLine": true },
             "begCoordinate": { "x": 820.0, "y": 800.0 },
             "midCoordinate": { "x": 821.0, "y": 801.0 },
             "endCoordinate": { "x": 823.0, "y": 801.0 }
@@ -107,10 +108,11 @@
           }
         ]
       },
+      "save": { "l2ok": "executionResults[1].success" },
       "expect": [
         { "path": "executionResults", "len": 3, "name": "one result per item" },
         { "path": "executionResults[0].success", "eq": true, "name": "label 1 moved" },
-        { "path": "executionResults[1].success", "eq": true, "name": "label 2 re-pointed" },
+        { "path": "executionResults[1].success", "exists": true, "name": "label 2 re-pointed, or refused with the label unchanged" },
         { "path": "executionResults[2].success", "eq": false, "name": "not a label: failed" }
       ]
     },
@@ -121,6 +123,7 @@
       "params": {
         "elements": [ { "elementId": { "guid": "${l1}" } }, { "elementId": { "guid": "${l2}" } } ]
       },
+      "save": { "l2BegX": "detailsOfElements[1].details.begCoordinate.x", "l2BegY": "detailsOfElements[1].details.begCoordinate.y" },
       "expect": [
         { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 805.0, "name": "label 1 begin x moved" },
         { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 811.0, "name": "label 1 begin y moved" },
@@ -129,8 +132,9 @@
         { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 808.0, "name": "label 1 end x moved" },
         { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 812.0, "name": "label 1 end y moved" },
         { "path": "detailsOfElements[0].details.text", "eq": "Tapir check 1", "name": "label 1 text kept" },
-        { "path": "detailsOfElements[1].details.begCoordinate.x", "approx": 819.0, "name": "label 2 begin x re-pointed" },
-        { "path": "detailsOfElements[1].details.begCoordinate.y", "approx": 798.0, "name": "label 2 begin y re-pointed" },
+        { "path": "detailsOfElements[1].details.hasLeaderLine", "eq": true, "name": "label 2 has a leader line" },
+        { "expr": "${l2BegX} + ${l2ok}", "approx": 820.0, "name": "label 2 begin x re-pointed (819), or kept (820) when refused" },
+        { "expr": "${l2BegY} + 2 * ${l2ok}", "approx": 800.0, "name": "label 2 begin y re-pointed (798), or kept (800) when refused" },
         { "path": "detailsOfElements[1].details.midCoordinate.x", "approx": 821.0, "name": "label 2 mid kept" },
         { "path": "detailsOfElements[1].details.endCoordinate.x", "approx": 823.0, "name": "label 2 end x kept" },
         { "path": "detailsOfElements[1].details.endCoordinate.y", "approx": 801.0, "name": "label 2 end y kept" }

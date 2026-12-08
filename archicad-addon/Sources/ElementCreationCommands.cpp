@@ -6214,7 +6214,7 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetInputParametersSchema () con
                         },
                         "begCoordinate": {
                             "$ref": "#/Coordinate2D",
-                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). Only the leader line's begin moves; the label's text or symbol stays where it is. A label without a leader line sits at this point, so there the whole label moves to it. When Archicad does not put a given coordinate where it was asked for, the label is left where it was and the item fails."
+                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). Only the leader line's begin moves; the label's text or symbol stays where it is. A label without a leader line sits at this point, so there the whole label moves to it. When Archicad does not put a given coordinate where it was asked for, or moves the other points of a label with a leader line with it, the label is left where it was and the item fails."
                         },
                         "midCoordinate": {
                             "$ref": "#/Coordinate2D",
@@ -6366,19 +6366,29 @@ static GS::Optional<GS::UniString> MoveLabelToCoordinates (const API_Guid& label
         }
     }
 
+    // On a label with a leader line all three points are checked, the ones not given against where
+    // they must have stayed: writing begC alone moved the whole label in Archicad 27 (#3234).
     // Archicad lays out the hidden leader line of a label without one itself, so there only the
     // point the label was moved by is checked.
-    const bool checkBegC = begCOS != nullptr;
-    const bool checkMidC = midCOS != nullptr && label.hasLeaderLine;
-    const bool checkEndC = endCOS != nullptr && (label.hasLeaderLine || begCOS == nullptr);
     bool placed = false;
     if (err == NoError) {
         API_Element result = {};
         result.header.guid = labelGuid;
-        placed = ACAPI_Element_Get (&result) == NoError &&
-            (!checkBegC || IsSameLabelPoint (result.label.begC, Get2DCoordinateFromObjectState (*begCOS))) &&
-            (!checkMidC || IsSameLabelPoint (result.label.midC, Get2DCoordinateFromObjectState (*midCOS))) &&
-            (!checkEndC || IsSameLabelPoint (result.label.endC, Get2DCoordinateFromObjectState (*endCOS)));
+        if (ACAPI_Element_Get (&result) == NoError) {
+            if (label.hasLeaderLine) {
+                API_Coord expectedEndC = label.endC;
+                expectedEndC.x += moveVector.x;
+                expectedEndC.y += moveVector.y;
+                const API_Coord expectedBegC = begCOS != nullptr ? Get2DCoordinateFromObjectState (*begCOS) : label.begC;
+                const API_Coord expectedMidC = midCOS != nullptr ? Get2DCoordinateFromObjectState (*midCOS) : label.midC;
+                placed = IsSameLabelPoint (result.label.begC, expectedBegC) &&
+                    IsSameLabelPoint (result.label.midC, expectedMidC) &&
+                    IsSameLabelPoint (result.label.endC, expectedEndC);
+            } else {
+                placed = (begCOS == nullptr || IsSameLabelPoint (result.label.begC, Get2DCoordinateFromObjectState (*begCOS))) &&
+                    (endCOS == nullptr || begCOS != nullptr || IsSameLabelPoint (result.label.endC, Get2DCoordinateFromObjectState (*endCOS)));
+            }
+        }
     }
     if (placed) {
         moved = dragged || pointsChanged;
