@@ -1,6 +1,6 @@
 {
   "title": "DeleteElements deletes an element the renovation filter hides, from the Floor Plan and from the 3D window, and both windows keep their filters (#3310)",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "floor plan, story 0",
