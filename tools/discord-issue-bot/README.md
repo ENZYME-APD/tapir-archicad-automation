@@ -128,6 +128,28 @@ and `lookback_minutes`), for the people allowed to use it, which helps when
 GitHub drops scheduled runs. It is a separate small Worker, not part of this
 workflow: see [triage-command/](triage-command/README.md).
 
+## Filing one message from Discord
+
+**File as issue** in a message's Apps menu (right-click the message, or its
+*...* menu, then *Apps*) files that message straight away, for the same
+people. The Worker starts this workflow with `picked_channel_id`,
+`picked_message_id` and `picked_by`, and the script (`PICKED_*` variables)
+handles only that message:
+
+- It is filed whatever the classifier thinks of it and however short it is,
+  as a person decided; the classifier only writes the title, summary and
+  type (bug or feature). The issue says who picked it.
+- Only a message of a person is filed, and in the share channel only one
+  with a script, as a `script-share` issue.
+- A message filed before (its ✅, or an issue with its ID) is not filed again.
+- The 👀 checkpoint stays where it is, and the daily cap does not apply: it
+  is one message a person chose. The scheduled scan skips it by its ✅.
+- Its run has a concurrency group of its own, so a scan waiting behind
+  another cannot cancel it.
+
+It files only the message picked, not the author's messages after it, which
+the scheduled scan reads together as one report.
+
 ## One-time setup
 
 ### 1. Create the Discord bot
@@ -199,6 +221,8 @@ important ones and the rest fall back to defaults:
 | `DISCORD_SHARE_CHANNEL_IDS` | (none)   | comma-separated IDs of share channels, scanned in addition to `DISCORD_CHANNEL_IDS` (see The share channel) |
 | `SHARE_CHANNEL_NAME` | `share-a-script` | name of the channel whose messages are scripts to share |
 | `CLEANUP_SEEN_MARKS` | `false`         | only remove the bot's 👀 from every message except the newest per channel, then exit |
+| `PICKED_CHANNEL_ID`, `PICKED_MESSAGE_ID` | (none) | set together: file only this message, picked with *File as issue* (see Filing one message from Discord); the workflow's `picked_*` inputs |
+| `PICKED_BY`          | (none)          | who picked it, named in the issue                |
 
 Running it locally works too:
 
