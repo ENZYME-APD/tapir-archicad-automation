@@ -807,7 +807,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `BOT_PR_MAX_FIX_ROUNDS` (default 6) times, on at most `BOT_PR_SWEEP_BATCH`
   (default 15) PRs per sweep. Then
   it labels the PR `needs-maintainer` and stops; removing the label hands the PR
-  back with its fix round and review counts reset. `BOT_PR_STEWARD=false` turns it
+  back with its fix round and review counts reset. A PR whose head failed a community test that no review
+  blocked or parked on an issue is handed over the same way once the review of that test has had its turn,
+  as nothing would merge it otherwise (#3676). `BOT_PR_STEWARD=false` turns it
   off; `needs-maintainer`, `do-not-merge` or draft takes a PR out of its hands.
   `main` is merged in by the model and pushed with `GITHUB_TOKEN`. When `main`
   brings changes under `.github/`, which `GITHUB_TOKEN` may not push, the model
@@ -1033,9 +1035,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   loop), and while the pull requests waiting for a test, with six for each busy issue, fit in
   `FIELD_COVERAGE_TEST_BUILDS` (default 3) combined test builds of `TEST_BUNDLE_MAX` (default 40) each,
   `tools/field_coverage_issue.py` picks the next fields (the element type with the most first,
-  whole types, at most six parts split by element type, the issue's Part column: one type per part, so two
-  parts rarely change the same definition, a type of more than `FIELD_COVERAGE_BATCH` fields, default 15, in
-  several of about equal size; never a type of a family an open
+  whole types, at most six parts split by element type, the issue's Part column: each type in one part, so two
+  parts rarely change the same definition, small types sharing a part up to `FIELD_COVERAGE_BATCH` fields,
+  default 15, a larger type in several of about equal size; an issue of fewer than a third of that waits
+  while the open issues' families hold other fields back, as each part costs a whole round of the bots and a
+  test (#3772, #3773); never a type of a family an open
   issue works on (railings, stairs and curtain walls with their parts, and the other `FAMILIES` of the
   script), so two issues never change the same commands; fields the field round trip audit measured as
   refused by `SetElementFields` left out), opens an issue that asks for a key of their own in the type's

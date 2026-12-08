@@ -40,6 +40,12 @@ name: Claude Bot PR Steward
 #            and pushes a fix to the pull request's branch. A conflict with
 #            main is merged first, by a step of its own (see "Merging main").
 #            A run that pushes nothing says why, in a marker in its comment.
+#            A pull request whose latest head failed a community test, that
+#            no review blocked or parked on the issue the failure belongs to
+#            (claude_pr_review.yml), is handed over with `needs-maintainer`:
+#            nothing would ever merge it otherwise (#3676). The sweep first
+#            waits for a review of the failed test that is queued or running,
+#            or for up to two hours for one to start.
 #   restart- acts on what a fix run that pushed nothing said (see "Runs that
 #            push nothing"), then starts the sweep again, which builds and
 #            reviews the new head.
@@ -355,7 +361,7 @@ jobs:
                     timelineItems(itemTypes: [UNLABELED_EVENT], last: 20) {
                       nodes { ... on UnlabeledEvent { createdAt label { name } } } }
                     commits(last: 1) { nodes { commit { oid committedDate
-                      status { contexts { context state description } }
+                      status { contexts { context state description createdAt } }
                       checkSuites(last: 10) { totalCount nodes {
                         status
                         workflowRun { workflow { name } }
@@ -818,6 +824,30 @@ jobs:
                 echo "a review is queued or running - waiting for its verdict"
               else
                 tryFix "did not make the builds and the review pass" "build failed: $buildFailed, review: ${review:-none}"
+              fi
+              echo "::endgroup::"; continue
+            fi
+
+            # 4. A failed community test that nothing will act on. The review
+            # reads every failed test: a cause in the change blocks (a fix round,
+            # step 3), a cause outside it parks the head on the issue it belongs
+            # to (steward-fix "waits for #N", above). A head whose failure the
+            # review passed without parking it (#3676: it named the open
+            # test-blocker only in a comment) would wait for ever with no label:
+            # auto-merge never merges a failed test, and no sweep starts work on
+            # it. So it goes to a person, once the review had its chance (its
+            # verdict is newer than the failure, or the failure is more than two
+            # hours old), and again only for a failure newer than a hand-back.
+            failedAt=$(jq -r '[.status.contexts[]? | select((.context | startswith("archicad-test/")) and (.state | ascii_downcase) == "failure") | .createdAt] | max // ""' <<<"$commit")
+            if [ -n "$failedAt" ] && [[ "$failedAt" > "$since" ]]; then
+              reviewedAt=$(jq -r 'first(.status.contexts[]? | select(.context == "claude-review")) | .createdAt // ""' <<<"$commit")
+              versions=$(jq -r '[.status.contexts[]? | select((.context | startswith("archicad-test/")) and (.state | ascii_downcase) == "failure") | .context | sub("archicad-test/"; "")] | join(", ")' <<<"$commit")
+              if jq -e --arg t "Claude review of PR #$pr" 'any(.[]; .displayTitle == $t and .status != "completed")' <<<"$reviewRuns" >/dev/null; then
+                echo "a review of the failed test is queued or running - waiting for its verdict"
+              elif [[ "$reviewedAt" < "$failedAt" ]] && [[ "$failedAt" > "$(date -u -d '2 hours ago' +%Y-%m-%dT%H:%M:%SZ)" ]]; then
+                echo "the review has not read the failed test ($versions) yet - waiting"
+              else
+                handOver "$pr" "a community test of its latest commit failed ($versions), and the review neither found a cause in the change to fix nor parked it on the issue the failure belongs to, so nothing would ever merge it - see the test results and the review above"
               fi
               echo "::endgroup::"; continue
             fi
