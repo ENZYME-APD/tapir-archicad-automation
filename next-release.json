@@ -113,6 +113,14 @@
     {
      "text": "GetDetailsOfElements shows which library parts the rail end, rail connection and handrail connection models of a railing's default node are drawn with.",
      "highlight": false
+    },
+    {
+     "text": "ModifyZones and SetDetailsOfElements set a zone's home story link (linkToSettings.homeStoryDifference), and GetDetailsOfElements reports it.",
+     "highlight": false
+    },
+    {
+     "text": "GetDetailsOfElements reads a curtain wall segment's pen, whether it is a system or a custom segment, and how many contours and pattern cells it has.",
+     "highlight": false
     }
    ],
    "count": 0
