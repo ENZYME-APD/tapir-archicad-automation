@@ -18656,6 +18656,10 @@
                 "type": "number",
                 "description": "The thickness of the panels of the class."
             },
+            "isDefault": {
+                "type": "boolean",
+                "description": "Whether this is the default panel class of the curtain wall (API_CWPanelType::defaultSubElem). Read only."
+            },
             "outerSurfaceId": {
                 "$ref": "#/AttributeId",
                 "description": "The surface on the outer side of the panels (API_CWPanelType::outerSurfaceMaterial). Omitted when the class does not override it, so the panels show the surface of their building material."
@@ -18794,6 +18798,10 @@
                     "$ref": "#/Coordinate3D"
                 },
                 "minItems": 3
+            },
+            "centroid": {
+                "$ref": "#/Coordinate3D",
+                "description": "The centre of the panel in 3D (API_CWPanelType::centroid), in meters, as Archicad computes it from the panel's geometry. Read only: it moves with the curtain wall."
             },
             "isHidden": {
                 "type": "boolean",
