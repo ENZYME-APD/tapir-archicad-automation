@@ -443,19 +443,37 @@ def clear_left_behind(send: Callable[..., dict], types: list[str], before: set[s
     left = {guid: t for guid, t in elements_by_guid(send, types).items() if guid not in before}
     if not left:
         return "", set()
-    errors = []
-    # One call each, as in CheckRun._cleanup (#749), the zones first: a wall deleted before the zone it bounds
-    # can open Archicad's "No closed polygon" dialog (#901).
-    for guid in sorted(left, key=lambda g: left[g] != "Zone"):
-        answer = send("DeleteElements", {"elements": [{"elementId": {"guid": guid}}]}, DEFAULT_TIMEOUT)
-        error = next((r.get("error") for r in answer.get("executionResults", []) if isinstance(r, dict)
-                      and r.get("error")), None) or answer.get("__envelopeError__")
-        if error:
-            errors.append(json.dumps(error)[:150])
-    remaining = set(left) & set(elements_by_guid(send, sorted(set(left.values()))))
+
+    def delete(guids) -> list[str]:
+        errors = []
+        # One call each, as in CheckRun._cleanup (#749), the zones first: a wall deleted before the zone it bounds
+        # can open Archicad's "No closed polygon" dialog (#901).
+        for guid in sorted(guids, key=lambda g: left[g] != "Zone"):
+            answer = send("DeleteElements", {"elements": [{"elementId": {"guid": guid}}]}, DEFAULT_TIMEOUT)
+            error = next((r.get("error") for r in answer.get("executionResults", []) if isinstance(r, dict)
+                          and r.get("error")), None) or answer.get("__envelopeError__")
+            if error:
+                errors.append(json.dumps(error)[:150])
+        return errors
+
+    def still_there() -> set[str]:
+        return set(left) & set(elements_by_guid(send, sorted(set(left.values()))))
+
+    errors = delete(left)
+    remaining = still_there()
+    unlocked = False
+    if remaining:
+        # A check that locks elements and fails before it unlocks them leaves elements DeleteElements refuses
+        # ("locked"): two walls of one check stopped 96 later checks of a combined build at 'scratch project'
+        # (546 of 1210 rows). Unlock them (UnlockElements, since 1.5.2) and delete them once more.
+        send("UnlockElements", {"elements": [{"elementId": {"guid": g}} for g in sorted(remaining)]}, DEFAULT_TIMEOUT)
+        unlocked = True
+        errors = delete(remaining)
+        remaining = still_there()
     counts = ", ".join(f"{n} {t}" for t, n in sorted(Counter(left.values()).items()))
     if not remaining:
-        return f"it left {counts} element(s) behind, which the runner deleted before the next check", set()
+        how = "unlocked and deleted" if unlocked else "deleted"
+        return f"it left {counts} element(s) behind, which the runner {how} before the next check", set()
     return (f"it left {counts} element(s) behind, and the runner could not delete {len(remaining)} of them"
             + (f": {errors[0]}" if errors else ""), remaining)
 
