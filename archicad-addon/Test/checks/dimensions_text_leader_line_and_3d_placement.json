@@ -70,6 +70,18 @@
       ]
     },
     {
+      "id": "the texts of the new dimension with a leader line stay by the dimension",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${led}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints[0].textPosition.x", "approx": 841.0, "tol": 3.0, "name": "first text by the dimension in x, not at the origin" },
+        { "path": "dimensionsData[0].witnessPoints[0].textPosition.y", "approx": 844.0, "tol": 3.0, "name": "first text by the dimension in y, not at the origin" },
+        { "path": "dimensionsData[0].witnessPoints[1].textPosition.x", "approx": 841.0, "tol": 3.0, "name": "second text by the dimension in x, not at the origin" },
+        { "path": "dimensionsData[0].witnessPoints[1].textPosition.y", "approx": 844.0, "tol": 3.0, "name": "second text by the dimension in y, not at the origin" }
+      ]
+    },
+    {
       "id": "ModifyAssociativeDimensions turns the leader line on and off",
       "command": "ModifyAssociativeDimensions",
       "creates": false,
@@ -98,6 +110,18 @@
         { "path": "detailsOfElements[0].details.textLeaderLine", "eq": true, "name": "first now has a leader line" },
         { "path": "detailsOfElements[0].details.witnessPointCount", "eq": 2, "name": "first keeps its witness points" },
         { "path": "detailsOfElements[1].details.textLeaderLine", "eq": false, "name": "second no longer has one" }
+      ]
+    },
+    {
+      "id": "the texts given a leader line stay by the dimension",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${plain}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints[0].textPosition.x", "approx": 841.5, "tol": 3.0, "name": "first text by the dimension in x, not at the origin" },
+        { "path": "dimensionsData[0].witnessPoints[0].textPosition.y", "approx": 839.0, "tol": 3.0, "name": "first text by the dimension in y, not at the origin" },
+        { "path": "dimensionsData[0].witnessPoints[1].textPosition.x", "approx": 841.5, "tol": 3.0, "name": "second text by the dimension in x, not at the origin" },
+        { "path": "dimensionsData[0].witnessPoints[1].textPosition.y", "approx": 839.0, "tol": 3.0, "name": "second text by the dimension in y, not at the origin" }
       ]
     }
   ]

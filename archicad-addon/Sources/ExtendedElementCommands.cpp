@@ -1072,7 +1072,7 @@ static const char* DimensionSettingsSchemaProperties = R"(
                         },
                         "textLeaderLine": {
                             "type": "boolean",
-                            "description": "Optional: whether the dimension texts have a leader line (API defNote.useLeaderLine), applied to every witness point (on creation after favoriteName). While a text has one, Archicad places it at the end of the leader line and its own position and angle are not used. The dimension is read back, and an item whose value Archicad did not keep fails."
+                            "description": "Optional: whether the dimension texts have a leader line (API defNote.useLeaderLine), applied to every witness point (on creation after favoriteName). While a text has one, Archicad places it at the end of the leader line and its own position and angle are not used. A text that gets a leader line here gets one from its witness point's place on the dimension line to where the text was (on the dimension line for a new dimension), and its position is fixed; drag the leader line in Archicad to move it. The dimension is read back, and an item whose value Archicad did not keep fails."
                         },
                         "openingHeightsInChain": {
                             "type": "boolean",
@@ -1088,7 +1088,7 @@ static const char* DimensionSettingsSchemaProperties = R"(
                         },
                         "textBox": {
                             "$ref": "#/DimensionNote",
-                            "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
+                            "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set (textLeaderLine gives the texts a leader line): on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
                         },
                         "textFillOrder": {
                             "type": "string",
@@ -1635,7 +1635,35 @@ static bool ApplyDimensionSettingsToWitnessPoints (const GS::ObjectState& data, 
             dimElem.witnessVal = element.dimension.defWitnessVal;
         }
         if (hasTextLeaderLine) {
+            const bool hadLeaderLine = dimElem.note.useLeaderLine;
             dimElem.note.useLeaderLine = element.dimension.defNote.useLeaderLine;
+            const bool leaderUnset = dimElem.note.begC.x == 0.0 && dimElem.note.begC.y == 0.0 &&
+                dimElem.note.midC.x == 0.0 && dimElem.note.midC.y == 0.0 &&
+                dimElem.note.endC.x == 0.0 && dimElem.note.endC.y == 0.0;
+            if (dimElem.note.useLeaderLine && (!hadLeaderLine || leaderUnset)) {
+                // With a leader line Archicad ignores pos and noteAngle and places the text by
+                // begC, midC and endC, and the DevKit asks for fixPos (API_NoteType). A point that
+                // had no leader line has no such points, so the text would go to the origin (#3794):
+                // the leader starts at the witness point's place on the dimension line and ends where
+                // the text was (a text Archicad has not placed yet stays on the dimension line).
+                API_Coord onLine = element.dimension.refC;
+                const double dirLength = std::sqrt (element.dimension.direction.x * element.dimension.direction.x +
+                    element.dimension.direction.y * element.dimension.direction.y);
+                if (dirLength > 1e-9) {
+                    const double ux = element.dimension.direction.x / dirLength;
+                    const double uy = element.dimension.direction.y / dirLength;
+                    const double along = (dimElem.base.loc.x - element.dimension.refC.x) * ux + (dimElem.base.loc.y - element.dimension.refC.y) * uy;
+                    onLine.x += along * ux;
+                    onLine.y += along * uy;
+                }
+                const bool hasTextPosition = dimElem.note.pos.x != 0.0 || dimElem.note.pos.y != 0.0;
+                const API_Coord textAt = hasTextPosition ? dimElem.note.pos : onLine;
+                dimElem.note.begC = onLine;
+                dimElem.note.midC.x = (onLine.x + textAt.x) / 2.0;
+                dimElem.note.midC.y = (onLine.y + textAt.y) / 2.0;
+                dimElem.note.endC = textAt;
+                dimElem.note.fixPos = true;
+            }
         }
         if (textBox != nullptr) {
             CopyDimensionNoteFields (*textBox, element.dimension.defNote, dimElem.note);
