@@ -230,6 +230,7 @@ using SchemaClock = std::chrono::steady_clock;
 // A command's input schema and the common definitions it uses, as the command declares them.
 struct DeclaredSchema
 {
+    GS::UniString command;
     GS::UniString schema;
     GS::Optional<GS::UniString> definitions;
 };
@@ -240,10 +241,14 @@ struct SchemaVariant
 {
     GS::UniString (*convert) (const GS::UniString&);
     std::vector<GS::UniString> documents;
+    // The command of each document.
+    std::vector<GS::UniString> commands;
     Int64 bytes = 0;
     SchemaClock::duration preparation = SchemaClock::duration::max ();
     SchemaClock::duration load = SchemaClock::duration::max ();
     Int32 failed = 0;
+    // "<command>: <what Archicad said>" of each schema the last run could not read.
+    GS::Array<GS::UniString> failures;
 };
 
 }
@@ -291,7 +296,9 @@ static void PrepareSchemas (const std::vector<DeclaredSchema>& declared, SchemaV
     if (!variant.documents.empty ()) {
         return;
     }
-    for (const auto& item : converted) {
+    for (size_t index = 0; index < converted.size (); ++index) {
+        const auto& item = converted[index];
+        variant.commands.push_back (declared[index].command);
         const std::string schema = ToUtf8 (item.first);
         if (item.second.HasValue ()) {
             const std::string definitions = ToUtf8 (item.second.Get ());
@@ -309,16 +316,23 @@ static void PrepareSchemas (const std::vector<DeclaredSchema>& declared, SchemaV
 static void LoadSchemas (SchemaVariant& variant)
 {
     Int32 failed = 0;
+    GS::Array<GS::UniString> failures;
     const SchemaClock::time_point start = SchemaClock::now ();
-    for (const GS::UniString& schema : variant.documents) {
+    for (size_t index = 0; index < variant.documents.size (); ++index) {
         try {
-            JSON::SchemaDocument document (schema);
+            JSON::SchemaDocument document (variant.documents[index]);
+        } catch (const GS::Exception& exception) {
+            ++failed;
+            const GS::UniString reason = exception.GetMessage ().IsEmpty () ? GS::UniString (exception.GetName ()) : exception.GetMessage ();
+            failures.Push (variant.commands[index] + ": " + reason);
         } catch (...) {
             ++failed;
+            failures.Push (variant.commands[index] + ": not read");
         }
     }
     variant.load = std::min (variant.load, SchemaClock::now () - start);
     variant.failed = failed;
+    variant.failures = failures;
 }
 
 static GS::ObjectState SchemaVariantResult (const SchemaVariant& variant)
@@ -328,6 +342,7 @@ static GS::ObjectState SchemaVariantResult (const SchemaVariant& variant)
     result.Add ("preparationMilliseconds", ToMilliseconds (variant.preparation));
     result.Add ("loadMilliseconds", ToMilliseconds (variant.load));
     result.Add ("failed", variant.failed);
+    result.Add ("failedCommands", variant.failures);
     return result;
 }
 
@@ -670,6 +685,13 @@ GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetRawResponseSche
                             "failed": {
                                 "type": "integer",
                                 "description": "The number of schemas it could not read."
+                            },
+                            "failedCommands": {
+                                "type": "array",
+                                "description": "The schemas it could not read, each as the command's name and what Archicad's JSON module said: \"<command>: <reason>\". Empty when it read them all.",
+                                "items": {
+                                    "type": "string"
+                                }
                             }
                         },
                         "additionalProperties": false,
@@ -677,7 +699,8 @@ GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetRawResponseSche
                             "bytes",
                             "preparationMilliseconds",
                             "loadMilliseconds",
-                            "failed"
+                            "failed",
+                            "failedCommands"
                         ]
                     },
                     "compact": {
@@ -699,6 +722,13 @@ GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetRawResponseSche
                             "failed": {
                                 "type": "integer",
                                 "description": "The number of schemas it could not read."
+                            },
+                            "failedCommands": {
+                                "type": "array",
+                                "description": "The schemas it could not read, each as the command's name and what Archicad's JSON module said: \"<command>: <reason>\". Empty when it read them all.",
+                                "items": {
+                                    "type": "string"
+                                }
                             }
                         },
                         "additionalProperties": false,
@@ -706,7 +736,8 @@ GS::Optional<GS::UniString> GetAddOnStartupStatisticsCommand::GetRawResponseSche
                             "bytes",
                             "preparationMilliseconds",
                             "loadMilliseconds",
-                            "failed"
+                            "failed",
+                            "failedCommands"
                         ]
                     }
                 },
@@ -819,6 +850,7 @@ GS::ObjectState GetAddOnStartupStatisticsCommand::Execute (const GS::ObjectState
                 continue;
             }
             DeclaredSchema item;
+            item.command = command.name;
             item.schema = schema.Get ();
             if (command.command->GetSchemaDefinitions ().HasValue ()) {
                 GS::Array<GS::UniString> schemas;

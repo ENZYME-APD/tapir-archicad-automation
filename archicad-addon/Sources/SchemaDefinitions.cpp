@@ -17,7 +17,9 @@ static GS::UniString GetResourceFileContent (short resId)
     if (gsHandle == nullptr) {
         return {};
     }
-    GS::UniString fileContent (*gsHandle, BMGetHandleSize (gsHandle));
+    // The file is UTF-8 (CommonSchemaDefinitions.json has "m², m³" in a description): read with the system's code
+    // page instead, it became other characters in the schemas Archicad reads (#3832).
+    GS::UniString fileContent (*gsHandle, BMGetHandleSize (gsHandle), CC_UTF8);
     BMKillHandle (&gsHandle);
     return fileContent;
 }
