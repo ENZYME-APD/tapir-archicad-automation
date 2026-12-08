@@ -1,6 +1,7 @@
 #include "ElementCreationCommands.hpp"
 #include "ExtendedElementCommands.hpp"
 #include "LibraryPartParameters.hpp"
+#include "LibraryCommands.hpp"
 #include "ObjectState.hpp"
 #include "MigrationHelper.hpp"
 #include "NotificationCommands.hpp"
@@ -10084,13 +10085,28 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
 
         if (hasLibraryPartName) {
             // The named part replaces the one of the defaults, with its own parameter list: the
-            // defaults' list belongs to their part. Only label library parts are searched.
+            // defaults' list belongs to their part. Only label library parts are accepted: Archicad
+            // reports most parts as Objects (GetLibPartTypeId), so a search with the label typeID
+            // did not find a label part a check had just made (#3690); a part the name search finds
+            // then counts when its placing tool is the Label tool.
             API_LibPart libPart = {};
             libPart.typeID = APILib_LabelID;
             const USize maxNameLength = sizeof (libPart.docu_UName) / sizeof (libPart.docu_UName[0]) - 1;
             GS::ucscpy (libPart.docu_UName, libraryPartName.ToUStr (0, GS::Min (libraryPartName.GetLength (), maxNameLength)).Get ());
             GSErrCode err = ACAPI_LibraryPart_Search (&libPart, false, true);
             delete libPart.location;
+            libPart.location = nullptr;
+            if (err != NoError) {
+                API_LibPart namedPart = {};
+                GS::ucscpy (namedPart.docu_UName, libraryPartName.ToUStr (0, GS::Min (libraryPartName.GetLength (), maxNameLength)).Get ());
+                err = ACAPI_LibraryPart_Search (&namedPart, false, true);
+                delete namedPart.location;
+                namedPart.location = nullptr;
+                if (err == NoError && GetLibPartTypeId (namedPart) != APILib_LabelID) {
+                    return CreateErrorResponse (APIERR_BADPARS, "Failed to resolve 'libraryPartName': the library part '" + libraryPartName + "' is a " + LibPartTypeIdToString (GetLibPartTypeId (namedPart)) + " part, not a label part.");
+                }
+                libPart = namedPart;
+            }
             if (err != NoError) {
                 return CreateErrorResponse (err, "Failed to resolve 'libraryPartName': no label library part with the name '" + libraryPartName + "' in the loaded libraries.");
             }

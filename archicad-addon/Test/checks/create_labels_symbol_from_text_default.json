@@ -46,6 +46,16 @@
       ]
     },
     {
+      "id": "the label part is found by its name",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": { "libraryParts": [ { "name": "Tapir Check Symbol Label 3690" } ] },
+      "expect": [
+        { "path": "libraryParts[0].error", "exists": false, "name": "the new part is loaded under its name" },
+        { "path": "libraryParts[0].typeId", "eq": "Label", "name": "as a label part" }
+      ]
+    },
+    {
       "id": "text label from the Label tool default",
       "command": "CreateLabels",
       "params": {
