@@ -168,6 +168,8 @@
   ],
   "teardown": [
     { "command": "ChangeWindow", "params": { "windowType": "FloorPlan" } },
+    { "command": "UnlockElements", "params": { "elements": [ { "elementId": { "guid": "${wall}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${wall}" } } ] } },
     { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${subset}" } } ] } },
     { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${master}" } } ] } },
     { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${ws}" } } ] } }
