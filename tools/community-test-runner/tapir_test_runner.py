@@ -41,6 +41,7 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Callable
@@ -402,6 +403,9 @@ class CheckRun:
             self.send(step["command"], params, DEFAULT_TIMEOUT)
 
 
+SCRATCH_TYPES = ["Wall", "Slab", "Stair", "Roof", "Zone"]  # a check's requiresEmpty, when it names none
+
+
 def project_is_scratch(send: Callable[..., dict], spec: dict) -> tuple[bool, str]:
     """Checks may only run in an untitled project without the element types they could disturb."""
     info = send("GetProjectInfo", {}, DEFAULT_TIMEOUT)
@@ -409,11 +413,51 @@ def project_is_scratch(send: Callable[..., dict], spec: dict) -> tuple[bool, str
         name = info.get("projectName") or "?"
         return False, (f"the open project '{name}' is saved, so it is not untitled; open a new, empty project "
                        "(File > New) and don't save it. Checks and the benchmark only run in one")
-    for element_type in spec.get("requiresEmpty", ["Wall", "Slab", "Stair", "Roof", "Zone"]):
+    for element_type in spec.get("requiresEmpty", SCRATCH_TYPES):
         found = send("GetElementsByType", {"elementType": element_type}, DEFAULT_TIMEOUT).get("elements", [])
         if found:
             return False, f"the project already contains {len(found)} {element_type} element(s)"
     return True, ""
+
+
+LEFT_BEHIND = "left behind"  # a note row (ok None) of the check that left elements, not a skipped one
+
+
+def elements_by_guid(send: Callable[..., dict], types: list[str]) -> dict[str, str]:
+    """The elements of these types in the current database: guid -> element type."""
+    found = {}
+    for element_type in types:
+        for item in send("GetElementsByType", {"elementType": element_type}, DEFAULT_TIMEOUT).get("elements", []):
+            guid = (item.get("elementId") or {}).get("guid") if isinstance(item, dict) else None
+            if isinstance(guid, str):
+                found[guid] = element_type
+    return found
+
+
+def clear_left_behind(send: Callable[..., dict], types: list[str], before: set[str]) -> tuple[str, set[str]]:
+    """Deletes the elements of these types that were not in the project when the run started, so the
+    elements one check failed to delete do not stop every later check at 'scratch project': one check of
+    curtain walls left two of them in a German Archicad 30, and the 16 checks after it reported nothing
+    but that (#3782). Only what the run made goes: the elements in `before` stay. Returns a note for the
+    check that left them ("" when it left none) and the guids that are still there."""
+    left = {guid: t for guid, t in elements_by_guid(send, types).items() if guid not in before}
+    if not left:
+        return "", set()
+    errors = []
+    # One call each, as in CheckRun._cleanup (#749), the zones first: a wall deleted before the zone it bounds
+    # can open Archicad's "No closed polygon" dialog (#901).
+    for guid in sorted(left, key=lambda g: left[g] != "Zone"):
+        answer = send("DeleteElements", {"elements": [{"elementId": {"guid": guid}}]}, DEFAULT_TIMEOUT)
+        error = next((r.get("error") for r in answer.get("executionResults", []) if isinstance(r, dict)
+                      and r.get("error")), None) or answer.get("__envelopeError__")
+        if error:
+            errors.append(json.dumps(error)[:150])
+    remaining = set(left) & set(elements_by_guid(send, sorted(set(left.values()))))
+    counts = ", ".join(f"{n} {t}" for t, n in sorted(Counter(left.values()).items()))
+    if not remaining:
+        return f"it left {counts} element(s) behind, which the runner deleted before the next check", set()
+    return (f"it left {counts} element(s) behind, and the runner could not delete {len(remaining)} of them"
+            + (f": {errors[0]}" if errors else ""), remaining)
 
 
 def version_tuple(text: str) -> tuple[int, ...]:
@@ -450,6 +494,13 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
     version = send("GetAddOnVersion", {}, DEFAULT_TIMEOUT).get("version", "?")
     ac = archicad_version(send)
     rows: list[dict] = []
+    # What the template brought stays; what a check leaves behind is deleted after it (clear_left_behind).
+    # Only in an untitled project: a saved one runs no check, and nothing of it is ever deleted.
+    sweep = sorted({t for path in spec_files for t in json.loads(path.read_text(encoding="utf-8"))
+                    .get("requiresEmpty", SCRATCH_TYPES)})
+    before = (set(elements_by_guid(send, sweep))
+              if send("GetProjectInfo", {}, DEFAULT_TIMEOUT).get("isUntitled") else None)
+    stuck: dict[str, str] = {}  # guid -> the check file that left it and the runner could not delete
     for number, path in enumerate(spec_files, 1):
         control.check()
         spec = json.loads(path.read_text(encoding="utf-8"))
@@ -473,10 +524,18 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
                 close_dialogs_by_themselves(send)
             ok, reason = project_is_scratch(send, spec)
             if not ok:
+                if stuck:
+                    reason += f" (left behind by {', '.join(sorted(set(stuck.values())))})"
                 rows.append({"check": name, "step": "-", "what": "scratch project", "ok": False, "detail": reason,
                              "file": path.name})
                 continue
             rows.extend(dict(row, file=path.name) for row in CheckRun(send, spec, name, control).run())
+            if before is not None:
+                note, remaining = clear_left_behind(send, sweep, before | set(stuck))
+                if note:
+                    rows.append({"check": name, "step": "-", "what": LEFT_BEHIND, "ok": None, "detail": note,
+                                 "file": path.name})
+                stuck.update((guid, path.name) for guid in remaining)
         except TapirError as exc:
             # Archicad stopped answering: the rows so far go with the error, so the report still says
             # which check and step it stopped at, and the Tapir version.
@@ -494,7 +553,7 @@ def report(rows: list[dict], ac_version: str, tapir_version: str, sha: str, temp
     lines = [f"{RESULT_MARKER} AC{ac_version} {verdict} {passed}/{len(scored)} build {sha[:7]} tapir {tapir_version}", "",
              "| check | step | expectation | result | detail |", "|---|---|---|---|---|"]
     for r in rows:
-        mark = "skipped" if r["ok"] is None else ("pass" if r["ok"] else "**FAIL**")
+        mark = ("note" if r["what"] == LEFT_BEHIND else "skipped") if r["ok"] is None else ("pass" if r["ok"] else "**FAIL**")
         detail = str(r["detail"]).replace("|", "\\|")
         lines.append(f"| {r['check']} | {r['step']} | `{r['what']}` | {mark} | {detail} |")
     lines += ["", posted_by(template=template)]
@@ -515,7 +574,7 @@ def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str
     first = report(rows, ac_version, tapir_version, sha).splitlines()[0]
     scored = [r for r in rows if r["ok"] is not None]
     failures = [r for r in rows if r["ok"] is False]
-    skipped = len(rows) - len(scored)
+    skipped = sum(1 for r in rows if r["ok"] is None and r["what"] != LEFT_BEHIND)
     checks = list(dict.fromkeys(r["check"] for r in rows))
     failed_checks = list(dict.fromkeys(r["check"] for r in failures))
     counts = (f"{len(checks)} check{'s' if len(checks) != 1 else ''}, {len(scored) - len(failures)} of "
@@ -560,12 +619,14 @@ def checks_run(rows: list[dict], room: int) -> list[str]:
     items = []
     for file, own in files.items():
         scored = [r for r in own if r["ok"] is not None]
-        if not scored:
-            why = str(own[0]["detail"]).removeprefix("skipped: ")
+        skips = [r for r in own if r["ok"] is None and r["what"] != LEFT_BEHIND]
+        if not scored and skips:
+            why = str(skips[0]["detail"]).removeprefix("skipped: ")
             items.append(f"- `{file}`: skipped ({why})")
         else:
             passed = sum(1 for r in scored if r["ok"])
-            items.append(f"- `{file}`: {passed} of {len(scored)} rows passed")
+            note = next((f"; {r['detail']}" for r in own if r["what"] == LEFT_BEHIND), "")
+            items.append(f"- `{file}`: {passed} of {len(scored)} rows passed{note}")
     many = len(items) > 10
     title = f"The {len(items)} check file{'s' if len(items) != 1 else ''} it ran"
     head = ["", f"<details><summary>{title}</summary>", ""] if many else ["", f"{title}:", ""]
