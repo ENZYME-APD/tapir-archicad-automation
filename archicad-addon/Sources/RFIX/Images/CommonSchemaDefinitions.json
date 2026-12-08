@@ -14563,6 +14563,14 @@
         ],
         "description": "Whether the accessory is a system accessory or a custom one (API_CWAccessoryType::category)."
     },
+    "CurtainWallSegmentCategory": {
+        "type": "string",
+        "enum": [
+            "System",
+            "Custom"
+        ],
+        "description": "System when the segments are generated from the curtain wall's settings, Custom when a segment has settings of its own (API_CWSegmentType::category)."
+    },
     "CurtainWallJunctionCategory": {
         "type": "string",
         "enum": [
@@ -18406,9 +18414,7 @@
                         "description": "The pen index of the segments (API_CWSegmentType::pen)."
                     },
                     "category": {
-                        "type": "string",
-                        "enum": ["System", "Custom"],
-                        "description": "System when the segments are generated from the curtain wall's settings, Custom when a segment has settings of its own (API_CWSegmentType::category)."
+                        "$ref": "#/CurtainWallSegmentCategory"
                     },
                     "gridAngle": {
                         "type": "number",
@@ -18708,6 +18714,21 @@
             "isNegativeArc": {
                 "type": "boolean",
                 "description": "Indicates if the arc is negative."
+            },
+            "pen": {
+                "type": "integer",
+                "description": "The pen index of the segment (API_CWSegmentType::pen). Read only."
+            },
+            "category": {
+                "$ref": "#/CurtainWallSegmentCategory"
+            },
+            "contourCount": {
+                "type": "integer",
+                "description": "The number of contours of the segment, the items of its cWSegContour memo (API_CWSegmentType::contourNum). Read only."
+            },
+            "patternCellCount": {
+                "type": "integer",
+                "description": "The number of cells in the segment's pattern, the items of its cWSegPatternCells memo (API_CWSegmentType::patternCellNum). Read only."
             }
         },
         "additionalProperties": false,
@@ -18716,7 +18737,11 @@
             "endCoordinate",
             "extrusionVector",
             "gridOrigin",
-            "gridAngle"
+            "gridAngle",
+            "pen",
+            "category",
+            "contourCount",
+            "patternCellCount"
         ]
     },
     "CurtainWallJunctionDetails": {

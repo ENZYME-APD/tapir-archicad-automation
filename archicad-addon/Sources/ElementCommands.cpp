@@ -6074,6 +6074,11 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     typeSpecificDetails.Add ("arcOrigin", Create3DCoordinateObjectState (elem.cwSegment.arcOrigin));
                     typeSpecificDetails.Add ("isNegativeArc", elem.cwSegment.negArc);
                 }
+                // Read only, under the names of the curtain wall's segmentDefaults (#3772).
+                typeSpecificDetails.Add ("pen", static_cast<Int32> (elem.cwSegment.pen));
+                typeSpecificDetails.Add ("category", GS::UniString (elem.cwSegment.category == APICWSeC_Custom ? "Custom" : "System"));
+                typeSpecificDetails.Add ("contourCount", static_cast<Int32> (elem.cwSegment.contourNum));
+                typeSpecificDetails.Add ("patternCellCount", static_cast<Int32> (elem.cwSegment.patternCellNum));
                 AddCurtainWallHomeStoryLevel (elem.cwSegment.owner, stories, typeSpecificDetails);
             } break;
 
