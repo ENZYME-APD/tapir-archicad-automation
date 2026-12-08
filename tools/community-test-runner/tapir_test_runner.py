@@ -103,7 +103,8 @@ PORTS = range(19723, 19744)  # Archicad's JSON server takes the first free one, 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULTS = {"repo": "ENZYME-APD/tapir-archicad-automation", "label": "needs-test", "tryLabel": "needs-try",
             "checkFolder": "archicad-addon/Test/checks/", "tokenEnv": "TAPIR_RUNNER_TOKEN",
-            "pollMinutes": 15, "allowForks": False, "trustedForks": [], "archicads": [], "autoUpdate": True}
+            "pollMinutes": 15, "allowForks": False, "trustedForks": [], "archicads": [], "autoUpdate": True,
+            "neverPost": []}
 
 
 # --- Tapir connection ---------------------------------------------------------------------
@@ -1454,9 +1455,66 @@ def request_build(cfg: dict, number: int) -> str:
         raise
 
 
+# --- what a posted result may hold (#3812) --------------------------------------------------------------
+# A result's rows carry what Archicad and Tapir answered on the tester's machine: a temp folder or a special
+# folder under the user's profile, and names read back from a template the tester changed. GitHub.comment()
+# is the one way out to GitHub, so it takes the profile path out of every body, and refuses a body that holds
+# an entry of the tester's own "neverPost" list: the result is then kept in the runner's report and window,
+# naming the entry, which is never part of a comment.
+
+class NotPosted(RuntimeError):
+    """The runner kept a result to itself: its text holds an entry of the tester's "neverPost"."""
+
+    def __init__(self, number: int, entry: str):
+        super().__init__(f"not posted on #{number}: it holds \"{entry}\" of your neverPost list")
+        self.number, self.entry = number, entry
+
+
+def user_name() -> str:
+    for key in ("USERNAME", "USER", "LOGNAME"):
+        if os.environ.get(key):
+            return os.environ[key]
+    return Path.home().name
+
+
+def without_personal_paths(body: str, home: str | None = None, user: str | None = None) -> str:
+    """The body with the user's home folder written as ~ and the user name in any other path as <user>, in
+    each way a path is written in a result: with / or \\, and with the doubled \\ of a JSON string. The
+    first line, which archicad_test_status.yml and auto-merge read, is left as it is."""
+    first, sep, rest = body.partition("\n")
+    home = str(home if home is not None else Path.home()).rstrip("/\\")
+    user = user if user is not None else user_name()
+    forms = set()
+    if len(home) > 3:  # never a bare drive or /
+        for form in (home, home.replace("\\", "/"), home.replace("/", "\\")):
+            forms.update({form, form.replace("\\", "\\\\")})
+    for form in sorted(forms, key=len, reverse=True):
+        rest = re.sub(re.escape(form) + r"(?=[/\\\"'\s`)\],;:]|$)", "~", rest, flags=re.I)
+    if len(user) >= 2:
+        # Only as a folder of a path (D:\Work\<user>\..., /mnt/<user>/...): a user named "test" or "pass"
+        # must not change the words of the report.
+        rest = re.sub(r"(?<=[/\\])" + re.escape(user) + r"(?=[/\\\"'\s`)\],;:]|$)", "<user>", rest, flags=re.I)
+    return first + sep + rest
+
+
+def never_post_entry(body: str, entries: list[str] | str | None) -> str | None:
+    """The first entry of the tester's "neverPost" list the body holds, case-insensitively: each entry a
+    regular expression, or its plain text when it is not a valid one."""
+    for entry in [entries] if isinstance(entries, str) else entries or []:
+        if not isinstance(entry, str) or not entry.strip():
+            continue
+        try:
+            pattern = re.compile(entry, re.I)
+        except re.error:
+            pattern = re.compile(re.escape(entry), re.I)
+        if pattern.search(body):
+            return entry
+    return None
+
+
 class GitHub:
-    def __init__(self, repo: str, token: str):
-        self.repo, self.token = repo, token
+    def __init__(self, repo: str, token: str, never_post: list[str] | None = None):
+        self.repo, self.token, self.never_post = repo, token, never_post or []
 
     class _NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *args, **kwargs):
@@ -1612,6 +1670,12 @@ class GitHub:
         return found
 
     def comment(self, number: int, body: str) -> None:
+        """Posts a result; every comment the runner makes goes through here. Raises NotPosted, having
+        posted nothing, when the body holds an entry of the tester's neverPost list."""
+        body = without_personal_paths(body)
+        entry = never_post_entry(body, self.never_post)
+        if entry is not None:
+            raise NotPosted(number, entry)
         try:
             self._request(f"issues/{number}/comments", {"body": body})
         except urllib.error.HTTPError as exc:  # say what GitHub said, not only "HTTP Error 422"
@@ -1795,9 +1859,14 @@ def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: boo
         remember_untested(sha, ac["version"], reason)
         return outcome(pull, ac, "skipped", "nothing was tested: " + reason)
     body = report(rows, label, version, sha, template_name(ac))
+    kept = ""
     if post:
-        gh.comment(number, comment_body(rows, label, version, sha, template=template_name(ac), place=place))
-    return outcome(pull, ac, "tested", body.splitlines()[0], rows, body, label)
+        try:
+            gh.comment(number, comment_body(rows, label, version, sha, template=template_name(ac), place=place))
+        except NotPosted as exc:  # tested, and not again at every poll: it would be refused again
+            remember_untested(sha, ac["version"], f"its result was {exc}")
+            kept = f" - {exc}"
+    return outcome(pull, ac, "tested", body.splitlines()[0] + kept, rows, body, label)
 
 
 def format_outcome(result: dict, as_brief: bool) -> str:
@@ -1994,13 +2063,22 @@ def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login
         return outcome(pull, ac, "skipped", "nothing was tested: " + reason)
     body = report(rows, label, version, sha, template_name(ac))
     judged = bundle_results(rows, members, owners, whole)
+    kept = []
     if post:
-        gh.comment(number, comment_body(rows, label, version, sha, template=template_name(ac), place=place))
-        for n, own in judged.items():
-            gh.comment(n, member_comment(own, label, version, bundle["members"][n], number, sha, len(members) - 1,
-                                         template_name(ac), place))
+        try:
+            gh.comment(number, comment_body(rows, label, version, sha, template=template_name(ac), place=place))
+        except NotPosted as exc:
+            remember_untested(sha, ac["version"], f"its result was {exc}")
+            kept.append(str(exc))
+        for n, own in list(judged.items()):
+            try:
+                gh.comment(n, member_comment(own, label, version, bundle["members"][n], number, sha, len(members) - 1,
+                                             template_name(ac), place))
+            except NotPosted as exc:  # no result from the combined build: the member is tested alone
+                del judged[n]
+                kept.append(str(exc))
     text = body.splitlines()[0] + (f"; passed for #{', #'.join(map(str, sorted(judged)))}" if judged
-                                   else "; no member passed, they are tested alone")
+                                   else "; no member passed, they are tested alone") + "".join(f" - {k}" for k in kept)
     return outcome(pull, ac, "tested", text, rows, body, label)
 
 
@@ -2061,9 +2139,14 @@ def test_baseline(gh: GitHub, cfg: dict, ac: dict, login: str, post: bool, retes
         remember_untested(sha, ac["version"], reason)
         return outcome(target, ac, "skipped", "main: nothing was tested: " + reason)
     body = report(rows, label, version, sha, template_name(ac))
+    kept = ""
     if post:
-        gh.comment(issue["number"], comment_body(rows, label, version, sha, template=template_name(ac)))
-    return outcome(target, ac, "tested", "main: " + body.splitlines()[0], rows, body, label)
+        try:
+            gh.comment(issue["number"], comment_body(rows, label, version, sha, template=template_name(ac)))
+        except NotPosted as exc:
+            remember_untested(sha, ac["version"], f"its result was {exc}")
+            kept = f" - {exc}"
+    return outcome(target, ac, "tested", "main: " + body.splitlines()[0] + kept, rows, body, label)
 
 
 def fixes_blocker(pull: dict, blockers: set[int]) -> bool:
@@ -2213,7 +2296,7 @@ def try_command(cfg: dict, number: int, wanted: str | None, post: bool,
     token = get_token(cfg)
     if not token:
         raise RuntimeError("no GitHub token: run 'setup' first")
-    gh = GitHub(cfg["repo"], token)
+    gh = GitHub(cfg["repo"], token, cfg.get("neverPost"))
     restore_all(cfg, say)
     pull = gh.pull(number)
     ac = try_version(cfg, gh.built_versions(pull["head"]["sha"]), wanted)
@@ -2261,7 +2344,7 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
     if not token:
         raise RuntimeError("no GitHub token: run 'setup', or set " + cfg.get("tokenEnv", "TAPIR_RUNNER_TOKEN")
                            + " (classic token with the public_repo scope: download builds, post comments)")
-    gh = GitHub(cfg["repo"], token)
+    gh = GitHub(cfg["repo"], token, cfg.get("neverPost"))
     login = gh.login()
     restore_all(cfg, log)
     pulls = select_pulls(gh, cfg, numbers, every_open)
@@ -2338,7 +2421,7 @@ def pull_rows(cfg: dict, every_open: bool = True,
     token = get_token(cfg)
     if not token:
         raise RuntimeError("no GitHub token yet: run 'python tapir_test_runner.py setup' (GitHub allows only 60 requests an hour without one)")
-    gh = GitHub(cfg["repo"], token)
+    gh = GitHub(cfg["repo"], token, cfg.get("neverPost"))
     pulls = select_pulls(gh, cfg, None, every_open)
 
     def basic(pull: dict) -> dict:
