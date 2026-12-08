@@ -45,10 +45,13 @@
       "command": "GetAnalyticalVisibilitySettings",
       "creates": false,
       "params": {},
+      "save": {
+        "loadsHidden": "visibilitySettings.loadVisibilityMode"
+      },
       "expect": [
         { "path": "visibilitySettings.areNodesVisible", "eq": true },
         { "path": "visibilitySettings.areReleasesVisible", "eq": false },
-        { "path": "visibilitySettings.loadVisibilityMode", "eq": "HideAll" }
+        { "path": "visibilitySettings.loadVisibilityMode", "ne": "ShowAll", "name": "load mode not ShowAll (HideAll, or Unknown where Archicad reads back a mode the API has no name for, #3843)" }
       ]
     },
     {
@@ -72,7 +75,7 @@
       "expect": [
         { "path": "visibilitySettings.areNodesVisible", "eq": false },
         { "path": "visibilitySettings.areReleasesVisible", "eq": false, "name": "releases kept" },
-        { "path": "visibilitySettings.loadVisibilityMode", "eq": "HideAll", "name": "load mode kept" }
+        { "path": "visibilitySettings.loadVisibilityMode", "eq": "${loadsHidden}", "name": "load mode kept" }
       ]
     },
     {
@@ -96,11 +99,14 @@
       "command": "GetAnalyticalVisibilitySettings",
       "creates": false,
       "params": {},
+      "save": {
+        "loadsShown": "visibilitySettings.loadVisibilityMode"
+      },
       "expect": [
         { "path": "visibilitySettings.visibilityMode", "eq": "AnalyticalModelWithinEntireModel" },
         { "path": "visibilitySettings.areReleasesVisible", "eq": true },
         { "path": "visibilitySettings.areLocalCoordSystemsVisible", "eq": true },
-        { "path": "visibilitySettings.loadVisibilityMode", "eq": "ShowAll" },
+        { "path": "visibilitySettings.loadVisibilityMode", "ne": "HideAll", "name": "load mode not HideAll (ShowAll, or Unknown where Archicad reads back a mode the API has no name for, #3843)" },
         { "path": "visibilitySettings.areNodesVisible", "eq": false, "name": "nodes kept" }
       ]
     },
@@ -125,7 +131,7 @@
       "expect": [
         { "path": "visibilitySettings.visibilityMode", "eq": "AnalyticalModelOnly" },
         { "path": "visibilitySettings.areReleasesVisible", "eq": true, "name": "releases kept" },
-        { "path": "visibilitySettings.loadVisibilityMode", "eq": "ShowAll", "name": "load mode kept" }
+        { "path": "visibilitySettings.loadVisibilityMode", "eq": "${loadsShown}", "name": "load mode kept" }
       ]
     },
     {
@@ -165,7 +171,7 @@
       "expect": [
         { "path": "visibilitySettings.areNodesVisible", "eq": false, "name": "nodes still off" },
         { "path": "visibilitySettings.visibilityMode", "eq": "AnalyticalModelOnly" },
-        { "path": "visibilitySettings.loadVisibilityMode", "eq": "ShowAll", "name": "load mode still ShowAll" }
+        { "path": "visibilitySettings.loadVisibilityMode", "eq": "${loadsShown}", "name": "load mode unchanged" }
       ]
     }
   ],

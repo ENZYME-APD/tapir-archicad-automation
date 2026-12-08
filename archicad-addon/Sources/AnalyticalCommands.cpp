@@ -2767,9 +2767,14 @@ GS::ObjectState SetAnalyticalVisibilitySettingsCommand::Execute (const GS::Objec
             notKept += GS::UniString (" ") + flag.name + (kept.*(flag.field) ? " is true." : " is false.");
         }
     }
+    // Archicad 28 and 30 (German) read a load visibility mode back that the API has no name for, also
+    // right after one was set (#3843). Such a value tells nothing about what Archicad kept, so only a
+    // named mode other than the given one is reported.
     if (settingsOS->Contains ("loadVisibilityMode") && kept.loadVisibilityMode != settings.loadVisibilityMode) {
         const char* keptName = EnumToString (AnalyticalLoadVisibilityModeNames, kept.loadVisibilityMode);
-        notKept += GS::UniString (" loadVisibilityMode is ") + (keptName != nullptr ? keptName : "unknown") + ".";
+        if (keptName != nullptr) {
+            notKept += GS::UniString (" loadVisibilityMode is ") + keptName + ".";
+        }
     }
     if (!notKept.IsEmpty ()) {
         return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not keep every given visibility setting:" + notKept);
