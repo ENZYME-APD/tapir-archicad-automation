@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-08T08:04:28Z",
+ "generatedAt": "2026-12-08T08:06:17Z",
  "releases": [
   {
    "tag": "ac-addon-0.1.1",
@@ -848,7 +848,7 @@
     "TapirAddOn_AC29_Mac": 622,
     "TapirAddOn_AC29_Win": 362,
     "TapirAddOn_AC30_Mac": 162,
-    "TapirAddOn_AC30_Win": 273,
+    "TapirAddOn_AC30_Win": 275,
     "TapirInstaller_Mac": 208,
     "TapirInstaller_Mac_<version>": 1,
     "TapirInstaller_Win": 645,

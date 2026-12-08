@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-08T04:16:17Z",
+ "generatedAt": "2026-12-08T08:05:48Z",
  "months": [
   {
    "month": "2022-07",
@@ -443,70 +443,448 @@
    "login": "archispatialist",
    "commits": 246,
    "reports": 297,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-11",
+   "releases": 5,
+   "commands": {
+    "asked": {
+     "count": 11,
+     "areas": [
+      "views, layouts and the Navigator",
+      "elements"
+     ]
+    }
+   }
   },
   {
    "name": "tlorantfy",
    "login": "tlorantfy",
    "commits": 451,
    "reports": 16,
-   "tests": 0
+   "tests": 0,
+   "since": "2024-07",
+   "releases": 48,
+   "commands": {
+    "built": {
+     "count": 147,
+     "areas": [
+      "elements",
+      "MEP",
+      "design options"
+     ]
+    }
+   },
+   "components": {
+    "built": 665,
+    "asked": 5
+   },
+   "parts": [
+    "addon",
+    "automation",
+    "grasshopper",
+    "scripts"
+   ],
+   "assisted": 68,
+   "pulls": {
+    "count": 366,
+    "largest": [
+     {
+      "number": 457,
+      "title": "Grasshopper components for all remaining Tapir commands (193/196 coverage) + full icon set"
+     },
+     {
+      "number": 870,
+      "title": "Grasshopper components for the new Tapir commands, and sync with changed commands"
+     },
+     {
+      "number": 1680,
+      "title": "Grasshopper: property, classification, IFC, element set and favorites commands"
+     }
+    ]
+   }
   },
   {
    "name": "parikshit99",
    "login": "parikshit99",
    "commits": 153,
    "reports": 205,
-   "tests": 3
+   "tests": 3,
+   "since": "2026-10",
+   "releases": 8,
+   "commands": {
+    "built": {
+     "count": 27,
+     "areas": [
+      "MEP",
+      "attributes",
+      "elements"
+     ]
+    },
+    "asked": {
+     "count": 1,
+     "areas": [
+      "elements"
+     ]
+    }
+   },
+   "components": {
+    "built": 7
+   },
+   "scripts": [
+    "Building Material Property Audit",
+    "Bulk View Renamer",
+    "Classification Overview",
+    "Copy Settings to Selection",
+    "Distribution Board Schedule",
+    "Door and Window Numbering by Zone",
+    "Drawing Status Report",
+    "Electrical and Plumbing Check",
+    "Material Take-Off",
+    "Missing Library Parts",
+    "Object Counter",
+    "Place Symbols in Rooms",
+    "Property Value Exporter",
+    "Property Value Importer",
+    "Room Finishes Schedule",
+    "Run Lengths",
+    "Sheet Index Export",
+    "Story Setup",
+    "Symbol Legend",
+    "Electrical and Plumbing Symbol Numbering",
+    "Find and Replace in Texts",
+    "Wall Clearance",
+    "Zone Area Check"
+   ],
+   "parts": [
+    "automation",
+    "website",
+    "tests",
+    "addon"
+   ],
+   "assisted": 92,
+   "pulls": {
+    "count": 225,
+    "largest": [
+     {
+      "number": 3555,
+      "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
+     },
+     {
+      "number": 3446,
+      "title": "Script Manager: My scripts and Get scripts"
+     },
+     {
+      "number": 3561,
+      "title": "Add a Downloads page with the release download counts and their daily history"
+     }
+    ]
+   }
   },
   {
    "name": "weltmaister",
    "login": "weltmaister",
    "commits": 59,
    "reports": 25,
-   "tests": 210
+   "tests": 212,
+   "since": "2026-05",
+   "releases": 14,
+   "commands": {
+    "built": {
+     "count": 21,
+     "areas": [
+      "elements",
+      "views, layouts and the Navigator"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "tests"
+   ],
+   "assisted": 100,
+   "pulls": {
+    "count": 24,
+    "largest": [
+     {
+      "number": 369,
+      "title": "Add extended element creation and modification commands (v1.4)"
+     },
+     {
+      "number": 389,
+      "title": "Add GetDimensionData command for reading witness points"
+     },
+     {
+      "number": 388,
+      "title": "feat(stairs): add CreateStairs command"
+     }
+    ]
+   }
   },
   {
    "name": "MathiasJon",
    "login": "MathiasJon",
    "commits": 132,
    "reports": 30,
-   "tests": 1
+   "tests": 1,
+   "since": "2025-11",
+   "releases": 15,
+   "commands": {
+    "built": {
+     "count": 63,
+     "areas": [
+      "attributes",
+      "views, layouts and the Navigator",
+      "elements"
+     ]
+    },
+    "asked": {
+     "count": 1,
+     "areas": [
+      "attributes"
+     ]
+    }
+   },
+   "components": {
+    "built": 1,
+    "asked": 2
+   },
+   "parts": [
+    "addon",
+    "scripts",
+    "tests"
+   ],
+   "assisted": 63,
+   "pulls": {
+    "count": 49,
+    "largest": [
+     {
+      "number": 447,
+      "title": "Add/completing Get/Set/delete commands for attributes"
+     },
+     {
+      "number": 994,
+      "title": "Graphic override rules: structured criterion, rule group and combination delete (on top of #873)"
+     },
+     {
+      "number": 507,
+      "title": "Wall/Slab/Column/Beam: fill the gaps left by the existing commands"
+     }
+    ]
+   }
   },
   {
    "name": "Cri5chan",
    "login": "Cri5chan",
    "commits": 138,
    "reports": 2,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-10",
+   "releases": 7,
+   "commands": {
+    "built": {
+     "count": 19,
+     "areas": [
+      "elements",
+      "attributes",
+      "views, layouts and the Navigator"
+     ]
+    }
+   },
+   "components": {
+    "built": 5
+   },
+   "parts": [
+    "addon",
+    "scripts",
+    "tests",
+    "grasshopper"
+   ],
+   "assisted": 99,
+   "pulls": {
+    "count": 75,
+    "largest": [
+     {
+      "number": 1712,
+      "title": "Add ReindexAttributes: move fills, line types, surfaces and building materials to new indices"
+     },
+     {
+      "number": 1744,
+      "title": "Place Detail and Worksheet markers, change their name, ID and clip polygon (#1377)"
+     },
+     {
+      "number": 1635,
+      "title": "Add ReindexLayers: move layers to new indices without losing their elements (#1388)"
+     }
+    ]
+   }
   },
   {
    "name": "Viktor Kovacs",
    "login": "kovacsv",
    "commits": 129,
    "reports": 1,
-   "tests": 0
+   "tests": 0,
+   "since": "2022-09",
+   "releases": 12,
+   "commands": {
+    "built": {
+     "count": 42,
+     "areas": [
+      "elements",
+      "issues and BCF",
+      "attributes"
+     ]
+    }
+   },
+   "components": {
+    "built": 14
+   },
+   "parts": [
+    "addon",
+    "automation",
+    "website",
+    "grasshopper"
+   ],
+   "pulls": {
+    "count": 31,
+    "largest": [
+     {
+      "number": 181,
+      "title": "New C# based version of the Grasshopper plugin"
+     },
+     {
+      "number": 167,
+      "title": "Command to generate documentation files automatically."
+     },
+     {
+      "number": 190,
+      "title": "Snap points to grid node"
+     }
+    ]
+   }
   },
   {
    "name": "SzamosiMate",
    "login": "SzamosiMate",
    "commits": 117,
    "reports": 6,
-   "tests": 0
+   "tests": 0,
+   "since": "2025-04",
+   "releases": 14,
+   "commands": {
+    "built": {
+     "count": 4,
+     "areas": [
+      "views, layouts and the Navigator",
+      "favorites",
+      "groups"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "website",
+    "scripts",
+    "tests"
+   ],
+   "pulls": {
+    "count": 46,
+    "largest": [
+     {
+      "number": 1557,
+      "title": "Refine API schemas following Tapir 1.7.3"
+     },
+     {
+      "number": 3124,
+      "title": "Refine API schemas following Tapir 2.0.1: Project navigation and utilities"
+     },
+     {
+      "number": 3118,
+      "title": "Refine API schemas following Tapir 2.0.1: Library parts and GDL"
+     }
+    ]
+   }
   },
   {
    "name": "Ben Tristem",
    "login": "BenTristem",
    "commits": 93,
    "reports": 27,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-10",
+   "releases": 5,
+   "commands": {
+    "built": {
+     "count": 1,
+     "areas": [
+      "MEP"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "tests",
+    "scripts"
+   ],
+   "pulls": {
+    "count": 32,
+    "largest": [
+     {
+      "number": 2710,
+      "title": "Add RebuildMEPRoutingElements: add or remove route nodes, purge, reset custom segments"
+     },
+     {
+      "number": 1750,
+      "title": "SetMEPRoutingParameters: make route preference table changes stick"
+     },
+     {
+      "number": 2817,
+      "title": "Modify a part of the embedded library in a temporary copy (SetLibraryPartScripts and the other Set commands)"
+     }
+    ]
+   }
   },
   {
    "name": "Aziz Nacer",
    "login": "aziznacer3d-create",
    "commits": 94,
    "reports": 2,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-11",
+   "releases": 2,
+   "commands": {
+    "built": {
+     "count": 21,
+     "areas": [
+      "elements",
+      "design options",
+      "projects"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "tests",
+    "scripts"
+   ],
+   "assisted": 100,
+   "pulls": {
+    "count": 26,
+    "largest": [
+     {
+      "number": 2921,
+      "title": "Add ModifyPolylines, ModifyHatches and ModifyChangeMarkers"
+     },
+     {
+      "number": 2900,
+      "title": "GetElementFieldDefinitions, GetElementFields and SetElementFields: every field of an element struct (#2883)"
+     },
+     {
+      "number": 2925,
+      "title": "Add RecreateWindows, RecreateDoors, RecreateSkylights, RecreateZones and RecreateAngleDimensions; height and slant in RecreateCurtainWalls"
+     }
+    ]
+   }
   },
   {
    "name": "Ste-Fan-L",
@@ -520,200 +898,814 @@
    "login": "fuzesArch",
    "commits": 54,
    "reports": 0,
-   "tests": 0
+   "tests": 0,
+   "since": "2025-11",
+   "releases": 1,
+   "components": {
+    "built": 13
+   },
+   "parts": [
+    "grasshopper"
+   ],
+   "pulls": {
+    "count": 1,
+    "largest": [
+     {
+      "number": 339,
+      "title": "GrasshopperComponent upgrades"
+     }
+    ]
+   }
   },
   {
    "name": "cmartif",
    "login": "cmartif",
    "commits": 34,
    "reports": 20,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-11",
+   "releases": 4,
+   "commands": {
+    "asked": {
+     "count": 2,
+     "areas": [
+      "Archicad and the add-on",
+      "elements"
+     ]
+    }
+   },
+   "parts": [
+    "tests"
+   ],
+   "pulls": {
+    "count": 7,
+    "largest": [
+     {
+      "number": 3324,
+      "title": "Add JSON checks for zoom, screen mapping, marquee and rebuild commandsChecks/views and windows"
+     },
+     {
+      "number": 3326,
+      "title": "Add JSON checks for align, split, merge, link, trim and solid commands"
+     },
+     {
+      "number": 3327,
+      "title": "Add JSON checks for zone, layer default and attribute import commands"
+     }
+    ]
+   }
   },
   {
    "name": "grzegorzwilk",
    "login": "grzegorzwilk",
    "commits": 39,
    "reports": 2,
-   "tests": 0
+   "tests": 0,
+   "since": "2022-07",
+   "releases": 1,
+   "parts": [
+    "grasshopper"
+   ],
+   "pulls": {
+    "count": 1,
+    "largest": [
+     {
+      "number": 61,
+      "title": "ico2base64 method added to  utillity.py"
+     }
+    ]
+   }
   },
   {
    "name": "Drew Parkinson",
    "login": "kozure-dev",
    "commits": 32,
    "reports": 6,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-09",
+   "releases": 1,
+   "commands": {
+    "built": {
+     "count": 10,
+     "areas": [
+      "projects",
+      "solid element operations",
+      "library parts"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "scripts",
+    "website",
+    "tests"
+   ],
+   "pulls": {
+    "count": 2,
+    "largest": [
+     {
+      "number": 625,
+      "title": "Module export, library set, roof trims, roof details, point input: five reads and writes the API had and Tapir did not"
+     },
+     {
+      "number": 622,
+      "title": "Hotlink nodes and instances: create, place, change, read"
+     }
+    ]
+   }
   },
   {
    "name": "Kaushik",
    "login": "thekaushikls",
    "commits": 31,
    "reports": 2,
-   "tests": 0
+   "tests": 0,
+   "since": "2022-09",
+   "releases": 2,
+   "parts": [
+    "grasshopper"
+   ],
+   "pulls": {
+    "count": 4,
+    "largest": [
+     {
+      "number": 73,
+      "title": "Feature/highlight python package"
+     },
+     {
+      "number": 186,
+      "title": "[added] buttons to components"
+     },
+     {
+      "number": 76,
+      "title": "[added] color inputs for HighlightElements"
+     }
+    ]
+   }
   },
   {
    "name": "JBENEITEZ",
    "login": "JBENEITEZ",
    "commits": 16,
    "reports": 17,
-   "tests": 0
+   "tests": 0,
+   "since": "2025-01",
+   "releases": 5,
+   "scripts": [
+    "Assign Home Story",
+    "Room Finishes from Zones",
+    "Zone Area Dashboard",
+    "Zones to Walls and Slabs"
+   ],
+   "parts": [
+    "automation",
+    "website"
+   ],
+   "assisted": 62,
+   "pulls": {
+    "count": 7,
+    "largest": [
+     {
+      "number": 2733,
+      "title": "Community page: a map of where people use Tapir"
+     },
+     {
+      "number": 2111,
+      "title": "Community growth chart, daily site data and the origin story"
+     },
+     {
+      "number": 2123,
+      "title": "Make the site readable by AI assistants: llms.txt, commands.json, Markdown pages"
+     }
+    ]
+   }
   },
   {
    "name": "ooki-atsufumi",
    "login": "ooki-atsufumi",
    "commits": 24,
    "reports": 2,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-10",
+   "releases": 3,
+   "commands": {
+    "built": {
+     "count": 7,
+     "areas": [
+      "elements",
+      "graphic overrides",
+      "MEP"
+     ]
+    }
+   },
+   "components": {
+    "built": 3
+   },
+   "parts": [
+    "addon",
+    "scripts",
+    "grasshopper"
+   ],
+   "assisted": 93,
+   "pulls": {
+    "count": 11,
+    "largest": [
+     {
+      "number": 879,
+      "title": "Add GetGridElementDefaults, GetGridElements and CreateGridElements"
+     },
+     {
+      "number": 880,
+      "title": "Add graphic override rule and combination commands"
+     },
+     {
+      "number": 889,
+      "title": "Grasshopper: add GetGridElementDefaults, GetGridElements and CreateGridElements components"
+     }
+    ]
+   }
   },
   {
    "name": "Lucas Becker",
    "login": "runxel",
    "commits": 20,
    "reports": 6,
-   "tests": 0
+   "tests": 0,
+   "since": "2025-06",
+   "releases": 7,
+   "commands": {
+    "built": {
+     "count": 4,
+     "areas": [
+      "projects",
+      "views, layouts and the Navigator"
+     ]
+    }
+   },
+   "parts": [
+    "website",
+    "automation",
+    "addon"
+   ],
+   "pulls": {
+    "count": 9,
+    "largest": [
+     {
+      "number": 343,
+      "title": "Dark docs"
+     },
+     {
+      "number": 455,
+      "title": "Make GDL Array Parameters editable"
+     },
+     {
+      "number": 365,
+      "title": "Add commands for closing, saving, printing, and view adjustments"
+     }
+    ]
+   }
   },
   {
    "name": "fertegi",
    "login": "fertegi",
    "commits": 24,
    "reports": 0,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-02",
+   "releases": 4,
+   "commands": {
+    "built": {
+     "count": 5,
+     "areas": [
+      "Archicad and the add-on",
+      "views, layouts and the Navigator"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "scripts"
+   ],
+   "pulls": {
+    "count": 6,
+    "largest": [
+     {
+      "number": 1545,
+      "title": "Feat implement GetLineFromUser and GetPolygonFromUser commands"
+     },
+     {
+      "number": 357,
+      "title": "Set-3d-cut-planes"
+     },
+     {
+      "number": 468,
+      "title": "feat: implement ShowAlert command with various dialog types"
+     }
+    ]
+   }
   },
   {
    "name": "Aleš Dolenec",
    "login": "alesdev88",
    "commits": 20,
    "reports": 2,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-09",
+   "releases": 2,
+   "commands": {
+    "built": {
+     "count": 5,
+     "areas": [
+      "classifications",
+      "properties"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "scripts"
+   ],
+   "assisted": 100,
+   "pulls": {
+    "count": 5,
+    "largest": [
+     {
+      "number": 702,
+      "title": "Edit property definitions and classifications in place (UpdatePropertyDefinitions extended, new Update/Import commands)"
+     },
+     {
+      "number": 718,
+      "title": "SetGDLParametersOfElements: size objects in the unit Archicad stores"
+     },
+     {
+      "number": 719,
+      "title": "CreateObjects/ModifyObjects: place 'dimensions' in the unit Archicad stores"
+     }
+    ]
+   }
   },
   {
    "name": "Kappa-lo",
    "login": "Kappa-lo",
    "commits": 13,
    "reports": 9,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-10",
+   "releases": 2,
+   "commands": {
+    "asked": {
+     "count": 1,
+     "areas": [
+      "attributes"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "scripts"
+   ],
+   "assisted": 100,
+   "pulls": {
+    "count": 3,
+    "largest": [
+     {
+      "number": 1621,
+      "title": "[2/2] GetFills/CreateFills: filled polygons of Symbol fills (builds on #1617, fixes #1614)"
+     },
+     {
+      "number": 1855,
+      "title": "CreateTexts / ModifyTexts: optional width turns word wrap on"
+     },
+     {
+      "number": 1620,
+      "title": "Hatch fill orientation in Get/SetDetailsOfElements"
+     }
+    ]
+   }
   },
   {
    "name": "bimgeek",
    "login": "bimgeek",
    "commits": 15,
    "reports": 0,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-10",
+   "releases": 1,
+   "commands": {
+    "built": {
+     "count": 3,
+     "areas": [
+      "elements"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "tests",
+    "scripts"
+   ],
+   "assisted": 13,
+   "pulls": {
+    "count": 4,
+    "largest": [
+     {
+      "number": 1702,
+      "title": "Add CreateShells: extruded, revolved and ruled shells"
+     },
+     {
+      "number": 1703,
+      "title": "Add CreateSkylights: place skylights in roofs and shells"
+     },
+     {
+      "number": 1701,
+      "title": "Add CreateRailingsFromPolyline: railings along a 3D polyline with arcs"
+     }
+    ]
+   }
   },
   {
    "name": "akakaiju",
    "login": "akakaiju",
    "commits": 9,
    "reports": 6,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-11",
+   "releases": 2,
+   "commands": {
+    "asked": {
+     "count": 3,
+     "areas": [
+      "projects"
+     ]
+    }
+   }
   },
   {
    "name": "akunia",
    "commits": 13,
    "reports": 0,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-05",
+   "releases": 1,
+   "commands": {
+    "built": {
+     "count": 4,
+     "areas": [
+      "favorites",
+      "elements",
+      "library parts"
+     ]
+    }
+   },
+   "parts": [
+    "addon"
+   ],
+   "assisted": 100
   },
   {
    "name": "ferencz-tamas",
    "login": "ferencz-tamas",
    "commits": 1,
    "reports": 11,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-11",
+   "releases": 1
   },
   {
    "name": "Gigiasso",
    "login": "Gigiasso",
    "commits": 10,
    "reports": 0,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-10",
+   "releases": 1,
+   "parts": [
+    "addon",
+    "tests"
+   ],
+   "assisted": 100,
+   "pulls": {
+    "count": 6,
+    "largest": [
+     {
+      "number": 1630,
+      "title": "CreateClassificationSystems/Items: one result per input, and the new ids"
+     },
+     {
+      "number": 1714,
+      "title": "Curtain wall segments, frames and panels: homeStoryLevel, and say what their z is measured from"
+     },
+     {
+      "number": 1713,
+      "title": "GetDetailsOfElements: read Elevation markers like sections"
+     }
+    ]
+   }
   },
   {
    "name": "Paul Sheraton",
    "login": "PyGuy2",
    "commits": 10,
    "reports": 0,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-12",
+   "releases": 1,
+   "parts": [
+    "addon"
+   ],
+   "assisted": 100
   },
   {
    "name": "Sven Neumann",
    "commits": 10,
    "reports": 0,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-04",
+   "releases": 1,
+   "commands": {
+    "built": {
+     "count": 21,
+     "areas": [
+      "elements",
+      "views, layouts and the Navigator"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "website"
+   ],
+   "assisted": 100
   },
   {
    "name": "SHINYA-OZ",
    "login": "shinya-oz",
    "commits": 5,
    "reports": 4,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-12",
+   "releases": 1
   },
   {
    "name": "cichym",
    "login": "cichym",
    "commits": 1,
    "reports": 8,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-12",
+   "releases": 1
   },
   {
    "name": "Developer",
    "commits": 8,
    "reports": 0,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-10",
+   "releases": 1,
+   "commands": {
+    "built": {
+     "count": 3,
+     "areas": [
+      "elements",
+      "favorites",
+      "properties"
+     ]
+    }
+   },
+   "parts": [
+    "website",
+    "addon",
+    "tests"
+   ]
   },
   {
    "name": "poco2018",
    "login": "poco2018",
    "commits": 8,
    "reports": 0,
-   "tests": 0
+   "tests": 0,
+   "since": "2022-10",
+   "releases": 1,
+   "pulls": {
+    "count": 2,
+    "largest": [
+     {
+      "number": 9,
+      "title": "Archicad AddOn"
+     }
+    ]
+   }
   },
   {
    "name": "Barancsuk Ádám",
    "login": "brncsk",
    "commits": 7,
    "reports": 1,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-09",
+   "releases": 3,
+   "commands": {
+    "built": {
+     "count": 2,
+     "areas": [
+      "IFC",
+      "projects"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "scripts"
+   ],
+   "assisted": 100,
+   "pulls": {
+    "count": 7,
+    "largest": [
+     {
+      "number": 672,
+      "title": "IFCFileOperation: save with a named export translator; add GetIFCExportTranslators"
+     },
+     {
+      "number": 3404,
+      "title": "GetGraphicOverrideRules, GetGraphicOverrideCombinations: run on Archicad 25 and 26"
+     },
+     {
+      "number": 671,
+      "title": "Add SaveProjectAsArchive command"
+     }
+    ]
+   }
   },
   {
    "name": "radry",
    "login": "radry",
    "commits": 7,
    "reports": 1,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-11",
+   "releases": 3,
+   "scripts": [
+    "Hatch to 3D",
+    "Label Finder"
+   ],
+   "parts": [
+    "scripts"
+   ],
+   "pulls": {
+    "count": 2,
+    "largest": [
+     {
+      "number": 3314,
+      "title": "Marketplace: Hatch to 3D"
+     },
+     {
+      "number": 3209,
+      "title": "Marketplace: Label Finder"
+     }
+    ]
+   }
   },
   {
    "name": "leceta",
    "login": "leceta",
    "commits": 7,
    "reports": 0,
-   "tests": 0
+   "tests": 0,
+   "since": "2022-10",
+   "releases": 3,
+   "parts": [
+    "automation"
+   ],
+   "pulls": {
+    "count": 3,
+    "largest": [
+     {
+      "number": 43,
+      "title": "Ported Two \"GetClassification\" methods"
+     },
+     {
+      "number": 98,
+      "title": "Alm/action for deploy to yak"
+     }
+    ]
+   }
   },
   {
    "name": "gabrielggordillo-boop",
    "login": "gabrielggordillo-boop",
    "commits": 6,
    "reports": 1,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-11",
+   "releases": 2,
+   "commands": {
+    "asked": {
+     "count": 1,
+     "areas": [
+      "attributes"
+     ]
+    }
+   },
+   "components": {
+    "asked": 1
+   }
   },
   {
    "name": "Agnes Gaschitz",
    "login": "Gaschitz",
    "commits": 6,
    "reports": 0,
-   "tests": 0
+   "tests": 0,
+   "since": "2022-12",
+   "releases": 5,
+   "parts": [
+    "grasshopper"
+   ],
+   "pulls": {
+    "count": 5,
+    "largest": [
+     {
+      "number": 241,
+      "title": "Added/changed node icons"
+     },
+     {
+      "number": 210,
+      "title": "Updated and added Grasshopper Icons"
+     },
+     {
+      "number": 299,
+      "title": "New icons added"
+     }
+    ]
+   }
   },
   {
    "name": "Scott Yost",
    "login": "Yostage",
    "commits": 6,
    "reports": 0,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-05",
+   "releases": 1,
+   "commands": {
+    "built": {
+     "count": 1,
+     "areas": [
+      "elements"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "scripts"
+   ],
+   "pulls": {
+    "count": 3,
+    "largest": [
+     {
+      "number": 391,
+      "title": "feat(texts): add CreateTexts command for standalone Text elements"
+     },
+     {
+      "number": 398,
+      "title": "feat(application): ChangeWindow can target a Navigator view item"
+     },
+     {
+      "number": 395,
+      "title": "feat(meshes): add line-display fields to CreateMeshes"
+     }
+    ]
+   }
   },
   {
    "name": "Marcel Winklmüller",
    "login": "Liquidmasl",
    "commits": 2,
    "reports": 4,
-   "tests": 0
+   "tests": 0,
+   "since": "2026-08",
+   "releases": 1,
+   "parts": [
+    "addon"
+   ],
+   "assisted": 60,
+   "pulls": {
+    "count": 3,
+    "largest": [
+     {
+      "number": 581,
+      "title": "ModifyWindows / ModifyDoors: expose reveal and revealDepthOffset"
+     },
+     {
+      "number": 580,
+      "title": "CreateStairs: optional finishVisible for bare (structure-only) stairs"
+     },
+     {
+      "number": 579,
+      "title": "CreateStairs: apply the resolved z offset instead of dropping it"
+     }
+    ]
+   }
   }
  ],
  "memberHistory": [
