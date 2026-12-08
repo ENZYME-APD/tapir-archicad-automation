@@ -108,6 +108,20 @@
                 <!-- The release and the Archicad versions are read live (assets/site.js) and left out when they can't be read. -->
                 <p data-live="release archicad-range" hidden><span data-i18n>Tapir <span data-live-value="release"></span>, for Archicad <span data-live-value="archicad-range"></span>, on Windows and macOS.</span></p>
                 <p data-i18n>Prefer one Add-On file per Archicad version? Every <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest">release</a> has them, and <a href="../start/#install">Get started</a> shows how to add one by hand.</p>
+                <details class="reveal" id="office">
+                    <summary><span data-i18n>Show how to install it for a whole office</span></summary>
+                    <p data-i18n>The installer also runs without its window, from a script or a deployment tool such as Intune or Jamf. Close Archicad, name only the Archicad versions your office uses, and run it as administrator:</p>
+                    <div class="term">
+                        <div class="bar"><span data-i18n>Run as administrator in a command prompt</span><span>Windows</span></div>
+<pre><code>TapirInstaller_Win.exe --console --allUsers --versions 28,29</code></pre>
+                    </div>
+                    <div class="term">
+                        <div class="bar"><span data-i18n>Run in Terminal after unzipping the installer</span><span>macOS</span></div>
+<pre><code>sudo TapirInstaller.app/Contents/MacOS/TapirInstaller --console --allUsers --versions 28,29</code></pre>
+                    </div>
+                    <p data-i18n>It downloads the Add-On every time it runs, also when the newest one is installed already. So run it only for a new release: once a day, ask <code>api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest</code> for its <code>tag_name</code> and compare it with the version you installed. Never fetch the files on a timer to see whether they changed: every fetch counts as a download.</p>
+                    <p data-i18n>Every option, and how to let your deployment decide when users update, is in the <a href="https://github.com/ENZYME-APD/tapir-archicad-automation#installing-for-a-whole-office">README</a>.</p>
+                </details>
             </div>
         </section>
 
