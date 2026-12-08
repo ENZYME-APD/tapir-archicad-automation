@@ -31,6 +31,10 @@
     'A camera with a name of its own, or an axonometric camera': '有自己名称的相机，或轴测相机',
     'Name the Camera Set the camera is in. For an axonometric view, set the 3D window with <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a>.':
         '为相机所在的 Camera Set 命名。要得到轴测视图，请用 <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a> 设置 3D 窗口。',
+    'Switch a mesh\'s cover fill to the fill of its surface material (Vectorial 3D Hatch)':
+        '将网面的覆盖填充切换为其表面材质的填充（矢量 3D 填充图案）',
+    'Read it as <code>floorFill.use3DHatching</code> with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and set it in the Mesh Settings dialog.':
+        '用 <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 读取 <code>floorFill.use3DHatching</code>，并在网面设置对话框中设置。',
     'Remove one direction of a trim between two roofs or shells that trim each other':
         '只删除两个相互修剪的屋顶或壳体之间修剪的一个方向',
     'Remove the trim with <a href="../archicad-addon/#RemoveElementTrims">RemoveElementTrims</a>, which removes both directions, then trim the other direction again with <a href="../archicad-addon/#TrimElements">TrimElements</a>.':

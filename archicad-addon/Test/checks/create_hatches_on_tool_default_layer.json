@@ -1,0 +1,129 @@
+{
+  "title": "CreateHatches without layerIndex puts the hatch on the layer of the Fill tool defaults: a hatch on another layer first, then the default layer and one with its layerIndex, the reported hatch without layerIndex, pen or fill last (#3735)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "a layer of the check",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": {
+        "layerDataArray": [
+          { "name": "Tapir check hatch layer 3735", "isHidden": false, "isLocked": false }
+        ],
+        "overwriteExisting": false
+      },
+      "save": { "layer": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer created" }
+      ]
+    },
+    {
+      "id": "the index of the check's layer",
+      "command": "GetLayers",
+      "creates": false,
+      "params": { "attributeIds": [ { "attributeId": { "guid": "${layer}" } } ] },
+      "save": { "layerIndex": "layers[0].index" },
+      "expect": [
+        { "path": "layers[0].index", "gt": 1, "name": "the check's layer has an index" }
+      ]
+    },
+    {
+      "id": "hatch on the check's layer (layerIndex), pens and fill from the tool defaults",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          {
+            "floorInd": 0,
+            "layerIndex": "${layerIndex}",
+            "coordinates": [ { "x": 950.0, "y": 950.0 }, { "x": 954.0, "y": 950.0 }, { "x": 954.0, "y": 954.0 }, { "x": 950.0, "y": 954.0 } ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error (an error names each index of the hatch the project lacks)" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "hatch created" }
+      ]
+    },
+    {
+      "id": "the layer of the Fill tool defaults",
+      "command": "GetLayerOfElementDefaults",
+      "creates": false,
+      "params": { "elementTypes": [ "Hatch" ] },
+      "save": { "defaultLayer": "layersOfElementDefaults[0].layerId.guid" },
+      "expect": [
+        { "path": "layersOfElementDefaults[0].error", "exists": false, "name": "no error: the Fill tool default layer is a layer of the project" },
+        { "path": "layersOfElementDefaults[0].layerName", "exists": true, "name": "it has a name" }
+      ]
+    },
+    {
+      "id": "the index of the Fill tool default layer, shown and not locked",
+      "command": "GetLayers",
+      "creates": false,
+      "params": { "attributeIds": [ { "attributeId": { "guid": "${defaultLayer}" } } ] },
+      "save": { "defaultLayerIndex": "layers[0].index" },
+      "expect": [
+        { "path": "layers[0].index", "gt": 0, "name": "the default layer has an index" },
+        { "path": "layers[0].isHidden", "eq": false, "name": "the default layer is shown" },
+        { "path": "layers[0].isLocked", "eq": false, "name": "the default layer is not locked" }
+      ]
+    },
+    {
+      "id": "hatch with the layerIndex of the Fill tool default layer",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          {
+            "floorInd": 0,
+            "layerIndex": "${defaultLayerIndex}",
+            "coordinates": [ { "x": 960.0, "y": 950.0 }, { "x": 964.0, "y": 950.0 }, { "x": 964.0, "y": 954.0 }, { "x": 960.0, "y": 954.0 } ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error (an error names each index of the hatch the project lacks)" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "hatch created" }
+      ]
+    },
+    {
+      "id": "reported case: hatch without layerIndex, pen or fill",
+      "command": "CreateHatches",
+      "params": {
+        "hatchesData": [
+          {
+            "floorInd": 0,
+            "coordinates": [ { "x": 970.0, "y": 950.0 }, { "x": 974.0, "y": 950.0 }, { "x": 974.0, "y": 954.0 }, { "x": 970.0, "y": 954.0 } ]
+          }
+        ]
+      },
+      "save": { "reported": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error (an error names each index of the hatch the project lacks, e.g. the layer of the Fill tool defaults)" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "hatch created" }
+      ]
+    },
+    {
+      "id": "the hatch without layerIndex is on the Fill tool default layer",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${reported}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].layerIndex", "eq": "${defaultLayerIndex}", "name": "on the default layer" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layer}" } } } ] }
+    }
+  ]
+}

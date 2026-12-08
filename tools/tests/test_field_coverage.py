@@ -128,6 +128,24 @@ class FieldCoverageTest (unittest.TestCase):
             ''')
         self.assertEqual (status[('API_WallType', 'contPen')], 'key, written')
 
+    def test_a_name_declared_again_takes_its_new_type (self):
+        # Two loops of one function each have a `data` of another type (#3670): an access takes the
+        # declaration before it, not the last one of the function.
+        status = self.run_on ('''
+            static void AddDetails (const API_Element& element)
+            {
+                for (Int32 i = 0; i < 2; ++i) {
+                    const API_PartType& data = element.stair.part[i];
+                    Add (data.size);
+                }
+                const API_ShellBaseType& data = element.roof.shellBase;
+                Add (data.buildingMaterial);
+            }
+            ''')
+        self.assertEqual (status[('API_StairType', 'part[0].size')], 'key, read')
+        self.assertEqual (status[('API_RoofType', 'shellBase.buildingMaterial')], 'key, read')
+        self.assertEqual (status[('API_StairType', 'part[0].pen')], 'generic only')
+
     def test_helper_of_a_nested_struct_type (self):
         # The helper's parameter type is held by roofs and shells: both get its accesses.
         status = self.run_on ('''
