@@ -1176,6 +1176,11 @@ jobs:
               architect, naming the command or the menu item (CLAUDE.md,
               "Release notes"; the review suggests one). When nothing else
               needs a change, commit it alone with `git commit --allow-empty`.
+              A finding that a commit's line is wrong: never rewrite history;
+              add `Release-withdraw: <full hash of that commit>` and the right
+              line to the same trailer paragraph of your commit (an empty one
+              when nothing else changes). It takes back every line of that
+              commit, so repeat any of its other lines that were right.
             - Commit on this branch and push it with
               `git push origin ${{ steps.pr.outputs.branch }}`. Never push
               anywhere else, never force push, never rewrite history. When

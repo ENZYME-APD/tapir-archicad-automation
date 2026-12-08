@@ -91,6 +91,23 @@ class ReleaseNoteTrailers (unittest.TestCase):
         git ('commit', '-q', '-m', 'Version\n\nRelease-fix: CreateSlabs keeps its holes.', cwd=root)
         self.assertEqual (release_notes.NextRelease ('v1', 'HEAD')['next'], {'version': '2.2.1', 'kind': 'patch'})
 
+    def test_a_later_commit_withdraws_a_wrong_line (self):
+        root = self.folder.name
+        git ('commit', '-q', '--allow-empty', '-m', 'Fix\n\nRelease-fix: CreateLabels makes labels on a hidden layer.\n'
+             'Release-note: A wrong second line.', cwd=root)
+        wrong = subprocess.run (['git', 'rev-parse', 'HEAD'], cwd=root, check=True, capture_output=True, text=True).stdout.strip ()
+        git ('commit', '-q', '--allow-empty', '-m', 'Release note\n\nRelease-withdraw: ' + wrong[:9].upper () + '\n'
+             'Release-fix: CreateLabels no longer fails when the label tool sits on a deleted layer.', cwd=root)
+        highlights, notes, fixes = release_notes.ReleaseNotesBetween ('v1', 'HEAD')
+        self.assertEqual (fixes, ['CreateLabels no longer fails when the label tool sits on a deleted layer.'])
+        self.assertNotIn ('A wrong second line.', notes)
+        self.assertIn ('GetModelSummary counts the elements of a project in one small answer.', notes)
+
+    def test_a_withdrawal_that_is_not_a_commit_hash_takes_nothing_back (self):
+        root = self.folder.name
+        git ('commit', '-q', '--allow-empty', '-m', 'Oops\n\nRelease-withdraw: the line above\nRelease-withdraw: abc', cwd=root)
+        self.assertEqual (len (release_notes.ReleaseNotesBetween ('v1', 'HEAD')[1]), 2)
+
     def test_no_notes_between_the_same_refs (self):
         self.assertEqual (release_notes.ReleaseNotesBetween ('HEAD', 'HEAD'), ([], [], []))
 
