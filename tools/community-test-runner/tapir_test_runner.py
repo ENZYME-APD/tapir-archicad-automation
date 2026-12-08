@@ -508,7 +508,8 @@ def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str
     the counts, and only the failures, grouped by check, as they are what a fix needs. The passing rows
     stay in the runner's own report (report(), the window, `trial`): a pull request read like a log of
     every row, up to 30,000 characters a comment, and could not post at all with many checks (#3230).
-    Failures beyond limit are cut with a count."""
+    Then the check files it ran, with their rows passed (checks_run). Failures beyond limit are cut with a
+    count, and the list of checks gets the room the failures left."""
     first = report(rows, ac_version, tapir_version, sha).splitlines()[0]
     scored = [r for r in rows if r["ok"] is not None]
     failures = [r for r in rows if r["ok"] is False]
@@ -543,7 +544,38 @@ def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str
             break
     if shown < len(failures):
         lines += ["", f"... and {len(failures) - shown} more failures, left out to fit in one comment."]
-    return "\n".join(lines + foot)
+    return "\n".join(lines + checks_run(rows, limit - len("\n".join(lines + foot)) - 100) + foot)
+
+
+def checks_run(rows: list[dict], room: int) -> list[str]:
+    """Which check files ran, each with its rows passed, so a result says what it tested: the pull request's
+    own checks or every check, and which passed (a pull request's result only counted them). Collapsed when
+    there are many; cut with a count when it would not fit in room characters. Bullets, not a table or bold
+    headings, which tools/baseline_failures.py reads as failures."""
+    files: dict[str, list[dict]] = {}
+    for r in rows:
+        files.setdefault(r.get("file") or r["check"], []).append(r)
+    items = []
+    for file, own in files.items():
+        scored = [r for r in own if r["ok"] is not None]
+        if not scored:
+            why = str(own[0]["detail"]).removeprefix("skipped: ")
+            items.append(f"- `{file}`: skipped ({why})")
+        else:
+            passed = sum(1 for r in scored if r["ok"])
+            items.append(f"- `{file}`: {passed} of {len(scored)} rows passed")
+    many = len(items) > 10
+    title = f"The {len(items)} check file{'s' if len(items) != 1 else ''} it ran"
+    head = ["", f"<details><summary>{title}</summary>", ""] if many else ["", f"{title}:", ""]
+    tail = ["", "</details>"] if many else []
+    out, used = head[:], len("\n".join(head + tail)) + 60
+    for n, item in enumerate(items):
+        if used + len(item) + 1 > room:
+            out.append(f"- ... and {len(items) - n} more")
+            break
+        out.append(item)
+        used += len(item) + 1
+    return out + tail
 
 
 def brief(rows: list[dict], ac_version: str, tapir_version: str, sha: str, max_failures: int = 5) -> str:

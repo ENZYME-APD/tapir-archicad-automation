@@ -65,7 +65,8 @@ For each pull request and each Archicad version:
    asks Archicad to quit, and puts your Tapir back;
 4. posts one comment whose first line can be read by a workflow:
    `tapir-test: AC28 GER PASS 12/12 build 1a2b3c4 tapir 1.7.1` (Archicad version and language),
-   followed by the counts and only the failures, grouped by check, as they are what a fix needs (the
+   followed by the counts and only the failures, grouped by check, as they are what a fix needs, and
+   then every check file it ran with its rows passed, so the result says which checks it tested (the
    window, `test` without `--post` and `trial` show every row).
    From every tester, `.github/workflows/archicad_test_status.yml` turns that line into the commit status
    `archicad-test/AC<version>` on the pull request's head (success or failure); a failure
