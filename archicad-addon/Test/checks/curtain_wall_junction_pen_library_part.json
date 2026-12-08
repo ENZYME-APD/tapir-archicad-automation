@@ -34,6 +34,35 @@
       ]
     },
     {
+      "id": "the placement read back from the curtain wall",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ], "fields": [ "placementMethod" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.placementMethod", "eq": 0, "name": "the curtain wall places its junctions at all grid points" }
+      ]
+    },
+    {
+      "id": "give it a new grid pattern, so Archicad rebuilds its frames and generates the junctions at the new grid points (changing the placement alone left the wall without junctions)",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          {
+            "elementId": { "guid": "${cw}" },
+            "primaryPattern": { "sizes": [ 2.0 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [ 1.0 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "cells": [
+              { "columnIndex": 0, "rowIndex": 0, "panelClassIndex": 1, "leftFrameClassIndex": 1, "bottomFrameClassIndex": 1, "crossingFrameType": "None" }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "pattern change accepted" }
+      ]
+    },
+    {
       "id": "find a junction of the changed curtain wall, which Archicad generates at its grid points",
       "command": "GetSubelementsOfHierarchicalElements",
       "creates": false,
