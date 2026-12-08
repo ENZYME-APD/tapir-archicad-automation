@@ -1286,11 +1286,11 @@ def update_and_restart(cfg: dict, argv: list[str], log: Callable[[str], None] = 
         return
     log("updated the runner (" + ", ".join(names) + "); starting it again")
     command = restart_command(argv)
+    # In the folder it was started in, so a relative --config still points at the same file.
     if MACOS:
-        os.chdir(folder)
         os.execv(command[0], command)  # does not return
     else:
-        sys.exit(subprocess.call(command, cwd=str(folder)))
+        sys.exit(subprocess.call(command))
 
 
 # --- the build of a pull request -----------------------------------------------------------------

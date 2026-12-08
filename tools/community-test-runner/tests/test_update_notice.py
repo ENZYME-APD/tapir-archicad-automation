@@ -167,7 +167,7 @@ class SelfUpdateTest(UpdateRunnerTest):
     def test_poll_on_macos_becomes_the_new_runner(self):
         # No chain of waiting processes, one per update (review of #3781).
         with self.github(self.main), mock.patch.object(r, "get_token", return_value=""), mock.patch.object(r, "MACOS", True), \
-                mock.patch.object(r.os, "chdir"), mock.patch.object(r.os, "execv") as execv, \
+                mock.patch.object(r.os, "execv") as execv, \
                 mock.patch.object(r.subprocess, "call") as call:
             r.update_and_restart({}, ["poll"], lambda text: None, self.folder)
         self.assertEqual(execv.call_args.args[1][-1], "poll")
