@@ -6531,6 +6531,10 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("flipped", elem.cwAccessory.flipped);
                 typeSpecificDetails.Add ("referenceFrameId", CreateGuidObjectState (elem.cwAccessory.refFrame));
                 typeSpecificDetails.Add ("curtainWallId", CreateGuidObjectState (elem.cwAccessory.owner));
+                // Read only, under the names of the curtain wall's accessoryInfo (#3772).
+                typeSpecificDetails.Add ("pen", static_cast<Int32> (elem.cwAccessory.pen));
+                typeSpecificDetails.Add ("hasLibraryPart", elem.cwAccessory.hasSymbol);
+                typeSpecificDetails.Add ("libraryPartGuid", APIGuidToString (elem.cwAccessory.symbolID));
                 break;
 
 #ifdef ServerMainVers_2800

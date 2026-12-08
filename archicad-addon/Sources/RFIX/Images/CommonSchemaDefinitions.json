@@ -18770,6 +18770,18 @@
             "curtainWallId": {
                 "$ref": "#/ElementId",
                 "description": "The curtain wall the accessory belongs to."
+            },
+            "pen": {
+                "type": "integer",
+                "description": "The pen of the accessory (API_CWAccessoryType::pen), which the DevKit marks for internal use. Read only."
+            },
+            "hasLibraryPart": {
+                "type": "boolean",
+                "description": "True when the accessory is a GDL object, which it normally is (API_CWAccessoryType::hasSymbol). Read only."
+            },
+            "libraryPartGuid": {
+                "$ref": "#/Guid",
+                "description": "The object identifier of the accessory's library part (API_CWAccessoryType::symbolID); a null GUID when it has none. Read only."
             }
         },
         "additionalProperties": false,
@@ -18777,7 +18789,10 @@
             "category",
             "flipped",
             "referenceFrameId",
-            "curtainWallId"
+            "curtainWallId",
+            "pen",
+            "hasLibraryPart",
+            "libraryPartGuid"
         ]
     },
     "CurtainWallPanelDetails": {
