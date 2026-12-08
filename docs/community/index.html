@@ -189,12 +189,43 @@
                 </div>
                 <div class="contributors" id="top-contributors" hidden>
                     <h3 data-i18n>Top contributors</h3>
-                    <p class="contributors-note" data-i18n>Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed).</p>
+                    <p class="contributors-note" data-i18n>Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed). Tap a name to see what their work brought to Tapir. Much of Tapir is written with AI assistants, and each profile says how much of a person's work one wrote.</p>
                     <ol class="contributor-list"
                         data-commit="{count} commit" data-commits="{count} commits"
                         data-report="{count} report" data-reports="{count} reports"
                         data-test="{count} test" data-tests="{count} tests"
-                        data-i18n-attrs="data-commit data-commits data-report data-reports data-test data-tests"></ol>
+                        data-since="Contributing since {month}"
+                        data-releases-one="shipped in {count} release"
+                        data-releases-many="shipped in {count} releases"
+                        data-built-commands-one="Added {count} Archicad automation command, covering {areas}."
+                        data-built-commands-many="Added {count} Archicad automation commands, covering {areas}."
+                        data-built-commands-plain-one="Added {count} Archicad automation command."
+                        data-built-commands-plain-many="Added {count} Archicad automation commands."
+                        data-asked-commands-one="Asked for {count} Archicad automation command, covering {areas}, which Tapir's issue bot then built."
+                        data-asked-commands-many="Asked for {count} Archicad automation commands, covering {areas}, which Tapir's issue bot then built."
+                        data-asked-commands-plain-one="Asked for {count} Archicad automation command, which Tapir's issue bot then built."
+                        data-asked-commands-plain-many="Asked for {count} Archicad automation commands, which Tapir's issue bot then built."
+                        data-built-components-one="Added {count} Grasshopper component, so designers can drive Archicad from Rhino without code."
+                        data-built-components-many="Added {count} Grasshopper components, so designers can drive Archicad from Rhino without code."
+                        data-asked-components-one="Asked for {count} Grasshopper component, which the issue bot then built."
+                        data-asked-components-many="Asked for {count} Grasshopper components, which the issue bot then built."
+                        data-scripts-one="Shared the automation script {names} with every Tapir user."
+                        data-scripts-many="Shared {count} automation scripts with every Tapir user: {names}."
+                        data-more-one="{count} more"
+                        data-more-many="{count} more"
+                        data-tested-one="Tested {count} change in their own Archicad before it was released."
+                        data-tested-many="Tested {count} changes in their own Archicad before they were released."
+                        data-reported-one="Raised {count} issue that a merged change then resolved."
+                        data-reported-many="Raised {count} issues that merged changes then resolved."
+                        data-merged-one="Opened {count} pull request that was merged into Tapir."
+                        data-merged-many="Opened {count} pull requests that were merged into Tapir."
+                        data-largest="Largest pull requests"
+                        data-assisted="{percent}% of their commits were written with an AI assistant such as Claude Code."
+                        data-highlight="Release highlight: {text}"
+                        data-work="Worked on"
+                        data-github="GitHub profile"
+                        data-pulls="Their pull requests"
+                        data-i18n-attrs="data-commit data-commits data-report data-reports data-test data-tests data-since data-releases-one data-releases-many data-built-commands-one data-built-commands-many data-built-commands-plain-one data-built-commands-plain-many data-asked-commands-one data-asked-commands-many data-asked-commands-plain-one data-asked-commands-plain-many data-built-components-one data-built-components-many data-asked-components-one data-asked-components-many data-scripts-one data-scripts-many data-more-one data-more-many data-tested-one data-tested-many data-reported-one data-reported-many data-merged-one data-merged-many data-largest data-assisted data-highlight data-work data-github data-pulls"></ol>
                 </div>
             </section>
         </div>
