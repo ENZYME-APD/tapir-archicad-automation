@@ -17236,6 +17236,15 @@
             "toprailEnd": {
                 "$ref": "#/RailingRailEndDetails",
                 "description": "The model of the top rail ends of the default node (API_RailingNodeType::defToprailEnd), with the settings of a RailingToprailEnd. It has no owner or library part of its own."
+            },
+            "handrailConnections": {
+                "type": "array",
+                "description": "The two models of the handrail connections of the default node (API_RailingNodeType::defHandrailConnection), index 0 first, each with the settings of a RailingHandrailConnection. They have no owner or library part of their own.",
+                "items": {
+                    "$ref": "#/RailingRailConnectionDetails"
+                },
+                "minItems": 2,
+                "maxItems": 2
             }
         },
         "additionalProperties": false,
@@ -17246,7 +17255,8 @@
             "post",
             "railEnd",
             "railConnection",
-            "toprailEnd"
+            "toprailEnd",
+            "handrailConnections"
         ]
     },
     "RailingDefaultNodeChange": {
@@ -17289,6 +17299,32 @@
             "toprailEnd": {
                 "$ref": "#/RailingRailEndChange",
                 "description": "Changes to the model of the top rail ends of the default node (API_RailingNodeType::defToprailEnd)."
+            },
+            "handrailConnections": {
+                "type": "array",
+                "description": "Changes to the two models of the handrail connections of the default node (API_RailingNodeType::defHandrailConnection). Only the given models and fields change; each model may be given once.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "index": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Which of the two handrail connection models to change: its index in handrailConnections of the default node GetDetailsOfElements returns."
+                        },
+                        "settings": {
+                            "$ref": "#/RailingRailConnectionChange",
+                            "description": "The changes to the settings of this handrail connection model."
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                        "index",
+                        "settings"
+                    ]
+                },
+                "minItems": 1,
+                "maxItems": 2
             }
         },
         "additionalProperties": false
