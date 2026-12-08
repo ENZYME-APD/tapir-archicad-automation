@@ -462,6 +462,9 @@ class FakeDiscord:
         self.replies = []
 
     def get_channel(self, channel_id):
+        channels = getattr(self, "channels", {})
+        if channel_id in channels:
+            return channels[channel_id]
         return {"name": self.channel_name, "guild_id": "g"}
 
     def download_attachment(self, url, max_bytes):
@@ -1018,13 +1021,15 @@ class PickedMessageTests(NoSleepTestCase):
 
     class Config(CheckpointTests.Config):
         min_message_length = 25
+        channel_ids = ["c"]
         picked_channel_id = "c"
         picked_message_id = "2"
         picked_by = "maintainer"
 
     def pick(self, messages, verdicts=None, github=None, config=None, channel_name="general",
-             files=None):
+             files=None, channels=None):
         discord = FakeDiscord(messages, channel_name=channel_name, files=files)
+        discord.channels = channels or {}
         classifier = FakeClassifier(verdicts or {})
         github = github or FakeGitHub()
         self.state = {"created": 0, "created_numbers": [], "unreadable_channels": 0,
@@ -1109,6 +1114,50 @@ class PickedMessageTests(NoSleepTestCase):
         self.assertTrue(handled)
         self.assertEqual(github.created, [])
         self.assertEqual(discord.calls, [])
+
+    def test_a_channel_the_bot_does_not_watch_is_refused(self):
+        class Config(self.Config):
+            channel_ids = ["other"]
+        handled, discord, classifier, github = self.pick([self.message("2")], {"2": "bug"},
+                                                         config=Config)
+        self.assertTrue(handled)
+        self.assertEqual(classifier.classified, [])
+        self.assertEqual(github.created, [])
+        self.assertEqual(discord.calls, [])
+
+    def test_a_public_thread_of_a_watched_channel_is_filed(self):
+        class Config(self.Config):
+            channel_ids = ["parent"]
+        thread = {"name": "my report", "guild_id": "g", "type": 11, "parent_id": "parent"}
+        handled, _, _, github = self.pick([self.message("2")], {"2": "bug"}, config=Config,
+                                          channels={"c": thread})
+        self.assertTrue(handled)
+        self.assertEqual(github.labels, [["bug", "discord"]])
+
+    def test_a_private_thread_is_refused_even_in_a_watched_channel(self):
+        class Config(self.Config):
+            channel_ids = ["parent"]
+        thread = {"name": "staff", "guild_id": "g", "type": 12, "parent_id": "parent"}
+        handled, _, classifier, github = self.pick([self.message("2")], {"2": "bug"},
+                                                   config=Config, channels={"c": thread})
+        self.assertTrue(handled)
+        self.assertEqual(classifier.classified, [])
+        self.assertEqual(github.created, [])
+
+    def test_a_thread_of_the_share_channel_files_scripts(self):
+        class Config(self.Config):
+            channel_ids = ["share"]
+        message = self.message("2", content="Counts walls")
+        message["attachments"] = [{"id": "x", "filename": "walls.py", "size": 20,
+                                   "url": "https://cdn/2"}]
+        channels = {"c": {"name": "walls script", "guild_id": "g", "type": 11, "parent_id": "share"},
+                    "share": {"name": "share-a-script", "guild_id": "g"}}
+        handled, _, classifier, github = self.pick(
+            [message], config=Config, channels=channels,
+            files={"https://cdn/2": b"print('walls')\n"})
+        self.assertTrue(handled)
+        self.assertEqual(classifier.classified, [])
+        self.assertEqual(github.labels, [["script-share", "discord"]])
 
     def test_a_script_in_the_share_channel_is_filed_as_a_share(self):
         message = self.message("2", content="Counts walls")

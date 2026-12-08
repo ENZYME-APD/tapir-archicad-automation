@@ -977,7 +977,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `/triage` in Discord starts it on demand through the Worker in
   [tools/discord-issue-bot/triage-command/](tools/discord-issue-bot/triage-command/README.md),
   and *File as issue* in a message's Apps menu (same Worker, same people) files that one message
-  (the `picked_*` inputs): whatever the classifier thinks of it, as a person picked it, leaving the
+  (the `picked_*` inputs), only in a watched channel or a public thread of one, as its text goes into a
+  public issue: whatever the classifier thinks of it, as a person picked it, leaving the
   👀 checkpoint and the daily cap alone, in a concurrency group of its own.
 - `api_coverage.yml` — keeps the Archicad API coverage checklist current: every
   six hours (which picks up the changes of `main`, pull requests and issues), on a
