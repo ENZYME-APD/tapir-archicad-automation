@@ -268,6 +268,8 @@ GS::UniString WallReferenceLineLocationToString (API_WallReferenceLineLocationID
 API_WallReferenceLineLocationID WallReferenceLineLocationFromString (const GS::UniString& str, API_WallReferenceLineLocationID defaultValue = APIWallRefLine_Outside);
 GS::UniString ZoneRelToString (API_ZoneRelID zoneRel);
 API_ZoneRelID ZoneRelFromString (const GS::UniString& str, API_ZoneRelID defaultValue = APIZRel_Boundary);
+bool IsKnownZoneRel (const GS::UniString& str);
+GS::Optional<GS::UniString> CWBoundaryFramePositionToString (API_CWBoundaryFramePosID position);
 GS::ObjectState CreateStoryVisibilityObjectState (const API_StoryVisibility& visibility);
 API_StoryVisibility GetStoryVisibilityFromObjectState (const GS::ObjectState& os);
 GS::UniString SlabReferencePlaneLocationToString (API_SlabReferencePlaneLocationID location);
@@ -302,6 +304,10 @@ void ApplyHatchFillOrientation (const GS::ObjectState& os, API_HatchOrientation&
 // The fill category of a Hatch (API_HatchType::determination): Drafting, Cut or Cover.
 GS::UniString HatchFillCategoryToString (short determination);
 bool HatchFillCategoryFromString (const GS::UniString& str, short& determination);
+// The line category of an Arc or Circle (API_ArcType::determination, Line Category in the
+// settings dialog): Drafting, SkinSeparator or Cut.
+GS::UniString LineCategoryToString (short determination);
+bool LineCategoryFromString (const GS::UniString& str, short& determination);
 
 // ACAPI_ELEMENT_MASK_SET marks only the first byte of a field, so masking a whole
 // API_HatchOrientation would let only its type through: every member is masked on its own.

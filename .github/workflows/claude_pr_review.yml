@@ -904,6 +904,32 @@ jobs:
             -f description="$text" \
             -f target_url="https://github.com/$REPO/pull/$PR_NUMBER" >/dev/null
           echo "claude-review = $state on $HEAD_SHA"
+          # A head parked on a test-blocker issue (a failure outside the change,
+          # "Park on a failure outside the change" below) that this review
+          # blocks has a failure of its own as well: another tester's run, or
+          # another version, failed on the change itself (#3677: parked on
+          # #3709 for one tester's template, while another tester's runs
+          # failed its own rows). The park would hold its fix round until the
+          # issue is fixed and the head tested again, so it is lifted and the
+          # steward starts the round now. Only a park on an issue: one on a
+          # pull request ("waits for #N to be merged") is a dependency of the
+          # change and stays. A failure outside the change that remains parks
+          # the next head again.
+          if [ "$VERDICT" = blocking ] && [ -z "$own" ]; then
+            park=$(gh api "repos/$REPO/commits/$HEAD_SHA/status" \
+              --jq '[.statuses[] | select(.context == "steward-fix" and .state == "pending")][0].description // ""') || park=""
+            parkRe='^waits for #([0-9]+)$'
+            if [[ "$park" =~ $parkRe ]]; then
+              dep=${BASH_REMATCH[1]}
+              kind=$(gh api "repos/$REPO/issues/$dep" --jq 'if .pull_request then "pull" else "issue" end' || echo unknown)
+              if [ "$kind" = issue ]; then
+                gh api "repos/$REPO/statuses/$HEAD_SHA" -f state=success -f context=steward-fix \
+                  -f description="Not parked: the review found a failure of its own" >/dev/null
+                gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" >/dev/null -f body="This pull request no longer waits for #$dep: the review of ${HEAD_SHA:0:7} found a failure of the change itself, so the steward starts a fix round now instead of after #$dep is fixed. If the failure #$dep describes still shows on the fixed head, that head waits for #$dep again."
+                echo "Lifted the park on #$dep: the review blocks on the change's own failure."
+              fi
+            fi
+          fi
 
       # A failed community test that the review traced to something outside
       # the change (see the prompt) would hold the pull request forever: the
