@@ -21,8 +21,10 @@ name: Archicad Test Status
 # A pass by a trusted tester is what a bot pull request with a check or a
 # change to archicad-addon/Sources/ waits
 # for before claude_auto_merge.yml merges it (nothing merges it untested), so
-# this starts claude_auto_merge.yml BOT_TEST_SETTLE_MINUTES (default 10) after
-# setting one, the time it waits for the tester's other Archicad versions. Trusted: the repository's owner, members and collaborators
+# this starts claude_auto_merge.yml once the tester's other Archicad versions
+# are in: after the result that says it is the last of the pass ("5 of 5
+# versions"), or BOT_TEST_SETTLE_MINUTES (default 10) after a pass that does
+# not say where it stands. Trusted: the repository's owner, members and collaborators
 # (the comment's author_association) and the logins in the TRUSTED_TESTERS
 # repository variable (separated by spaces or commas). Anyone else's pass is
 # recorded the same way but leaves the head untested: everyone can post a
@@ -67,6 +69,7 @@ jobs:
     outputs:
       trusted_pass: ${{ steps.set.outputs.trusted_pass }}
       last_version: ${{ steps.set.outputs.last_version }}
+      placed: ${{ steps.set.outputs.placed }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
@@ -142,26 +145,30 @@ jobs:
           # A trusted pass is what a bot pull request waits for, and
           # auto-merge otherwise wakes only on a finished build or every six
           # hours: the next job starts it once the tester's other Archicad
-          # versions are in (at once after the pass's last version, else after
-          # BOT_TEST_SETTLE_MINUTES).
+          # versions are in: at once after the pass's last version, not after
+          # an earlier one of a runner that says where it stands (its last
+          # version's result starts it), else after BOT_TEST_SETTLE_MINUTES.
           if [ "$status" = success ] && [ "$trusted" = true ]; then
             echo "trusted_pass=true" >> "$GITHUB_OUTPUT"
             echo "last_version=$last" >> "$GITHUB_OUTPUT"
+            if [ -n "$place" ]; then echo "placed=true" >> "$GITHUB_OUTPUT"; fi
           fi
 
   start_auto_merge:
     # claude_auto_merge.yml merges a head once the trusted tester's runner
     # has posted the last version of its pass ("5 of 5 versions"), or
-    # BOT_TEST_SETTLE_MINUTES (default 10) after the first trusted pass when
-    # no such result is in, as the runner posts its Archicad versions one
-    # after the other and a failure among them blocks (#3783 merged on AC27's
-    # pass while AC25 and AC26 failed). So this starts it at once after a
-    # pass's last version, and otherwise waits that long first. A status set with
+    # BOT_TEST_SETTLE_MINUTES (default 10) after the first trusted pass of a
+    # runner that does not say where its results stand, as the runner posts
+    # its Archicad versions one after the other and a failure among them
+    # blocks (#3783 merged on AC27's pass while AC25 and AC26 failed). So this
+    # starts it at once after a pass's last version, not at all after an
+    # earlier one ("2 of 5": the last one's result starts it), and otherwise
+    # waits that long first. A status set with
     # GITHUB_TOKEN starts no workflow, so nothing else would. Every pass waits
     # from its own time; the first one's wake is the one that merges, the
     # later ones find nothing to do or a run already waiting.
     needs: status
-    if: needs.status.outputs.trusted_pass == 'true'
+    if: needs.status.outputs.trusted_pass == 'true' && (needs.status.outputs.placed != 'true' || needs.status.outputs.last_version == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 70
     permissions:

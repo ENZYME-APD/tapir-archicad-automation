@@ -887,7 +887,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `archicad-addon/Sources/` (both get `needs-test`; the runners run its own and its related checks)
   that is an `archicad-test/AC<version>` success that `archicad_test_status.yml` marks
   `, trusted tester`, once that tester's runner has posted the last Archicad version of its pass (its result
-  line ends `(5 of 5 versions)`, the status says `version 5 of 5`), else at least `BOT_TEST_SETTLE_MINUTES`
+  line ends `(5 of 5 versions)`, the status says `version 5 of 5`; while a tester's results say `2 of 5` it
+  waits for that tester's last, at most `BOT_TEST_LAST_VERSION_HOURS`, default 6, as each version of a combined
+  build takes about 40 minutes), and for a runner that does not say it at least `BOT_TEST_SETTLE_MINUTES`
   (default 10) after the first pass, as the runner posts its versions one after the other and a failure
   among them blocks (#3783 merged on AC27's pass while AC25 and AC26 failed; `archicad_test_status.yml`
   starts auto-merge then); for one labelled `needs-try` or changing
