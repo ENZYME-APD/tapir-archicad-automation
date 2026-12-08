@@ -1,8 +1,8 @@
-/* 日本語: the Archicad MCP server page (mcp/index.html), which loads ai.js too for the sections it
+/* 日本語: the Tapir Archicad MCP server page (mcp/index.html), which loads ai.js too for the sections it
    took over from the AI page. See ../README.md. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     '<a href="../">Tapir</a> / <a href="../ai/">AI</a> / MCP server': '<a href="../">Tapir</a> / <a href="../ai/">AI</a> / MCP サーバー',
-    'The Archicad <em>MCP server.</em>': 'Archicad の <em>MCP サーバー。</em>',
+    'The Tapir Archicad <em>MCP server.</em>': 'Tapir Archicad の <em>MCP サーバー。</em>',
     'Connect Claude, Codex, Antigravity or a local model to Archicad. You ask in plain words; the AI reads your project and changes it through Tapir, and asks you before each step. Free and open source.': 'Claude、Codex、Antigravity、ローカルモデルを Archicad につなぎます。ふだんの言葉で頼むと、AI が Tapir を通じてプロジェクトを読み、変更します。各ステップの前に確認を求めます。無料のオープンソースです。',
     'What you can ask': '頼めること',
     'What you can <em>ask.</em>': '頼める<em>こと。</em>',

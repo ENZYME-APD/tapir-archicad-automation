@@ -79,5 +79,5 @@
     'Built-in script': '内置脚本',
     // the description of the link preview image (og:image:alt)
     'Tapir: Automation for Archicad': 'Tapir：Archicad 自动化',
-    'Archicad MCP server': 'Archicad MCP 服务器'
+    'Tapir Archicad MCP server': 'Tapir Archicad MCP 服务器'
 });

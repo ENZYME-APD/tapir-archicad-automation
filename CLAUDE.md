@@ -84,7 +84,7 @@ docs/                    Generated docs (archicad-addon command reference),
                          limits/ page of what the Archicad API cannot do (hand-written),
                          community/ and about/ pages (growth chart, momentum, origin story),
                          ai/ page (an AI with Tapir: an MCP server or a script the AI writes) and
-                         mcp/ page (the Archicad MCP server: what to ask, the set-up for each AI app,
+                         mcp/ page (the Tapir Archicad MCP server: what to ask, the set-up for each AI app,
                          questions; it loads ai.js and mcp.js, and ai/ forwards its old #anchors there),
                          roadmap/ page (with "Coming on Monday", the next release's notes read
                          from next-release.json by roadmap/next-release.js),

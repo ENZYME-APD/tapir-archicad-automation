@@ -2,7 +2,7 @@
 
 [Tapir](https://archicad-api.com/) / [AI](https://archicad-api.com/ai/) / MCP server
 
-# The Archicad *MCP server.*
+# The Tapir Archicad *MCP server.*
 
 Connect Claude, Codex, Antigravity or a local model to Archicad. You ask in plain words; the AI reads your project and changes it through Tapir, and asks you before each step. Free and open source.
 

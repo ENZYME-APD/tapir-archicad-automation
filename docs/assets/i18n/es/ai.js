@@ -2,9 +2,9 @@
    The two prompts are translated too (an AI tool understands them in any language), the Python
    example stays as it is. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Archicad MCP server: Claude, ChatGPT and other AI | Tapir': 'Servidor MCP para Archicad: Claude, ChatGPT y otras IA | Tapir',
-    'The free Archicad MCP server: connect Claude, ChatGPT, Codex, Antigravity or a local model (LM Studio, Ollama) to Archicad through Tapir in four steps, with a prompt to start with and how to let an AI write a script.':
-        'El servidor MCP gratuito para Archicad: conecta Claude, ChatGPT, Codex, Antigravity o un modelo local (LM Studio, Ollama) con Archicad a través de Tapir en cuatro pasos, con un prompt para empezar y cómo hacer que una IA escriba un script.',
+    'Tapir Archicad MCP server: Claude, ChatGPT and other AI': 'Servidor MCP Tapir Archicad: Claude, ChatGPT y otras IA',
+    'The free Tapir Archicad MCP server: connect Claude, ChatGPT, Codex, Antigravity or a local model (LM Studio, Ollama) to Archicad through Tapir in four steps, with a prompt to start with and how to let an AI write a script.':
+        'El servidor MCP gratuito Tapir Archicad: conecta Claude, ChatGPT, Codex, Antigravity o un modelo local (LM Studio, Ollama) con Archicad a través de Tapir en cuatro pasos, con un prompt para empezar y cómo hacer que una IA escriba un script.',
     '<a href="../">Tapir</a> / AI': '<a href="../">Tapir</a> / IA',
     'Tapir and <em>AI.</em>': 'Tapir e <em>IA.</em>',
     'An AI assistant can read your Archicad project and change it through Tapir. You ask in plain words; it sends the commands to the Archicad running on your computer.':
@@ -279,5 +279,5 @@
     'Every Archicad version Tapir supports': 'Todas las versiones de Archicad que admite Tapir',
     'AI in Archicad: MCP server or AI-written scripts | Tapir': 'IA en Archicad: servidor MCP o scripts escritos por la IA | Tapir',
     'Ask the AI to check the names it takes from your words before it uses them: <a href="../mcp/#names">check names, don\'t guess</a> works for scripts too.': 'Pide a la IA que compruebe los nombres que toma de tus palabras antes de usarlos: <a href="../mcp/#names">comprueba los nombres, no adivines</a> también sirve para los scripts.',
-    'Two ways to use Claude, ChatGPT or a local model with Archicad through Tapir: the Archicad MCP server, which the AI uses while you chat, or a Python script the AI writes and you run.': 'Dos formas de usar Claude, ChatGPT o un modelo local con Archicad a través de Tapir: el servidor MCP para Archicad, que la IA usa mientras chateas, o un script de Python que la IA escribe y tú ejecutas.'
+    'Two ways to use Claude, ChatGPT or a local model with Archicad through Tapir: the Tapir Archicad MCP server, which the AI uses while you chat, or a Python script the AI writes and you run.': 'Dos formas de usar Claude, ChatGPT o un modelo local con Archicad a través de Tapir: el servidor MCP Tapir Archicad, que la IA usa mientras chateas, o un script de Python que la IA escribe y tú ejecutas.'
 });

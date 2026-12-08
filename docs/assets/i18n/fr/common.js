@@ -79,5 +79,5 @@
     'Built-in script': 'Script intégré',
     // the description of the link preview image (og:image:alt)
     'Tapir: Automation for Archicad': 'Tapir : l\'automatisation pour Archicad',
-    'Archicad MCP server': 'Serveur MCP pour Archicad'
+    'Tapir Archicad MCP server': 'Serveur MCP Tapir Archicad'
 });
