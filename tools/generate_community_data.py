@@ -10,8 +10,10 @@ docs/community/community.js; this script writes:
      "totals": {"commits": ..., "discordMessages": ..., "discordMembers": ...,
                 "discordMembersChange": {"diff": 23, "days": 30}, "participants": ...},
      "topContributors": [{"name": "...", "login": "...", "commits": ..., "reports": ..., "tests": ...,
-                          "since": "2023-04", "commands": {"count": 37, "names": [...]},
-                          "components": {"count": 3, "names": [...]}, "scripts": [...], "notes": [...]}, ...],
+                          "since": "2023-04", "releases": 31,
+                          "commands": {"built": {"count": 37, "areas": ["elements", ...]}, "asked": {...}},
+                          "components": {"built": 3, "asked": 1}, "scripts": [...], "highlights": [...],
+                          "parts": ["addon", "grasshopper", ...]}, ...],
      "memberHistory": [{"date": "2026-11-06", "members": 637}, ...]}
 
 Sources, each optional: a series that cannot be read is left out of every month, so the page
@@ -223,7 +225,8 @@ def read_commits ():
     addresses is {name: set of their email_key values}, which link a name to a GitHub account;
     samples is {email_key: a commit authored with that address}, merge commits included (as
     GitHub links the addresses of every commit of the default branch), to look the account up.
-    credited is {commit hash: the names it credits}, for what each person brought (achievements)."""
+    credited is {commit hash: (the names it credits, whether a person wrote it)}, for what each
+    person brought (achievements): the co-authors of a bot's commit asked for it, they did not write it."""
     output = subprocess.run (['git', 'log', '--no-merges',
                               '--format=%H%x09%aI%x09%aN%x09%aE%x09%(trailers:key=Co-authored-by,valueonly,separator=%x1f)%x1e'],
                              capture_output=True, text=True, check=True).stdout
@@ -266,16 +269,39 @@ def read_commits ():
             if shown[(name, email)] not in names:
                 names.append (shown[(name, email)])
                 credits.append ((date, shown[(name, email)]))
-        credited[sha] = names
+        credited[sha] = (names, bool (author))
     return commits, credits, addresses, samples, credited
 
 
-# What a contributor's commits brought, for their profile on the Community page.
+# What a contributor's work brought, for their profile on the Community page.
 ADDON_MAIN = 'archicad-addon/Sources/AddOnMain.cpp'
 REGISTERED = re.compile (r'RegisterCommand<(\w+?)Command>')
+COMMAND_GROUP = re.compile (r'CommandGroup\s+\w+\s*\(\s*"([^"]+)"')
 COMPONENTS = 'grasshopper-plugin/TapirGrasshopperPlugin/Components'
-PROFILE_NAMES = 6    # the commands and components named in a profile; the count has them all
-PROFILE_NOTES = 3    # the release-note lines in a profile, newest first
+# The command groups of AddOnMain.cpp in the plain words of a profile ("for elements, properties
+# and MEP"); community.js translates them. A group not listed here is left out of the words.
+AREA_OF_GROUP = {
+    'Application Commands': 'Archicad and the add-on', 'Project Commands': 'projects',
+    'Custom Data Commands': 'custom data', 'Element Commands': 'elements', 'Element grouping Commands': 'groups',
+    'Favorites Commands': 'favorites', 'Property Commands': 'properties', 'Classification Commands': 'classifications',
+    'Attribute Commands': 'attributes', 'IFC Commands': 'IFC', 'Library Commands': 'library parts',
+    'Teamwork Commands': 'Teamwork', 'Navigator Commands': 'views, layouts and the Navigator',
+    'Graphic Override Commands': 'graphic overrides', 'Issue Management Commands': 'issues and BCF',
+    'Revision Management Commands': 'revisions', 'Design Options Commands': 'design options',
+    'Keynote Commands': 'keynotes', 'Project Data Commands': 'project data', 'MEP Commands': 'MEP',
+    'MEP Commands (extended)': 'MEP', 'Analytical Commands': 'structural analysis',
+    'Solid Element Operation Commands': 'solid element operations', 'Script UI Commands': 'script dialogs',
+    'Developer Commands': 'developer tools'}
+# The parts of the repository a person worked on, by the first path prefix that matches a changed
+# file; community.js shows them in words ("Archicad Add-On (C++)").
+PARTS = [('archicad-addon/Installer/', 'installer'), ('archicad-addon/Test/', 'tests'),
+         ('archicad-addon/Examples/', 'scripts'), ('archicad-addon/Workflows/', 'scripts'),
+         ('archicad-addon/', 'addon'), ('grasshopper-plugin/', 'grasshopper'), ('builtin-scripts/', 'scripts'),
+         ('marketplace/', 'scripts'), ('tools/community-test-runner/', 'tests'), ('tools/', 'automation'),
+         ('.github/', 'automation'), ('docs/', 'website'), ('branding/', 'website')]
+PROFILE_AREAS = 3       # the command areas named in a line
+PROFILE_HIGHLIGHTS = 2  # the Release-highlight lines in a profile, newest first
+PROFILE_PARTS = 4       # the parts of the repository named, most commits first
 
 
 def is_component (path):
@@ -290,49 +316,106 @@ def is_component (path):
     return 'ComponentGuid' in text and not re.search (r'\babstract\s+(?:partial\s+)?class\s+' + name + r'\b', text)
 
 
-def achievements (credited):
-    """{name: {"commands": [...], "components": [...], "notes": [...]}} from the commits that credit each
-    person (credited, from read_commits): the JSON commands and Grasshopper components that are there
-    today, credited to the commit that first added them (the command's RegisterCommand line in
-    AddOnMain.cpp, the component's *Component.cs file; a moved file keeps its first commit), and the
-    Release-highlight and Release-note lines of their commits (release_notes.py's reading, without the
-    lines a later Release-withdraw took back). Each list is newest first."""
-    import release_notes
-    found = collections.defaultdict (lambda: {'commands': [], 'components': [], 'notes': []})
-    today = set ()
+def git_lines (*args):
+    return subprocess.run (['git', *args], capture_output=True, text=True, check=True).stdout
+
+
+def command_groups ():
+    """{command: its group} of the commands AddOnMain.cpp registers today."""
+    groups = {}
     if os.path.exists (ADDON_MAIN):
         with open (ADDON_MAIN, encoding='utf-8') as file:
-            today = set (REGISTERED.findall (file.read ()))
-    first = {}
-    log = subprocess.run (['git', 'log', '--reverse', '--no-merges', '--format=%x1e%H', '-p', '-U0', '--', ADDON_MAIN],
-                          capture_output=True, text=True, check=True).stdout
-    for record in log.split ('\x1e')[1:]:
+            group = None
+            for line in file:
+                found = COMMAND_GROUP.search (line)
+                if found:
+                    group = found[1]
+                for name in REGISTERED.findall (line):
+                    groups[name] = group
+    return groups
+
+
+def first_commits ():
+    """({command: the commit that first registered it}, {component file: the commit that added it})."""
+    commands = {}
+    for record in git_lines ('log', '--reverse', '--no-merges', '--format=%x1e%H', '-p', '-U0', '--', ADDON_MAIN).split ('\x1e')[1:]:
         sha, _, diff = record.partition ('\n')
         for line in diff.splitlines ():
             if line.startswith ('+'):
                 for name in REGISTERED.findall (line):
-                    first.setdefault (name, sha.strip ())
-    files = {path for path in subprocess.run (['git', 'ls-files', COMPONENTS], capture_output=True, text=True, check=True).stdout.split ()
-             if path.endswith ('Component.cs') and is_component (path)}
-    added = {}
-    log = subprocess.run (['git', 'log', '--reverse', '--no-merges', '--diff-filter=A', '--name-only', '--format=%x1e%H', '--', COMPONENTS],
-                          capture_output=True, text=True, check=True).stdout
-    for record in log.split ('\x1e')[1:]:
+                    commands.setdefault (name, sha.strip ())
+    components = {}
+    for record in git_lines ('log', '--reverse', '--no-merges', '--diff-filter=A', '--name-only', '--format=%x1e%H',
+                             '--', COMPONENTS).split ('\x1e')[1:]:
         sha, _, names = record.partition ('\n')
         for path in names.split ():
-            if path.endswith ('Component.cs'):
-                added.setdefault (os.path.basename (path)[:-len ('Component.cs')], (sha.strip (), path))
-    for kind, items in (('commands', [(n, s) for n, s in first.items () if n in today]),
-                        ('components', [(n, s) for n, (s, path) in added.items () if path in files])):
-        for name, sha in items:
-            for person in credited.get (sha, ()):
-                found[person][kind].append (name)
-    keys = ['Release-highlight', 'Release-note']
+            components.setdefault (path, sha.strip ())
+    return commands, components
+
+
+def releases_of_commits ():
+    """{commit: the release tag that first shipped it}, from the version tags (1.2.3) oldest first."""
+    tags = [tag for tag in git_lines ('tag', '--sort=creatordate').split () if re.fullmatch (r'v?\d+\.\d+\.\d+', tag)]
+    shipped = {}
+    previous = None
+    for tag in tags:
+        for sha in git_lines ('rev-list', tag, *(['^' + previous] if previous else [])).split ():
+            shipped.setdefault (sha, tag)
+        previous = tag
+    return shipped
+
+
+def part_of (path):
+    for prefix, part in PARTS:
+        if path.startswith (prefix):
+            return part
+    return None
+
+
+def achievements (credited):
+    """{name: profile} of what each person's work brought, from the commits that credit them (credited,
+    from read_commits). A profile has:
+      commands, components: {"built": [...], "asked": [...]}, the JSON commands and Grasshopper components
+        there today, by the commit that first added them (the command's RegisterCommand line in
+        AddOnMain.cpp, the component's *Component.cs file). "built" when a person wrote that commit (its
+        author and co-authors), "asked" for the co-authors of a bot's commit: the person whose issue the
+        bot built it for.
+      groups: {"built": {group: commands}, "asked": {...}}, the command groups of those commands.
+      highlights: the Release-highlight lines of their commits, newest first, without the lines a later
+        Release-withdraw took back (release_notes.py's reading).
+      releases: the release tags that shipped a commit of theirs.
+      parts: {part (PARTS): commits} of the commits they wrote.
+    Abstract base classes of the plugin are not components."""
+    import release_notes
+    found = collections.defaultdict (lambda: {'commands': {'built': [], 'asked': []}, 'components': {'built': [], 'asked': []},
+                                              'groups': {'built': collections.Counter (), 'asked': collections.Counter ()},
+                                              'highlights': [], 'releases': set (),
+                                              'parts': collections.Counter ()})
+    groups = command_groups ()
+    commands, components = first_commits ()
+    tracked = {path for path in git_lines ('ls-files', COMPONENTS).split () if path.endswith ('Component.cs') and is_component (path)}
+    items = [('commands', name, sha) for name, sha in commands.items () if name in groups]
+    items += [('components', os.path.basename (path)[:-len ('Component.cs')], sha) for path, sha in components.items () if path in tracked]
+    for kind, name, sha in items:
+        names, by_person = credited.get (sha, ((), False))
+        for person in names:
+            role = 'built' if by_person else 'asked'
+            found[person][kind][role].append (name)
+            if kind == 'commands':
+                found[person]['groups'][role][groups[name]] += 1
+    shipped = releases_of_commits ()
     lines, withdrawn = [], []
-    log = subprocess.run (['git', 'log', '--no-merges', '--format=%x01%H%x02%B'], capture_output=True, text=True, check=True).stdout
-    for record in log.split ('\x01')[1:]:
-        sha, _, message = record.partition ('\x02')
-        for key, value in release_notes.TrailersOf (message, keys + ['Release-withdraw']):
+    for record in git_lines ('log', '--no-merges', '--name-only', '--format=%x01%H%x02%B%x03').split ('\x01')[1:]:
+        sha, _, rest = record.partition ('\x02')
+        message, _, files = rest.partition ('\x03')
+        names, by_person = credited.get (sha, ((), False))
+        for person in names:
+            if sha in shipped:
+                found[person]['releases'].add (shipped[sha])
+            if by_person:
+                for part in {part_of (path) for path in files.split ()} - {None}:
+                    found[person]['parts'][part] += 1
+        for key, value in release_notes.TrailersOf (message, ['Release-highlight', 'Release-withdraw']):
             if key == 'Release-withdraw':
                 withdrawn += [w.lower () for w in value.replace (',', ' ').split () if release_notes.WITHDRAW.match (w.lower ())]
             else:
@@ -341,12 +424,9 @@ def achievements (credited):
                     lines.append ((sha, note))
     for sha, note in lines:  # newest first, as git log gives them
         if not any (sha.startswith (prefix) for prefix in withdrawn):
-            for person in credited.get (sha, ()):
-                if note not in found[person]['notes']:
-                    found[person]['notes'].append (note)
-    for person in found.values ():
-        person['commands'].reverse ()
-        person['components'].reverse ()
+            for person in credited.get (sha, ((), False))[0]:
+                if note not in found[person]['highlights']:
+                    found[person]['highlights'].append (note)
     return dict (found)
 
 
@@ -472,24 +552,27 @@ def commit_logins (repo, samples, known=None):
 
 
 def top_contributors (credits, addresses, logins, reports, tests, count=40, brought=None, scripts=None):
-    """[{"name", "login", "commits", "reports", "tests", and their profile: "since", "commands",
-    "components", "scripts", "notes"}] of the count people with the most of the three together.
-    since is the month of their first credited commit; commands and components ({"count", "names"},
-    the newest PROFILE_NAMES) and notes (the newest PROFILE_NOTES lines) come from brought
-    (achievements), scripts (names) from scripts (marketplace_authors), each only when there is one.
-    A name gets the login its addresses link to; names on one login are one person, shown under the
-    name with the most commits, and their profile joins what each name brought. Reports and tests are matched by login, and the
-    accounts of SAME_PERSON are one person."""
+    """[{"name", "login", "commits", "reports", "tests", and their profile}] of the count people with the
+    most of the three together. A name gets the login its addresses link to; names on one login are one
+    person, shown under the name with the most commits, and their profile joins what each name brought.
+    Reports and tests are matched by login, and the accounts of SAME_PERSON are one person.
+
+    The profile, each key only when there is something in it, from brought (achievements) and scripts
+    (marketplace_authors): "since", the month of their first credited commit; "releases", how many
+    releases shipped a commit of theirs; "commands", {"built": {"count", "areas"}, "asked": {...}} with the
+    PROFILE_AREAS command areas (AREA_OF_GROUP) with the most of them; "components", {"built": n,
+    "asked": n}; "scripts", the names of their marketplace scripts; "highlights", the newest
+    PROFILE_HIGHLIGHTS Release-highlight lines; and "parts", the parts of the repository (PARTS) they
+    wrote at least 3 commits and a twentieth of their commits in, the most first."""
     people = {}
 
     def person (key, name):
         return people.setdefault (key, {'name': name, 'login': None, 'commits': 0, 'reports': 0, 'tests': 0, 'shownBy': -1,
-                                         'since': None, 'commands': [], 'components': [], 'notes': []})
+                                         'since': None, 'names': []})
 
     first_month = {}
     for date, name in credits:
         first_month[name] = min (first_month.get (name, date[:7]), date[:7])
-    brought = brought or {}
     for name, commits in collections.Counter (name for _, name in credits).items ():
         linked = sorted ({key[len ('github:'):] for key in addresses.get (name, ()) if key.startswith ('github:')} |
                          {logins[key] for key in addresses.get (name, ()) if key in logins})
@@ -499,12 +582,11 @@ def top_contributors (credits, addresses, logins, reports, tests, count=40, brou
         entry = person ('login:' + login.lower () if login else 'name:' + name, name)
         entry['login'] = login
         entry['commits'] += commits
+        entry['names'].append (name)
         if commits > entry['shownBy']:
             entry['name'], entry['shownBy'] = name, commits
         if first_month.get (name) and (not entry['since'] or first_month[name] < entry['since']):
             entry['since'] = first_month[name]
-        for field in ('commands', 'components', 'notes'):
-            entry[field] += [item for item in brought.get (name, {}).get (field, []) if item not in entry[field]]
     for counts, field in ((reports, 'reports'), (tests, 'tests')):
         for login, value in counts.items ():
             login = one_account (login)
@@ -518,18 +600,55 @@ def top_contributors (credits, addresses, logins, reports, tests, count=40, brou
         if p['login']:
             entry['login'] = p['login']
         entry.update ({field: p[field] for field in ('commits', 'reports', 'tests')})
-        if p['since']:
-            entry['since'] = p['since']
-        for field in ('commands', 'components'):
-            if p[field]:
-                entry[field] = {'count': len (p[field]), 'names': p[field][:PROFILE_NAMES]}
-        shared = (scripts or {}).get ((p['login'] or '').lower ())
-        if shared:
-            entry['scripts'] = shared
-        if p['notes']:
-            entry['notes'] = p['notes'][:PROFILE_NOTES]
+        entry.update (profile_of ([(brought or {}).get (name) for name in p['names']], p['since'],
+                                  (scripts or {}).get ((p['login'] or '').lower ())))
         top.append (entry)
     return top
+
+
+def profile_of (found, since, scripts):
+    """The profile keys of one person (see top_contributors) from what achievements found for each of
+    their names (None for a name with nothing)."""
+    found = [f for f in found if f]
+    profile = {}
+    if since:
+        profile['since'] = since
+    releases = set ().union (*(f['releases'] for f in found))
+    if releases:
+        profile['releases'] = len (releases)
+    commands = {}
+    for role in ('built', 'asked'):
+        names = {name for f in found for name in f['commands'][role]}
+        if names:
+            areas = collections.Counter ()
+            for f in found:
+                for group, number in f['groups'][role].items ():
+                    if group in AREA_OF_GROUP:
+                        areas[AREA_OF_GROUP[group]] += number
+            commands[role] = {'count': len (names), 'areas': [area for area, _ in
+                                                              sorted (areas.items (), key=lambda a: (-a[1], a[0]))[:PROFILE_AREAS]]}
+    if commands:
+        profile['commands'] = commands
+    components = {role: len ({name for f in found for name in f['components'][role]}) for role in ('built', 'asked')}
+    components = {role: number for role, number in components.items () if number}
+    if components:
+        profile['components'] = components
+    if scripts:
+        profile['scripts'] = list (scripts)
+    highlights = []
+    for f in found:
+        highlights += [line for line in f['highlights'] if line not in highlights]
+    if highlights:
+        profile['highlights'] = highlights[:PROFILE_HIGHLIGHTS]
+    parts = collections.Counter ()
+    for f in found:
+        parts.update (f['parts'])
+    written = sum (parts.values ())
+    shown = [part for part, number in sorted (parts.items (), key=lambda a: (-a[1], a[0]))
+             if number >= 3 and number * 20 >= written][:PROFILE_PARTS]
+    if shown:
+        profile['parts'] = shown
+    return profile
 
 
 # ---- Discord ----

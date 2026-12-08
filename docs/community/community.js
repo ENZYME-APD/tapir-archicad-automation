@@ -9,10 +9,13 @@
                    "discordMembersChange": {"diff": 23, "days": 30}, "participants": 234},
         "topContributors": [{"name": "Jane Doe", "login": "janedoe", "commits": 120, "reports": 6,
                              "tests": 3, "since": "2025-04",
-                             "commands": {"count": 37, "names": ["CreateWalls", ...]},
-                             "components": {"count": 3, "names": ["Walls", ...]},
+                             "releases": 31,
+                             "commands": {"built": {"count": 37, "areas": ["elements", ...]},
+                                          "asked": {"count": 2, "areas": [...]}},
+                             "components": {"built": 3, "asked": 1},
                              "scripts": ["Room Finishes Schedule", ...],
-                             "notes": ["CreateWalls takes a favorite's name.", ...]}, ...]}
+                             "highlights": ["The Script Manager installs shared scripts.", ...],
+                             "parts": ["addon", "grasshopper", ...]}, ...]}
    Every key but "version" is optional, and so is every key inside "totals".
    months: the months follow one another without gaps, oldest first, from the first month of the
    project; the current, unfinished month is left out, or its values read as a drop. The chart
@@ -41,13 +44,17 @@
    with the most commits, reports and tests together are shown, each with the counts above 0 as
    separate numbers ("44 commits · 11 reports · 24 tests"), never their sum.
    Each name opens a profile (details/summary, so a tap or Enter opens it without this script's
-   help) of what their work brought, each part only when there is one: "since", the month of their
-   first commit; "commands" and "components", the JSON commands and Grasshopper components there today
-   whose first commit credits them (as author or co-author, so the person who asked for a command the
-   issue bot wrote is credited too), with how many and the newest names (a command links to its
-   reference); "scripts", the marketplace scripts they shared; "notes", the newest lines of the
-   release notes from their commits, in English like the release notes; and links to their GitHub
-   profile and their pull requests. The profile of a person listed under two names joins both.
+   help): what their work brought, in lines a CV could carry, each only when there is one. First up to
+   three lines they wrote themselves, in profiles.json next to this page ({"profiles": {"login":
+   ["line", ...]}}, each person edits only their own login's lines). Then, from community.json: "since",
+   the month of their first commit, and "releases", how many releases shipped a commit of theirs;
+   "commands" and "components", the JSON commands and Grasshopper components there today that their
+   commits added, "built" when they wrote the commit, "asked" when the issue bot wrote it for their
+   issue, with the command areas ("for elements, properties and MEP", translated from the English
+   words); "scripts", the marketplace scripts they shared; their tests and reports above; "highlights",
+   the Release-highlight lines of their commits, in English like the release notes; "parts", the parts
+   of the repository they wrote commits in (PARTS); and links to their GitHub profile and pull
+   requests. The profile of a person listed under two names joins both.
    When the file cannot be read, or a part of it does not look right, that part stays hidden: a
    number that can't be read is left out, not shown wrong. Every text shown is in the page's HTML
    (data-change, data-commit(s), data-report(s), data-test(s), data-chart-label, data-months and
@@ -621,44 +628,58 @@
     // A GitHub login: letters, digits and single hyphens, at most 39 characters.
     var LOGIN_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 
-    // The names a profile shows of each list; the count says how many there are in all.
-    var PROFILE_NAMES = 6;
-    var PROFILE_NOTES = 3;
     var MONTH_IN_DATA = /^([0-9]{4})-(0[1-9]|1[0-2])$/;
-    var COMMAND_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
+    // The command areas named in a line, the scripts named before "and 20 more", the release highlights
+    // and the parts of the repository a profile shows; the lines a person writes themselves (profiles.json).
+    var PROFILE_AREAS = 3;
+    var PROFILE_SCRIPTS = 3;
+    var PROFILE_HIGHLIGHTS = 2;
+    var PROFILE_PARTS = 4;
+    var OWN_LINES = 3;
+    // The parts of the repository a person worked on (community.json's "parts"), as chip labels; translated.
+    var PARTS = {
+        addon: 'Archicad Add-On (C++)', grasshopper: 'Grasshopper plugin (C#)', scripts: 'Scripts (Python)',
+        installer: 'Installer (Python)', tests: 'Tests in Archicad', automation: 'Build and bots (Python, GitHub Actions)',
+        website: 'Website (HTML, CSS, JavaScript)'
+    };
+    var PROFILES_URL = 'profiles.json';
 
     function strings (list) {
         return Array.isArray (list) ? list.filter (function (item) { return typeof item === 'string' && item.trim (); }) : [];
     }
 
-    // Adds what one entry of community.json says a person brought to what is known of them.
+    function addUnique (target, items, limit) {
+        items.forEach (function (item) {
+            if (target.indexOf (item) < 0 && (!limit || target.length < limit)) {
+                target.push (item);
+            }
+        });
+    }
+
+    // Adds what one entry of community.json says a person brought to what is known of them (a person
+    // listed under two names gets both).
     function addProfile (person, entry) {
         if (typeof entry.since === 'string' && MONTH_IN_DATA.test (entry.since) && (!person.since || entry.since < person.since)) {
             person.since = entry.since;
         }
-        ['commands', 'components'].forEach (function (kind) {
-            var value = entry[kind];
-            if (!value || typeof value !== 'object') {
-                return;
+        if (isCount (entry.releases)) {
+            person.releases = Math.max (person.releases, entry.releases);
+        }
+        var commands = entry.commands && typeof entry.commands === 'object' ? entry.commands : {};
+        var components = entry.components && typeof entry.components === 'object' ? entry.components : {};
+        ['built', 'asked'].forEach (function (role) {
+            var value = commands[role];
+            if (value && typeof value === 'object' && isCount (value.count)) {
+                person.commands[role].count += value.count;
+                addUnique (person.commands[role].areas, strings (value.areas), PROFILE_AREAS);
             }
-            var names = strings (value.names).filter (function (name) { return COMMAND_NAME.test (name); });
-            var count = isCount (value.count) ? Math.max (value.count, names.length) : names.length;
-            if (count > 0) {
-                person[kind].count += count;
-                names.forEach (function (name) {
-                    if (person[kind].names.indexOf (name) < 0) {
-                        person[kind].names.push (name);
-                    }
-                });
+            if (isCount (components[role])) {
+                person.components[role] += components[role];
             }
         });
-        ['scripts', 'notes'].forEach (function (kind) {
-            strings (entry[kind]).forEach (function (item) {
-                if (person[kind].indexOf (item) < 0) {
-                    person[kind].push (item);
-                }
-            });
-        });
+        addUnique (person.scripts, strings (entry.scripts));
+        addUnique (person.highlights, strings (entry.highlights), PROFILE_HIGHLIGHTS);
+        addUnique (person.parts, strings (entry.parts).filter (function (part) { return PARTS.hasOwnProperty (part); }), PROFILE_PARTS);
     }
 
     function total (person) {
@@ -689,8 +710,9 @@
             var name = alias || entry.name.trim ();
             var key = personKey (name);
             var person = people[key] || (people[key] = {
-                name: name, login: null, commits: 0, reports: 0, tests: 0, shownBy: -1, since: null,
-                commands: { count: 0, names: [] }, components: { count: 0, names: [] }, scripts: [], notes: [] });
+                name: name, login: null, commits: 0, reports: 0, tests: 0, shownBy: -1, since: null, releases: 0,
+                commands: { built: { count: 0, areas: [] }, asked: { count: 0, areas: [] } },
+                components: { built: 0, asked: 0 }, scripts: [], highlights: [], parts: [] });
             addProfile (person, entry);
             var counts = {};
             CONTRIBUTIONS.forEach (function (kind) {
@@ -753,69 +775,106 @@
         return node;
     }
 
-    // One part of a profile: its heading ("37 JSON commands") and what is in it.
-    function profilePart (list, kind, count, content) {
-        var part = element ('div', 'profile-part');
-        part.appendChild (element ('p', 'profile-head', countText (list, kind, count)));
-        part.appendChild (content);
-        return part;
+    // The page's text for a count: data-<name>-one for 1, else data-<name>-many, with {count} and the
+    // other values filled in.
+    function counted (list, name, count, values) {
+        var text = list.getAttribute ('data-' + name + (count === 1 ? '-one' : '-many')) || list.getAttribute ('data-' + name + '-many') || '';
+        values = values || {};
+        values.count = count.toLocaleString (LOCALE);
+        return format (text, values);
     }
 
-    // The newest names of a list as chips, a command linked to its reference, and "and 31 more"
-    // (a link to moreHref when there is one).
-    function nameChips (list, names, count, href, moreHref, tag) {
-        var chips = element ('ul', 'profile-names');
-        names.slice (0, PROFILE_NAMES).forEach (function (name) {
-            var item = element ('li');
-            var code = element (tag || 'code', 'chip', name);
-            if (href) {
-                var anchor = link ('', href (name));
-                anchor.appendChild (code);
-                item.appendChild (anchor);
-            } else {
-                item.appendChild (code);
+    // "elements, properties and MEP" in the page's language.
+    function listText (items) {
+        try {
+            if (window.Intl && Intl.ListFormat) {
+                return new Intl.ListFormat (LOCALE, { style: 'long', type: 'conjunction' }).format (items);
             }
-            chips.appendChild (item);
-        });
-        var more = count - Math.min (names.length, PROFILE_NAMES);
-        if (more > 0) {
-            var text = format (list.getAttribute ('data-more'), { count: more.toLocaleString (LOCALE) });
-            var item = element ('li', 'more');
-            item.appendChild (moreHref ? link (text, moreHref) : document.createTextNode (text));
-            chips.appendChild (item);
+        } catch (e) {
+            // An old browser: commas.
         }
-        return chips;
+        return items.join (', ');
     }
 
-    // What a person's work brought, under their name; null when there is nothing to show.
-    function profile (list, person) {
+    function translated (text) {
+        return window.TapirI18n && typeof window.TapirI18n.t === 'function' ? window.TapirI18n.t (text) : text;
+    }
+
+    // What a person's work brought, as lines a CV could carry; null when there is nothing to show.
+    function profile (list, person, own) {
         var panel = element ('div', 'profile');
+        var meta = [];
         if (person.since) {
-            panel.appendChild (element ('p', 'profile-since', format (list.getAttribute ('data-since'), { month: monthText (person.since) })));
+            meta.push (format (list.getAttribute ('data-since'), { month: monthText (person.since) }));
         }
-        if (person.commands.count > 0) {
-            panel.appendChild (profilePart (list, 'commands', person.commands.count, nameChips (list, person.commands.names, person.commands.count, function (name) {
-                return '../archicad-addon/#' + name;
-            }, null)));
+        if (person.releases > 0) {
+            meta.push (counted (list, 'releases', person.releases));
         }
-        if (person.components.count > 0) {
-            panel.appendChild (profilePart (list, 'components', person.components.count,
-                nameChips (list, person.components.names, person.components.count, null, null)));
+        if (meta.length) {
+            panel.appendChild (element ('p', 'profile-since', meta.join (' \u00b7 ')));
         }
+        var lines = element ('ul', 'profile-lines');
+        function line (text, className, lang) {
+            var item = element ('li', className || '', text);
+            if (lang) {
+                item.lang = lang;
+            }
+            lines.appendChild (item);
+            return item;
+        }
+        // Their own words first, as they wrote them.
+        own.slice (0, OWN_LINES).forEach (function (text) {
+            line (text, 'own', 'en');
+        });
+        ['built', 'asked'].forEach (function (role) {
+            var commands = person.commands[role];
+            if (commands.count > 0) {
+                var areas = commands.areas.map (translated);
+                line (counted (list, role + '-commands' + (areas.length ? '' : '-plain'), commands.count, { areas: listText (areas) }));
+            }
+        });
+        ['built', 'asked'].forEach (function (role) {
+            if (person.components[role] > 0) {
+                line (counted (list, role + '-components', person.components[role]));
+            }
+        });
         if (person.scripts.length > 0) {
-            panel.appendChild (profilePart (list, 'scripts', person.scripts.length,
-                nameChips (list, person.scripts, person.scripts.length, null, '../scripts/', 'span')));
+            var names = person.scripts.slice (0, PROFILE_SCRIPTS);
+            var more = person.scripts.length - names.length;
+            if (more > 0) {
+                names.push (counted (list, 'more', more));
+            }
+            line (counted (list, 'scripts', person.scripts.length, { names: listText (names) }));
         }
-        if (person.notes.length > 0) {
-            var notes = element ('ul', 'profile-notes');
-            notes.lang = 'en';
-            person.notes.slice (0, PROFILE_NOTES).forEach (function (note) {
-                notes.appendChild (element ('li', '', note));
+        if (person.tests > 0) {
+            line (counted (list, 'tested', person.tests));
+        }
+        if (person.reports > 0) {
+            line (counted (list, 'reported', person.reports));
+        }
+        person.highlights.forEach (function (text) {
+            var item = line ('', 'highlight');
+            var parts = (list.getAttribute ('data-highlight') || '{text}').split ('{text}');
+            item.appendChild (document.createTextNode (parts[0]));
+            var quote = element ('span', '', text);
+            quote.lang = 'en';
+            item.appendChild (quote);
+            item.appendChild (document.createTextNode (parts.slice (1).join ('')));
+        });
+        if (lines.childNodes.length) {
+            panel.appendChild (lines);
+        }
+        if (person.parts.length > 0) {
+            var work = element ('div', 'profile-work');
+            work.appendChild (element ('p', 'profile-head', list.getAttribute ('data-work')));
+            var chips = element ('ul', 'profile-names');
+            person.parts.forEach (function (part) {
+                var item = element ('li');
+                item.appendChild (element ('span', 'chip', translated (PARTS[part])));
+                chips.appendChild (item);
             });
-            var part = element ('div', 'profile-part');
-            part.appendChild (element ('p', 'profile-head', list.getAttribute ('data-notes')));
-            part.appendChild (notes);
-            panel.appendChild (part);
+            work.appendChild (chips);
+            panel.appendChild (work);
         }
         if (person.login) {
             var links = element ('p', 'profile-links');
@@ -827,7 +886,7 @@
         return panel.childNodes.length > 0 ? panel : null;
     }
 
-    function renderMomentum (data) {
+    function renderMomentum (data, ownLines) {
         var totals = data && data.version === 1 && data.totals && typeof data.totals === 'object' ? data.totals : {};
         var shown = 0;
         var figures = momentum.querySelectorAll ('[data-total]');
@@ -870,7 +929,7 @@
                 count.textContent = countText (list, kind, person[kind]);
                 counts.appendChild (count);
             });
-            var panel = profile (list, person);
+            var panel = profile (list, person, person.login ? strings (ownLines[person.login.toLowerCase ()]) : []);
             if (panel) {
                 // The name and counts open the profile: a details element, so it works by keyboard
                 // and screen reader as it is.
@@ -896,15 +955,31 @@
         LOCALE = document.documentElement.lang || 'en';
         monthNames = (section.getAttribute ('data-months') || '').split (/\s+/);
         monthLabelPattern = section.getAttribute ('data-month-label') || monthLabelPattern;
+        // The lines people wrote about their own work, from this site: none when it cannot be read.
+        var own = fetch (PROFILES_URL).then (function (response) {
+            return response.ok ? response.json () : {};
+        }).then (function (file) {
+            var lines = {};
+            var profiles = file && file.profiles && typeof file.profiles === 'object' ? file.profiles : {};
+            Object.keys (profiles).forEach (function (login) {
+                if (LOGIN_PATTERN.test (login)) {
+                    lines[login.toLowerCase ()] = strings (profiles[login]);
+                }
+            });
+            return lines;
+        }).catch (function () {
+            return {};
+        });
         // Through site.js's reader (TapirData), which turns to jsDelivr's copy when GitHub is slow.
-        (window.TapirData ? window.TapirData.read (COMMUNITY_URL, 'json') : fetch (COMMUNITY_URL, { cache: 'no-cache' }).then (function (response) {
+        Promise.all ([window.TapirData ? window.TapirData.read (COMMUNITY_URL, 'json') : fetch (COMMUNITY_URL, { cache: 'no-cache' }).then (function (response) {
             if (!response.ok) {
                 throw new Error (String (response.status));
             }
             return response.json ();
-        })).then (function (data) {
+        }), own]).then (function (read) {
+            var data = read[0];
             try {
-                renderMomentum (data);
+                renderMomentum (data, read[1]);
             } catch (e) {
                 momentum.hidden = true;
             }

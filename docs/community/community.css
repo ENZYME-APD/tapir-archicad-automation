@@ -26,8 +26,8 @@
 /* The counts wrap between the numbers ("44 commits · 11 reports · 24 tests"), never inside one. */
 .contributor-list .counts { grid-column: 2; color: var(--muted); font: 500 .8125rem var(--mono); font-variant-numeric: tabular-nums }
 .contributor-list .counts span { white-space: nowrap }
-/* A name opens the person's profile, what their work brought (community.js): the name and counts are
-   the summary, with a chevron after the name like the folded text of site.css (details.reveal), and
+/* A name opens the person's profile, what their work brought in lines a CV could carry (community.js):
+   the name and counts are the summary, with a chevron after the name like the folded text of site.css (details.reveal), and
    the open profile takes the whole row of the grid so its chips have room. */
 .contributor-list > li:has(> details[open]) { grid-column: 1 / -1 }
 .contributor-list details { grid-column: 2; min-width: 0 }
@@ -43,16 +43,15 @@
 .profile { display: grid; gap: 12px; margin-top: 12px; padding: 16px 0 4px; border-top: 1px dashed var(--line) }
 .profile p { margin: 0 }
 .profile-since { color: var(--muted); font-size: .875rem }
-.profile .profile-head { margin-bottom: 8px; font-size: .875rem; font-weight: 700 }
 .profile-names { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px }
 .profile-names li { display: inline-flex; align-items: center }
 .profile-names .chip { display: inline-block; padding: 2px 8px; border: 1px solid var(--line); background: var(--bg); font-size: .875rem; font-weight: 600; overflow-wrap: anywhere }
-.profile-names code.chip { font: 500 .8125rem var(--mono) }
-.profile-names a { text-decoration: none }
-.profile-names a .chip { color: var(--link) }
-.profile-names a:hover .chip { border-color: currentColor }
-.profile-names .more { color: var(--muted); font-size: .8125rem }
-.profile-notes { margin: 0; padding-left: 20px; display: grid; gap: 4px; max-width: 46em; font-size: .875rem }
+.profile .profile-head { margin-bottom: 8px; font-size: .875rem; font-weight: 700 }
+/* The lines of a profile: their own lines first, in bold; the release highlights in the muted colour. */
+.profile-lines { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 46em }
+.profile-lines li::marker { color: var(--link) }
+.profile-lines .own { font-weight: 600 }
+.profile-lines .highlight { color: var(--muted) }
 .profile-links { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: .875rem; font-weight: 600 }
 
 /* The growth chart, drawn by community.js as inline SVG: commits, issues and pull requests, and

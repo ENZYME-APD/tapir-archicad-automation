@@ -214,19 +214,29 @@ class TopContributorsTest (unittest.TestCase):
         credits = [('2025-04-02T10:00:00+02:00', 'Jane Doe'), ('2026-01-05T10:00:00+01:00', 'Jane Doe'),
                    ('2024-11-20T10:00:00+01:00', 'jdoe')]
         addresses = {'Jane Doe': {'github:janedoe'}, 'jdoe': {'github:janedoe'}}
-        commands = ['Command%d' % number for number in range (9)]
-        brought = {'Jane Doe': {'commands': commands[:5], 'components': [], 'notes': ['New note.', 'Older note.']},
-                   'jdoe': {'commands': commands[5:], 'components': ['Walls'], 'notes': ['Old note.', 'New note.', 'Oldest.']}}
+
+        def found (built, asked, groups, highlights, releases, parts):
+            return {'commands': {'built': built, 'asked': asked}, 'components': {'built': ['Walls'], 'asked': []},
+                    'groups': groups, 'highlights': highlights, 'releases': set (releases),
+                    'parts': community.collections.Counter (parts)}
+
+        counter = community.collections.Counter
+        brought = {
+            'Jane Doe': found (['A', 'B', 'C'], [], {'built': counter ({'Element Commands': 2, 'MEP Commands': 1}), 'asked': counter ()},
+                               ['New highlight.'], ['1.0.0', '1.1.0'], {'addon': 80, 'website': 3}),
+            'jdoe': found (['D'], ['E'], {'built': counter ({'MEP Commands (extended)': 2}), 'asked': counter ({'IFC Commands': 1})},
+                           ['Old highlight.', 'New highlight.', 'Oldest.'], ['1.1.0', '1.2.0'], {'addon': 5, 'grasshopper': 2})}
         top = community.top_contributors (credits, addresses, {}, {}, {}, brought=brought,
                                           scripts={'janedoe': ['Room Finishes Schedule']})
-        self.assertEqual (len (top), 1)
-        person = top[0]
-        self.assertEqual ((person['name'], person['login'], person['commits']), ('Jane Doe', 'janedoe', 3))
-        self.assertEqual (person['since'], '2024-11')
-        self.assertEqual (person['commands'], {'count': 9, 'names': commands[:community.PROFILE_NAMES]})
-        self.assertEqual (person['components'], {'count': 1, 'names': ['Walls']})
-        self.assertEqual (person['scripts'], ['Room Finishes Schedule'])
-        self.assertEqual (person['notes'], ['New note.', 'Older note.', 'Old note.'])
+        self.assertEqual (top, [{
+            'name': 'Jane Doe', 'login': 'janedoe', 'commits': 3, 'reports': 0, 'tests': 0,
+            'since': '2024-11', 'releases': 3,
+            # MEP Commands and its extended group are one area, the one with the most commands.
+            'commands': {'built': {'count': 4, 'areas': ['MEP', 'elements']}, 'asked': {'count': 1, 'areas': ['IFC']}},
+            'components': {'built': 1}, 'scripts': ['Room Finishes Schedule'],
+            'highlights': ['New highlight.', 'Old highlight.'],
+            # The website's 3 commits are fewer than a twentieth of 90, the plugin's 2 fewer than 3.
+            'parts': ['addon']}])
 
     def test_a_person_without_a_profile_has_only_the_counts (self):
         top = community.top_contributors ([], {}, {}, {'reporter': 2}, {}, brought={}, scripts={})
@@ -267,24 +277,38 @@ class AchievementsTest (unittest.TestCase):
         main = community.ADDON_MAIN
         component = community.COMPONENTS + '/Elements/{}Component.cs'
         guid = 'public override Guid ComponentGuid => new Guid ("1");'
-        self.commit ('Ann', 'Add CreateWalls', {main: 'RegisterCommand<CreateWallsCommand> (group);\n',
+        group = 'CommandGroup elementCommands ("Element Commands");\n'
+        self.commit ('Ann', 'Add CreateWalls', {main: group + 'RegisterCommand<CreateWallsCommand> (group);\n',
                                                 component.format ('CreateWalls'): 'class CreateWallsComponent { ' + guid + ' }'}, 1)
-        self.commit ('Claude', 'Add GetWalls\n\nRelease-note: GetWalls reads walls.\n'
+        self.commit ('Claude', 'Add GetWalls\n\nRelease-highlight: GetWalls is new.\n'
                                'Co-authored-by: Bob <bob@example.com>',
-                     {main: 'RegisterCommand<CreateWallsCommand> (group);\nRegisterCommand<GetWallsCommand> (group);\n',
+                     {main: group + 'RegisterCommand<CreateWallsCommand> (group);\nRegisterCommand<GetWallsCommand> (group);\n',
                       component.format ('Base'): 'public abstract class BaseComponent { ' + guid + ' }',
                       component.format ('Gone'): 'class GoneComponent { ' + guid + ' }'}, 2)
-        wrong = self.commit ('Bob', 'Fix\n\nRelease-note: A wrong line.', {'readme.txt': 'a'}, 3)
+        self.git ('tag', '1.0.0')
+        wrong = self.commit ('Bob', 'Fix\n\nRelease-highlight: A wrong line.', {'readme.txt': 'a'}, 3)
         self.commit ('Bob', 'Remove Gone\n\nRelease-withdraw: ' + wrong[:9], {component.format ('Gone'): None}, 4)
         listing = {'name': 'Wall Report', 'author': {'name': 'Bob', 'github': 'Bob-B'}}
         self.commit ('Bob', 'Share a script', {'marketplace/wall-report/listing.json': json.dumps (listing)}, 5)
+        self.git ('tag', '1.1.0')
         os.chdir (self.folder)
         commits, credits, addresses, samples, credited = community.read_commits ()
         brought = community.achievements (credited)
-        self.assertEqual (brought['Ann'], {'commands': ['CreateWalls'], 'components': ['CreateWalls'], 'notes': []})
-        # The bot's commit credits its co-author; an abstract base and a removed component are not components.
-        self.assertEqual (brought['Bob'], {'commands': ['GetWalls'], 'components': [], 'notes': ['GetWalls reads walls.']})
+        ann, bob = brought['Ann'], brought['Bob']
+        self.assertEqual (ann['commands'], {'built': ['CreateWalls'], 'asked': []})
+        self.assertEqual (ann['components'], {'built': ['CreateWalls'], 'asked': []})
+        self.assertEqual (ann['groups']['built'], {'Element Commands': 1})
+        self.assertEqual (ann['parts'], {'addon': 1, 'grasshopper': 1})
+        # The bot wrote GetWalls for Bob's issue: he asked for it. An abstract base and a removed
+        # component are not components.
+        self.assertEqual (bob['commands'], {'built': [], 'asked': ['GetWalls']})
+        self.assertEqual (bob['components'], {'built': [], 'asked': []})
+        self.assertEqual (bob['groups']['asked'], {'Element Commands': 1})
         self.assertNotIn ('Claude', brought)
+        # Only highlights, and not the one a later commit withdrew.
+        self.assertEqual (bob['highlights'], ['GetWalls is new.'])
+        self.assertEqual (ann['releases'], {'1.0.0'})
+        self.assertEqual (bob['releases'], {'1.0.0', '1.1.0'})
         self.assertEqual (community.marketplace_authors (), {'bob-b': ['Wall Report']})
 
 
