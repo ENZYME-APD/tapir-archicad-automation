@@ -1272,8 +1272,9 @@ def restart_command(argv: list[str]) -> list[str]:
 def update_and_restart(cfg: dict, argv: list[str], log: Callable[[str], None] = print,
                        folder: Path = RUNNER_DIR) -> None:
     """Between two passes of poll: when main has a newer runner and autoUpdate is on, updates this one
-    and hands over to a new process with the same arguments; this one waits for it and ends with its
-    exit code, so a scheduled task sees one run. Says why it stays when it cannot update."""
+    and hands over to a new runner with the same arguments: on macOS it becomes it (exec), so updates
+    never pile up processes; on Windows, where exec starts a new process and a scheduled task would see
+    this one end, it waits for it and ends with its exit code. Says why it stays when it cannot update."""
     if not auto_update_on(cfg, folder) or not runner_update_notice(cfg, folder):
         return
     try:
@@ -1284,7 +1285,12 @@ def update_and_restart(cfg: dict, argv: list[str], log: Callable[[str], None] = 
     if not names:
         return
     log("updated the runner (" + ", ".join(names) + "); starting it again")
-    sys.exit(subprocess.call(restart_command(argv), cwd=str(folder)))
+    command = restart_command(argv)
+    if MACOS:
+        os.chdir(folder)
+        os.execv(command[0], command)  # does not return
+    else:
+        sys.exit(subprocess.call(command, cwd=str(folder)))
 
 
 # --- the build of a pull request -----------------------------------------------------------------
@@ -2444,10 +2450,14 @@ def main(argv: list[str] | None = None) -> int:
         return runner_gui.run(cfg)
     if args.mode == "poll":  # unattended: update at start, between passes after that
         update_and_restart(cfg, sys.argv[1:] if argv is None else argv, lambda text: print(text, file=sys.stderr))
-    if args.mode in ("prs", "test", "try", "once", "poll"):
+        if not auto_update_on(cfg):  # with it on, the check just made said what there was to say
+            notice = runner_update_notice(cfg)
+            if notice:
+                print(notice + ' ("autoUpdate" is off)', file=sys.stderr)
+    if args.mode in ("prs", "test", "try", "once"):
         notice = runner_update_notice(cfg)
         if notice:
-            print(notice + ("" if args.mode != "poll" else " (\"autoUpdate\" is off, or the update failed)"), file=sys.stderr)
+            print(notice, file=sys.stderr)
     if args.mode == "prs":
         print("\n".join(list_pulls(cfg, not args.labelled)) or "no open pull requests")
         return 0

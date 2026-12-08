@@ -157,11 +157,21 @@ class SelfUpdateTest(UpdateRunnerTest):
         self.assertEqual((self.folder / "a.py").read_bytes(), b"print('a')\n")
 
     def test_poll_updates_and_hands_over_to_a_new_runner(self):
-        with self.github(self.main), mock.patch.object(r, "get_token", return_value=""), \
+        # Windows: waits for the new runner, so the scheduled task sees one run.
+        with self.github(self.main), mock.patch.object(r, "get_token", return_value=""), mock.patch.object(r, "MACOS", False), \
                 mock.patch.object(r.subprocess, "call", return_value=0) as call, self.assertRaises(SystemExit):
             r.update_and_restart({}, ["poll", "--config", "c.json"], lambda text: None, self.folder)
         self.assertEqual(call.call_args.args[0][-3:], ["poll", "--config", "c.json"])
         self.assertEqual((self.folder / "a.py").read_bytes(), b"print('a2')\n")
+
+    def test_poll_on_macos_becomes_the_new_runner(self):
+        # No chain of waiting processes, one per update (review of #3781).
+        with self.github(self.main), mock.patch.object(r, "get_token", return_value=""), mock.patch.object(r, "MACOS", True), \
+                mock.patch.object(r.os, "chdir"), mock.patch.object(r.os, "execv") as execv, \
+                mock.patch.object(r.subprocess, "call") as call:
+            r.update_and_restart({}, ["poll"], lambda text: None, self.folder)
+        self.assertEqual(execv.call_args.args[1][-1], "poll")
+        call.assert_not_called()
 
     def test_poll_without_autoupdate_or_news_stays(self):
         with self.github(self.main), mock.patch.object(r, "get_token", return_value=""), \
