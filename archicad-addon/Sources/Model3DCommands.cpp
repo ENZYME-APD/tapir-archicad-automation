@@ -594,6 +594,28 @@ GS::Optional<GS::UniString> GetCutPolygonsOfElementsCommand::GetRawResponseSchem
 // (fbody..lbody of ACAPI_ModelAccess_Get3DInfo, so a composite structure is one body), each cut
 // with ACAPI_CuttingPlane_GetCutPolygonInfo (ACAPI_3D_GetCutPolygonInfo in AC25/26) by its index
 // in the 3D database. The building material of a body is not known there, so it is left out.
+
+// True when every corner of the box lies on the same side of the plane, clear of it.
+static bool PlaneMissesBox (const API_Plane3D& plane, const API_Box3D& box)
+{
+    const double eps = 1e-6;
+    bool anyAbove = false;
+    bool anyBelow = false;
+    for (int corner = 0; corner < 8; ++corner) {
+        const double px = ((corner & 1) ? box.xMax : box.xMin) - plane.basePoint.x;
+        const double py = ((corner & 2) ? box.yMax : box.yMin) - plane.basePoint.y;
+        const double pz = ((corner & 4) ? box.zMax : box.zMin) - plane.basePoint.z;
+        const double distance = px * plane.axisZ.x + py * plane.axisZ.y + pz * plane.axisZ.z;
+        if (distance > -eps) {
+            anyAbove = true;
+        }
+        if (distance < eps) {
+            anyBelow = true;
+        }
+    }
+    return !(anyAbove && anyBelow);
+}
+
 static GS::ObjectState GetCutPolygonsOfElementsFrom3DBodies (const GS::ObjectState& parameters)
 {
     GS::Array<GS::ObjectState> elements;
@@ -652,10 +674,20 @@ static GS::ObjectState GetCutPolygonsOfElementsFrom3DBodies (const GS::ObjectSta
         GS::ObjectState result;
         const auto& bodies = result.AddList<GS::ObjectState> ("bodies");
 
+        // ACAPI_CuttingPlane_GetCutPolygonInfo fails on a body the plane does not reach, so a
+        // plane that misses the 3D bounds of the element cuts each of its bodies in nothing.
+        const bool planeMissesElement = PlaneMissesBox (cutPlane, info3D.bounds);
+
         GSErrCode bodyErr = NoError;
         for (Int32 iBody = info3D.fbody; iBody <= info3D.lbody && info3D.fbody > 0; ++iBody) {
             GS::Array<Geometry::MultiPolygon2D> resPolygons;
             double area = 0.0;
+            if (planeMissesElement) {
+                GS::ObjectState bodyOS ("bodyIndex", iBody - info3D.fbody, "area", area);
+                bodyOS.AddList<GS::ObjectState> ("polygons");
+                bodies (bodyOS);
+                continue;
+            }
             bodyErr = ACAPI_CuttingPlane_GetCutPolygonInfo (iBody, cutPlane, &resPolygons, &area);
             if (bodyErr != NoError) {
                 break;
