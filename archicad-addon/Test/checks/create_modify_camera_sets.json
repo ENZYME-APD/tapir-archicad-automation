@@ -112,7 +112,7 @@
       ]
     },
     {
-      "id": "the 3D projection has no active Camera Set (Archicad 26 GER, 30 GER and 30 INT read none)",
+      "id": "the 3D projection has no active Camera Set (Archicad 26 GER, 29 INT, 30 GER and 30 INT read none)",
       "command": "Get3DProjectionSettings",
       "creates": false,
       "params": {},
@@ -158,7 +158,7 @@
       ]
     },
     {
-      "id": "rename set B: refused, as Archicad answers APIERR_BADID to ACAPI_Element_ChangeParameters and ACAPI_Element_Change for a Camera Set (Archicad 26 GER, 30 GER and 30 INT)",
+      "id": "rename set B: refused, as Archicad answers APIERR_BADID to ACAPI_Element_ChangeParameters and ACAPI_Element_Change for a Camera Set (Archicad 26 GER, 29 INT, 30 GER and 30 INT)",
       "command": "ModifyCameraSets",
       "creates": false,
       "params": {

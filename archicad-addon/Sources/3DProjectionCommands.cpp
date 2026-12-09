@@ -1085,7 +1085,7 @@ GS::ObjectState CreateCamerasCommand::Execute (const GS::ObjectState& parameters
                 elements (CreateErrorResponse (APIERR_GENERAL, "Archicad created the camera, but not in the given Camera Set. Delete it with DeleteElements: " + APIGuidToString (cameraGuid)));
                 continue;
             }
-            // Archicad (26 GER, 30 GER and INT) creates the camera without the two-point perspective it
+            // Archicad (26 GER, 29 INT, 30 GER and INT) creates the camera without the two-point perspective it
             // was given, and keeps none written once more with ACAPI_Element_ChangeParameters either;
             // only then is the item refused.
             if (data.Contains ("isTwoPointPersp") && created.camera.perspCam.persp.isTwoPointPersp != element.camera.perspCam.persp.isTwoPointPersp) {

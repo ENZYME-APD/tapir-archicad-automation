@@ -78,7 +78,7 @@
       ]
     },
     {
-      "id": "move camera 1 and make it two-point: refused, as Archicad keeps the X and Y of both positions and the two-point setting (ChangeParameters with the positions, azimuth and distance masked; Change answers APIERR_BADID; Archicad 26 GER, 30 GER and 30 INT)",
+      "id": "move camera 1 and make it two-point: refused, as Archicad keeps the X and Y of both positions and the two-point setting (ChangeParameters with the positions, azimuth and distance masked; Change answers APIERR_BADID; Archicad 26 GER, 29 INT, 30 GER and 30 INT)",
       "command": "ModifyCameras",
       "creates": false,
       "params": {

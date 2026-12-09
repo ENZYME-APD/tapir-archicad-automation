@@ -72,7 +72,7 @@
       ]
     },
     {
-      "id": "the boundary pen of the detail marker is refused: Archicad reads the pen of the marker symbol as the marker's pen and keeps no other (Archicad 26 GER, 30 GER and 30 INT; ACAPI_Element_Change and ChangeParameters both answer NoError and do not keep it)",
+      "id": "the boundary pen of the detail marker is refused: Archicad reads the pen of the marker symbol as the marker's pen and keeps no other (Archicad 26 GER, 29 INT, 30 GER and 30 INT; ACAPI_Element_Change and ChangeParameters both answer NoError and do not keep it)",
       "command": "ModifyDetailMarkers",
       "creates": false,
       "params": {
@@ -121,7 +121,7 @@
       ]
     },
     {
-      "id": "the boundary pen of the worksheet marker is refused: Archicad reads the pen of the marker symbol as the marker's pen and keeps no other (Archicad 26 GER, 30 GER and 30 INT; ACAPI_Element_Change and ChangeParameters both answer NoError and do not keep it)",
+      "id": "the boundary pen of the worksheet marker is refused: Archicad reads the pen of the marker symbol as the marker's pen and keeps no other (Archicad 26 GER, 29 INT, 30 GER and 30 INT; ACAPI_Element_Change and ChangeParameters both answer NoError and do not keep it)",
       "command": "ModifyDetailMarkers",
       "creates": false,
       "params": {

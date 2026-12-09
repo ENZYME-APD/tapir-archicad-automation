@@ -90,7 +90,7 @@
       ]
     },
     {
-      "id": "a two-point perspective camera is refused: Archicad creates it without isTwoPointPersp and keeps none written again with ChangeParameters (Archicad 26 GER, 30 GER and 30 INT)",
+      "id": "a two-point perspective camera is refused: Archicad creates it without isTwoPointPersp and keeps none written again with ChangeParameters (Archicad 26 GER, 29 INT, 30 GER and 30 INT)",
       "command": "CreateCameras",
       "params": {
         "cameras": [

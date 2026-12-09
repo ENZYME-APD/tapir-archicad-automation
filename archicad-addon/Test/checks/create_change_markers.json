@@ -93,7 +93,7 @@
         {"path": "detailsOfElements[1].details.changeId", "eq": "TAPIR-CHECK-2658", "name": "second marker linked to the same Change"},
         {"path": "detailsOfElements[1].details.markerComponent", "eq": "CloudOnly"},
         {"path": "detailsOfElements[1].details.polygon", "len": 4, "name": "3 points and the closing point"},
-        {"path": "detailsOfElements[0].details.position.x", "approx": 0, "name": "Archicad keeps no position for a marker with a cloud (x reads 0 in Archicad 26 GER, 30 GER and 30 INT, not the polygon's centre 702)"},
+        {"path": "detailsOfElements[0].details.position.x", "approx": 0, "name": "Archicad keeps no position for a marker with a cloud (x reads 0 in Archicad 26 GER, 29 INT, 30 GER and 30 INT, not the polygon's centre 702)"},
         {"path": "detailsOfElements[0].details.position.y", "approx": 0, "name": "Archicad keeps no position for a marker with a cloud (y reads 0, not 701.5)"}
       ]
     },

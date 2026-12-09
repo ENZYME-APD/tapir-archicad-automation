@@ -86,7 +86,7 @@
       ]
     },
     {
-      "id": "set only the Element ID: refused, as Archicad keeps no Element ID for a Detail marker (APIERR_BADELEMENTTYPE in Archicad 26 GER, 30 GER and 30 INT, #3941)",
+      "id": "set only the Element ID: refused, as Archicad keeps no Element ID for a Detail marker (APIERR_BADELEMENTTYPE in Archicad 26 GER, 29 INT, 30 GER and 30 INT, #3941)",
       "command": "SetDetailsOfElements",
       "creates": false,
       "params": {
