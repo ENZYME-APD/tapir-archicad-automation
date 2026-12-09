@@ -25,8 +25,9 @@ def Row (file, step, ok, detail='', check=None):
             'detail': detail, 'file': file}
 
 
-def Result (login, label, hoursAgo, failing=(), association='CONTRIBUTOR', build='abcdef1234567'):
-    rows = [Row ('walls.json', 1, True)] + [Row (f, 2, False, 'expected 1 | got 0') for f in failing]
+def Result (login, label, hoursAgo, failing=(), association='CONTRIBUTOR', build='abcdef1234567', passing=(), extra=()):
+    rows = ([Row ('walls.json', 1, True)] + [Row (f, 1, True) for f in passing] + list (extra)
+            + [Row (f, 2, False, 'expected 1 | got 0') for f in failing])
     return {'user': {'login': login}, 'author_association': association,
             'created_at': (NOW - datetime.timedelta (hours=hoursAgo)).strftime ('%Y-%m-%dT%H:%M:%SZ'),
             'body': runner.comment_body (rows, label, '1.9.0', build)}
@@ -62,6 +63,19 @@ class PlanTest (unittest.TestCase):
     def test_two_testers_confirm_each_other(self):
         plans = Plan ([Result ('tester', '31 GER', 2, ['layers.json']), Result ('other', '31', 3, ['layers.json'], 'MEMBER')])
         self.assertEqual (plans[0]['title'], 'Layers fails on main in Archicad 31, Archicad 31 GER')
+
+    def test_a_check_that_never_ran_opens_nothing(self):
+        # close_project.json closed the runner's project, and about 120 later check files failed only at
+        # 'scratch project' in two testers' results: none of them is broken.
+        def Cascade (login, hoursAgo):
+            rows = [Row ('closes.json', 1, False, 'want == false'),
+                    {'check': 'Layers', 'step': '-', 'what': 'scratch project', 'ok': False, 'file': 'layers.json',
+                     'detail': 'no project is open in Archicad (Invalid program status (no open project))'}]
+            return {'user': {'login': login}, 'author_association': 'CONTRIBUTOR',
+                    'created_at': (NOW - datetime.timedelta (hours=hoursAgo)).strftime ('%Y-%m-%dT%H:%M:%SZ'),
+                    'body': runner.comment_body (rows, '30 GER', '1.9.0', 'abcdef1234567')}
+        self.assertNotIn ('layers.json', baseline.Parse (Cascade ('tester', 2))['failures'])
+        self.assertEqual ([p['file'] for p in Plan ([Cascade ('tester', 30), Cascade ('tester', 2)])], ['closes.json'])
 
     def test_where_it_passes_is_named(self):
         plans = Plan ([Result ('tester', '31', 30, ['layers.json']), Result ('tester', '31', 2, ['layers.json']),
@@ -101,6 +115,104 @@ class PlanTest (unittest.TestCase):
         self.assertEqual ([p['file'] for p in Plan (comments, maximum=1)], ['b.json'])
 
 
+def Opened (file, hoursAgo, labels, number=7, state='open'):
+    """An issue of this script, as Plan writes its body."""
+    failing = [baseline.Parse (Result ('tester', label, hoursAgo + 1, [file])) for label in labels]
+    title, body = baseline.Body (file, failing, set ())
+    return {'number': number, 'state': state, 'title': title, 'body': body, 'closed_at': None,
+            'created_at': (NOW - datetime.timedelta (hours=hoursAgo)).strftime ('%Y-%m-%dT%H:%M:%SZ')}
+
+
+def Resolved (comments, issues):
+    return [(r['number'], r['file']) for r in baseline.Resolved (comments, list (issues), ['tester'])]
+
+
+class ResolvedTest (unittest.TestCase):
+    def test_two_passes_after_the_issue_close_it(self):
+        issue = Opened ('layers.json', 40, ['31 GER'])
+        comments = [Result ('tester', '31 GER', 30, passing=['layers.json']), Result ('tester', '31 GER', 2, passing=['layers.json'])]
+        self.assertEqual (Resolved (comments, [issue]), [(7, 'layers.json')])
+        closing = baseline.Resolved (comments, [issue], ['tester'])[0]['comment']
+        self.assertIn ('`layers.json` passes on `main` again in Archicad 31 GER', closing)
+        self.assertIn ('| Archicad 31 GER | tester | abcdef1 |', closing)
+
+    def test_one_pass_is_not_enough(self):
+        issue = Opened ('layers.json', 40, ['31 GER'])
+        self.assertEqual (Resolved ([Result ('tester', '31 GER', 2, passing=['layers.json'])], [issue]), [])
+
+    def test_passes_before_the_issue_count_for_nothing(self):
+        issue = Opened ('layers.json', 10, ['31 GER'])
+        comments = [Result ('tester', '31 GER', 30, passing=['layers.json']), Result ('tester', '31 GER', 2, passing=['layers.json'])]
+        self.assertEqual (Resolved (comments, [issue]), [])
+
+    def test_a_later_failure_keeps_it_open(self):
+        issue = Opened ('layers.json', 40, ['31 GER'])
+        comments = [Result ('tester', '31 GER', 30, passing=['layers.json']), Result ('tester', '31 GER', 20, passing=['layers.json']),
+                    Result ('tester', '31 GER', 2, ['layers.json'])]
+        self.assertEqual (Resolved (comments, [issue]), [])
+
+    def test_every_version_it_failed_in_must_pass(self):
+        issue = Opened ('layers.json', 40, ['31 GER', '30'])
+        passes31 = [Result ('tester', '31 GER', 30, passing=['layers.json']), Result ('tester', '31 GER', 2, passing=['layers.json'])]
+        self.assertEqual (Resolved (passes31, [issue]), [])
+        self.assertEqual (Resolved (passes31 + [Result ('tester', '30', 5, passing=['layers.json'])], [issue]), [(7, 'layers.json')])
+        # Another tester's latest failure there holds it.
+        self.assertEqual (Resolved (passes31 + [Result ('tester', '30', 5, passing=['layers.json']),
+                                                Result ('other', '30', 3, ['layers.json'], 'MEMBER')], [issue]), [])
+        # A version it did not fail in counts for nothing.
+        self.assertEqual (Resolved (passes31 + [Result ('tester', '29', 5, passing=['layers.json'])], [issue]), [])
+        # A failure in a version the issue does not name holds it too.
+        self.assertEqual (Resolved (passes31 + [Result ('tester', '30', 5, passing=['layers.json']),
+                                                Result ('tester', '29', 4, ['layers.json'])], [issue]), [])
+
+    def test_a_check_that_never_ran_or_a_run_that_stopped_proves_nothing(self):
+        issue = Opened ('layers.json', 40, ['31 GER'])
+        scratch = {'check': 'Layers', 'step': '-', 'what': 'scratch project', 'ok': False, 'file': 'layers.json',
+                   'detail': 'no project is open in Archicad'}
+        stop = {'check': 'Closes', 'step': 'close', 'what': 'connection', 'ok': False, 'file': 'closes.json',
+                'detail': 'Archicad stopped answering'}
+        self.assertEqual (Resolved ([Result ('tester', '31 GER', 30, extra=[scratch]),
+                                     Result ('tester', '31 GER', 2, extra=[scratch])], [issue]), [])
+        # Archicad stopped before layers.json: it is in neither list, so the run tells nothing.
+        self.assertEqual (Resolved ([Result ('tester', '31 GER', 30, extra=[stop]),
+                                     Result ('tester', '31 GER', 2, extra=[stop])], [issue]), [])
+        # In a whole run a file the failures leave out passed, also when the list of files is cut.
+        self.assertEqual (Resolved ([Result ('tester', '31 GER', 30), Result ('tester', '31 GER', 2)], [issue]), [(7, 'layers.json')])
+
+    def test_a_check_its_skip_key_took_out_is_no_pass_even_in_a_whole_run_with_a_cut_list(self):
+        issue = Opened ('layers.json', 40, ['31 GER'])
+        skip = {'check': 'Layers', 'step': '-', 'what': 'skip', 'ok': None, 'file': 'layers.json',
+                'detail': 'skipped until issue 3650 is fixed: makes Archicad quit'}
+        many = [Row (f'c{n:03}_with_a_long_name_to_fill_the_list.json', 1, True) for n in range (1500)]
+        comments = [Result ('tester', '31 GER', 30, extra=many + [skip]), Result ('tester', '31 GER', 2, extra=many + [skip])]
+        self.assertIn ('... and', comments[0]['body'])  # the list is cut, the skipped check still in it
+        parsed = baseline.Parse (comments[1])
+        self.assertTrue (parsed['whole'])
+        self.assertEqual (parsed['waiting'], {'layers.json'})
+        self.assertIsNone (baseline.Passes (parsed, 'layers.json'))
+        self.assertEqual (Resolved (comments, [issue]), [])
+
+    def test_the_list_of_files_shows_a_pass_the_cut_failures_hide(self):
+        result = Result ('tester', '31 GER', 2, passing=['layers.json'])
+        result['body'] = result['body'].replace ('\n\nThe ', '\n\n... and 40 more failures, left out to fit in one comment.\n\nThe ', 1)
+        parsed = baseline.Parse (result)
+        self.assertFalse (parsed['whole'])
+        self.assertTrue (baseline.Passes (parsed, 'layers.json'))
+        self.assertIsNone (baseline.Passes (parsed, 'roofs.json'))
+
+    def test_only_open_issues_of_this_script(self):
+        comments = [Result ('tester', '31 GER', 30, passing=['layers.json']), Result ('tester', '31 GER', 2, passing=['layers.json'])]
+        self.assertEqual (Resolved (comments, [Opened ('layers.json', 40, ['31 GER'], state='closed')]), [])
+        person = Opened ('layers.json', 40, ['31 GER'])
+        person['body'] = person['body'].replace ('<!-- baseline-failure: layers.json -->', '')
+        self.assertEqual (Resolved (comments, [person]), [])
+
+    def test_untrusted_passes_count_for_nothing(self):
+        issue = Opened ('layers.json', 40, ['31 GER'])
+        comments = [Result ('stranger', '31 GER', 30, passing=['layers.json']), Result ('stranger', '31 GER', 2, passing=['layers.json'])]
+        self.assertEqual (Resolved (comments, [issue]), [])
+
+
 class CommandLineTest (unittest.TestCase):
     def test_prints_the_plan(self):
         with tempfile.TemporaryDirectory () as folder:
@@ -113,6 +225,18 @@ class CommandLineTest (unittest.TestCase):
             out = subprocess.run ([sys.executable, '-I', os.path.join (TOOLS, 'baseline_failures.py'), comments, issues,
                                    'b, A', '3', NOW.isoformat ()], capture_output=True, text=True, check=True).stdout
             self.assertEqual ([p['file'] for p in json.loads (out)], ['layers.json'])
+
+    def test_prints_the_issues_to_close(self):
+        with tempfile.TemporaryDirectory () as folder:
+            comments = os.path.join (folder, 'comments.json')
+            issues = os.path.join (folder, 'issues.json')
+            with open (comments, 'w', encoding='utf-8') as f:
+                json.dump ([Result ('a', '31', 30, passing=['layers.json']), Result ('a', '31', 2, passing=['layers.json'])], f)
+            with open (issues, 'w', encoding='utf-8') as f:
+                json.dump ([Opened ('layers.json', 40, ['31'])], f)
+            out = subprocess.run ([sys.executable, '-I', os.path.join (TOOLS, 'baseline_failures.py'), '--resolved', comments,
+                                   issues, 'b, A'], capture_output=True, text=True, check=True).stdout
+            self.assertEqual ([(c['number'], c['file']) for c in json.loads (out)], [(7, 'layers.json')])
 
 
 if __name__ == '__main__':

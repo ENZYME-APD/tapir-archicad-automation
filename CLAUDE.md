@@ -122,8 +122,11 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          Archicad version list reader and updater (devkits.py),
                          the test-blocker issues for checks that fail on main itself
                          (baseline_failures.py),
+                         where Archicad stopped in the recent combined test builds, so the next
+                         leaves out the member whose own check stopped it (bundle_stops.py),
                          Community page data (generate_community_data.py),
                          release downloads and their daily history (generate_download_data.py),
+                         the repository's GitHub traffic kept beyond its 14 days (generate_traffic_data.py),
                          the test runner's download for the website (package_test_runner.py),
                          marketplace folder checker (check_marketplace.py),
                          Scripts page catalogue (generate_catalogue.py), its download counts from
@@ -273,7 +276,12 @@ by hand.
    check runs `tools/check_contracts.py`, which validates a check's steps against the schemas of the
    commands they call - the parameters they send and the response paths they expect - so a typo or a
    field the command does not have fails the pull request instead of the tester. A step that asserts
-   a refusal sends invalid parameters on purpose and is left alone.
+   a refusal sends invalid parameters on purpose and is left alone. A check that makes Archicad quit,
+   so the checks after it never run, can be taken out until its issue is fixed with
+   `"skip": {"issue": <n>, "why": "..."}`. Only a maintainer adds it, and that issue gets the
+   `skipped-check` label. Find these checks with that label, `grep -l '"skip"' archicad-addon/Test/checks`
+   or the `skipped:` lines of `check_contracts.py`. A bot never adds one. The pull request that fixes the
+   issue removes the key, so its test runs the check.
 6. Docs at <https://archicad-api.com/...> are generated from the registered
    descriptions and schemas by `python tools/generate_addon_docs.py` (no Archicad
    needed; same output as the `GenerateDocumentation` developer command). The weekly
@@ -371,7 +379,19 @@ python test_examples.py
   baseline, on a new Archicad version (a `claude/devkit-` branch), on a change the list can only test
   with every check (`devkits.json`, the build files, a resource it cannot follow) and on a labelled
   change no check reaches; a build from before the list runs as before (own checks, or every check
-  when labelled without one).
+  when labelled without one). A runner tests a commit no further once it failed on one version (a failed `archicad-test/*`
+  status, alone or as a member of a combined build: one failure keeps it from merging, so testers' time goes
+  to its next commit). A runner tests a PR only on the versions it needs, and numbers each result
+  among them ("1 of 2 versions"), so auto-merge waits for those alone: a version none of its checks runs on
+  (`minArchicad`) or its build made no add-on for is left out, a PR that changes no add-on code (only checks,
+  docs, examples) runs on the tester's first version only, as `main`'s daily baseline tests that add-on on
+  every version (not one that fixes an open `test-blocker` issue, which may fail on one version only), and a `Test on: AC30` line in the PR body keeps it to the versions named, for a change only
+  they run (inside `#if ServerMainVers_3000`); the issue bot writes that line and the review blocks a wrong
+  one. Without that line, a PR that fixes an open `test-blocker` issue (`Fixes #n` or its `claude/issue-<n>-`
+  branch) runs only on the versions the issue fails on, as its title names them ("fails on main in Archicad 30
+  GER", "(AC30 GER)"; a cut title, the first line of text of its body; `failing_versions`), and the combined
+  build posts it no result from another version; a blocker that names no version keeps every version. A new
+  Archicad version is tested on all (`plan_versions` in the runner).
 - A change no check can test (a dialog, the palette, a menu, a message Archicad shows, a script in
   `builtin-scripts/`) gets a "## Try it in Archicad" section in its pull request body, steps a
   tester can follow in an empty project, and the `needs-try` label (the steward sets it on a bot PR
@@ -735,7 +755,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   one PR gets a split plan (`<!-- claude-split-plan: parts=N -->`, at most six
   parts; never for a `marketplace/` script, which is always one PR) and one PR per
   part, opened one run at a time (`next-part` job) on
-  `claude/issue-<n>-part<k>-…` branches with `Part <k> of <N> of #<n>`; a run
+  `claude/issue-<n>-part<k>-…` branches with `Part <k> of <N> of #<n>`; a part that
+  needs an earlier one or changes the same commands, functions or schema definitions
+  waits for its merge (the plan's `<!-- claude-split-after: K=J,... -->` line), as parts
+  built side by side conflicted and each new head was tested in Archicad again; a run
   that opened its part still starts the next one when it then fails, and one that
   opened none ends the chain. Merging a part restarts a stopped chain:
   `claude_split_next_part.yml` (`pull_request_target: closed`, and dispatched by
@@ -757,7 +780,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (it searches the `test-blocker` label), or a new one it writes, which its `verdict` job (no
   model) opens with that label and hands to the issue bot. That job then parks the PR with the
   steward's `steward-fix` status "waits for #N" and says so on it (at most two issues per PR, then
-  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). Never for a check the PR adds or changes: a
+  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). A park takes back the steward's own earlier
+  hand-over (`needs-maintainer` set by the automation for a failed test no review had traced, or for a fix
+  run that found nothing to change), as the steward leaves a labelled PR alone and would never merge `main`
+  in once #N is fixed; a label a person set, or one for spent fix rounds, stays. Never for a check the PR adds or changes: a
   failing row of its own check (setup steps included, its `scratch project` rows not) is the change's own,
   which the verdict job, without a model, makes blocking for a trusted tester's failed test of the head, and
   says so on the PR (reviews of #3676 passed its own check that could never make its Symbol label). Never on the issue the PR itself fixes
@@ -768,9 +794,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   with Update branch once #N is closed as fixed, so the testers test the fix with the change, and
   hands it over when #N is closed without one. It does so without re-posting open findings, and resolves the threads it
   opened once the change or the discussion settles them. Automatic events skip
-  drafts; a manual dispatch with `pr_number` can review a draft. On the issue bot's PRs it
-  also records its verdict as the `claude-review` commit status (set by a job
-  without a model, from a nonce-tagged marker in the review).
+  drafts; a manual dispatch with `pr_number` can review a draft. It records its verdict on every PR
+  as the `claude-review` commit status (set by a job without a model, from a nonce-tagged marker in
+  the review), which auto-merge requires on the issue bot's PRs and on a person's labelled
+  `needs-test` or `needs-try`; parking on a test-blocker and the steward are for bot PRs only.
 - The Claude jobs of `claude_issue_triage.yml` (`fix`, `reply`),
   `claude_bot_pr_steward.yml` (`fix`) and `claude_pr_review.yml` get the DevKit
   headers of every version in `devkits.json`, and the C/C++ sources of the newest
@@ -896,7 +923,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   build takes about 40 minutes), and for a runner that does not say it at least `BOT_TEST_SETTLE_MINUTES`
   (default 10) after the first pass, as the runner posts its versions one after the other and a failure
   among them blocks (#3783 merged on AC27's pass while AC25 and AC26 failed; `archicad_test_status.yml`
-  starts auto-merge then); for one labelled `needs-try` or changing
+  starts auto-merge then), except a fix of an open `test-blocker` issue (the issue its `claude/issue-<n>-`
+  branch names), merged on its first trusted pass on a version the issue fails on (read as the runner reads
+  them), as what fails on `main` holds every other pull request's test; for one labelled `needs-try` or changing
   `builtin-scripts/`, a trusted tester's `tapir-try: … WORKS` comment for the head (read from the
   comments, picked up by the next run); a PR that is both needs both. Anyone can post a result, so
   anyone else's pass counts for nothing, and anyone's failure, or `tapir-try: … PROBLEM`, blocks.
@@ -904,7 +933,14 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `BOT_AUTO_MERGE_DELAY_HOURS` (default 72) after its review passed, as nothing in it runs in
   Archicad. Any other bot PR no tester can run (a Grasshopper component, a marketplace script, a
   new Archicad version) is merged by a person.
-  `BOT_AUTO_MERGE=false` turns that off. A `do-not-merge` or `needs-maintainer`
+  `BOT_AUTO_MERGE=false` turns that off. A person's PR labelled `needs-test` or `needs-try` is merged
+  the same way, whoever wrote it: builds green, `claude-review` a success, no failed test or problem,
+  a trusted tester's pass of the head (its last version) for `needs-test` and a try that works for
+  `needs-try` (its labels alone say which), no open thread or change request by a person, and no
+  release critical path. An author without write access needs the label set by a person with write
+  access, and their later pushes merge the same way without a person looking again; a labelled PR of
+  a person with write access waits for its tests too, while an unlabelled one merges on green builds
+  as before. A `do-not-merge` or `needs-maintainer`
   label holds any PR, a person's as well as the bot's.
   Every run reads all open pull requests in one GraphQL query per 25 (draft, labels, author,
   and the latest result of every check and status on the head), a few points of GraphQL's limit
@@ -932,8 +968,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   scheduled runs) or, at most once per `TEST_BUNDLE_REMAKE_MINUTES` (default 60), when a pull request labelled
   `needs-test` with a green build and no failed test has a head it neither holds nor left out (the runners hold
   such a head for the next combined build), it merges every open, non-draft pull request of this repository labelled `needs-test`
-  (oldest first; left out: a failed `archicad-test/*` status on its head, no green add-on build, a change
-  under `.github/`, a conflict with those before it, more than `TEST_BUNDLE_MAX`, default 40) into `main`,
+  (oldest first; left out: a failed `archicad-test/*` status on its head, Archicad stopping (a crash, or no
+  answer) in one of its own check files in a recent combined build that held the same head, read from trusted
+  testers' results by `tools/bundle_stops.py` and the `#<number> <head sha>` lines of that build's commit
+  message, no green add-on build, a change under `.github/`, a conflict with those before it, more than
+  `TEST_BUNDLE_MAX`, default 40) into `main`,
   pushes the result as one commit with `main` as its only parent to the `test-bundle` branch, keeps one
   pull request open for it (*Combined test build*, labelled `needs-test` and `do-not-merge`, its body a
   `<!-- test-bundle: {...} -->` manifest naming its commit, members and left-out ones), vouches for that
@@ -941,8 +980,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `statuses: write`, so a list a model run wrote is not trusted) and dispatches the build check on it;
   without members it closes that pull request. The community test runner tests it first, in one Archicad
   session per version, and posts on each member labelled `needs-test` at the listed head whose own rows
-  all passed those rows as a result for its head (`test_bundle` in the runner), so
-  `archicad_test_status.yml` and auto-merge work as for a test of its own; members wait for it, and what it
+  all passed those rows as a result for its head (`test_bundle` in the runner), as soon as that member's
+  checks have run (one member's after the other, the fewest first) and with the member's own place among
+  the versions it is tested on, so `archicad_test_status.yml` and auto-merge work as for a test of its own;
+  a member the tester already has a result for on that version is not tested again in a remade build, and
+  after a crash the runner starts Archicad again for the checks after it (`run_installed`, at most three
+  times a test); members wait for it, and what it
   left out or did not pass is tested alone, so a failure is always one of the member's own build. The
   review skips it. It also keeps one issue open, labelled `test-baseline`, on which the runners post
   their results of `main` itself (`test_baseline` in the runner: the newest build of `main` with every
@@ -961,7 +1004,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   check when it relies on what that version or language lacks (never by weakening it), or say what
   Archicad refuses. The label puts its fix first in the runners' queue, and the review finds it when a pull
   request's test fails the same way. After such an issue is closed, only results posted after the close
-  count for that check. No model; it checks out only the script from `main`; `BASELINE_ISSUES=false`
+  count for that check. It also closes its own open issues whose check passes on `main` again (`--resolved`:
+  since the issue was opened, every version and language it names has a pass, each tester's latest result
+  that can tell passes there, two results pass in all and none fails it elsewhere), as a fix merged for
+  another issue often makes one pass before its own pull request is merged. No model; it checks out only the script from `main`; `BASELINE_ISSUES=false`
   turns it off.
 - `try_again_notice.yml` — after the add-on build check of a new head succeeds (`workflow_run`), hourly
   and by hand: on every open, non-draft pull request labelled `needs-try` that someone tried, when no
@@ -1062,9 +1108,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   parts rarely change the same definition, small types sharing a part up to `FIELD_COVERAGE_BATCH` fields,
   default 15, a larger type in several of about equal size; an issue of fewer than a third of that waits
   while the open issues' families hold other fields back, as each part costs a whole round of the bots and a
-  test (#3772, #3773); never a type of a family an open
-  issue works on (railings, stairs and curtain walls with their parts, and the other `FAMILIES` of the
-  script), so two issues never change the same commands; fields the field round trip audit measured as
+  test (#3772, #3773); never a type of a family an issue the bots still work on holds (railings, stairs and
+  curtain walls with their parts, and the other `FAMILIES` of the script), so two issues' parts are not written
+  side by side, and of an issue whose pull requests only wait for a test or a person only the types of its fields
+  still without a key, as one stuck part of #3669 held all 337 railing fields back; fields the field round trip audit measured as
   refused by `SetElementFields` left out), opens an issue that asks for a key of their own in the type's
   commands with a check that writes and reads each back, and starts the issue bot on it. Its pull
   requests change `archicad-addon/Sources/` and add checks, so the steward labels them `needs-test`,
@@ -1116,7 +1163,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   or co-wrote (by its author or `Co-authored-by:` trailer), the marketplace scripts they shared, their tests
   and reports, their `Release-highlight:` lines and the parts of the repository they worked in. Much of Tapir is
   written with AI assistants, so a profile says what a person brought, never that they are a programmer (no
-  "built in C++"). Above those come up to three lines the person wrote, in `docs/community/profiles.json` (read by the
+  "built in C++"). A small symbol after each name, explained by a key under the list, gives their role:
+  maintainer (GitHub's `author_association` of their newest issue or pull request is OWNER, MEMBER or
+  COLLABORATOR, the workflows' trusted testers; "Maintainer since" in the profile is the month of the first
+  "Merge pull request" commit they made), contributor (a commit or merged pull request credits them) or member
+  (they reported or tested). Above those come up to three lines the person wrote, in `docs/community/profiles.json` (read by the
   page itself, so a merge shows them at once; `tools/check_site_lists.py` checks its form): a pull request
   changes only its own author's login there, which the review checks. It reads only what
   changed since the last run, from `community-state.json` next to it (the counts so far, the issues
@@ -1158,7 +1209,14 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   version and extension; the versioned installers apart, as only the release page links them),
   carried over from the previous file and never cut, because GitHub keeps only a running total per
   file and these snapshots are the only record of when downloads happened; read by
-  `docs/downloads/downloads.js` (the Downloads page). Its runs never cancel each
+  `docs/downloads/downloads.js` (the Downloads page). Daily and by hand it also writes `traffic.json`
+  with `tools/generate_traffic_data.py`: the repository's traffic as GitHub's Insights > Traffic shows
+  it (views and unique visitors per day, clones, the top referring sites and pages; GitHub's totals,
+  never a visitor), which GitHub forgets after 14 days, so the days are kept and never cut, with one
+  snapshot a day of the referrers and pages. It needs the `TRAFFIC_TOKEN` secret, a fine-grained token
+  with "Administration: Read-only" on the repository, as the workflow's own token cannot read
+  traffic; without it the step only says so. GitHub Pages keeps no statistics of the website itself,
+  and the site loads nothing that would count its visitors. Its runs never cancel each
   other. It never runs on pull request events and never checks out pull request
   code; `SITE_DATA=false` turns it off.
 

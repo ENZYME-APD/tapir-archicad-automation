@@ -7,6 +7,7 @@ most often after Graphisoft releases a new Archicad, when something that compile
 This turns those results into work: one test-blocker issue per check file that fails, for the issue bot.
 
     python3 tools/baseline_failures.py COMMENTS ISSUES TRUSTED MAX NOW > issues.json
+    python3 tools/baseline_failures.py --resolved COMMENTS ISSUES TRUSTED > closes.json
 
 COMMENTS is the baseline issue's comments (GitHub's JSON: user.login, author_association, created_at,
 body), ISSUES the repository's test-blocker issues (number, state, closed_at, title, body), TRUSTED the
@@ -18,9 +19,15 @@ TRUSTED_TESTERS, as archicad_test_status.yml counts them), each tester's latest 
 version and language, if it is at most STALE_HOURS old. A check file counts when it fails there and is
 confirmed: it also failed in that tester's result before (same version and language), or in another
 tester's latest result. A single run that failed (an Archicad that stopped answering) opens nothing.
-Skipped: a check an open test-blocker issue names. After this script's issue for a check was closed,
+Skipped: a check an open test-blocker issue names, and one whose only rows say it never ran ('scratch
+project'). After this script's issue for a check was closed,
 only results posted after the close count, and they must confirm the failure again (the fix may not
 have been in the build a result tested).
+
+--resolved lists the other way round the open issues of this script whose check passes on main again
+(Resolved), with the comment to close each with: a fix merged for another issue, or a change of Archicad's
+own, often makes one pass before its own pull request is merged, and nothing else would close it.
+ISSUES then needs created_at too.
 
 Standard library only.
 """
@@ -36,7 +43,14 @@ MARKER = '<!-- baseline-failure: {} -->'
 MARKER_RE = re.compile (r'<!-- baseline-failure: ([^ >]+) -->')
 FIRST_LINE = re.compile (r'^tapir-test: AC([0-9]+)((?: [A-Z]{2,5})?) (PASS|FAIL) ([0-9]+)/([0-9]+) build ([0-9a-f]{7,40}) tapir (\S+)')
 CHECK_HEADING = re.compile (r'^\*\*(.+?)\*\* \(`([^`]+\.json)`\)\s*$')
+NEVER_RAN = 'scratch project'  # the runner's row for a check it did not run (project_is_scratch)
 ROW = re.compile (r'^\| (.*?) \| `(.*?)` \| (.*) \|\s*$')
+RAN = re.compile (r'^- `([^`]+)`: ([0-9]+) of ([0-9]+) rows passed')  # the runner's checks_run list
+WAITING = re.compile (r'^- `([^`]+)`: skipped \(until issue ')  # a check its "skip" key took out
+STOPPED = 'connection'  # the runner's row for the step Archicad stopped answering at: later checks never ran
+FAILURES_CUT = re.compile (r'^\.\.\. and [0-9]+ more failures')
+ISSUE_LABEL = re.compile (r'^\| (Archicad [0-9]+(?: [A-Z]{2,5})?) \| ', re.MULTILINE)  # Body's table
+RESOLVED_RUNS = 2  # results that pass a blocker's check before it is closed, as two confirm a failure
 
 
 def Time (text):
@@ -53,7 +67,15 @@ def Parse (comment):
     version, language, verdict, _, _, build, tapir = match.groups ()
     failures = {}
     current = None
+    passed, waiting, cut = set (), set (), False
     for line in lines[1:]:
+        ran = RAN.match (line)
+        if ran and ran.group (2) == ran.group (3) != '0':
+            passed.add (ran.group (1))
+        skipped = WAITING.match (line)
+        if skipped:
+            waiting.add (skipped.group (1))
+        cut = cut or bool (FAILURES_CUT.match (line))
         heading = CHECK_HEADING.match (line)
         if heading:
             current = failures.setdefault (heading.group (2), {'title': heading.group (1), 'rows': []})
@@ -61,9 +83,34 @@ def Parse (comment):
         row = ROW.match (line)
         if current is not None and row and row.group (1) not in ('step', '---'):
             current['rows'].append ({'step': row.group (1), 'what': row.group (2), 'detail': row.group (3)})
+    # A 'scratch project' row says the check never ran, because an earlier one left the project unfit
+    # (closed it, left elements): about 120 check files failed only that way after close_project.json
+    # closed the runner's project (#3761, #3759). That is the earlier check's failure, not theirs.
+    neverRan = {file for file, failure in failures.items () if any (row['what'] == NEVER_RAN for row in failure['rows'])}
+    stopped = any (row['what'] == STOPPED for failure in failures.values () for row in failure['rows'])
+    for file in list (failures):
+        failures[file]['rows'] = [row for row in failures[file]['rows'] if row['what'] != NEVER_RAN]
+        if not failures[file]['rows']:
+            del failures[file]
     return {'login': comment['user']['login'], 'association': comment.get ('author_association', ''),
             'created': comment['created_at'], 'version': int (version), 'language': language.strip (),
-            'verdict': verdict, 'build': build, 'tapir': tapir, 'failures': failures}
+            'verdict': verdict, 'build': build, 'tapir': tapir, 'failures': failures,
+            'passed': passed, 'waiting': waiting, 'neverRan': neverRan, 'whole': not stopped and not cut}
+
+
+def Passes (result, file):
+    """Whether a result shows the check file passing: True, False when it fails, None when it cannot tell.
+    The list of the files it ran says so (every row passed); without it (cut to fit in one comment), a
+    file the failures leave out passed or was skipped, but only in a whole run: one where Archicad
+    stopped answering never ran the checks after it, and one whose failures were cut may hide it. A check
+    its "skip" key took out until an issue is fixed (listed first, so never cut) tells nothing."""
+    if file in result['failures'] or file in result['neverRan']:
+        return False
+    if file in result.get ('waiting', ()):
+        return None
+    if file in result['passed'] or result['whole']:
+        return True
+    return None
 
 
 def Trusted (result, trustedLogins):
@@ -181,7 +228,56 @@ def Plan (comments, issues, trustedLogins, maximum, now):
     return plans
 
 
+def Resolved (comments, issues, trustedLogins):
+    """The open issues of this script whose check passes on main again: [{number, file, comment}].
+    Only results posted after the issue was opened count. In every Archicad version and language its
+    table names, the latest result of each tester that can tell must pass the check, at least one there;
+    RESOLVED_RUNS results there must pass it in all, as a single run opens nothing either; and no tester's
+    latest result fails it anywhere else (it may have moved to another version). A failure that
+    comes back is found again: results after the close must confirm it (ClosedAt), and it gets an issue."""
+    results = sorted ((r for r in (Parse (c) for c in comments) if r and Trusted (r, trustedLogins)),
+                      key=lambda r: r['created'])
+    resolved = []
+    for issue in issues:
+        files = MARKER_RE.findall (issue.get ('body') or '')
+        labels = sorted (set (ISSUE_LABEL.findall (issue.get ('body') or '')))
+        if issue.get ('state') != 'open' or len (files) != 1 or not labels or not issue.get ('created_at'):
+            continue
+        file, opened = files[0], Time (issue['created_at'])
+        latest, passes = {}, []
+        for result in results:
+            verdict = Passes (result, file)
+            if Time (result['created']) > opened and verdict is not None:
+                latest[(Label (result), result['login'].lower ())] = (verdict, result)
+                if verdict and Label (result) in labels:
+                    passes.append (result)
+        there = {key: value for key, value in latest.items () if key[0] in labels}
+        if (len (passes) < RESOLVED_RUNS or {label for label, _ in there} != set (labels)
+                or not all (verdict for verdict, _ in latest.values ())):
+            continue
+        rows = [f"| {Label (r)} | {r['login']} | {r['build'][:7]} | {r['created'][:16].replace ('T', ' ')} |"
+                for _, r in sorted (there.values (), key=lambda item: (Label (item[1]), item[1]['login']))]
+        comment = '\n'.join ([
+            f"`{file}` passes on `main` again in {', '.join (labels)}, where this issue found it failing: the "
+            f"community test runners' results of `main` since it was opened say so, {len (passes)} of them.",
+            '', '| Archicad | Tester | Build of main | Posted (UTC) |', '| --- | --- | --- | --- |', *rows, '',
+            'So it is closed. If the check fails there again, results after this close have to confirm it, '
+            'and a new issue is opened. A pull request that only fixes this issue may have nothing left to do.',
+            '', 'Closed by `.github/workflows/baseline_failure_issues.yml` from the test baseline.'])
+        resolved.append ({'number': issue['number'], 'file': file, 'comment': comment + '\n'})
+    return resolved
+
+
 def Main (argv):
+    if len (argv) == 5 and argv[1] == '--resolved':
+        with open (argv[2], encoding='utf-8') as f:
+            comments = json.load (f)
+        with open (argv[3], encoding='utf-8') as f:
+            issues = json.load (f)
+        trusted = [login for login in re.split (r'[\s,]+', argv[4]) if login]
+        json.dump (Resolved (comments, issues, trusted), sys.stdout, indent=1)
+        sys.stdout.write ('\n')
+        return 0
     if len (argv) != 6:
         sys.stderr.write (__doc__)
         return 2

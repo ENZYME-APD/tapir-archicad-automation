@@ -238,10 +238,10 @@ GS::ObjectState CreateAnalyticalVisibilitySettingsObjectState (const API_AM_Visi
     for (const VisibilityFlag& flag : AnalyticalVisibilityFlags) {
         settingsOS.Add (flag.name, settings.*(flag.field));
     }
+    // Archicad can hold a load visibility mode the API has no name for (#3843): answer it as Unknown
+    // rather than leaving the field out.
     const char* loadVisibilityMode = EnumToString (AnalyticalLoadVisibilityModeNames, settings.loadVisibilityMode);
-    if (loadVisibilityMode != nullptr) {
-        settingsOS.Add ("loadVisibilityMode", GS::UniString (loadVisibilityMode));
-    }
+    settingsOS.Add ("loadVisibilityMode", GS::UniString (loadVisibilityMode != nullptr ? loadVisibilityMode : "Unknown"));
     return settingsOS;
 }
 #endif
@@ -2737,6 +2737,9 @@ GS::ObjectState SetAnalyticalVisibilitySettingsCommand::Execute (const GS::Objec
         settingsOS->Get (flag.name, settings.*(flag.field));
     }
     GS::UniString loadVisibilityMode;
+    if (settingsOS->Get ("loadVisibilityMode", loadVisibilityMode) && loadVisibilityMode == "Unknown") {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "loadVisibilityMode Unknown cannot be set: give FilterByActive, HideAll or ShowAll.");
+    }
     if (settingsOS->Get ("loadVisibilityMode", loadVisibilityMode) && !EnumFromString (AnalyticalLoadVisibilityModeNames, loadVisibilityMode, settings.loadVisibilityMode)) {
         return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("Unknown loadVisibilityMode '%T'.", loadVisibilityMode.ToPrintf ()));
     }
@@ -2764,9 +2767,15 @@ GS::ObjectState SetAnalyticalVisibilitySettingsCommand::Execute (const GS::Objec
             notKept += GS::UniString (" ") + flag.name + (kept.*(flag.field) ? " is true." : " is false.");
         }
     }
+    // A given load mode that reads back as anything else, also a value the API has no name for (#3843),
+    // was not kept. The raw value is named so what Archicad holds can be told apart.
     if (settingsOS->Contains ("loadVisibilityMode") && kept.loadVisibilityMode != settings.loadVisibilityMode) {
         const char* keptName = EnumToString (AnalyticalLoadVisibilityModeNames, kept.loadVisibilityMode);
-        notKept += GS::UniString (" loadVisibilityMode is ") + (keptName != nullptr ? keptName : "unknown") + ".";
+        if (keptName != nullptr) {
+            notKept += GS::UniString (" loadVisibilityMode is ") + keptName + ".";
+        } else {
+            notKept += GS::UniString::Printf (" loadVisibilityMode is Unknown (value %d, which the Archicad API has no name for).", static_cast<int> (kept.loadVisibilityMode));
+        }
     }
     if (!notKept.IsEmpty ()) {
         return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not keep every given visibility setting:" + notKept);
@@ -4498,7 +4507,7 @@ GS::Optional<GS::UniString> SetAnalyticalReleasesCommand::GetInputParametersSche
         "properties": {
             "releases": {
                 "type": "array",
-                "description": "The element and its new release, as GetAnalyticalReleases returns it. The release replaces the element's release as a whole.",
+                "description": "The element and its new release, as GetAnalyticalReleases returns it. The release replaces the element's release as a whole. The release of a beam or column has one release description for each end (partRefType BegVertex and EndVertex); a release without them is refused. Rigid at every component is no hinge.",
                 "items": {
                     "$ref": "#/ElementAnalyticalRelease"
                 }
@@ -4558,7 +4567,15 @@ GS::ObjectState SetAnalyticalReleasesCommand::Execute (const GS::ObjectState& pa
 
             const GSErrCode err = TAPIR_SetAnalyticalRelease (elemGuid, release);
             if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, "Failed to set the release of the element."));
+                bool hasBegVertex = false;
+                bool hasEndVertex = false;
+                for (const API_AnalyticalReleaseDescription& description : release.releaseDescriptions) {
+                    hasBegVertex |= description.amPartRef.partRefType == API_AMPartRef_BegVertex;
+                    hasEndVertex |= description.amPartRef.partRefType == API_AMPartRef_EndVertex;
+                }
+                executionResults (CreateFailedExecutionResult (err, hasBegVertex && hasEndVertex ?
+                    "Archicad refused the release of the element." :
+                    "Archicad refused the release of the element. The release of a beam or column describes both of its ends: one release description with partRefType BegVertex and one with EndVertex."));
                 continue;
             }
             executionResults (CreateSuccessfulExecutionResult ());
