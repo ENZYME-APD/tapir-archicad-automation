@@ -345,7 +345,7 @@ static GS::UniString EscapeNonAscii (const GS::UniString& text)
         return text;
     }
     static const char hexDigits[] = "0123456789ABCDEF";
-    std::string result (text.GetSubstring (0, index).ToCStr (0, MaxUSize, CC_UTF8).Get ());
+    std::string result (text.ToCStr (0, index, CC_UTF8).Get ());
     for (; index < length; ++index) {
         const UInt32 c = static_cast<UInt32> (static_cast<GS::UniChar::Layout> (text[index]));
         if (c < 128) {
