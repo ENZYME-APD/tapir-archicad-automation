@@ -59,7 +59,7 @@
       "id": "no placed hotlink is left",
       "command": "GetHotlinks",
       "creates": false,
-      "params": {},
+      "params": { "sourceLocation": "${tmp}/TapirCheckMergeFile.mod" },
       "save": { "unplaced": "hotlinks[0].hotlinkNodeId.guid" },
       "expect": [
         { "path": "hotlinks", "len": 1, "name": "only the file's node, which Archicad keeps (#3502)" },
@@ -104,7 +104,7 @@
       "id": "GetHotlinks lists the node that is not placed (#3502)",
       "command": "GetHotlinks",
       "creates": false,
-      "params": {},
+      "params": { "sourceLocation": "${tmp}/TapirCheckMergeFile.mod" },
       "expect": [
         { "path": "hotlinks", "len": 1, "name": "one node" },
         { "path": "hotlinks[0].hotlinkNodeId.guid", "eq": "${unplaced}", "name": "the node the merge left" },
@@ -142,7 +142,7 @@
       "id": "the merge leaves the node unplaced",
       "command": "GetHotlinks",
       "creates": false,
-      "params": {},
+      "params": { "sourceLocation": "${tmp}/TapirCheckMergeFile.mod" },
       "expect": [
         { "path": "hotlinks", "len": 1, "name": "still the one node" },
         { "path": "hotlinks[0].hotlinkNodeId.guid", "eq": "${unplaced}", "name": "the same node" },
@@ -195,7 +195,7 @@
       "id": "no placed hotlink at the end",
       "command": "GetHotlinks",
       "creates": false,
-      "params": {},
+      "params": { "sourceLocation": "${tmp}/TapirCheckMergeFile.mod" },
       "expect": [
         { "path": "hotlinks", "len": 1, "name": "only the node, which Archicad keeps" },
         { "path": "hotlinks[0].instances", "len": 0, "name": "the instance is gone" }

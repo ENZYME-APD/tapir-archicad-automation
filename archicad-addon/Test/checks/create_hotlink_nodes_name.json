@@ -1,5 +1,5 @@
 {
-  "title": "CreateHotlinkNodes names the node as asked: GetHotlinks returns the given name, before and after an instance is placed, not the file name",
+  "title": "CreateHotlinkNodes reports a name Archicad does not apply: Archicad names the node after its file (Archicad 28 to 30), which the error says and GetHotlinks returns once an instance is placed",
   "minTapir": "2.1.1",
   "minArchicad": "27",
   "steps": [
@@ -52,15 +52,26 @@
       "id": "a node for the module, with a name of its own",
       "command": "CreateHotlinkNodes",
       "creates": false,
-      "stopOnFail": true,
       "params": {
         "hotlinkNodes": [{ "sourceLocation": "${tmp}/TapirCheckHotlinkNodeName.mod", "name": "TAPIR_CHECK_NODE_NAME" }]
       },
+      "expect": [
+        { "path": "hotlinkNodes", "len": 1, "name": "one item" },
+        { "path": "hotlinkNodes[0].error.code", "eq": -2130313215, "name": "Archicad names a new node after its file also when the name is set again (Archicad 28 to 30): an error" },
+        { "path": "hotlinkNodes[0].error.message", "contains": "did not apply the name \"TAPIR_CHECK_NODE_NAME\"", "name": "the error names the name asked for" },
+        { "path": "hotlinkNodes[0].error.message", "contains": "(it named it \"TapirCheckHotlinkNodeName.mod\")", "name": "and the name Archicad gave" }
+      ]
+    },
+    {
+      "id": "the node of the module, without a name: the one Archicad kept",
+      "command": "CreateHotlinkNodes",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "hotlinkNodes": [{ "sourceLocation": "${tmp}/TapirCheckHotlinkNodeName.mod" }] },
       "save": { "node": "hotlinkNodes[0].hotlinkNodeId.guid" },
       "expect": [
-        { "path": "hotlinkNodes[0].error", "exists": false, "name": "no error: Archicad took the name" },
-        { "path": "hotlinkNodes[0].hotlinkNodeId.guid", "exists": true, "name": "node created" },
-        { "path": "hotlinkNodes[0].existing", "eq": false, "name": "a new node" }
+        { "path": "hotlinkNodes[0].hotlinkNodeId.guid", "exists": true, "name": "the node" },
+        { "path": "hotlinkNodes[0].existing", "eq": true, "name": "the node the named call made and Archicad kept, not a second one" }
       ]
     },
     {
@@ -71,14 +82,14 @@
       "expect": [{ "path": "elements[0].elementId.guid", "exists": true, "name": "the instance is placed" }]
     },
     {
-      "id": "the node keeps the given name once placed",
+      "id": "the node keeps the name Archicad gave it once placed",
       "command": "GetHotlinks",
       "creates": false,
-      "params": {},
+      "params": { "sourceLocation": "${tmp}/TapirCheckHotlinkNodeName.mod" },
       "expect": [
-        { "path": "hotlinks", "len": 1, "name": "one node" },
-        { "path": "hotlinks[0].hotlinkNodeId.guid", "eq": "${node}", "name": "the new node" },
-        { "path": "hotlinks[0].name", "eq": "TAPIR_CHECK_NODE_NAME", "name": "named as asked, not after the file" }
+        { "path": "hotlinks", "len": 1, "name": "one node of the file" },
+        { "path": "hotlinks[0].hotlinkNodeId.guid", "eq": "${node}", "name": "the node" },
+        { "path": "hotlinks[0].name", "eq": "TapirCheckHotlinkNodeName.mod", "name": "named after the file, the name the refused call reported" }
       ]
     }
   ],

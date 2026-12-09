@@ -91,7 +91,7 @@
       "id": "the node lists the instance",
       "command": "GetHotlinks",
       "creates": false,
-      "params": {},
+      "params": { "sourceLocation": "${tmp}/TapirCheckHotlinkInstances.mod" },
       "expect": [
         { "path": "hotlinks", "len": 1, "name": "one node" },
         { "path": "hotlinks[0].hotlinkNodeId.guid", "eq": "${node}", "name": "the new node" },
