@@ -1,6 +1,7 @@
 #include "3DProjectionCommands.hpp"
 #include "MigrationHelper.hpp"
 
+#include <chrono>
 #include <cmath>
 #include <cstring>
 
@@ -1737,9 +1738,14 @@ static GS::ObjectState Create3DWindowSettingsObjectState (const API_3DWindowInfo
 // in Archicad 28 and 30): the zoom it applied again after the resize was answered, but the next call read it back reset
 // (#3831), while a zoom set in a later call stays. So Set3DWindowSettings remembers the size and
 // the zoom of its resize, and the next Get3DWindowSettings or Set3DWindowSettings applies that
-// zoom again once, while the window still has that size.
+// zoom again once, while the window still has that size. Only a call that follows the resize
+// within PendingWindow3DZoomLifetime does, so a zoom a user makes by hand later is never
+// replaced, and a call that finds the zoom kept writes nothing to the window.
+static constexpr std::chrono::seconds PendingWindow3DZoomLifetime (5);
+
 struct PendingWindow3DZoom {
     bool   pending = false;
+    std::chrono::steady_clock::time_point resized;
     short  hSize = 0;
     short  vSize = 0;
     double zoomScaleX = 0.0;
@@ -1753,6 +1759,7 @@ static PendingWindow3DZoom pendingWindow3DZoom;
 static void RememberWindow3DZoomOfResize (const API_3DWindowInfo& windowInfo)
 {
     pendingWindow3DZoom.pending = true;
+    pendingWindow3DZoom.resized = std::chrono::steady_clock::now ();
     pendingWindow3DZoom.hSize = windowInfo.hSize;
     pendingWindow3DZoom.vSize = windowInfo.vSize;
     pendingWindow3DZoom.zoomScaleX = windowInfo.zoomScaleX;
@@ -1768,7 +1775,14 @@ static GSErrCode ApplyPendingWindow3DZoom (API_3DWindowInfo& windowInfo)
         return NoError;
     }
     pendingWindow3DZoom.pending = false;
+    if (std::chrono::steady_clock::now () - pendingWindow3DZoom.resized > PendingWindow3DZoomLifetime) {
+        return NoError;
+    }
     if (windowInfo.hSize != pendingWindow3DZoom.hSize || windowInfo.vSize != pendingWindow3DZoom.vSize) {
+        return NoError;
+    }
+    if (windowInfo.zoomScaleX == pendingWindow3DZoom.zoomScaleX && windowInfo.zoomScaleY == pendingWindow3DZoom.zoomScaleY &&
+        windowInfo.zoomDispX == pendingWindow3DZoom.zoomDispX && windowInfo.zoomDispY == pendingWindow3DZoom.zoomDispY) {
         return NoError;
     }
 
