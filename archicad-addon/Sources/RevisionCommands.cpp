@@ -1058,6 +1058,16 @@ static GS::ObjectState CreateOneChangeMarker (const GS::ObjectState& data)
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to create the Change Marker.");
     }
+    // Archicad 30 keeps no position for a marker with a cloud polygon (it reads 0, 0), so a
+    // position that was given and not kept is not reported as done.
+    if (data.Contains ("position")) {
+        API_Element stored = {};
+        stored.header.guid = element.header.guid;
+        if (ACAPI_Element_Get (&stored) != NoError ||
+            std::abs (stored.changeMarker.pos.x - position.x) > ChangeMarkerPointEps || std::abs (stored.changeMarker.pos.y - position.y) > ChangeMarkerPointEps) {
+            return CreateErrorResponse (APIERR_REFUSEDPAR, "Archicad did not keep the position of the Change Marker, " + DeleteUnfinishedElement (element.header.guid) + ".");
+        }
+    }
     return CreateElementIdObjectState (element.header.guid);
 }
 

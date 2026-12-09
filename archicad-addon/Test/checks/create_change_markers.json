@@ -3,6 +3,12 @@
   "minTapir": "2.0.1",
   "steps": [
     {
+      "id": "Archicad version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "save": {"acVersion": "version"}
+    },
+    {
       "id": "marker that creates a Change",
       "command": "CreateChangeMarkers",
       "params": {
@@ -87,14 +93,35 @@
         {"path": "detailsOfElements[0].details.changeId", "eq": "TAPIR-CHECK-2658", "name": "first marker linked to the new Change"},
         {"path": "detailsOfElements[0].details.linkType", "eq": "Linked", "name": "first marker is linked"},
         {"path": "detailsOfElements[0].details.markerComponent", "eq": "HeadAndCloud", "name": "default components"},
-        {"path": "detailsOfElements[0].details.position.x", "approx": 702, "name": "position defaults to the polygon's centre (x)"},
-        {"path": "detailsOfElements[0].details.position.y", "approx": 701.5, "name": "position defaults to the polygon's centre (y)"},
         {"path": "detailsOfElements[0].details.polygon", "len": 5, "name": "4 points and the closing point"},
         {"path": "detailsOfElements[0].details.polygon[1].x", "approx": 704},
         {"path": "detailsOfElements[0].details.polygon[2].y", "approx": 703},
         {"path": "detailsOfElements[1].details.changeId", "eq": "TAPIR-CHECK-2658", "name": "second marker linked to the same Change"},
         {"path": "detailsOfElements[1].details.markerComponent", "eq": "CloudOnly"},
         {"path": "detailsOfElements[1].details.polygon", "len": 4, "name": "3 points and the closing point"}
+      ],
+      "expectAny": [
+        {
+          "name": "position defaults to the polygon's centre before Archicad 30; Archicad 30 keeps no position for a marker with a cloud (0, 0)",
+          "cases": [
+            [{"expr": "${acVersion}", "lt": 30}, {"path": "detailsOfElements[0].details.position.x", "approx": 702}, {"path": "detailsOfElements[0].details.position.y", "approx": 701.5}],
+            [{"expr": "${acVersion}", "gt": 29.5}, {"path": "detailsOfElements[0].details.position.x", "approx": 0}, {"path": "detailsOfElements[0].details.position.y", "approx": 0}]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a position given with a cloud: kept before Archicad 30, refused from 30",
+      "command": "CreateChangeMarkers",
+      "params": {"changeMarkersData": [{"polygon": [{"x": 750, "y": 700}, {"x": 754, "y": 700}, {"x": 754, "y": 703}], "position": {"x": 751.5, "y": 701.25}, "markerPosition": {"x": 755, "y": 704}}]},
+      "expectAny": [
+        {
+          "name": "created before Archicad 30, refused and not left behind from 30",
+          "cases": [
+            [{"expr": "${acVersion}", "lt": 30}, {"path": "elements[0].elementId.guid", "exists": true}],
+            [{"expr": "${acVersion}", "gt": 29.5}, {"path": "elements[0].error.message", "contains": "did not keep the position"}, {"path": "elements[0].error.message", "contains": "so it was not created"}]
+          ]
+        }
       ]
     }
   ]
