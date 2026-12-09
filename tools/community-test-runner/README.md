@@ -121,6 +121,12 @@ and so what is broken in what was already merged shows up on its own. Not when y
 `test-blocker` is tested before the others, right after the combined build: the pull requests that issue
 parked wait for it.
 
+**A fix first where it failed.** A pull request whose latest result on an Archicad version failed for an
+older head is tested on that version first, before the round of every version: the fix of a failed test is
+known to work there, or not, within minutes of the pass starting, instead of hours later when the round
+reaches that version, and the next fix round starts sooner. Its results are numbered in the order they are
+tested, so "(1 of 3 versions)" is still its first and auto-merge waits for its last.
+
 **How your Tapir is left alone.** Archicad keeps the list of add-ons from *Add-On Manager* in the
 registry (`HKCU\Software\GRAPHISOFT\Archicad\Archicad <version> …\Add-On Manager\Include` and
 `…\Disable`). For a test the runner copies the build to `%LOCALAPPDATA%\TapirRunner\builds`,
