@@ -570,7 +570,17 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
     before = (set(elements_by_guid(send, sweep))
               if send("GetProjectInfo", {}, DEFAULT_TIMEOUT).get("isUntitled") else None)
     stuck: dict[str, str] = {}  # guid -> the check file that left it and the runner could not delete
+    first, started = 0, time.monotonic()
+
+    def timed() -> None:
+        """Puts how long the last check file took, with the runner's sweep after it, on its rows (seconds),
+        so a result names the slow ones (slowest_checks, checks_run)."""
+        for row in rows[first:]:
+            row.setdefault("seconds", round(time.monotonic() - started, 1))
+
     for number, path in enumerate(spec_files, 1):
+        timed()
+        first, started = len(rows), time.monotonic()
         control.check()
         spec = json.loads(path.read_text(encoding="utf-8"))
         name = spec.get("title", path.stem)
@@ -616,6 +626,7 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
             exc.rows = rows + [dict(row, file=path.name) for row in getattr(exc, "rows", [])]
             exc.version, exc.file = version, path.name
             raise
+    timed()
     return rows, version
 
 
@@ -663,7 +674,7 @@ def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str
               (f"; {len(failed_checks)} check{'s' if len(failed_checks) != 1 else ''} with failures:" if failures
                else "."))
     foot = ["", posted_by(template=template)]
-    lines = [first, "", counts]
+    lines = [first, "", counts] + slowest_checks(rows)
     used = len("\n".join(lines + foot)) + 200
     shown = 0
     for name in failed_checks:
@@ -689,6 +700,31 @@ def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str
     return "\n".join(lines + checks_run(rows, limit - len("\n".join(lines + foot)) - 100) + foot)
 
 
+SLOW_SECONDS = 60  # a check file slower than this is named in a result (slowest_checks)
+LISTED_SECONDS = 10  # and one slower than this has its time in the list of the files it ran (checks_run)
+
+
+def duration(seconds: float) -> str:
+    return f"{seconds:.0f} s" if seconds < 90 else f"{seconds / 60:.1f} min"
+
+
+def check_seconds(rows: list[dict]) -> dict[str, float]:
+    """How long each check file took (run_checks puts it on its rows), by file name."""
+    return {r.get("file") or r["check"]: r["seconds"] for r in rows if isinstance(r.get("seconds"), (int, float))}
+
+
+def slowest_checks(rows: list[dict], count: int = 5) -> list[str]:
+    """A line under the counts naming the check files that took longer than SLOW_SECONDS, the slowest
+    first, and the time of all: which checks make a test long (most take a few seconds)."""
+    seconds = check_seconds(rows)
+    slow = sorted(((s, f) for f, s in seconds.items() if s >= SLOW_SECONDS), reverse=True)
+    if not slow:
+        return []
+    named = ", ".join(f"`{f}` {duration(s)}" for s, f in slow[:count])
+    more = f" and {len(slow) - count} more" if len(slow) > count else ""
+    return ["", f"The checks took {duration(sum(seconds.values()))}; the slowest: {named}{more}."]
+
+
 def checks_run(rows: list[dict], room: int) -> list[str]:
     """Which check files ran, each with its rows passed, so a result says what it tested: the pull request's
     own checks or every check, and which passed (a pull request's result only counted them). Collapsed when
@@ -707,7 +743,9 @@ def checks_run(rows: list[dict], room: int) -> list[str]:
         else:
             passed = sum(1 for r in scored if r["ok"])
             note = "".join(f"; {r['detail']}" for r in own if r["what"] in NOTES)
-            items.append(f"- `{file}`: {passed} of {len(scored)} rows passed{note}")
+            took = next((f", {duration(r['seconds'])}" for r in own
+                         if isinstance(r.get("seconds"), (int, float)) and r["seconds"] >= LISTED_SECONDS), "")
+            items.append(f"- `{file}`: {passed} of {len(scored)} rows passed{took}{note}")
     many = len(items) > 10
     title = f"The {len(items)} check file{'s' if len(items) != 1 else ''} it ran"
     head = ["", f"<details><summary>{title}</summary>", ""] if many else ["", f"{title}:", ""]
