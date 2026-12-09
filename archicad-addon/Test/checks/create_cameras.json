@@ -1,6 +1,6 @@
 {
   "title": "CreateCameras adds cameras to the path of a Camera Set with their positions, sun and pen, and refuses a two-point perspective Archicad does not keep (#2657)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "create a Camera Set",

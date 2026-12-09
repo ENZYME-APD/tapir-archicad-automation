@@ -1,6 +1,6 @@
 {
   "title": "ModifyCameras changes a camera's height, view cone, sun and pen and keeps its GUID and path, and refuses the X and Y positions and the two-point perspective Archicad does not keep (#2657)",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "create a Camera Set",
@@ -94,7 +94,8 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "refused" },
         { "path": "executionResults[0].error.code", "eq": -2130313215, "name": "APIERR_GENERAL" },
-        { "path": "executionResults[0].error.message", "contains": "Archicad did not change these values of the camera: cameraPosition, targetPosition, isTwoPointPersp.", "name": "naming the values Archicad kept" }
+        { "path": "executionResults[0].error.message", "contains": "Archicad did not change these values of the camera: cameraPosition, targetPosition, isTwoPointPersp.", "name": "naming the values Archicad kept" },
+        { "path": "executionResults[0].error.message", "contains": "The camera was put back as it was.", "name": "and the heights it took were put back" }
       ]
     },
     {
@@ -114,7 +115,8 @@
         { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.x", "contains": 801.25, "name": "camera 1 x kept (805.5 refused)" },
         { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.y", "contains": 802.5, "name": "camera 1 y kept (798.25 refused)" },
         { "path": "cameraSets[*].cameras[*].perspective.targetPosition.x", "contains": 811.25, "name": "target 1 x kept (815.75 refused)" },
-        { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.z", "contains": 3.25, "name": "camera 1 new height, which Archicad keeps" }
+        { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.z", "contains": 1.75, "name": "camera 1 old height put back (3.25 was refused with the item)" },
+        { "path": "cameraSets[*].cameras[*].perspective.targetPosition.z", "contains": 1.25, "name": "target 1 old height put back (0.75 was refused with the item)" }
       ]
     },
     {

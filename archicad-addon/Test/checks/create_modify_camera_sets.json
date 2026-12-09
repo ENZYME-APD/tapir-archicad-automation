@@ -1,19 +1,14 @@
 {
-  "title": "CreateCameraSets creates Camera Sets, one of them active, and ModifyCameraSets refuses a new name and the active set, which Archicad does not keep (#2657, #3483)",
-  "minTapir": "2.0.1",
+  "title": "CreateCameraSets creates Camera Sets, one of them active, and ModifyCameraSets refuses a new name and another active set, which Archicad does not keep, and puts the 3D projection back (#2657, #3483)",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "create set A, active, and set B",
       "command": "CreateCameraSets",
       "params": {
         "cameraSets": [
-          {
-            "name": "Tapir check set A",
-            "isActive": true
-          },
-          {
-            "name": "Tapir check set B"
-          }
+          { "name": "Tapir check set A", "isActive": true },
+          { "name": "Tapir check set B" }
         ]
       },
       "save": {
@@ -21,20 +16,9 @@
         "setB": "elements[1].elementId.guid"
       },
       "expect": [
-        {
-          "path": "elements",
-          "len": 2
-        },
-        {
-          "path": "elements[0].elementId.guid",
-          "exists": true,
-          "name": "set A created"
-        },
-        {
-          "path": "elements[1].elementId.guid",
-          "exists": true,
-          "name": "set B created"
-        }
+        { "path": "elements", "len": 2 },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "set A created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "set B created" }
       ]
     },
     {
@@ -43,85 +27,39 @@
       "creates": false,
       "params": {
         "elements": [
-          {
-            "elementId": {
-              "guid": "${setA}"
-            }
-          },
-          {
-            "elementId": {
-              "guid": "${setB}"
-            }
-          }
+          { "elementId": { "guid": "${setA}" } },
+          { "elementId": { "guid": "${setB}" } }
         ]
       },
       "expect": [
-        {
-          "path": "detailsOfElements[0].type",
-          "eq": "CamSet"
-        },
-        {
-          "path": "detailsOfElements[1].type",
-          "eq": "CamSet"
-        }
+        { "path": "detailsOfElements[0].type", "eq": "CamSet" },
+        { "path": "detailsOfElements[1].type", "eq": "CamSet" }
       ]
     },
     {
-      "id": "set A is the active set, set B is not",
+      "id": "set A is the active set",
       "command": "GetElementFields",
       "creates": false,
       "params": {
         "elements": [
-          {
-            "elementId": {
-              "guid": "${setA}"
-            }
-          },
-          {
-            "elementId": {
-              "guid": "${setB}"
-            }
-          }
+          { "elementId": { "guid": "${setA}" } },
+          { "elementId": { "guid": "${setB}" } }
         ],
-        "fields": [
-          "active",
-          "name"
-        ]
+        "fields": [ "active" ]
       },
       "expect": [
-        {
-          "path": "elementFields[0].fields.active",
-          "eq": true,
-          "name": "set A active flag"
-        },
-        {
-          "path": "elementFields[1].fields.active",
-          "eq": false,
-          "name": "set B active flag"
-        },
-        {
-          "path": "elementFields[0].fields.name",
-          "eq": "Tapir check set A",
-          "name": "set A name"
-        },
-        {
-          "path": "elementFields[1].fields.name",
-          "eq": "Tapir check set B",
-          "name": "set B name"
-        }
+        { "path": "elementFields[0].fields.active", "eq": true, "name": "set A active" },
+        { "path": "elementFields[1].fields.active", "eq": false, "name": "set B not active" }
       ]
     },
     {
-      "id": "the 3D projection has no active Camera Set (Archicad 26 GER, 29 INT, 30 GER and 30 INT read none)",
+      "id": "the 3D projection before set B is made active (Archicad 26 GER, 29 INT, 30 GER and 30 INT read no active Camera Set there)",
       "command": "Get3DProjectionSettings",
       "creates": false,
       "params": {},
+      "save": { "persp0": "isPersp" },
       "expect": [
-        {
-          "path": "activeCameraSetElementId",
-          "exists": false,
-          "name": "none, not set A"
-        }
+        { "path": "activeCameraSetElementId", "exists": false, "name": "no active Camera Set in the 3D projection" }
       ]
     },
     {
@@ -129,32 +67,12 @@
       "command": "CreateCameras",
       "params": {
         "cameras": [
-          {
-            "cameraSetElementId": {
-              "guid": "${setB}"
-            },
-            "cameraPosition": {
-              "x": 731.0,
-              "y": 760.0,
-              "z": 1.5
-            },
-            "targetPosition": {
-              "x": 741.0,
-              "y": 760.0,
-              "z": 1.5
-            }
-          }
+          { "cameraSetElementId": { "guid": "${setB}" }, "cameraPosition": { "x": 731.0, "y": 760.0, "z": 1.5 }, "targetPosition": { "x": 741.0, "y": 760.0, "z": 1.5 } }
         ]
       },
-      "save": {
-        "camB": "elements[0].elementId.guid"
-      },
+      "save": { "camB": "elements[0].elementId.guid" },
       "expect": [
-        {
-          "path": "elements[0].elementId.guid",
-          "exists": true,
-          "name": "camera created"
-        }
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "camera created" }
       ]
     },
     {
@@ -163,107 +81,49 @@
       "creates": false,
       "params": {
         "cameraSets": [
-          {
-            "cameraSetElementId": {
-              "guid": "${setB}"
-            },
-            "name": "Tapir check set B renamed"
-          }
+          { "cameraSetElementId": { "guid": "${setB}" }, "name": "Tapir check set B renamed" }
         ]
       },
       "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": false,
-          "name": "refused"
-        },
-        {
-          "path": "executionResults[0].error.code",
-          "eq": -2130313115,
-          "name": "APIERR_BADID"
-        },
-        {
-          "path": "executionResults[0].error.message",
-          "contains": "Archicad refused to rename the Camera Set",
-          "name": "says so"
-        }
+        { "path": "executionResults[0].success", "eq": false },
+        { "path": "executionResults[0].error.code", "eq": -2130313115, "name": "APIERR_BADID" },
+        { "path": "executionResults[0].error.message", "contains": "Archicad refused to rename the Camera Set" }
       ]
     },
     {
-      "id": "make set B, which has a camera, active: refused, as Archicad keeps neither its active flag (APIERR_BADID) nor the 3D projection's active set (Change3DProjectionSets answers NoError and keeps none)",
+      "id": "make set B, which has a camera, active: refused, as Archicad keeps neither its active flag nor the 3D projection's active set",
       "command": "ModifyCameraSets",
       "creates": false,
       "params": {
         "cameraSets": [
-          {
-            "cameraSetElementId": {
-              "guid": "${setB}"
-            },
-            "isActive": true
-          }
+          { "cameraSetElementId": { "guid": "${setB}" }, "isActive": true }
         ]
       },
       "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": false,
-          "name": "refused"
-        },
-        {
-          "path": "executionResults[0].error.code",
-          "eq": -2130313215,
-          "name": "APIERR_GENERAL (the read-back)"
-        },
-        {
-          "path": "executionResults[0].error.message",
-          "contains": "could not be made the active one",
-          "name": "says so"
-        }
+        { "path": "executionResults[0].success", "eq": false },
+        { "path": "executionResults[0].error.code", "eq": -2130313215, "name": "APIERR_GENERAL (the read-back)" },
+        { "path": "executionResults[0].error.message", "contains": "could not be made the active one" },
+        { "path": "executionResults[0].error.message", "contains": "The active flags and the 3D projection were put back as they were.", "name": "the 3D projection put back" }
       ]
     },
     {
-      "id": "nothing changed: set A still active, both names kept",
-      "command": "GetElementFields",
+      "id": "the 3D projection is as before",
+      "command": "Get3DProjectionSettings",
       "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${setA}"
-            }
-          },
-          {
-            "elementId": {
-              "guid": "${setB}"
-            }
-          }
-        ],
-        "fields": [
-          "active",
-          "name"
-        ]
-      },
+      "params": {},
       "expect": [
-        {
-          "path": "elementFields[0].fields.active",
-          "eq": true,
-          "name": "set A active flag"
-        },
-        {
-          "path": "elementFields[1].fields.active",
-          "eq": false,
-          "name": "set B active flag"
-        },
-        {
-          "path": "elementFields[0].fields.name",
-          "eq": "Tapir check set A",
-          "name": "set A name"
-        },
-        {
-          "path": "elementFields[1].fields.name",
-          "eq": "Tapir check set B",
-          "name": "set B name"
-        }
+        { "path": "isPersp", "eq": "${persp0}", "name": "same projection type" },
+        { "path": "activeCameraSetElementId", "exists": false, "name": "still no active Camera Set" }
+      ]
+    },
+    {
+      "id": "GetCameras shows the old names",
+      "command": "GetCameras",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "cameraSets[*].name", "contains": "Tapir check set B", "name": "set B keeps its name" },
+        { "path": "cameraSets[*].name", "contains": "Tapir check set A", "name": "set A keeps its name" }
       ]
     },
     {
@@ -272,92 +132,48 @@
       "creates": false,
       "params": {
         "cameraSets": [
-          {
-            "cameraSetElementId": {
-              "guid": "${setA}"
-            },
-            "isActive": false
-          },
-          {
-            "cameraSetElementId": {
-              "guid": "${setA}"
-            }
-          },
-          {
-            "cameraSetElementId": {
-              "guid": "00000000-0000-0000-0000-00000000BEEF"
-            },
-            "name": "nothing"
-          }
+          { "cameraSetElementId": { "guid": "${setA}" }, "isActive": false },
+          { "cameraSetElementId": { "guid": "${setA}" } },
+          { "cameraSetElementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }, "name": "nothing" }
         ]
       },
       "expect": [
-        {
-          "path": "executionResults",
-          "len": 3
-        },
-        {
-          "path": "executionResults[0].success",
-          "eq": false
-        },
-        {
-          "path": "executionResults[1].success",
-          "eq": false
-        },
-        {
-          "path": "executionResults[2].success",
-          "eq": false
-        }
+        { "path": "executionResults", "len": 3 },
+        { "path": "executionResults[0].success", "eq": false },
+        { "path": "executionResults[1].success", "eq": false },
+        { "path": "executionResults[2].success", "eq": false }
       ]
     },
     {
-      "id": "rename set A: refused too",
+      "id": "rename set A only: refused too",
       "command": "ModifyCameraSets",
       "creates": false,
       "params": {
         "cameraSets": [
-          {
-            "cameraSetElementId": {
-              "guid": "${setA}"
-            },
-            "name": "Tapir check set A renamed"
-          }
+          { "cameraSetElementId": { "guid": "${setA}" }, "name": "Tapir check set A renamed" }
         ]
       },
       "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": false,
-          "name": "refused"
-        },
-        {
-          "path": "executionResults[0].error.code",
-          "eq": -2130313115,
-          "name": "APIERR_BADID"
-        }
+        { "path": "executionResults[0].success", "eq": false },
+        { "path": "executionResults[0].error.code", "eq": -2130313115, "name": "APIERR_BADID" }
       ]
     },
     {
-      "id": "GetCameras lists both sets with their names",
-      "command": "GetCameras",
+      "id": "set A is still the active set, with its name",
+      "command": "GetElementFields",
       "creates": false,
-      "params": {},
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${setA}" } },
+          { "elementId": { "guid": "${setB}" } }
+        ],
+        "fields": [ "active", "name" ]
+      },
       "expect": [
-        {
-          "path": "cameraSets[*].name",
-          "contains": "Tapir check set A",
-          "name": "set A"
-        },
-        {
-          "path": "cameraSets[*].name",
-          "contains": "Tapir check set B",
-          "name": "set B"
-        },
-        {
-          "path": "cameraSets[*].cameras[*].cameraElementId.guid",
-          "contains": "${camB}",
-          "name": "set B's camera"
-        }
+        { "path": "elementFields[0].fields.active", "eq": true, "name": "set A active" },
+        { "path": "elementFields[1].fields.active", "eq": false, "name": "set B not active" },
+        { "path": "elementFields[0].fields.name", "eq": "Tapir check set A", "name": "set A keeps its name" },
+        { "path": "elementFields[1].fields.name", "eq": "Tapir check set B", "name": "set B keeps its name" }
       ]
     },
     {
@@ -366,18 +182,11 @@
       "creates": false,
       "params": {
         "elements": [
-          {
-            "elementId": {
-              "guid": "${setA}"
-            }
-          }
+          { "elementId": { "guid": "${setA}" } }
         ]
       },
       "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true
-        }
+        { "path": "executionResults[0].success", "eq": true }
       ]
     },
     {
@@ -386,19 +195,11 @@
       "creates": false,
       "params": {
         "cameraSets": [
-          {
-            "cameraSetElementId": {
-              "guid": "${setA}"
-            },
-            "name": "gone"
-          }
+          { "cameraSetElementId": { "guid": "${setA}" }, "name": "gone" }
         ]
       },
       "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": false
-        }
+        { "path": "executionResults[0].success", "eq": false }
       ]
     }
   ]
