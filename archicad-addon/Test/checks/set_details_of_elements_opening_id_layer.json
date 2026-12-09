@@ -5,6 +5,12 @@
   "requiresEmpty": ["Wall", "Opening"],
   "steps": [
     {
+      "id": "Archicad version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "save": { "acVersion": "version" }
+    },
+    {
       "id": "target layer",
       "command": "CreateLayers",
       "creates": false,
@@ -83,11 +89,14 @@
       },
       "expectAny": [
         {
-          "name": "id and layer set (Archicad 29), or the layer refused for the layer of the wall with only the id set (Archicad 30)",
+          "name": "id and layer set before Archicad 30; from Archicad 30 the layer refused, as Archicad keeps an Opening on the layer of its wall, with only the id set",
           "cases": [
-            [ { "path": "executionResults[0].success", "eq": true } ],
+            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "executionResults[0].success", "eq": true } ],
             [
+              { "expr": "${acVersion}", "gt": 29.5 },
               { "path": "executionResults[0].success", "eq": false },
+              { "path": "executionResults[0].error.code", "eq": -2130313115 },
+              { "path": "executionResults[0].error.message", "contains": "its layerIndex ${layerIndex} was not applied; it stayed ${wallLayerIndex}" },
               { "path": "executionResults[0].error.message", "contains": "the layer of the element it is cut into" },
               { "path": "executionResults[0].error.message", "contains": "only its id was set" }
             ]
@@ -110,10 +119,10 @@
       ],
       "expectAny": [
         {
-          "name": "on the given layer (Archicad 29), or still on the layer of its wall (Archicad 30)",
+          "name": "on the given layer before Archicad 30, still on the layer of its wall from Archicad 30",
           "cases": [
-            [ { "expr": "${readLayerIndex} - ${layerIndex}", "approx": 0 } ],
-            [ { "expr": "${readLayerIndex} - ${wallLayerIndex}", "approx": 0 } ]
+            [ { "expr": "${acVersion}", "lt": 30 }, { "expr": "${readLayerIndex} - ${layerIndex}", "approx": 0 } ],
+            [ { "expr": "${acVersion}", "gt": 29.5 }, { "expr": "${readLayerIndex} - ${wallLayerIndex}", "approx": 0 } ]
           ]
         }
       ]

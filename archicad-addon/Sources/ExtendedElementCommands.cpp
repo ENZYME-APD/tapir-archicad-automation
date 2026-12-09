@@ -16472,7 +16472,7 @@ static GS::UniString WindowOrDoorIdAndLayerSchemaFields ()
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project. Archicad 30 keeps a window or door on the layer of its wall: there a layerIndex other than the wall's is refused and nothing is created."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project. Where Archicad keeps a window or door on the layer of its wall (seen in Archicad 26 and 30), a layerIndex other than the wall's is refused and nothing is created."
                         },)";
 }
 
@@ -16747,7 +16747,7 @@ static GS::ObjectState CreateWindowsOrDoors (const GS::ObjectState& parameters,
                 continue;
             }
 
-            // Archicad 30 puts a new window or door on the layer of its wall, whatever layer it was
+            // Archicad 26 and 30 were seen to put a new window or door on the layer of its wall, whatever layer it was
             // given (and keeps it there, see SetDetailsOfElements). A layerIndex that was not applied
             // leaves no window or door on another layer than asked for: the new one is deleted again.
             Int32 requestedLayerIndex = 0;
@@ -16761,7 +16761,7 @@ static GS::ObjectState CreateWindowsOrDoors (const GS::ObjectState& parameters,
                     ACAPI_Element_Delete ({ element.header.guid });
                     elements.Push (CreateErrorResponse (APIERR_REFUSEDPAR, GS::UniString::Printf (
                         "Archicad put the new %s on layer %d, the layer of its wall (%d), not on layerIndex %d, so it was not created: "
-                        "Archicad 30 keeps a window or door on the layer of its wall. Give the layerIndex of the wall, or put the wall on that layer first.",
+                        "this Archicad keeps a window or door on the layer of its wall. Give the layerIndex of the wall, or put the wall on that layer first.",
                         noun, static_cast<int> (GetAttributeIndex (createdHead.layer)), static_cast<int> (wallLayerIndex), static_cast<int> (requestedLayerIndex))));
                     continue;
                 }

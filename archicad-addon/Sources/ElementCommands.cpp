@@ -6973,10 +6973,10 @@ struct RequestedDrawingSettings {
     }
 };
 
-// Archicad 30 keeps a window, door, skylight or Opening on the layer of the element it is cut into:
+// Archicad 30 (and 26 for windows and doors) keeps a window, door, skylight or Opening on the layer of the element it is cut into:
 // a new layer of the opening itself is not kept (a window's) or refused (an Opening's), and a new
 // layer of the wall moves its openings with it.
-static const char* const OpeningFollowsHostLayerNote = "Archicad 30 keeps a window, door, skylight or Opening on the layer of the element it is cut into; set the layer of that element instead.";
+static const char* const OpeningFollowsHostLayerNote = "This Archicad keeps a window, door, skylight or Opening on the layer of the element it is cut into; set the layer of that element instead.";
 
 // Reported live (#2824): ACAPI_Element_Change returns NoError for a new layer or story of a
 // Curtain Wall frame or panel and keeps the old one, because these parts follow their Curtain
