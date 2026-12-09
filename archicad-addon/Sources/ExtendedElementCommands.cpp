@@ -30513,7 +30513,10 @@ GSErrCode ApplyFavoriteToElementDefaults (const GS::UniString& favoriteName, API
 #else
     const API_ElemTypeID favoriteTypeId = favorite.element.header.typeID;
 #endif
-    if (favoriteTypeId != expectedTypeId) {
+    // The Arc and the Circle are one tool, and Archicad keeps a full circle as an Arc, so a favorite
+    // made from a circle is an Arc favorite (#3814): it serves CreateCircles as well as CreateArcs.
+    const auto isArcOrCircle = [] (API_ElemTypeID typeId) { return typeId == API_ArcID || typeId == API_CircleID; };
+    if (favoriteTypeId != expectedTypeId && !(isArcOrCircle (favoriteTypeId) && isArcOrCircle (expectedTypeId))) {
         disposeFavoriteMemos ();
         return APIERR_REFUSEDPAR;
     }

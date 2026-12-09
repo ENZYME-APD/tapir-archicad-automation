@@ -3673,7 +3673,7 @@ GS::Optional<GS::UniString> CreateCirclesCommand::GetInputParametersSchema () co
                     },
                     "radius": {
                         "type": "number",
-                        "description": "Radius of the circle. An item with a radius of 0 or less is refused and creates nothing. The new element is read back, and the item fails when Archicad did not store it as a Circle."
+                        "description": "Radius of the circle. An item with a radius of 0 or less is refused and creates nothing. The new element is read back, and the item fails when Archicad did not store a full circle. Archicad keeps a full circle as an Arc whose whole flag is set, so GetDetailsOfElements may give its type as Arc."
                     },)") + LineFamilySettingsSchemaProperties +R"(
                 },
                 "additionalProperties": false,
@@ -3715,17 +3715,14 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     }
     element.circle.angle = 0.0;
     element.circle.ratio = 1.0;
-    // Arcs and circles share one element structure. whole is output only for a create (APIdefs_Elements.h):
-    // setting it alone still stored an Arc, from the begAng/endAng of the Arc/Circle tool defaults
-    // (tested on AC30, #3814). So the angles are set to a full turn too; AfterCreateWithReason turns an
-    // Arc Archicad stored anyway into a Circle as the DevKit's Do_Arc_Edit does, with whole in the mask.
+    // Arcs and circles share one element structure, and Archicad keeps a full circle as an Arc
+    // with whole set, as the DevKit's Interface_Functions example makes its circles: an item asked
+    // for as a Circle, with whole and these angles, was stored as an Arc with whole true on AC29
+    // and AC30 (#3814). The angles span a full turn, so the circle is not cut to the angles of the
+    // Arc/Circle tool defaults, and the type is set again after the defaults, as Do_CreateCircle asks.
     element.circle.begAng = 0.0;
     element.circle.endAng = 2.0 * 3.14159265358979323846;
     element.circle.whole = true;
-    // The Arc and the Circle share one tool, and its defaults can come back from
-    // ACAPI_Element_GetDefaults with the Arc type, which ACAPI_Element_Create then makes:
-    // setting whole and the angles still stored an Arc on AC30 (#3814). So the type is
-    // set again after the defaults were read, as the DevKit's Do_CreateCircle asks for it.
 #ifdef ServerMainVers_2600
     element.header.type = API_CircleID;
 #else
@@ -3737,45 +3734,25 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     return SetLineFamilySettingsParameters (parameters, element.circle.linePen, element.circle.ltypeInd, element.circle.roomSeparator, checkedDetermination);
 }
 
-GSErrCode CreateCirclesCommand::AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+GSErrCode CreateCirclesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
 {
-    // A circle that Archicad stored as an Arc is no circle: it took arrowheads, and a favorite made
-    // from it was an Arc favorite (#3814). An Arc is turned into a Circle as the DevKit's Do_Arc_Edit
-    // toggles them, with ACAPI_Element_Change and whole in the mask, before the lineCategory is written.
-    // What Archicad stored and answered is kept for the error below, so a failed item says why.
-    API_Element stored = {};
-    stored.header.guid = newElementGuid;
-    const GSErrCode storedErr = ACAPI_Element_Get (&stored);
-    const API_ElemTypeID createdType = storedErr == NoError ? GetElemTypeId (stored.header) : API_ZombieElemID;
-    GS::UniString changeText;
-    if (storedErr == NoError && createdType == API_ArcID) {
-        const bool createdWhole = stored.arc.whole;
-        const double createdBegAng = stored.arc.begAng;
-        const double createdEndAng = stored.arc.endAng;
-        API_Element mask = {};
-        ACAPI_ELEMENT_MASK_CLEAR (mask);
-        ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, whole);
-        stored.arc.whole = true;
-        const GSErrCode changeErr = ACAPI_Element_Change (&stored, &mask, nullptr, 0, true);
-        changeText = "; it was created as an Arc (asked for " + GetElementTypeNonLocalizedName (GetElemTypeId (requestedElement.header)) +
-            GS::UniString::Printf (", whole %s, begAng %.4f, endAng %.4f) and setting whole answered error %d",
-                createdWhole ? "true" : "false", createdBegAng, createdEndAng, static_cast<int> (changeErr));
-    }
-
     const GSErrCode err = ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
     if (err != NoError) {
         return err;
     }
-    // The item fails instead of answering success when it is still no Circle.
-    API_Elem_Head head = {};
-    head.guid = newElementGuid;
-    const GSErrCode headErr = ACAPI_Element_GetHeader (&head);
-    if (headErr != NoError) {
-        failureReason = "its type could not be read back";
-        return headErr;
+    // The item fails instead of answering success when Archicad stored no full circle: a Circle,
+    // or an Arc with whole set, which is how Archicad keeps a full circle (#3814).
+    API_Element stored = {};
+    stored.header.guid = newElementGuid;
+    const GSErrCode storedErr = ACAPI_Element_Get (&stored);
+    if (storedErr != NoError) {
+        failureReason = "it could not be read back";
+        return storedErr;
     }
-    if (GetElemTypeId (head) != API_CircleID) {
-        failureReason = "Archicad stored it as " + GetElementTypeNonLocalizedName (GetElemTypeId (head)) + ", not as a Circle" + changeText;
+    const API_ElemTypeID storedType = GetElemTypeId (stored.header);
+    if (storedType != API_CircleID && !(storedType == API_ArcID && stored.arc.whole)) {
+        failureReason = "Archicad stored it as " + GetElementTypeNonLocalizedName (storedType) + ", not as a full circle" +
+            GS::UniString::Printf (" (begAng %.4f, endAng %.4f)", stored.arc.begAng, stored.arc.endAng);
         return APIERR_GENERAL;
     }
     return NoError;

@@ -7336,7 +7336,8 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                             continue;
                         }
                         if (requestedLineCategory.HasValue ()) ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, determination);
-                        if (GetElemTypeId (elem.header) == API_CircleID &&
+                        // Archicad keeps a full circle as an Arc with whole set (#3814): it has no ends either.
+                        if ((GetElemTypeId (elem.header) == API_CircleID || elem.arc.whole) &&
                             (typeSpecificDetails->Contains ("startArrow") || typeSpecificDetails->Contains ("endArrow") || typeSpecificDetails->Contains ("linkedArrowAttributes"))) {
                             ACAPI_DisposeElemMemoHdls (&clipMemo);
                             executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "A Circle has no ends, so it takes no startArrow, endArrow or linkedArrowAttributes."));
