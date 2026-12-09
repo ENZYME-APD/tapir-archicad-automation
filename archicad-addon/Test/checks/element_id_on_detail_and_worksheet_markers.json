@@ -1,8 +1,14 @@
 {
-  "title": "The Element ID of a Detail or Worksheet marker is written by SetElementInfoStrings and by SetDetailsOfElements and read back by GetDetailsOfElements (#3941: refused in Archicad 26 GER)",
+  "title": "The Element ID of a Detail or Worksheet marker is written by SetElementInfoStrings and by SetDetailsOfElements and read back by GetDetailsOfElements; Archicad 26 refuses it on both markers, with a message (#3941)",
   "minTapir": "2.0.1",
   "requiresEmpty": [ "Detail", "Worksheet" ],
   "steps": [
+    {
+      "id": "Archicad version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "save": { "acVersion": "version" }
+    },
     {
       "id": "floor plan, story 0",
       "command": "ChangeWindow",
@@ -81,9 +87,21 @@
           { "elementId": { "guid": "${wm}" }, "details": { "id": "TapirCheck worksheet id" } }
         ]
       },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "worksheet marker Element ID accepted" },
-        { "path": "executionResults[0].error.message", "exists": false, "name": "worksheet marker: no refusal (its message shows why when there is one)" }
+      "expectAny": [
+        {
+          "name": "worksheet marker Element ID accepted, or refused with Archicad's reason in Archicad 26 and older",
+          "cases": [
+            [
+              { "path": "executionResults[0].success", "eq": true },
+              { "path": "executionResults[0].error.message", "exists": false }
+            ],
+            [
+              { "expr": "${acVersion}", "lt": 26.5 },
+              { "path": "executionResults[0].success", "eq": false },
+              { "path": "executionResults[0].error.message", "exists": true }
+            ]
+          ]
+        }
       ]
     },
     {
@@ -95,9 +113,21 @@
           { "elementId": { "guid": "${dmA}" }, "infoString": "TapirCheck info string" }
         ]
       },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "the Element ID call accepts a detail marker" },
-        { "path": "executionResults[0].error.message", "exists": false, "name": "SetElementInfoStrings: no refusal (its message shows why when there is one)" }
+      "expectAny": [
+        {
+          "name": "the Element ID call accepts a detail marker, or refuses it with Archicad's reason in Archicad 26 and older",
+          "cases": [
+            [
+              { "path": "executionResults[0].success", "eq": true },
+              { "path": "executionResults[0].error.message", "exists": false }
+            ],
+            [
+              { "expr": "${acVersion}", "lt": 26.5 },
+              { "path": "executionResults[0].success", "eq": false },
+              { "path": "executionResults[0].error.message", "exists": true }
+            ]
+          ]
+        }
       ]
     },
     {
@@ -109,9 +139,21 @@
           { "elementId": { "guid": "${dmB}" }, "details": { "id": "TapirCheck detail id" } }
         ]
       },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "detail marker Element ID accepted" },
-        { "path": "executionResults[0].error.message", "exists": false, "name": "detail marker: no refusal (its message shows why when there is one)" }
+      "expectAny": [
+        {
+          "name": "detail marker Element ID accepted, or refused with Archicad's reason in Archicad 26 and older",
+          "cases": [
+            [
+              { "path": "executionResults[0].success", "eq": true },
+              { "path": "executionResults[0].error.message", "exists": false }
+            ],
+            [
+              { "expr": "${acVersion}", "lt": 26.5 },
+              { "path": "executionResults[0].success", "eq": false },
+              { "path": "executionResults[0].error.message", "exists": true }
+            ]
+          ]
+        }
       ]
     },
     {
@@ -120,10 +162,30 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${dmA}" } }, { "elementId": { "guid": "${dmB}" } }, { "elementId": { "guid": "${wm}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].id", "eq": "TapirCheck info string", "name": "SetElementInfoStrings' Element ID kept on the detail marker" },
-        { "path": "detailsOfElements[1].id", "eq": "TapirCheck detail id", "name": "SetDetailsOfElements' Element ID kept on the detail marker" },
-        { "path": "detailsOfElements[2].id", "eq": "TapirCheck worksheet id", "name": "SetDetailsOfElements' Element ID kept on the worksheet marker" },
         { "path": "detailsOfElements[1].details.detailIdStr", "eq": "TEI-2", "name": "the reference ID is left alone" }
+      ],
+      "expectAny": [
+        {
+          "name": "SetElementInfoStrings' Element ID kept on the detail marker, or not in Archicad 26 and older, which refused it",
+          "cases": [
+            [ { "path": "detailsOfElements[0].id", "eq": "TapirCheck info string" } ],
+            [ { "expr": "${acVersion}", "lt": 26.5 }, { "path": "detailsOfElements[0].id", "ne": "TapirCheck info string" } ]
+          ]
+        },
+        {
+          "name": "SetDetailsOfElements' Element ID kept on the detail marker, or not in Archicad 26 and older, which refused it",
+          "cases": [
+            [ { "path": "detailsOfElements[1].id", "eq": "TapirCheck detail id" } ],
+            [ { "expr": "${acVersion}", "lt": 26.5 }, { "path": "detailsOfElements[1].id", "ne": "TapirCheck detail id" } ]
+          ]
+        },
+        {
+          "name": "SetDetailsOfElements' Element ID kept on the worksheet marker, or not in Archicad 26 and older, which refused it",
+          "cases": [
+            [ { "path": "detailsOfElements[2].id", "eq": "TapirCheck worksheet id" } ],
+            [ { "expr": "${acVersion}", "lt": 26.5 }, { "path": "detailsOfElements[2].id", "ne": "TapirCheck worksheet id" } ]
+          ]
+        }
       ]
     }
   ]
