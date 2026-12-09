@@ -3,39 +3,6 @@
 
 #include "Polygon2D.hpp"
 
-// The 3D model is only generated and read from the floor plan and the 3D window: with a section,
-// elevation, worksheet or layout active, ACAPI_ModelAccess_GenerateModelWithSeparateComponents
-// and ACAPI_ModelAccess_Get3DInfo fail with APIERR_BADDATABASE (#3573). So the current database
-// (not the visible window) is the floor plan while the guard lives, unless the floor plan or the
-// 3D window is current already, and the previous one is put back on every exit path.
-class FloorPlanDatabaseFor3DModel
-{
-public:
-    FloorPlanDatabaseFor3DModel ()
-    {
-        API_DatabaseInfo currentDatabase = {};
-        if (ACAPI_Database_GetCurrentDatabase (&currentDatabase) == NoError &&
-            currentDatabase.typeID != APIWind_3DModelID)
-        {
-            SwitchCurrentDatabaseToFloorPlan (previousDatabase, switched);
-        }
-    }
-
-    ~FloorPlanDatabaseFor3DModel ()
-    {
-        if (switched) {
-            ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
-        }
-    }
-
-    FloorPlanDatabaseFor3DModel (const FloorPlanDatabaseFor3DModel&) = delete;
-    FloorPlanDatabaseFor3DModel& operator= (const FloorPlanDatabaseFor3DModel&) = delete;
-
-private:
-    API_DatabaseInfo    previousDatabase = {};
-    bool                switched = false;
-};
-
 #ifdef ServerMainVers_2800
 #include "Model.hpp"
 #include "ModelElement.hpp"
@@ -312,7 +279,7 @@ GS::ObjectState GetElementConnectionsCommand::Execute (const GS::ObjectState& pa
         return response;
     }
 
-    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
+    const ModelDatabaseScope modelDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");
@@ -468,7 +435,7 @@ GS::ObjectState GetBodyMaterialsOfElementsCommand::Execute (const GS::ObjectStat
         return response;
     }
 
-    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
+    const ModelDatabaseScope modelDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");
@@ -622,7 +589,7 @@ static GS::ObjectState GetCutPolygonsOfElementsFrom3DBodies (const GS::ObjectSta
     cutPlane.axisZ = { z.x, z.y, z.z };
 
     // ACAPI_ModelAccess_Get3DInfo works from the floor plan and the 3D window only.
-    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
+    const ModelDatabaseScope modelDatabase;
 
     GS::ObjectState response;
     const auto& cutPolygons = response.AddList<GS::ObjectState> ("cutPolygons");
@@ -751,7 +718,7 @@ GS::ObjectState GetCutPolygonsOfElementsCommand::Execute (const GS::ObjectState&
         return response;
     }
 
-    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
+    const ModelDatabaseScope modelDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");
@@ -931,7 +898,7 @@ GS::ObjectState GetSurfaceTypesOfElementsCommand::Execute (const GS::ObjectState
         return response;
     }
 
-    const FloorPlanDatabaseFor3DModel floorPlanDatabase;
+    const ModelDatabaseScope modelDatabase;
     const TemporarySight temporarySight;
     if (temporarySight.GetError () != NoError) {
         return CreateErrorResponse (temporarySight.GetError (), "Failed to create a temporary sight for the 3D model");
