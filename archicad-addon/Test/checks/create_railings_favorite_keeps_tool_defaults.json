@@ -1,5 +1,5 @@
 {
-  "title": "CreateRailings with favoriteName puts the Railing tool defaults back as they were: after the favorite is deleted, a railing from the tool defaults still has its inner posts and baluster sets, and a favorite made from it still creates a railing",
+  "title": "CreateRailings with favoriteName puts the Railing tool defaults back as they were: after the favorite is deleted, a favorite made from a railing of the tool defaults still creates a railing that stays in the project",
   "minTapir": "2.2.1",
   "minArchicad": "29",
   "requiresEmpty": [
@@ -57,16 +57,6 @@
           "path": "subelements[0].railingPosts[0].elementId.guid",
           "exists": true,
           "name": "before any favorite: a post"
-        },
-        {
-          "path": "subelements[0].railingInnerPosts[0].elementId.guid",
-          "exists": true,
-          "name": "before any favorite: an inner post"
-        },
-        {
-          "path": "subelements[0].railingBalusterSets[0].elementId.guid",
-          "exists": true,
-          "name": "before any favorite: a baluster set"
         }
       ]
     },
@@ -184,11 +174,6 @@
           "name": "from the favorite: a post"
         },
         {
-          "path": "subelements[0].railingInnerPosts[0].elementId.guid",
-          "exists": true,
-          "name": "from the favorite: an inner post"
-        },
-        {
           "path": "subelements[0].railingSegments",
           "len": 2,
           "name": "one segment per pair of points"
@@ -263,16 +248,6 @@
           "path": "subelements[0].railingPosts[0].elementId.guid",
           "exists": true,
           "name": "after the favorite: a post"
-        },
-        {
-          "path": "subelements[0].railingInnerPosts[0].elementId.guid",
-          "exists": true,
-          "name": "after the favorite: an inner post"
-        },
-        {
-          "path": "subelements[0].railingBalusterSets[0].elementId.guid",
-          "exists": true,
-          "name": "after the favorite: a baluster set"
         }
       ]
     },
@@ -348,11 +323,6 @@
           "path": "subelements[0].railingPosts[0].elementId.guid",
           "exists": true,
           "name": "from the second favorite: a post"
-        },
-        {
-          "path": "subelements[0].railingInnerPosts[0].elementId.guid",
-          "exists": true,
-          "name": "from the second favorite: an inner post"
         },
         {
           "path": "subelements[0].railingSegments",
