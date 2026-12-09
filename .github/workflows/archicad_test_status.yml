@@ -150,10 +150,23 @@ jobs:
           # standing, and an INT pass replaces such a failure (the newest status of a context
           # is the one auto-merge reads), whichever comes first.
           previous=$(gh api "repos/$REPO/commits/$head/statuses?per_page=100" \
-            --jq "[.[] | select(.context == \"archicad-test/AC$version\")] | max_by(.id) // {} | \"\\(.state // \"\")\t\\(.description // \"\")\"" \
+            --jq "[.[] | select(.context == \"archicad-test/AC$version\")] | max_by(.id) // {} | \"\\(.state // \"\")\t\\(.description // \"\")\t\\(.target_url // \"\")\"" \
             2>/dev/null || true)
           previousState=${previous%%$'\t'*}
-          previousDescription=${previous#*$'\t'}
+          previousRest=${previous#*$'\t'}
+          previousDescription=${previousRest%%$'\t'*}
+          previousUrl=${previousRest#*$'\t'}
+          # A status set before the language was put in it ("FAIL 11/12, tested by ...") still
+          # names its result comment, whose first line says the language ("tapir-test: AC30 GER FAIL ...").
+          old_fail_re='^FAIL [0-9]+/[0-9]+, '
+          if [ "$previousState" = failure ] && [[ "$previousDescription" =~ $old_fail_re ]] \
+             && [[ "$previousUrl" =~ \#issuecomment-([0-9]+)$ ]]; then
+            previousLanguage=$(gh api "repos/$REPO/issues/comments/${BASH_REMATCH[1]}" --jq '.body' 2>/dev/null \
+              | head -n 1 | sed -nE 's/^tapir-test: AC[0-9]+ ([A-Za-z_-]{2,8}) (PASS|FAIL) .*/\1/p' || true)
+            if [ -n "$previousLanguage" ]; then
+              previousDescription="${previousDescription%%,*} ${previousLanguage^^},${previousDescription#*,}"
+            fi
+          fi
           int_re='^PASS [0-9]+/[0-9]+ INT, .*trusted tester$'
           if [ "$status" = failure ] && [ -n "$language" ] && [ "$language" != INT ] \
              && [ "$previousState" = success ] && [[ "$previousDescription" =~ $int_re ]]; then

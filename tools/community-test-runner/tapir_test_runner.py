@@ -1923,8 +1923,29 @@ class GitHub:
             return []
         return sorted((s["context"].split("/", 1)[1] for s in statuses
                        if str(s.get("context", "")).startswith("archicad-test/") and s.get("state") == "failure"
-                       and not (language.upper() == INT_DECIDES and other_language_failure(s.get("description")))),
+                       and not (language.upper() == INT_DECIDES and self.other_language_status(s))),
                       key=lambda v: int(re.sub(r"\D", "", v) or 0))
+
+    def other_language_status(self, status: dict) -> bool:
+        """Whether a failed archicad-test status is a failure in another language's Archicad than INT_DECIDES.
+        A status set before the language was in its description (9 Dec 2026, "FAIL 11/12, tested by ...") is
+        read from the result comment it links to, whose first line names the language."""
+        description = str(status.get("description") or "")
+        if re.match(r"FAIL \d+/\d+ [A-Z]{2,8},", description):
+            return other_language_failure(description)
+        m = re.search(r"#issuecomment-(\d+)$", str(status.get("target_url") or ""))
+        if not m:
+            return False
+        cache = self.__dict__.setdefault("_result_languages", {})
+        if m.group(1) not in cache:
+            try:
+                body = str(self._request(f"issues/comments/{m.group(1)}").get("body") or "")
+            except (OSError, ValueError, RuntimeError):
+                return False  # unknown: counted, as before
+            first = re.match(r"tapir-test: AC\d+ (?:([A-Za-z_-]{2,8}) )?(?:PASS|FAIL) ", body)
+            cache[m.group(1)] = (first.group(1) or "").upper() if first else ""
+        language = cache[m.group(1)]
+        return bool(language) and language != INT_DECIDES
 
     def login(self) -> str:
         return self._request("https://api.github.com/user")["login"]

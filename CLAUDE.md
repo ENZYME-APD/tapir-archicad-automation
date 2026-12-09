@@ -382,7 +382,7 @@ python test_examples.py
   when labelled without one). A runner tests a commit no further once it failed on one version (a failed `archicad-test/*`
   status, alone or as a member of a combined build: one failure keeps it from merging, so testers' time goes
   to its next commit), except that an INT runner still tests a commit that failed only in another language
-  (below). The international Archicad decides: a trusted tester's INT pass of a version outweighs a failure
+  (below; an older status without the language is read from the result comment it links). The international Archicad decides: a trusted tester's INT pass of a version outweighs a failure
   there in another language's Archicad (GER, FRA, ...), whose template and names differ.
   `archicad_test_status.yml` puts the language in the status (`FAIL 3/5 GER, tested by ...`), leaves a trusted
   INT pass standing when another language fails, replaces such a failure with a trusted INT pass (and starts a
