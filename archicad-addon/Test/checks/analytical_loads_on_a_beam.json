@@ -1,5 +1,5 @@
 {
-  "title": "CreateAnalyticalLoads puts a point and an edge load on a beam's curve member without Archicad exiting (#3650), GetAnalyticalLoads reads them back, and both fail on bad input",
+  "title": "CreateAnalyticalLoads puts a point and an edge load on a beam's curve member without Archicad exiting (#3650), GetAnalyticalLoads reads them back, an edge load's curve is refused on an Edge part (#3651), and both fail on bad input",
   "minTapir": "1.8.1",
   "minArchicad": "27",
   "skip": {"issue": 3650, "why": "CreateAnalyticalLoads makes Archicad 27 to 30 quit on the point load on the beam's curve member, so the checks after it never ran in the tests of main"},
@@ -44,6 +44,19 @@
       "save": {
         "beam": "elements[0].elementId.guid"
       }
+    },
+    {
+      "id": "make it load-bearing, so it becomes a member in any template",
+      "command": "SetCategoryValuesOfElements",
+      "creates": false,
+      "params": {
+        "elementCategoryValues": [
+          { "elementId": { "guid": "${beam}" }, "type": "StructuralFunction", "categoryValueId": { "guid": "C852BD7D-1198-2802-7E37-E4925B997B8B" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "beam load-bearing" }
+      ]
     },
     {
       "id": "update the Structural Analytical Model of the current view",
@@ -120,8 +133,7 @@
                 "endValue": { "x": 0.0, "y": 0.0, "z": -2000.0 }
               },
               "loadedMemberPartRef": { "elemGuid": { "guid": "${beam}" }, "partRefType": "Edge" }
-            },
-            "customData": { "curve": [ "${curve}" ] }
+            }
           }
         ]
       },
@@ -131,6 +143,34 @@
       "expect": [
         { "path": "elements", "len": 1, "name": "one item per load" },
         { "path": "elements[0].elementId.guid", "exists": true, "name": "edge load created" }
+      ]
+    },
+    {
+      "id": "[edge load on the Edge with the one curve it was given: refused, Archicad stores a curve only for a CustomEdge load]",
+      "command": "CreateAnalyticalLoads",
+      "creates": false,
+      "params": {
+        "loads": [
+          {
+            "edgeLoad": {
+              "loadSettings": {
+                "loadCaseId": { "guid": "${case}" },
+                "loadForceType": "Force",
+                "loadDistributionType": "Uniform",
+                "coordinateSystemType": "Global",
+                "startValue": { "x": 0.0, "y": 0.0, "z": -1000.0 },
+                "endValue": { "x": 0.0, "y": 0.0, "z": -1000.0 }
+              },
+              "loadedMemberPartRef": { "elemGuid": { "guid": "${beam}" }, "partRefType": "Edge" }
+            },
+            "customData": { "curve": [ "${curve}" ] }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one item per load" },
+        { "path": "elements[0].elementId", "exists": false, "name": "edge load: the one curve it was given is not dropped silently" },
+        { "path": "elements[0].error.message", "contains": "customData is not stored", "name": "edge load: error item naming customData" }
       ]
     },
     {

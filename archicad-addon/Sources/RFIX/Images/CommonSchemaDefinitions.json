@@ -35292,7 +35292,7 @@
     },
     "AnalyticalEdgeLoadCustomData": {
         "type": "object",
-        "description": "The curve of an analytical edge load. CreateAnalyticalLoads needs at least one curve, and stores it only for a load on a CustomEdge part.",
+        "description": "The curve of an analytical edge load on a CustomEdge part. CreateAnalyticalLoads needs at least one curve for such a load, and refuses customData for a load on any other part, for which Archicad does not store it.",
         "properties": {
             "curve": {
                 "type": "array",
@@ -35308,7 +35308,7 @@
     },
     "AnalyticalSurfaceLoadCustomData": {
         "type": "object",
-        "description": "The contour of an analytical surface load. CreateAnalyticalLoads needs at least one curve, and stores it only for a load on a CustomSurface part.",
+        "description": "The contour of an analytical surface load on a CustomSurface part. CreateAnalyticalLoads needs at least one curve for such a load, and refuses customData for a load on any other part, for which Archicad does not store it.",
         "properties": {
             "contour": {
                 "type": "array",

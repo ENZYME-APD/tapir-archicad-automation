@@ -1,0 +1,141 @@
+{
+  "title": "CreateAnalyticalLoads refuses an edge load's curve on an Edge part, which Archicad would not store, and needs one on a CustomEdge part (#3651); nothing is created, so it runs while #3650 is open",
+  "minTapir": "2.1.0",
+  "minArchicad": "27",
+  "requiresEmpty": ["Wall", "Slab", "Stair", "Roof", "Zone", "Beam", "Column"],
+  "steps": [
+    {
+      "id": "load group",
+      "command": "CreateAnalyticalLoadGroups",
+      "creates": false,
+      "params": {
+        "loadGroups": [
+          { "name": "Tapir check custom data group", "groupType": "VariableLoad", "relation": "StandardRelation", "loadType": "" }
+        ]
+      },
+      "save": {
+        "group": "loadGroupIds[0].loadGroupId.guid"
+      }
+    },
+    {
+      "id": "load case",
+      "command": "CreateAnalyticalLoadCases",
+      "creates": false,
+      "params": {
+        "loadCases": [
+          { "name": "Tapir check custom data case", "description": "", "actionType": "VariableAction",
+            "loadGroupId": { "guid": "${group}" }, "loadType": "StaticLoad" }
+        ]
+      },
+      "save": {
+        "case": "loadCaseIds[0].loadCaseId.guid"
+      }
+    },
+    {
+      "id": "beam",
+      "command": "CreateBeams",
+      "params": {
+        "beamsData": [
+          { "begCoordinate": { "x": 720.0, "y": 720.0 }, "endCoordinate": { "x": 726.0, "y": 720.0 }, "zCoordinate": 3.0,
+            "width": 0.3, "height": 0.5, "isWidthAndHeightLinked": false, "anchorPoint": "TopCenter" }
+        ]
+      },
+      "save": {
+        "beam": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "make it load-bearing, so it becomes a member in any template",
+      "command": "SetCategoryValuesOfElements",
+      "creates": false,
+      "params": {
+        "elementCategoryValues": [
+          { "elementId": { "guid": "${beam}" }, "type": "StructuralFunction", "categoryValueId": { "guid": "C852BD7D-1198-2802-7E37-E4925B997B8B" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "beam load-bearing" }
+      ]
+    },
+    {
+      "id": "update the Structural Analytical Model of the current view",
+      "command": "UpdateAnalyticalModel",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "the beam's curve",
+      "command": "GetAnalyticalMemberDetails",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${beam}" } } ]
+      },
+      "save": {
+        "curve": "analyticalMembers[0].curveMember.curve"
+      },
+      "expect": [
+        { "path": "analyticalMembers[0].curveMember.curve", "exists": true, "name": "the beam is a curve member" }
+      ]
+    },
+    {
+      "id": "[edge load on the Edge with the one curve it was given; edge load on a CustomEdge without a curve]",
+      "command": "CreateAnalyticalLoads",
+      "creates": false,
+      "params": {
+        "loads": [
+          {
+            "edgeLoad": {
+              "loadSettings": {
+                "loadCaseId": { "guid": "${case}" },
+                "loadForceType": "Force",
+                "loadDistributionType": "Uniform",
+                "coordinateSystemType": "Global",
+                "startValue": { "x": 0.0, "y": 0.0, "z": -1000.0 },
+                "endValue": { "x": 0.0, "y": 0.0, "z": -1000.0 }
+              },
+              "loadedMemberPartRef": { "elemGuid": { "guid": "${beam}" }, "partRefType": "Edge" }
+            },
+            "customData": { "curve": [ "${curve}" ] }
+          },
+          {
+            "edgeLoad": {
+              "loadSettings": {
+                "loadCaseId": { "guid": "${case}" },
+                "loadForceType": "Force",
+                "loadDistributionType": "Uniform",
+                "coordinateSystemType": "Global",
+                "startValue": { "x": 0.0, "y": 0.0, "z": -1000.0 },
+                "endValue": { "x": 0.0, "y": 0.0, "z": -1000.0 }
+              },
+              "loadedMemberPartRef": { "elemGuid": { "guid": "${beam}" }, "partRefType": "CustomEdge" }
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements", "len": 2, "name": "one item per load" },
+        { "path": "elements[0].elementId", "exists": false, "name": "edge load on the Edge: the curve it was given is not dropped silently" },
+        { "path": "elements[0].error.message", "contains": "customData is not stored", "name": "edge load on the Edge: error item naming customData" },
+        { "path": "elements[1].elementId", "exists": false, "name": "edge load on a CustomEdge without a curve: not created" },
+        { "path": "elements[1].error.message", "contains": "needs customData", "name": "edge load on a CustomEdge without a curve: error item" }
+      ]
+    },
+    {
+      "id": "Archicad still answers",
+      "command": "GetAnalyticalMembers",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "curveMembers", "exists": true }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${beam}" } } ] } },
+    { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case}" } } ] } },
+    { "command": "DeleteAnalyticalLoadGroups", "params": { "loadGroupIds": [ { "loadGroupId": { "guid": "${group}" } } ] } }
+  ]
+}

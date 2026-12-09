@@ -1819,11 +1819,25 @@ GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS, const Analy
             false, [] (API_ElementMemo&) -> GSErrCode { return NoError; });
     }
 
-    const GS::ObjectState* customDataOS = nullptr;
-    GS::Optional<GS::ObjectState> error = GetObjectField (itemOS, "An edge or a surface load", "customData", customDataOS);
-    if (error.HasValue ()) {
-        return *error;
-    }
+    // Archicad keeps the custom data (the curve of an edge load, the contour of a surface load) only
+    // with a load on a custom part (CustomEdge, CustomSurface); a load on any other part follows the
+    // member's own edge or surface and gets no memo (see CreateAnalyticalLoadElement). So customData
+    // is required for a custom part and refused for any other one, instead of being dropped (#3651).
+    const GS::ObjectState* customDataOS = itemOS.Get ("customData");
+    // An empty list (as GetAnalyticalLoads returns it for a load on another part) loses nothing.
+    const auto checkCustomData = [&] (bool isCustomPart, const char* customPart, const char* loadName, const char* listName) -> GS::Optional<GS::ObjectState> {
+        if (isCustomPart && customDataOS == nullptr) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("A %s on a %s part needs customData.", loadName, customPart));
+        }
+        GS::Array<GS::ObjectState> curves;
+        if (!isCustomPart && customDataOS != nullptr && (!customDataOS->Get (listName, curves) || !curves.IsEmpty ())) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf (
+                "customData is not stored for this %s: Archicad keeps it only for a load on a %s part, a load on any other part follows the member's own geometry. Leave customData out.",
+                loadName, customPart));
+        }
+        return GS::NoValue;
+    };
+    GS::Optional<GS::ObjectState> error;
 
     if (edgeLoadOS != nullptr) {
         API_AnalyticalEdgeLoadType edgeLoad {};
@@ -1831,17 +1845,23 @@ GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS, const Analy
         if (!error.HasValue ()) {
             error = CheckLoadedMember (members, edgeLoad.loadedMemberPartRef);
         }
+        const bool isCustomEdge = edgeLoad.loadedMemberPartRef.partRefType == API_AMPartRef_CustomEdge;
+        if (!error.HasValue ()) {
+            error = checkCustomData (isCustomEdge, "CustomEdge", "edge load", "curve");
+        }
         if (error.HasValue ()) {
             return *error;
         }
         API_EdgeLoadCustomData customData;
-        error = GetLoadCurvesFromObjectState (*customDataOS, "curve", customData.curve);
-        if (error.HasValue ()) {
-            return *error;
+        if (isCustomEdge) {
+            error = GetLoadCurvesFromObjectState (*customDataOS, "curve", customData.curve);
+            if (error.HasValue ()) {
+                return *error;
+            }
         }
         return CreateAnalyticalLoadElement (API_AnalyticalEdgeLoadID, "analytical edge load",
             [&] (API_Element& element) { return TAPIR_SetElementFromEdgeLoad (edgeLoad, element); },
-            edgeLoad.loadedMemberPartRef.partRefType == API_AMPartRef_CustomEdge,
+            isCustomEdge,
             [&] (API_ElementMemo& memo) { return TAPIR_SetMemoFromEdgeLoadCustomData (customData, memo); });
     }
 
@@ -1850,17 +1870,23 @@ GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS, const Analy
     if (!error.HasValue ()) {
         error = CheckLoadedMember (members, surfaceLoad.loadedMemberPartRef);
     }
+    const bool isCustomSurface = surfaceLoad.loadedMemberPartRef.partRefType == API_AMPartRef_CustomSurface;
+    if (!error.HasValue ()) {
+        error = checkCustomData (isCustomSurface, "CustomSurface", "surface load", "contour");
+    }
     if (error.HasValue ()) {
         return *error;
     }
     API_SurfaceLoadCustomData customData;
-    error = GetLoadCurvesFromObjectState (*customDataOS, "contour", customData.contour);
-    if (error.HasValue ()) {
-        return *error;
+    if (isCustomSurface) {
+        error = GetLoadCurvesFromObjectState (*customDataOS, "contour", customData.contour);
+        if (error.HasValue ()) {
+            return *error;
+        }
     }
     return CreateAnalyticalLoadElement (API_AnalyticalSurfaceLoadID, "analytical surface load",
         [&] (API_Element& element) { return TAPIR_SetElementFromSurfaceLoad (surfaceLoad, element); },
-        surfaceLoad.loadedMemberPartRef.partRefType == API_AMPartRef_CustomSurface,
+        isCustomSurface,
         [&] (API_ElementMemo& memo) { return TAPIR_SetMemoFromSurfaceLoadCustomData (customData, memo); });
 }
 
@@ -5621,7 +5647,7 @@ GS::Optional<GS::UniString> CreateAnalyticalLoadsCommand::GetInputParametersSche
         "properties": {
             "loads": {
                 "type": "array",
-                "description": "The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created from the defaults of its tool. An edge load needs the curve and a surface load the contour it is applied on, in customData; it is stored with the load only on a CustomEdge or CustomSurface part, as a load on any other part follows the member's own edge or surface.",
+                "description": "The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created from the defaults of its tool. An edge load on a CustomEdge part needs the curve and a surface load on a CustomSurface part the contour it is applied on, in customData. A load on any other part follows the member's own edge or surface: Archicad does not store customData for it, so a curve or contour given for it is refused (an error item).",
                 "items": {
                     "type": "object",
                     "oneOf": [
@@ -5649,8 +5675,7 @@ GS::Optional<GS::UniString> CreateAnalyticalLoadsCommand::GetInputParametersSche
                             },
                             "additionalProperties": false,
                             "required": [
-                                "edgeLoad",
-                                "customData"
+                                "edgeLoad"
                             ]
                         },
                         {
@@ -5665,8 +5690,7 @@ GS::Optional<GS::UniString> CreateAnalyticalLoadsCommand::GetInputParametersSche
                             },
                             "additionalProperties": false,
                             "required": [
-                                "surfaceLoad",
-                                "customData"
+                                "surfaceLoad"
                             ]
                         }
                     ]
