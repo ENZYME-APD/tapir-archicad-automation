@@ -1,0 +1,153 @@
+{
+  "title": "Classification of 2D tool defaults: SetClassificationsOfElementDefaults on Wall, Slab, Arc, PolyLine, Hatch, Text and Line, each read back (#3883)",
+  "minTapir": "1.8.1",
+  "steps": [
+    {
+      "id": "create a system",
+      "command": "CreateClassificationSystems",
+      "creates": false,
+      "params": {
+        "classificationSystemsWithItems": [
+          {
+            "classificationSystem": { "name": "Tapir check 2D defaults system", "description": "", "source": "", "version": "1", "date": "2026-01-01" },
+            "classificationItems": []
+          }
+        ]
+      },
+      "save": { "sys": "classificationSystemIds[0].classificationSystemId.guid" },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "system created" }
+      ]
+    },
+    {
+      "id": "create item A",
+      "command": "CreateClassificationItems",
+      "creates": false,
+      "params": {
+        "newClassificationItems": [
+          { "classificationSystemId": { "guid": "${sys}" }, "classificationItemDetails": { "id": "A", "name": "Tapir check item A", "description": "" } }
+        ]
+      },
+      "save": { "a": "classificationItemIds[0].classificationItemId.guid" },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "A created" }
+      ]
+    },
+    {
+      "id": "Wall to A",
+      "command": "SetClassificationsOfElementDefaults",
+      "creates": false,
+      "params": { "elementDefaultClassifications": [ { "elementType": "Wall", "classificationId": { "classificationSystemId": { "guid": "${sys}" }, "classificationItemId": { "guid": "${a}" } } } ] },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "Wall: no error" },
+        { "path": "executionResults[0].success", "eq": true, "name": "Wall: success" }
+      ]
+    },
+    {
+      "id": "Slab to A",
+      "command": "SetClassificationsOfElementDefaults",
+      "creates": false,
+      "params": { "elementDefaultClassifications": [ { "elementType": "Slab", "classificationId": { "classificationSystemId": { "guid": "${sys}" }, "classificationItemId": { "guid": "${a}" } } } ] },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "Slab: no error" },
+        { "path": "executionResults[0].success", "eq": true, "name": "Slab: success" }
+      ]
+    },
+    {
+      "id": "Arc to A",
+      "command": "SetClassificationsOfElementDefaults",
+      "creates": false,
+      "params": { "elementDefaultClassifications": [ { "elementType": "Arc", "classificationId": { "classificationSystemId": { "guid": "${sys}" }, "classificationItemId": { "guid": "${a}" } } } ] },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "Arc: no error" },
+        { "path": "executionResults[0].success", "eq": true, "name": "Arc: success" }
+      ]
+    },
+    {
+      "id": "PolyLine to A",
+      "command": "SetClassificationsOfElementDefaults",
+      "creates": false,
+      "params": { "elementDefaultClassifications": [ { "elementType": "PolyLine", "classificationId": { "classificationSystemId": { "guid": "${sys}" }, "classificationItemId": { "guid": "${a}" } } } ] },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "PolyLine: no error" },
+        { "path": "executionResults[0].success", "eq": true, "name": "PolyLine: success" }
+      ]
+    },
+    {
+      "id": "Hatch to A",
+      "command": "SetClassificationsOfElementDefaults",
+      "creates": false,
+      "params": { "elementDefaultClassifications": [ { "elementType": "Hatch", "classificationId": { "classificationSystemId": { "guid": "${sys}" }, "classificationItemId": { "guid": "${a}" } } } ] },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "Hatch: no error" },
+        { "path": "executionResults[0].success", "eq": true, "name": "Hatch: success" }
+      ]
+    },
+    {
+      "id": "Text to A",
+      "command": "SetClassificationsOfElementDefaults",
+      "creates": false,
+      "params": { "elementDefaultClassifications": [ { "elementType": "Text", "classificationId": { "classificationSystemId": { "guid": "${sys}" }, "classificationItemId": { "guid": "${a}" } } } ] },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "Text: no error" },
+        { "path": "executionResults[0].success", "eq": true, "name": "Text: success" }
+      ]
+    },
+    {
+      "id": "read the Wall, Slab, Arc, PolyLine, Hatch and Text defaults back",
+      "command": "GetClassificationsOfElementDefaults",
+      "creates": false,
+      "params": {
+        "elementTypes": [ "Wall", "Slab", "Arc", "PolyLine", "Hatch", "Text" ],
+        "classificationSystemIds": [ { "classificationSystemId": { "guid": "${sys}" } } ]
+      },
+      "expect": [
+        { "path": "elementDefaultClassifications[0].classificationIds[0].classificationItemId.guid", "eq": "${a}", "name": "Wall default: A" },
+        { "path": "elementDefaultClassifications[1].classificationIds[0].classificationItemId.guid", "eq": "${a}", "name": "Slab default: A" },
+        { "path": "elementDefaultClassifications[2].classificationIds[0].classificationItemId.guid", "eq": "${a}", "name": "Arc default: A" },
+        { "path": "elementDefaultClassifications[3].classificationIds[0].classificationItemId.guid", "eq": "${a}", "name": "PolyLine default: A" },
+        { "path": "elementDefaultClassifications[4].classificationIds[0].classificationItemId.guid", "eq": "${a}", "name": "Hatch default: A" },
+        { "path": "elementDefaultClassifications[5].classificationIds[0].classificationItemId.guid", "eq": "${a}", "name": "Text default: A" }
+      ]
+    },
+    {
+      "id": "Line to A (the reported case)",
+      "command": "SetClassificationsOfElementDefaults",
+      "creates": false,
+      "params": { "elementDefaultClassifications": [ { "elementType": "Line", "classificationId": { "classificationSystemId": { "guid": "${sys}" }, "classificationItemId": { "guid": "${a}" } } } ] },
+      "expect": [
+        { "path": "executionResults[0].error", "exists": false, "name": "Line: no error" },
+        { "path": "executionResults[0].success", "eq": true, "name": "Line: success" }
+      ]
+    },
+    {
+      "id": "read the Line default back",
+      "command": "GetClassificationsOfElementDefaults",
+      "creates": false,
+      "params": {
+        "elementTypes": [ "Line" ],
+        "classificationSystemIds": [ { "classificationSystemId": { "guid": "${sys}" } } ]
+      },
+      "expect": [
+        { "path": "elementDefaultClassifications[0].classificationIds[0].classificationItemId.guid", "eq": "${a}", "name": "Line default: A" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "SetClassificationsOfElementDefaults",
+      "params": {
+        "elementDefaultClassifications": [
+          { "elementType": "Wall", "classificationId": { "classificationSystemId": { "guid": "${sys}" } } },
+          { "elementType": "Slab", "classificationId": { "classificationSystemId": { "guid": "${sys}" } } },
+          { "elementType": "Arc", "classificationId": { "classificationSystemId": { "guid": "${sys}" } } },
+          { "elementType": "PolyLine", "classificationId": { "classificationSystemId": { "guid": "${sys}" } } },
+          { "elementType": "Hatch", "classificationId": { "classificationSystemId": { "guid": "${sys}" } } },
+          { "elementType": "Text", "classificationId": { "classificationSystemId": { "guid": "${sys}" } } },
+          { "elementType": "Line", "classificationId": { "classificationSystemId": { "guid": "${sys}" } } }
+        ]
+      }
+    },
+    { "command": "DeleteClassificationSystems", "params": { "classificationSystemIds": [ { "classificationSystemId": { "guid": "${sys}" } } ] } }
+  ]
+}

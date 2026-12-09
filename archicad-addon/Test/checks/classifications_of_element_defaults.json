@@ -73,6 +73,7 @@
       "expect": [
         { "path": "executionResults", "len": 4, "name": "one result per input" },
         { "path": "executionResults[0].success", "eq": true, "name": "Wall to T1: success" },
+        { "path": "executionResults[1].error", "exists": false, "name": "Line to T2: no error" },
         { "path": "executionResults[1].success", "eq": true, "name": "Line to T2: success" },
         { "path": "executionResults[2].success", "eq": false, "name": "bogus item: failed" },
         { "path": "executionResults[3].success", "eq": false, "name": "Unknown element type: failed" }

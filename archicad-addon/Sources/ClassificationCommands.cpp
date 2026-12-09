@@ -951,7 +951,11 @@ GS::ObjectState SetClassificationsOfElementDefaultsCommand::Execute (const GS::O
                 const API_Guid classificationItemGuid = GetGuidFromObjectState (*classificationItemId);
 
                 const GSErrCode err = TAPIR_Element_AddClassificationItemDefault (typeID, classificationItemGuid);
-                if (err != NoError) {
+                if (err == APIERR_BADCLASSIFICATION) {
+                    executionResults (CreateFailedExecutionResult (err,
+                        GS::UniString::Printf ("Archicad refused the classification item for the %T tool defaults: the item is not available for that element type.", elementTypeStr.ToPrintf ())));
+                    continue;
+                } else if (err != NoError) {
                     executionResults (CreateFailedExecutionResult (err, "Failed to set classification item for the element defaults"));
                     continue;
                 }
