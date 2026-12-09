@@ -112,6 +112,46 @@
       ]
     },
     {
+      "id": "rigid link from the first beam's end to the second beam's start, alone, before any support",
+      "command": "CreateAnalyticalLinks",
+      "params": {
+        "links": [
+          {
+            "linkSettings": {
+              "geometry": "Link1D",
+              "type": "Rigid",
+              "rigidSettings": { "startConnectionType": "RigidConnection", "endConnectionType": "RigidConnection" },
+              "springSettings": {
+                "direction": "Global",
+                "translation": { "kxType": "Rigid", "kyType": "Rigid", "kzType": "Rigid" },
+                "rotation": { "kxxType": "Rigid", "kyyType": "Rigid", "kzzType": "Rigid" }
+              }
+            },
+            "startElementPartRef": { "elemGuid": { "guid": "${b1}" }, "partRefType": "EndVertex" },
+            "endElementPartRef": { "elemGuid": { "guid": "${b2}" }, "partRefType": "BegVertex" }
+          }
+        ]
+      },
+      "save": {
+        "l0": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "first analytical element of the project created (a link)" }
+      ]
+    },
+    {
+      "id": "delete the first link, so the beams' ends are free again",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${l0}" } } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "first link deleted" }
+      ]
+    },
+    {
       "id": "line support along the second beam, alone",
       "command": "CreateAnalyticalSupports",
       "params": {
@@ -557,6 +597,7 @@
     }
   ],
   "teardown": [
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${l0}" } } ] } },
     { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${l1}" } } ] } },
     { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${l2}" } } ] } },
     { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] } },
