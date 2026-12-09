@@ -2993,7 +2993,43 @@ GS::ObjectState ModifyRadialDimensionsCommand::Execute (const GS::ObjectState& p
             }
             const GS::UniString notApplied = GetRadialDimensionSettingsNotKept (item, element, changed);
             if (!notApplied.IsEmpty ()) {
-                const GS::UniString notPutBack = PutElementBack (original, mask, nullptr, 0, sizeof (API_RadialDimensionType));
+                // The texts go back through their char fields (note.content, prefix), as ACAPI_Element_Get
+                // leaves the UniString pointers of original empty.
+                API_Element putBackMask = mask;
+                *reinterpret_cast<char*> (&putBackMask.radialDimension.note.contentUStr) = 0;
+                *reinterpret_cast<char*> (&putBackMask.radialDimension.prefixUStr) = 0;
+                API_Element putBackOriginal = original;
+                putBackOriginal.radialDimension.note.contentUStr = nullptr;
+                putBackOriginal.radialDimension.prefixUStr = nullptr;
+                const GS::UniString notPutBack = PutElementBack (putBackOriginal, putBackMask, nullptr, 0,
+                    [&mask] (const API_Element& before, const API_Element& after) -> GS::UniString {
+                        const API_RadialDimensionType& b = before.radialDimension;
+                        const API_RadialDimensionType& a = after.radialDimension;
+                        GS::UniString differs;
+                        const auto add = [&] (const char* name, bool written, bool differ) {
+                            if (written && differ) {
+                                differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + name;
+                            }
+                        };
+                        add ("pen", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, linPen), b.linPen != a.linPen);
+                        add ("textPosition", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, textPos), b.textPos != a.textPos);
+                        add ("textDirection", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, textWay), b.textWay != a.textWay);
+                        add ("showOrigo", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, showOrigo), b.showOrigo != a.showOrigo);
+                        add ("onlyDimensionText", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, onlyDimensionText), b.onlyDimensionText != a.onlyDimensionText);
+                        add ("marker.type", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, markerData.markerType), b.markerData.markerType != a.markerData.markerType);
+                        add ("marker.pen", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, markerData.markerPen), b.markerData.markerPen != a.markerData.markerPen);
+                        add ("marker.size", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, markerData.markerSize), std::abs (b.markerData.markerSize - a.markerData.markerSize) > 1e-6);
+                        add ("textContent", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, note.contentType), b.note.contentType != a.note.contentType);
+                        add ("customText", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, note.content) || ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, note.contentUStr),
+                            strncmp (b.note.content, a.note.content, sizeof (b.note.content)) != 0);
+                        add ("prefix", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, prefix) || ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, prefixUStr),
+                            strncmp (b.prefix, a.prefix, sizeof (b.prefix)) != 0);
+                        const GS::UniString note = CompareWrittenDimensionNoteFields (mask.radialDimension.note, b.note, a.note, "textBox");
+                        if (!note.IsEmpty ()) {
+                            differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + note;
+                        }
+                        return differs;
+                    });
                 executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply all settings:" + notApplied + "." +
                     (notPutBack.IsEmpty () ? GS::UniString (" The radial dimension was put back as it was.") : " The radial dimension was not put back as it was: " + notPutBack + ".")));
                 continue;

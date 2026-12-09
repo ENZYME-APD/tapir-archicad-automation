@@ -11653,6 +11653,38 @@ GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_
     return notKept;
 }
 
+GS::UniString CompareWrittenDimensionNoteFields (const API_NoteType& noteMask, const API_NoteType& before, const API_NoteType& after, const GS::UniString& path)
+{
+    GS::UniString differs;
+    const auto add = [&] (const char* name, bool written, bool differ) {
+        if (written && differ) {
+            differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + path + "." + name;
+        }
+    };
+    const auto apart = [] (double a, double b) { return std::abs (a - b) > 1e-6; };
+    add ("noteAngle", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, noteAngle), apart (before.noteAngle, after.noteAngle));
+    add ("noteSize", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, noteSize), apart (before.noteSize, after.noteSize));
+    add ("notePen", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, notePen), before.notePen != after.notePen);
+    add ("opaque", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, opaque), before.opaque != after.opaque);
+    add ("frame", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, frame), before.frame != after.frame);
+    add ("backgroundPen", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, backgroundPen), before.backgroundPen != after.backgroundPen);
+    add ("framePen", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, framePen), before.framePen != after.framePen);
+    add ("just", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, just), before.just != after.just);
+    add ("rowAnchor", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, rowAnchor), before.rowAnchor != after.rowAnchor);
+    add ("anchorPoint", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, anchorPoint), before.anchorPoint != after.anchorPoint);
+    add ("useLeaderLine", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, useLeaderLine), before.useLeaderLine != after.useLeaderLine);
+    add ("anchorAtTextEnd", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, anchorAtTextEnd), before.anchorAtTextEnd != after.anchorAtTextEnd);
+    add ("leaderPen", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, leaderPen), before.leaderPen != after.leaderPen);
+    add ("leaderLineType", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, leaderLineType), before.leaderLineType != after.leaderLineType);
+    add ("leaderShape", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, leaderShape), before.leaderShape != after.leaderShape);
+    add ("arrowData.arrowType", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, arrowData.arrowType), before.arrowData.arrowType != after.arrowData.arrowType);
+    add ("arrowData.arrowPen", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, arrowData.arrowPen), before.arrowData.arrowPen != after.arrowData.arrowPen);
+    add ("arrowData.arrowSize", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, arrowData.arrowSize), apart (before.arrowData.arrowSize, after.arrowData.arrowSize));
+    add ("arrowVisible", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, arrowData.arrowPen) || ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, arrowData.arrowType),
+        GetNoteArrowVisible (before) != GetNoteArrowVisible (after));
+    return differs;
+}
+
 void AddAngleDimensionSettingsDetails (const API_AngleDimensionType& angleDimension, GS::ObjectState& details)
 {
     details.Add ("onlyDimensionText", angleDimension.onlyDimensionText);
@@ -12040,7 +12072,32 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
             }
             const GS::UniString notApplied = GetAngleDimensionSettingsNotKept (item, element.angleDimension, changed.angleDimension, true);
             if (!notApplied.IsEmpty ()) {
-                const GS::UniString notPutBack = PutElementBack (original, mask, nullptr, 0, sizeof (API_AngleDimensionType));
+                const GS::UniString notPutBack = PutElementBack (original, mask, nullptr, 0,
+                    [&mask] (const API_Element& before, const API_Element& after) -> GS::UniString {
+                        const API_AngleDimensionType& b = before.angleDimension;
+                        const API_AngleDimensionType& a = after.angleDimension;
+                        GS::UniString differs;
+                        const auto add = [&] (const char* name, bool written, bool differ) {
+                            if (written && differ) {
+                                differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + name;
+                            }
+                        };
+                        add ("smallArc", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, smallArc), b.smallArc != a.smallArc);
+                        add ("pen", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, linPen), b.linPen != a.linPen);
+                        add ("onlyDimensionText", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, onlyDimensionText), b.onlyDimensionText != a.onlyDimensionText);
+                        add ("textPosition", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, textPos), b.textPos != a.textPos);
+                        add ("textDirection", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, textWay), b.textWay != a.textWay);
+                        add ("witnessForm", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, witnessForm), b.witnessForm != a.witnessForm);
+                        add ("witnessValue", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, witnessVal), std::abs (b.witnessVal - a.witnessVal) > 1e-6);
+                        add ("marker.type", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerType), b.markerData.markerType != a.markerData.markerType);
+                        add ("marker.pen", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerPen), b.markerData.markerPen != a.markerData.markerPen);
+                        add ("marker.size", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerSize), std::abs (b.markerData.markerSize - a.markerData.markerSize) > 1e-6);
+                        const GS::UniString note = CompareWrittenDimensionNoteFields (mask.angleDimension.note, b.note, a.note, "textBox");
+                        if (!note.IsEmpty ()) {
+                            differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + note;
+                        }
+                        return differs;
+                    });
                 executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply:" + notApplied + "." +
                     (notPutBack.IsEmpty () ? GS::UniString (" The angle dimension was put back as it was.") : " The angle dimension was not put back as it was: " + notPutBack + ".")));
                 continue;

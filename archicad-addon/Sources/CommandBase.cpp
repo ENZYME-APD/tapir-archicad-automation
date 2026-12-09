@@ -7,6 +7,7 @@
 
 #include <cmath>
 #include <cstring>
+#include <functional>
 
 constexpr double EPS = 0.001;
 constexpr const char* CommandNamespace = "TapirCommand";
@@ -1828,14 +1829,18 @@ void SetLineArrowsMask (const LineArrows& maskArrows)
 #endif
 }
 
-GS::UniString PutElementBack (const API_Element& original, const API_Element& mask, const API_ElementMemo* originalMemo, UInt64 memoMask, size_t typeSize)
+GS::UniString PutElementBack (const API_Element& original, const API_Element& mask,
+                              const API_ElementMemo* originalMemo, UInt64 memoMask,
+                              const ElementCompare& compare, const ElementMemoCompare& compareMemo)
 {
     API_Element restored = original;
     API_ElementMemo memoCopy = {};
     if (originalMemo != nullptr) {
         memoCopy = *originalMemo;
     }
-    GSErrCode err = ACAPI_Element_Change (&restored, const_cast<API_Element*> (&mask), originalMemo != nullptr ? &memoCopy : nullptr, originalMemo != nullptr ? memoMask : 0, true);
+    GSErrCode err = ACAPI_Element_Change (&restored, const_cast<API_Element*> (&mask),
+                                          originalMemo != nullptr ? &memoCopy : nullptr,
+                                          originalMemo != nullptr ? memoMask : 0, true);
     if (err != NoError) {
         return GS::UniString::Printf ("Archicad refused to put it back (error %d)", static_cast<int> (err));
     }
@@ -1845,13 +1850,47 @@ GS::UniString PutElementBack (const API_Element& original, const API_Element& ma
     if (err != NoError) {
         return GS::UniString::Printf ("it could not be read back after it was put back (error %d)", static_cast<int> (err));
     }
-    const size_t headSize = sizeof (API_Elem_Head);
-    const bool sameData = typeSize <= headSize ||
-        std::memcmp (reinterpret_cast<const char*> (&readBack) + headSize, reinterpret_cast<const char*> (&original) + headSize, typeSize - headSize) == 0;
-    if (!sameData || readBack.header.layer != original.header.layer || readBack.header.floorInd != original.header.floorInd) {
-        return "it read back different from before after it was put back";
+    GS::UniString differs;
+    if (readBack.header.layer != original.header.layer) {
+        differs += "layer";
+    }
+    if (readBack.header.floorInd != original.header.floorInd) {
+        differs += differs.IsEmpty () ? "story" : ", story";
+    }
+    if (compare != nullptr) {
+        const GS::UniString fields = compare (original, readBack);
+        if (!fields.IsEmpty ()) {
+            differs += differs.IsEmpty () ? fields : ", " + fields;
+        }
+    }
+    if (originalMemo != nullptr && memoMask != 0 && compareMemo != nullptr) {
+        API_ElementMemo memoBack = {};
+        err = ACAPI_Element_GetMemo (original.header.guid, &memoBack, memoMask);
+        if (err != NoError) {
+            ACAPI_DisposeElemMemoHdls (&memoBack);
+            return GS::UniString::Printf ("its memo could not be read back after it was put back (error %d)", static_cast<int> (err));
+        }
+        const GS::UniString memoFields = compareMemo (*originalMemo, memoBack);
+        ACAPI_DisposeElemMemoHdls (&memoBack);
+        if (!memoFields.IsEmpty ()) {
+            differs += differs.IsEmpty () ? memoFields : ", " + memoFields;
+        }
+    }
+    if (!differs.IsEmpty ()) {
+        return "it read back different from before after it was put back (" + differs + ")";
     }
     return {};
+}
+
+GS::UniString CompareTypeBytes (const API_Element& before, const API_Element& after, size_t typeSize)
+{
+    const size_t headSize = sizeof (API_Elem_Head);
+    if (typeSize <= headSize) {
+        return {};
+    }
+    return std::memcmp (reinterpret_cast<const char*> (&after) + headSize,
+                        reinterpret_cast<const char*> (&before) + headSize, typeSize - headSize) == 0
+        ? GS::UniString () : GS::UniString ("its settings");
 }
 
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID)
