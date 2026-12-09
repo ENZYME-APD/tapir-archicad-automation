@@ -46,6 +46,7 @@ CHECK_HEADING = re.compile (r'^\*\*(.+?)\*\* \(`([^`]+\.json)`\)\s*$')
 NEVER_RAN = 'scratch project'  # the runner's row for a check it did not run (project_is_scratch)
 ROW = re.compile (r'^\| (.*?) \| `(.*?)` \| (.*) \|\s*$')
 RAN = re.compile (r'^- `([^`]+)`: ([0-9]+) of ([0-9]+) rows passed')  # the runner's checks_run list
+WAITING = re.compile (r'^- `([^`]+)`: skipped \(until issue ')  # a check its "skip" key took out
 STOPPED = 'connection'  # the runner's row for the step Archicad stopped answering at: later checks never ran
 FAILURES_CUT = re.compile (r'^\.\.\. and [0-9]+ more failures')
 ISSUE_LABEL = re.compile (r'^\| (Archicad [0-9]+(?: [A-Z]{2,5})?) \| ', re.MULTILINE)  # Body's table
@@ -66,11 +67,14 @@ def Parse (comment):
     version, language, verdict, _, _, build, tapir = match.groups ()
     failures = {}
     current = None
-    passed, cut = set (), False
+    passed, waiting, cut = set (), set (), False
     for line in lines[1:]:
         ran = RAN.match (line)
         if ran and ran.group (2) == ran.group (3) != '0':
             passed.add (ran.group (1))
+        skipped = WAITING.match (line)
+        if skipped:
+            waiting.add (skipped.group (1))
         cut = cut or bool (FAILURES_CUT.match (line))
         heading = CHECK_HEADING.match (line)
         if heading:
@@ -91,16 +95,19 @@ def Parse (comment):
     return {'login': comment['user']['login'], 'association': comment.get ('author_association', ''),
             'created': comment['created_at'], 'version': int (version), 'language': language.strip (),
             'verdict': verdict, 'build': build, 'tapir': tapir, 'failures': failures,
-            'passed': passed, 'neverRan': neverRan, 'whole': not stopped and not cut}
+            'passed': passed, 'waiting': waiting, 'neverRan': neverRan, 'whole': not stopped and not cut}
 
 
 def Passes (result, file):
     """Whether a result shows the check file passing: True, False when it fails, None when it cannot tell.
     The list of the files it ran says so (every row passed); without it (cut to fit in one comment), a
     file the failures leave out passed or was skipped, but only in a whole run: one where Archicad
-    stopped answering never ran the checks after it, and one whose failures were cut may hide it."""
+    stopped answering never ran the checks after it, and one whose failures were cut may hide it. A check
+    its "skip" key took out until an issue is fixed (listed first, so never cut) tells nothing."""
     if file in result['failures'] or file in result['neverRan']:
         return False
+    if file in result.get ('waiting', ()):
+        return None
     if file in result['passed'] or result['whole']:
         return True
     return None

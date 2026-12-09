@@ -144,6 +144,12 @@ class TapirError(Exception):
     pass
 
 
+class ProjectGone(Exception):
+    """A check closed the runner's project and NewProject opened none: Archicad refuses every command, NewProject
+    included, with 4001 "no open project" while none is open, so only an Archicad started again can run the checks
+    after it (run_installed). Carries the rows so far, the Tapir version and the check file, as a TapirError does."""
+
+
 class Tapir:
     """Sends one command to the Archicad JSON server; 'API.X' is official, anything else Tapir."""
 
@@ -454,7 +460,8 @@ def project_is_scratch(send: Callable[..., dict], spec: dict) -> tuple[bool, str
 
 LEFT_BEHIND = "left behind"  # a note row (ok None) of the check that left elements, not a skipped one
 PROJECT_CLOSED = "project closed"  # a note row (ok None) of the check that closed the runner's project
-NOTES = (LEFT_BEHIND, PROJECT_CLOSED)  # rows that are neither scored nor skipped
+TEMPLATE_CLEARED = "template elements"  # a note row (ok None): the runner deleted the template's elements a check needs gone
+NOTES = (LEFT_BEHIND, PROJECT_CLOSED, TEMPLATE_CLEARED)  # rows that are neither scored nor skipped
 
 
 def elements_by_guid(send: Callable[..., dict], types: list[str]) -> dict[str, str]:
@@ -512,6 +519,22 @@ def clear_left_behind(send: Callable[..., dict], types: list[str], before: set[s
             + (f": {errors[0]}" if errors else ""), remaining)
 
 
+def clear_template(send: Callable[..., dict], types: list[str]) -> str:
+    """Deletes the elements of these types that the runner's untitled project holds before a check that needs
+    none of them: the template's own. The German example templates ("Beispiel-Vorlage") hold Labels, Lines, Texts
+    and Pictures, and every check that needs none of those stopped at 'scratch project' in them (#3674, #3816,
+    the baseline in Archicad 26 GER). Only in an Archicad the runner started, whose project is never saved.
+    Returns a note ("" when there were none)."""
+    present = elements_by_guid(send, types)
+    if not present:
+        return ""
+    _, remaining = clear_left_behind(send, types, set())
+    counts = ", ".join(f"{n} {t}" for t, n in sorted(Counter(present.values()).items()))
+    if remaining:
+        return f"the template's project holds {counts} element(s), and the runner could not delete {len(remaining)} of them"
+    return f"the template's project held {counts} element(s), which the runner deleted before this check"
+
+
 def replace_closed_project(send: Callable[..., dict], types: list[str]) -> tuple[str, set[str] | None]:
     """Opens a new, untitled project after a check closed the runner's one, so the checks after it still
     run: CloseProject closes Archicad's only project in Archicad 28 and 30 on Windows (close_project.json
@@ -527,6 +550,34 @@ def replace_closed_project(send: Callable[..., dict], types: list[str]) -> tuple
                 + (f": {json.dumps(error)[:150]}" if error else ""), None)
     return ("it closed the runner's project; the runner opened a new, untitled one with NewProject (the template "
             "of Archicad's New Project settings) for the checks after it", set(elements_by_guid(send, types)))
+
+
+# The commands Archicad refuses when the license of this Archicad has no MEP domain: they place MEP elements or
+# add preference tables (MEPDomainUnavailableNote in MEPCommands.cpp names it in their error). A tester's German
+# Archicad 29 and 30 have none, and every MEP check failed there in every pull request it reached.
+MEP_COMMANDS = frozenset({"CreateMEPElements", "CreateMEPRoutingElements", "CreateMEPFlexibleSegments",
+                          "ModifyMEPPreferenceTables", "CreateElectricalPanels", "CreateElectricalDevices"})
+
+
+def needed_domains(spec: dict) -> list[str]:
+    """The domains of the license a check needs: its "requiresDomain" ("MEP", or a list), else "MEP" when one of
+    its steps calls an MEP_COMMANDS command. "requiresDomain": [] runs it without MEP, for a check that
+    expects Archicad's refusal."""
+    if "requiresDomain" in spec:
+        value = spec["requiresDomain"]
+        return [value] if isinstance(value, str) else [str(v) for v in value or []]
+    steps = list(spec.get("steps", [])) + list(spec.get("teardown", []))
+    return ["MEP"] if any(isinstance(s, dict) and s.get("command") in MEP_COMMANDS for s in steps) else []
+
+
+def available_domains(send: Callable[..., dict]) -> list[str] | None:
+    """The domains of this Archicad's license (GetProductVersionInfo, Archicad 29 or later); None when it does
+    not say (an older Archicad or add-on), and then every check runs."""
+    try:
+        domains = send("GetProductVersionInfo", {}, DEFAULT_TIMEOUT).get("availableDomains")
+    except TapirError:  # Archicad stopped answering: the check's first step finds it
+        return None
+    return [str(d) for d in domains] if isinstance(domains, list) else None
 
 
 def version_tuple(text: str) -> tuple[int, ...]:
@@ -556,22 +607,51 @@ def close_dialogs_by_themselves(send: Callable[..., dict]) -> None:
     send("SetDialogAutoClose", {"enabled": True}, DEFAULT_TIMEOUT)
 
 
+def skipped_in_language(spec: dict, language: str) -> str | None:
+    """Why a check is skipped in an Archicad of this language ("GER"), from its "skipInLanguage" ({"GER": why});
+    None when it runs. Each language brings its own template, and some templates lack what a check needs
+    and no Tapir command can add (the GER template's default Railing has no rails, inner posts or baluster
+    sets, #3918). Only for that: a check that can make what it needs makes it."""
+    reasons = spec.get("skipInLanguage") or {}
+    if not isinstance(reasons, dict) or not language:
+        return None
+    for key, why in reasons.items():
+        if str(key).upper() == language.upper():
+            return str(why or "its template lacks what this check needs")
+    return None
+
+
+def skipped_until(skip) -> str:
+    """The skip row's text for a check's "skip" key: the issue it waits for and why."""
+    if isinstance(skip, dict):
+        why = f": {skip['why']}" if skip.get("why") else ""
+        return f"skipped until issue {skip.get('issue', '?')} is fixed{why}"
+    return f"skipped: {skip}"
+
+
 def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Control = NO_CONTROL,
-               close_dialogs: bool = False, done: Callable[[list[dict], str], None] | None = None) -> tuple[list[dict], str]:
+               close_dialogs: bool = False, done: Callable[[list[dict], str], None] | None = None,
+               runner_started: bool = False) -> tuple[list[dict], str]:
     """close_dialogs: in an Archicad the runner started, see close_dialogs_by_themselves; never in the
     tester's own Archicad ('check'), where the tester answers them. done: called with the rows so far and the
     Tapir version each time a check file has finished, so a combined build posts a member's result once its
-    checks have run."""
+    checks have run. runner_started: Archicad is one the runner started for this test (run_installed), whose
+    untitled project is never saved: the template's elements a check needs gone are deleted before it
+    (clear_template), and when a check closed the project and no new one opened the caller starts Archicad
+    again (ProjectGone). Otherwise, in the tester's own Archicad, those checks stop at 'scratch project'."""
     version = send("GetAddOnVersion", {}, DEFAULT_TIMEOUT).get("version", "?")
-    ac = archicad_version(send)
+    product = send("API.GetProductInfo", {}, DEFAULT_TIMEOUT)
+    ac, language = str(product.get("version", "?")), str(product.get("languageCode") or "")
     rows: list[dict] = []
-    # What the template brought stays; what a check leaves behind is deleted after it (clear_left_behind).
+    # What the template brought stays, but for the types a check needs gone in an Archicad the runner started
+    # (clear_template); what a check leaves behind is deleted after it (clear_left_behind).
     # Only in an untitled project: a saved one runs no check, and nothing of it is ever deleted.
     sweep = sorted({t for path in spec_files for t in json.loads(path.read_text(encoding="utf-8"))
                     .get("requiresEmpty", SCRATCH_TYPES)})
     before = (set(elements_by_guid(send, sweep))
               if send("GetProjectInfo", {}, DEFAULT_TIMEOUT).get("isUntitled") else None)
     stuck: dict[str, str] = {}  # guid -> the check file that left it and the runner could not delete
+    domains: list[str] | None | bool = False  # the license's domains, read when a check first needs one
     first, started = 0, time.monotonic()
 
     def timed() -> None:
@@ -592,6 +672,14 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
                        step=0, steps=len(spec.get("steps", [])))
         # Every row names its check file, so a combined build's result goes to the pull request whose
         # check it is (bundle_results).
+        # A check a maintainer took out until the issue it names is fixed ("skip": {"issue": n, "why": ...}),
+        # before the other skips, so a result names the issue. The pull request with the fix removes the key,
+        # so its own test runs the check again. "issue n", not "#n": a result puts no mention on the issue.
+        skip = spec.get("skip")
+        if skip:
+            rows.append({"check": name, "step": "-", "what": "skip", "ok": None, "file": path.name,
+                         "detail": skipped_until(skip)})
+            continue
         needed = spec.get("minTapir")
         if needed and version_tuple(version) < version_tuple(needed):
             rows.append({"check": name, "step": "-", "what": "minTapir", "ok": None, "file": path.name,
@@ -602,9 +690,29 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
             rows.append({"check": name, "step": "-", "what": "minArchicad", "ok": None, "file": path.name,
                          "detail": f"skipped: needs Archicad {needed}, running {ac}"})
             continue
+        why = skipped_in_language(spec, language)
+        if why is not None:
+            rows.append({"check": name, "step": "-", "what": "skipInLanguage", "ok": None, "file": path.name,
+                         "detail": f"skipped in Archicad {ac} {language}: {why}"})
+            continue
+        needed = needed_domains(spec)
+        if needed:
+            if domains is False:
+                domains = available_domains(send)
+            missing = [d for d in needed if domains is not None and d not in domains]
+            if missing:
+                rows.append({"check": name, "step": "-", "what": "requiresDomain", "ok": None, "file": path.name,
+                             "detail": f"skipped: needs the {', '.join(missing)} domain, which the license of this "
+                                       "Archicad does not have"})
+                continue
         try:
             if close_dialogs:
                 close_dialogs_by_themselves(send)
+            if runner_started and before is not None:
+                note = clear_template(send, spec.get("requiresEmpty", SCRATCH_TYPES))
+                if note:
+                    rows.append({"check": name, "step": "-", "what": TEMPLATE_CLEARED, "ok": None, "detail": note,
+                                 "file": path.name})
             ok, reason = project_is_scratch(send, spec)
             if not ok:
                 if stuck:
@@ -615,6 +723,15 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
             rows.extend(dict(row, file=path.name) for row in CheckRun(send, spec, name, control).run())
             if before is not None and no_open_project(send("GetProjectInfo", {}, DEFAULT_TIMEOUT)) is not None:
                 note, before = replace_closed_project(send, sweep)
+                if before is None and runner_started and number < len(spec_files):
+                    # Every check of main's baseline and of a combined build after close_project.json stopped at
+                    # 'scratch project' this way (about 120 of 270 in Archicad 28 and 30 GER, #3836, #3759).
+                    rows.append({"check": name, "step": "-", "what": PROJECT_CLOSED, "ok": None, "file": path.name,
+                                 "detail": note + "; the runner starts Archicad again for the checks after it"})
+                    timed()
+                    exc = ProjectGone(note)
+                    exc.rows, exc.version, exc.file = rows, version, path.name
+                    raise exc
                 rows.append({"check": name, "step": "-", "what": PROJECT_CLOSED, "ok": None, "detail": note,
                              "file": path.name})
                 stuck.clear()  # they were in the closed project
@@ -739,19 +856,22 @@ def checks_run(rows: list[dict], room: int) -> list[str]:
     files: dict[str, list[dict]] = {}
     for r in rows:
         files.setdefault(r.get("file") or r["check"], []).append(r)
-    items = []
+    items, waiting = [], []
     for file, own in files.items():
         scored = [r for r in own if r["ok"] is not None]
         skips = [r for r in own if r["ok"] is None and r["what"] not in NOTES]
         if not scored and skips:
-            why = str(skips[0]["detail"]).removeprefix("skipped: ")
-            items.append(f"- `{file}`: skipped ({why})")
+            why = str(skips[0]["detail"]).removeprefix("skipped: ").removeprefix("skipped ")
+            # A check taken out until its issue is fixed comes first, so a cut list never hides it:
+            # tools/baseline_failures.py must not read a whole run that leaves it out as its pass.
+            (waiting if skips[0]["what"] == "skip" else items).append(f"- `{file}`: skipped ({why})")
         else:
             passed = sum(1 for r in scored if r["ok"])
             note = "".join(f"; {r['detail']}" for r in own if r["what"] in NOTES)
             took = next((f", {duration(r['seconds'])}" for r in own
                          if isinstance(r.get("seconds"), (int, float)) and r["seconds"] >= LISTED_SECONDS), "")
             items.append(f"- `{file}`: {passed} of {len(scored)} rows passed{took}{note}")
+    items = waiting + items
     many = len(items) > 10
     title = f"The {len(items)} check file{'s' if len(items) != 1 else ''} it ran"
     head = ["", f"<details><summary>{title}</summary>", ""] if many else ["", f"{title}:", ""]
@@ -1338,7 +1458,8 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
     crash is a result too); only a failure to start or to restore raises. Stop now (Stopped) closes
     the Archicad the test started, by force if it does not quit, puts the add-on back and raises.
     When Archicad stops in a check (a crash, or no answer), that check gets the failed rows and Archicad
-    is started again for the checks after it, at most RESTARTS times (see not_run). done: see run_checks; it
+    is started again for the checks after it, at most RESTARTS times (see not_run); so it is when a check
+    closed the project and no new one opened (ProjectGone), without a failed row. done: see run_checks; it
     gets the rows of the whole test so far, the Tapir version and the Archicad label."""
     install = Installation(ac)
     exe = ac["archicadExe"]
@@ -1359,9 +1480,13 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
         while True:
             stopped_in = None  # the check file Archicad stopped answering in: a crash belongs to it too
             try:
-                part, version = run_checks(tapir, remaining, control, close_dialogs=True,
+                part, version = run_checks(tapir, remaining, control, close_dialogs=True, runner_started=True,
                                            done=None if done is None else lambda part, v: done(rows + part, v, label))
                 rows += part
+            except ProjectGone as exc:
+                # Not a failure of Archicad: the check's own rows and its note say what happened.
+                rows += list(exc.rows)
+                version, stopped_in = exc.version, exc.file
             except TapirError as exc:
                 # An Archicad that stops answering mid-run is most often showing a dialog.
                 rows += list(getattr(exc, "rows", []))
@@ -1784,6 +1909,18 @@ class GitHub:
         needle = f"{RESULT_MARKER} AC{ac_version} "
         return any(c["user"]["login"] == login and c["body"].startswith(needle) and f" build {sha[:7]} " in c["body"]
                    for c in self.reports(number))
+
+    def failed_tests(self, sha: str) -> list[str]:
+        """The archicad-test/AC<version> statuses of this commit that failed (archicad_test_status.yml), e.g.
+        ["AC30"]. Any failure keeps auto-merge from merging the commit, so more results for it change nothing
+        until a new commit comes (failed_already); [] when GitHub does not answer."""
+        try:
+            statuses = self._request(f"commits/{sha}/status?per_page=100").get("statuses", [])
+        except (OSError, ValueError, RuntimeError):
+            return []
+        return sorted((s["context"].split("/", 1)[1] for s in statuses
+                       if str(s.get("context", "")).startswith("archicad-test/") and s.get("state") == "failure"),
+                      key=lambda v: int(re.sub(r"\D", "", v) or 0))
 
     def login(self) -> str:
         return self._request("https://api.github.com/user")["login"]
@@ -2356,6 +2493,15 @@ def member_places(gh: GitHub, labelled: dict[int, dict], members: list[int], hol
     return places
 
 
+def failed_already(gh: GitHub, sha: str) -> list[str]:
+    """The versions this commit already failed the Archicad test on (GitHub.failed_tests). An automatic pass
+    tests it no further, alone or in a combined build: one failure keeps it from merging, and the next commit
+    is tested again. A tester's runner spent about 75 minutes of AC29 and AC27 on a combined build whose 15
+    members could not merge any more (#3904, 9 Dec): nine had failed alone on AC30 in the meantime."""
+    failed = gh.failed_tests(sha)
+    return failed if isinstance(failed, list) else []
+
+
 def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login: str, post: bool,
                 every: bool = False, retest: bool = False, control: Control = NO_CONTROL,
                 place: tuple[int, int] | None = None, blockers=frozenset(),
@@ -2385,6 +2531,11 @@ def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login
         members = [n for n in members if not gh.already_reported(n, bundle["members"][n], ac["version"], login)]
         if not members:
             return outcome(pull, ac, "skipped", f"every member already has a result from you on AC{ac['version']}")
+    # Nor a member whose head already failed the Archicad test on some version: it cannot merge from more results.
+    if not retest:
+        members = [n for n in members if not failed_already(gh, bundle["members"][n])]
+        if not members:
+            return outcome(pull, ac, "skipped", "every member already failed the Archicad test at its head")
     # A check belongs to the members it is an own or a related check of; a member run with every check
     # (see selection) is in whole
     owners: dict[str, set[int]] = {}
@@ -2864,6 +3015,9 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
                                      place, blockers, [str(a["version"]) for a in ready])
             elif members_wait and (why := waits_for_bundle(gh, cfg, pull, list(bundles.values()), states, ac, login)):
                 result = outcome(pull, ac, "skipped", why)
+            elif not retest and (failed := failed_already(gh, pull["head"]["sha"])):
+                result = outcome(pull, ac, "skipped", f"{pull['head']['sha'][:7]} already failed the Archicad test on "
+                                 f"{', '.join(failed)}; its next commit is tested again")
             else:
                 key = (pull["number"], pull["head"]["sha"])
                 if key not in plans and not retest and nothing_to_test(gh, key, ac, login):

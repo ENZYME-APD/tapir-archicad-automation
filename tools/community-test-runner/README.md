@@ -54,8 +54,10 @@ desktop, with a small window to switch back.
 
 For each pull request and each Archicad version:
 
-1. skips it if you already reported on its current commit, or if its branch is in a fork you
-   don't trust;
+1. skips it if you already reported on its current commit, if its current commit already failed the
+   Archicad test on some version (a failed `archicad-test/AC<version>` status, from anyone: one failure keeps
+   it from merging, so its next commit is tested instead; a combined build leaves such a member out too;
+   `test --retest` tests it all the same), or if its branch is in a fork you don't trust;
 2. fetches the pull request's check files and the add-on the repository's **Archicad Add-On Build
    Check** built for that commit. The checks are its own (`archicad-addon/Test/checks/*.json` it adds or
    changes), which prove its change, and the related ones: the existing checks of the commands its
@@ -378,13 +380,35 @@ A pull request adds a JSON file to `archicad-addon/Test/checks/`. Example:
   names the check that left it ("it left 1 Wall element(s) behind") in its list of check files.
   A check that closes the project (`CloseProject` closes Archicad's only project on Windows) is
   followed by `NewProject`, so the later checks still run; its list entry says so ("it closed the
-  runner's project"). That project takes the template of Archicad's New Project settings.
+  runner's project"). That project takes the template of Archicad's New Project settings. Archicad
+  refuses every command while no project is open, `NewProject` too, so when none opens the runner
+  starts Archicad again for the checks after it, as after a crash.
+- In an Archicad the runner started, the template's own elements of a check's `requiresEmpty` types are
+  deleted before that check (the German example templates hold Labels, Lines, Texts and Pictures); its
+  list entry says so ("the template's project held 5 Label element(s)"). `check`, in your own Archicad,
+  deletes nothing of your project: such a check stops at `scratch project` there.
 - Checks run on every language version of Archicad, each with its own template and defaults (stair
   rules, pens, layers, units). Send every value the result depends on, and prefer differences
   (one more riser adds the going) over absolute values (the run is 4.15 m), which a template can shift.
 - `minTapir` skips the file on older add-ons, `minArchicad` (e.g. `"27"`) on older Archicad
   versions, for commands that need a newer Archicad API. `requiresEmpty` changes the element
   types that must be absent.
+- A check that places MEP elements or adds MEP preference tables (`CreateMEPElements`,
+  `CreateMEPRoutingElements`, `CreateMEPFlexibleSegments`, `ModifyMEPPreferenceTables`,
+  `CreateElectricalPanels`, `CreateElectricalDevices`) is skipped in an Archicad whose license has no
+  MEP domain (`availableDomains` of `GetProductVersionInfo`, Archicad 29 or later), as Archicad refuses
+  them there. `"requiresDomain": "MEP"` asks for it without those commands, `"requiresDomain": []` runs
+  the check anyway, for one that expects the refusal.
+- `"skipInLanguage": {"GER": "why"}` skips the check in an Archicad of that language (`languageCode` of
+  `API.GetProductInfo`), whose template lacks what the check needs and no Tapir command can add: the
+  default Railing of the GER template has no rails, inner posts or baluster sets (#3918). The row says
+  "skipped in Archicad 30 GER: why". Never for a value a template shifts (send it, or compare
+  differences), nor for an element a check can make itself.
+- `"skip": {"issue": 3650, "why": "..."}` takes a check out until that issue is fixed, when it makes
+  Archicad quit and the checks after it never run. Every run lists it first ("skipped (until issue
+  3650 is fixed: ...)"), the build check (`tools/check_contracts.py`) prints it, and its issue carries
+  the `skipped-check` label. Only a maintainer adds it. The pull request with the fix removes it, so
+  its own test runs the check again.
 
 `checks/` holds examples taken from the October 2026 verification of #747-#753.
 
