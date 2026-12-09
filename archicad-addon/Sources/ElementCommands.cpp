@@ -4772,7 +4772,7 @@ static void AddOwningRailingPatterns (const ComponentType* components, GS::Array
     }
 }
 
-// The patterns of a railing with their segments. Archicad 30 (INT, build 3001, checked in Archicad) leaves
+// The patterns of a railing with their segments. Archicad 29 and 30 (INT; checked in Archicad 30 build 3001, and seen in #3814 on 29.2.1) leave
 // them out of the railing's memo: API_ElementMemo::railingPatterns is empty, while the inner posts and
 // baluster sets of each segment are owned by a RailingPattern element that can be read. So when the memo
 // has no pattern, the patterns are found as the owners of the inner posts, baluster sets and panels of the
@@ -9160,7 +9160,7 @@ GSSize GetRailingMemoCount (const ComponentType* components)
 // The components of a memo array owned by the segment itself or by one of the given patterns of
 // the segment: the DevKit names the segment as the owner of a panel, and a pattern as the owner of
 // an inner post and a baluster set, so both are accepted. Where Archicad gives the railing itself
-// in the owner field (Archicad 30), the component's parent in the hierarchy is asked instead.
+// in the owner field, the component's parent in the hierarchy is asked instead.
 template <typename ComponentType>
 GS::Array<GS::ObjectState> GetRailingSegmentComponents (const ComponentType* components, const API_Guid& segmentGuid, const GS::HashSet<API_Guid>& segmentPatterns)
 {
