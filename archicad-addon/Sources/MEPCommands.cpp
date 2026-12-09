@@ -2587,6 +2587,30 @@ GS::ObjectState GetMEPDistributionSystemsCommand::Execute (const GS::ObjectState
     GS::ObjectState response;
     const auto& distributionSystems = response.AddList<GS::ObjectState> ("distributionSystems");
 
+#ifdef ServerMainVers_2900
+    // Each physical system with a root element, as (physical system, root element).
+    std::vector<std::pair<ACAPI::MEP::UniqueID, ACAPI::MEP::UniqueID>> rootsOfPhysicalSystems;
+    ACAPI::Result<std::vector<ACAPI::MEP::UniqueID>> groupIds = GetSystemGroupIDs ();
+    if (groupIds.IsOk ()) {
+        for (const ACAPI::MEP::UniqueID& groupId : groupIds.Unwrap ()) {
+            ACAPI::Result<SystemGroup> group = SystemGroup::Get (groupId);
+            if (group.IsErr ()) {
+                continue;
+            }
+            for (const ACAPI::MEP::UniqueID& physicalSystemId : group->GetSystemIDs ()) {
+                ACAPI::Result<PhysicalSystem> physicalSystem = PhysicalSystem::Get (physicalSystemId);
+                if (physicalSystem.IsErr ()) {
+                    continue;
+                }
+                const std::optional<ACAPI::MEP::UniqueID> root = physicalSystem->GetRootElementId ();
+                if (root.has_value ()) {
+                    rootsOfPhysicalSystems.emplace_back (physicalSystemId, root.value ());
+                }
+            }
+        }
+    }
+#endif
+
     for (const DistributionSystem& system : graph->GetSystems ()) {
         GS::ObjectState systemOs;
 
@@ -2609,8 +2633,22 @@ GS::ObjectState GetMEPDistributionSystemsCommand::Execute (const GS::ObjectState
 #ifdef ServerMainVers_2900
         ACAPI::Result<std::vector<ACAPI::MEP::UniqueID>> physicalSystemIds = system.GetPhysicalSystemIDs ();
         if (physicalSystemIds.IsOk ()) {
+            std::vector<ACAPI::MEP::UniqueID> systemIds = physicalSystemIds.Unwrap ();
+            // Archicad 30 lists no physical system for a distribution system whose element is the root of
+            // one, which GetMEPPhysicalSystemsOfElements finds (mep_system_groups_and_physical_systems.json),
+            // so the physical systems rooted on one of its elements are added.
+            const auto contains = [] (const std::vector<ACAPI::MEP::UniqueID>& ids, const ACAPI::MEP::UniqueID& id) {
+                return std::any_of (ids.begin (), ids.end (), [&] (const ACAPI::MEP::UniqueID& other) { return other.GetGuid () == id.GetGuid (); });
+            };
+            if (systemElements.IsOk ()) {
+                for (const std::pair<ACAPI::MEP::UniqueID, ACAPI::MEP::UniqueID>& rooted : rootsOfPhysicalSystems) {
+                    if (contains (systemElements.Unwrap (), rooted.second) && !contains (systemIds, rooted.first)) {
+                        systemIds.push_back (rooted.first);
+                    }
+                }
+            }
             const auto& physicalSystems = systemOs.AddList<GS::ObjectState> ("physicalSystemIds");
-            for (const ACAPI::MEP::UniqueID& physicalSystemId : physicalSystemIds.Unwrap ()) {
+            for (const ACAPI::MEP::UniqueID& physicalSystemId : systemIds) {
                 physicalSystems (CreateGuidObjectState (MEPUniqueIDToAPIGuid (physicalSystemId)));
             }
         }
@@ -7195,6 +7233,23 @@ static GS::ObjectState CreatePhysicalSystemDetails (const ACAPI::MEP::UniqueID& 
     const std::optional<ACAPI::MEP::UniqueID> rootElementId = system->GetRootElementId ();
     if (rootElementId.has_value ()) {
         systemOs.Add ("rootElementId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (rootElementId.value ())));
+        // Archicad keeps a rigid segment of the route that was given as the root, which
+        // GetMEPRoutingElements does not read, so the route it belongs to is given too.
+        std::optional<ACAPI::MEP::UniqueID> rootRoutingElementId;
+        if (RoutingElement::Get (rootElementId.value ()).IsOk ()) {
+            rootRoutingElementId = rootElementId.value ();
+        } else {
+            ACAPI::Result<RigidSegment> rigidSegment = RigidSegment::Get (rootElementId.value ());
+            if (rigidSegment.IsOk ()) {
+                ACAPI::Result<RoutingSegment> routingSegment = RoutingSegment::Get (rigidSegment->GetRoutingSegmentId ());
+                if (routingSegment.IsOk ()) {
+                    rootRoutingElementId = routingSegment->GetRoutingElementId ();
+                }
+            }
+        }
+        if (rootRoutingElementId.has_value ()) {
+            systemOs.Add ("rootRoutingElementId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (rootRoutingElementId.value ())));
+        }
     }
     const API_Guid systemCategoryGuid = GetAttributeGuidFromIndex (API_MEPSystemID, system->GetSystemCategory ());
     if (systemCategoryGuid != APINULLGuid) {

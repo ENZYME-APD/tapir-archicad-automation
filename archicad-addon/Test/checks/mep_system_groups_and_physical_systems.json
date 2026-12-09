@@ -68,7 +68,7 @@
       "creates": false,
       "params": {
         "physicalSystemsData": [
-          { "systemGroupId": { "guid": "${grp}" }, "name": "Tapir Check Flow", "mepSystemId": { "guid": "${sysA}" } },
+          { "systemGroupId": { "guid": "${grp}" }, "name": "Tapir Check Flow", "mepSystemId": { "guid": "${sysB}" } },
           { "systemGroupId": { "guid": "${grp}" }, "name": "Tapir Check Spare" },
           { "systemGroupId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }, "name": "Tapir Check Nowhere" }
         ]
@@ -109,7 +109,7 @@
       ]
     },
     {
-      "id": "rename, root and recategorize the first, and a physical system that does not exist",
+      "id": "rename, root and recategorize the first to the pipe's own MEP system (Archicad 30 keeps only elements of the physical system's category in it), and a physical system that does not exist",
       "command": "ModifyMEPPhysicalSystems",
       "creates": false,
       "params": {
@@ -118,7 +118,7 @@
             "physicalSystemId": { "guid": "${ps1}" },
             "name": "Tapir Check Flow 2",
             "rootElementId": { "guid": "${pipe}" },
-            "mepSystemId": { "guid": "${sysB}" }
+            "mepSystemId": { "guid": "${sysA}" }
           },
           { "physicalSystemId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }, "name": "Tapir Check Nothing" }
         ]
@@ -231,9 +231,12 @@
       "creates": false,
       "params": {},
       "save": {
-        "psRoot": "systemGroups[0].physicalSystems[0].rootElementId.guid",
+        "psRoot": "systemGroups[0].physicalSystems[0].rootRoutingElementId.guid",
         "psCategory": "systemGroups[0].physicalSystems[0].mepSystemId.guid"
-      }
+      },
+      "expect": [
+        { "path": "systemGroups[0].physicalSystems[0].rootRoutingElementId.guid", "eq": "${pipe}", "name": "the route of the root (Archicad keeps one of its rigid segments as the root) is the pipe" }
+      ]
     },
     {
       "id": "the root is the pipe",
@@ -246,12 +249,12 @@
       ]
     },
     {
-      "id": "the category is the return system",
+      "id": "the category is the flow system",
       "command": "GetMEPSystems",
       "creates": false,
       "params": { "attributeIds": [ { "attributeId": { "guid": "${psCategory}" } } ] },
       "expect": [
-        { "path": "mepSystems[0].name", "eq": "Tapir Check Return System", "name": "changed by ModifyMEPPhysicalSystems" }
+        { "path": "mepSystems[0].name", "eq": "Tapir Check Flow System", "name": "changed by ModifyMEPPhysicalSystems" }
       ]
     },
     {
