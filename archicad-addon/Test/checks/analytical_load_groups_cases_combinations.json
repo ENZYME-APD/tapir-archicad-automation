@@ -174,7 +174,7 @@
       ]
     },
     {
-      "id": "[ANS combination with a nationalStandard, SLS and ULS combinations with one] (#3458, #3712)",
+      "id": "[ANS combination with a nationalStandard, SLS and ULS combinations with one, an ALS combination with a type] (#3458, #3712)",
       "command": "CreateAnalyticalLoadCombinations",
       "creates": false,
       "params": {
@@ -184,6 +184,8 @@
           { "name": "Tapir check combination EN", "description": "", "category": "SLS", "nationalStandard": "ENSLSCharacteristic",
             "loadFactors": [ { "loadCaseId": { "guid": "${case1}" }, "factor": 1.0, "multiplier": 1.0 } ] },
           { "name": "Tapir check combination IBC", "description": "", "category": "ULS", "nationalStandard": "IBCLRFDultimate",
+            "loadFactors": [ { "loadCaseId": { "guid": "${case1}" }, "factor": 1.0, "multiplier": 1.0 } ] },
+          { "name": "Tapir check combination ALS type", "description": "", "category": "ALS", "type": "Linear",
             "loadFactors": [ { "loadCaseId": { "guid": "${case1}" }, "factor": 1.0, "multiplier": 1.0 } ] }
         ]
       },
@@ -191,10 +193,12 @@
         "ansCombination": "loadCombinationIds[0].loadCombinationId.guid"
       },
       "expect": [
-        { "path": "loadCombinationIds", "len": 3, "name": "one item per combination" },
+        { "path": "loadCombinationIds", "len": 4, "name": "one item per combination" },
         { "path": "loadCombinationIds[0].loadCombinationId.guid", "exists": true, "name": "ANS with a nationalStandard: id of the new combination" },
         { "path": "loadCombinationIds[1].error.message", "contains": "nationalStandard", "name": "SLS with a nationalStandard: error naming nationalStandard, not success" },
-        { "path": "loadCombinationIds[2].error.message", "contains": "nationalStandard", "name": "ULS with a nationalStandard: error naming nationalStandard, not success" }
+        { "path": "loadCombinationIds[2].error.message", "contains": "nationalStandard", "name": "ULS with a nationalStandard: error naming nationalStandard, not success" },
+        { "path": "loadCombinationIds[1].error.message", "contains": "did not keep", "name": "SLS with a nationalStandard: refused by the read-back of what Archicad did, not before asking it" },
+        { "path": "loadCombinationIds[3].error.message", "contains": "did not keep type", "name": "ALS with a type: refused by the read-back, Archicad did not keep the type" }
       ]
     },
     {

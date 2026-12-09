@@ -3335,15 +3335,11 @@ GS::Optional<GS::ObjectState> GetAnalyticalLoadCombinationFromObjectState (const
         }
         loadCombination.nationalStandard = nationalStandard;
     }
-    // The DevKit's StructuralAnalyticalModel_Test sets a national standard exactly for the ANS category and a type
-    // only for categories other than ANS and ALS; Archicad drops the others without an error (#3458).
-    if (loadCombination.nationalStandard.HasValue () && loadCombination.category != API_AnalyticalLoadCombination_ANS) {
-        return CreateErrorResponse (APIERR_BADPARS, "nationalStandard can only be given for the ANS category; Archicad does not keep it for other categories.");
-    }
+    // The DevKit's StructuralAnalyticalModel_Test sets a national standard only for the ANS category and a type
+    // only for categories other than ANS and ALS; Archicad 29 dropped the others without an error (#3458). They are
+    // not refused here: CreateAnalyticalLoadCombinations reads the combination back and refuses what Archicad did
+    // not keep (GetAnalyticalLoadCombinationFieldsNotKept), in every version.
     if (loadCombinationOS.Contains ("type")) {
-        if (loadCombination.category == API_AnalyticalLoadCombination_ANS || loadCombination.category == API_AnalyticalLoadCombination_ALS) {
-            return CreateErrorResponse (APIERR_BADPARS, "type cannot be given for the ANS and ALS categories; Archicad does not keep it for them.");
-        }
 #ifdef ServerMainVers_2700
         API_LoadCombinationType type = API_LoadCombinationType::API_LoadCombinationType_Linear;
         error = GetRequiredEnumField (loadCombinationOS, "type", AnalyticalLoadCombinationTypeNames, type);
@@ -3374,8 +3370,8 @@ GS::Optional<GS::ObjectState> GetAnalyticalLoadCombinationFromObjectState (const
 }
 
 // Reads a new load combination back and names the optional fields it was created with that Archicad did not keep
-// (Archicad drops them without an error where the category does not allow them, #3458; the categories are checked before
-// creating, this catches what that check misses). Empty when it kept them or cannot be read back.
+// (Archicad 29 dropped them without an error where the category does not allow them, #3458). Empty when it kept them
+// or cannot be read back.
 GS::UniString GetAnalyticalLoadCombinationFieldsNotKept (const API_Guid& guid, const API_AnalyticalLoadCombination& sent)
 {
     API_AnalyticalLoadCombination readBack = {};
