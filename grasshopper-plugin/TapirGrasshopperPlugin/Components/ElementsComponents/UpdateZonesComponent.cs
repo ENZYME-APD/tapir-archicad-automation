@@ -34,7 +34,7 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
 
             InGenerics(
                 "Zones",
-                "Zones to update, on any story. They stay selected until Archicad has updated them, after the command has returned. If one of them cannot be updated, none is. An empty list updates nothing. Without this input every Zone is updated (the selection is cleared first). Optional.");
+                "Zones to update, on any story. They stay selected until Archicad has updated them, after the command has returned. If one of them cannot be updated, none is. An empty list updates nothing. Without this input the selected Zones are updated, or every Zone when nothing is selected. Optional.");
 
             SetOptionality(new[] { 0, 1, 2, 3 });
         }
@@ -62,7 +62,7 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
                 parameters["undoBottomTrim"] = undoBottomTrim;
             }
 
-            // A connected input never falls back to every Zone, also when its list
+            // A connected input never falls back to the selection or every Zone, also when its list
             // is empty.
             var zonesInput = Params.Input[3];
             if (zonesInput.SourceCount > 0 || zonesInput.VolatileDataCount > 0)

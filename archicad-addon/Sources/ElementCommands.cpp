@@ -10620,7 +10620,7 @@ GS::Optional<GS::UniString> UpdateZonesCommand::GetInputParametersSchema () cons
             },
             "zones": {
                 "$ref": "#/Elements",
-                "description": "Optional list of the Zones to update, on any story. They are selected instead of the current selection and stay selected: Archicad updates the selected Zones right after the command has returned, not during it, and may leave them selected when it is done. So do not change the selection until then, and read the new geometry with a later command. Every Zone is checked first; if one cannot be updated (not a Zone, listed twice, hidden or locked layer, not editable), nothing is selected or updated. An empty list updates nothing. Without the list every Zone of the project is updated: the selection is cleared first, as Archicad updates the selected Zones when there are any, and Archicad may leave the Zones of an earlier UpdateZones selected (Archicad 30). To update the selected Zones, give them here (GetSelectedElements)."
+                "description": "Optional list of the Zones to update, on any story. They are selected instead of the current selection and stay selected: Archicad updates the selected Zones right after the command has returned, not during it, and may leave them selected when it is done. So do not change the selection until then, and read the new geometry with a later command. Every Zone is checked first; if one cannot be updated (not a Zone, listed twice, hidden or locked layer, not editable), nothing is selected or updated. An empty list updates nothing. Without the list the current selection is updated, or every Zone when nothing is selected; as a call with the list may leave its Zones selected, give the Zones to update in zones (all of them from GetElementsByType) rather than rely on the selection being empty."
             }
         },
         "additionalProperties": false,
@@ -10727,25 +10727,6 @@ GS::ObjectState UpdateZonesCommand::Execute (const GS::ObjectState& parameters, 
         const GS::Optional<GS::ObjectState> selectError = SelectZonesToUpdate (zones);
         if (selectError.HasValue ()) {
             return selectError.Get ();
-        }
-    } else {
-        // Without a list every Zone is updated. APIInternal_UpdateRoomsID updates the selected Zones
-        // when there are any, and Archicad 30 leaves the Zones of an earlier listed update selected
-        // (#3953: the second call then updated only them and answered success), so the selection is
-        // cleared and must read back empty.
-        GSErrCode err = ACAPI_Selection_DeselectAll ();
-        API_SelectionInfo selectionInfo = {};
-        GS::Array<API_Neig> selected;
-        if (err == NoError) {
-            err = ACAPI_Selection_Get (&selectionInfo, &selected, false);
-            BMKillHandle ((GSHandle*) &selectionInfo.marquee.coords);
-            if (err == APIERR_NOSEL) {
-                err = NoError;
-            }
-        }
-        if (err != NoError || !selected.IsEmpty ()) {
-            return CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL,
-                "Failed to clear the selection, so the update would not reach every Zone; none was updated.");
         }
     }
 

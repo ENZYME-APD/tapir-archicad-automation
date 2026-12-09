@@ -1,5 +1,5 @@
 {
- "title": "UpdateZones recalculates only the given Zone, then every Zone when none is given: the outline of an out-of-date Zone follows the moved wall",
+ "title": "UpdateZones recalculates only the given Zone, then both Zones given in a second call: the outline of an out-of-date Zone follows the moved wall",
  "minTapir": "2.0.2",
  "steps": [
   {
@@ -347,10 +347,14 @@
    ]
   },
   {
-   "id": "update every zone (no list; Archicad 30 may still have the left zone selected)",
+   "id": "update both zones, listed (a listed update may leave its zones selected, so the selection is not relied on)",
    "command": "UpdateZones",
    "creates": false,
    "params": {
+    "zones": [
+     { "elementId": { "guid": "${zLeft}" } },
+     { "elementId": { "guid": "${zRight}" } }
+    ],
     "keepStampPosition": true,
     "undoTopTrim": false,
     "undoBottomTrim": false
