@@ -12,7 +12,7 @@
         "libraryParts": [
           {
             "name": "TapirCheckPictures3144",
-            "parentName": "Model Element",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "path": "TapirCheck3144/TapirCheckPictures3144.gsm",
             "script3D": "BLOCK A, B, 1"
           }

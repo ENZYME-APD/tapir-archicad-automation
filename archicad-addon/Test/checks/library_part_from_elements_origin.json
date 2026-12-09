@@ -35,7 +35,7 @@
       "params": {
         "name": "TapirCheck Circle 3508",
         "elements": [ { "elementId": { "guid": "${circle}" } } ],
-        "parentName": "Model Element",
+        "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
         "folder": "TapirCheck3508",
         "overwrite": true,
         "placeable": true
@@ -71,7 +71,7 @@
       "params": {
         "name": "TapirCheck Square 3508",
         "elements": [ { "elementId": { "guid": "${square}" } } ],
-        "parentName": "Model Element",
+        "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
         "folder": "TapirCheck3508",
         "overwrite": true,
         "placeable": true,
