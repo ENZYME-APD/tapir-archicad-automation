@@ -670,7 +670,10 @@ jobs:
               head gets a new issue that names it. Never name the issue this
               pull request fixes (its `Fixes #<n>`): a failure that issue
               describes is this pull request's own, and the verdict is
-              blocking. Write neither marker when
+              blocking. A part of a split (`Part <k> of <N> of #<n>`) names
+              #<n> only when every failing row is another part's share (the
+              body or the split plan gives it to that part): the steward then
+              waits for the other parts, not for the issue. Write neither marker when
               any failing row is this pull request's fault (the verdict is
               then blocking), when the result tested an older commit, or on
               any other pull request. The marker only parks the pull request

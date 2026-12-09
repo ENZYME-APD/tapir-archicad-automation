@@ -857,7 +857,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   back with its fix round and review counts reset. A PR whose head failed a community test that no review
   blocked or parked on an issue is handed over the same way once the review of that test has had its turn,
   as nothing would merge it otherwise (#3676), and so is a PR parked on an issue whose fix is parked on this PR's own
-  issue, as neither can move until one carries the other's change (#3663 and #3716). `BOT_PR_STEWARD=false` turns it
+  issue, as neither can move until one carries the other's change (#3663 and #3716). A part of a split (`Part <k> of <N> of #<n>`)
+  parked on #<n>, its own issue, because its failing rows are another part's share, waits for the other parts instead:
+  once one of them is merged, the sweep merges `main` in for a new test; with no other part open it is handed over to be
+  merged by hand, as a later part may wait for its merge (#3917). `BOT_PR_STEWARD=false` turns it
   off; `needs-maintainer`, `do-not-merge` or draft takes a PR out of its hands.
   `main` is merged in by the model and pushed with `GITHUB_TOKEN`. When `main`
   brings changes under `.github/`, which `GITHUB_TOKEN` may not push, the model

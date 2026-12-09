@@ -47,7 +47,11 @@ name: Claude Bot PR Steward
 #            waits for a review of the failed test that is queued or running,
 #            or for up to two hours for one to start. So is one parked on an
 #            issue whose fix is parked on this one's own issue: neither moves
-#            until one carries the other's change (#3663 and #3716).
+#            until one carries the other's change (#3663 and #3716). A part of
+#            a split parked on its own issue (its failing rows another part's
+#            share) waits for the other parts instead: once one is merged,
+#            main is merged in for a new test; with none open, a person merges
+#            it, as a later part may wait for its merge (#3917).
 #   restart- acts on what a fix run that pushed nothing said (see "Runs that
 #            push nothing"), then starts the sweep again, which builds and
 #            reviews the new head.
@@ -713,11 +717,49 @@ jobs:
                   echo "::endgroup::"; continue
                   ;;
                 ISSUE_OPEN_*)
+                  own=$(sed -nE 's#^claude/issue-([0-9]+)-.*#\1#p' <<<"$branch")
+                  if [ -n "$own" ] && [ "$dep" = "$own" ]; then
+                    # Parked on its own issue: a part of a split whose test failed
+                    # only on rows of its issue that another part takes on (#3917,
+                    # #3956). The issue closes only after its parts are merged, so
+                    # the part waits for the other parts instead: once one of them
+                    # is merged into main and not yet into this head, main is merged
+                    # in for a new test.
+                    if ! siblings=$(gh api "repos/$REPO/pulls?state=all&sort=created&direction=desc&per_page=100" \
+                        --jq "[.[] | select((.head.ref | startswith(\"claude/issue-$own-part\")) and .number != $pr)
+                              | {number, state, merged_at, merge_commit_sha}]"); then
+                      echo "waits for the other parts of #$own (could not read them)"
+                      echo "::endgroup::"; continue
+                    fi
+                    merged=""
+                    for row in $(jq -r '.[] | select(.merged_at != null) | "\(.number),\(.merge_commit_sha)"' <<<"$siblings"); do
+                      # ahead or diverged: the merge has commits this head lacks.
+                      cmp=$(gh api "repos/$REPO/compare/$head...${row#*,}" --jq .status 2>/dev/null) || cmp=unknown
+                      if [ "$cmp" = ahead ] || [ "$cmp" = diverged ]; then merged=${row%%,*}; break; fi
+                    done
+                    open=$(jq -r '[.[] | select(.state == "open") | .number] | first // ""' <<<"$siblings")
+                    if [ -n "$merged" ]; then
+                      if err=$(updateBranch "$pr" "$head"); then
+                        echo "#$merged, another part of #$own, is merged - merged main in for a new test"
+                        gh api "repos/$REPO/statuses/$head" -f state=success -f context=steward-fix \
+                          -f description="#$merged (a part of #$own) is merged, main merged in for a new test" >/dev/null || echo "::warning::could not update the steward-fix status of #$pr"
+                        busy=$((busy + 1))
+                      else
+                        handOver "$pr" "it waited for the other parts of #$own; #$merged is merged now, but main could not be merged into it here ($(tr '\n' ' ' <<<"$err" | cut -c1-200)) - merge main into it with Update branch or by hand, then remove the label"
+                      fi
+                    elif [ -n "$open" ]; then
+                      echo "waits for #$open, another part of #$own, to be merged"
+                    elif [[ "$branch" == claude/issue-$own-part* ]]; then
+                      handOver "$pr" "its community test failed only on rows of #$own, its own issue, that another part of it takes on (see the review above), and no other part of #$own is open to bring them: a later part may wait for this one to be merged (the split plan's claude-split-after line). If its own checks passed, merge it by hand, which starts the next part"
+                    else
+                      handOver "$pr" "the review parked it on #$own, the issue it fixes itself, so its failed test is its own and nothing would fix it"
+                    fi
+                    echo "::endgroup::"; continue
+                  fi
                   # A cycle: the pull request that fixes #dep (its claude/issue-<dep>-
                   # branch) waits for this one's own issue. Each failed its test only
                   # on the other's bug, so neither moves until one carries the other's
                   # fix (#3663 and #3716 waited on each other for a day): a person's.
-                  own=$(sed -nE 's#^claude/issue-([0-9]+)-.*#\1#p' <<<"$branch")
                   cycle=""
                   if [ -n "$own" ]; then
                     cycle=$(jq -r --arg dep "$dep" --arg own "$own" '[.[]
