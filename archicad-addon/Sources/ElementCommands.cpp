@@ -13854,12 +13854,13 @@ GS::ObjectState Get3DBoundingBoxesCommand::Execute (const GS::ObjectState& param
                 boundingBoxes3D (CreateErrorResponse (APIERR_GENERAL, "Archicad's 3D model of the element has no solid body (it may be trimmed away entirely), so there is no 3D bounding box"));
                 continue;
             }
-        } else if (typeID == API_WallID) {
+        } else if (typeID == API_WallID || typeID == API_ObjectID || typeID == API_LampID) {
             // ACAPI_Element_CalcBounds measures a Wall along its reference line, so it leaves
             // out what the wall connections add: at an L or T corner the 3D body reaches up to
-            // half the wall thickness beyond the end of the reference line. The solid bodies
-            // give the Wall as the 3D model shows it. A Wall without a solid body (e.g. filtered
-            // out of the 3D model) keeps the old answer.
+            // half the wall thickness beyond the end of the reference line. An Object or Lamp
+            // may build a body of another size than its A, B and height from its 3D script
+            // (#3928). The solid bodies give the element as the 3D model shows it. One without
+            // a solid body (e.g. filtered out of the 3D model) keeps the old answer.
             err = CalculateSolidBodyBounds (elemHead, box3D);
             if (err != NoError) {
                 err = ACAPI_Element_CalcBounds (&elemHead, &box3D);
