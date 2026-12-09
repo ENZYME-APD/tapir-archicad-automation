@@ -4080,6 +4080,14 @@ GS::ObjectState CheckMEPPortConnectabilityCommand::Execute (const GS::ObjectStat
             continue;
         }
 
+        // Ports of two domains never connect, not even logically (the DevKit's
+        // IsPhysicallyConnectable); Archicad 30 answers such a pair with an error
+        // instead of false (#3875), so the domains are compared first.
+        if (port->GetDomain () != otherPort->GetDomain ()) {
+            results (GS::ObjectState ("isConnectable", false));
+            continue;
+        }
+
 #ifdef ServerMainVers_2800
         ACAPI::Result<bool> isConnectable = port->IsPhysicallyConnectable (otherPortId);
 #else
