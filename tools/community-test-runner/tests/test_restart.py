@@ -16,15 +16,24 @@ AC = {"version": "30", "archicadExe": "Archicad.exe"}
 
 
 class Session:
-    """A fake Archicad: a check named crash* closes it, one named hang* stops it answering."""
+    """A fake Archicad: a check named crash* closes it, one named hang* stops it answering, one named close*
+    closes its project, after which no new one opens."""
 
     def __init__(self, fail_start_after: int | None = None):
         self.running, self.starts, self.ran, self.closed = False, 0, [], 0
         self.fail_start_after = fail_start_after
 
-    def run_checks(self, tapir, paths, control=r.NO_CONTROL, close_dialogs=False, done=None):
+    def run_checks(self, tapir, paths, control=r.NO_CONTROL, close_dialogs=False, done=None, runner_started=False):
         rows = []
         for path in paths:
+            if path.stem.startswith("close"):
+                self.ran.append(path.name)
+                rows.append({"check": path.stem, "step": "-", "what": r.PROJECT_CLOSED, "ok": None, "file": path.name})
+                if runner_started and path != paths[-1]:
+                    exc = r.ProjectGone("no new project")
+                    exc.rows, exc.version, exc.file = rows, "2.2.2", path.name
+                    raise exc
+                continue
             if path.stem.startswith(("crash", "hang")):
                 if path.stem.startswith("crash"):
                     self.running = False
@@ -120,6 +129,21 @@ class RestartTest(unittest.TestCase):
         rows, _, _ = session.run(["a.json", "crash.json"])
         self.assertEqual(session.starts, 1)
         self.assertEqual(rows[-1]["what"], "crash")
+
+    def test_a_closed_project_starts_archicad_again_without_a_failure(self):
+        # close_project.json closed Archicad's only project in Archicad 28 and 30 GER, NewProject cannot open one
+        # then (Archicad refuses every command with 4001), and every check after it stopped at 'scratch project'.
+        session = Session()
+        rows, _, _ = session.run(["a.json", "close.json", "b.json", "c.json"])
+        self.assertEqual((session.starts, session.closed), (2, 1))
+        self.assertEqual(session.ran, ["a.json", "close.json", "b.json", "c.json"])
+        self.assertEqual([x for x in rows if x["ok"] is False], [])
+        self.assertEqual([x["what"] for x in rows if x["file"] == "close.json"], [r.PROJECT_CLOSED])
+
+    def test_a_closed_project_in_the_last_check_starts_nothing(self):
+        session = Session()
+        session.run(["a.json", "close.json"])
+        self.assertEqual(session.starts, 1)
 
     def test_done_gets_the_rows_of_the_whole_test_so_far(self):
         seen = []

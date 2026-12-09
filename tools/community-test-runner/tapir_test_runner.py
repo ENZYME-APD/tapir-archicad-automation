@@ -144,6 +144,12 @@ class TapirError(Exception):
     pass
 
 
+class ProjectGone(Exception):
+    """A check closed the runner's project and NewProject opened none: Archicad refuses every command, NewProject
+    included, with 4001 "no open project" while none is open, so only an Archicad started again can run the checks
+    after it (run_installed). Carries the rows so far, the Tapir version and the check file, as a TapirError does."""
+
+
 class Tapir:
     """Sends one command to the Archicad JSON server; 'API.X' is official, anything else Tapir."""
 
@@ -454,7 +460,8 @@ def project_is_scratch(send: Callable[..., dict], spec: dict) -> tuple[bool, str
 
 LEFT_BEHIND = "left behind"  # a note row (ok None) of the check that left elements, not a skipped one
 PROJECT_CLOSED = "project closed"  # a note row (ok None) of the check that closed the runner's project
-NOTES = (LEFT_BEHIND, PROJECT_CLOSED)  # rows that are neither scored nor skipped
+TEMPLATE_CLEARED = "template elements"  # a note row (ok None): the runner deleted the template's elements a check needs gone
+NOTES = (LEFT_BEHIND, PROJECT_CLOSED, TEMPLATE_CLEARED)  # rows that are neither scored nor skipped
 
 
 def elements_by_guid(send: Callable[..., dict], types: list[str]) -> dict[str, str]:
@@ -512,6 +519,22 @@ def clear_left_behind(send: Callable[..., dict], types: list[str], before: set[s
             + (f": {errors[0]}" if errors else ""), remaining)
 
 
+def clear_template(send: Callable[..., dict], types: list[str]) -> str:
+    """Deletes the elements of these types that the runner's untitled project holds before a check that needs
+    none of them: the template's own. The German example templates ("Beispiel-Vorlage") hold Labels, Lines, Texts
+    and Pictures, and every check that needs none of those stopped at 'scratch project' in them (#3674, #3816,
+    the baseline in Archicad 26 GER). Only in an Archicad the runner started, whose project is never saved.
+    Returns a note ("" when there were none)."""
+    present = elements_by_guid(send, types)
+    if not present:
+        return ""
+    _, remaining = clear_left_behind(send, types, set())
+    counts = ", ".join(f"{n} {t}" for t, n in sorted(Counter(present.values()).items()))
+    if remaining:
+        return f"the template's project holds {counts} element(s), and the runner could not delete {len(remaining)} of them"
+    return f"the template's project held {counts} element(s), which the runner deleted before this check"
+
+
 def replace_closed_project(send: Callable[..., dict], types: list[str]) -> tuple[str, set[str] | None]:
     """Opens a new, untitled project after a check closed the runner's one, so the checks after it still
     run: CloseProject closes Archicad's only project in Archicad 28 and 30 on Windows (close_project.json
@@ -557,15 +580,20 @@ def close_dialogs_by_themselves(send: Callable[..., dict]) -> None:
 
 
 def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Control = NO_CONTROL,
-               close_dialogs: bool = False, done: Callable[[list[dict], str], None] | None = None) -> tuple[list[dict], str]:
+               close_dialogs: bool = False, done: Callable[[list[dict], str], None] | None = None,
+               runner_started: bool = False) -> tuple[list[dict], str]:
     """close_dialogs: in an Archicad the runner started, see close_dialogs_by_themselves; never in the
     tester's own Archicad ('check'), where the tester answers them. done: called with the rows so far and the
     Tapir version each time a check file has finished, so a combined build posts a member's result once its
-    checks have run."""
+    checks have run. runner_started: Archicad is one the runner started for this test (run_installed), whose
+    untitled project is never saved: the template's elements a check needs gone are deleted before it
+    (clear_template), and when a check closed the project and no new one opened the caller starts Archicad
+    again (ProjectGone). Otherwise, in the tester's own Archicad, those checks stop at 'scratch project'."""
     version = send("GetAddOnVersion", {}, DEFAULT_TIMEOUT).get("version", "?")
     ac = archicad_version(send)
     rows: list[dict] = []
-    # What the template brought stays; what a check leaves behind is deleted after it (clear_left_behind).
+    # What the template brought stays, but for the types a check needs gone in an Archicad the runner started
+    # (clear_template); what a check leaves behind is deleted after it (clear_left_behind).
     # Only in an untitled project: a saved one runs no check, and nothing of it is ever deleted.
     sweep = sorted({t for path in spec_files for t in json.loads(path.read_text(encoding="utf-8"))
                     .get("requiresEmpty", SCRATCH_TYPES)})
@@ -605,6 +633,11 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
         try:
             if close_dialogs:
                 close_dialogs_by_themselves(send)
+            if runner_started and before is not None:
+                note = clear_template(send, spec.get("requiresEmpty", SCRATCH_TYPES))
+                if note:
+                    rows.append({"check": name, "step": "-", "what": TEMPLATE_CLEARED, "ok": None, "detail": note,
+                                 "file": path.name})
             ok, reason = project_is_scratch(send, spec)
             if not ok:
                 if stuck:
@@ -615,6 +648,15 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
             rows.extend(dict(row, file=path.name) for row in CheckRun(send, spec, name, control).run())
             if before is not None and no_open_project(send("GetProjectInfo", {}, DEFAULT_TIMEOUT)) is not None:
                 note, before = replace_closed_project(send, sweep)
+                if before is None and runner_started and number < len(spec_files):
+                    # Every check of main's baseline and of a combined build after close_project.json stopped at
+                    # 'scratch project' this way (about 120 of 270 in Archicad 28 and 30 GER, #3836, #3759).
+                    rows.append({"check": name, "step": "-", "what": PROJECT_CLOSED, "ok": None, "file": path.name,
+                                 "detail": note + "; the runner starts Archicad again for the checks after it"})
+                    timed()
+                    exc = ProjectGone(note)
+                    exc.rows, exc.version, exc.file = rows, version, path.name
+                    raise exc
                 rows.append({"check": name, "step": "-", "what": PROJECT_CLOSED, "ok": None, "detail": note,
                              "file": path.name})
                 stuck.clear()  # they were in the closed project
@@ -1338,7 +1380,8 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
     crash is a result too); only a failure to start or to restore raises. Stop now (Stopped) closes
     the Archicad the test started, by force if it does not quit, puts the add-on back and raises.
     When Archicad stops in a check (a crash, or no answer), that check gets the failed rows and Archicad
-    is started again for the checks after it, at most RESTARTS times (see not_run). done: see run_checks; it
+    is started again for the checks after it, at most RESTARTS times (see not_run); so it is when a check
+    closed the project and no new one opened (ProjectGone), without a failed row. done: see run_checks; it
     gets the rows of the whole test so far, the Tapir version and the Archicad label."""
     install = Installation(ac)
     exe = ac["archicadExe"]
@@ -1359,9 +1402,13 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
         while True:
             stopped_in = None  # the check file Archicad stopped answering in: a crash belongs to it too
             try:
-                part, version = run_checks(tapir, remaining, control, close_dialogs=True,
+                part, version = run_checks(tapir, remaining, control, close_dialogs=True, runner_started=True,
                                            done=None if done is None else lambda part, v: done(rows + part, v, label))
                 rows += part
+            except ProjectGone as exc:
+                # Not a failure of Archicad: the check's own rows and its note say what happened.
+                rows += list(exc.rows)
+                version, stopped_in = exc.version, exc.file
             except TapirError as exc:
                 # An Archicad that stops answering mid-run is most often showing a dialog.
                 rows += list(getattr(exc, "rows", []))
