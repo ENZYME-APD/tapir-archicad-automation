@@ -92,6 +92,79 @@
           "name": "door has its marker"
         }
       ]
+    },
+    {
+      "id": "second window in a later call (#3946)",
+      "command": "CreateWindows",
+      "params": {
+        "windowsData": [
+          {
+            "ownerWallId": { "guid": "${wall}" },
+            "centerOffset": 3.0,
+            "sillHeight": 0.9,
+            "width": 0.8,
+            "height": 1.2
+          }
+        ]
+      },
+      "save": {
+        "window2": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "second window created"
+        }
+      ]
+    },
+    {
+      "id": "second door in a later call (#3946)",
+      "command": "CreateDoors",
+      "params": {
+        "doorsData": [
+          {
+            "ownerWallId": { "guid": "${wall}" },
+            "centerOffset": 5.5,
+            "sillHeight": 0.0,
+            "width": 0.8,
+            "height": 2.1
+          }
+        ]
+      },
+      "save": {
+        "door2": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "second door created"
+        }
+      ]
+    },
+    {
+      "id": "markers of the second window and door (#3946)",
+      "command": "GetMarkerParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${window2}" } },
+          { "elementId": { "guid": "${door2}" } }
+        ]
+      },
+      "expect": [
+        {
+          "path": "markerParametersOfElements[0].parameters",
+          "exists": true,
+          "name": "a window placed in a later call still has its marker: the first CreateWindows left the tool's marker in place"
+        },
+        {
+          "path": "markerParametersOfElements[1].parameters",
+          "exists": true,
+          "name": "a door placed in a later call still has its marker: the first CreateDoors left the tool's marker in place"
+        }
+      ]
     }
   ]
 }
