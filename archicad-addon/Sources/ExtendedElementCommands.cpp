@@ -23581,13 +23581,18 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
             if (differs (actual.thickness, expected.thickness)) {
                 addNotKept (GS::UniString::Printf ("thickness (reads %.4f)", actual.thickness));
             }
-            const struct { const char* fieldName; const char* label; const API_OverriddenAttribute* actualSurface; } surfaceChecks[] = {
-                { "outerSurfaceId", "outer surface", &actual.outerSurfaceMaterial },
-                { "innerSurfaceId", "inner surface", &actual.innerSurfaceMaterial },
-                { "edgeSurfaceId",  "edge surface",  &actual.cutSurfaceMaterial }
+            const struct { const char* fieldName; const char* label; const API_OverriddenAttribute* actualSurface; const API_OverriddenAttribute* expectedSurface; } surfaceChecks[] = {
+                { "outerSurfaceId", "outer surface", &actual.outerSurfaceMaterial, &expected.outerSurfaceMaterial },
+                { "innerSurfaceId", "inner surface", &actual.innerSurfaceMaterial, &expected.innerSurfaceMaterial },
+                { "edgeSurfaceId",  "edge surface",  &actual.cutSurfaceMaterial,   &expected.cutSurfaceMaterial }
             };
             for (const auto& surfaceCheck : surfaceChecks) {
                 if (!classItem.Contains (surfaceCheck.fieldName)) {
+                    continue;
+                }
+                // Name only the surfaces Archicad did not keep.
+                API_AttributeIndex expectedSurface = ACAPI_CreateAttributeIndex (0);
+                if (GetOverriddenAttribute (*surfaceCheck.expectedSurface, expectedSurface) && IsSameOverriddenAttribute (*surfaceCheck.actualSurface, expectedSurface)) {
                     continue;
                 }
                 API_AttributeIndex actualSurface = ACAPI_CreateAttributeIndex (0);
