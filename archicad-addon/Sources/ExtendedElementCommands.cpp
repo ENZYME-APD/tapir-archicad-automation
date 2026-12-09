@@ -935,6 +935,9 @@ static void CopyDimensionNoteFields (const GS::ObjectState& noteOS, const API_No
     if (noteOS.Contains ("anchorPoint")) {
         to.anchorPoint = from.anchorPoint;
     }
+    if (noteOS.Contains ("useLeaderLine")) {
+        to.useLeaderLine = from.useLeaderLine;
+    }
     if (noteOS.Contains ("anchorAtTextEnd")) {
         to.anchorAtTextEnd = from.anchorAtTextEnd;
     }
