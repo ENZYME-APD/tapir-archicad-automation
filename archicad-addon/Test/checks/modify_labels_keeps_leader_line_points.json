@@ -1,0 +1,179 @@
+{
+  "title": "ModifyLabels puts a label's leader line points where they were given and leaves the points not given where they were: end alone, mid alone, begin alone, all three (#3868)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "[label A, label B] with a segmented leader line",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          {
+            "labelClass": "Text",
+            "text": "Tapir check 3868 A",
+            "floorInd": 0,
+            "leaderLine": { "hasLeaderLine": true, "leaderShape": "Segmented" },
+            "begCoordinate": { "x": 1500.0, "y": 1500.0 },
+            "midCoordinate": { "x": 1501.0, "y": 1501.0 },
+            "endCoordinate": { "x": 1503.0, "y": 1501.0 }
+          },
+          {
+            "labelClass": "Text",
+            "text": "Tapir check 3868 B",
+            "floorInd": 0,
+            "leaderLine": { "hasLeaderLine": true, "leaderShape": "Segmented" },
+            "begCoordinate": { "x": 1520.0, "y": 1500.0 },
+            "midCoordinate": { "x": 1521.0, "y": 1501.0 },
+            "endCoordinate": { "x": 1523.0, "y": 1501.0 }
+          }
+        ]
+      },
+      "save": { "a": "elements[0].elementId.guid", "b": "elements[1].elementId.guid" },
+      "stopOnFail": true,
+      "expect": [
+        { "path": "elements", "len": 2, "name": "one result per label" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "label A created" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "label B created" }
+      ]
+    },
+    {
+      "id": "read the new labels",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${a}" } }, { "elementId": { "guid": "${b}" } } ]
+      },
+      "stopOnFail": true,
+      "expect": [
+        { "path": "detailsOfElements[0].details.hasLeaderLine", "eq": true, "name": "A: has a leader line" },
+        { "path": "detailsOfElements[0].details.leaderLine.leaderShape", "eq": "Segmented", "name": "A: a segmented leader line" },
+        { "path": "detailsOfElements[1].details.leaderLine.leaderShape", "eq": "Segmented", "name": "B: a segmented leader line" },
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1500.0, "name": "A: begin x as given" },
+        { "path": "detailsOfElements[0].details.midCoordinate.x", "approx": 1501.0, "name": "A: mid x as given" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 1503.0, "name": "A: end x as given" },
+        { "path": "detailsOfElements[1].details.begCoordinate.x", "approx": 1520.0, "name": "B: begin x as given" },
+        { "path": "detailsOfElements[1].details.midCoordinate.x", "approx": 1521.0, "name": "B: mid x as given" },
+        { "path": "detailsOfElements[1].details.endCoordinate.x", "approx": 1523.0, "name": "B: end x as given" }
+      ]
+    },
+    {
+      "id": "end alone: move A's end",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          { "elementId": { "guid": "${a}" }, "endCoordinate": { "x": 1504.0, "y": 1502.0 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "end alone: success" }
+      ]
+    },
+    {
+      "id": "end alone: read A",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${a}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 1504.0, "name": "end alone: end x where given" },
+        { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 1502.0, "name": "end alone: end y where given" },
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1500.0, "name": "end alone: begin x kept" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1500.0, "name": "end alone: begin y kept" },
+        { "path": "detailsOfElements[0].details.midCoordinate.x", "approx": 1501.0, "name": "end alone: mid x kept" },
+        { "path": "detailsOfElements[0].details.midCoordinate.y", "approx": 1501.0, "name": "end alone: mid y kept" }
+      ]
+    },
+    {
+      "id": "mid alone: move A's mid",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          { "elementId": { "guid": "${a}" }, "midCoordinate": { "x": 1502.0, "y": 1502.0 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "mid alone: success" }
+      ]
+    },
+    {
+      "id": "mid alone: read A",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${a}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.midCoordinate.x", "approx": 1502.0, "name": "mid alone: mid x where given" },
+        { "path": "detailsOfElements[0].details.midCoordinate.y", "approx": 1502.0, "name": "mid alone: mid y where given" },
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1500.0, "name": "mid alone: begin x kept" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1500.0, "name": "mid alone: begin y kept" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 1504.0, "name": "mid alone: end x kept" },
+        { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 1502.0, "name": "mid alone: end y kept" }
+      ]
+    },
+    {
+      "id": "begin alone: re-point B",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          { "elementId": { "guid": "${b}" }, "begCoordinate": { "x": 1519.0, "y": 1498.0 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "begin alone: success" }
+      ]
+    },
+    {
+      "id": "begin alone: read B",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${b}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1519.0, "name": "begin alone: begin x where given" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1498.0, "name": "begin alone: begin y where given" },
+        { "path": "detailsOfElements[0].details.midCoordinate.x", "approx": 1521.0, "name": "begin alone: mid x kept" },
+        { "path": "detailsOfElements[0].details.midCoordinate.y", "approx": 1501.0, "name": "begin alone: mid y kept" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 1523.0, "name": "begin alone: end x kept" },
+        { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 1501.0, "name": "begin alone: end y kept" },
+        { "path": "detailsOfElements[0].details.hasLeaderLine", "eq": true, "name": "begin alone: still a leader line" }
+      ]
+    },
+    {
+      "id": "all three: move A",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          {
+            "elementId": { "guid": "${a}" },
+            "begCoordinate": { "x": 1505.0, "y": 1510.0 },
+            "midCoordinate": { "x": 1506.0, "y": 1512.0 },
+            "endCoordinate": { "x": 1508.0, "y": 1512.0 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "all three: success" }
+      ]
+    },
+    {
+      "id": "all three: read A, and B untouched",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${a}" } }, { "elementId": { "guid": "${b}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1505.0, "name": "all three: begin x where given" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1510.0, "name": "all three: begin y where given" },
+        { "path": "detailsOfElements[0].details.midCoordinate.x", "approx": 1506.0, "name": "all three: mid x where given" },
+        { "path": "detailsOfElements[0].details.midCoordinate.y", "approx": 1512.0, "name": "all three: mid y where given" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 1508.0, "name": "all three: end x where given" },
+        { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 1512.0, "name": "all three: end y where given" },
+        { "path": "detailsOfElements[0].details.text", "eq": "Tapir check 3868 A", "name": "all three: text kept" },
+        { "path": "detailsOfElements[1].details.begCoordinate.x", "approx": 1519.0, "name": "all three: B begin x untouched" },
+        { "path": "detailsOfElements[1].details.midCoordinate.x", "approx": 1521.0, "name": "all three: B mid x untouched" },
+        { "path": "detailsOfElements[1].details.endCoordinate.x", "approx": 1523.0, "name": "all three: B end x untouched" }
+      ]
+    }
+  ]
+}
