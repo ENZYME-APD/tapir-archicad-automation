@@ -337,6 +337,14 @@ A pull request adds a JSON file to `archicad-addon/Test/checks/`. Example:
   `approx` (+ `tol`), `lt`, `gt`, `len`, `contains` (a text in a string, or a value among the
   items a `[*]` path gives), `exists`; `name` labels the row. The
   expected value may use `${name}` too (`"eq": "${surface}"`).
+- `expectAny`: a list of `{"name": ..., "cases": [[rules], [rules]]}`, each one row that passes when every
+  rule of any one case passes, for a command whose honest answer depends on what Archicad did
+  (`close_project.json`: `CloseProject` closes Archicad's only project on Windows and keeps it on macOS, so
+  the check accepts success with no project open after, or a refusal with the same project still open).
+  A rule in a case may be an `expr` over a value an earlier step saved. Older runners skip the key.
+- `allowEnvelopeError: true` keeps a step going when Archicad refuses the command itself (its answer is
+  then `{"__envelopeError__": {"code": ..., "message": ...}}`, e.g. code 4001 with no project open);
+  otherwise such an answer fails the step and ends the check.
 - Every element a step creates is deleted at the end; set `"creates": false` on steps that
   don't create anything. `teardown` steps run last. After each check the runner also deletes the
   elements of the `requiresEmpty` types that were not in the project when the run started, so an

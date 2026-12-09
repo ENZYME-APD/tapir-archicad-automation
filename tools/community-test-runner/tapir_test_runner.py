@@ -369,28 +369,45 @@ class CheckRun:
                 self._row(label, f"save {name}", False, f"{path} not in answer: {json.dumps(answer)[:200]}")
                 return False
         for rule in step.get("expect", []):
-            if "expr" in rule:
-                try:
-                    actual: Any = evaluate(rule["expr"], self.variables)
-                except (KeyError, ValueError, ZeroDivisionError) as exc:
-                    self._row(label, rule["expr"], False, f"cannot evaluate: {exc}")
-                    continue
-                what = rule["expr"]
-            else:
-                try:
-                    actual = resolve(answer, rule["path"])
-                except KeyError:
-                    actual = None
-                what = rule["path"]
-            try:
-                ok, expectation = compare(actual, substitute_expectation(rule, self.variables))
-            except KeyError as exc:
-                self._row(label, rule.get("name", what), False, f"unknown variable {exc} in the expectation")
-                continue
-            self._row(label, rule.get("name", what), ok, f"{json.dumps(actual)[:120]} (want {expectation})")
+            ok, what, detail = self._judge(rule, answer)
+            self._row(label, rule.get("name", what), ok, detail)
             if not ok and step.get("stopOnFail"):
                 return False
+        for either in step.get("expectAny", []):
+            # One row that passes when every rule of any one case passes: for a command whose honest answer
+            # depends on what Archicad did (CloseProject closes Archicad's only project on Windows and keeps
+            # it on macOS). An older runner skips this key instead of failing on a rule it does not know.
+            judged = [[self._judge(rule, answer) for rule in case] for case in either.get("cases", [])]
+            passed = next((i for i, case in enumerate(judged, 1) if case and all(ok for ok, _, _ in case)), None)
+            if passed is not None:
+                detail = f"case {passed}: " + "; ".join(d for _, _, d in judged[passed - 1])
+            else:
+                detail = " | ".join(f"case {i}: " + next(f"{w} {d}" for ok, w, d in case if not ok)
+                                    for i, case in enumerate(judged, 1) if case)
+            self._row(label, either.get("name", "one of the cases"), passed is not None, detail[:400])
+            if passed is None and step.get("stopOnFail"):
+                return False
         return True
+
+    def _judge(self, rule: dict, answer: dict) -> tuple[bool, str, str]:
+        """One expectation against a step's answer: (ok, what it reads, detail)."""
+        if "expr" in rule:
+            try:
+                actual: Any = evaluate(rule["expr"], self.variables)
+            except (KeyError, ValueError, ZeroDivisionError) as exc:
+                return False, rule["expr"], f"cannot evaluate: {exc}"
+            what = rule["expr"]
+        else:
+            try:
+                actual = resolve(answer, rule["path"])
+            except KeyError:
+                actual = None
+            what = rule["path"]
+        try:
+            ok, expectation = compare(actual, substitute_expectation(rule, self.variables))
+        except KeyError as exc:
+            return False, what, f"unknown variable {exc} in the expectation"
+        return ok, what, f"{json.dumps(actual)[:120]} (want {expectation})"
 
     def _cleanup(self) -> None:
         # One call per element: in a batch, a guid that is already gone can roll back the whole delete (#749).

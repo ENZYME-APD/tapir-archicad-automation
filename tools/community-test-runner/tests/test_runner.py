@@ -19,6 +19,7 @@ sys.path.insert(0, str(HERE.parent))
 import tapir_test_runner as r  # noqa: E402
 
 CHECKS = sorted((HERE.parent / "checks").glob("*.json"))
+CHECK_DIR = HERE.parents[2] / "archicad-addon" / "Test" / "checks"
 
 
 class FakeArchicad:
@@ -181,6 +182,45 @@ class EngineTest(unittest.TestCase):
         for hostile in ("__import__('os')", "${a}.real", "open('x')", "[1][0]"):
             with self.assertRaises(ValueError):
                 r.evaluate(hostile, {"a": 1})
+
+    def _close_project(self, answer: dict, closes: bool) -> dict:
+        """close_project.json against an Archicad whose CloseProject answers `answer` and closes its
+        project or keeps it; one row per step's expectation, by name."""
+        state = {"open": True}
+
+        def send(command, params=None, timeout=None):
+            if command == "GetProjectInfo":
+                if not state["open"]:
+                    return {"__envelopeError__": {"code": 4001, "message": "Invalid program status (no open project)"}}
+                return {"isUntitled": True}
+            if command == "CloseProject":
+                state["open"] = not closes
+                return answer
+            raise AssertionError(command)
+        spec = json.loads((CHECK_DIR / "close_project.json").read_text(encoding="utf-8"))
+        return {row["step"]: row for row in r.CheckRun(send, spec).run()}
+
+    def test_close_project_passes_when_the_answer_is_what_archicad_did(self):
+        refused = {"success": False, "error": {"code": -1, "message": "Archicad did not close the project: it is still open."}}
+        for answer, closes in (({"success": True}, True), (refused, False)):
+            rows = self._close_project(answer, closes)
+            self.assertTrue(all(row["ok"] for row in rows.values()), rows)
+            self.assertEqual(set(rows), {"untitled project before", "close the only project", "what is open now"})
+
+    def test_close_project_fails_on_a_success_that_did_not_happen_and_on_a_refusal_that_closed(self):
+        refused = {"success": False, "error": {"code": -1, "message": "Archicad did not close the project: it is still open."}}
+        for answer, closes in (({"success": True}, False), (refused, True)):
+            rows = self._close_project(answer, closes)
+            self.assertFalse(rows["what is open now"]["ok"], rows)
+            self.assertIn("case 1:", rows["what is open now"]["detail"])
+            self.assertIn("case 2:", rows["what is open now"]["detail"])
+
+    def test_expect_any_names_the_case_that_passed(self):
+        spec = {"steps": [{"command": "GetProjectInfo", "creates": False, "expectAny": [
+            {"name": "either", "cases": [[{"path": "isUntitled", "eq": False}], [{"path": "isUntitled", "eq": True}]]}]}]}
+        (row,) = r.CheckRun(FakeArchicad(), spec).run()
+        self.assertTrue(row["ok"])
+        self.assertTrue(row["detail"].startswith("case 2:"))
 
     def test_created_elements_are_deleted_even_after_a_failure(self):
         fake = FakeArchicad()
