@@ -4,6 +4,12 @@
   "requiresEmpty": [ "Detail", "Worksheet" ],
   "steps": [
     {
+      "id": "Archicad version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "save": { "acVersion": "version" }
+    },
+    {
       "id": "floor plan, story 0",
       "command": "ChangeWindow",
       "creates": false,
@@ -94,8 +100,21 @@
           { "elementId": { "guid": "${dm}" }, "details": { "id": "TapirCheck accepted" } }
         ]
       },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "the common details are still accepted" }
+      "expectAny": [
+        {
+          "name": "the common details are still accepted, or refused with Archicad's reason in Archicad 26 and older, which takes no Element ID on a marker (#3941)",
+          "cases": [
+            [
+              { "path": "executionResults[0].success", "eq": true },
+              { "path": "executionResults[0].error.message", "exists": false }
+            ],
+            [
+              { "expr": "${acVersion}", "lt": 26.5 },
+              { "path": "executionResults[0].success", "eq": false },
+              { "path": "executionResults[0].error.message", "exists": true }
+            ]
+          ]
+        }
       ]
     },
     {
@@ -103,8 +122,14 @@
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${dm}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].id", "eq": "TapirCheck accepted", "name": "Element ID applied" }
+      "expectAny": [
+        {
+          "name": "Element ID applied, or not in Archicad 26 and older, which refused it (#3941)",
+          "cases": [
+            [ { "path": "detailsOfElements[0].id", "eq": "TapirCheck accepted" } ],
+            [ { "expr": "${acVersion}", "lt": 26.5 }, { "path": "detailsOfElements[0].id", "ne": "TapirCheck accepted" } ]
+          ]
+        }
       ]
     }
   ]
