@@ -1,5 +1,5 @@
 {
-  "title": "SetInteriorElevationsDetails on segment 2 of a four-segment Interior Elevation changes only that segment and keeps every viewpoint database (#3567)",
+  "title": "SetInteriorElevationsDetails refuses a change of segment 2 of a four-segment Interior Elevation, which Archicad would write onto the other segments too, naming them and the fields, and changes nothing (#3567)",
   "minTapir": "2.1.1",
   "requiresEmpty": [ "InteriorElevation" ],
   "steps": [
@@ -45,15 +45,20 @@
       "save": {
         "n0": "detailsOfElements[0].details.segments[0].name",
         "n1": "detailsOfElements[0].details.segments[1].name",
+        "n2": "detailsOfElements[0].details.segments[2].name",
         "n3": "detailsOfElements[0].details.segments[3].name",
         "i0": "detailsOfElements[0].details.segments[0].idStr",
         "i1": "detailsOfElements[0].details.segments[1].idStr",
+        "i2": "detailsOfElements[0].details.segments[2].idStr",
         "i3": "detailsOfElements[0].details.segments[3].idStr",
         "r0": "detailsOfElements[0].details.segments[0].settings.verticalRange",
         "r1": "detailsOfElements[0].details.segments[1].settings.verticalRange",
+        "r2": "detailsOfElements[0].details.segments[2].settings.verticalRange",
         "r3": "detailsOfElements[0].details.segments[3].settings.verticalRange",
         "min0": "detailsOfElements[0].details.segments[0].settings.verticalRangeMin",
         "max0": "detailsOfElements[0].details.segments[0].settings.verticalRangeMax",
+        "min2": "detailsOfElements[0].details.segments[2].settings.verticalRangeMin",
+        "max2": "detailsOfElements[0].details.segments[2].settings.verticalRangeMax",
         "min3": "detailsOfElements[0].details.segments[3].settings.verticalRangeMin",
         "s2StartX": "detailsOfElements[0].details.segments[2].startCoordinate.x",
         "s2StartY": "detailsOfElements[0].details.segments[2].startCoordinate.y"
@@ -92,8 +97,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "applied to segment 2 only (a change to another segment is reported and undone)" },
-        { "path": "executionResults[0].error.message", "exists": false, "name": "no error (else it starts with the segments and fields Archicad changed)" }
+        { "path": "executionResults[0].success", "eq": false, "name": "refused: Archicad would write it onto the other segments too" },
+        { "path": "executionResults[0].error.message", "contains": "segments 0, 1, 3 (not asked for) would change in: name, id", "name": "names the other segments and the fields" }
       ]
     },
     {
@@ -116,8 +121,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "applied to segment 2 only (a change to another segment is reported and undone)" },
-        { "path": "executionResults[0].error.message", "exists": false, "name": "no error (else it starts with the segments and fields Archicad changed)" }
+        { "path": "executionResults[0].success", "eq": false, "name": "refused: Archicad would write it onto the other segments too" },
+        { "path": "executionResults[0].error.message", "contains": "segments 0, 1, 3 (not asked for) would change in: verticalRange", "name": "names the other segments and the vertical range fields" }
       ]
     },
     {
@@ -131,11 +136,11 @@
       },
       "expect": [
         { "path": "detailsOfElements[0].details.segments", "len": 4, "name": "still four segments" },
-        { "path": "detailsOfElements[0].details.segments[2].name", "eq": "TapirCheck IE4 S2", "name": "segment 2 renamed" },
-        { "path": "detailsOfElements[0].details.segments[2].idStr", "eq": "TC-IE4-S2", "name": "segment 2 got its ID" },
-        { "path": "detailsOfElements[0].details.segments[2].settings.verticalRange", "eq": "Limited", "name": "segment 2 limited" },
-        { "path": "detailsOfElements[0].details.segments[2].settings.verticalRangeMin", "approx": -0.34, "name": "segment 2 minimum" },
-        { "path": "detailsOfElements[0].details.segments[2].settings.verticalRangeMax", "approx": 3.16, "name": "segment 2 maximum" },
+        { "path": "detailsOfElements[0].details.segments[2].name", "eq": "${n2}", "name": "segment 2 keeps its name" },
+        { "path": "detailsOfElements[0].details.segments[2].idStr", "eq": "${i2}", "name": "segment 2 keeps its ID" },
+        { "path": "detailsOfElements[0].details.segments[2].settings.verticalRange", "eq": "${r2}", "name": "segment 2 keeps its vertical range" },
+        { "path": "detailsOfElements[0].details.segments[2].settings.verticalRangeMin", "approx": "${min2}", "name": "segment 2 keeps its minimum" },
+        { "path": "detailsOfElements[0].details.segments[2].settings.verticalRangeMax", "approx": "${max2}", "name": "segment 2 keeps its maximum" },
         { "path": "detailsOfElements[0].details.segments[0].name", "eq": "${n0}", "name": "segment 0 keeps its name" },
         { "path": "detailsOfElements[0].details.segments[1].name", "eq": "${n1}", "name": "segment 1 keeps its name" },
         { "path": "detailsOfElements[0].details.segments[3].name", "eq": "${n3}", "name": "segment 3 keeps its name" },

@@ -121,6 +121,10 @@
         '新建、修改或导入尺寸标准 (Options &gt; Project Preferences &gt; Dimensions)',
     'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
         '用 <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> 读取尺寸标准 (Archicad 27 起)，并在 Archicad 中手动创建。视图可用 <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> 按名称使用已有的尺寸标准。',
+    'Change the name, ID or settings of one segment of an Interior Elevation of several segments':
+        '只修改多段室内立面中某一段的名称、ID 或设置',
+    'Change the segment in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> changes the segment of an Interior Elevation of one segment, and the settings of the Interior Elevation itself.':
+        '在 Archicad 的室内立面设置中修改该段。<a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> 可修改只有一段的室内立面的该段，以及室内立面本身的设置。',
     'Make a 3D style the current one': '将某个 3D 样式设为当前样式',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         '用 <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>（<code>d3styleName</code>）为某个视图指定该 3D 样式，再用 <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a>（<code>navigatorItemId</code>，Archicad 27 起）打开该视图。',

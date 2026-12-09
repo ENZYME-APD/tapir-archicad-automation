@@ -29351,18 +29351,21 @@ static GS::UniString JoinWithCommas (const GS::Array<GS::UniString>& parts)
 // "To change elements having associated markers use the ACAPI_Element_ChangeExt function"): it
 // returned NoError and kept the common marker pen and every segment change (the testers' AC26 and
 // AC28 runs of #2851). So the interior elevation is changed with ACAPI_Element_ChangeExt, which
-// takes a segment index, subIndex (0-based, ACAPinc.h): once for each changed segment, as the
-// DevKit's Do_ChangeInteriorElevation does, or, when no segment changes, once with subIndex 0 for
-// the element's own settings, with every segment in the memo (without it, AC29 refused the change,
-// #3485). Earlier writes reached the wrong segments, none, or were refused (#3567). So every
-// segment is read back afterwards and compared with what was asked: a listed segment with its
-// changes, every other segment with how it was. When a segment differs, rollBack is set and the
-// caller returns an error from the undoable command, which undoes this interior elevation's
-// changes, so the views saved from its viewpoints keep their sources. An element-level setting
-// Archicad did not apply is reported as a failure, the other changes are kept, as before.
-static GS::ObjectState SetOneInteriorElevationDetails (const GS::ObjectState& item, bool& rollBack)
+// takes a segment index, subIndex (0-based, ACAPinc.h): once for each changed segment, or, when no
+// segment changes, once with subIndex 0 for the element's own settings, with every segment in the
+// memo (without it, AC29 refused the change, #3485).
+// Archicad cannot change one segment of an interior elevation of several segments (#3567): every
+// write the DevKit offers wrote the segment's settings onto the other segments as well, or kept
+// nothing, or was refused, tested on AC25 to AC30 (changed fields in the mask with the memo: every
+// segment on AC26/AC27, segment 0 on AC30; the memo alone, as Do_CutPlane_Or_Elevation_Edit_Coords
+// of the DevKit's Element_Test writes it with no mask: nothing kept; the changed fields in the mask
+// and no memo: refused; a full mask with the memo, as its Do_ChangeInteriorElevation does: every
+// segment). So a segment change that would change anything on such an element
+// is refused before anything is written, naming the fields the other segments would get. Every
+// segment is still read back afterwards and compared with what was asked, so a write that reached
+// another segment is reported instead of passing as a success.
+static GS::ObjectState SetOneInteriorElevationDetails (const GS::ObjectState& item)
 {
-    rollBack = false;
     const GS::ObjectState* elementId = item.Get ("elementId");
     const GS::ObjectState* details = item.Get ("details");
     if (elementId == nullptr || details == nullptr) {
@@ -29397,6 +29400,10 @@ static GS::ObjectState SetOneInteriorElevationDetails (const GS::ObjectState& it
         : 0;
     if (nSegments == 0) {
         return CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL, "Failed to read the segments of the interior elevation.");
+    }
+    GS::Array<API_SectionSegment> originalSegments;
+    for (GSSize i = 0; i < nSegments; ++i) {
+        originalSegments.Push (memo.intElevSegments[i]);
     }
 
     GS::Optional<GS::UniString> segmentError;
@@ -29462,34 +29469,52 @@ static GS::ObjectState SetOneInteriorElevationDetails (const GS::ObjectState& it
         wantedSegments.Push (memo.intElevSegments[i]);
     }
 
-    // Each changed segment is written on its own the way the DevKit's Do_ChangeInteriorElevation
-    // (Element_Test, Element_Modify_2DElements.cpp) writes one: the whole element with a full mask,
-    // the segment both in element.interiorElevation.segment and at its index in the memo, every
-    // segment in the memo with APIMemoMask_SectionSegments, and its index as subIndex. The element
-    // holds the element-level changes too, so they are written with it. Earlier calls failed
-    // (#3567): only the changed fields in the mask, with the memo, wrote them onto every segment
-    // (AC26, AC27) or onto segment 0 (AC30); the changes only in the memo kept none of them (AC26,
-    // AC28, AC30); only the changed fields in the mask and no memo was refused (AC30).
-    for (const auto& entry : segmentMasks) {
-        API_Element fullMask;
-        ACAPI_ELEMENT_MASK_SETFULL (fullMask);
-        elem.interiorElevation.segment = memo.intElevSegments[entry.first];
-        err = ACAPI_Element_ChangeExt (&elem, &fullMask, &memo, APIMemoMask_SectionSegments, 0, nullptr, true, entry.first);
-        if (err != NoError) {
-            break;
+    // On an interior elevation of several segments, a segment change that changes something is
+    // refused before anything is written (#3567, see above); one that changes nothing writes nothing.
+    if (nSegments > 1 && !segmentMasks.empty ()) {
+        GS::Array<GS::UniString> askedFields;
+        GS::Array<GS::UniString> otherSegments;
+        for (GSSize i = 0; i < nSegments; ++i) {
+            if (segmentMasks.find (static_cast<Int32> (i)) == segmentMasks.end ()) {
+                otherSegments.Push (GS::UniString::Printf ("%d", static_cast<int> (i)));
+                continue;
+            }
+            for (const GS::UniString& field : GetSectionSegmentDifferences (originalSegments[i], wantedSegments[i])) {
+                if (!askedFields.Contains (field)) {
+                    askedFields.Push (field);
+                }
+            }
         }
+        if (!askedFields.IsEmpty ()) {
+            // The fields come first in the message, so that a short view of it (the community test
+            // runner shows 120 characters) still says what was refused.
+            const GS::UniString who = otherSegments.IsEmpty ()
+                ? GS::UniString ("each listed segment's change would also reach the other segments")
+                : GS::UniString (otherSegments.GetSize () == 1 ? "segment " : "segments ") + JoinWithCommas (otherSegments) + " (not asked for) would change";
+            return CreateFailedExecutionResult (APIERR_NOTSUPPORTED, who + " in: " + JoinWithCommas (askedFields)
+                + GS::UniString::Printf (". Archicad writes the settings of one segment of an interior elevation onto its other segments too (#3567), so a segment of this interior elevation of %d segments cannot be changed on its own; nothing was changed.", static_cast<int> (nSegments)));
+        }
+        segmentMasks.clear ();
     }
-    // Only the element's own settings, or nothing at all, go in one call with every segment in the
-    // memo and no segment fields in the mask: without the memo Archicad refused the change of the
-    // element's own settings on AC29 (#3485).
-    if (err == NoError && segmentMasks.empty ()) {
+
+    if (segmentMasks.empty ()) {
+        // The segments go along unchanged: without them Archicad refused the change of
+        // the element's own settings on AC29 (#3485), and the DevKit always passes them.
         elem.interiorElevation.segment = memo.intElevSegments[0];
         err = ACAPI_Element_ChangeExt (&elem, &mask, &memo, APIMemoMask_SectionSegments, 0, nullptr, true, 0);
+    } else {
+        for (const auto& entry : segmentMasks) {
+            API_Element segmentChangeMask = mask;
+            segmentChangeMask.interiorElevation.segment = entry.second;
+            elem.interiorElevation.segment = memo.intElevSegments[entry.first];
+            err = ACAPI_Element_ChangeExt (&elem, &segmentChangeMask, &memo, APIMemoMask_SectionSegments, 0, nullptr, true, entry.first);
+            if (err != NoError) {
+                break;
+            }
+        }
     }
     if (err != NoError) {
-        // A later segment's write may have failed after an earlier one was made.
-        rollBack = true;
-        GS::UniString message ("Archicad refused to change the interior elevation (see the error code), so nothing was changed; the change asked for:");
+        GS::UniString message ("Archicad refused to change the interior elevation (see the error code); the change asked for:");
         const std::pair<bool, const char*> requestedFields[] = {
             { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, cutPlShow), "showOnStories" },
             { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, storyToShowOn), "storyToShowOn" },
@@ -29515,8 +29540,7 @@ static GS::ObjectState SetOneInteriorElevationDetails (const GS::ObjectState& it
     API_ElementMemo storedMemo = {};
     const GS::OnExit storedMemoGuard ([&storedMemo] () { ACAPI_DisposeElemMemoHdls (&storedMemo); });
     if (ACAPI_Element_Get (&stored) != NoError) {
-        rollBack = true;
-        return CreateFailedExecutionResult (APIERR_GENERAL, "The interior elevation could not be read back after the change, so the change was undone.");
+        return CreateFailedExecutionResult (APIERR_GENERAL, "The interior elevation was changed, but could not be read back.");
     }
 
     // Every segment, also when only element-level settings were written.
@@ -29524,9 +29548,8 @@ static GS::ObjectState SetOneInteriorElevationDetails (const GS::ObjectState& it
         const bool segmentsRead = ACAPI_Element_GetMemo (stored.header.guid, &storedMemo, APIMemoMask_SectionSegments) == NoError && storedMemo.intElevSegments != nullptr;
         const GSSize nStored = segmentsRead ? BMGetPtrSize (reinterpret_cast<GSPtr> (storedMemo.intElevSegments)) / sizeof (API_SectionSegment) : 0;
         if (nStored != nSegments) {
-            rollBack = true;
             return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf (
-                "The interior elevation had %d segment(s) before the change and %d after it, so the change was undone.", static_cast<int> (nSegments), static_cast<int> (nStored)));
+                "The interior elevation had %d segment(s) before the change and %d after it.", static_cast<int> (nSegments), static_cast<int> (nStored)));
         }
         // The segments and fields come first in the message, so that a short view of it (the
         // community test runner shows 120 characters) still says what Archicad changed.
@@ -29544,9 +29567,8 @@ static GS::ObjectState SetOneInteriorElevationDetails (const GS::ObjectState& it
                 + JoinWithCommas (differences);
         }
         if (!segmentProblems.IsEmpty ()) {
-            rollBack = true;
             return CreateFailedExecutionResult (APIERR_GENERAL, segmentProblems
-                + ". Archicad did not change only the segments asked for, so the change to this interior elevation was undone and nothing of it was kept.");
+                + ". Archicad did not change only the segments asked for.");
         }
     }
 
@@ -29565,11 +29587,6 @@ static GS::ObjectState SetOneInteriorElevationDetails (const GS::ObjectState& it
     return CreateSuccessfulExecutionResult ();
 }
 
-// Each interior elevation is changed in an undoable command of its own, not in the one of
-// ExecuteModifyWithResults: a write that touched a segment it was not asked for is undone by
-// returning an error from the command (as RecreateOneStair's steps are), and that must not undo
-// the other interior elevations of the call. Inside a batch (UndoableBatchScope) CallUndoableCommand
-// opens no undo step of its own, and the failed item makes the batch roll back its whole step.
 GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
 {
     GS::Array<GS::ObjectState> interiorElevationsWithDetails;
@@ -29578,26 +29595,11 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
         return CreateErrorResponse (APIERR_BADPARS, error.Get ());
     }
 
-    ElementChangeReporter changeReporter;
-    changeReporter.AddElementIdsOf (interiorElevationsWithDetails);
-
-    GS::Array<GS::ObjectState> results;
-    for (const GS::ObjectState& item : interiorElevationsWithDetails) {
-        GS::Optional<GS::ObjectState> result;
-        const GSErrCode undoErr = CallUndoableCommand ("Set Interior Elevations Details", [&] () -> GSErrCode {
-            bool rollBack = false;
-            result = SetOneInteriorElevationDetails (item, rollBack);
-            return rollBack ? APIERR_GENERAL : NoError;
-        });
-        if (!result.HasValue ()) {
-            result = CreateFailedExecutionResult (undoErr != NoError ? undoErr : APIERR_GENERAL, "Archicad did not start the undoable command, so nothing was changed.");
+    return ExecuteModifyWithResults ("Set Interior Elevations Details", interiorElevationsWithDetails, [&](GS::Array<GS::ObjectState>& results) {
+        for (const GS::ObjectState& item : interiorElevationsWithDetails) {
+            results.Push (SetOneInteriorElevationDetails (item));
         }
-        changeReporter.MarkChangedIfSucceeded (item, result.Get ());
-        results.Push (result.Get ());
-    }
-    changeReporter.Report ();
-
-    return CreateExecutionResultResponse (results);
+    });
 }
 
 CreateInteriorElevationsCommand::CreateInteriorElevationsCommand () :

@@ -124,6 +124,10 @@
         'Créer, modifier ou importer un standard de cotation (Options &gt; Project Preferences &gt; Dimensions)',
     'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
         'Lisez les standards de cotation avec <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (à partir d’Archicad 27) et créez-les à la main dans Archicad. Une vue prend un standard existant par son nom avec <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.',
+    'Change the name, ID or settings of one segment of an Interior Elevation of several segments':
+        'Modifier le nom, l’ID ou les réglages d’un seul segment d’une Élévation intérieure de plusieurs segments',
+    'Change the segment in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> changes the segment of an Interior Elevation of one segment, and the settings of the Interior Elevation itself.':
+        'Modifiez le segment dans les réglages d’Élévation intérieure d’Archicad. <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> modifie le segment d’une Élévation intérieure d’un seul segment, ainsi que les réglages de l’Élévation intérieure elle-même.',
     'Make a 3D style the current one': 'Faire d’un style 3D le style courant',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         'Donnez le style 3D à une vue avec <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) et ouvrez cette vue avec <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, à partir d’Archicad 27).',
