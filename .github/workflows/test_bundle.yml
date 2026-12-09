@@ -6,11 +6,13 @@ name: Combined test build
 # Twice a day (and by hand) this:
 #   - takes every open, non-draft pull request of this repository labelled needs-test, oldest first;
 #   - leaves out (lists under "left") one whose head has a failed archicad-test status (tested alone,
-#     so a change that crashes Archicad does not stop the others' checks), whose add-on build check has
+#     so a change that crashes Archicad does not stop the others' checks), whose own check stopped
+#     Archicad in a recent combined build that held the same head (below), whose add-on build check has
 #     not succeeded on its head, which changes .github/ (a commit made with GITHUB_TOKEN cannot), or
 #     which does not merge with the others;
 #   - merges the rest into main and pushes the result as ONE commit on main (its tree, main as its only
-#     parent) to the test-bundle branch, so the commit changes nothing under .github/ either;
+#     parent) to the test-bundle branch, so the commit changes nothing under .github/ either; its message
+#     names each member and its head ("#<number> <head sha>"), which a later run reads;
 #   - keeps one pull request open from test-bundle, labelled needs-test (the runners test it) and
 #     do-not-merge (auto-merge never merges it), whose body names its commit, members and left-out ones:
 #       <!-- test-bundle: {"built": ..., "commit": ..., "members": {"<n>": "<head sha>"}, "left": [...]} -->
@@ -24,6 +26,13 @@ name: Combined test build
 # those rows as a result for the member's head, so archicad_test_status.yml and auto-merge treat it as
 # that head's test. Members wait for the combined build instead of being tested alone; left-out ones and
 # those it does not pass (a failure is always confirmed on the member's own build) are tested alone. Without members the pull request is closed.
+# A crash, or an Archicad that stops answering, in one check leaves every later check of that Archicad
+# session untested, so no member passes, and the runner posts nothing on the member whose check it was: its
+# head has no failed test. #3834's check crashed Archicad 30 in every combined build for hours. So a
+# candidate is left out when a trusted tester's result on the combined pull request in the last 48 hours
+# (tools/bundle_stops.py) shows Archicad stopped (`crash` or `connection`) in a check file the candidate's
+# pull request changes, in a combined build that held the candidate at its current head. It is tested alone,
+# where a crash costs only its own test; a new head takes it back in.
 # The review bot skips it (claude_pr_review.yml). TEST_BUNDLE=false turns this off.
 #
 # Security: no model; it checks out and merges pull request code but never runs it (the build check
@@ -55,11 +64,37 @@ jobs:
       BRANCH: test-bundle
       LABEL: needs-test
       MAX_MEMBERS: ${{ vars.TEST_BUNDLE_MAX || '40' }}
+      TRUSTED_TESTERS: ${{ vars.TRUSTED_TESTERS }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
+
+      # The issue the runners post their results of main itself on (test_baseline in the runner): with
+      # every check, once a day per tester and Archicad version, so a failure that main has too in a
+      # tester's Archicad is told from one of a change. Only this workflow's issue is used.
+      - name: Keep the baseline issue open
+        run: |
+          set -euo pipefail
+          open=$(gh api "repos/$REPO/issues?labels=test-baseline&state=open&per_page=10" \
+            --jq '[.[] | select(.pull_request == null and .user.login == "github-actions[bot]")] | length')
+          if [ "$open" -gt 0 ]; then
+            echo "The baseline issue is open."
+            exit 0
+          fi
+          gh api "repos/$REPO/labels" -f name=test-baseline -f color=0E8A16 \
+            -f description="Community test results of main itself" >/dev/null 2>&1 || true
+          cat > baseline.md <<'BODY'
+          The community test runner tests the newest build of `main` here with every check in `archicad-addon/Test/checks/`, once a day per tester and Archicad version, after the pull requests it tests (`test_baseline` in `tools/community-test-runner`). Each result is one comment whose first line is the usual `tapir-test:` line.
+
+          - A check that fails here fails on `main` in that tester's Archicad and language, so a pull request's test that fails the same way is not that pull request's fault (the review reads this issue).
+          - A check that fails here is something already merged that does not work there, or a setup step that Archicad refuses: each is worth an issue of its own.
+
+          Kept open by `.github/workflows/test_bundle.yml` (a closed one is opened again). Results only: nothing here sets a commit status or merges anything.
+          BODY
+          gh api "repos/$REPO/issues" -f title="Main in testers' Archicads (community test baseline)" \
+            -f "labels[]=test-baseline" -F body=@baseline.md --jq '"Opened " + .html_url'
 
       - name: Merge what waits for a test
         id: merge
@@ -82,6 +117,30 @@ jobs:
                  | {number, sha: .head.sha}] | sort_by(.number) | .[]' <<<"$pulls" > candidates.jsonl
           echo "$(wc -l < candidates.jsonl) pull request(s) labelled $LABEL"
 
+          # Where Archicad stopped in the recent combined builds, and which member at which head each
+          # held (see the header). Only read: a failure here leaves nobody out.
+          echo '[]' > blame.json
+          bundle=$(gh api "repos/$REPO/pulls?state=all&head=${REPO%%/*}:$BRANCH&per_page=10" \
+            --jq '[.[] | select(.user.login == "github-actions[bot]")] | .[0].number // empty') || bundle=""
+          if [ -n "$bundle" ]; then
+            since=$(date -u -d '-48 hours' +%Y-%m-%dT%H:%M:%SZ)
+            echo '[]' > bundle-comments.json
+            for page in 1 2 3 4 5; do
+              part=$(gh api "repos/$REPO/issues/$bundle/comments?since=$since&per_page=100&page=$page") || break
+              jq -s '.[0] + .[1]' bundle-comments.json <(echo "$part") > bundle-comments.next && mv bundle-comments.next bundle-comments.json
+              [ "$(jq length <<<"$part")" -lt 100 ] && break
+            done
+            if python3 -I tools/bundle_stops.py bundle-comments.json "${TRUSTED_TESTERS:-}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > stops.json; then
+              echo '{}' > messages.json
+              for build in $(jq -r '[.[].build] | unique | .[]' stops.json); do
+                message=$(gh api "repos/$REPO/commits/$build" --jq .commit.message) || continue
+                jq --arg b "$build" --arg m "$message" '. + {($b): $m}' messages.json > messages.next && mv messages.next messages.json
+              done
+              python3 -I tools/bundle_stops.py blame stops.json messages.json > blame.json || echo '[]' > blame.json
+            fi
+            echo "Archicad stopped in $(jq length stops.json 2>/dev/null || echo 0) check(s) of recent combined builds (#$bundle)"
+          fi
+
           members='{}'
           left='[]'
           leave() { left=$(jq -c --argjson n "$1" --arg why "$2" '. + [{number: $n, why: $why}]' <<<"$left"); echo "#$1 left out: $2"; }
@@ -96,12 +155,18 @@ jobs:
               --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')
             if [ "$built" -eq 0 ]; then leave "$n" "its add-on build has not succeeded yet"; continue; fi
             github=0
+            checks='[]'
             for page in 1 2 3 4 5 6 7 8 9 10; do
               files=$(gh api "repos/$REPO/pulls/$n/files?per_page=100&page=$page")
               github=$((github + $(jq '[.[] | select(.filename | startswith(".github/"))] | length' <<<"$files")))
+              checks=$(jq -c --argjson c "$checks" '$c + [.[] | select(.status != "removed" and (.filename | test("^archicad-addon/Test/checks/[^/]+\\.json$"))) | .filename | split("/") | last]' <<<"$files")
               [ "$(jq length <<<"$files")" -lt 100 ] && break
             done
             if [ "$github" -gt 0 ]; then leave "$n" "it changes .github/"; continue; fi
+            stopped=$(jq -r --argjson n "$n" --arg sha "$sha" --argjson checks "$checks" \
+              '[.[] | select(.number == $n and .sha == $sha and (.file as $f | $checks | index($f)))] | .[0] // empty
+               | "`\(.file)` in the combined build \(.build)"' blame.json)
+            if [ -n "$stopped" ]; then leave "$n" "Archicad stopped in its own check $stopped: tested alone"; continue; fi
             if ! git fetch -q origin "pull/$n/head" || [ "$(git rev-parse FETCH_HEAD)" != "$sha" ]; then
               leave "$n" "its head could not be fetched"; continue
             fi
@@ -122,7 +187,7 @@ jobs:
             echo "Nothing to combine."
             exit 0
           fi
-          list=$(jq -r 'keys | map("#" + .) | join(" ")' members.json)
+          list=$(jq -r 'to_entries | map("#\(.key) \(.value)") | join("\n")' members.json)
           commit=$(git commit-tree "$(git rev-parse 'HEAD^{tree}')" -p "$main" \
             -m "Combined test build of $count pull request(s)" -m "$list" -m "Made by test_bundle.yml; never merged.")
           echo "commit=$commit" >> "$GITHUB_OUTPUT"

@@ -1,0 +1,50 @@
+{
+  "title": "Radial dimensions: Archicad does not keep a leader line on the dimension text (note.useLeaderLine written by SetElementFields reads back false), the limits page's row of #3794 part 2",
+  "minTapir": "2.2.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "a circle with a 2 m radius (centre x 1060, y 900)",
+      "command": "CreateCircles",
+      "params": { "circlesData": [ { "origin": { "x": 1060.0, "y": 900.0 }, "radius": 2.0, "floorInd": 0 } ] },
+      "save": { "c": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "circle created" } ]
+    },
+    {
+      "id": "a radial dimension of the circle",
+      "command": "CreateRadialDimensions",
+      "params": {
+        "radialDimensionsData": [
+          { "elementId": { "guid": "${c}" }, "dimensionLineEnd": { "x": 1063.0, "y": 900.0 } }
+        ]
+      },
+      "save": { "d": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "radial dimension created" } ]
+    },
+    {
+      "id": "the leader line of the new dimension",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ], "fields": [ "note.useLeaderLine" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.note.useLeaderLine", "eq": false, "name": "no leader line" }
+      ]
+    },
+    {
+      "id": "SetElementFields writes note.useLeaderLine true",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": { "elementsWithFields": [ { "elementId": { "guid": "${d}" }, "fields": { "note.useLeaderLine": true } } ] },
+      "expect": [ { "path": "executionResults[0]", "exists": true, "name": "answered" } ]
+    },
+    {
+      "id": "the leader line after the write",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ], "fields": [ "note.useLeaderLine" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.note.useLeaderLine", "eq": false, "name": "Archicad did not keep the leader line (the limits page's row)" }
+      ]
+    }
+  ]
+}

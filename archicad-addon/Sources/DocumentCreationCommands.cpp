@@ -1550,9 +1550,14 @@ static bool GetSavedZoomCornerOfView (const API_NavigatorItem& sourceItem, API_C
 // Creates a single Drawing from a "drawingsData"-shaped item (navigatorItemId, position, optional
 // name/nameType/scale/angle/drawingScale/modelOffset/clipPolygon). Shared by CreateDrawingsCommand
 // and ChangeDrawingLinkCommand, which synthesizes the same item shape from an existing Drawing's
-// own current appearance.
-static GS::ObjectState CreateOneDrawing (const GS::ObjectState& item, API_Coord* createdPos = nullptr)
+// own current appearance. savedZoomPos, when given, gets the pos the Drawing must have when it is
+// a clipped Drawing of a view that stores its zoom (see below), and savedZoomPlaced says whether it is.
+static GS::ObjectState CreateOneDrawing (const GS::ObjectState& item, API_Coord* createdPos = nullptr,
+                                         API_Coord* savedZoomPos = nullptr, bool* savedZoomPlaced = nullptr)
 {
+    if (savedZoomPlaced != nullptr) {
+        *savedZoomPlaced = false;
+    }
     // The source has to be resolved and checked here, before anything is handed to
     // ACAPI_Element_Create: a drawingGuid that is not a placeable viewpoint - one that resolves
     // to nothing, or to a folder, a layout, or an already placed Drawing's own navigator item -
@@ -1586,6 +1591,7 @@ static GS::ObjectState CreateOneDrawing (const GS::ObjectState& item, API_Coord*
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to get drawing defaults.");
     }
+    UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
 
     element.drawing.drawingGuid = sourceGuid;
     // An explicit nameType wins; a name alone means CustomName (the historic behavior of this
@@ -1672,9 +1678,21 @@ static GS::ObjectState CreateOneDrawing (const GS::ObjectState& item, API_Coord*
                 placementCorner.x = std::min (placementCorner.x, (*memo.coords)[i].x);
                 placementCorner.y = std::min (placementCorner.y, (*memo.coords)[i].y);
             }
+            // Which corner Archicad takes off is not the same at every scale (AC30 took off the
+            // zoom box's corner at scale 1 and the clip polygon's at scale 2, #3707), so the pos
+            // the Drawing must end up with is also returned, and CreateDrawingsCommand::Execute
+            // writes it back when Archicad placed the Drawing elsewhere.
             API_Coord zoomCorner = {};
             if (GetSavedZoomCornerOfView (sourceItem, zoomCorner)) {
                 placementCorner = zoomCorner;
+                if (savedZoomPos != nullptr && savedZoomPlaced != nullptr) {
+                    const API_Coord offset = DrawingVectorOnLayout (element.drawing, {
+                        element.drawing.modelOffset.x * element.drawing.drawingScale,
+                        element.drawing.modelOffset.y * element.drawing.drawingScale });
+                    savedZoomPos->x = element.drawing.pos.x + offset.x;
+                    savedZoomPos->y = element.drawing.pos.y + offset.y;
+                    *savedZoomPlaced = true;
+                }
             }
             const API_Coord shift = DrawingVectorOnLayout (element.drawing, placementCorner);
             element.drawing.pos.x += shift.x;
@@ -1733,6 +1751,41 @@ static GSErrCode ApplyDrawingAnchor (const API_Guid& guid, API_AnchorID anchorPo
     element.drawing.pos = pos;
     ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, pos);
     return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
+// Moves a freshly created clipped Drawing of a view that stores its zoom to the pos it must have
+// (the source view's origin at position, plus the model offset Archicad adds), when Archicad took
+// off another corner than the zoom box's at its creation (#3707). Writes pos only when it differs,
+// and reads it back. Called in a SEPARATE undo step from the creation, like ApplyDrawingAnchor,
+// with the Drawing's layout database current.
+static GSErrCode ApplySavedZoomPlacement (const API_Guid& guid, const API_Coord& pos)
+{
+    API_Element element = {};
+    element.header.guid = guid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return err;
+    }
+    if (IsSame2DCoordinate (element.drawing.pos, pos)) {
+        return NoError;
+    }
+
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    element.drawing.pos = pos;
+    ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, pos);
+    err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    if (err != NoError) {
+        return err;
+    }
+
+    API_Element readBack = {};
+    readBack.header.guid = guid;
+    err = ACAPI_Element_Get (&readBack);
+    if (err != NoError) {
+        return err;
+    }
+    return IsSame2DCoordinate (readBack.drawing.pos, pos) ? NoError : APIERR_GENERAL;
 }
 
 // Switches to the layout database identified by layoutDatabaseId (the same database-activation
@@ -1827,6 +1880,16 @@ GS::ObjectState CreateDrawingsCommand::Execute (const GS::ObjectState& parameter
         API_Coord    createdPos;
     };
     GS::Array<AnchorFixup> anchorFixups;
+    // Clipped Drawings of views that store their zoom, created without an anchorPoint, whose pos
+    // is checked and written back in the same separate undo step (see ApplySavedZoomPlacement).
+    struct PlacementFixup {
+        UIndex       resultIndex;
+        API_Guid     drawingGuid;
+        bool         hasLayoutDatabase;
+        API_Guid     layoutDatabaseGuid;
+        API_Coord    pos;
+    };
+    GS::Array<PlacementFixup> placementFixups;
     const GSErrCode undoErr = ACAPI_CallUndoableCommand ("CreateDrawingsCommand", [&]() -> GSErrCode {
         for (const auto& item : items) {
             if (startingDatabaseErr == NoError) {
@@ -1841,7 +1904,9 @@ GS::ObjectState CreateDrawingsCommand::Execute (const GS::ObjectState& parameter
             }
 
             API_Coord createdPos = {};
-            const GS::ObjectState result = CreateOneDrawing (item, &createdPos);
+            API_Coord savedZoomPos = {};
+            bool savedZoomPlaced = false;
+            const GS::ObjectState result = CreateOneDrawing (item, &createdPos, &savedZoomPos, &savedZoomPlaced);
             elementResults.Push (result);
 
             GS::UniString anchorPointStr;
@@ -1857,16 +1922,36 @@ GS::ObjectState CreateDrawingsCommand::Execute (const GS::ObjectState& parameter
                                      AnchorIdFromString (anchorPointStr, APIAnc_MM),
                                      useOwnOriginAsAnchor,
                                      createdPos });
+            } else if (elementIdState != nullptr && savedZoomPlaced) {
+                const GS::ObjectState* layoutDatabaseId = item.Get ("layoutDatabaseId");
+                placementFixups.Push ({ elementResults.GetSize () - 1,
+                                        GetGuidFromObjectState (*elementIdState),
+                                        layoutDatabaseId != nullptr,
+                                        layoutDatabaseId != nullptr ? GetGuidFromObjectState (*layoutDatabaseId) : APINULLGuid,
+                                        savedZoomPos });
             }
         }
 
         return NoError;
     });
 
-    if (undoErr == NoError && !anchorFixups.IsEmpty ()) {
+    if (undoErr == NoError && (!anchorFixups.IsEmpty () || !placementFixups.IsEmpty ())) {
         // Each Drawing lives in its layout's database, so that database must be current again
         // before it can be read and changed.
         ACAPI_CallUndoableCommand ("CreateDrawingsCommand - anchor", [&]() -> GSErrCode {
+            for (const PlacementFixup& fixup : placementFixups) {
+                GSErrCode err = NoError;
+                if (fixup.hasLayoutDatabase && startingDatabaseErr == NoError) {
+                    err = ActivateLayoutDatabase (fixup.layoutDatabaseGuid);
+                }
+                if (err == NoError) {
+                    err = ApplySavedZoomPlacement (fixup.drawingGuid, fixup.pos);
+                }
+                if (err != NoError) {
+                    elementResults[fixup.resultIndex] = CreateErrorResponse (err,
+                        "The Drawing was created, but Archicad did not keep the saved zoom view's origin at position.");
+                }
+            }
             for (const AnchorFixup& fixup : anchorFixups) {
                 GSErrCode err = NoError;
                 if (fixup.hasLayoutDatabase && startingDatabaseErr == NoError) {

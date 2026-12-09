@@ -31,6 +31,10 @@
     'A camera with a name of its own, or an axonometric camera': '有自己名称的相机，或轴测相机',
     'Name the Camera Set the camera is in. For an axonometric view, set the 3D window with <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a>.':
         '为相机所在的 Camera Set 命名。要得到轴测视图，请用 <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a> 设置 3D 窗口。',
+    'Switch a mesh\'s cover fill to the fill of its surface material (Vectorial 3D Hatch)':
+        '将网面的覆盖填充切换为其表面材质的填充（矢量 3D 填充图案）',
+    'Read it as <code>floorFill.use3DHatching</code> with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and set it in the Mesh Settings dialog.':
+        '用 <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 读取 <code>floorFill.use3DHatching</code>，并在网面设置对话框中设置。',
     'Remove one direction of a trim between two roofs or shells that trim each other':
         '只删除两个相互修剪的屋顶或壳体之间修剪的一个方向',
     'Remove the trim with <a href="../archicad-addon/#RemoveElementTrims">RemoveElementTrims</a>, which removes both directions, then trim the other direction again with <a href="../archicad-addon/#TrimElements">TrimElements</a>.':
@@ -60,6 +64,8 @@
     'Move the lines or the arc of an angle dimension': '移动角度标注的线或弧',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         '删除它，然后用 <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> 重新创建。',
+    'Give the texts of a level or radial dimension a leader line':
+        '为标高标注或半径标注的文字添加引线',
     'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
         '更改线性标注的“静态标注”复选框或多层构件选项（总厚度、核心、参考线）',
     'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
@@ -199,6 +205,10 @@
     'Read the text of the Session Report window': '读取 Session Report 窗口中的文本',
     'Open the window for the user with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> and windowType \'Report\' (from Archicad 26).':
         '用 <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> 并设置 windowType \'Report\' 为用户打开该窗口（Archicad 26 起）。',
+    'Close a window or tab of Archicad, such as a layout, section or worksheet':
+        '关闭 Archicad 的窗口或标签页，例如图册布局、剖面图或工作表',
+    'Close it in Archicad. A script can switch to another window with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a>; <a href="../archicad-addon/#CloseWindows">CloseWindows</a> says the window cannot be closed.':
+        '请在 Archicad 中关闭它。脚本可以用 <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> 切换到其他窗口；<a href="../archicad-addon/#CloseWindows">CloseWindows</a> 会说明该窗口无法关闭。',
     'Get the outcome of an Action Center check': '获取 Action Center 检查的结果',
     'Run the check with <a href="../archicad-addon/#RunActionCenterChecks">RunActionCenterChecks</a>; Archicad shows the Action Center when it found an issue. For the hotlink check, read the state of each source with <a href="../archicad-addon/#GetHotlinkSourceStatus">GetHotlinkSourceStatus</a> (from Archicad 27).':
         '用 <a href="../archicad-addon/#RunActionCenterChecks">RunActionCenterChecks</a> 运行检查；发现问题时 Archicad 会显示 Action Center。对于热链接检查，用 <a href="../archicad-addon/#GetHotlinkSourceStatus">GetHotlinkSourceStatus</a> 读取每个源的状态（Archicad 27 起）。',
@@ -246,5 +256,9 @@
     'Read the voltage drop of an electrical circuit in volts or percent':
         '以伏特或百分比读取电路的电压降',
     'Work it out yourself from the circuit\'s <code>demandLoad</code>, <code>voltage</code> and <code>estimatedCableLength</code> in <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> and the <code>crossSectionalArea</code> of its wiring type in <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a>; for one phase about 2 × length × current (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / area volts for copper. The <code>voltageDrop</code> Archicad gives is not one.':
-        '自行计算：用 <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> 中电路的 <code>demandLoad</code>、<code>voltage</code> 和 <code>estimatedCableLength</code>，以及 <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a> 中其布线类型的 <code>crossSectionalArea</code>；单相铜线约为 2 × 长度 × 电流 (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / 截面积 伏特。Archicad 给出的 <code>voltageDrop</code> 并不是电压降。'
+        '自行计算：用 <a href="../archicad-addon/#GetElectricalCircuits">GetElectricalCircuits</a> 中电路的 <code>demandLoad</code>、<code>voltage</code> 和 <code>estimatedCableLength</code>，以及 <a href="../archicad-addon/#GetElectricalProjectSettings">GetElectricalProjectSettings</a> 中其布线类型的 <code>crossSectionalArea</code>；单相铜线约为 2 × 长度 × 电流 (<code>demandLoad</code> / <code>voltage</code>) × 0.0175 / 截面积 伏特。Archicad 给出的 <code>voltageDrop</code> 并不是电压降。',
+    'Turn a straight or trapezoid wall into a polygonal one, or back':
+        '将直墙或梯形墙变为多边形墙，或反过来',
+    'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
+        '用 <a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> 和 <code>polygonOutline</code>）创建新墙，再用 <a href="../archicad-addon/#DeleteElements">DeleteElements</a> 删除旧墙。对于已经是多边形的墙，<a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> 可以修改其轮廓。'
 });

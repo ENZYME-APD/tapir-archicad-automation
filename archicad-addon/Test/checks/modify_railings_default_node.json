@@ -83,7 +83,7 @@
       ]
     },
     {
-      "id": "second values: the opposite flags and other rail end settings",
+      "id": "second values: the opposite visible and unifyPatterns flags and other rail end settings",
       "command": "ModifyRailings",
       "creates": false,
       "params": {
@@ -93,7 +93,6 @@
             "defaultNode": {
               "visible": true,
               "unifyPatterns": true,
-              "isStatic": false,
               "railEnd": {
                 "endType": "FullReturn",
                 "baseConnection": "Horizontal",
@@ -122,7 +121,7 @@
       "expect": [
         { "path": "detailsOfElements[0].details.defaultNode.visible", "eq": true, "name": "default node shown" },
         { "path": "detailsOfElements[0].details.defaultNode.unifyPatterns", "eq": true, "name": "default node continues the pattern" },
-        { "path": "detailsOfElements[0].details.defaultNode.isStatic", "eq": false, "name": "default node not static" },
+        { "path": "detailsOfElements[0].details.defaultNode.isStatic", "eq": true, "name": "default node still static, as it was not given" },
         { "path": "detailsOfElements[0].details.defaultNode.post.verticalPosition.topRailIndex", "eq": 1, "name": "post model kept, as it was not given" },
         { "path": "detailsOfElements[0].details.defaultNode.railEnd.endType", "eq": "FullReturn", "name": "rail end type FullReturn" },
         { "path": "detailsOfElements[0].details.defaultNode.railEnd.baseConnection", "eq": "Horizontal", "name": "rail end base connection Horizontal" },
@@ -136,6 +135,16 @@
         { "path": "detailsOfElements[0].details.defaultNode.railEnd.secondExtrusionLength", "approx": 0.067, "name": "rail end secondExtrusionLength changed" },
         { "path": "detailsOfElements[0].details.defaultNode.railEnd.thirdExtrusionLength", "approx": 0.041, "name": "rail end thirdExtrusionLength changed" },
         { "path": "detailsOfElements[0].details.defaultNode.railEnd.secondExtrusionMode", "eq": "CustomLength", "name": "rail end second extrusion mode CustomLength" }
+      ]
+    },
+    {
+      "id": "isStatic false on a railing placed on no element is refused with the reason",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": { "railingsWithDetails": [ { "elementId": { "guid": "${r}" }, "defaultNode": { "isStatic": false } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "a node Archicad keeps static is an error" },
+        { "path": "executionResults[0].error.message", "contains": "keeps the nodes of a railing that is not placed on an element static", "name": "says Archicad keeps the nodes static" }
       ]
     },
     {

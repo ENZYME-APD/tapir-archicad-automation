@@ -85,8 +85,8 @@
         '一覧とボタン',
     '<strong>The list</strong> shows the changes (<em>pull requests</em>) waiting for a test, which Archicad versions are ready and the last results. Gray rows are ones you can\'t test; that\'s fine.':
         '<strong>一覧</strong>には、テストを待っている変更（<em>プルリクエスト</em>）、準備ができている Archicad バージョン、最新の結果が表示されます。灰色の行はテストできないものですが、問題ありません。',
-    '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that. Twice a day everything marked for testing is merged into one <em>Combined test build</em>, which it tests in one go: each change gets its own result from it.':
-        '<strong>自動テスト：</strong>15 分ごとに、開発者がテスト対象としてマークしたものをテストします。止めるには <em>Pause automatic testing</em> にチェックを入れます。 1 日 2 回、テスト対象としてマークされたものすべてが 1 つの <em>Combined test build</em> にまとめられ、ランナーはそれを一度にテストします。各変更はそこから個別の結果を受け取ります。',
+    '<strong>Automatic testing:</strong> every 15 minutes it tests what the developers marked for testing. Tick <em>Pause automatic testing</em> to stop that. Twice a day everything marked for testing is merged into one <em>Combined test build</em>, which it tests in one go: each change gets its own result from it. Once a day it also tests the current Tapir itself with every check, so a failure that was already there is not blamed on a change.':
+        '<strong>自動テスト：</strong>15 分ごとに、開発者がテスト対象としてマークしたものをテストします。止めるには <em>Pause automatic testing</em> にチェックを入れます。 1 日 2 回、テスト対象としてマークされたものすべてが 1 つの <em>Combined test build</em> にまとめられ、ランナーはそれを一度にテストします。各変更はそこから個別の結果を受け取ります。 1 日 1 回、現在の Tapir そのものもすべてのチェックでテストするので、もともとあった失敗が変更のせいにされることはありません。',
     '<strong>Test selected</strong> tests the rows you clicked (hold Ctrl for several); <strong>Test everything due</strong> tests what is marked, now.':
         '<strong>Test selected</strong> はクリックした行をテストします（複数選ぶには Ctrl キーを押したまま）。<strong>Test everything due</strong> はマークされたものを今すぐテストします。',
     '<strong>Stop now</strong> ends the running test at once: the Archicad the runner started is closed, your own Tapir is put back and nothing is posted. The line next to it shows what the test is doing and how far it is.':
@@ -153,8 +153,8 @@
         '更新と削除',
     'Updating':
         '更新する',
-    'When the runner on GitHub is newer than yours, the runner says so in its log when it starts. Download it again (step 2) and extract it over the old folder. Your answers and your token are kept.':
-        'GitHub 上のランナーがお使いのものより新しい場合は、起動時にランナーがログでそう知らせます。もう一度ダウンロードし（ステップ 2）、古いフォルダーに上書きして展開します。回答とトークンはそのまま残ります。',
+    'The runner keeps itself up to date: when the runner on GitHub is newer than yours, it updates itself between two tests and starts again. Your answers and your token are kept. An older runner cannot do this yet: download it again once (step 2) and extract it over the old folder.':
+        'ランナーは自分で最新の状態を保ちます。GitHub 上のランナーがお使いのものより新しい場合は、2 つのテストの合間に自分を更新して再起動します。回答とトークンはそのまま残ります。古いランナーにはまだこの機能がありません。一度だけもう一度ダウンロードし（ステップ 2）、古いフォルダーに上書きして展開してください。',
     'Removing it':
         '削除する',
     'Close Archicad and the runner\'s window.':

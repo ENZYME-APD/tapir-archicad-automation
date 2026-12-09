@@ -93,5 +93,22 @@ class Links (unittest.TestCase):
         self.assertIn ('grasshopper/index.html', names)
 
 
+
+class ProfilesTest (unittest.TestCase):
+
+    def test_good_lines_pass (self):
+        self.assertEqual (c.check_profiles ('{"profiles": {"jane-doe": ["Built the installer."]}}'), [])
+        self.assertEqual (c.check_profiles ('{"about": "x", "profiles": {}}'), [])
+
+    def test_what_the_page_would_not_show_fails (self):
+        self.assertEqual (len (c.check_profiles ('{"profiles": {"jane": ["a", "b", "c", "d"]}}')), 1)
+        self.assertEqual (len (c.check_profiles ('{"profiles": {"jane": ["' + 'x' * 201 + '"]}}')), 1)
+        self.assertEqual (len (c.check_profiles ('{"profiles": {"jane": ["See https://example.com"]}}')), 1)
+        self.assertEqual (len (c.check_profiles ('{"profiles": {"jane": ["<b>Me</b>"]}}')), 1)
+        self.assertEqual (len (c.check_profiles ('{"profiles": {"-jane": ["Fine."]}}')), 1)
+        self.assertEqual (len (c.check_profiles ('{"profiles": {"jane": "Fine."}}')), 1)
+        self.assertEqual (len (c.check_profiles ('{"profiles": []}')), 1)
+        self.assertEqual (len (c.check_profiles ('not json')), 1)
+
 if __name__ == '__main__':
     unittest.main ()
