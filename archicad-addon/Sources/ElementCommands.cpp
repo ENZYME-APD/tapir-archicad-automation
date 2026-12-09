@@ -29,6 +29,7 @@
 #include <string>
 #include <functional>
 #include <limits>
+#include <memory>
 #include <optional>
 
 // The pivot polygon of a multi-plane roof lives in the memo's additional polygon
@@ -17046,9 +17047,10 @@ GS::ObjectState TriangulatePolygonsOfElementsCommand::Execute (const GS::ObjectS
 
     // The 3D model is read from the floor plan database (ACAPI_ModelAccess_Get3DInfo fails from a
     // section, layout or 3D document), as Get3DGeometryOfElements does.
-    std::optional<ModelDatabaseScope> modelDatabase;
+    // std::unique_ptr, not std::optional: the Archicad 25 and 26 builds compile as C++14.
+    std::unique_ptr<ModelDatabaseScope> modelDatabase;
     if (convex) {
-        modelDatabase.emplace ();
+        modelDatabase.reset (new ModelDatabaseScope ());
     }
 
     GS::ObjectState response;
