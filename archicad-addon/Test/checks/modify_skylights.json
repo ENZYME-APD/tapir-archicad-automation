@@ -39,7 +39,7 @@
             "width": 0.9,
             "height": 1.1,
             "pen": 5,
-            "displayOption": "CutAll"
+            "displayOption": "StandardWithAbstract"
           }
         ]
       },
@@ -63,7 +63,7 @@
         { "path": "detailsOfElements[0].details.width", "approx": 0.9, "tol": 1e-6, "name": "created width" },
         { "path": "detailsOfElements[0].details.height", "approx": 1.1, "tol": 1e-6, "name": "created height" },
         { "path": "detailsOfElements[0].details.pen", "eq": 5, "name": "created pen" },
-        { "path": "detailsOfElements[0].details.displayOption", "eq": "CutAll", "name": "created display option" },
+        { "path": "detailsOfElements[0].details.displayOption", "eq": "StandardWithAbstract", "name": "created display option" },
         { "path": "detailsOfElements[0].details.ownerElementType", "eq": "Roof", "name": "owner is the roof" },
         { "path": "detailsOfElements[0].details.elevationAngle", "exists": true, "name": "elevation angle read" },
         { "path": "detailsOfElements[0].details.anchorLevel", "exists": true, "name": "anchor level read" }
@@ -79,11 +79,10 @@
             "elementId": { "guid": "${skylight}" },
             "width": 1.2,
             "height": 1.4,
-            "azimuthAngle": 0.3,
             "anchorPoint": "TopCenter",
             "fixMode": "Vertical",
             "reflected": true,
-            "displayOption": "OutLinesOnly",
+            "displayOption": "AbstractAll",
             "pen": 7,
             "sectionFillPen": 3,
             "useObjectPens": false
@@ -107,14 +106,75 @@
       "expect": [
         { "path": "detailsOfElements[0].details.width", "approx": 1.2, "tol": 1e-6, "name": "width changed" },
         { "path": "detailsOfElements[0].details.height", "approx": 1.4, "tol": 1e-6, "name": "height changed" },
-        { "path": "detailsOfElements[0].details.azimuthAngle", "approx": 0.3, "tol": 1e-6, "name": "azimuth changed" },
         { "path": "detailsOfElements[0].details.anchorPoint", "eq": "TopCenter", "name": "anchor point changed" },
         { "path": "detailsOfElements[0].details.fixMode", "eq": "Vertical", "name": "fix mode changed" },
         { "path": "detailsOfElements[0].details.reflected", "eq": true, "name": "mirrored" },
-        { "path": "detailsOfElements[0].details.displayOption", "eq": "OutLinesOnly", "name": "display option changed" },
+        { "path": "detailsOfElements[0].details.displayOption", "eq": "AbstractAll", "name": "display option changed" },
         { "path": "detailsOfElements[0].details.pen", "eq": 7, "name": "pen changed" },
         { "path": "detailsOfElements[0].details.sectionFillPen", "eq": 3, "name": "section fill pen changed" },
         { "path": "detailsOfElements[0].details.useObjectPens", "eq": false, "name": "own pens used" }
+      ]
+    },
+    {
+      "id": "a new azimuth, which Archicad 30 does not keep, and display options Archicad 30 refuses for a skylight (Outlines Only is not for doors, windows and skylights, Symbolic Cut only for walls and columns)",
+      "command": "ModifySkylights",
+      "creates": false,
+      "params": {
+        "skylightsWithDetails": [
+          { "elementId": { "guid": "${skylight}" }, "azimuthAngle": 0.3 },
+          { "elementId": { "guid": "${skylight}" }, "displayOption": "OutLinesOnly" },
+          { "elementId": { "guid": "${skylight}" }, "displayOption": "CutAll" }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 3, "name": "one result per item" }
+      ],
+      "save": { "azimuthWritten": "executionResults[0].success", "outlinesWritten": "executionResults[1].success", "cutAllWritten": "executionResults[2].success" },
+      "expectAny": [
+        {
+          "name": "the azimuth is written, or the item says Archicad did not keep it",
+          "cases": [
+            [ { "path": "executionResults[0].success", "eq": true } ],
+            [ { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "azimuthAngle" } ]
+          ]
+        },
+        {
+          "name": "Outlines Only is written, or the item says Archicad did not keep it",
+          "cases": [
+            [ { "path": "executionResults[1].success", "eq": true } ],
+            [ { "path": "executionResults[1].success", "eq": false }, { "path": "executionResults[1].error.message", "contains": "displayOption" } ]
+          ]
+        },
+        {
+          "name": "Symbolic Cut is written, or the item says Archicad did not keep it",
+          "cases": [
+            [ { "path": "executionResults[2].success", "eq": true } ],
+            [ { "path": "executionResults[2].success", "eq": false }, { "path": "executionResults[2].error.message", "contains": "displayOption" } ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "what the skylight has after the azimuth and the display options",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${skylight}" } } ] },
+      "expectAny": [
+        {
+          "name": "the new azimuth when ModifySkylights said so, else the old one (0)",
+          "cases": [
+            [ { "expr": "${azimuthWritten}", "eq": 1 }, { "path": "detailsOfElements[0].details.azimuthAngle", "approx": 0.3, "tol": 1e-6 } ],
+            [ { "expr": "${azimuthWritten}", "eq": 0 }, { "path": "detailsOfElements[0].details.azimuthAngle", "approx": 0.0, "tol": 1e-6 } ]
+          ]
+        },
+        {
+          "name": "the display option ModifySkylights said it wrote last; when it refused both, neither of them (Archicad 30 puts CutOnly instead)",
+          "cases": [
+            [ { "expr": "${cutAllWritten}", "eq": 1 }, { "path": "detailsOfElements[0].details.displayOption", "eq": "CutAll" } ],
+            [ { "expr": "${cutAllWritten}", "eq": 0 }, { "expr": "${outlinesWritten}", "eq": 1 }, { "path": "detailsOfElements[0].details.displayOption", "eq": "OutLinesOnly" } ],
+            [ { "expr": "${cutAllWritten} + ${outlinesWritten}", "eq": 0 }, { "path": "detailsOfElements[0].details.displayOption", "ne": "OutLinesOnly" }, { "path": "detailsOfElements[0].details.displayOption", "ne": "CutAll" } ]
+          ]
+        }
       ]
     },
     {

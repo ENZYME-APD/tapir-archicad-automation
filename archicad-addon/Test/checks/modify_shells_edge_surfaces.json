@@ -79,9 +79,18 @@
       },
       "expect": [
         { "path": "executionResults", "len": 3, "name": "one result per item" },
-        { "path": "executionResults[0].success", "eq": true, "name": "edges written" },
         { "path": "executionResults[1].success", "eq": false, "name": "overridden edge without attributeId refused" },
         { "path": "executionResults[2].success", "eq": false, "name": "unknown edge surface refused" }
+      ],
+      "save": { "edgesWritten": "executionResults[0].success" },
+      "expectAny": [
+        {
+          "name": "edges written, or the item says Archicad did not keep them (Archicad 30 ignores the edge surfaces of a shell)",
+          "cases": [
+            [ { "path": "executionResults[0].success", "eq": true } ],
+            [ { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "did not keep" } ]
+          ]
+        }
       ]
     },
     {
@@ -90,15 +99,23 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.overridden", "eq": true, "name": "begin profile edges overridden" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.attributeId.guid", "eq": "${surfB}", "name": "begin profile edges surface" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": true, "name": "first side edge overridden" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfB}", "name": "first side edge surface" },
         { "path": "detailsOfElements[0].details.edgeMaterials.endShapeEdge.overridden", "eq": false, "name": "end profile edges not overridden (refused item changed nothing)" },
         { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.overridden", "eq": false, "name": "last side edge not overridden (refused item changed nothing)" },
         { "path": "detailsOfElements[0].details.topMaterial.overridden", "eq": false, "name": "top surface not touched" },
         { "path": "detailsOfElements[0].details.sideMaterial.overridden", "eq": false, "name": "side surface not touched" },
         { "path": "detailsOfElements[0].details.bottomMaterial.overridden", "eq": false, "name": "bottom surface not touched" }
+      ],
+      "expectAny": [
+        {
+          "name": "the begin profile edges and the first side edge have surface B when ModifyShells said so, else none",
+          "cases": [
+            [ { "expr": "${edgesWritten}", "eq": 1 },
+              { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.overridden", "eq": true }, { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.attributeId.guid", "eq": "${surfB}" },
+              { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": true }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfB}" } ],
+            [ { "expr": "${edgesWritten}", "eq": 0 },
+              { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.overridden", "eq": false }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": false } ]
+          ]
+        }
       ]
     },
     {
@@ -124,10 +141,17 @@
       "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.overridden", "eq": false, "name": "begin profile edges cleared" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": true, "name": "first side edge kept overridden" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfB}", "name": "first side edge kept" },
         { "path": "detailsOfElements[0].details.edgeMaterials.endShapeEdge.overridden", "eq": false, "name": "end profile edges kept" },
         { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.overridden", "eq": false, "name": "last side edge kept" }
+      ],
+      "expectAny": [
+        {
+          "name": "the first side edge keeps surface B when it was written, else it has none",
+          "cases": [
+            [ { "expr": "${edgesWritten}", "eq": 1 }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": true }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfB}" } ],
+            [ { "expr": "${edgesWritten}", "eq": 0 }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": false } ]
+          ]
+        }
       ]
     },
     {
@@ -148,8 +172,15 @@
           }
         ]
       },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "faces and edge written" }
+      "save": { "lastEdgeWritten": "executionResults[0].success" },
+      "expectAny": [
+        {
+          "name": "faces and edge written, or the item says Archicad did not keep the edge",
+          "cases": [
+            [ { "path": "executionResults[0].success", "eq": true } ],
+            [ { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "Modified the shell, but Archicad did not keep its edge surfaces" } ]
+          ]
+        }
       ]
     },
     {
@@ -158,10 +189,6 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.overridden", "eq": true, "name": "last side edge overridden (written after the side surface)" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.attributeId.guid", "eq": "${surfB}", "name": "last side edge surface" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": true, "name": "first side edge kept overridden" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfB}", "name": "first side edge kept (the side surface did not replace it)" },
         { "path": "detailsOfElements[0].details.topMaterial.overridden", "eq": true, "name": "top surface overridden" },
         { "path": "detailsOfElements[0].details.topMaterial.attributeId.guid", "eq": "${surfA}", "name": "top surface written" },
         { "path": "detailsOfElements[0].details.sideMaterial.overridden", "eq": true, "name": "side surface overridden" },
@@ -170,6 +197,22 @@
         { "path": "detailsOfElements[0].details.bottomMaterial.attributeId.guid", "eq": "${surfA}", "name": "bottom surface written" },
         { "path": "detailsOfElements[0].details.materialsChained", "eq": false, "name": "chaining written" },
         { "path": "detailsOfElements[0].details.thickness", "approx": 0.2, "name": "thickness kept" }
+      ],
+      "expectAny": [
+        {
+          "name": "the last side edge has surface B (written after the side surface) when ModifyShells said so",
+          "cases": [
+            [ { "expr": "${lastEdgeWritten}", "eq": 1 }, { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.overridden", "eq": true }, { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.attributeId.guid", "eq": "${surfB}" } ],
+            [ { "expr": "${lastEdgeWritten}", "eq": 0 }, { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.attributeId.guid", "ne": "${surfB}" } ]
+          ]
+        },
+        {
+          "name": "the first side edge keeps surface B (the side surface did not replace it) when it was written",
+          "cases": [
+            [ { "expr": "${edgesWritten}", "eq": 1 }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": true }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfB}" } ],
+            [ { "expr": "${edgesWritten}", "eq": 0 }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "ne": "${surfB}" } ]
+          ]
+        }
       ]
     }
   ]
