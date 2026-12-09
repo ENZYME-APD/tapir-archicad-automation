@@ -427,6 +427,14 @@ double GetZPos (const short floorIndex, const double offset, const Stories& stor
 // guess that can land on the wrong floor for a Z value shared by more than one story.
 GS::Pair<short, double> ResolveFloorIndexAndOffset (const GS::ObjectState& parameters, const char* floorIndexFieldName, const double zPos, const Stories& stories);
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID);
+// Puts an element back after Tapir changed it and then refused the item: writes original (the
+// element as ACAPI_Element_Get read it before the change) with the mask of that change, and
+// originalMemo with memoMask when the change wrote memo parts, then reads the element back.
+// Answers an empty text when its layer, story and the typeSize bytes of its type's data after the
+// header are as before, otherwise why it is not (a failed read-back is never taken as put back).
+GS::UniString PutElementBack (const API_Element& original, const API_Element& mask, const API_ElementMemo* originalMemo, UInt64 memoMask, size_t typeSize);
+
+
 API_ElemTypeID GetElementTypeFromNonLocalizedName (const GS::UniString& typeStr);
 
 // The server-side element filter of #/ElementTypeFloorLayerFilter (types, floorIndices,

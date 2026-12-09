@@ -128,16 +128,18 @@
       },
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "the item fails" },
-        { "path": "executionResults[0].error.message", "contains": "textBox.anchorAtTextEnd", "name": "the error names textBox.anchorAtTextEnd" }
+        { "path": "executionResults[0].error.message", "contains": "textBox.anchorAtTextEnd", "name": "the error names textBox.anchorAtTextEnd" },
+        { "path": "executionResults[0].error.message", "contains": "put back as it was", "name": "the error says the dimension was put back" }
       ]
     },
     {
-      "id": "read after the refused anchor",
+      "id": "read after the refused item: the dimension as it was before it",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.textBox.anchorAtTextEnd", "eq": false, "name": "still not anchored at the text end" },
+        { "path": "detailsOfElements[0].details.textBox.useLeaderLine", "eq": true, "name": "the leader line is back" },
+        { "path": "detailsOfElements[0].details.textBox.anchorAtTextEnd", "eq": true, "name": "still anchored at the text end, as before the refused item" },
         { "path": "detailsOfElements[0].details.textBox.anchorRow", "eq": "Last", "name": "anchor row kept" }
       ]
     },

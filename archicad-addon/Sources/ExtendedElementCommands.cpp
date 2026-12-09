@@ -2958,6 +2958,8 @@ GS::ObjectState ModifyRadialDimensionsCommand::Execute (const GS::ObjectState& p
                 executionResults (CreateFailedExecutionResult (APIERR_BADID, "Element is not a Radial Dimension."));
                 continue;
             }
+            // The dimension as it was, put back when an item fails after it was changed.
+            const API_Element original = element;
             if (item.GetFieldCount () <= 1) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "No radial dimension settings to modify."));
                 continue;
@@ -2991,7 +2993,9 @@ GS::ObjectState ModifyRadialDimensionsCommand::Execute (const GS::ObjectState& p
             }
             const GS::UniString notApplied = GetRadialDimensionSettingsNotKept (item, element, changed);
             if (!notApplied.IsEmpty ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply all settings:" + notApplied));
+                const GS::UniString notPutBack = PutElementBack (original, mask, nullptr, 0, sizeof (API_RadialDimensionType));
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply all settings:" + notApplied + "." +
+                    (notPutBack.IsEmpty () ? GS::UniString (" The radial dimension was put back as it was.") : " The radial dimension was not put back as it was: " + notPutBack + ".")));
                 continue;
             }
 

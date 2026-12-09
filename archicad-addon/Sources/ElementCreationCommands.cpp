@@ -12008,6 +12008,8 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
                 executionResults (CreateFailedExecutionResult (APIERR_BADID, "Element is not an Angle Dimension."));
                 continue;
             }
+            // The dimension as it was, put back when an item fails after it was changed.
+            const API_Element original = element;
             if (item.GetFieldCount () <= 1) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "No angle dimension settings to modify."));
                 continue;
@@ -12038,7 +12040,9 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
             }
             const GS::UniString notApplied = GetAngleDimensionSettingsNotKept (item, element.angleDimension, changed.angleDimension, true);
             if (!notApplied.IsEmpty ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply:" + notApplied + "."));
+                const GS::UniString notPutBack = PutElementBack (original, mask, nullptr, 0, sizeof (API_AngleDimensionType));
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply:" + notApplied + "." +
+                    (notPutBack.IsEmpty () ? GS::UniString (" The angle dimension was put back as it was.") : " The angle dimension was not put back as it was: " + notPutBack + ".")));
                 continue;
             }
 

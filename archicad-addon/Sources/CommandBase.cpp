@@ -6,6 +6,7 @@
 #include "MissingIndices.hpp"
 
 #include <cmath>
+#include <cstring>
 
 constexpr double EPS = 0.001;
 constexpr const char* CommandNamespace = "TapirCommand";
@@ -1825,6 +1826,32 @@ void SetLineArrowsMask (const LineArrows& maskArrows)
     mark (maskArrows.data.arrowPen);
     mark (maskArrows.data.arrowSize);
 #endif
+}
+
+GS::UniString PutElementBack (const API_Element& original, const API_Element& mask, const API_ElementMemo* originalMemo, UInt64 memoMask, size_t typeSize)
+{
+    API_Element restored = original;
+    API_ElementMemo memoCopy = {};
+    if (originalMemo != nullptr) {
+        memoCopy = *originalMemo;
+    }
+    GSErrCode err = ACAPI_Element_Change (&restored, const_cast<API_Element*> (&mask), originalMemo != nullptr ? &memoCopy : nullptr, originalMemo != nullptr ? memoMask : 0, true);
+    if (err != NoError) {
+        return GS::UniString::Printf ("Archicad refused to put it back (error %d)", static_cast<int> (err));
+    }
+    API_Element readBack = {};
+    readBack.header.guid = original.header.guid;
+    err = ACAPI_Element_Get (&readBack);
+    if (err != NoError) {
+        return GS::UniString::Printf ("it could not be read back after it was put back (error %d)", static_cast<int> (err));
+    }
+    const size_t headSize = sizeof (API_Elem_Head);
+    const bool sameData = typeSize <= headSize ||
+        std::memcmp (reinterpret_cast<const char*> (&readBack) + headSize, reinterpret_cast<const char*> (&original) + headSize, typeSize - headSize) == 0;
+    if (!sameData || readBack.header.layer != original.header.layer || readBack.header.floorInd != original.header.floorInd) {
+        return "it read back different from before after it was put back";
+    }
+    return {};
 }
 
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID)
