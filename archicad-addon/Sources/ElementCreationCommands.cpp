@@ -135,6 +135,60 @@ static GSErrCode ApplyRailingFavoriteToDefaults (const GS::UniString& favoriteNa
     return NoError;
 }
 
+// The Railing tool defaults, kept in a temporary favorite while a railing favorite is the tool default, so they can
+// be put back the way choosing a favorite in the Favorites palette sets them. ACAPI_Element_ChangeDefaults with
+// the defaults read before did not undo ApplyRailingFavoriteToDefaults: after one CreateRailings with favoriteName,
+// railings from the tool defaults came without baluster sets and a railing made from them could not be read back
+// once it was made a favorite (confirmed live on Archicad 30 INT, build 3001). Save makes the favorite from the
+// defaults read by ACAPI_Element_GetDefaults, as CreateFavoritesFromElements makes one from a railing; the
+// favorite is deleted again when the keeper goes out of scope.
+class RailingDefaultsKeeper {
+public:
+    RailingDefaultsKeeper () = default;
+    RailingDefaultsKeeper (const RailingDefaultsKeeper&) = delete;
+    RailingDefaultsKeeper& operator= (const RailingDefaultsKeeper&) = delete;
+
+    ~RailingDefaultsKeeper ()
+    {
+        if (saved) {
+            ACAPI_Favorite_Delete (name);
+        }
+    }
+
+    bool Save (const API_Element& defaults, const API_ElementMemo& defaultsMemo)
+    {
+        GS::Guid guid;
+        guid.Generate ();
+        name = "Tapir temporary Railing defaults " + guid.ToUniString ();
+        API_Favorite favorite (name);
+        favorite.element = defaults;
+        favorite.memo = defaultsMemo;   // the handles stay the caller's: ACAPI_Favorite_Create copies them
+        saved = ACAPI_Favorite_Create (favorite) == NoError;
+        return saved;
+    }
+
+    bool IsSaved () const { return saved; }
+
+    GSErrCode Restore () const
+    {
+        const ACAPI::Favorite::FavoriteManager manager = ACAPI::Favorite::GetFavoriteManager ();
+        const auto favorite = manager.GetFavoriteByName (name);
+        if (favorite.IsErr ()) {
+            return favorite.UnwrapErr ().kind;
+        }
+        const auto elementDefault = favorite.Unwrap ().GetElementDefault ();
+        if (elementDefault.IsErr ()) {
+            return elementDefault.UnwrapErr ().kind;
+        }
+        const auto setResult = elementDefault.Unwrap ().SetAsArchicadDefault ();
+        return setResult.IsErr () ? setResult.UnwrapErr ().kind : NoError;
+    }
+
+private:
+    GS::UniString name;
+    bool saved = false;
+};
+
 // The numbers of rails and handrails of a railing favorite. The Archicad API gives them out nowhere: the favorite
 // is exported as XML into a temporary folder and its XMLTag_NRails and XMLTag_NHandrails are read.
 static bool GetRailingFavoriteRailCounts (const GS::UniString& favoriteName, int& nRails, int& nHandrails)
@@ -418,6 +472,23 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
         if (anyFavoriteName) {
             ACAPI_Element_GetDefaults (&defaultsSnapshot, &defaultsSnapshotMemo);
         }
+#ifdef ServerMainVers_2900
+        // Railing defaults are put back through a temporary favorite (see RailingDefaultsKeeper).
+        RailingDefaultsKeeper railingDefaults;
+        if (anyFavoriteName && elemTypeID == API_RailingID) {
+            railingDefaults.Save (defaultsSnapshot, defaultsSnapshotMemo);
+        }
+#endif
+        const auto restoreDefaults = [&] () {
+#ifdef ServerMainVers_2900
+            if (railingDefaults.IsSaved () && railingDefaults.Restore () == NoError) {
+                return;
+            }
+#endif
+            API_Element restoreMask;
+            ACAPI_ELEMENT_MASK_SETFULL (restoreMask);
+            ACAPI_Element_ChangeDefaults (&defaultsSnapshot, &defaultsSnapshotMemo, &restoreMask);
+        };
         bool favoriteApplied = false;
 
         for (const GS::ObjectState& data : dataArray) {
@@ -446,9 +517,7 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
                     }
                     favoriteApplied = true;
                 } else if (favoriteApplied) {
-                    API_Element restoreMask;
-                    ACAPI_ELEMENT_MASK_SETFULL (restoreMask);
-                    ACAPI_Element_ChangeDefaults (&defaultsSnapshot, &defaultsSnapshotMemo, &restoreMask);
+                    restoreDefaults ();
                     favoriteApplied = false;
                 }
             }
@@ -586,9 +655,7 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
         // side effect that would otherwise change what the user's next manual placement
         // (or a later command) starts from.
         if (favoriteApplied) {
-            API_Element restoreMask;
-            ACAPI_ELEMENT_MASK_SETFULL (restoreMask);
-            ACAPI_Element_ChangeDefaults (&defaultsSnapshot, &defaultsSnapshotMemo, &restoreMask);
+            restoreDefaults ();
         }
 
         if (autoTextFlagRead) {
@@ -7530,6 +7597,13 @@ static GS::Optional<GS::ObjectState> ApplyRailingTemplate (const GS::ObjectState
             return CreateErrorResponse (err, "Failed to read the Railing tool defaults.");
         }
 
+        // The previous tool defaults are put back through a temporary favorite where it can be made (see
+        // RailingDefaultsKeeper): ACAPI_Element_ChangeDefaults with them left the next RecreateRailings of
+        // another check unable to make its railing (confirmed live on Archicad 30 INT, build 3001).
+#ifdef ServerMainVers_2900
+        RailingDefaultsKeeper keptDefaults;
+        keptDefaults.Save (previousDefaults, previousDefaultsMemo);
+#endif
         API_Element fullMask;
         ACAPI_ELEMENT_MASK_SETFULL (fullMask);
         err = ACAPI_Element_ChangeDefaults (&templ, &templMemo, &fullMask);
@@ -7541,7 +7615,12 @@ static GS::Optional<GS::ObjectState> ApplyRailingTemplate (const GS::ObjectState
             element.header = head;
             err = ACAPI_Element_GetDefaults (&element, &memo);
         }
-        ACAPI_Element_ChangeDefaults (&previousDefaults, &previousDefaultsMemo, &fullMask);
+#ifdef ServerMainVers_2900
+        if (!keptDefaults.IsSaved () || keptDefaults.Restore () != NoError)
+#endif
+        {
+            ACAPI_Element_ChangeDefaults (&previousDefaults, &previousDefaultsMemo, &fullMask);
+        }
         if (err != NoError) {
             return CreateErrorResponse (err, "templateElementId: the settings of the railing could not be taken over.");
         }

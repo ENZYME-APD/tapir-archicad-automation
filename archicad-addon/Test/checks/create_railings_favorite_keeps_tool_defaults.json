@@ -1,0 +1,375 @@
+{
+  "title": "CreateRailings with favoriteName puts the Railing tool defaults back as they were: after the favorite is deleted, a railing from the tool defaults still has its inner posts and baluster sets, and a favorite made from it still creates a railing",
+  "minTapir": "2.2.1",
+  "minArchicad": "29",
+  "requiresEmpty": [
+    "Railing"
+  ],
+  "steps": [
+    {
+      "id": "a railing from the Railing tool defaults",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "floorIndex": 0,
+            "bottomOffset": 0.0,
+            "height": 1.0,
+            "coordinates": [
+              {
+                "x": 970.0,
+                "y": 840.0
+              },
+              {
+                "x": 974.0,
+                "y": 840.0
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "before": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "railing from the tool defaults created"
+        }
+      ]
+    },
+    {
+      "id": "its parts",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${before}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "subelements[0].railingPosts[0].elementId.guid",
+          "exists": true,
+          "name": "before any favorite: a post"
+        },
+        {
+          "path": "subelements[0].railingInnerPosts[0].elementId.guid",
+          "exists": true,
+          "name": "before any favorite: an inner post"
+        },
+        {
+          "path": "subelements[0].railingBalusterSets[0].elementId.guid",
+          "exists": true,
+          "name": "before any favorite: a baluster set"
+        }
+      ]
+    },
+    {
+      "id": "a two-segment railing to save as a favorite",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "floorIndex": 0,
+            "height": 1.1,
+            "coordinates": [
+              {
+                "x": 970.0,
+                "y": 845.0
+              },
+              {
+                "x": 974.0,
+                "y": 845.0
+              },
+              {
+                "x": 974.0,
+                "y": 848.0
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "source": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "source railing created"
+        }
+      ]
+    },
+    {
+      "id": "save it as a favorite",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${source}"
+            },
+            "favorite": "Tapir check railing favorite keeps defaults 1"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "railing favorite created"
+        }
+      ]
+    },
+    {
+      "id": "a two-segment railing from the favorite",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "favoriteName": "Tapir check railing favorite keeps defaults 1",
+            "floorIndex": 0,
+            "coordinates": [
+              {
+                "x": 970.0,
+                "y": 850.0
+              },
+              {
+                "x": 974.0,
+                "y": 850.0
+              },
+              {
+                "x": 974.0,
+                "y": 853.0
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "fromFavorite": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "railing from the favorite created"
+        }
+      ]
+    },
+    {
+      "id": "the parts of the railing from the favorite",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${fromFavorite}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "subelements[0].railingPosts[0].elementId.guid",
+          "exists": true,
+          "name": "from the favorite: a post"
+        },
+        {
+          "path": "subelements[0].railingInnerPosts[0].elementId.guid",
+          "exists": true,
+          "name": "from the favorite: an inner post"
+        },
+        {
+          "path": "subelements[0].railingSegments",
+          "len": 2,
+          "name": "one segment per pair of points"
+        }
+      ]
+    },
+    {
+      "id": "delete the favorite, as a script cleans up after itself",
+      "command": "DeleteFavorites",
+      "creates": false,
+      "params": {
+        "favorites": [
+          "Tapir check railing favorite keeps defaults 1"
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "favorite deleted"
+        }
+      ]
+    },
+    {
+      "id": "a railing from the Railing tool defaults after the favorite",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "floorIndex": 0,
+            "bottomOffset": 0.0,
+            "height": 1.0,
+            "coordinates": [
+              {
+                "x": 970.0,
+                "y": 855.0
+              },
+              {
+                "x": 974.0,
+                "y": 855.0
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "after": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "railing from the tool defaults created after the favorite"
+        }
+      ]
+    },
+    {
+      "id": "its parts, as before the favorite",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${after}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "subelements[0].railingPosts[0].elementId.guid",
+          "exists": true,
+          "name": "after the favorite: a post"
+        },
+        {
+          "path": "subelements[0].railingInnerPosts[0].elementId.guid",
+          "exists": true,
+          "name": "after the favorite: an inner post"
+        },
+        {
+          "path": "subelements[0].railingBalusterSets[0].elementId.guid",
+          "exists": true,
+          "name": "after the favorite: a baluster set"
+        }
+      ]
+    },
+    {
+      "id": "save the railing made after the favorite as a second favorite",
+      "command": "CreateFavoritesFromElements",
+      "creates": false,
+      "params": {
+        "favoritesFromElements": [
+          {
+            "elementId": {
+              "guid": "${after}"
+            },
+            "favorite": "Tapir check railing favorite keeps defaults 2"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "second railing favorite created"
+        }
+      ]
+    },
+    {
+      "id": "a railing from the second favorite",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "favoriteName": "Tapir check railing favorite keeps defaults 2",
+            "floorIndex": 0,
+            "coordinates": [
+              {
+                "x": 970.0,
+                "y": 860.0
+              },
+              {
+                "x": 974.0,
+                "y": 860.0
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "fromSecond": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "railing from the second favorite created and kept"
+        }
+      ]
+    },
+    {
+      "id": "the parts of the railing from the second favorite",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${fromSecond}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "subelements[0].railingPosts[0].elementId.guid",
+          "exists": true,
+          "name": "from the second favorite: a post"
+        },
+        {
+          "path": "subelements[0].railingInnerPosts[0].elementId.guid",
+          "exists": true,
+          "name": "from the second favorite: an inner post"
+        },
+        {
+          "path": "subelements[0].railingSegments",
+          "len": 1,
+          "name": "one segment per pair of points"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteFavorites",
+      "params": {
+        "favorites": [
+          "Tapir check railing favorite keeps defaults 2"
+        ]
+      }
+    }
+  ]
+}
