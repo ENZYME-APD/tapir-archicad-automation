@@ -7220,6 +7220,24 @@ static void AddIsEditable (GS::ObjectState& os, const std::optional<bool>& isEdi
     }
 }
 
+// The routing element (route) an element belongs to: itself when it is one, the route of its routing
+// segment when it is a rigid segment.
+static std::optional<ACAPI::MEP::UniqueID> GetRouteOfMEPElement (const ACAPI::MEP::UniqueID& elementId)
+{
+    if (RoutingElement::Get (elementId).IsOk ()) {
+        return elementId;
+    }
+    ACAPI::Result<RigidSegment> rigidSegment = RigidSegment::Get (elementId);
+    if (rigidSegment.IsErr ()) {
+        return std::nullopt;
+    }
+    ACAPI::Result<RoutingSegment> routingSegment = RoutingSegment::Get (rigidSegment->GetRoutingSegmentId ());
+    if (routingSegment.IsErr ()) {
+        return std::nullopt;
+    }
+    return routingSegment->GetRoutingElementId ();
+}
+
 static GS::ObjectState CreatePhysicalSystemDetails (const ACAPI::MEP::UniqueID& systemId)
 {
     ACAPI::Result<PhysicalSystem> system = PhysicalSystem::Get (systemId);
@@ -7235,18 +7253,7 @@ static GS::ObjectState CreatePhysicalSystemDetails (const ACAPI::MEP::UniqueID& 
         systemOs.Add ("rootElementId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (rootElementId.value ())));
         // Archicad keeps a rigid segment of the route that was given as the root, which
         // GetMEPRoutingElements does not read, so the route it belongs to is given too.
-        std::optional<ACAPI::MEP::UniqueID> rootRoutingElementId;
-        if (RoutingElement::Get (rootElementId.value ()).IsOk ()) {
-            rootRoutingElementId = rootElementId.value ();
-        } else {
-            ACAPI::Result<RigidSegment> rigidSegment = RigidSegment::Get (rootElementId.value ());
-            if (rigidSegment.IsOk ()) {
-                ACAPI::Result<RoutingSegment> routingSegment = RoutingSegment::Get (rigidSegment->GetRoutingSegmentId ());
-                if (routingSegment.IsOk ()) {
-                    rootRoutingElementId = routingSegment->GetRoutingElementId ();
-                }
-            }
-        }
+        const std::optional<ACAPI::MEP::UniqueID> rootRoutingElementId = GetRouteOfMEPElement (rootElementId.value ());
         if (rootRoutingElementId.has_value ()) {
             systemOs.Add ("rootRoutingElementId", CreateGuidObjectState (MEPUniqueIDToAPIGuid (rootRoutingElementId.value ())));
         }
@@ -7502,6 +7509,38 @@ GS::Optional<GS::UniString> CreateMEPPhysicalSystemsCommand::GetRawResponseSchem
     })";
 }
 
+#ifdef ServerMainVers_2900
+// The root element of a physical system that Archicad left out of it, read back after a change:
+// Archicad keeps only the elements of the physical system's MEP system category in it, so a root of
+// another category drops out (mep_system_groups_and_physical_systems.json, Archicad 30 GER and INT).
+static std::optional<ACAPI::MEP::UniqueID> FindRootLeftOutOfPhysicalSystem (const ACAPI::MEP::UniqueID& systemId)
+{
+    ACAPI::Result<PhysicalSystem> system = PhysicalSystem::Get (systemId);
+    if (system.IsErr ()) {
+        return std::nullopt;
+    }
+    const std::optional<ACAPI::MEP::UniqueID> root = system->GetRootElementId ();
+    if (!root.has_value ()) {
+        return std::nullopt;
+    }
+    ACAPI::Result<DistributionSystemsGraph> graph = CreateDistributionSystemsGraph ();
+    if (graph.IsErr ()) {
+        return std::nullopt;
+    }
+    const DistributionSystemsGraph& distributionGraph = *graph;
+    ACAPI::Result<std::vector<std::vector<ACAPI::MEP::UniqueID>>> systemIds = PhysicalSystem::FindSystemIdsFromElementIds ({ root.value () }, &distributionGraph);
+    if (systemIds.IsErr () || systemIds.Unwrap ().size () != 1) {
+        return std::nullopt;
+    }
+    for (const ACAPI::MEP::UniqueID& id : systemIds.Unwrap ()[0]) {
+        if (id.GetGuid () == systemId.GetGuid ()) {
+            return std::nullopt;
+        }
+    }
+    return root;
+}
+#endif
+
 GS::ObjectState CreateMEPPhysicalSystemsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
 #ifdef ServerMainVers_2900
@@ -7581,6 +7620,15 @@ GS::ObjectState CreateMEPPhysicalSystemsCommand::Execute (const GS::ObjectState&
                     }, "Remove MEP Physical System"));
                     physicalSystems (CreateErrorResponse (setError.has_value () ? setError->kind : modifyResult.UnwrapErr ().kind,
                         "The root element or the MEP system could not be set, so the physical system was not created."));
+                    continue;
+                }
+                const std::optional<ACAPI::MEP::UniqueID> leftOut = FindRootLeftOutOfPhysicalSystem (newSystemId.value ());
+                if (leftOut.has_value ()) {
+                    static_cast<void> (group->Modify ([&](SystemGroup::Modifier& modifier) {
+                        static_cast<void> (modifier.Remove (newSystemId.value ()));
+                    }, "Remove MEP Physical System"));
+                    physicalSystems (CreateErrorResponse (APIERR_GENERAL, "Archicad left the root element " + APIGuidToString (MEPUniqueIDToAPIGuid (leftOut.value ())) +
+                        " out of the new physical system, so it was not created: Archicad keeps only the elements of the physical system's MEP system category (mepSystemId) in it."));
                     continue;
                 }
             }
@@ -7793,6 +7841,17 @@ GS::ObjectState ModifyMEPPhysicalSystemsCommand::Execute (const GS::ObjectState&
             executionResults (CreateFailedExecutionResult (setError.has_value () ? setError.value () : modifyResult.UnwrapErr ().kind,
                 "Failed to modify the physical system."));
             continue;
+        }
+        if (rootElementId != nullptr || mepSystemId != nullptr) {
+            const std::optional<ACAPI::MEP::UniqueID> leftOut = FindRootLeftOutOfPhysicalSystem (Adapter::UniqueID (GetGuidFromObjectState (*systemId)));
+            if (leftOut.has_value ()) {
+                const std::optional<ACAPI::MEP::UniqueID> route = GetRouteOfMEPElement (leftOut.value ());
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL,
+                    "Archicad changed the physical system, but left its root element " + APIGuidToString (MEPUniqueIDToAPIGuid (leftOut.value ())) +
+                    (route.has_value () ? " (of the route " + APIGuidToString (MEPUniqueIDToAPIGuid (route.value ())) + ")" : GS::UniString ()) +
+                    " out of it: Archicad keeps only the elements of the physical system's MEP system category (mepSystemId) in it."));
+                continue;
+            }
         }
         executionResults (CreateSuccessfulExecutionResult ());
     }
