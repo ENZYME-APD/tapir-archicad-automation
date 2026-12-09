@@ -27,6 +27,19 @@
       ]
     },
     {
+      "id": "one pattern on the segment (Divisions, 1), so the count does not depend on the template's pattern length",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          { "elementId": { "guid": "${r}" }, "segments": [ { "index": 0, "pattern": { "distribution": { "type": "Divisions", "patternAmount": 1 } } } ] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "pattern distribution accepted and read back" }
+      ]
+    },
+    {
       "id": "components of the railing",
       "command": "GetSubelementsOfHierarchicalElements",
       "creates": false,
