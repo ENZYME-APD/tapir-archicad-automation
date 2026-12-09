@@ -3380,7 +3380,7 @@ static bool ParseDefaultValue (const GS::ObjectState& defaultValue, API_Property
                     case API_PropertyRealValueType:
                         {
                             GS::Array<double> doubleValues;
-                            basicDefaultValue->Get ("value", doubleValues);
+                            GetDoubleList (*basicDefaultValue, "value", doubleValues);
                             for (double d : doubleValues) {
                                 API_Variant v;
                                 v.type = definition.valueType;

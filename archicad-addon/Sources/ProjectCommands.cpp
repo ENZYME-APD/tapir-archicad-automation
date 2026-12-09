@@ -5963,7 +5963,7 @@ GS::ObjectState SetLast3DDefaultLevelsCommand::Execute (const GS::ObjectState& p
     }
 
     GS::Array<double> levels;
-    parameters.Get ("levels", levels);
+    GetDoubleList (parameters, "levels", levels);
     if (levels.GetSize () != typeIDs.GetSize ()) {
         return CreateFailedExecutionResult (APIERR_BADPARS, "levels must contain one level for each of elementTypes.");
     }

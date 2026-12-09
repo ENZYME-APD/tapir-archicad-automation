@@ -82,14 +82,23 @@
                 { "enumValue": { "displayValue": "Paint" } }
               ]
             }
+          },
+          {
+            "propertyDefinition": {
+              "name": "TapirCheck typed number list", "description": "", "type": "numberList", "isEditable": true,
+              "defaultValue": { "basicDefaultValue": { "type": "numberList", "status": "normal", "value": [ 1, 2.5, 0 ] } },
+              "availability": [ { "classificationItemId": { "guid": "${item}" } } ],
+              "group": { "propertyGroupId": { "guid": "${group}" } }
+            }
           }
         ]
       },
-      "save": { "pBool": "propertyIds[0].propertyId.guid", "pInt": "propertyIds[1].propertyId.guid", "pMulti": "propertyIds[2].propertyId.guid" },
+      "save": { "pBool": "propertyIds[0].propertyId.guid", "pInt": "propertyIds[1].propertyId.guid", "pMulti": "propertyIds[2].propertyId.guid", "pNumList": "propertyIds[3].propertyId.guid" },
       "expect": [
         { "path": "propertyIds[0].propertyId.guid", "exists": true, "name": "boolean property created" },
         { "path": "propertyIds[1].propertyId.guid", "exists": true, "name": "integer property created" },
-        { "path": "propertyIds[2].propertyId.guid", "exists": true, "name": "multiple choice property created" }
+        { "path": "propertyIds[2].propertyId.guid", "exists": true, "name": "multiple choice property created" },
+        { "path": "propertyIds[3].propertyId.guid", "exists": true, "name": "number list property created" }
       ]
     },
     {
@@ -180,6 +189,52 @@
       ]
     },
     {
+      "id": "the number list default, given with whole numbers, read on wall 1",
+      "command": "GetTypedPropertyValuesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${w1}" } } ],
+        "properties": [ { "propertyId": { "guid": "${pNumList}" } } ]
+      },
+      "expect": [
+        { "path": "propertyValuesForElements[0].propertyValues[0].isDefault", "eq": true, "name": "the default of the number list" },
+        { "path": "propertyValuesForElements[0].propertyValues[0].propertyValue.value", "len": 3, "name": "three numbers" },
+        { "path": "propertyValuesForElements[0].propertyValues[0].propertyValue.value[0]", "approx": 1, "tol": 1e-9, "name": "the whole number 1 as 1, not 4.9e-324" },
+        { "path": "propertyValuesForElements[0].propertyValues[0].propertyValue.value[1]", "approx": 2.5, "tol": 1e-9, "name": "the decimal 2.5" },
+        { "path": "propertyValuesForElements[0].propertyValues[0].propertyValue.value[2]", "approx": 0, "tol": 1e-9, "name": "the whole number 0" }
+      ]
+    },
+    {
+      "id": "change the number list default to whole numbers only",
+      "command": "UpdatePropertyDefinitions",
+      "creates": false,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyId": { "guid": "${pNumList}" },
+            "defaultValue": { "basicDefaultValue": { "type": "numberList", "status": "normal", "value": [ 3, 4 ] } }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "default changed" }
+      ]
+    },
+    {
+      "id": "the changed number list default read on wall 1",
+      "command": "GetTypedPropertyValuesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${w1}" } } ],
+        "properties": [ { "propertyId": { "guid": "${pNumList}" } } ]
+      },
+      "expect": [
+        { "path": "propertyValuesForElements[0].propertyValues[0].propertyValue.value", "len": 2, "name": "two numbers" },
+        { "path": "propertyValuesForElements[0].propertyValues[0].propertyValue.value[0]", "approx": 3, "tol": 1e-9, "name": "3, not 1.5e-323" },
+        { "path": "propertyValuesForElements[0].propertyValues[0].propertyValue.value[1]", "approx": 4, "tol": 1e-9, "name": "4, not 2e-323" }
+      ]
+    },
+    {
       "id": "[bogus element]",
       "command": "GetTypedPropertyValuesOfElements",
       "creates": false,
@@ -197,7 +252,7 @@
   "teardown": [
     {
       "command": "DeletePropertyDefinitions",
-      "params": { "propertyIds": [ { "propertyId": { "guid": "${pBool}" } }, { "propertyId": { "guid": "${pInt}" } }, { "propertyId": { "guid": "${pMulti}" } } ] }
+      "params": { "propertyIds": [ { "propertyId": { "guid": "${pBool}" } }, { "propertyId": { "guid": "${pInt}" } }, { "propertyId": { "guid": "${pMulti}" } }, { "propertyId": { "guid": "${pNumList}" } } ] }
     },
     {
       "command": "DeletePropertyGroups",

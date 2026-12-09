@@ -1594,7 +1594,7 @@ static GS::ObjectState SetAxonometry (const GS::ObjectState& axonometry)
     API_Tranmat tranmat {};
     API_Tranmat invtranmat {};
     GS::Array<double> transformationMatrix;
-    const bool hasTransformationMatrix = axonometry.Get ("transformationMatrix", transformationMatrix);
+    const bool hasTransformationMatrix = GetDoubleList (axonometry, "transformationMatrix", transformationMatrix);
     if (hasTransformationMatrix) {
         if (transformationMatrix.GetSize () != 12) {
             return CreateFailedExecutionResult (APIERR_BADPARS, "Invalid parameter: transformationMatrix must have 12 numbers.");

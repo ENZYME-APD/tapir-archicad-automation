@@ -7096,7 +7096,7 @@ GS::ObjectState CreateFillsCommand::Execute (const GS::ObjectState& parameters, 
                 UInt32 totalLengths = 0;
                 for (const GS::ObjectState& itemData : lineItems) {
                     GS::Array<double> lineLengths;
-                    itemData.Get ("lineLengths", lineLengths);
+                    GetDoubleList (itemData, "lineLengths", lineLengths);
                     totalLengths += lineLengths.GetSize ();
                 }
                 if (totalLengths > 0) {
@@ -7117,7 +7117,7 @@ GS::ObjectState CreateFillsCommand::Execute (const GS::ObjectState& parameters, 
                     }
 
                     GS::Array<double> lineLengths;
-                    itemData.Get ("lineLengths", lineLengths);
+                    GetDoubleList (itemData, "lineLengths", lineLengths);
                     item.lPartNumb = (short) lineLengths.GetSize ();
                     item.lPartOffs = lengthOffset;
                     for (UInt32 j = 0; j < lineLengths.GetSize (); ++j) {

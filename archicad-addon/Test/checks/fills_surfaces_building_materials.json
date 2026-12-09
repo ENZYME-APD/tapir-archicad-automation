@@ -21,7 +21,7 @@
             "angle": 0.5,
             "bitPattern": "AA55AA55AA55AA55",
             "lineItems": [
-              { "frequency": 0.2, "direction": 0.7853981633974483, "offsetLine": 0.0, "offset": { "x": 0.0, "y": 0.0 } }
+              { "frequency": 0.2, "direction": 0.7853981633974483, "offsetLine": 0.0, "offset": { "x": 0.0, "y": 0.0 }, "lineLengths": [1, 0.5] }
             ]
           },
           {
@@ -68,6 +68,9 @@
         { "path": "fills[0].lineItems", "len": 1, "name": "vector: one line item" },
         { "path": "fills[0].lineItems[0].frequency", "approx": 0.2, "name": "vector: line frequency" },
         { "path": "fills[0].lineItems[0].direction", "approx": 0.7854, "name": "vector: line direction" },
+        { "path": "fills[0].lineItems[0].lineLengths", "len": 2, "name": "vector: two dash lengths" },
+        { "path": "fills[0].lineItems[0].lineLengths[0]", "approx": 1, "tol": 1e-6, "name": "vector: the whole number 1 kept as 1, not 4.9e-324" },
+        { "path": "fills[0].lineItems[0].lineLengths[1]", "approx": 0.5, "tol": 1e-6, "name": "vector: the decimal 0.5 kept" },
         { "path": "fills[1].name", "eq": "Tapir check fill percent", "name": "percent: name" },
         { "path": "fills[1].subType", "eq": "Solid", "name": "percent: type" },
         { "path": "fills[1].percent", "approx": 0.37, "tol": 0.01, "name": "percent: 37 % (#1613)" },

@@ -158,6 +158,46 @@
       ]
     },
     {
+      "id": "an axonometric projection from above, its matrix given as whole numbers",
+      "command": "Set3DDocumentSettings",
+      "creates": false,
+      "params": {
+        "navigatorItemId": {
+          "guid": "${docNav}"
+        },
+        "settings": {
+          "projectionSetting": {
+            "isPersp": false,
+            "axono": {
+              "tranmat": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
+            }
+          }
+        }
+      },
+      "expect": [
+        { "path": "settings.projectionSetting.isPersp", "eq": false, "name": "answer: axonometric" },
+        { "path": "settings.projectionSetting.axono.tranmat[0]", "approx": 1, "tol": 1e-6, "name": "answer: 1, not 4.9e-324" },
+        { "path": "settings.projectionSetting.axono.tranmat[5]", "approx": 1, "tol": 1e-6 },
+        { "path": "settings.projectionSetting.axono.tranmat[10]", "approx": 1, "tol": 1e-6 }
+      ]
+    },
+    {
+      "id": "the matrix was changed in the document",
+      "command": "Get3DDocumentSettings",
+      "creates": false,
+      "params": {
+        "navigatorItemId": {
+          "guid": "${docNav}"
+        }
+      },
+      "expect": [
+        { "path": "settings.projectionSetting.axono.tranmat[0]", "approx": 1, "tol": 1e-6, "name": "1, not 4.9e-324" },
+        { "path": "settings.projectionSetting.axono.tranmat[1]", "approx": 0, "tol": 1e-6 },
+        { "path": "settings.projectionSetting.axono.tranmat[5]", "approx": 1, "tol": 1e-6 },
+        { "path": "settings.projectionSetting.axono.tranmat[10]", "approx": 1, "tol": 1e-6 }
+      ]
+    },
+    {
       "id": "the Project Map story is not a 3D Document",
       "command": "GetNavigatorItemTree",
       "creates": false,

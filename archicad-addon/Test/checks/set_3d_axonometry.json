@@ -86,6 +86,32 @@
       ]
     },
     {
+      "id": "custom matrix of whole numbers: the view from above",
+      "command": "Set3DProjectionSettings",
+      "creates": false,
+      "params": {
+        "axonometry": {
+          "projectionType": "Custom",
+          "transformationMatrix": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
+        }
+      },
+      "expect": [
+        { "path": "success", "eq": true, "name": "accepted: an identity matrix written with whole numbers is invertible" }
+      ]
+    },
+    {
+      "id": "read the whole-number matrix",
+      "command": "Get3DProjectionSettings",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "axonometric.transformationMatrix[0]", "approx": 1, "tol": 1e-6, "name": "1, not 4.9e-324" },
+        { "path": "axonometric.transformationMatrix[1]", "approx": 0, "tol": 1e-6 },
+        { "path": "axonometric.transformationMatrix[5]", "approx": 1, "tol": 1e-6 },
+        { "path": "axonometric.transformationMatrix[10]", "approx": 1, "tol": 1e-6 }
+      ]
+    },
+    {
       "id": "singular matrix",
       "command": "Set3DProjectionSettings",
       "creates": false,

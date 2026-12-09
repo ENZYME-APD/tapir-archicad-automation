@@ -29,6 +29,30 @@
       ]
     },
     {
+      "id": "wall 1 m, slab 2 m, given as whole numbers",
+      "command": "SetLast3DDefaultLevels",
+      "creates": false,
+      "params": { "elementTypes": [ "Wall", "Slab" ], "levels": [ 1, 2 ] },
+      "expect": [ { "path": "success", "eq": true, "name": "levels set" } ]
+    },
+    {
+      "id": "the whole-number levels read back",
+      "command": "GetLast3DDefaultLevels",
+      "creates": false,
+      "params": { "elementTypes": [ "Wall", "Slab" ] },
+      "expect": [
+        { "path": "levels[0]", "approx": 1, "tol": 1e-06, "name": "wall level 1 m, not 4.9e-324" },
+        { "path": "levels[1]", "approx": 2, "tol": 1e-06, "name": "slab level 2 m, not 9.9e-324" }
+      ]
+    },
+    {
+      "id": "slab back to 2.5 m",
+      "command": "SetLast3DDefaultLevels",
+      "creates": false,
+      "params": { "elementTypes": [ "Slab" ], "levels": [ 2.5 ] },
+      "expect": [ { "path": "success", "eq": true, "name": "level set" } ]
+    },
+    {
       "id": "only the wall, to 3.5 m",
       "command": "SetLast3DDefaultLevels",
       "creates": false,
