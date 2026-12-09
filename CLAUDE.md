@@ -773,7 +773,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (it searches the `test-blocker` label), or a new one it writes, which its `verdict` job (no
   model) opens with that label and hands to the issue bot. That job then parks the PR with the
   steward's `steward-fix` status "waits for #N" and says so on it (at most two issues per PR, then
-  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). Never for a check the PR adds or changes: a
+  `needs-maintainer`; `TEST_BLOCKER_PARK=false` turns it off). A park takes back the steward's own earlier
+  hand-over (`needs-maintainer` set by the automation for a failed test no review had traced, or for a fix
+  run that found nothing to change), as the steward leaves a labelled PR alone and would never merge `main`
+  in once #N is fixed; a label a person set, or one for spent fix rounds, stays. Never for a check the PR adds or changes: a
   failing row of its own check (setup steps included, its `scratch project` rows not) is the change's own,
   which the verdict job, without a model, makes blocking for a trusted tester's failed test of the head, and
   says so on the PR (reviews of #3676 passed its own check that could never make its Symbol label). Never on the issue the PR itself fixes
