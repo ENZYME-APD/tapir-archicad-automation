@@ -6680,6 +6680,7 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
                         executionResults (CreateFailedExecutionResult (*styleErr));
                         continue;
                     }
+                    TextLabelDetails::ApplyTextLabelFrameFromStyle (styleOS, leaderLineOS, element.label, &mask);
                 }
                 const bool styleChanged = (styleOS != nullptr) && TextLabelDetails::StyleNeedsContentRebuild (*styleOS);
                 // See ModifyTexts for why the value-returning overloads are required here (the
@@ -9615,6 +9616,18 @@ GS::Optional<GS::ObjectState> ApplyLabelLeaderLineSettableDetails (const GS::Obj
     return {};
 }
 
+void ApplyTextLabelFrameFromStyle (const GS::ObjectState* styleOS, const GS::ObjectState* leaderLineOS, API_LabelType& label, API_Element* mask)
+{
+    if (styleOS == nullptr || !styleOS->Contains (GS::String ("usedContour"))) {
+        return;
+    }
+    if (leaderLineOS != nullptr && leaderLineOS->Contains (GS::String ("framed"))) {
+        return;
+    }
+    label.framed = label.u.text.usedContour;
+    if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, framed);
+}
+
 void AddLabelSymbolStyleDetails (GS::ObjectState& os, const API_LabelType& label)
 {
     os.Add ("textWay", LabelTextWayToString (label.textWay));
@@ -10010,6 +10023,7 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
             if (styleErr.HasValue ()) {
                 return styleErr;
             }
+            TextLabelDetails::ApplyTextLabelFrameFromStyle (styleOS, leaderLineOS, element.label, nullptr);
         }
 
         // The Label tool defaults, or a favorite applied to them, carry the content of their label,

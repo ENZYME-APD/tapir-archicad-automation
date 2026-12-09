@@ -555,6 +555,10 @@ GSErrCode SetTextWrapWidth (const API_Guid& elemGuid, double width);
 void AddLabelLeaderLineDetails (GS::ObjectState& os, const API_LabelType& label);
 // Returns an error response for an attribute reference that cannot be resolved.
 GS::Optional<GS::ObjectState> ApplyLabelLeaderLineSettableDetails (const GS::ObjectState& details, API_LabelType& label, API_Element* mask);
+// A Text label's frame is drawn by the label's own 'framed': Archicad reads u.text.usedContour back
+// from it and ignores a usedContour written alone (German AC29 template, #3887). So style.usedContour
+// also sets 'framed', unless leaderLine.framed is given. Call it after the style is applied.
+void ApplyTextLabelFrameFromStyle (const GS::ObjectState* styleOS, const GS::ObjectState* leaderLineOS, API_LabelType& label, API_Element* mask);
 
 void AddLabelSymbolStyleDetails (GS::ObjectState& os, const API_LabelType& label);
 // Returns an error response for a fontName no loaded font has.
