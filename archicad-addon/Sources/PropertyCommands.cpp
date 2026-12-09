@@ -2473,6 +2473,7 @@ GS::ObjectState SetBuiltInPropertyValuesOfAttributesCommand::Execute (const GS::
 
             GS::Array<API_Property> propertiesToSet;
             GS::Array<GSIndex> setResultIndices;
+            GS::Array<bool> setReadOnly;
             for (const PropertyValueToSet& valueToSet : attributeToSet.values) {
                 auto& result = results[valueToSet.resultIndex];
 
@@ -2495,6 +2496,7 @@ GS::ObjectState SetBuiltInPropertyValuesOfAttributesCommand::Execute (const GS::
 
                 propertiesToSet.Push (propertyValue);
                 setResultIndices.Push (valueToSet.resultIndex);
+                setReadOnly.Push (!propertyValue.definition.canValueBeEditable);
             }
 
             if (propertiesToSet.IsEmpty ()) {
@@ -2502,10 +2504,15 @@ GS::ObjectState SetBuiltInPropertyValuesOfAttributesCommand::Execute (const GS::
             }
 
             const GSErrCode setErr = ACAPI_Attribute_SetProperties (attrHead, propertiesToSet);
-            for (const GSIndex resultIndex : setResultIndices) {
-                results[resultIndex] = setErr == NoError
+            for (UIndex i = 0; i < setResultIndices.GetSize (); ++i) {
+                // A built-in property Archicad defines as not editable (canValueBeEditable false, e.g. the
+                // Description of a Building Material, #3957) is refused by ACAPI_Attribute_SetProperties:
+                // say so, as the value is kept as it was.
+                results[setResultIndices[i]] = setErr == NoError
                     ? CreateSuccessfulExecutionResult ()
-                    : CreateFailedExecutionResult (setErr, "Failed to set the built-in property values of the attribute");
+                    : CreateFailedExecutionResult (setErr, setReadOnly[i]
+                        ? "Archicad refused the value: this built-in property is read-only (its definition is not editable), so the attribute keeps its value"
+                        : "Failed to set the built-in property values of the attribute");
             }
         }
 
