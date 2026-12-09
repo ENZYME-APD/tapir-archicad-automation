@@ -20519,6 +20519,66 @@ GS::Optional<GS::UniString> ModifyAssociativeDimensionsCommand::GetRawResponseSc
 // their base.loc in the same memo (#3239); the associative witness points, the dimension line
 // position and the direction are not changed. The dimension is read back, so a value Archicad did not take is
 // reported as a failure instead of a success.
+// The fields of a dimension ModifyAssociativeDimensions wrote (those in mask) that read back
+// different from before, for PutElementBack: lengths and sizes with a tolerance, the rest exactly.
+static GS::UniString DimensionPutBackDifferences (const API_Element& mask, const API_Element& before, const API_Element& after)
+{
+    GS::UniString differs;
+    const auto add = [&differs] (const char* name, bool differ) {
+        if (differ) {
+            differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + name;
+        }
+    };
+#define DIM_EQ(f) if (ACAPI_ELEMENT_MASK_CHECK (mask, API_DimensionType, f)) { add (#f, !(after.dimension.f == before.dimension.f)); }
+#define DIM_APPROX(f) if (ACAPI_ELEMENT_MASK_CHECK (mask, API_DimensionType, f)) { add (#f, std::abs (after.dimension.f - before.dimension.f) > 1e-6); }
+    DIM_EQ (dimAppear) DIM_EQ (dimLayout) DIM_EQ (ed_origin) DIM_EQ (ed_dimForm) DIM_EQ (ed_arrowAng) DIM_EQ (ed_arrowFill)
+    DIM_EQ (ed_arrowUp) DIM_EQ (ed_needPlus) DIM_EQ (ed_circleLevelDimensionFill) DIM_EQ (linPen) DIM_EQ (markerData.markerType)
+    DIM_EQ (markerData.markerPen) DIM_APPROX (markerData.markerSize) DIM_EQ (defWitnessForm) DIM_APPROX (defWitnessVal)
+    DIM_EQ (defStaticDim) DIM_EQ (onlyDimensionText) DIM_EQ (detailedHoleDim) DIM_EQ (nominalHoleDim) DIM_EQ (compAutoThick)
+    DIM_EQ (advanced) DIM_EQ (pushNeighborEnabled) DIM_EQ (placeUnderEnabled)
+    DIM_EQ (defNote.notePen) DIM_EQ (defNote.noteFont) DIM_APPROX (defNote.noteSize) DIM_APPROX (defNote.noteAngle)
+    DIM_EQ (defNote.faceBits) DIM_EQ (defNote.frame) DIM_EQ (defNote.opaque) DIM_EQ (defNote.backgroundPen) DIM_EQ (defNote.framePen)
+    DIM_EQ (defNote.useLeaderLine) DIM_EQ (defNote.anchorAtTextEnd) DIM_EQ (defNote.leaderPen) DIM_EQ (defNote.leaderLineType)
+    DIM_EQ (defNote.leaderShape) DIM_EQ (defNote.anchorPoint) DIM_EQ (defNote.just) DIM_EQ (defNote.rowAnchor)
+    DIM_EQ (defNote.arrowData.arrowType) DIM_EQ (defNote.arrowData.arrowPen) DIM_APPROX (defNote.arrowData.arrowSize)
+    DIM_APPROX (defNote.widthFactor) DIM_APPROX (defNote.spacingFactor)
+#ifdef ServerMainVers_2700
+    DIM_EQ (textFillOrder)
+#endif
+#ifdef ServerMainVers_3000
+    DIM_EQ (clipDimensionLine) DIM_EQ (clipWitnessLine) DIM_EQ (defWitnessExtensionLinePen) DIM_EQ (defWitnessExtensionLineType)
+    DIM_EQ (defWitnessExtensionGap) DIM_APPROX (defWitnessExtensionGapSize) DIM_EQ (defWitnessOverrideExtension)
+#endif
+#undef DIM_EQ
+#undef DIM_APPROX
+    return differs;
+}
+
+// Puts a dimension ModifyAssociativeDimensions changed back as it was read before the change, with
+// its witness points (memoAsRead, read before the change) when they were written, and says whether
+// it reads back as before (PutElementBack).
+static GS::UniString PutDimensionBack (const API_Element& dimensionAsRead, const API_Element& mask, const API_ElementMemo* memoAsRead, bool witnessPointsChanged)
+{
+    if (witnessPointsChanged && memoAsRead == nullptr) {
+        return "The dimension could not be put back as it was: its witness points could not be read before the change.";
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_DimensionType, ed_arrowUp) || ACAPI_ELEMENT_MASK_CHECK (mask, API_DimensionType, ed_arrowFill)) {
+        // ACAPI_Element_Change does not write these two (see Execute): they are put back the way they were written.
+        API_Element markerMask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (markerMask);
+        ACAPI_ELEMENT_MASK_SET (markerMask, API_DimensionType, ed_arrowUp);
+        ACAPI_ELEMENT_MASK_SET (markerMask, API_DimensionType, ed_arrowFill);
+        API_Element restored = dimensionAsRead;
+        if (ACAPI_Element_ChangeParameters ({ dimensionAsRead.header.guid }, &restored, nullptr, &markerMask) != NoError) {
+            return "The dimension was not put back as it was: Archicad refused to put its elevation marker arrow back.";
+        }
+    }
+    // The witness point memo goes back with the mask the change used (0, as Execute writes it).
+    const GS::UniString why = PutElementBack (dimensionAsRead, mask, witnessPointsChanged ? memoAsRead : nullptr, 0,
+        [&mask] (const API_Element& before, const API_Element& after) { return DimensionPutBackDifferences (mask, before, after); });
+    return why.IsEmpty () ? GS::UniString ("The dimension was put back as it was.") : "The dimension was not put back as it was: " + why + ".";
+}
+
 GS::ObjectState ModifyAssociativeDimensionsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
 {
     GS::Array<GS::ObjectState> items;
@@ -20546,6 +20606,12 @@ GS::ObjectState ModifyAssociativeDimensionsCommand::Execute (const GS::ObjectSta
                 results.Push (CreateFailedExecutionResult (APIERR_BADID, "Element is not a Dimension (level dimensions are changed with ModifyLevelDimensions)."));
                 continue;
             }
+            // The dimension as it was, with its witness points, put back when the item fails after it was
+            // changed (PutDimensionBack).
+            const API_Element dimensionAsRead = element;
+            API_ElementMemo memoAsRead = {};
+            const GS::OnExit memoAsReadGuard ([&memoAsRead] () { ACAPI_DisposeElemMemoHdls (&memoAsRead); });
+            const bool hasMemoAsRead = element.header.hasMemo && ACAPI_Element_GetMemo (element.header.guid, &memoAsRead) == NoError;
             if (item.GetFieldCount () <= 1) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "No dimension settings to modify."));
                 continue;
@@ -20608,7 +20674,7 @@ GS::ObjectState ModifyAssociativeDimensionsCommand::Execute (const GS::ObjectSta
                 }
                 err = ACAPI_Element_ChangeParameters ({ element.header.guid }, &element, nullptr, &markerMask);
                 if (err != NoError) {
-                    results.Push (CreateFailedExecutionResult (err, "Failed to change the arrow of the elevation marker."));
+                    results.Push (CreateFailedExecutionResult (err, "Failed to change the arrow of the elevation marker. " + PutDimensionBack (dimensionAsRead, mask, hasMemoAsRead ? &memoAsRead : nullptr, witnessPointsChanged)));
                     continue;
                 }
             }
@@ -20739,7 +20805,7 @@ GS::ObjectState ModifyAssociativeDimensionsCommand::Execute (const GS::ObjectSta
                 notApplied += GetDimensionSettingsNotKept (item, element, changed, nullptr);
             }
             if (!notApplied.IsEmpty ()) {
-                results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not apply:" + notApplied + "."));
+                results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not apply:" + notApplied + ". " + PutDimensionBack (dimensionAsRead, mask, hasMemoAsRead ? &memoAsRead : nullptr, witnessPointsChanged)));
                 continue;
             }
             results.Push (CreateSuccessfulExecutionResult ());
