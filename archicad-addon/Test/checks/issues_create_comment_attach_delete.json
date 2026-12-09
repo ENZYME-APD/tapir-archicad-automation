@@ -204,7 +204,9 @@
         "type": "Modification"
       },
       "expect": [
-        { "path": "elements", "len": 1, "name": "wall 2 only" }
+        { "path": "elements", "len": 2, "name": "wall 2 and the modified copy Archicad makes of it (ACAPI_Markup_AttachElements pairs the original with a modified element)" },
+        { "path": "elements[0].elementId.guid", "eq": "${w2}", "name": "wall 2 first" },
+        { "path": "elements[1].elementId.guid", "ne": "${w1}", "name": "not wall 1" }
       ]
     },
     {
@@ -265,7 +267,8 @@
         "type": "Modification"
       },
       "expect": [
-        { "path": "elements", "len": 1, "name": "wall 2 still attached" }
+        { "path": "elements", "len": 2, "name": "wall 2 and its modified copy still attached" },
+        { "path": "elements[0].elementId.guid", "eq": "${w2}", "name": "wall 2 still attached" }
       ]
     },
     {
