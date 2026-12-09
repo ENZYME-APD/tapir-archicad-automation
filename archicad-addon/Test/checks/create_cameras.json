@@ -3,6 +3,12 @@
   "minTapir": "2.0.1",
   "steps": [
     {
+      "id": "Archicad version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "save": { "acVersion": "version" }
+    },
+    {
       "id": "create a Camera Set",
       "command": "CreateCameraSets",
       "params": {
@@ -31,7 +37,6 @@
             "cameraSetElementId": { "guid": "${set}" },
             "cameraPosition": { "x": 721.5, "y": 703.75, "z": 2.25 },
             "targetPosition": { "x": 721.5, "y": 713.75, "z": 1.5 },
-            "isTwoPointPersp": true,
             "sun": { "sunPositionOption": "DateAndTime", "year": 2026, "month": 6, "day": 21, "hour": 14, "minute": 30, "second": 0 },
             "pen": 7
           },
@@ -84,11 +89,48 @@
         { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.y", "contains": 703.75, "name": "camera 2 y" },
         { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.z", "contains": 2.25, "name": "camera 2 height" },
         { "path": "cameraSets[*].cameras[*].perspective.targetPosition.y", "contains": 713.75, "name": "target 2 y" },
-        { "path": "cameraSets[*].cameras[*].perspective.isTwoPointPersp", "contains": true, "name": "camera 2 two-point" },
         { "path": "cameraSets[*].cameras[*].perspective.sun.sunPositionOption", "contains": "DateAndTime", "name": "camera 2 sun by date" },
         { "path": "cameraSets[*].cameras[*].perspective.sun.month", "contains": 6, "name": "camera 2 sun month" },
         { "path": "cameraSets[*].cameras[*].perspective.sun.minute", "contains": 30, "name": "camera 2 sun minute" },
         { "path": "cameraSets[*].cameras[*].pen", "contains": 7, "name": "camera 2 pen" }
+      ]
+    },
+    {
+      "id": "a two-point perspective camera: made before Archicad 30, refused from 30, which creates it without the two-point perspective",
+      "command": "CreateCameras",
+      "params": {
+        "cameras": [
+          {
+            "cameraSetElementId": { "guid": "${set}" },
+            "cameraPosition": { "x": 731.5, "y": 705.75, "z": 1.5 },
+            "targetPosition": { "x": 731.5, "y": 715.75, "z": 1.5 },
+            "isTwoPointPersp": true
+          }
+        ]
+      },
+      "expectAny": [
+        {
+          "name": "created before Archicad 30, refused with isTwoPointPersp named from Archicad 30",
+          "cases": [
+            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "elements[0].elementId.guid", "exists": true } ],
+            [ { "expr": "${acVersion}", "gt": 29.5 }, { "path": "elements[0].error.message", "contains": "isTwoPointPersp" }, { "path": "elements[0].error.message", "contains": "so it was not created" } ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GetCameras shows the two-point perspective before Archicad 30",
+      "command": "GetCameras",
+      "creates": false,
+      "params": {},
+      "expectAny": [
+        {
+          "name": "camera two-point before Archicad 30 (from 30 there is no two-point camera to read)",
+          "cases": [
+            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "cameraSets[*].cameras[*].perspective.isTwoPointPersp", "contains": true } ],
+            [ { "expr": "${acVersion}", "gt": 29.5 } ]
+          ]
+        }
       ]
     },
     {

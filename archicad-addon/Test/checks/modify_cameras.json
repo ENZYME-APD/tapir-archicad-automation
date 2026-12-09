@@ -3,6 +3,12 @@
   "minTapir": "2.1.1",
   "steps": [
     {
+      "id": "Archicad version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "save": { "acVersion": "version" }
+    },
+    {
       "id": "create a Camera Set",
       "command": "CreateCameraSets",
       "params": {
@@ -46,16 +52,13 @@
       ]
     },
     {
-      "id": "modify camera 1, and refuse a missing camera, a Camera Set and an empty change",
+      "id": "modify the sun and pen of camera 1, and refuse a missing camera, a Camera Set and an empty change",
       "command": "ModifyCameras",
       "creates": false,
       "params": {
         "cameras": [
           {
             "cameraElementId": { "guid": "${cam1}" },
-            "cameraPosition": { "x": 805.5, "y": 798.25, "z": 3.25 },
-            "targetPosition": { "x": 815.75, "y": 808.5, "z": 0.75 },
-            "isTwoPointPersp": true,
             "sun": { "sunPositionOption": "DateAndTime", "year": 2026, "month": 12, "day": 21, "hour": 10, "minute": 45, "second": 0 },
             "pen": 9
           },
@@ -81,6 +84,30 @@
       ]
     },
     {
+      "id": "move camera 1 and make it two-point: done before Archicad 30, refused from 30, which keeps the X and Y of both positions and the two-point setting",
+      "command": "ModifyCameras",
+      "creates": false,
+      "params": {
+        "cameras": [
+          {
+            "cameraElementId": { "guid": "${cam1}" },
+            "cameraPosition": { "x": 805.5, "y": 798.25, "z": 3.25 },
+            "targetPosition": { "x": 815.75, "y": 808.5, "z": 0.75 },
+            "isTwoPointPersp": true
+          }
+        ]
+      },
+      "expectAny": [
+        {
+          "name": "camera 1 moved before Archicad 30; from 30 refused, naming the values Archicad did not change",
+          "cases": [
+            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "executionResults[0].success", "eq": true } ],
+            [ { "expr": "${acVersion}", "gt": 29.5 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "cameraPosition, targetPosition, isTwoPointPersp" } ]
+          ]
+        }
+      ]
+    },
+    {
       "id": "GetCameras shows the change, the same GUIDs and camera 2 unchanged",
       "command": "GetCameras",
       "creates": false,
@@ -88,19 +115,35 @@
       "expect": [
         { "path": "cameraSets[*].cameras[*].cameraElementId.guid", "contains": "${cam1}", "name": "camera 1 keeps its GUID" },
         { "path": "cameraSets[*].cameras[*].cameraElementId.guid", "contains": "${cam2}" },
-        { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.x", "contains": 805.5, "name": "camera 1 new x" },
-        { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.y", "contains": 798.25, "name": "camera 1 new y" },
-        { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.z", "contains": 3.25, "name": "camera 1 new height" },
-        { "path": "cameraSets[*].cameras[*].perspective.targetPosition.x", "contains": 815.75, "name": "target 1 new x" },
-        { "path": "cameraSets[*].cameras[*].perspective.targetPosition.y", "contains": 808.5, "name": "target 1 new y" },
-        { "path": "cameraSets[*].cameras[*].perspective.targetPosition.z", "contains": 0.75, "name": "target 1 new height" },
-        { "path": "cameraSets[*].cameras[*].perspective.isTwoPointPersp", "contains": true, "name": "camera 1 two-point" },
         { "path": "cameraSets[*].cameras[*].perspective.sun.sunPositionOption", "contains": "DateAndTime", "name": "camera 1 sun by date" },
         { "path": "cameraSets[*].cameras[*].perspective.sun.month", "contains": 12, "name": "camera 1 sun month" },
         { "path": "cameraSets[*].cameras[*].perspective.sun.minute", "contains": 45, "name": "camera 1 sun minute" },
         { "path": "cameraSets[*].cameras[*].pen", "contains": 9, "name": "camera 1 new pen" },
         { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.x", "contains": 821.5, "name": "camera 2 x unchanged" },
         { "path": "cameraSets[*].cameras[*].perspective.targetPosition.y", "contains": 813.75, "name": "camera 2 target unchanged" }
+      ],
+      "expectAny": [
+        {
+          "name": "camera 1 at its new positions and two-point before Archicad 30, at its old X and Y from 30",
+          "cases": [
+            [
+              { "expr": "${acVersion}", "lt": 30 },
+              { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.x", "contains": 805.5 },
+              { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.y", "contains": 798.25 },
+              { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.z", "contains": 3.25 },
+              { "path": "cameraSets[*].cameras[*].perspective.targetPosition.x", "contains": 815.75 },
+              { "path": "cameraSets[*].cameras[*].perspective.targetPosition.y", "contains": 808.5 },
+              { "path": "cameraSets[*].cameras[*].perspective.targetPosition.z", "contains": 0.75 },
+              { "path": "cameraSets[*].cameras[*].perspective.isTwoPointPersp", "contains": true }
+            ],
+            [
+              { "expr": "${acVersion}", "gt": 29.5 },
+              { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.x", "contains": 801.25 },
+              { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.y", "contains": 802.5 },
+              { "path": "cameraSets[*].cameras[*].perspective.targetPosition.x", "contains": 811.25 }
+            ]
+          ]
+        }
       ]
     },
     {
@@ -126,8 +169,16 @@
       "params": {},
       "expect": [
         { "path": "cameraSets[*].cameras[*].pen", "contains": 11, "name": "camera 2 new pen" },
-        { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.z", "contains": 2.25, "name": "camera 2 height kept" },
-        { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.x", "contains": 805.5, "name": "camera 1 x kept" }
+        { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.z", "contains": 2.25, "name": "camera 2 height kept" }
+      ],
+      "expectAny": [
+        {
+          "name": "camera 1 x kept (805.5 before Archicad 30, 801.25 from 30)",
+          "cases": [
+            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.x", "contains": 805.5 } ],
+            [ { "expr": "${acVersion}", "gt": 29.5 }, { "path": "cameraSets[*].cameras[*].perspective.cameraPosition.x", "contains": 801.25 } ]
+          ]
+        }
       ]
     },
     {

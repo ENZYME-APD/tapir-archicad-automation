@@ -1069,6 +1069,11 @@ GS::ObjectState CreateCamerasCommand::Execute (const GS::ObjectState& parameters
                 elements (CreateErrorResponse (APIERR_GENERAL, "Archicad created the camera, but not in the given Camera Set. Delete it with DeleteElements: " + APIGuidToString (cameraGuid)));
                 continue;
             }
+            // Archicad 30 creates the camera without the two-point perspective it was given.
+            if (data.Contains ("isTwoPointPersp") && created.camera.perspCam.persp.isTwoPointPersp != element.camera.perspCam.persp.isTwoPointPersp) {
+                elements (CreateErrorResponse (APIERR_REFUSEDPAR, "Archicad did not take isTwoPointPersp for the new camera, " + DeleteUnfinishedElement (cameraGuid) + "."));
+                continue;
+            }
             elements (CreateElementIdObjectState (cameraGuid));
         }
         return NoError;
