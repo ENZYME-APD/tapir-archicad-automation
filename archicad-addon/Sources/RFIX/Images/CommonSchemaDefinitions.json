@@ -26361,15 +26361,13 @@
             "effectSuperscript": { "type": "boolean" },
             "effectSubscript": { "type": "boolean" },
             "effectProtected": { "type": "boolean" },
-            "reflected": { "type": "boolean", "description": "The label symbol is mirrored (API_LabelType::u.symbol.reflected). ModifyLabels fails the item, naming the key, when this or another of the symbol's placement and size keys below reads back other than written." },
+            "reflected": { "type": "boolean", "description": "The label symbol is mirrored (API_LabelType::u.symbol.reflected). ModifyLabels fails the item, naming the key, when this or another of the symbol's placement and size keys below reads back other than written, or, when not given, other than it was (the angle only when given)." },
             "useFixSize": { "type": "boolean", "description": "xRatio and yRatio hold the symbol's size itself, in metres, instead of factors of the library part's own A and B (API_LabelType::u.symbol.useXYFixSize)." },
             "fixPoint": { "type": "integer", "description": "0-based index of the symbol's hotspot kept fixed when it is resized (raw API_LabelType::u.symbol.fixPoint value, not 1-based)." },
             "angle": { "type": "number", "description": "Rotation of the label symbol, in radians (API_LabelType::u.symbol.angle). It is kept as given when textWay is 'General' (custom angle); with the other text directions Archicad may set it from the leader line or the view." },
             "level": { "type": "number", "description": "Base height of the label symbol from its story's level, in metres (API_LabelType::u.symbol.level)." },
             "xRatio": { "type": "number", "description": "Size of the label symbol in its X direction (API_LabelType::u.symbol.xRatio): a factor of the library part's own A, or with useFixSize true the width itself, in metres." },
-            "yRatio": { "type": "number", "description": "Size of the label symbol in its Y direction (API_LabelType::u.symbol.yRatio): a factor of the library part's own B, or with useFixSize true the height itself, in metres." },
-            "offset": { "$ref": "#/Coordinate2D", "description": "Offset of the label symbol's origin from its insertion point, in metres (API_LabelType::u.symbol.offset)." },
-            "useFixedAngle": { "type": "boolean", "description": "The label symbol keeps a fixed angle (API_LabelType::u.symbol.fixedAngle)." }
+            "yRatio": { "type": "number", "description": "Size of the label symbol in its Y direction (API_LabelType::u.symbol.yRatio): a factor of the library part's own B, or with useFixSize true the height itself, in metres." }
         },
         "additionalProperties": false
     },

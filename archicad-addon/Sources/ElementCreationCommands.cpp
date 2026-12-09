@@ -6861,13 +6861,14 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
                 }
             }
             if (err == NoError && symbolStyleOS != nullptr) {
-                // No success when Archicad kept a given symbol placement or size field as it was.
+                // No success when Archicad did not keep a symbol placement or size field as given,
+                // or changed one that was not given.
                 API_Element readBack = {};
                 readBack.header.guid = element.header.guid;
                 if (ACAPI_Element_Get (&readBack) == NoError) {
                     const GS::UniString notApplied = TextLabelDetails::LabelSymbolStyleFieldsNotApplied (*symbolStyleOS, element.label, readBack.label);
                     if (!notApplied.IsEmpty ()) {
-                        executionResults (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not apply these symbolStyle fields of the Label, they read back unchanged or different: " + notApplied + ". The other given fields were applied."));
+                        executionResults (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep these symbolStyle fields of the Label as given, or as they were when not given: " + notApplied + ". The other fields were applied."));
                         continue;
                     }
                 }
@@ -9778,8 +9779,6 @@ void AddLabelSymbolStyleDetails (GS::ObjectState& os, const API_LabelType& label
     os.Add ("level", label.u.symbol.level);
     os.Add ("xRatio", label.u.symbol.xRatio);
     os.Add ("yRatio", label.u.symbol.yRatio);
-    os.Add ("offset", Create2DCoordinateObjectState (label.u.symbol.offset));
-    os.Add ("useFixedAngle", label.u.symbol.fixedAngle != 0);
 }
 
 GS::Optional<GS::ObjectState> ApplyLabelSymbolStyleSettableDetails (const GS::ObjectState& details, API_LabelType& label, API_Element* mask)
@@ -9864,25 +9863,21 @@ GS::Optional<GS::ObjectState> ApplyLabelSymbolStyleSettableDetails (const GS::Ob
     if (details.Get ("yRatio", label.u.symbol.yRatio)) {
         if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.yRatio);
     }
-    const GS::ObjectState* offsetOS = details.Get ("offset");
-    if (offsetOS != nullptr) {
-        label.u.symbol.offset = Get2DCoordinateFromObjectState (*offsetOS);
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.offset);
-    }
-    bool useFixedAngle = false;
-    if (details.Get ("useFixedAngle", useFixedAngle)) {
-        label.u.symbol.fixedAngle = useFixedAngle ? 1 : 0;
-        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.fixedAngle);
-    }
+    // u.symbol.offset and u.symbol.fixedAngle have no key: Archicad 30 does not keep the offset of
+    // a label's symbol, and writing fixedAngle reset its fixPoint (#3676, docs/limits).
 
     return {};
 }
 
 GS::UniString LabelSymbolStyleFieldsNotApplied (const GS::ObjectState& symbolStyle, const API_LabelType& wanted, const API_LabelType& got)
 {
+    // 'wanted' is the label as read before the change with the given keys written into it, so a
+    // key not given is compared with the value it had: a change Archicad made to it by itself (a
+    // later change reset fixPoint, #3676) is not answered with success either. The angle is only
+    // compared when given, as Archicad may set it from the leader line or the view.
     GS::UniString notApplied;
     const auto check = [&] (const char* key, bool differs) {
-        if (symbolStyle.Contains (GS::String (key)) && differs) {
+        if (differs) {
             if (!notApplied.IsEmpty ()) {
                 notApplied += " ";
             }
@@ -9893,12 +9888,10 @@ GS::UniString LabelSymbolStyleFieldsNotApplied (const GS::ObjectState& symbolSty
     check ("reflected", got.u.symbol.reflected != wanted.u.symbol.reflected);
     check ("useFixSize", got.u.symbol.useXYFixSize != wanted.u.symbol.useXYFixSize);
     check ("fixPoint", got.u.symbol.fixPoint != wanted.u.symbol.fixPoint);
-    check ("angle", differ (got.u.symbol.angle, wanted.u.symbol.angle));
+    check ("angle", symbolStyle.Contains (GS::String ("angle")) && differ (got.u.symbol.angle, wanted.u.symbol.angle));
     check ("level", differ (got.u.symbol.level, wanted.u.symbol.level));
     check ("xRatio", differ (got.u.symbol.xRatio, wanted.u.symbol.xRatio));
     check ("yRatio", differ (got.u.symbol.yRatio, wanted.u.symbol.yRatio));
-    check ("offset", differ (got.u.symbol.offset.x, wanted.u.symbol.offset.x) || differ (got.u.symbol.offset.y, wanted.u.symbol.offset.y));
-    check ("useFixedAngle", (got.u.symbol.fixedAngle != 0) != (wanted.u.symbol.fixedAngle != 0));
     return notApplied;
 }
 

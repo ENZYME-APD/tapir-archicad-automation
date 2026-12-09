@@ -559,8 +559,9 @@ GS::Optional<GS::ObjectState> ApplyLabelLeaderLineSettableDetails (const GS::Obj
 void AddLabelSymbolStyleDetails (GS::ObjectState& os, const API_LabelType& label);
 // Returns an error response for a fontName no loaded font has.
 GS::Optional<GS::ObjectState> ApplyLabelSymbolStyleSettableDetails (const GS::ObjectState& details, API_LabelType& label, API_Element* mask);
-// The symbol fields given in 'symbolStyle' whose read-back value 'got' differs from the value
-// written, 'wanted', as a space-separated list of their keys; empty when every one took effect.
+// The symbol fields whose read-back value 'got' differs from 'wanted' (the label as read, with
+// the keys given in 'symbolStyle' written into it; the angle only when given), as a
+// space-separated list of their keys; empty when every one is as wanted.
 GS::UniString LabelSymbolStyleFieldsNotApplied (const GS::ObjectState& symbolStyle, const API_LabelType& wanted, const API_LabelType& got);
 
 // Adds "textWay", the label's text direction (API_LabelType::textWay), for either label class.
