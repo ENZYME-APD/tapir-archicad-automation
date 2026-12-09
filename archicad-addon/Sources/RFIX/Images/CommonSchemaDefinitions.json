@@ -17645,6 +17645,28 @@
             "endingOffset": {
                 "type": "number",
                 "description": "The ending offset of the rails at the node (API_RailingNodeType::endingOffset)."
+            },
+            "post": {
+                "type": "object",
+                "description": "The post model of the node (API_RailingNodeType::defPost), from which Archicad generates the posts of the node. ModifyRailings changes it with nodes[].post.",
+                "properties": {
+                    "verticalPosition": {
+                        "$ref": "#/RailingVerticalPosition",
+                        "description": "Between which rails of the segment the posts of the node stand (API_RailingPostType::verticalPosition)."
+                    },
+                    "symbolId": {
+                        "$ref": "#/Guid",
+                        "description": "Archicad's identifier of the symbol the posts of the node are drawn with (API_RailingPostType::symbID), as Archicad stores it. Left out when it is empty. ModifyRailings cannot set it."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "verticalPosition"
+                ]
+            },
+            "railEnd": {
+                "$ref": "#/RailingRailEndDetails",
+                "description": "The rail end model of the node (API_RailingNodeType::defRailEnd), from which Archicad generates the rail ends at the node, with the settings of a RailingRailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model. ModifyRailings changes the settings with nodes[].railEnd; it cannot set the symbols. It has no owner of its own."
             }
         },
         "additionalProperties": false,
@@ -17658,7 +17680,9 @@
             "tiltedPost",
             "autoConnectionOffset",
             "connectionOffset",
-            "endingOffset"
+            "endingOffset",
+            "post",
+            "railEnd"
         ]
     },
     "RailingComponentOwnerElementId": {

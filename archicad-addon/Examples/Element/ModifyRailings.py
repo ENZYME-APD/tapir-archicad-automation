@@ -1,4 +1,4 @@
-"""Creates a railing, makes it 1.2 m high and raises it by 0.15 m, then changes its second segment and the node between the two segments and its default node (the node model with its rail end, rail connection, top rail end and handrail connection models), hides the top rail and moves the first rail of the first segment, and changes the first baluster set and panel of the first segment and the post of the first node, with ModifyRailings.
+"""Creates a railing, makes it 1.2 m high and raises it by 0.15 m, then changes its second segment, the node between the two segments, the rail end model of its last node and its default node (the node model with its rail end, rail connection, top rail end and handrail connection models), hides the top rail and moves the first rail of the first segment, and changes the first baluster set and panel of the first segment and the post of the first node, with ModifyRailings.
 
 Only the given fields change; the reference line, the other components, the first segment and the
 railing's GUID stay as they are. A segment or node is given by its index in the segments and nodes
@@ -29,7 +29,8 @@ aclib.PrintJson (aclib.RunTapirCommand ('ModifyRailings', {'railingsWithDetails'
 aclib.PrintJson (aclib.RunTapirCommand ('ModifyRailings', {'railingsWithDetails': [{
     'elementId': railing['elementId'],
     'segments': [{'index': 1, 'height': 0.9, 'referenceLineLocation': 'Left', 'lateralOffset': 0.05}],
-    'nodes': [{'index': 1, 'postOffset': 0.1, 'unifyPatterns': False}]
+    'nodes': [{'index': 1, 'postOffset': 0.1, 'unifyPatterns': False},
+              {'index': 2, 'railEnd': {'endType': 'FullReturn'}}]
 }]}))
 
 aclib.PrintJson (aclib.RunTapirCommand ('ModifyRailings', {'railingsWithDetails': [{

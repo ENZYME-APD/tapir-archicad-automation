@@ -32665,6 +32665,10 @@ GS::Optional<GS::UniString> ModifyRailingsCommand::GetInputParametersSchema () c
                                         "required": [
                                             "verticalPosition"
                                         ]
+                                    },
+                                    "railEnd": {
+                                        "$ref": "#/RailingRailEndChange",
+                                        "description": "Changes to the rail end model of this node (API_RailingNodeType::defRailEnd), from which Archicad generates the rail ends at the node, applied with the fields of the node. Only the given fields change; each is read back, and one Archicad did not keep fails the item."
                                     }
                                 },
                                 "additionalProperties": false,
@@ -33052,6 +33056,34 @@ GS::Optional<GS::UniString> ReadRailingRailChanges (const GS::ObjectState& entry
     return GS::NoValue;
 }
 
+// A change to a rail end model (API_RailingRailEndType) of a railing's default node (#3669) or of one of its nodes (#3938).
+struct RailingRailEndChange {
+    GS::Optional<API_RailEndTypeID>                 type;
+    GS::Optional<API_RailEndBaseConnectionID>       baseConnection;
+    GS::Optional<double>                            firstExtrusionOffset;
+    GS::Optional<double>                            firstExtrusionLength;
+    GS::Optional<double>                            filletRadius;
+    GS::Optional<API_RailEndFixtureConnectionID>    fixtureConnection;
+    GS::Optional<API_RailEndArcAngleModeID>         arcAngleMode;
+    GS::Optional<double>                            arcAngle;
+    GS::Optional<double>                            arcRadius;
+    GS::Optional<double>                            secondExtrusionLength;
+    GS::Optional<double>                            thirdExtrusionLength;
+    GS::Optional<API_RailEndExtrusionModeID>        secondExtrusionMode;
+
+    bool HasFields () const
+    {
+        return type.HasValue () || baseConnection.HasValue () || firstExtrusionOffset.HasValue () || firstExtrusionLength.HasValue () ||
+            filletRadius.HasValue () || fixtureConnection.HasValue () || arcAngleMode.HasValue () || arcAngle.HasValue () || arcRadius.HasValue () ||
+            secondExtrusionLength.HasValue () || thirdExtrusionLength.HasValue () || secondExtrusionMode.HasValue ();
+    }
+};
+
+// Defined below, after the names of the settings of a rail end they use.
+GS::Optional<GS::UniString> ReadRailingRailEndChange (const GS::ObjectState& os, const GS::UniString& prefix, RailingRailEndChange& change);
+void ApplyRailingRailEndChange (API_RailingRailEndType& railEnd, API_RailingRailEndType& mask, const RailingRailEndChange& change);
+void AppendRailingRailEndNotApplied (GS::UniString& notApplied, const char* what, const RailingRailEndChange& change, const API_RailingRailEndType& got, double tolerance);
+
 struct RailingNodeChange {
     UInt32                          index = 0;
     GS::Optional<double>            postOffset;
@@ -33064,11 +33096,13 @@ struct RailingNodeChange {
     GS::Optional<double>            endingOffset;
     GS::Array<RailingPartChange>    posts;
     GS::Optional<RailingPartChange> postModel;  // the post model of the node (API_RailingNodeType::defPost)
+    GS::Optional<RailingRailEndChange> railEnd; // the rail end model of the node (API_RailingNodeType::defRailEnd, #3938)
 
     bool HasNodeFields () const
     {
         return postOffset.HasValue () || elevation.HasValue () || unifyPatterns.HasValue () || visible.HasValue () ||
-               tiltedPost.HasValue () || autoConnectionOffset.HasValue () || connectionOffset.HasValue () || endingOffset.HasValue ();
+               tiltedPost.HasValue () || autoConnectionOffset.HasValue () || connectionOffset.HasValue () || endingOffset.HasValue () ||
+               railEnd.HasValue ();
     }
 };
 
@@ -33200,6 +33234,15 @@ GS::Optional<GS::UniString> ReadRailingNodeChanges (const GS::ObjectState& item,
             }
             change.postModel = model;
         }
+        GS::ObjectState railEndEntry;
+        if (entry.Get ("railEnd", railEndEntry)) {
+            RailingRailEndChange railEndChange;
+            GS::Optional<GS::UniString> railEndError = ReadRailingRailEndChange (railEndEntry, GS::UniString::Printf ("nodes: node %d: railEnd: ", static_cast<int> (index)), railEndChange);
+            if (railEndError.HasValue ()) {
+                return railEndError;
+            }
+            change.railEnd = railEndChange;
+        }
         if (!change.HasNodeFields () && change.posts.IsEmpty () && !change.postModel.HasValue ()) {
             return GS::UniString::Printf ("nodes: no fields to modify for node %d.", static_cast<int> (index));
         }
@@ -33304,6 +33347,9 @@ GSErrCode ChangeRailingNode (const API_Guid& railingGuid, const RailingNodeChang
     if (change.endingOffset.HasValue ()) {
         node.railingNode.endingOffset = change.endingOffset.Get ();
         ACAPI_ELEMENT_MASK_SET (mask, API_RailingNodeType, endingOffset);
+    }
+    if (change.railEnd.HasValue ()) {
+        ApplyRailingRailEndChange (node.railingNode.defRailEnd, mask.railingNode.defRailEnd, change.railEnd.Get ());
     }
     return ACAPI_Element_Change (&node, &mask, nullptr, 0, true);
 }
@@ -34314,29 +34360,6 @@ GS::Optional<GS::UniString> ReadRailingEnum (const GS::ObjectState& os, const ch
     }
     return GS::UniString (prefix + key + " must be one of " + valid + ".");
 }
-
-// A change to a rail end model of a railing's default node (API_RailingRailEndType, #3669).
-struct RailingRailEndChange {
-    GS::Optional<API_RailEndTypeID>                 type;
-    GS::Optional<API_RailEndBaseConnectionID>       baseConnection;
-    GS::Optional<double>                            firstExtrusionOffset;
-    GS::Optional<double>                            firstExtrusionLength;
-    GS::Optional<double>                            filletRadius;
-    GS::Optional<API_RailEndFixtureConnectionID>    fixtureConnection;
-    GS::Optional<API_RailEndArcAngleModeID>         arcAngleMode;
-    GS::Optional<double>                            arcAngle;
-    GS::Optional<double>                            arcRadius;
-    GS::Optional<double>                            secondExtrusionLength;
-    GS::Optional<double>                            thirdExtrusionLength;
-    GS::Optional<API_RailEndExtrusionModeID>        secondExtrusionMode;
-
-    bool HasFields () const
-    {
-        return type.HasValue () || baseConnection.HasValue () || firstExtrusionOffset.HasValue () || firstExtrusionLength.HasValue () ||
-            filletRadius.HasValue () || fixtureConnection.HasValue () || arcAngleMode.HasValue () || arcAngle.HasValue () || arcRadius.HasValue () ||
-            secondExtrusionLength.HasValue () || thirdExtrusionLength.HasValue () || secondExtrusionMode.HasValue ();
-    }
-};
 
 // Reads a RailingRailEndChange object. Returns an error text, or nothing.
 GS::Optional<GS::UniString> ReadRailingRailEndChange (const GS::ObjectState& os, const GS::UniString& prefix, RailingRailEndChange& change)
@@ -35354,7 +35377,7 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                     }
                 }
                 for (const RailingNodeChange& change : check.nodeChanges) {
-                    if (!change.postModel.HasValue ()) {
+                    if (!change.postModel.HasValue () && !change.railEnd.HasValue ()) {
                         continue;
                     }
                     API_Element node = {};
@@ -35365,10 +35388,16 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                         notApplied += GS::UniString::Printf (" Node %u is gone.", static_cast<unsigned> (change.index));
                         continue;
                     }
-                    API_Element got = {};
-                    got.railingPost = node.railingNode.defPost;
-                    AppendRailingPartNotApplied (notApplied, change.index, change.postModel.Get (), got, tolerance,
-                        GS::UniString::Printf ("the post model of node %u", static_cast<unsigned> (change.index)));
+                    if (change.postModel.HasValue ()) {
+                        API_Element got = {};
+                        got.railingPost = node.railingNode.defPost;
+                        AppendRailingPartNotApplied (notApplied, change.index, change.postModel.Get (), got, tolerance,
+                            GS::UniString::Printf ("the post model of node %u", static_cast<unsigned> (change.index)));
+                    }
+                    if (change.railEnd.HasValue ()) {
+                        const GS::UniString what = GS::UniString::Printf ("the rail end model of node %u", static_cast<unsigned> (change.index));
+                        AppendRailingRailEndNotApplied (notApplied, what.ToCStr ().Get (), change.railEnd.Get (), node.railingNode.defRailEnd, tolerance);
+                    }
                 }
             }
             if (!notApplied.IsEmpty ()) {

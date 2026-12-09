@@ -4599,6 +4599,8 @@ static void AddShellGeometry (const API_Element& elem, GS::ObjectState& typeSpec
 // (memo.parcs; API_RailingType has no nArcs, so their number is the size of the handle), the
 // height of each generated segment, which can differ from defSegment.height once a segment was
 // edited, and the settings of each segment and node that ModifyRailings can change one by one.
+static GS::ObjectState CreateRailingVerticalPositionObjectState (const API_RailingVerticalPosData& position);
+static void AddRailingRailEndSettings (GS::ObjectState& typeSpecificDetails, const API_RailingRailEndType& railEnd);
 static void AddRailingReferenceLineAndSegments (const API_Element& elem, GS::ObjectState& typeSpecificDetails)
 {
     API_ElementMemo memo = {};
@@ -4666,6 +4668,15 @@ static void AddRailingReferenceLineAndSegments (const API_Element& elem, GS::Obj
             nodeDetails.Add ("autoConnectionOffset", node.autoConnectionOffset);
             nodeDetails.Add ("connectionOffset", node.connectionOffset);
             nodeDetails.Add ("endingOffset", node.endingOffset);
+            // The post and rail end models the node's posts and rail ends are generated from (#3938).
+            GS::ObjectState post ("verticalPosition", CreateRailingVerticalPositionObjectState (node.defPost.verticalPosition));
+            if (node.defPost.symbID != APINULLGuid) {
+                post.Add ("symbolId", APIGuidToString (node.defPost.symbID));
+            }
+            nodeDetails.Add ("post", post);
+            GS::ObjectState railEnd;
+            AddRailingRailEndSettings (railEnd, node.defRailEnd);
+            nodeDetails.Add ("railEnd", railEnd);
             nodes (nodeDetails);
         }
     }
