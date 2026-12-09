@@ -1,7 +1,8 @@
 """Creates a wall with a text label, then changes the label's text, frame and arrow with ModifyLabels, and moves it.
 
 Only the given fields change. A label is moved by giving its begCoordinate, midCoordinate and
-endCoordinate moved by the same offset; midCoordinate alone moves only the leader line's break point.
+endCoordinate moved by the same offset; begCoordinate alone re-points the leader line, endCoordinate
+alone moves the text, and midCoordinate alone moves only the leader line's break point.
 """
 import aclib
 

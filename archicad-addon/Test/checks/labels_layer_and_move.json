@@ -1,5 +1,5 @@
 {
-  "title": "CreateLabels puts the label on the given layerIndex and refuses a missing layer; ModifyLabels moves a label with begCoordinate, midCoordinate and endCoordinate and refuses to move a leader line's begin apart from its text (#2666, #3234)",
+  "title": "CreateLabels puts the label on the given layerIndex and refuses a missing layer; ModifyLabels moves a label with begCoordinate, midCoordinate and endCoordinate, re-points a leader label with begCoordinate alone and moves its text alone with endCoordinate (#2666, #3234)",
   "minTapir": "2.0.1",
   "steps": [
     {
@@ -87,7 +87,7 @@
       ]
     },
     {
-      "id": "[move label 1, begin of label 2 alone, not a label]",
+      "id": "[move label 1, re-point label 2 with begCoordinate alone, not a label]",
       "command": "ModifyLabels",
       "creates": false,
       "params": {
@@ -111,7 +111,7 @@
       "expect": [
         { "path": "executionResults", "len": 3, "name": "one result per item" },
         { "path": "executionResults[0].success", "eq": true, "name": "label 1 moved" },
-        { "path": "executionResults[1].success", "eq": false, "name": "label 2: begin moved apart from its text refused" },
+        { "path": "executionResults[1].success", "eq": true, "name": "label 2 re-pointed" },
         { "path": "executionResults[2].success", "eq": false, "name": "not a label: failed" }
       ]
     },
@@ -131,12 +131,41 @@
         { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 812.0, "name": "label 1 end y moved" },
         { "path": "detailsOfElements[0].details.text", "eq": "Tapir check 1", "name": "label 1 text kept" },
         { "path": "detailsOfElements[1].details.hasLeaderLine", "eq": true, "name": "label 2 has a leader line" },
-        { "path": "detailsOfElements[1].details.begCoordinate.x", "approx": 820.0, "name": "label 2 begin x kept" },
-        { "path": "detailsOfElements[1].details.begCoordinate.y", "approx": 800.0, "name": "label 2 begin y kept" },
+        { "path": "detailsOfElements[1].details.begCoordinate.x", "approx": 819.0, "name": "label 2 begin x re-pointed" },
+        { "path": "detailsOfElements[1].details.begCoordinate.y", "approx": 798.0, "name": "label 2 begin y re-pointed" },
         { "path": "detailsOfElements[1].details.midCoordinate.x", "approx": 821.0, "name": "label 2 mid x kept" },
         { "path": "detailsOfElements[1].details.midCoordinate.y", "approx": 801.0, "name": "label 2 mid y kept" },
         { "path": "detailsOfElements[1].details.endCoordinate.x", "approx": 823.0, "name": "label 2 end x kept" },
         { "path": "detailsOfElements[1].details.endCoordinate.y", "approx": 801.0, "name": "label 2 end y kept" }
+      ]
+    },
+    {
+      "id": "move the text of label 2 alone with endCoordinate",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          { "elementId": { "guid": "${l2}" }, "endCoordinate": { "x": 825.0, "y": 802.0 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "label 2 text moved" }
+      ]
+    },
+    {
+      "id": "read label 2 after its text moved",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${l2}" } } ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 825.0, "name": "label 2 end x moved" },
+        { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 802.0, "name": "label 2 end y moved" },
+        { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 819.0, "name": "label 2 begin x kept" },
+        { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 798.0, "name": "label 2 begin y kept" },
+        { "path": "detailsOfElements[0].details.midCoordinate.x", "approx": 821.0, "name": "label 2 mid x kept" },
+        { "path": "detailsOfElements[0].details.midCoordinate.y", "approx": 801.0, "name": "label 2 mid y kept" }
       ]
     }
   ],

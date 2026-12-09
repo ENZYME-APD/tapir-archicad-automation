@@ -1,5 +1,5 @@
 {
-  "title": "ModifyLabels moves a label with or without a leader line by the offset given to its coordinates, with no extra end - begin offset, and refuses to move the text alone with endCoordinate without changing the label (#3234)",
+  "title": "ModifyLabels moves a label with or without a leader line by the offset given to its coordinates, with no extra end - begin offset, and moves the text alone with endCoordinate, the begin and mid points kept (#3234)",
   "minTapir": "2.2.1",
   "steps": [
     {
@@ -113,7 +113,7 @@
       ]
     },
     {
-      "id": "endCoordinate alone on the leader label: refused, as the text cannot be moved apart",
+      "id": "endCoordinate alone on the leader label: the text moves, its begin and mid points stay",
       "command": "ModifyLabels",
       "creates": false,
       "params": {
@@ -122,8 +122,7 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": false, "name": "text alone refused" },
-        { "path": "executionResults[0].error.message", "contains": "cannot be moved apart", "name": "the refusal says why" }
+        { "path": "executionResults[0].success", "eq": true, "name": "text alone moved" }
       ]
     },
     {
@@ -138,8 +137,8 @@
         "w2EndY": "detailsOfElements[0].details.endCoordinate.y"
       },
       "expect": [
-        { "expr": "${w2EndX} - ${w1EndX}", "approx": 0.0, "name": "end x kept" },
-        { "expr": "${w2EndY} - ${w1EndY}", "approx": 0.0, "name": "end y kept" },
+        { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 1404.0, "name": "end x moved" },
+        { "path": "detailsOfElements[0].details.endCoordinate.y", "approx": 1403.0, "name": "end y moved" },
         { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1401.791, "name": "begin x kept" },
         { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1401.589, "name": "begin y kept" },
         { "expr": "${w2MidX} - ${w1MidX}", "approx": 0.0, "name": "mid x kept" },
