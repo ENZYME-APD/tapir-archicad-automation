@@ -1516,9 +1516,15 @@ GS::ObjectState ImportFavoritesCommand::Execute (const GS::ObjectState& paramete
     GS::UniString firstConflictName;
     // In an undoable command like every other Favorites change: outside one, a Teamwork project
     // drops the import without an error (#1756).
+#ifdef ServerMainVers_3000
+    // Archicad 30 imports nothing, and reports no conflict, when ACAPI_Favorite_Import runs inside an
+    // undoable command (it answers NoError); called by itself it imports the file.
+    const GSErrCode err = ACAPI_Favorite_Import (location, targetFolder, importFolders, policy, &firstConflictName);
+#else
     const GSErrCode err = ACAPI_CallUndoableCommand ("ImportFavorites", [&] () -> GSErrCode {
         return ACAPI_Favorite_Import (location, targetFolder, importFolders, policy, &firstConflictName);
     });
+#endif
 
     // On conflictPolicy=Error + name collision, ACAPI returns
     // APIERR_NAMEALREADYUSED AND fills firstConflictName. We must NOT
