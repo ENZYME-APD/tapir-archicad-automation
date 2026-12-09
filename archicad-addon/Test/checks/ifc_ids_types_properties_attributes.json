@@ -3,6 +3,12 @@
   "minTapir": "2.0.0",
   "steps": [
     {
+      "id": "Archicad version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "save": { "acVersion": "version" }
+    },
+    {
       "id": "wall",
       "command": "CreateWalls",
       "stopOnFail": true,
@@ -91,8 +97,23 @@
       "expect": [
         { "path": "elementIFCProperties[0].error", "exists": false, "name": "the wall's properties are read" },
         { "path": "elementIFCProperties[0].elementId.guid", "eq": "${wall}" },
-        { "path": "elementIFCProperties[0].ifcProperties[*].propertySetName", "contains": "Pset_WallCommon", "name": "the wall has the standard Pset_WallCommon" },
         { "path": "elementIFCProperties[1].error.message", "contains": "not found", "name": "a missing element gets an error item" }
+      ],
+      "expectAny": [
+        {
+          "name": "the wall has the standard Pset_WallCommon before Archicad 30; in Archicad 30 (GER and INT alike) the preview translator gives a new wall Pset_DesignOptions and AC_Pset_RenovationAndPhasing instead",
+          "cases": [
+            [
+              { "expr": "${acVersion}", "lt": 30 },
+              { "path": "elementIFCProperties[0].ifcProperties[*].propertySetName", "contains": "Pset_WallCommon" }
+            ],
+            [
+              { "expr": "${acVersion}", "gt": 29.5 },
+              { "path": "elementIFCProperties[0].ifcProperties[*].propertySetName", "contains": "Pset_DesignOptions" },
+              { "path": "elementIFCProperties[0].ifcProperties[*].propertySetName", "contains": "AC_Pset_RenovationAndPhasing" }
+            ]
+          ]
+        }
       ]
     },
     {
