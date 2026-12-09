@@ -1819,10 +1819,10 @@ GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS, const Analy
             false, [] (API_ElementMemo&) -> GSErrCode { return NoError; });
     }
 
-    // Archicad keeps the custom data (the curve of an edge load, the contour of a surface load) only
-    // with a load on a custom part (CustomEdge, CustomSurface); a load on any other part follows the
-    // member's own edge or surface and gets no memo (see CreateAnalyticalLoadElement). So customData
-    // is required for a custom part and refused for any other one, instead of being dropped (#3651).
+    // Tapir writes the custom data (the curve of an edge load, the contour of a surface load) only for
+    // a load on a custom part (CustomEdge, CustomSurface); a load on any other part is created without a
+    // memo (see CreateAnalyticalLoadElement, #3650) and follows the member's own edge or surface. So
+    // customData is required for a custom part and refused for any other one, instead of being dropped (#3651).
     const GS::ObjectState* customDataOS = itemOS.Get ("customData");
     // An empty list (as GetAnalyticalLoads returns it for a load on another part) loses nothing.
     const auto checkCustomData = [&] (bool isCustomPart, const char* customPart, const char* loadName, const char* listName) -> GS::Optional<GS::ObjectState> {
@@ -1832,7 +1832,7 @@ GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS, const Analy
         GS::Array<GS::ObjectState> curves;
         if (!isCustomPart && customDataOS != nullptr && (!customDataOS->Get (listName, curves) || !curves.IsEmpty ())) {
             return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf (
-                "customData is not stored for this %s: Archicad keeps it only for a load on a %s part, a load on any other part follows the member's own geometry. Leave customData out.",
+                "customData is not stored for this %s: Tapir writes it only for a load on a %s part, and creates a load on any other part without it, as the DevKit's example does (#3650); such a load follows the member's own geometry. Leave customData out.",
                 loadName, customPart));
         }
         return GS::NoValue;
@@ -5643,7 +5643,7 @@ GS::Optional<GS::UniString> CreateAnalyticalLoadsCommand::GetInputParametersSche
         "properties": {
             "loads": {
                 "type": "array",
-                "description": "The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created from the defaults of its tool. An edge load on a CustomEdge part needs the curve and a surface load on a CustomSurface part the contour it is applied on, in customData. A load on any other part follows the member's own edge or surface: Archicad does not store customData for it, so a curve or contour given for it is refused (an error item).",
+                "description": "The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created from the defaults of its tool. An edge load on a CustomEdge part needs the curve and a surface load on a CustomSurface part the contour it is applied on, in customData. A load on any other part follows the member's own edge or surface and is created without custom data (#3650), so a curve or contour given for it is refused (an error item).",
                 "items": {
                     "type": "object",
                     "oneOf": [
