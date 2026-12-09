@@ -15016,13 +15016,50 @@ static API_Coord3D TransformBodyVertex (const API_Tranmat& tranmat, double x, do
     };
 }
 
+// Reads polygon iPgon of the body last fetched with ACAPI_ModelAccess_GetComponent: its data in
+// `pgon` and its vertex loops in `contours`, the outer contour first and then its holes, each as
+// 0-based vertex indices within the body. Once a body has been fetched, the vertex, edge,
+// polygon-edge and polygon indices are 1-based within that body. A polygon lists its edges in
+// fpedg..lpedg as signed edge indices - the sign is the direction the edge is traversed in, so the
+// loop continues with vert1 of a positive and vert2 of a negative entry - and a 0 entry separates
+// the outer contour from the holes that follow it. False when the polygon cannot be read.
+static bool ReadBodyPolygonContours (Int32 iPgon, API_PgonType& pgon, GS::Array<GS::Array<Int32>>& contours)
+{
+    API_Component3D component = {};
+    component.header.typeID = API_PgonID;
+    component.header.index = iPgon;
+    if (ACAPI_ModelAccess_GetComponent (&component) != NoError) {
+        return false;
+    }
+    pgon = component.pgon;
+
+    contours.Clear ();
+    contours.Push (GS::Array<Int32> ());
+    for (Int32 iPedg = pgon.fpedg; iPedg <= pgon.lpedg; ++iPedg) {
+        component.header.typeID = API_PedgID;
+        component.header.index = iPedg;
+        if (ACAPI_ModelAccess_GetComponent (&component) != NoError) {
+            continue;
+        }
+        const Int32 pedg = component.pedg.pedg;
+        if (pedg == 0) {
+            contours.Push (GS::Array<Int32> ());
+            continue;
+        }
+        component.header.typeID = API_EdgeID;
+        component.header.index = pedg > 0 ? pedg : -pedg;
+        if (ACAPI_ModelAccess_GetComponent (&component) != NoError) {
+            continue;
+        }
+        contours.GetLast ().Push ((pedg > 0 ? component.edge.vert1 : component.edge.vert2) - 1);
+    }
+    return true;
+}
+
 // Adds the solid bodies of the element's own 3D model to `bodies`, in the shape the "Body3D"
 // schema definition describes: world-coordinate vertices and the faces as 0-based vertex loops.
-// The model is walked through the component API like AccumulateSolidBodyBounds above: once a
-// body has been fetched, the vertex, edge, polygon-edge and polygon indices are 1-based within
-// that body. A polygon lists its edges in fpedg..lpedg as signed edge indices - the sign is the
-// direction the edge is traversed in, so the loop continues with vert1 of a positive and vert2 of
-// a negative entry - and a 0 entry separates the outer contour from the holes that follow it.
+// The model is walked through the component API like AccumulateSolidBodyBounds above, each
+// polygon read with ReadBodyPolygonContours.
 static GSErrCode CollectSolidBodies (const API_Elem_Head& elemHead, GS::Array<GS::ObjectState>& bodies)
 {
     API_ElemInfo3D info3D = {};
@@ -15061,32 +15098,10 @@ static GSErrCode CollectSolidBodies (const API_Elem_Head& elemHead, GS::Array<GS
 
         const auto& polygons = bodyOS.AddList<GS::ObjectState> ("polygons");
         for (Int32 iPgon = 1; iPgon <= body.nPgon; ++iPgon) {
-            component.header.typeID = API_PgonID;
-            component.header.index = iPgon;
-            if (ACAPI_ModelAccess_GetComponent (&component) != NoError) {
-                continue;
-            }
-            const API_PgonType pgon = component.pgon;
-
+            API_PgonType pgon = {};
             GS::Array<GS::Array<Int32>> contours;
-            contours.Push (GS::Array<Int32> ());
-            for (Int32 iPedg = pgon.fpedg; iPedg <= pgon.lpedg; ++iPedg) {
-                component.header.typeID = API_PedgID;
-                component.header.index = iPedg;
-                if (ACAPI_ModelAccess_GetComponent (&component) != NoError) {
-                    continue;
-                }
-                const Int32 pedg = component.pedg.pedg;
-                if (pedg == 0) {
-                    contours.Push (GS::Array<Int32> ());
-                    continue;
-                }
-                component.header.typeID = API_EdgeID;
-                component.header.index = pedg > 0 ? pedg : -pedg;
-                if (ACAPI_ModelAccess_GetComponent (&component) != NoError) {
-                    continue;
-                }
-                contours.GetLast ().Push ((pedg > 0 ? component.edge.vert1 : component.edge.vert2) - 1);
+            if (!ReadBodyPolygonContours (iPgon, pgon, contours)) {
+                continue;
             }
             if (contours[0].GetSize () < 3) {
                 continue;
@@ -16849,12 +16864,169 @@ static bool HasTriangulablePolygon (API_ElemTypeID typeId)
     }
 }
 
+// Decomposes one face of a body into convex polygons from its own vertex loops (`contours` as
+// ReadBodyPolygonContours gives them, `vertices` the body's vertices in world coordinates), for a
+// face ACAPI_ModelAccess_DecomposePgon gives nothing for. A face without holes that is convex
+// already is added as it is; any other face is laid onto its plane, triangulated like the plan
+// polygons of TriangulatePolygonsOfElements (TAPIR_Polygon_TriangulatePoly), and its triangles
+// are lifted back onto the plane. False when the face gives no convex polygon.
+static bool DecomposeFaceIntoConvexPolygons (const GS::Array<GS::Array<Int32>>& contours, const GS::Array<API_Coord3D>& vertices, GS::Array<GS::ObjectState>& convexPolygons)
+{
+    const auto samePoint = [] (const API_Coord3D& a, const API_Coord3D& b) {
+        return std::fabs (a.x - b.x) < 1e-9 && std::fabs (a.y - b.y) < 1e-9 && std::fabs (a.z - b.z) < 1e-9;
+    };
+
+    // The loops without unknown or repeated vertices; a hole of fewer than 3 vertices is left out.
+    GS::Array<GS::Array<API_Coord3D>> loops;
+    for (UIndex c = 0; c < contours.GetSize (); ++c) {
+        GS::Array<API_Coord3D> loop;
+        for (Int32 vertexIndex : contours[c]) {
+            if (vertexIndex < 0 || vertexIndex >= static_cast<Int32> (vertices.GetSize ())) {
+                continue;
+            }
+            if (loop.IsEmpty () || !samePoint (loop.GetLast (), vertices[vertexIndex])) {
+                loop.Push (vertices[vertexIndex]);
+            }
+        }
+        while (loop.GetSize () > 1 && samePoint (loop.GetLast (), loop[0])) {
+            loop.Pop ();
+        }
+        if (loop.GetSize () < 3) {
+            if (c == 0) {
+                return false;
+            }
+            continue;
+        }
+        loops.Push (loop);
+    }
+    if (loops.IsEmpty ()) {
+        return false;
+    }
+    const GS::Array<API_Coord3D>& outer = loops[0];
+
+    // The face's normal (Newell's method, along which the outer loop turns counterclockwise) and
+    // two axes u, v in its plane with u x v = n, so the outer loop is counterclockwise in (u, v).
+    double nx = 0.0, ny = 0.0, nz = 0.0;
+    for (UIndex i = 0; i < outer.GetSize (); ++i) {
+        const API_Coord3D& a = outer[i];
+        const API_Coord3D& b = outer[(i + 1) % outer.GetSize ()];
+        nx += (a.y - b.y) * (a.z + b.z);
+        ny += (a.z - b.z) * (a.x + b.x);
+        nz += (a.x - b.x) * (a.y + b.y);
+    }
+    const double nLength = std::sqrt (nx * nx + ny * ny + nz * nz);
+    if (nLength < 1e-12) {
+        return false;
+    }
+    nx /= nLength; ny /= nLength; nz /= nLength;
+    // u is perpendicular to the normal, from the world axis least aligned with it.
+    double ax = 0.0, ay = 0.0, az = 0.0;
+    if (std::fabs (nx) <= std::fabs (ny) && std::fabs (nx) <= std::fabs (nz)) {
+        ax = 1.0;
+    } else if (std::fabs (ny) <= std::fabs (nz)) {
+        ay = 1.0;
+    } else {
+        az = 1.0;
+    }
+    double ux = ay * nz - az * ny, uy = az * nx - ax * nz, uz = ax * ny - ay * nx;
+    const double uLength = std::sqrt (ux * ux + uy * uy + uz * uz);
+    ux /= uLength; uy /= uLength; uz /= uLength;
+    const double vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux;
+    const API_Coord3D origin = outer[0];
+    const auto toPlane = [&] (const API_Coord3D& p, double vSign) {
+        const double dx = p.x - origin.x, dy = p.y - origin.y, dz = p.z - origin.z;
+        return API_Coord { dx * ux + dy * uy + dz * uz, vSign * (dx * vx + dy * vy + dz * vz) };
+    };
+    const auto fromPlane = [&] (const API_Coord& c, double vSign) {
+        const double cv = vSign * c.y;
+        return API_Coord3D { origin.x + c.x * ux + cv * vx, origin.y + c.x * uy + cv * vy, origin.z + c.x * uz + cv * vz };
+    };
+
+    if (loops.GetSize () == 1) {
+        bool isConvex = true;
+        const UIndex n = outer.GetSize ();
+        for (UIndex i = 0; i < n && isConvex; ++i) {
+            const API_Coord a = toPlane (outer[i], 1.0);
+            const API_Coord b = toPlane (outer[(i + 1) % n], 1.0);
+            const API_Coord c = toPlane (outer[(i + 2) % n], 1.0);
+            if ((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x) < -1e-9) {
+                isConvex = false;
+            }
+        }
+        if (isConvex) {
+            GS::ObjectState polygonOS;
+            const auto& polygonVertices = polygonOS.AddList<GS::ObjectState> ("vertices");
+            for (const API_Coord3D& p : outer) {
+                polygonVertices (Create3DCoordinateObjectState (p));
+            }
+            convexPolygons.Push (polygonOS);
+            return true;
+        }
+    }
+
+    // Triangulated as a plan polygon with holes: the coordinates from item 1, each loop closed by
+    // repeating its first point, pends the index of each loop's last point. Should Archicad refuse
+    // the loops' orientation, they are tried once more mirrored (v reversed), which reverses it.
+    for (const double vSign : { 1.0, -1.0 }) {
+        API_ElementMemo memo = {};
+        const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+        Int32 nCoords = 0;
+        for (const GS::Array<API_Coord3D>& loop : loops) {
+            nCoords += static_cast<Int32> (loop.GetSize ()) + 1;
+        }
+        memo.coords = reinterpret_cast<API_Coord**> (BMAllocateHandle ((nCoords + 1) * sizeof (API_Coord), ALLOCATE_CLEAR, 0));
+        memo.pends = reinterpret_cast<Int32**> (BMAllocateHandle ((static_cast<Int32> (loops.GetSize ()) + 1) * sizeof (Int32), ALLOCATE_CLEAR, 0));
+        if (memo.coords == nullptr || memo.pends == nullptr) {
+            return false;
+        }
+        Int32 k = 0;
+        (*memo.pends)[0] = 0;
+        for (UIndex c = 0; c < loops.GetSize (); ++c) {
+            for (const API_Coord3D& p : loops[c]) {
+                (*memo.coords)[++k] = toPlane (p, vSign);
+            }
+            (*memo.coords)[++k] = toPlane (loops[c][0], vSign);
+            (*memo.pends)[c + 1] = k;
+        }
+
+        API_Coord** triangleCoords = nullptr;
+        const GSErrCode err = TAPIR_Polygon_TriangulatePoly (&memo, &triangleCoords);
+        const GS::OnExit coordsGuard ([&triangleCoords] () {
+            if (triangleCoords != nullptr) {
+                BMKillHandle (reinterpret_cast<GSHandle*> (&triangleCoords));
+            }
+        });
+        if (err != NoError || triangleCoords == nullptr) {
+            continue;
+        }
+
+        const USize nPolygonsBefore = convexPolygons.GetSize ();
+        const GSSize nTriangleCoords = BMhGetSize (reinterpret_cast<GSHandle> (triangleCoords)) / sizeof (API_Coord);
+        // As in Execute: should item 0 be left unused, the triangles start at item 1.
+        const GSSize firstIndex = nTriangleCoords % 3 == 1 ? 1 : 0;
+        for (GSSize i = firstIndex; i + 2 < nTriangleCoords; i += 3) {
+            GS::ObjectState polygonOS;
+            const auto& polygonVertices = polygonOS.AddList<GS::ObjectState> ("vertices");
+            for (GSSize j = 0; j < 3; ++j) {
+                polygonVertices (Create3DCoordinateObjectState (fromPlane ((*triangleCoords)[i + j], vSign)));
+            }
+            convexPolygons.Push (polygonOS);
+        }
+        if (convexPolygons.GetSize () > nPolygonsBefore) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // The convex polygons of the faces of the element's own 3D model. The bodies are walked like
 // CollectSolidBodies does; fetching a body makes it the active body, whose polygons
 // ACAPI_ModelAccess_DecomposePgon decomposes. The handle it returns holds
 //   -n, -m1, i1 .. i(m1), -m2, j1 .. j(m2), ...
 // n being the number of convex polygons (0 for a degenerate face), mi the number of vertices of
 // the next one and i1.. its 1-based vertex indices within the body; the caller disposes it.
+// A face it gives nothing for (Archicad 30 refuses it for every face, #3921) is decomposed from its
+// own vertex loops by DecomposeFaceIntoConvexPolygons.
 // When no convex polygon comes out, errorMessage says why (no 3D model, or which call failed for
 // every face) and the returned code is not NoError, so the command never answers an empty list as
 // a success (#3921).
@@ -16869,7 +17041,7 @@ static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array
 
     Int32 nFaces = 0;
     Int32 nDecomposeFailures = 0;
-    Int32 nEmptyDecompositions = 0;
+    Int32 nUndecomposedFaces = 0;
     GSErrCode decomposeErr = NoError;
     GSErrCode bodyErr = NoError;
 
@@ -16911,6 +17083,7 @@ static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array
 
         for (Int32 iPgon = 1; iPgon <= body.nPgon; ++iPgon) {
             ++nFaces;
+            const USize nPolygonsBefore = convexPolygons.GetSize ();
             Int32** cpoly = nullptr;
             err = ACAPI_ModelAccess_DecomposePgon (iPgon, &cpoly);
             const GS::OnExit cpolyGuard ([&cpoly] () {
@@ -16923,40 +17096,42 @@ static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array
                 if (decomposeErr == NoError) {
                     decomposeErr = err != NoError ? err : APIERR_GENERAL;
                 }
+            } else {
+                const GSSize nItems = BMhGetSize (reinterpret_cast<GSHandle> (cpoly)) / sizeof (Int32);
+                const Int32 nSubpolygons = nItems < 1 ? 0 : -(*cpoly)[0];
+                GSSize i = 1;
+                for (Int32 iSub = 0; iSub < nSubpolygons && i < nItems; ++iSub) {
+                    const Int32 nSubVertices = -(*cpoly)[i++];
+                    if (nSubVertices <= 0 || i + nSubVertices > nItems) {
+                        break;
+                    }
+                    GS::ObjectState polygonOS;
+                    const auto& polygonVertices = polygonOS.AddList<GS::ObjectState> ("vertices");
+                    bool valid = true;
+                    for (Int32 j = 0; j < nSubVertices; ++j) {
+                        const Int32 vertexIndex = (*cpoly)[i + j];
+                        if (vertexIndex < 1 || vertexIndex > static_cast<Int32> (vertices.GetSize ())) {
+                            valid = false;
+                            break;
+                        }
+                        polygonVertices (Create3DCoordinateObjectState (vertices[vertexIndex - 1]));
+                    }
+                    i += nSubVertices;
+                    if (valid && nSubVertices >= 3) {
+                        convexPolygons.Push (polygonOS);
+                    }
+                }
+            }
+            if (convexPolygons.GetSize () > nPolygonsBefore) {
                 continue;
             }
 
-            const GSSize nItems = BMhGetSize (reinterpret_cast<GSHandle> (cpoly)) / sizeof (Int32);
-            if (nItems < 1) {
-                ++nEmptyDecompositions;
-                continue;
-            }
-            const Int32 nSubpolygons = -(*cpoly)[0];
-            if (nSubpolygons <= 0) {
-                ++nEmptyDecompositions;
-                continue;
-            }
-            GSSize i = 1;
-            for (Int32 iSub = 0; iSub < nSubpolygons && i < nItems; ++iSub) {
-                const Int32 nSubVertices = -(*cpoly)[i++];
-                if (nSubVertices <= 0 || i + nSubVertices > nItems) {
-                    break;
-                }
-                GS::ObjectState polygonOS;
-                const auto& polygonVertices = polygonOS.AddList<GS::ObjectState> ("vertices");
-                bool valid = true;
-                for (Int32 j = 0; j < nSubVertices; ++j) {
-                    const Int32 vertexIndex = (*cpoly)[i + j];
-                    if (vertexIndex < 1 || vertexIndex > static_cast<Int32> (vertices.GetSize ())) {
-                        valid = false;
-                        break;
-                    }
-                    polygonVertices (Create3DCoordinateObjectState (vertices[vertexIndex - 1]));
-                }
-                i += nSubVertices;
-                if (valid && nSubVertices >= 3) {
-                    convexPolygons.Push (polygonOS);
-                }
+            // Archicad gave nothing for this face (Archicad 30 refuses DecomposePgon for every
+            // face, #3921): decompose it from its own vertex loops instead.
+            API_PgonType pgon = {};
+            GS::Array<GS::Array<Int32>> contours;
+            if (!ReadBodyPolygonContours (iPgon, pgon, contours) || !DecomposeFaceIntoConvexPolygons (contours, vertices, convexPolygons)) {
+                ++nUndecomposedFaces;
             }
         }
     }
@@ -16970,12 +17145,8 @@ static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array
             : GS::UniString ("The element has no faces in its own 3D model.");
         return bodyErr != NoError ? bodyErr : APIERR_GENERAL;
     }
-    if (nDecomposeFailures > 0) {
-        errorMessage = GS::UniString::Printf ("Archicad did not decompose the faces of the 3D model into convex polygons (ACAPI_ModelAccess_DecomposePgon failed for %d of %d faces).", nDecomposeFailures, nFaces);
-        return decomposeErr;
-    }
-    errorMessage = GS::UniString::Printf ("Archicad returned no convex polygon for any of the %d faces of the 3D model (%d empty decompositions).", nFaces, nEmptyDecompositions);
-    return APIERR_GENERAL;
+    errorMessage = GS::UniString::Printf ("None of the %d faces of the 3D model could be decomposed into convex polygons (ACAPI_ModelAccess_DecomposePgon failed for %d of them, and %d could not be decomposed from their vertex loops either).", nFaces, nDecomposeFailures, nUndecomposedFaces);
+    return decomposeErr != NoError ? decomposeErr : APIERR_GENERAL;
 }
 
 TriangulatePolygonsOfElementsCommand::TriangulatePolygonsOfElementsCommand () :
