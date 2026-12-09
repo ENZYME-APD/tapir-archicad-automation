@@ -6,8 +6,11 @@
 #include "ObjectStateJSONConversion.hpp"
 #include "JSON/SchemaDocument.hpp"
 #include "JSON/JDOMParser.hpp"
+#include "JSON/JDOMWriter.hpp"
+#include "JSON/Value.hpp"
 
 #include <exception>
+#include <string>
 #include <vector>
 
 namespace {
@@ -34,6 +37,7 @@ const BatchableCommand BatchableCommands[] = {
     { "CreateClassificationItems",      API_ZombieElemID },
     { "CreateClassificationSystems",    API_ZombieElemID },
     { "CreateColumns",                  API_ColumnID },
+    { "CreateDoors",                    API_DoorID },
     { "CreateHatches",                  API_HatchID },
     { "CreateHotspots",                 API_HotspotID },
     { "CreateLamps",                    API_LampID },
@@ -50,6 +54,7 @@ const BatchableCommand BatchableCommands[] = {
     { "CreateSplines",                  API_SplineID },
     { "CreateTexts",                    API_TextID },
     { "CreateWalls",                    API_WallID },
+    { "CreateWindows",                  API_WindowID },
     { "CreateZones",                    API_ZoneID },
     { "DeleteClassificationItems",      API_ZombieElemID },
     { "DeleteClassificationSystems",    API_ZombieElemID },
@@ -101,6 +106,9 @@ struct BatchItem
     GS::ObjectState        parameters;
     const CommandBase*     command = nullptr;
     API_ElemTypeID         defaultsType = API_ZombieElemID;
+    // Whether the parameters hold a resultOf reference to the answer of an earlier command of the
+    // batch: they are then completed and checked against the schema only when the item runs.
+    bool                   hasResultReferences = false;
 };
 
 // The tool defaults of one element type as they were before the batch (#1820): Archicad does not
@@ -215,6 +223,261 @@ void AddResults (GS::ObjectState& response, const GS::Array<GS::ObjectState>& re
     }
 }
 
+// A parameter value of a batch item may be {"resultOf": {"commandIndex": <n>, "path": "<path>"}}: it is
+// replaced, before the item runs, by the value at path in the answer of the earlier command n of the same
+// batch, so a door can be placed in the wall a command before it created, in the same undo step.
+// path is written as the community checks write theirs: keys joined with dots and list items in brackets,
+// e.g. "elements[0].elementId".
+const char* const ResultReferenceKey = "resultOf";
+
+bool IsResultReference (const JSON::ValueRef& value)
+{
+    if (value == nullptr || value->GetType () != JSON::Value::ObjectType) {
+        return false;
+    }
+    const JSON::ObjectValueRef object = GS::DynamicCast<JSON::ObjectValue> (value);
+    return object != nullptr && object->GetSize () == 1 && object->GetName (0) == ResultReferenceKey;
+}
+
+// The command index and the path of a reference; the reason when they are not given as the schema says.
+GS::Optional<GS::UniString> ReadResultReference (const JSON::ValueRef& value, Int32& commandIndex, GS::UniString& path)
+{
+    const JSON::ObjectValueRef object = GS::DynamicCast<JSON::ObjectValue> (value);
+    JSON::ObjectValueRef reference;
+    if (object != nullptr && object->GetSize () == 1) {
+        reference = GS::DynamicCast<JSON::ObjectValue> (object->Get (0));
+    }
+    if (reference == nullptr) {
+        return GS::UniString ("resultOf must be an object with commandIndex and path");
+    }
+    try {
+        reference->GetMandatoryMember ("commandIndex", commandIndex);
+        reference->GetMandatoryMember ("path", path);
+    } catch (...) {
+        return GS::UniString ("resultOf needs an integer commandIndex and a string path");
+    }
+    if (path.IsEmpty ()) {
+        return GS::UniString ("the path of resultOf is empty");
+    }
+    return {};
+}
+
+// Splits "elements[0].elementId" into its keys and list indices; false when it is not written that way.
+struct PathStep
+{
+    std::string key;
+    Int32       index = -1;
+};
+
+bool SplitPath (const GS::UniString& path, std::vector<PathStep>& steps)
+{
+    const std::string text (path.ToCStr (CC_UTF8).Get ());
+    size_t i = 0;
+    while (i < text.size ()) {
+        if (text[i] == '[') {
+            const size_t end = text.find (']', i);
+            if (end == std::string::npos || end == i + 1) {
+                return false;
+            }
+            Int32 index = 0;
+            for (size_t j = i + 1; j < end; ++j) {
+                if (text[j] < '0' || text[j] > '9' || index > 100000000) {
+                    return false;
+                }
+                index = index * 10 + (text[j] - '0');
+            }
+            PathStep step;
+            step.index = index;
+            steps.push_back (step);
+            i = end + 1;
+            if (i < text.size () && text[i] == '.') {
+                ++i;
+                if (i == text.size ()) {
+                    return false;
+                }
+            }
+            continue;
+        }
+        const size_t end = text.find_first_of (".[", i);
+        const size_t stop = end == std::string::npos ? text.size () : end;
+        if (stop == i) {
+            return false;
+        }
+        PathStep step;
+        step.key = text.substr (i, stop - i);
+        steps.push_back (step);
+        i = stop;
+        if (i < text.size () && text[i] == '.') {
+            ++i;
+            if (i == text.size ()) {
+                return false;
+            }
+        }
+    }
+    return !steps.empty ();
+}
+
+// Every resultOf reference in value, checked before anything runs: it must name an earlier command of the
+// batch and a path written as the checks write theirs. found tells whether there was any.
+GS::Optional<GS::UniString> CheckResultReferences (const JSON::ValueRef& value, Int32 ownIndex, bool& found)
+{
+    if (value == nullptr) {
+        return {};
+    }
+    if (IsResultReference (value)) {
+        found = true;
+        Int32 commandIndex = -1;
+        GS::UniString path;
+        const GS::Optional<GS::UniString> error = ReadResultReference (value, commandIndex, path);
+        if (error.HasValue ()) {
+            return error;
+        }
+        if (commandIndex < 0 || commandIndex >= ownIndex) {
+            return GS::UniString::Printf ("resultOf names command %d, but only the commands before this one (0 to %d) have answered by then", static_cast<int> (commandIndex), static_cast<int> (ownIndex) - 1);
+        }
+        std::vector<PathStep> steps;
+        if (!SplitPath (path, steps)) {
+            return "the path of resultOf, '" + path + "', is not written as keys joined with dots and list items in brackets, e.g. elements[0].elementId";
+        }
+        return {};
+    }
+    if (value->GetType () == JSON::Value::ObjectType) {
+        const JSON::ObjectValueRef object = GS::DynamicCast<JSON::ObjectValue> (value);
+        for (UIndex i = 0; object != nullptr && i < object->GetSize (); ++i) {
+            const GS::Optional<GS::UniString> error = CheckResultReferences (object->Get (i), ownIndex, found);
+            if (error.HasValue ()) {
+                return error;
+            }
+        }
+    } else if (value->GetType () == JSON::Value::ArrayType) {
+        const JSON::ArrayValueRef array = GS::DynamicCast<JSON::ArrayValue> (value);
+        for (UIndex i = 0; array != nullptr && i < array->GetSize (); ++i) {
+            const GS::Optional<GS::UniString> error = CheckResultReferences (array->Get (i), ownIndex, found);
+            if (error.HasValue ()) {
+                return error;
+            }
+        }
+    }
+    return {};
+}
+
+// The value at path in an answer; the reason when the answer has nothing there.
+GS::Optional<GS::UniString> FindAtPath (const JSON::ValueRef& answer, const GS::UniString& path, JSON::ValueRef& found)
+{
+    std::vector<PathStep> steps;
+    if (!SplitPath (path, steps)) {
+        return "the path '" + path + "' is not written as keys joined with dots and list items in brackets";
+    }
+    JSON::ValueRef current = answer;
+    for (const PathStep& step : steps) {
+        if (current == nullptr) {
+            break;
+        }
+        if (step.index >= 0) {
+            JSON::ArrayValueRef array;
+            if (current->GetType () == JSON::Value::ArrayType) {
+                array = GS::DynamicCast<JSON::ArrayValue> (current);
+            }
+            if (array == nullptr || static_cast<UIndex> (step.index) >= array->GetSize ()) {
+                return "the answer has no item [" + GS::UniString::Printf ("%d", static_cast<int> (step.index)) + "] on the path '" + path + "'";
+            }
+            current = array->Get (static_cast<UIndex> (step.index));
+        } else {
+            JSON::ObjectValueRef object;
+            if (current->GetType () == JSON::Value::ObjectType) {
+                object = GS::DynamicCast<JSON::ObjectValue> (current);
+            }
+            JSON::ValueRef member;
+            if (object == nullptr || !object->GetOptionalMember (GS::UniString (step.key.c_str (), CC_UTF8), member) || member == nullptr) {
+                return "the answer has no '" + GS::UniString (step.key.c_str (), CC_UTF8) + "' on the path '" + path + "'";
+            }
+            current = member;
+        }
+    }
+    if (current == nullptr) {
+        return "the answer has nothing at the path '" + path + "'";
+    }
+    found = current;
+    return {};
+}
+
+// Replaces every resultOf reference in value by the value it names in answers (the answers of the commands
+// that ran before, as JSON).
+GS::Optional<GS::UniString> ResolveResultReferences (JSON::ValueRef& value, const std::vector<JSON::ValueRef>& answers)
+{
+    if (value == nullptr) {
+        return {};
+    }
+    if (IsResultReference (value)) {
+        Int32 commandIndex = -1;
+        GS::UniString path;
+        const GS::Optional<GS::UniString> error = ReadResultReference (value, commandIndex, path);
+        if (error.HasValue ()) {
+            return error;
+        }
+        if (commandIndex < 0 || static_cast<size_t> (commandIndex) >= answers.size ()) {
+            return GS::UniString::Printf ("resultOf names command %d, which has not answered", static_cast<int> (commandIndex));
+        }
+        JSON::ValueRef found;
+        const GS::Optional<GS::UniString> pathError = FindAtPath (answers[static_cast<size_t> (commandIndex)], path, found);
+        if (pathError.HasValue ()) {
+            return GS::UniString::Printf ("resultOf command %d: ", static_cast<int> (commandIndex)) + pathError.Get ();
+        }
+        value = found;
+        return {};
+    }
+    if (value->GetType () == JSON::Value::ObjectType) {
+        JSON::ObjectValueRef object = GS::DynamicCast<JSON::ObjectValue> (value);
+        for (UIndex i = 0; object != nullptr && i < object->GetSize (); ++i) {
+            const GS::Optional<GS::UniString> error = ResolveResultReferences (object->Get (i), answers);
+            if (error.HasValue ()) {
+                return error;
+            }
+        }
+    } else if (value->GetType () == JSON::Value::ArrayType) {
+        JSON::ArrayValueRef array = GS::DynamicCast<JSON::ArrayValue> (value);
+        for (UIndex i = 0; array != nullptr && i < array->GetSize (); ++i) {
+            const GS::Optional<GS::UniString> error = ResolveResultReferences (array->Get (i), answers);
+            if (error.HasValue ()) {
+                return error;
+            }
+        }
+    }
+    return {};
+}
+
+// An object state as a JSON value, or nullptr when it cannot be written and read back.
+JSON::ValueRef ToJSONValue (const GS::ObjectState& objectState)
+{
+    GS::UniString text;
+    if (JSON::CreateFromObjectState (objectState, text) != NoError) {
+        return JSON::ValueRef ();
+    }
+    try {
+        JSON::JDOMStringParser parser;
+        return parser.Parse (text);
+    } catch (...) {
+        return JSON::ValueRef ();
+    }
+}
+
+// A JSON value as an object state; false when it cannot be converted. Numbers keep 17 digits, so a
+// coordinate is passed on as it was given.
+bool ToObjectState (const JSON::ValueRef& value, GS::ObjectState& objectState)
+{
+    if (value == nullptr) {
+        return false;
+    }
+    GS::UniString text;
+    try {
+        JSON::JDOMStringWriter writer (*value, text, false, 17);
+    } catch (...) {
+        return false;
+    }
+    objectState.Clear ();
+    return JSON::ConvertToObjectState (text, objectState) == NoError;
+}
+
 void SetElementType (API_Element& element, API_ElemTypeID type)
 {
 #ifdef ServerMainVers_2600
@@ -257,6 +520,7 @@ GS::Optional<GS::UniString> ExecuteCommandsCommand::GetInputParametersSchema () 
                                 "CreateClassificationItems",
                                 "CreateClassificationSystems",
                                 "CreateColumns",
+                                "CreateDoors",
                                 "CreateHatches",
                                 "CreateHotspots",
                                 "CreateLamps",
@@ -273,6 +537,7 @@ GS::Optional<GS::UniString> ExecuteCommandsCommand::GetInputParametersSchema () 
                                 "CreateSplines",
                                 "CreateTexts",
                                 "CreateWalls",
+                                "CreateWindows",
                                 "CreateZones",
                                 "DeleteClassificationItems",
                                 "DeleteClassificationSystems",
@@ -309,7 +574,7 @@ GS::Optional<GS::UniString> ExecuteCommandsCommand::GetInputParametersSchema () 
                         },
                         "parameters": {
                             "type": "object",
-                            "description": "The parameters of the command, as it takes them on its own. They are checked against the command's input schema before anything runs. A top-level databaseId is not accepted in a batch."
+                            "description": "The parameters of the command, as it takes them on its own. They are checked against the command's input schema before anything runs. A top-level databaseId is not accepted in a batch. Any value in them may instead be {\"resultOf\": {\"commandIndex\": <n>, \"path\": \"<path>\"}}: it is replaced, just before this command runs, by the value at path in the response of the earlier command n of the same batch (counted from 0), e.g. {\"resultOf\": {\"commandIndex\": 0, \"path\": \"elements[0].elementId\"}} for the wall the first command created, as the ownerWallId of a door. path joins keys with dots and gives list items in brackets. Parameters with such a reference are checked against the schema when the command runs, and when they do not match, or the path names nothing, the whole batch is rolled back."
                         }
                     },
                     "additionalProperties": false,
@@ -448,11 +713,31 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
             // Switching the current database and window inside the batch's undo step was never tried.
             return refuse (index, item.name, "databaseId is not accepted in a batch yet, so nothing was run. Run this command on its own, or open its database with ChangeWindow first.");
         }
-        const GS::Optional<GS::UniString> schemaError = CheckParametersAgainstSchema (*item.command, item.parameters);
-        if (schemaError.HasValue ()) {
-            return refuse (index, item.name, "The parameters of '" + item.name + "' were refused, so nothing was run: " + schemaError.Get ());
+        const GS::Optional<GS::UniString> referenceError = CheckResultReferences (ToJSONValue (item.parameters), index, item.hasResultReferences);
+        if (referenceError.HasValue ()) {
+            return refuse (index, item.name, "The parameters of '" + item.name + "' were refused, so nothing was run: " + referenceError.Get () + ".");
+        }
+        // Parameters with a resultOf reference are checked against the schema when the item runs, once
+        // the reference is replaced by the value it names; a refusal then rolls back the whole batch.
+        if (!item.hasResultReferences) {
+            const GS::Optional<GS::UniString> schemaError = CheckParametersAgainstSchema (*item.command, item.parameters);
+            if (schemaError.HasValue ()) {
+                return refuse (index, item.name, "The parameters of '" + item.name + "' were refused, so nothing was run: " + schemaError.Get ());
+            }
+        }
+        // CreateDoors and CreateWindows make the floor plan the current database when it is not, which
+        // was never tried inside the batch's undo step; with the floor plan current they switch nothing.
+        if (item.defaultsType == API_DoorID || item.defaultsType == API_WindowID) {
+            API_DatabaseInfo currentDatabase = {};
+            if (ACAPI_Database_GetCurrentDatabase (&currentDatabase) != NoError || currentDatabase.typeID != APIWind_FloorPlanID) {
+                return refuse (index, item.name, "'" + item.name + "' runs in a batch only while the floor plan is the current database, so nothing was run. Open the floor plan first (ChangeWindow), or run this command on its own.");
+            }
         }
         items.push_back (item);
+    }
+    bool anyResultReferences = false;
+    for (const BatchItem& item : items) {
+        anyResultReferences = anyResultReferences || item.hasResultReferences;
     }
 
     // The tool defaults are not part of the undo transaction (tested on the issue, #1820): a command
@@ -501,13 +786,36 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
     const GSErrCode undoErr = ACAPI_CallUndoableCommand (undoName, [&] () -> GSErrCode {
         bodyRan = true;
         UndoableBatchScope batchScope;
+        // The answers of the commands that ran, as JSON, for the resultOf references of the later ones.
+        std::vector<JSON::ValueRef> answers;
         for (UIndex i = 0; i < items.size (); ++i) {
             const BatchItem& item = items[i];
             const Int32 index = static_cast<Int32> (i);
+            GS::ObjectState itemParameters = item.parameters;
+            if (item.hasResultReferences) {
+                JSON::ValueRef parametersValue = ToJSONValue (item.parameters);
+                GS::Optional<GS::UniString> referenceError;
+                if (parametersValue == nullptr) {
+                    referenceError = GS::UniString ("its parameters could not be read as JSON");
+                } else {
+                    referenceError = ResolveResultReferences (parametersValue, answers);
+                }
+                if (!referenceError.HasValue () && !ToObjectState (parametersValue, itemParameters)) {
+                    referenceError = GS::UniString ("its parameters could not be completed");
+                }
+                if (!referenceError.HasValue ()) {
+                    referenceError = CheckParametersAgainstSchema (*item.command, itemParameters);
+                }
+                if (referenceError.HasValue ()) {
+                    commandFailed = true;
+                    failure = CreateBatchFailure (index, item.name, "The parameters of '" + item.name + "' were refused (" + referenceError.Get () + "), so Archicad rolled back everything the batch did.");
+                    return APIERR_GENERAL;
+                }
+            }
             GS::ObjectState commandResponse;
             GS::UniString reason;
             try {
-                commandResponse = item.command->Execute (item.parameters, processControl);
+                commandResponse = item.command->Execute (itemParameters, processControl);
             } catch (const GS::Exception& exception) {
                 reason = "the command stopped with an exception: " + GetExceptionText (exception);
             } catch (const std::exception& exception) {
@@ -520,6 +828,9 @@ GS::ObjectState ExecuteCommandsCommand::Execute (const GS::ObjectState& paramete
                 result.Add ("command", item.name);
                 result.Add ("response", commandResponse);
                 results.Push (result);
+                if (anyResultReferences) {
+                    answers.push_back (ToJSONValue (commandResponse));
+                }
                 if (!FindFailure (commandResponse, reason) && batchScope.BodyFailed ()) {
                     reason = "an undoable part of the command returned an error";
                 }
