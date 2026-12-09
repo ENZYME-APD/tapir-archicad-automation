@@ -1,6 +1,6 @@
 {
   "title": "CreateChangeMarkers creates a Change with its first marker, links a second marker to it, refuses wrong Change links and bad polygons, and GetDetailsOfElements reads the markers back (#2658)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "marker that creates a Change",
@@ -87,24 +87,33 @@
         {"path": "detailsOfElements[0].details.changeId", "eq": "TAPIR-CHECK-2658", "name": "first marker linked to the new Change"},
         {"path": "detailsOfElements[0].details.linkType", "eq": "Linked", "name": "first marker is linked"},
         {"path": "detailsOfElements[0].details.markerComponent", "eq": "HeadAndCloud", "name": "default components"},
+        {"path": "detailsOfElements[0].details.position.x", "approx": 702, "name": "position defaults to the polygon's centre (x)"},
+        {"path": "detailsOfElements[0].details.position.y", "approx": 701.5, "name": "position defaults to the polygon's centre (y)"},
         {"path": "detailsOfElements[0].details.polygon", "len": 5, "name": "4 points and the closing point"},
         {"path": "detailsOfElements[0].details.polygon[1].x", "approx": 704},
         {"path": "detailsOfElements[0].details.polygon[2].y", "approx": 703},
         {"path": "detailsOfElements[1].details.changeId", "eq": "TAPIR-CHECK-2658", "name": "second marker linked to the same Change"},
         {"path": "detailsOfElements[1].details.markerComponent", "eq": "CloudOnly"},
-        {"path": "detailsOfElements[1].details.polygon", "len": 4, "name": "3 points and the closing point"},
-        {"path": "detailsOfElements[0].details.position.x", "approx": 0, "name": "Archicad keeps no position for a marker with a cloud (x reads 0 in Archicad 26 GER, 29 INT, 30 GER and 30 INT, not the polygon's centre 702)"},
-        {"path": "detailsOfElements[0].details.position.y", "approx": 0, "name": "Archicad keeps no position for a marker with a cloud (y reads 0, not 701.5)"}
+        {"path": "detailsOfElements[1].details.polygon", "len": 4, "name": "3 points and the closing point"}
       ]
     },
     {
-      "id": "a position given with a cloud is refused, as Archicad does not keep it",
+      "id": "a position given with a cloud is kept (Archicad does not keep it at creation, so CreateChangeMarkers writes it again)",
       "command": "CreateChangeMarkers",
       "params": {"changeMarkersData": [{"polygon": [{"x": 750, "y": 700}, {"x": 754, "y": 700}, {"x": 754, "y": 703}], "position": {"x": 751.5, "y": 701.25}, "markerPosition": {"x": 755, "y": 704}}]},
+      "save": {"m3": "elements[0].elementId.guid"},
       "expect": [
-        {"path": "elements[0].error.code", "eq": -2130312311, "name": "APIERR_REFUSEDPAR"},
-        {"path": "elements[0].error.message", "contains": "did not keep the position", "name": "says why"},
-        {"path": "elements[0].error.message", "contains": "so it was not created", "name": "and that the marker was deleted again"}
+        {"path": "elements[0].elementId.guid", "exists": true, "name": "created"}
+      ]
+    },
+    {
+      "id": "the given position reads back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {"elements": [{"elementId": {"guid": "${m3}"}}]},
+      "expect": [
+        {"path": "detailsOfElements[0].details.position.x", "approx": 751.5, "name": "position x"},
+        {"path": "detailsOfElements[0].details.position.y", "approx": 701.25, "name": "position y"}
       ]
     }
   ]
