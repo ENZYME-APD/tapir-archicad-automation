@@ -5732,6 +5732,47 @@ static GS::Optional<GS::UniString> GetUnappliedObjectLampVisibility (const API_G
     return message + " The other details given were applied.";
 }
 
+// The story visibility once more, in a change of its own without the parameter memo: written together
+// with the memo (APIMemoMask_AddPars), Archicad 30 kept no relative stories (showRelAbove/showRelBelow)
+// on an Object or Lamp, while the same fields written alone were kept (SetElementFields, #2821).
+// The visibility given in item over the one the element has, or, without item, the visibility given.
+static GSErrCode WriteObjectLampVisibilityWithoutMemo (const API_Guid& guid, const GS::ObjectState* item, const API_StoryVisibility* exact = nullptr)
+{
+    const GS::ObjectState* visibilityOS = item != nullptr ? item->Get ("visibility") : nullptr;
+    if (visibilityOS == nullptr && exact == nullptr) {
+        return APIERR_BADPARS;
+    }
+    API_Element element = {};
+    element.header.guid = guid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return err;
+    }
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    API_StoryVisibility& vis = element.object.visibility;
+    if (exact != nullptr) {
+        vis = *exact;
+    } else {
+        visibilityOS->Get ("showOnHome", vis.showOnHome);
+        visibilityOS->Get ("showAllAbove", vis.showAllAbove);
+        visibilityOS->Get ("showAllBelow", vis.showAllBelow);
+        Int32 relative = 0;
+        if (visibilityOS->Get ("showRelAbove", relative)) {
+            vis.showRelAbove = (short) relative;
+        }
+        if (visibilityOS->Get ("showRelBelow", relative)) {
+            vis.showRelBelow = (short) relative;
+        }
+    }
+    ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, visibility.showOnHome);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, visibility.showAllAbove);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, visibility.showAllBelow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, visibility.showRelAbove);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, visibility.showRelBelow);
+    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
 static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& parameters, const char* arrayFieldName, API_ElemTypeID elemTypeID, const char* undoableCommandName)
 {
     GS::Array<GS::ObjectState> itemsWithDetails;
@@ -5764,6 +5805,7 @@ static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& paramet
                 executionResults (CreateFailedExecutionResult (APIERR_BADID, "Element is not of the expected type."));
                 continue;
             }
+            const API_StoryVisibility oldVisibility = element.object.visibility;
 
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
@@ -5797,7 +5839,28 @@ static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& paramet
                 executionResults (CreateFailedExecutionResult (err, elevationFailure + ". The other given fields were changed."));
                 continue;
             }
-            const GS::Optional<GS::UniString> unappliedVisibility = GetUnappliedObjectLampVisibility (element.header.guid, item);
+            GS::Optional<GS::UniString> unappliedVisibility = GetUnappliedObjectLampVisibility (element.header.guid, item);
+            const GS::Optional<GS::UniString> firstUnapplied = unappliedVisibility;
+            if (unappliedVisibility.HasValue () && WriteObjectLampVisibilityWithoutMemo (element.header.guid, &item) == NoError) {
+                unappliedVisibility = GetUnappliedObjectLampVisibility (element.header.guid, item);
+            }
+            if (unappliedVisibility.HasValue ()) {
+                // What the first write left, as the second one may have changed other fields Archicad couples
+                // (showAllBelow alone sets showAllAbove too).
+                unappliedVisibility = firstUnapplied;
+                // A refused visibility leaves the element as it was: the visibility it had is written back
+                // and read back before the answer says so.
+                API_Element after = {};
+                after.header.guid = element.header.guid;
+                const bool putBack = WriteObjectLampVisibilityWithoutMemo (element.header.guid, nullptr, &oldVisibility) == NoError &&
+                    ACAPI_Element_Get (&after) == NoError &&
+                    after.object.visibility.showOnHome == oldVisibility.showOnHome &&
+                    after.object.visibility.showAllAbove == oldVisibility.showAllAbove &&
+                    after.object.visibility.showAllBelow == oldVisibility.showAllBelow &&
+                    after.object.visibility.showRelAbove == oldVisibility.showRelAbove &&
+                    after.object.visibility.showRelBelow == oldVisibility.showRelBelow;
+                *unappliedVisibility += putBack ? " The story visibility was put back as it was." : " The story visibility could not be put back as it was.";
+            }
             executionResults (unappliedVisibility.HasValue () ? CreateFailedExecutionResult (APIERR_GENERAL, *unappliedVisibility) : CreateSuccessfulExecutionResult ());
         }
 
