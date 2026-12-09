@@ -117,7 +117,7 @@ GS::Optional<GS::ObjectState> GetSavedLibraryPart (Int32                savedInd
         err = ACAPI_LibraryPart_Search (&savedLibPart, false, false);
         delete savedLibPart.location;
         savedLibPart.location = nullptr;
-        if (err == NoError && !fileName.IsEmpty () && !GS::UniString (savedLibPart.file_UName).IsEqual (fileName, GS::UniString::CaseInsensitive)) {
+        if (err == NoError && !fileName.IsEmpty () && !GS::UniString (savedLibPart.file_UName).IsEqual (fileName, CaseInsensitive)) {
             err = APIERR_BADNAME;
         }
     }
