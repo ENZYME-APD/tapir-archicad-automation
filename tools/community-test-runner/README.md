@@ -58,7 +58,7 @@ For each pull request and each Archicad version:
    Archicad test on some version (a failed `archicad-test/AC<version>` status, from anyone: one failure keeps
    it from merging, so its next commit is tested instead; a combined build leaves such a member out too;
    `test --retest` tests it all the same; an international (INT) Archicad still tests a commit that failed
-   only in another language's Archicad, as a trusted tester's INT pass of a version replaces such a failure,
+   only in another language's Archicad, as a trusted tester's INT pass outweighs such failures, on every version,
    and the runner remembers each Archicad's language from its last start; a status from before the language
    was in it is read from the result comment it links), or if its branch is in a fork you don't trust;
 2. fetches the pull request's check files and the add-on the repository's **Archicad Add-On Build
