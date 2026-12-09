@@ -78,11 +78,14 @@ For each pull request and each Archicad version:
    runs on (`minArchicad`) or its build made no add-on for is left out, a pull request that changes no add-on
    code (only checks, docs, examples) is tested on your first version only (unless it fixes an open
    `test-blocker` issue, whose failure may be on one version only), and a `Test on: AC30` line in its
-   body (a change only that version runs) keeps it to the versions it names; a new Archicad version and
-   `--every-check` are tested on all,
+   body (a change only that version runs) keeps it to the versions it names; without that line, a fix of an
+   open `test-blocker` issue is tested only on the versions the issue fails on (as its title names them), and
+   auto-merge merges it on that pass; a new Archicad version and `--every-check` are tested on all,
    followed by the counts and only the failures, grouped by check, as they are what a fix needs, and
    then every check file it ran with its rows passed, so the result says which checks it tested (the
-   window, `test` without `--post` and `trial` show every row).
+   window, `test` without `--post` and `trial` show every row). A check file that took 10 seconds or more
+   has its time there, and a line under the counts names the ones over a minute, slowest first, with the
+   time of all, so a test that takes hours shows which checks make it long.
    From every tester, `.github/workflows/archicad_test_status.yml` turns that line into the commit status
    `archicad-test/AC<version>` on the pull request's head (success or failure); a failure
    holds back the issue bot's auto-merge, and the comment starts no Claude re-review.
@@ -93,7 +96,13 @@ labelled `needs-test` into one build and keeps one pull request open for it, *Co
 checks of all its members, in one Archicad session per version instead of one per pull request, and
 posts the result there and, on each member whose own and related checks all passed, their result
 for the member's head (the comment says it came from the combined build), so the member's status and
-auto-merge follow as if it was tested alone. A member with a failure gets no result from it and is
+auto-merge follow as if it was tested alone. It runs one member's checks after the other, those with the
+fewest first and a member run with every check last, and posts a member's result as soon as its checks have
+run, not when the whole session ends. That result names the member's own place among the versions it is
+tested on, as a test of its own would ("1 of 1 versions" for a change only to checks), so auto-merge does
+not wait for versions it gets no result from. A member you already have a result for on that version, at
+that head, is left out of the session, so a combined build made again an hour later tests only what is new
+in it. A member with a failure gets no result from it and is
 tested alone right after, so a failure is always found on its own build. The runner only uses a list
 of members that the workflow vouched for (the commit status `test-bundle`, naming the list's SHA-256),
 and posts only on pull requests labelled `needs-test` at the head the list names. Until the combined build is tested on your machine its members wait
@@ -102,8 +111,8 @@ nothing waits for a combined build more than 26 hours old, one whose build faile
 two hours after it was made.
 Tested alone, as before: what it left out (its body says why: a failed test of that head, no green build
 yet, a conflict with the others), what is not from this repository, what you name (`test 3673`), and a
-member the combined result does not pass (a failure of its own, its checks did not run because Archicad
-stopped, or a failure that belongs to no check, such as Archicad not quitting). Turned off with the repository
+member the combined result does not pass (a failure of its own, a check of its that did not run, or a
+failure that belongs to no check, such as Archicad not quitting). Turned off with the repository
 variable `TEST_BUNDLE=false`, everything is tested alone again.
 
 **Main itself (the baseline).** Before the pull requests of each Archicad version, a pass tests the newest
@@ -117,6 +126,12 @@ and so what is broken in what was already merged shows up on its own. Not when y
 **Blocker fixes first.** A pull request whose body says it fixes (`Fixes #n`) an open issue labelled
 `test-blocker` is tested before the others, right after the combined build: the pull requests that issue
 parked wait for it.
+
+**A fix first where it failed.** A pull request whose latest result on an Archicad version failed for an
+older head is tested on that version first, before the round of every version: the fix of a failed test is
+known to work there, or not, within minutes of the pass starting, instead of hours later when the round
+reaches that version, and the next fix round starts sooner. Its results are numbered in the order they are
+tested, so "(1 of 3 versions)" is still its first and auto-merge waits for its last.
 
 **How your Tapir is left alone.** Archicad keeps the list of add-ons from *Add-On Manager* in the
 registry (`HKCU\Software\GRAPHISOFT\Archicad\Archicad <version> …\Add-On Manager\Include` and
@@ -176,6 +191,11 @@ first (#3786); `setup --yes` keeps yours. Every posted result names the template
 (the test build did not load) stops the start after a minute, on both systems: the log then says
 what Archicad answered and that its Add-On Manager shows whether TapirAddOn is listed and loaded,
 not that a dialog waits.
+
+**After a crash.** When Archicad crashes in a check, or stops answering, that check gets the failed rows
+(*connection*, *crash*), and the runner starts Archicad again for the checks after it, at most three times a
+test; the rest is then *not run*. One check that crashes Archicad no longer leaves every check after it
+untested: in a combined build, only the member whose check it is loses its result.
 
 **Unsaved work from a crash.** After a crash, or when it is closed by force, Archicad keeps the open
 project in its AutoSave folder (`AutoSave-<version>`, or `AutoSave-Archicad-<version>` as Archicad 30
@@ -358,13 +378,30 @@ A pull request adds a JSON file to `archicad-addon/Test/checks/`. Example:
   names the check that left it ("it left 1 Wall element(s) behind") in its list of check files.
   A check that closes the project (`CloseProject` closes Archicad's only project on Windows) is
   followed by `NewProject`, so the later checks still run; its list entry says so ("it closed the
-  runner's project"). That project takes the template of Archicad's New Project settings.
+  runner's project"). That project takes the template of Archicad's New Project settings. Archicad
+  refuses every command while no project is open, `NewProject` too, so when none opens the runner
+  starts Archicad again for the checks after it, as after a crash.
+- In an Archicad the runner started, the template's own elements of a check's `requiresEmpty` types are
+  deleted before that check (the German example templates hold Labels, Lines, Texts and Pictures); its
+  list entry says so ("the template's project held 5 Label element(s)"). `check`, in your own Archicad,
+  deletes nothing of your project: such a check stops at `scratch project` there.
 - Checks run on every language version of Archicad, each with its own template and defaults (stair
   rules, pens, layers, units). Send every value the result depends on, and prefer differences
   (one more riser adds the going) over absolute values (the run is 4.15 m), which a template can shift.
 - `minTapir` skips the file on older add-ons, `minArchicad` (e.g. `"27"`) on older Archicad
   versions, for commands that need a newer Archicad API. `requiresEmpty` changes the element
   types that must be absent.
+- A check that places MEP elements or adds MEP preference tables (`CreateMEPElements`,
+  `CreateMEPRoutingElements`, `CreateMEPFlexibleSegments`, `ModifyMEPPreferenceTables`,
+  `CreateElectricalPanels`, `CreateElectricalDevices`) is skipped in an Archicad whose license has no
+  MEP domain (`availableDomains` of `GetProductVersionInfo`, Archicad 29 or later), as Archicad refuses
+  them there. `"requiresDomain": "MEP"` asks for it without those commands, `"requiresDomain": []` runs
+  the check anyway, for one that expects the refusal.
+- `"skip": {"issue": 3650, "why": "..."}` takes a check out until that issue is fixed, when it makes
+  Archicad quit and the checks after it never run. Every run lists it first ("skipped (until issue
+  3650 is fixed: ...)"), the build check (`tools/check_contracts.py`) prints it, and its issue carries
+  the `skipped-check` label. Only a maintainer adds it. The pull request with the fix removes it, so
+  its own test runs the check again.
 
 `checks/` holds examples taken from the October 2026 verification of #747-#753.
 

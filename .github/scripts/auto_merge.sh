@@ -345,7 +345,9 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     #     community test of the head passed. The steward labels both
     #     needs-test; the runners run the pull request's own checks and
     #     those of the commands its change reaches (every check on a new
-    #     Archicad version, or when no check reaches the change);
+    #     Archicad version, or when no check reaches the change); a fix
+    #     of an open test-blocker issue on its first trusted pass, the
+    #     others once the tester's last version is in;
     #   - one labelled needs-try (a dialog, the palette, a menu, which no
     #     check reaches; the steward labels a change to builtin-scripts/
     #     and a pull request with a "## Try it in Archicad" section): a
@@ -484,7 +486,42 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       # starts this workflow after that last version. A runner that does not
       # say it gets BOT_TEST_SETTLE_MINUTES (default 10) after the first
       # trusted pass, and archicad_test_status.yml starts this workflow then.
-      if [ -n "$passedTests" ] && [ -n "$firstPass" ]; then
+      # A fix of an open test-blocker issue (the issue named by its claude/issue-<n>-
+      # branch carries the label) is merged on its first trusted pass on a version
+      # the issue fails on, without waiting for the tester's other versions: what
+      # fails on main holds every other pull request's test, and the runner tests
+      # such a fix only on those versions (target_versions in the runner). The
+      # versions are read as the runner reads them (failing_versions): those the
+      # title names, else those of the body's first line of text; an issue that
+      # names none takes a pass on any version.
+      blockerFix=""
+      if [ -n "$passedTests" ] && [[ "$headName" =~ ^claude/issue-([0-9]+)- ]]; then
+        blocker=${BASH_REMATCH[1]}
+        failsIn=$(gh api "repos/$REPO/issues/$blocker" --jq 'select(.state == "open" and .pull_request == null and ([.labels[].name] | index("test-blocker")))
+                   | [(.title // "") | scan("(?i)\\b(?:AC|Archicad[ \\t]?)([0-9]{2})\\b") | .[0]] as $title
+                   | (if ($title | length) > 0 then $title
+                      else [(.body // "") | split("\n") | map(select(test("\\S") and (test("^\\s*<!--") | not)))
+                            | (.[0] // "") | scan("(?i)\\b(?:AC|Archicad[ \\t]?)([0-9]{2})\\b") | .[0]] end)
+                   | "versions:" + (unique | join(" "))' 2>/dev/null || true)
+        case "$failsIn" in
+          versions:*)
+            failsIn=${failsIn#versions:}
+            if [ -z "$failsIn" ]; then
+              blockerFix=$blocker
+            else
+              for v in $failsIn; do
+                if grep -qw "archicad-test/AC$v" <<<"$passedTests"; then blockerFix=$blocker; fi
+              done
+              if [ -z "$blockerFix" ]; then
+                echo "it fixes the open test-blocker issue #$blocker, which fails in AC${failsIn// /, AC}: no trusted pass there yet, so it waits as the others do"
+              fi
+            fi
+            ;;
+        esac
+      fi
+      if [ -n "$passedTests" ] && [ -n "$firstPass" ] && [ -n "$blockerFix" ]; then
+        echo "it fixes the open test-blocker issue #$blockerFix: merged on its first trusted pass where it fails, without waiting for the tester's other versions"
+      elif [ -n "$passedTests" ] && [ -n "$firstPass" ]; then
         if [ -n "$waitingTesters" ]; then
           cap=${BOT_TEST_LAST_VERSION_HOURS:-6}
           case "$cap" in ''|*[!0-9]*) cap=6 ;; esac
@@ -511,7 +548,7 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
         echo "skip: waiting for a trusted tester to try $headOid by hand (needs-try, or it changes builtin-scripts/)"
         echo "::endgroup::"; continue
       fi
-      [ -z "$passedTests" ] || tested="a trusted tester passed its checks ($passedTests)"
+      [ -z "$passedTests" ] || tested="a trusted tester passed its checks ($passedTests)${blockerFix:+, fixes test-blocker #$blockerFix}"
       if [ -n "$worksBy" ]; then
         tested="${tested:+$tested; }a trusted tester tried it by hand (by$worksBy)"
       fi
