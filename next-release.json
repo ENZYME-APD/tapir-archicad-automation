@@ -143,9 +143,13 @@
     {
      "text": "GetDetailsOfElements gives the 3D centre of each curtain wall panel and tells which panel class is the curtain wall's default.",
      "highlight": false
+    },
+    {
+     "text": "GetAppCommands lists Archicad's menu commands and ExecuteAppCommand runs one that opens no dialog, such as Undo, Redo or Close, so a script or AI assistant can undo a step or close a window tab.",
+     "highlight": false
     }
    ],
-   "count": 1
+   "count": 3
   }
  ],
  "fixes": [
@@ -174,10 +178,18 @@
   "GetDetailsOfElements and ModifyCurtainWalls give and take the reference line of a flipped curtain wall where it is on the floor plan in Archicad 25 and 26, instead of mirrored to the other side of the origin.",
   "CreateAnalyticalLoadCombinations answers an error instead of success when it is given a nationalStandard for a category other than ANS, or a type for ANS or ALS, which Archicad does not keep.",
   "CreateAnalyticalLoadGroups refuses a load group without a name and CreateAnalyticalLoadCombinations a load factor whose load case does not exist, instead of creating them.",
-  "SaveProject's error after a cancelled \"earlier version\" alert now names that cause, and its description says to save a project from an older Archicad to a new path first, as a save in place waits on that alert."
+  "SaveProject's error after a cancelled \"earlier version\" alert now names that cause, and its description says to save a project from an older Archicad to a new path first, as a save in place waits on that alert.",
+  "GetCollisions gives the same answer from any window, instead of reporting joined walls as colliding with a Layout in front or under a renovation filter that hides one of them."
  ],
  "newScripts": [],
  "newCommands": [
+  {
+   "group": "Application",
+   "names": [
+    "ExecuteAppCommand",
+    "GetAppCommands"
+   ]
+  },
   {
    "group": "Developer",
    "names": [
