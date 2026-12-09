@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-09 09:41 UTC",
+ "generatedAt": "2026-12-09 11:57 UTC",
  "versions": [
   25,
   26,
@@ -4050,6 +4050,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3943,
+     "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
+    },
+    {
      "number": 3847,
      "title": "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails"
     }
@@ -7001,10 +7005,6 @@
    ],
    "issues": [
     {
-     "number": 3922,
-     "title": "CreateAssociativeDimensionsOnSection returns element ids of dimensions that do not exist"
-    },
-    {
      "number": 3650,
      "title": "CreateAnalyticalLoads crashes Archicad 29 and 30 for a point or an edge load on a beam's curve member (Tapir 2.1.1)"
     },
@@ -7300,12 +7300,7 @@
      "title": "CreateBeams, CreateColumns: take the floor plan display settings"
     }
    ],
-   "issues": [
-    {
-     "number": 3922,
-     "title": "CreateAssociativeDimensionsOnSection returns element ids of dimensions that do not exist"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_Element_GetActualOverrideStyle",
@@ -9828,7 +9823,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -9851,7 +9851,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3943,
+     "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
+    }
+   ],
    "issues": []
   },
   {
@@ -9874,7 +9879,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3943,
+     "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
+    }
+   ],
    "issues": []
   },
   {
@@ -9916,7 +9926,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3943,
+     "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
+    }
+   ],
    "issues": []
   },
   {
@@ -9939,7 +9954,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3943,
+     "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
+    }
+   ],
    "issues": []
   },
   {
@@ -9981,7 +10001,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3943,
+     "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
+    }
+   ],
    "issues": []
   },
   {
@@ -10004,7 +10029,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3943,
+     "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
+    }
+   ],
    "issues": []
   },
   {
@@ -10108,7 +10138,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3943,
+     "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
+    }
+   ],
    "issues": []
   },
   {
@@ -10230,7 +10265,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3943,
+     "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
+    }
+   ],
    "issues": []
   },
   {
@@ -13835,12 +13875,7 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": [
-    {
-     "number": 3919,
-     "title": "CreateAddOnViewpoints answers a null guid instead of an error item when the parent does not exist"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_Navigator_CreateSubSet",
@@ -13887,20 +13922,11 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3933,
-     "title": "DeleteNavigatorItems: delete the viewpoints of CreateAddOnViewpoints"
-    },
-    {
      "number": 3904,
      "title": "Combined test build"
     }
    ],
-   "issues": [
-    {
-     "number": 3926,
-     "title": "DeleteNavigatorItems cannot delete the viewpoints created by CreateAddOnViewpoints"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_Navigator_DeleteNavigatorView",
@@ -14118,12 +14144,7 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": [
-    {
-     "number": 3926,
-     "title": "DeleteNavigatorItems cannot delete the viewpoints created by CreateAddOnViewpoints"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_Navigator_GetNavigatorParentItem",
@@ -14215,10 +14236,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3933,
-     "title": "DeleteNavigatorItems: delete the viewpoints of CreateAddOnViewpoints"
-    },
     {
      "number": 3904,
      "title": "Combined test build"
@@ -21884,7 +21901,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3943,
+     "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
+    }
+   ],
    "issues": []
   },
   {
@@ -24569,7 +24591,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -24603,7 +24630,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -24671,7 +24703,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -24688,7 +24725,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -25319,6 +25361,14 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    },
+    {
+     "number": 3940,
+     "title": "[1/6] Railing nodes: the post and rail end models of each node"
+    },
+    {
      "number": 3904,
      "title": "Combined test build"
     },
@@ -25401,7 +25451,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -25508,7 +25563,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -25581,7 +25641,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -25598,7 +25663,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -25632,7 +25702,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -25666,7 +25741,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -25904,7 +25984,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -25921,7 +26006,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -31002,6 +31092,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3940,
+     "title": "[1/6] Railing nodes: the post and rail end models of each node"
+    },
+    {
      "number": 3904,
      "title": "Combined test build"
     },
@@ -31501,7 +31595,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -37670,6 +37769,14 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    },
+    {
+     "number": 3940,
+     "title": "[1/6] Railing nodes: the post and rail end models of each node"
+    },
+    {
      "number": 3904,
      "title": "Combined test build"
     },
@@ -38879,7 +38986,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -38916,7 +39028,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -43822,7 +43939,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -43879,7 +44001,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -44084,7 +44211,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
@@ -44531,6 +44663,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3940,
+     "title": "[1/6] Railing nodes: the post and rail end models of each node"
+    },
     {
      "number": 3904,
      "title": "Combined test build"
@@ -47781,6 +47917,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3940,
+     "title": "[1/6] Railing nodes: the post and rail end models of each node"
+    },
+    {
      "number": 3904,
      "title": "Combined test build"
     },
@@ -48992,7 +49132,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
+    }
+   ],
    "issues": []
   },
   {
