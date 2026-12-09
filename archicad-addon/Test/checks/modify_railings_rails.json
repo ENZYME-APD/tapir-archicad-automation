@@ -1,6 +1,9 @@
 {
   "title": "ModifyRailings hides the top rail and changes a rail and a handrail of a segment, refuses rails the segment does not have (#2572)",
   "minTapir": "2.0.1",
+  "skipInLanguage": {
+    "GER": "the default Railing of this language's template has no rails, handrails, inner posts, baluster sets or pattern instances, and no Tapir command can add them (#3918)"
+  },
   "steps": [
     {
       "id": "create a one-segment railing on story 0",
