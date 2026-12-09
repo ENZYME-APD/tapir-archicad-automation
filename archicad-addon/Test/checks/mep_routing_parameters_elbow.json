@@ -1,5 +1,5 @@
 {
-  "title": "SetMEPRoutingParameters changes the elbow radius factor of a route and of a node, read back by GetMEPRoutingParameters, and refuses node parameters on a route",
+  "title": "SetMEPRoutingParameters changes the elbow radius factor of a duct route and of its node (or says that Archicad kept the node's), read back by GetMEPRoutingParameters, and refuses node parameters on a route",
   "minTapir": "1.8.1",
   "minArchicad": "29",
   "steps": [
@@ -13,12 +13,12 @@
       }
     },
     {
-      "id": "pipe with one elbow",
+      "id": "duct with one elbow (Archicad 30 gives an elbow radius factor only to ducts and cable carriers)",
       "command": "CreateMEPRoutingElements",
       "params": {
         "routingElementsData": [
           {
-            "domain": "Piping",
+            "domain": "Ventilation",
             "nodeCoordinates": [
               { "x": 0.0, "y": -60.0, "z": 3.0 },
               { "x": 4.0, "y": -60.0, "z": 3.0 },
@@ -28,7 +28,7 @@
         ]
       },
       "save": {
-        "pipe": "elements[0].elementId.guid"
+        "duct": "elements[0].elementId.guid"
       }
     },
     {
@@ -36,7 +36,7 @@
       "command": "GetMEPRoutingElements",
       "creates": false,
       "params": {
-        "elements": [ { "elementId": { "guid": "${pipe}" } } ]
+        "elements": [ { "elementId": { "guid": "${duct}" } } ]
       },
       "save": {
         "node": "routingElements[0].nodes[1].elementId.guid"
@@ -49,7 +49,7 @@
       "params": {
         "elements": [
           {
-            "elementId": { "guid": "${pipe}" },
+            "elementId": { "guid": "${duct}" },
             "routingNodeParameters": { "elbow": { "factorRadius": 2.0 } }
           }
         ]
@@ -70,8 +70,20 @@
           }
         ]
       },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true }
+      "save": { "nodeOk": "executionResults[0].success" },
+      "expectAny": [
+        {
+          "name": "node: success, or (Archicad 30, which keeps the node's radius factor from its route) an error that says so",
+          "cases": [
+            [
+              { "path": "executionResults[0].success", "eq": true }
+            ],
+            [
+              { "path": "executionResults[0].success", "eq": false },
+              { "path": "executionResults[0].error.message", "contains": "the node kept its old one" }
+            ]
+          ]
+        }
       ]
     },
     {
@@ -80,13 +92,27 @@
       "creates": false,
       "params": {
         "elements": [
-          { "elementId": { "guid": "${pipe}" } },
+          { "elementId": { "guid": "${duct}" } },
           { "elementId": { "guid": "${node}" } }
         ]
       },
       "expect": [
-        { "path": "routingParameters[0].routingNodeParameters.elbow.factorRadius", "approx": 2.0, "name": "route default" },
-        { "path": "routingParameters[1].elbowParameters.factorRadius", "approx": 1.5, "name": "node" }
+        { "path": "routingParameters[0].routingNodeParameters.elbow.factorRadius", "approx": 2.0, "name": "route default" }
+      ],
+      "expectAny": [
+        {
+          "name": "node: 1.5 when it was set, the route's 2.0 when Archicad kept it",
+          "cases": [
+            [
+              { "expr": "${nodeOk}", "eq": 1 },
+              { "path": "routingParameters[1].elbowParameters.factorRadius", "approx": 1.5 }
+            ],
+            [
+              { "expr": "${nodeOk}", "eq": 0 },
+              { "path": "routingParameters[1].elbowParameters.factorRadius", "approx": 2.0 }
+            ]
+          ]
+        }
       ]
     },
     {
@@ -96,7 +122,7 @@
       "params": {
         "elements": [
           {
-            "elementId": { "guid": "${pipe}" },
+            "elementId": { "guid": "${duct}" },
             "elbowParameters": { "factorRadius": 3.0 }
           }
         ]
@@ -110,7 +136,7 @@
       "command": "GetMEPRoutingParameters",
       "creates": false,
       "params": {
-        "elements": [ { "elementId": { "guid": "${pipe}" } } ]
+        "elements": [ { "elementId": { "guid": "${duct}" } } ]
       },
       "expect": [
         { "path": "routingParameters[0].routingNodeParameters.elbow.factorRadius", "approx": 2.0, "name": "nothing was changed" }

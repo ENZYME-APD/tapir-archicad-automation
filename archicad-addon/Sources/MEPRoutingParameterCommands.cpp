@@ -1,6 +1,8 @@
 #include "MEPRoutingParameterCommands.hpp"
 #include "NotificationCommands.hpp"
 
+#include <cmath>
+
 #ifdef ServerMainVers_2800
 #include "ACAPI/Result.hpp"
 #include "ACAPI/MEPAdapter.hpp"
@@ -456,9 +458,10 @@ static void SetTablesOnSegmentsAndNodes (const RoutingElement& routingElement, c
 #ifdef ServerMainVers_2900
 // Picks up the settings of a node, changes the tables in them and injects them back, as Archicad's pick
 // up and inject parameters does.
-static void InjectTablesIntoNode (const ACAPI::MEP::UniqueID& nodeId, const RoutingTableChanges& tables, GS::Array<GS::UniString>& notes)
+static void InjectTablesIntoNode (const ACAPI::MEP::UniqueID& nodeId, const RoutingTableChanges& tables, GS::Array<GS::UniString>& notes,
+                                  const std::optional<double>& elbowFactorRadius = std::nullopt)
 {
-    if (!tables.elbow.has_value () && !tables.transition.has_value ()) {
+    if (!tables.elbow.has_value () && !tables.transition.has_value () && !elbowFactorRadius.has_value ()) {
         return;
     }
     ACAPI::Result<RoutingNode> node = RoutingNode::Get (nodeId);
@@ -469,8 +472,8 @@ static void InjectTablesIntoNode (const ACAPI::MEP::UniqueID& nodeId, const Rout
     ElbowDefault elbowDefault = nodeDefault.GetElbowDefault ();
     TransitionDefault transitionDefault = nodeDefault.GetTransitionDefault ();
     std::optional<GS::UniString> error;
-    if (tables.elbow.has_value ()) {
-        error = ApplyElbowChanges (elbowDefault, ElbowChanges { std::nullopt, tables.elbow });
+    if (tables.elbow.has_value () || elbowFactorRadius.has_value ()) {
+        error = ApplyElbowChanges (elbowDefault, ElbowChanges { elbowFactorRadius, tables.elbow });
     }
     if (!error.has_value ()) {
         error = ApplyTransitionTableChange (transitionDefault, tables.transition);
@@ -695,11 +698,42 @@ static GS::ObjectState SetRoutingParametersOfRoutingNode (const ACAPI::MEP::Uniq
     if (error.has_value ()) {
         return CreateFailedExecutionResult (APIERR_GENERAL, error.value ());
     }
+
+    // Archicad 30 answers success for SetElbowDefaultParameters on a node but keeps the radius factor
+    // the node has from its route (mep_routing_parameters_elbow.json), so it is read back, and injected
+    // into the node like the tables when it was not kept.
+    std::optional<double> factorRadius;
+    if (elbowParameters != nullptr) {
+        double value = 0.0;
+        if (elbowParameters->Get ("factorRadius", value)) {
+            factorRadius = value;
+        }
+    }
+    const auto nodeKeepsFactorRadius = [&] () {
+        if (!factorRadius.has_value ()) {
+            return true;
+        }
+        ACAPI::Result<RoutingNode> readNode = RoutingNode::Get (elementId);
+        if (readNode.IsErr ()) {
+            return false;
+        }
+        ACAPI::Result<double> readFactor = readNode->GetElbowDefaultParameters ().GetFactorRadius ();
+        return readFactor.IsOk () && std::abs (readFactor.Unwrap () - factorRadius.value ()) < 1e-6;
+    };
+    GS::Array<GS::UniString> notes;
+    if (!nodeKeepsFactorRadius ()) {
+        InjectTablesIntoNode (elementId, tables, notes, factorRadius);
+        if (!nodeKeepsFactorRadius ()) {
+            return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad accepted the elbow radius factor but the node kept its old one, also when injected." + JoinRoutingParameterNotes (notes));
+        }
+        if (tables.IsEmpty () || NodeUsesTables (elementId, tables)) {
+            return CreateSuccessfulExecutionResult ();
+        }
+    }
     if (tables.IsEmpty ()) {
         return CreateSuccessfulExecutionResult ();
     }
     // As for a route (fork issue #10), the tables are also injected.
-    GS::Array<GS::UniString> notes;
     InjectTablesIntoNode (elementId, tables, notes);
     if (NodeUsesTables (elementId, tables)) {
         return CreateSuccessfulExecutionResult ();
