@@ -9106,8 +9106,8 @@ static GS::ObjectState RemoveHotlinkNodes (const GS::ObjectState& parameters, Ho
             // instances: that is reported, as for a node that had no placed instance (#3520). Breaking keeps
             // the node by design (its elements stay), so a break with no placed instance left is a success.
             if (isDelete && IsHotlinkNodeReadable (node.guid)) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad deleted the placed instances of the hotlink node " + name +
-                    " with their elements, but kept the node itself, now with no placed instance; Archicad does not delete such a node. MergeFile of its file uses it; GetHotlinks lists it."));
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Deleted: the %u placed instance(s) of the hotlink node ", static_cast<unsigned> (instancesBefore.GetSize ())) + name +
+                    " and their elements. Kept: the node itself, which Archicad keeps with no placed instance and does not delete; MergeFile of its file uses it and GetHotlinks lists it."));
                 continue;
             }
             executionResults (CreateSuccessfulExecutionResult ());

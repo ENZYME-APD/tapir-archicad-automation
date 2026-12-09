@@ -191,8 +191,8 @@
       "params": { "hotlinkNodes": [ { "hotlinkNodeId": { "guid": "${node}" } } ] },
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "not a success, as Archicad keeps the node (#3520)" },
-        { "path": "executionResults[0].error.message", "contains": "deleted the placed instances", "name": "says the instance was deleted" },
-        { "path": "executionResults[0].error.message", "contains": "kept the node", "name": "says Archicad kept the node" }
+        { "path": "executionResults[0].error.message", "contains": "Deleted: the 1 placed instance(s)", "name": "says the one instance was deleted" },
+        { "path": "executionResults[0].error.message", "contains": "Kept: the node itself", "name": "says Archicad kept the node" }
       ]
     },
     {
