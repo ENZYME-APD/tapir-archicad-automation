@@ -3,18 +3,16 @@
   "minTapir": "1.8.1",
   "steps": [
     {
-      "id": "Archicad version",
-      "command": "API.GetProductInfo",
-      "creates": false,
-      "save": { "acVersion": "version" }
-    },
-    {
       "id": "project starts without issues",
       "command": "GetIssues",
       "creates": false,
       "params": {},
       "expect": [
-        { "path": "issues", "len": 0, "name": "no issues in the empty project" }
+        {
+          "path": "issues",
+          "len": 0,
+          "name": "no issues in the empty project"
+        }
       ]
     },
     {
@@ -29,8 +27,16 @@
         "issueA": "issueId.guid"
       },
       "expect": [
-        { "path": "issueId.guid", "exists": true, "name": "id of the new issue" },
-        { "path": "error", "exists": false, "name": "no error" }
+        {
+          "path": "issueId.guid",
+          "exists": true,
+          "name": "id of the new issue"
+        },
+        {
+          "path": "error",
+          "exists": false,
+          "name": "no error"
+        }
       ]
     },
     {
@@ -39,11 +45,31 @@
       "creates": false,
       "params": {},
       "expect": [
-        { "path": "issues", "len": 1, "name": "one issue" },
-        { "path": "issues[0].name", "eq": "Tapir check issue A", "name": "name" },
-        { "path": "issues[0].tagText", "eq": "TAPIR-CHECK-A", "name": "tag text" },
-        { "path": "issues[0].parentIssueId.guid", "eq": "00000000-0000-0000-0000-000000000000", "name": "no parent" },
-        { "path": "issues[0].creaTime", "gt": 0, "name": "creation time set" }
+        {
+          "path": "issues",
+          "len": 1,
+          "name": "one issue"
+        },
+        {
+          "path": "issues[0].name",
+          "eq": "Tapir check issue A",
+          "name": "name"
+        },
+        {
+          "path": "issues[0].tagText",
+          "eq": "TAPIR-CHECK-A",
+          "name": "tag text"
+        },
+        {
+          "path": "issues[0].parentIssueId.guid",
+          "eq": "00000000-0000-0000-0000-000000000000",
+          "name": "no parent"
+        },
+        {
+          "path": "issues[0].creaTime",
+          "gt": 0,
+          "name": "creation time set"
+        }
       ]
     },
     {
@@ -52,13 +78,19 @@
       "creates": false,
       "params": {
         "name": "Tapir check issue B",
-        "parentIssueId": { "guid": "${issueA}" }
+        "parentIssueId": {
+          "guid": "${issueA}"
+        }
       },
       "save": {
         "issueB": "issueId.guid"
       },
       "expect": [
-        { "path": "issueId.guid", "exists": true, "name": "id of the new issue" }
+        {
+          "path": "issueId.guid",
+          "exists": true,
+          "name": "id of the new issue"
+        }
       ]
     },
     {
@@ -67,10 +99,26 @@
       "creates": false,
       "params": {},
       "expect": [
-        { "path": "issues", "len": 2, "name": "two issues" },
-        { "path": "issues[1].name", "eq": "Tapir check issue B", "name": "B listed after A" },
-        { "path": "issues[1].parentIssueId.guid", "ne": "00000000-0000-0000-0000-000000000000", "name": "B has a parent" },
-        { "path": "issues[1].tagText", "eq": "", "name": "no tag text given: empty" }
+        {
+          "path": "issues",
+          "len": 2,
+          "name": "two issues"
+        },
+        {
+          "path": "issues[1].name",
+          "eq": "Tapir check issue B",
+          "name": "B listed after A"
+        },
+        {
+          "path": "issues[1].parentIssueId.guid",
+          "ne": "00000000-0000-0000-0000-000000000000",
+          "name": "B has a parent"
+        },
+        {
+          "path": "issues[1].tagText",
+          "eq": "",
+          "name": "no tag text given: empty"
+        }
       ]
     },
     {
@@ -79,11 +127,21 @@
       "creates": false,
       "params": {
         "name": "Tapir check issue with a missing parent",
-        "parentIssueId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }
+        "parentIssueId": {
+          "guid": "00000000-0000-0000-0000-00000000BEEF"
+        }
       },
       "expect": [
-        { "path": "error", "exists": true, "name": "failed" },
-        { "path": "issueId", "exists": false, "name": "no id" }
+        {
+          "path": "error",
+          "exists": true,
+          "name": "failed"
+        },
+        {
+          "path": "issueId",
+          "exists": false,
+          "name": "no id"
+        }
       ]
     },
     {
@@ -92,7 +150,11 @@
       "creates": false,
       "params": {},
       "expect": [
-        { "path": "issues", "len": 2, "name": "still two issues" }
+        {
+          "path": "issues",
+          "len": 2,
+          "name": "still two issues"
+        }
       ]
     },
     {
@@ -100,13 +162,18 @@
       "command": "AddCommentToIssue",
       "creates": false,
       "params": {
-        "issueId": { "guid": "${issueA}" },
+        "issueId": {
+          "guid": "${issueA}"
+        },
         "author": "Tapir check",
         "status": "Warning",
         "text": "Tapir check comment"
       },
       "expect": [
-        { "path": "success", "eq": true }
+        {
+          "path": "success",
+          "eq": true
+        }
       ]
     },
     {
@@ -114,14 +181,36 @@
       "command": "GetCommentsFromIssue",
       "creates": false,
       "params": {
-        "issueId": { "guid": "${issueA}" }
+        "issueId": {
+          "guid": "${issueA}"
+        }
       },
       "expect": [
-        { "path": "comments", "len": 1, "name": "one comment" },
-        { "path": "comments[0].author", "eq": "Tapir check", "name": "author" },
-        { "path": "comments[0].text", "eq": "Tapir check comment", "name": "text" },
-        { "path": "comments[0].status", "eq": "Warning", "name": "status" },
-        { "path": "comments[0].guid", "exists": true, "name": "comment id" }
+        {
+          "path": "comments",
+          "len": 1,
+          "name": "one comment"
+        },
+        {
+          "path": "comments[0].author",
+          "eq": "Tapir check",
+          "name": "author"
+        },
+        {
+          "path": "comments[0].text",
+          "eq": "Tapir check comment",
+          "name": "text"
+        },
+        {
+          "path": "comments[0].status",
+          "eq": "Warning",
+          "name": "status"
+        },
+        {
+          "path": "comments[0].guid",
+          "exists": true,
+          "name": "comment id"
+        }
       ]
     },
     {
@@ -129,10 +218,16 @@
       "command": "GetCommentsFromIssue",
       "creates": false,
       "params": {
-        "issueId": { "guid": "${issueB}" }
+        "issueId": {
+          "guid": "${issueB}"
+        }
       },
       "expect": [
-        { "path": "comments", "len": 0, "name": "comment only on A" }
+        {
+          "path": "comments",
+          "len": 0,
+          "name": "comment only on A"
+        }
       ]
     },
     {
@@ -140,13 +235,19 @@
       "command": "AddCommentToIssue",
       "creates": false,
       "params": {
-        "issueId": { "guid": "00000000-0000-0000-0000-00000000BEEF" },
+        "issueId": {
+          "guid": "00000000-0000-0000-0000-00000000BEEF"
+        },
         "author": "Tapir check",
         "status": "Info",
         "text": "Tapir check comment on nothing"
       },
       "expect": [
-        { "path": "success", "eq": false, "name": "failed" }
+        {
+          "path": "success",
+          "eq": false,
+          "name": "failed"
+        }
       ]
     },
     {
@@ -154,8 +255,32 @@
       "command": "CreateWalls",
       "params": {
         "wallsData": [
-          { "begCoordinate": { "x": 700, "y": 700 }, "endCoordinate": { "x": 703, "y": 700 }, "zCoordinate": 0, "height": 2.5, "thickness": 0.2 },
-          { "begCoordinate": { "x": 700, "y": 702 }, "endCoordinate": { "x": 703, "y": 702 }, "zCoordinate": 0, "height": 2.5, "thickness": 0.2 }
+          {
+            "begCoordinate": {
+              "x": 700,
+              "y": 700
+            },
+            "endCoordinate": {
+              "x": 703,
+              "y": 700
+            },
+            "zCoordinate": 0,
+            "height": 2.5,
+            "thickness": 0.2
+          },
+          {
+            "begCoordinate": {
+              "x": 700,
+              "y": 702
+            },
+            "endCoordinate": {
+              "x": 703,
+              "y": 702
+            },
+            "zCoordinate": 0,
+            "height": 2.5,
+            "thickness": 0.2
+          }
         ]
       },
       "save": {
@@ -168,12 +293,23 @@
       "command": "AttachElementsToIssue",
       "creates": false,
       "params": {
-        "issueId": { "guid": "${issueA}" },
-        "elements": [ { "elementId": { "guid": "${w1}" } } ],
+        "issueId": {
+          "guid": "${issueA}"
+        },
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          }
+        ],
         "type": "Highlight"
       },
       "expect": [
-        { "path": "success", "eq": true }
+        {
+          "path": "success",
+          "eq": true
+        }
       ]
     },
     {
@@ -181,12 +317,23 @@
       "command": "AttachElementsToIssue",
       "creates": false,
       "params": {
-        "issueId": { "guid": "${issueA}" },
-        "elements": [ { "elementId": { "guid": "${w2}" } } ],
+        "issueId": {
+          "guid": "${issueA}"
+        },
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w2}"
+            }
+          }
+        ],
         "type": "Modification"
       },
       "expect": [
-        { "path": "success", "eq": true }
+        {
+          "path": "success",
+          "eq": true
+        }
       ]
     },
     {
@@ -194,11 +341,17 @@
       "command": "GetElementsAttachedToIssue",
       "creates": false,
       "params": {
-        "issueId": { "guid": "${issueA}" },
+        "issueId": {
+          "guid": "${issueA}"
+        },
         "type": "Highlight"
       },
       "expect": [
-        { "path": "elements", "len": 1, "name": "wall 1 only" }
+        {
+          "path": "elements",
+          "len": 1,
+          "name": "wall 1 only"
+        }
       ]
     },
     {
@@ -206,52 +359,60 @@
       "command": "GetElementsAttachedToIssue",
       "creates": false,
       "params": {
-        "issueId": { "guid": "${issueA}" },
+        "issueId": {
+          "guid": "${issueA}"
+        },
         "type": "Modification"
       },
-      "save": { "mods": "elements" },
+      "save": {
+        "mods": "elements"
+      },
       "expect": [
-        { "path": "elements[0].elementId.guid", "eq": "${w2}", "name": "wall 2 first" }
-      ],
-      "expectAny": [
         {
-          "name": "wall 2 only in Archicad 25; from Archicad 26 wall 2 and the modified copy Archicad makes of it (ACAPI_Markup_AttachElements pairs the original with a modified element; seen in AC26 GER and AC30 INT)",
-          "cases": [
-            [
-              { "expr": "${acVersion}", "lt": 26 },
-              { "path": "elements", "len": 1 }
-            ],
-            [
-              { "expr": "${acVersion}", "gt": 25.5 },
-              { "path": "elements", "len": 2 }
-            ]
-          ]
+          "path": "elements",
+          "len": 2,
+          "name": "wall 2 and the modified copy Archicad makes of it (ACAPI_Markup_AttachElements pairs the original with a modified element; AC26 GER, AC30 GER and AC30 INT)"
+        },
+        {
+          "path": "elements[0].elementId.guid",
+          "eq": "${w2}",
+          "name": "wall 2 first"
         }
       ]
     },
     {
-      "id": "the Modification elements are wall 2 and, from Archicad 26, a wall where wall 2 is",
+      "id": "the Modification elements are wall 2 and a wall where wall 2 is",
       "command": "GetDetailsOfElements",
       "creates": false,
-      "params": { "elements": "${mods}" },
-      "expectAny": [
+      "params": {
+        "elements": "${mods}"
+      },
+      "expect": [
         {
-          "name": "the copy is a wall at wall 2's place, not wall 1",
-          "cases": [
-            [
-              { "expr": "${acVersion}", "lt": 26 },
-              { "path": "detailsOfElements", "len": 1 }
-            ],
-            [
-              { "expr": "${acVersion}", "gt": 25.5 },
-              { "path": "detailsOfElements", "len": 2 },
-              { "path": "detailsOfElements[1].type", "eq": "Wall" },
-              { "path": "detailsOfElements[1].details.begCoordinate.x", "approx": 700.0 },
-              { "path": "detailsOfElements[1].details.begCoordinate.y", "approx": 702.0 },
-              { "path": "detailsOfElements[1].details.endCoordinate.x", "approx": 703.0 },
-              { "path": "detailsOfElements[1].details.endCoordinate.y", "approx": 702.0 }
-            ]
-          ]
+          "path": "detailsOfElements",
+          "len": 2
+        },
+        {
+          "path": "detailsOfElements[1].type",
+          "eq": "Wall",
+          "name": "the copy is a wall"
+        },
+        {
+          "path": "detailsOfElements[1].details.begCoordinate.x",
+          "approx": 700.0,
+          "name": "at wall 2's place, not wall 1's"
+        },
+        {
+          "path": "detailsOfElements[1].details.begCoordinate.y",
+          "approx": 702.0
+        },
+        {
+          "path": "detailsOfElements[1].details.endCoordinate.x",
+          "approx": 703.0
+        },
+        {
+          "path": "detailsOfElements[1].details.endCoordinate.y",
+          "approx": 702.0
         }
       ]
     },
@@ -260,11 +421,17 @@
       "command": "GetElementsAttachedToIssue",
       "creates": false,
       "params": {
-        "issueId": { "guid": "${issueB}" },
+        "issueId": {
+          "guid": "${issueB}"
+        },
         "type": "Highlight"
       },
       "expect": [
-        { "path": "elements", "len": 0, "name": "attached only to A" }
+        {
+          "path": "elements",
+          "len": 0,
+          "name": "attached only to A"
+        }
       ]
     },
     {
@@ -272,12 +439,24 @@
       "command": "AttachElementsToIssue",
       "creates": false,
       "params": {
-        "issueId": { "guid": "00000000-0000-0000-0000-00000000BEEF" },
-        "elements": [ { "elementId": { "guid": "${w1}" } } ],
+        "issueId": {
+          "guid": "00000000-0000-0000-0000-00000000BEEF"
+        },
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          }
+        ],
         "type": "Highlight"
       },
       "expect": [
-        { "path": "success", "eq": false, "name": "failed" }
+        {
+          "path": "success",
+          "eq": false,
+          "name": "failed"
+        }
       ]
     },
     {
@@ -285,11 +464,22 @@
       "command": "DetachElementsFromIssue",
       "creates": false,
       "params": {
-        "issueId": { "guid": "${issueA}" },
-        "elements": [ { "elementId": { "guid": "${w1}" } } ]
+        "issueId": {
+          "guid": "${issueA}"
+        },
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          }
+        ]
       },
       "expect": [
-        { "path": "success", "eq": true }
+        {
+          "path": "success",
+          "eq": true
+        }
       ]
     },
     {
@@ -297,11 +487,17 @@
       "command": "GetElementsAttachedToIssue",
       "creates": false,
       "params": {
-        "issueId": { "guid": "${issueA}" },
+        "issueId": {
+          "guid": "${issueA}"
+        },
         "type": "Highlight"
       },
       "expect": [
-        { "path": "elements", "len": 0, "name": "wall 1 detached" }
+        {
+          "path": "elements",
+          "len": 0,
+          "name": "wall 1 detached"
+        }
       ]
     },
     {
@@ -309,11 +505,17 @@
       "command": "GetElementsAttachedToIssue",
       "creates": false,
       "params": {
-        "issueId": { "guid": "${issueA}" },
+        "issueId": {
+          "guid": "${issueA}"
+        },
         "type": "Modification"
       },
       "expect": [
-        { "path": "elements", "eq": "${mods}", "name": "wall 2 (and its modified copy) still attached" }
+        {
+          "path": "elements",
+          "eq": "${mods}",
+          "name": "wall 2 (and its modified copy) still attached"
+        }
       ]
     },
     {
@@ -321,11 +523,23 @@
       "command": "DetachElementsFromIssue",
       "creates": false,
       "params": {
-        "issueId": { "guid": "00000000-0000-0000-0000-00000000BEEF" },
-        "elements": [ { "elementId": { "guid": "${w2}" } } ]
+        "issueId": {
+          "guid": "00000000-0000-0000-0000-00000000BEEF"
+        },
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w2}"
+            }
+          }
+        ]
       },
       "expect": [
-        { "path": "success", "eq": false, "name": "failed" }
+        {
+          "path": "success",
+          "eq": false,
+          "name": "failed"
+        }
       ]
     },
     {
@@ -333,11 +547,16 @@
       "command": "DeleteIssue",
       "creates": false,
       "params": {
-        "issueId": { "guid": "${issueB}" },
+        "issueId": {
+          "guid": "${issueB}"
+        },
         "acceptAllElements": false
       },
       "expect": [
-        { "path": "success", "eq": true }
+        {
+          "path": "success",
+          "eq": true
+        }
       ]
     },
     {
@@ -346,8 +565,16 @@
       "creates": false,
       "params": {},
       "expect": [
-        { "path": "issues", "len": 1, "name": "one issue left" },
-        { "path": "issues[0].name", "eq": "Tapir check issue A", "name": "A kept" }
+        {
+          "path": "issues",
+          "len": 1,
+          "name": "one issue left"
+        },
+        {
+          "path": "issues[0].name",
+          "eq": "Tapir check issue A",
+          "name": "A kept"
+        }
       ]
     },
     {
@@ -355,11 +582,17 @@
       "command": "DeleteIssue",
       "creates": false,
       "params": {
-        "issueId": { "guid": "00000000-0000-0000-0000-00000000BEEF" },
+        "issueId": {
+          "guid": "00000000-0000-0000-0000-00000000BEEF"
+        },
         "acceptAllElements": false
       },
       "expect": [
-        { "path": "success", "eq": false, "name": "failed" }
+        {
+          "path": "success",
+          "eq": false,
+          "name": "failed"
+        }
       ]
     }
   ],
@@ -367,14 +600,18 @@
     {
       "command": "DeleteIssue",
       "params": {
-        "issueId": { "guid": "${issueB}" },
+        "issueId": {
+          "guid": "${issueB}"
+        },
         "acceptAllElements": false
       }
     },
     {
       "command": "DeleteIssue",
       "params": {
-        "issueId": { "guid": "${issueA}" },
+        "issueId": {
+          "guid": "${issueA}"
+        },
         "acceptAllElements": false
       }
     }
