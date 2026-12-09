@@ -76,7 +76,7 @@ class PlaceTest(unittest.TestCase):
 THREE = [{"version": v, "archicadExe": "x"} for v in ("30", "28", "26")]
 
 
-def planned(files, checks, built=("26", "28", "30"), body="", ref="claude/issue-1-x"):
+def planned(files, checks, built=("26", "28", "30"), body="", ref="claude/issue-1-x", blockers=frozenset()):
     """plan_versions for a pull request that changes `files`, runs check files of these minArchicad
     values (None: no minArchicad) and whose build made these versions."""
     gh = mock.Mock()
@@ -93,7 +93,7 @@ def planned(files, checks, built=("26", "28", "30"), body="", ref="claude/issue-
     gh.check_files.side_effect = check_files
     pull = {"number": 1, "body": body, "head": {"sha": "a" * 40, "ref": ref}}
     with mock.patch.object(r, "selection", return_value={"own": [], "related": [], "every": False, "why": ""}):
-        plan, why = r.plan_versions(gh, {"repo": "o/r"}, pull, THREE)
+        plan, why = r.plan_versions(gh, {"repo": "o/r"}, pull, THREE, blockers)
     return [ac["version"] for ac in plan], why
 
 
@@ -121,6 +121,14 @@ class PlanTest(unittest.TestCase):
         # the first version its checks run on
         self.assertEqual(planned(self.CHECK, ["99"])[0], [])
         self.assertEqual(planned(self.CHECK, [None], built=("28",))[0], ["28"])
+
+    def test_a_check_only_fix_of_a_test_blocker_keeps_every_version(self):
+        # the check failed on one version only, which the first version may not be
+        self.assertEqual(planned(self.CHECK, [None], body="Fixes #7", blockers={7})[0], ["30", "28", "26"])
+        self.assertEqual(planned(self.CHECK, [None], body="Fixes #8", blockers={7})[0], ["30"])
+        # its Test on line still narrows it
+        body = "Fixes #7\n\nTest on: AC28"
+        self.assertEqual(planned(self.CHECK, [None], body=body, blockers={7})[0], ["28"])
 
     def test_test_on_names_the_versions(self):
         self.assertEqual(planned(self.SOURCE, [None], body="Fixes #1\n\nTest on: AC30\n")[0], ["30"])

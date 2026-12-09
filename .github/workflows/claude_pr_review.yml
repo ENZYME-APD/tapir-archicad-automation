@@ -516,7 +516,9 @@ jobs:
                finding: name the version it also reaches, and ask for the line
                to name it too or to be removed. A pull request that changes
                no add-on code (only checks, docs or examples) needs no line:
-               the runner tests it on one version by itself.
+               the runner tests it on one version by itself, except when it
+               fixes an open `test-blocker` issue, which it tests on every
+               version its checks run on (the failure may be on one only).
 
             Post inline comments on the specific lines, and exactly one summary
             comment, written once when the review is finished. Do not post a

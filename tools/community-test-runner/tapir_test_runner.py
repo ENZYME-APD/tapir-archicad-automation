@@ -2001,8 +2001,11 @@ def nothing_to_test(gh: GitHub, key: tuple[int, str], ac: dict, login: str) -> b
         return False
 
 
-def plan_versions(gh: GitHub, cfg: dict, pull: dict, archicads: list[dict]) -> tuple[list[dict], str]:
-    """The tester's Archicads (in pass order) this pull request is tested on, and why others are left out."""
+def plan_versions(gh: GitHub, cfg: dict, pull: dict, archicads: list[dict],
+                  blockers: set[int] = frozenset()) -> tuple[list[dict], str]:
+    """The tester's Archicads (in pass order) this pull request is tested on, and why others are left out.
+    `blockers` are the open test-blocker issues: a check-only fix of one may fail on a single version only,
+    so it keeps every version its checks run on."""
     if str((pull.get("head") or {}).get("ref") or "").startswith(DEVKIT_BRANCH):
         return list(archicads), ""
     number, sha = pull["number"], pull["head"]["sha"]
@@ -2027,7 +2030,8 @@ def plan_versions(gh: GitHub, cfg: dict, pull: dict, archicads: list[dict]) -> t
             why.append(f"its build made the {host.PLATFORM} add-on for AC{', AC'.join(built)} only")
         planned = kept
     files = [f["filename"] for f in gh._pages(f"pulls/{number}/files?per_page=100")]
-    if files and all(ADDON_UNCHANGED.search(name) for name in files) and len(planned) > 1:
+    if (files and all(ADDON_UNCHANGED.search(name) for name in files) and len(planned) > 1
+            and not fixes_blocker(pull, blockers)):
         planned = planned[:1]
         why.append("it changes no add-on code, so one Archicad runs its checks")
     return planned, "; ".join(why)
@@ -2579,7 +2583,7 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
                             plans[key] = ([str(a["version"]) for a in ready], "")
                         else:
                             try:
-                                planned, why = plan_versions(gh, cfg, pull, ready)
+                                planned, why = plan_versions(gh, cfg, pull, ready, blockers)
                                 plans[key] = ([str(a["version"]) for a in planned], why)
                             except (OSError, ValueError, KeyError, RuntimeError):
                                 plans[key] = ([str(a["version"]) for a in ready], "")

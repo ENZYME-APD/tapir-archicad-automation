@@ -377,7 +377,7 @@ python test_examples.py
   among them ("1 of 2 versions"), so auto-merge waits for those alone: a version none of its checks runs on
   (`minArchicad`) or its build made no add-on for is left out, a PR that changes no add-on code (only checks,
   docs, examples) runs on the tester's first version only, as `main`'s daily baseline tests that add-on on
-  every version, and a `Test on: AC30` line in the PR body keeps it to the versions named, for a change only
+  every version (not one that fixes an open `test-blocker` issue, which may fail on one version only), and a `Test on: AC30` line in the PR body keeps it to the versions named, for a change only
   they run (inside `#if ServerMainVers_3000`); the issue bot writes that line and the review blocks a wrong
   one. A new Archicad version is tested on all (`plan_versions` in the runner).
 - A change no check can test (a dialog, the palette, a menu, a message Archicad shows, a script in
