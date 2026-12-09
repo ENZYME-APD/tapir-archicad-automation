@@ -386,7 +386,9 @@ python test_examples.py
   there in another language's Archicad (GER, FRA, ...), whose template and names differ.
   `archicad_test_status.yml` puts the language in the status (`FAIL 3/5 GER, tested by ...`), leaves a trusted
   INT pass standing when another language fails, replaces such a failure with a trusted INT pass (and starts a
-  fresh review when the head's `claude-review` failed), and the review neither blocks nor parks on such a failure. A runner tests a PR only on the versions it needs, and numbers each result
+  fresh review when the head's `claude-review` failed), and the review neither blocks nor parks on such a failure.
+  A failure the tester's Archicad language causes (a translated name, a default its template lacks) the review
+  calls a German (or that language's) version issue and opens no new `test-blocker` issue for it. A runner tests a PR only on the versions it needs, and numbers each result
   among them ("1 of 2 versions"), so auto-merge waits for those alone: a version none of its checks runs on
   (`minArchicad`) or its build made no add-on for is left out, a PR that changes no add-on code (only checks,
   docs, examples) runs on the tester's first version only, as `main`'s daily baseline tests that add-on on
