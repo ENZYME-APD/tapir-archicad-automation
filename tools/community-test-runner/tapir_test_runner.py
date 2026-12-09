@@ -2652,101 +2652,181 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
     # needs a single Archicad does not wait for one that is open or shows its crash recovery.
     ready = [ac for ac in chosen if not archicad_running(ac["archicadExe"]) and not autosave_folders(ac)] or chosen
     plans: dict[tuple[int, str], tuple[list[str], str]] = {}
-    for index, ac in enumerate(chosen, 1):
-        place = (index, len(chosen))  # the combined build's results say where they stand in the pass (place_note)
-        if archicad_running(ac["archicadExe"]):
-            log(f"AC{ac['version']} is open - skipped (the runner only works while it is closed; "
-                "'check' runs against an open one)")
-            continue
-        waiting = autosave_folders(ac)
-        if waiting:
-            log(f"AC{ac['version']} skipped: {autosave_note(ac, waiting)}")
-            continue
-        # Main itself first (see test_baseline); not when pull requests were chosen.
-        if not (numbers or every_open):
-            if stop() or control.abort.is_set():
-                return results
-            try:
-                result = test_baseline(gh, cfg, ac, login, post, retest, control)
-            except Stopped as exc:
-                result = outcome({"number": 0, "head": {"sha": ""}}, ac, "stopped", f"main: {exc}; your add-on is back")
-                results.append(result)
-                log(format_outcome(result, as_brief))
-                return results
-            except (RuntimeError, TapirError, urllib.error.URLError) as exc:
-                # A problem with main's build does not keep the pull requests from being tested.
-                result = outcome({"number": 0, "head": {"sha": ""}}, ac, "error", f"main: stopped - {exc}")
-            if result is not None:
-                results.append(result)
-                log(format_outcome(result, as_brief))
-        for index_in_list, pull in enumerate(pulls):
-            if stop() or control.abort.is_set():
-                return results
-            pull, gone = as_it_is_now(gh, pull)
-            if pull is None:
-                result = outcome(pulls[index_in_list], ac, "skipped", gone)
-                results.append(result)
-                log(format_outcome(result, as_brief))
-                continue
-            pulls[index_in_list] = pull
-            if pull["number"] in bundles and pull["head"]["sha"] != bundles[pull["number"]]["sha"]:
-                # the combined build was made again since the pass began: test the new one, once its body names it
-                remade = bundle_manifest(cfg, pull)
-                if remade is None:
-                    result = outcome(pull, ac, "skipped", "the combined build is being made again")
-                    results.append(result)
-                    log(format_outcome(result, as_brief))
-                    continue
-                bundles[pull["number"]] = remade
-                if members_wait:
-                    states[pull["number"]] = gh.build_state(remade["sha"])["state"]
-            try:
-                if pull["number"] in bundles:
-                    result = test_bundle(gh, cfg, pull, bundles[pull["number"]], ac, login, post, every, retest, control,
-                                         place, blockers)
-                elif members_wait and (why := waits_for_bundle(gh, cfg, pull, list(bundles.values()), states, ac, login)):
-                    result = outcome(pull, ac, "skipped", why)
-                else:
-                    key = (pull["number"], pull["head"]["sha"])
-                    if key not in plans and not retest and nothing_to_test(gh, key, ac, login):
-                        # nothing to test on this version: test_pull says so, without a plan to fetch
-                        result = test_pull(gh, cfg, pull, ac, login, post, every, retest, control, place)
-                        results.append(result)
-                        log(format_outcome(result, as_brief))
-                        continue
-                    if key not in plans:
-                        if every:  # --every-check: tested on every version, as asked
-                            plans[key] = ([str(a["version"]) for a in ready], "")
-                        else:
-                            try:
-                                planned, why = plan_versions(gh, cfg, pull, ready, blockers)
-                                plans[key] = ([str(a["version"]) for a in planned], why)
-                            except (OSError, ValueError, KeyError, RuntimeError):
-                                plans[key] = ([str(a["version"]) for a in ready], "")
-                    own, why = plans[key]
-                    if str(ac["version"]) not in own:
-                        result = outcome(pull, ac, "skipped", f"not needed on AC{ac['version']}: {why or 'not ready when the pass began'}")
-                    else:
-                        result = test_pull(gh, cfg, pull, ac, login, post, every, retest, control,
-                                           (own.index(str(ac["version"])) + 1, len(own)))
-            except Stopped as exc:
-                result = outcome(pull, ac, "stopped", f"{exc}; your add-on is back, nothing was posted")
-                results.append(result)
-                log(format_outcome(result, as_brief))
-                return results
-            except (RuntimeError, TapirError, urllib.error.URLError) as exc:
-                # This Archicad is in no state to test (a dialog it shows at start, such as the project
-                # recovery after a crash, #3850; an add-on it did not take back): the rest of its pull
-                # requests wait for the next pass, and the next Archicad version is tested. Ending the
-                # whole pass here left every result at "(1 of 3 versions)", and auto-merge waited
-                # BOT_TEST_LAST_VERSION_HOURS for versions that never came.
-                result = outcome(pull, ac, "error", f"stopped - {exc}")
-                results.append(result)
-                log(format_outcome(result, as_brief))
-                break
+    tested: set[tuple[int, str, str]] = set()  # (number, head, version) tested ahead of the versions' round
+    failed: dict[int, list[str]] = {}  # number -> the versions its previous head failed on (failed_before)
+
+    def plan(pull: dict) -> tuple[list[str], str]:
+        """The versions this head is tested on, in the order they are tested (their place in results): first
+        those its previous head failed on, then the rest in the pass's order."""
+        key = (pull["number"], pull["head"]["sha"])
+        if key not in plans:
+            if every:  # --every-check: tested on every version, as asked
+                own, why = [str(a["version"]) for a in ready], ""
+            else:
+                try:
+                    planned, why = plan_versions(gh, cfg, pull, ready, blockers)
+                    own = [str(a["version"]) for a in planned]
+                except (OSError, ValueError, KeyError, RuntimeError):
+                    own, why = [str(a["version"]) for a in ready], ""
+            first = [v for v in own if v in failed.get(pull["number"], [])]
+            plans[key] = (first + [v for v in own if v not in first], why)
+        return plans[key]
+
+    def one(index_in_list: int, ac: dict, place: tuple[int, int]) -> str:
+        """Tests one pull request on one version and logs it: "next", or "return" (stopped) or "break" (this
+        Archicad can test nothing more in this pass)."""
+        pull, gone = as_it_is_now(gh, pulls[index_in_list])
+        if pull is None:
+            result = outcome(pulls[index_in_list], ac, "skipped", gone)
             results.append(result)
             log(format_outcome(result, as_brief))
+            return "next"
+        pulls[index_in_list] = pull
+        if (pull["number"], pull["head"]["sha"], str(ac["version"])) in tested:
+            return "next"  # tested on this version before the round, as its previous head failed here
+        if pull["number"] in bundles and pull["head"]["sha"] != bundles[pull["number"]]["sha"]:
+            # the combined build was made again since the pass began: test the new one, once its body names it
+            remade = bundle_manifest(cfg, pull)
+            if remade is None:
+                result = outcome(pull, ac, "skipped", "the combined build is being made again")
+                results.append(result)
+                log(format_outcome(result, as_brief))
+                return "next"
+            bundles[pull["number"]] = remade
+            if members_wait:
+                states[pull["number"]] = gh.build_state(remade["sha"])["state"]
+        try:
+            if pull["number"] in bundles:
+                result = test_bundle(gh, cfg, pull, bundles[pull["number"]], ac, login, post, every, retest, control,
+                                     place, blockers)
+            elif members_wait and (why := waits_for_bundle(gh, cfg, pull, list(bundles.values()), states, ac, login)):
+                result = outcome(pull, ac, "skipped", why)
+            else:
+                key = (pull["number"], pull["head"]["sha"])
+                if key not in plans and not retest and nothing_to_test(gh, key, ac, login):
+                    # nothing to test on this version: test_pull says so, without a plan to fetch
+                    result = test_pull(gh, cfg, pull, ac, login, post, every, retest, control, place)
+                    results.append(result)
+                    log(format_outcome(result, as_brief))
+                    return "next"
+                own, why = plan(pull)
+                if str(ac["version"]) not in own:
+                    result = outcome(pull, ac, "skipped", f"not needed on AC{ac['version']}: {why or 'not ready when the pass began'}")
+                else:
+                    result = test_pull(gh, cfg, pull, ac, login, post, every, retest, control,
+                                       (own.index(str(ac["version"])) + 1, len(own)))
+        except Stopped as exc:
+            result = outcome(pull, ac, "stopped", f"{exc}; your add-on is back, nothing was posted")
+            results.append(result)
+            log(format_outcome(result, as_brief))
+            return "return"
+        except (RuntimeError, TapirError, urllib.error.URLError) as exc:
+            # This Archicad is in no state to test (a dialog it shows at start, such as the project
+            # recovery after a crash, #3850; an add-on it did not take back): the rest of its pull
+            # requests wait for the next pass, and the next Archicad version is tested. Ending the
+            # whole pass here left every result at "(1 of 3 versions)", and auto-merge waited
+            # BOT_TEST_LAST_VERSION_HOURS for versions that never came.
+            result = outcome(pull, ac, "error", f"stopped - {exc}")
+            results.append(result)
+            log(format_outcome(result, as_brief))
+            return "break"
+        results.append(result)
+        log(format_outcome(result, as_brief))
+        return "next"
+
+    def baseline(ac: dict) -> bool:
+        """Main itself first on this version (see test_baseline); not when pull requests were chosen. False
+        when the pass stops."""
+        if numbers or every_open:
+            return True
+        if stop() or control.abort.is_set():
+            return False
+        try:
+            result = test_baseline(gh, cfg, ac, login, post, retest, control)
+        except Stopped as exc:
+            result = outcome({"number": 0, "head": {"sha": ""}}, ac, "stopped", f"main: {exc}; your add-on is back")
+            results.append(result)
+            log(format_outcome(result, as_brief))
+            return False
+        except (RuntimeError, TapirError, urllib.error.URLError) as exc:
+            # A problem with main's build does not keep the pull requests from being tested.
+            result = outcome({"number": 0, "head": {"sha": ""}}, ac, "error", f"main: stopped - {exc}")
+        if result is not None:
+            results.append(result)
+            log(format_outcome(result, as_brief))
+        return True
+
+    def can_test(ac: dict, say: bool) -> bool:
+        if archicad_running(ac["archicadExe"]):
+            if say:
+                log(f"AC{ac['version']} is open - skipped (the runner only works while it is closed; "
+                    "'check' runs against an open one)")
+            return False
+        waiting = autosave_folders(ac)
+        if waiting:
+            if say:
+                log(f"AC{ac['version']} skipped: {autosave_note(ac, waiting)}")
+            return False
+        return True
+
+    # A head whose previous head failed on a version is tested there first, ahead of the versions' round: a fix
+    # that does not work fails within minutes, not hours later when the pass reaches that version, and the
+    # fix round after it starts sooner. Each test is an Archicad session of its own, so the order costs nothing.
+    if not retest and not every:
+        for pull in pulls:
+            if pull["number"] not in bundles:
+                try:
+                    failed[pull["number"]] = failed_before(gh.reports(pull["number"]), pull["head"]["sha"])
+                except (OSError, ValueError, KeyError, RuntimeError):
+                    pass
+    for ac in chosen:
+        first = [i for i, p in enumerate(pulls) if str(ac["version"]) in failed.get(p["number"], [])]
+        if not first or not can_test(ac, False):
+            continue
+        if not baseline(ac):
+            return results
+        for index_in_list in first:
+            if stop() or control.abort.is_set():
+                return results
+            head = pulls[index_in_list]["head"]["sha"]
+            action = one(index_in_list, ac, (1, len(chosen)))
+            tested.add((pulls[index_in_list]["number"], head, str(ac["version"])))
+            if pulls[index_in_list]["head"]["sha"] != head:  # a newer head was tested: it is new on every version
+                tested.discard((pulls[index_in_list]["number"], head, str(ac["version"])))
+                tested.add((pulls[index_in_list]["number"], pulls[index_in_list]["head"]["sha"], str(ac["version"])))
+            if action == "return":
+                return results
+            if action == "break":
+                break
+
+    for index, ac in enumerate(chosen, 1):
+        place = (index, len(chosen))  # the combined build's results say where they stand in the pass (place_note)
+        if not can_test(ac, True):
+            continue
+        if not baseline(ac):
+            return results
+        for index_in_list in range(len(pulls)):
+            if stop() or control.abort.is_set():
+                return results
+            action = one(index_in_list, ac, place)
+            if action == "return":
+                return results
+            if action == "break":
+                break
     return results
+
+
+def failed_before(reports: list[dict], head: str) -> list[str]:
+    """The Archicad versions on which the latest result of a pull request, by anyone, failed for an older head
+    and this head has no result yet: where its fix is tested first (run_pass)."""
+    latest: dict[str, tuple[str, str]] = {}
+    for comment in reports if isinstance(reports, list) else []:
+        match = re.match(rf"^{re.escape(RESULT_MARKER)} AC(\d+)(?: [A-Z]{{2,5}})? (PASS|FAIL) \S+ build ([0-9a-f]{{7,40}})",
+                         comment.get("body") or "")
+        if match:
+            latest[match.group(1)] = (match.group(2), match.group(3))
+    return sorted((version for version, (verdict, build) in latest.items()
+                   if verdict == "FAIL" and not head.startswith(build)), key=int)
 
 
 def pull_rows(cfg: dict, every_open: bool = True,
