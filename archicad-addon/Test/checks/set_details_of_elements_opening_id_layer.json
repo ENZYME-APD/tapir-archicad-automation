@@ -1,6 +1,6 @@
 {
   "title": "SetDetailsOfElements sets the id and the layer of an Opening placed with PlaceOpenings (Archicad refuses its own layer and keeps it on the layer of its wall, which it follows), and GetDetailsOfElements reads them back and points to GetOpeningDetails for the rest (#2629)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.2.1",
   "minArchicad": "29",
   "requiresEmpty": ["Wall", "Opening"],
   "steps": [
@@ -86,7 +86,7 @@
         { "path": "executionResults[0].error.code", "eq": -2130313115, "name": "with Archicad's APIERR_BADID" },
         { "path": "executionResults[0].error.message", "contains": "its layerIndex ${layerIndex} was not applied; it stayed ${wallLayerIndex}", "name": "the message names the layer it stayed on" },
         { "path": "executionResults[0].error.message", "contains": "the layer of the element it is cut into", "name": "and why" },
-        { "path": "executionResults[0].error.message", "contains": "only its id was set", "name": "and that the id was set" }
+        { "path": "executionResults[0].error.message", "contains": "set the layer of that element instead. Only its id was set.", "name": "and that the id was set" }
       ]
     },
     {

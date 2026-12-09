@@ -16758,11 +16758,20 @@ static GS::ObjectState CreateWindowsOrDoors (const GS::ObjectState& parameters,
                     API_Elem_Head wallHead = {};
                     wallHead.guid = wallGuid;
                     const Int32 wallLayerIndex = ACAPI_Element_GetHeader (&wallHead) == NoError ? GetAttributeIndex (wallHead.layer) : 0;
-                    ACAPI_Element_Delete ({ element.header.guid });
-                    elements.Push (CreateErrorResponse (APIERR_REFUSEDPAR, GS::UniString::Printf (
-                        "Archicad put the new %s on layer %d, the layer of its wall (%d), not on layerIndex %d, so it was not created: "
+                    const GS::UniString notApplied = GS::UniString::Printf (
+                        "Archicad put the new %s on layer %d, the layer of its wall (%d), not on layerIndex %d: "
                         "this Archicad keeps a window or door on the layer of its wall. Give the layerIndex of the wall, or put the wall on that layer first.",
-                        noun, static_cast<int> (GetAttributeIndex (createdHead.layer)), static_cast<int> (wallLayerIndex), static_cast<int> (requestedLayerIndex))));
+                        noun, static_cast<int> (GetAttributeIndex (createdHead.layer)), static_cast<int> (wallLayerIndex), static_cast<int> (requestedLayerIndex));
+                    // Only a window or door that is gone again is reported as not created.
+                    API_Elem_Head deletedHead = {};
+                    deletedHead.guid = element.header.guid;
+                    if (ACAPI_Element_Delete ({ element.header.guid }) != NoError || ACAPI_Element_GetHeader (&deletedHead) == NoError) {
+                        elements.Push (CreateErrorResponse (APIERR_REFUSEDPAR, notApplied + GS::UniString::Printf (
+                            " Archicad refused to delete it again, so the %s is still in the project, on layer %d, with elementId ",
+                            noun, static_cast<int> (GetAttributeIndex (createdHead.layer))) + APIGuidToString (element.header.guid) + "."));
+                        continue;
+                    }
+                    elements.Push (CreateErrorResponse (APIERR_REFUSEDPAR, notApplied + " So it was not created."));
                     continue;
                 }
             }
