@@ -12,7 +12,7 @@
         "libraryParts": [
           {
             "name": "TapirCheckEdit",
-            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+            "parentName": "Model Element",
             "path": "TapirCheckLibEdit/TapirCheckEdit.gsm",
             "a": 0.6,
             "b": 0.4,
@@ -26,13 +26,13 @@
           },
           {
             "name": "TapirCheckSub",
-            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+            "parentName": "Model Element",
             "path": "TapirCheckLibEdit/TapirCheckSub.gsm",
             "script3D": "BLOCK A, B, 1"
           },
           {
             "name": "TapirCheckLocked",
-            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+            "parentName": "Model Element",
             "path": "TapirCheckLibEdit/TapirCheckLocked.gsm",
             "masterScript": "tapirLocked = 1"
           }
@@ -68,15 +68,14 @@
       },
       "expect": [
         { "path": "gdlParametersOfLibraryParts", "len": 2, "name": "one item per library part" },
-        { "path": "gdlParametersOfLibraryParts[0].parameters[0].name", "eq": "A", "name": "A first" },
-        { "path": "gdlParametersOfLibraryParts[0].parameters[1].name", "eq": "B", "name": "B second" },
+        { "path": "gdlParametersOfLibraryParts[0].parameters[*].name", "eq": ["A", "B", "tapirLength", "tapirText"], "name": "A, B and the two own parameters, in order" },
         { "path": "gdlParametersOfLibraryParts[0].parameters[0].value", "approx": 0.6, "name": "A as created" },
         { "path": "gdlParametersOfLibraryParts[0].parameters[1].value", "approx": 0.4, "name": "B as created" },
-        { "path": "gdlParametersOfLibraryParts[0].parameters[*].name", "contains": "tapirLength", "name": "tapirLength listed (after the parameters of the Model Element, so not read by its position)" },
-        { "path": "gdlParametersOfLibraryParts[0].parameters[*].name", "contains": "tapirText", "name": "tapirText listed" },
-        { "path": "gdlParametersOfLibraryParts[0].parameters[*].displayName", "contains": "Tapir Length", "name": "tapirLength description" },
-        { "path": "gdlParametersOfLibraryParts[0].parameters[*].value", "contains": 0.5, "name": "tapirLength as created" },
-        { "path": "gdlParametersOfLibraryParts[0].parameters[*].value", "contains": "one", "name": "tapirText as created" },
+        { "path": "gdlParametersOfLibraryParts[0].parameters[2].type", "eq": "Length", "name": "tapirLength is a Length" },
+        { "path": "gdlParametersOfLibraryParts[0].parameters[2].displayName", "eq": "Tapir Length", "name": "tapirLength description" },
+        { "path": "gdlParametersOfLibraryParts[0].parameters[2].value", "approx": 0.5, "name": "tapirLength as created" },
+        { "path": "gdlParametersOfLibraryParts[0].parameters[3].type", "eq": "String", "name": "tapirText is a String" },
+        { "path": "gdlParametersOfLibraryParts[0].parameters[3].value", "eq": "one", "name": "tapirText as created" },
         { "path": "gdlParametersOfLibraryParts[1].error", "exists": true, "name": "a missing part is an error" }
       ]
     },
@@ -104,9 +103,9 @@
       "creates": false,
       "params": { "libraryParts": [{ "libraryPartName": "TapirCheckEdit" }] },
       "expect": [
-        { "path": "gdlParametersOfLibraryParts[0].parameters[*].value", "contains": 1.25, "name": "tapirLength is the new value" },
-        { "path": "gdlParametersOfLibraryParts[0].parameters[*].value", "contains": "one", "name": "tapirText of the refused item is unchanged" },
-        { "path": "gdlParametersOfLibraryParts[0].parameters[*].displayName", "contains": "Tapir Length", "name": "descriptions kept when not given" }
+        { "path": "gdlParametersOfLibraryParts[0].parameters[2].value", "approx": 1.25, "name": "tapirLength is the new value" },
+        { "path": "gdlParametersOfLibraryParts[0].parameters[3].value", "eq": "one", "name": "tapirText of the refused item is unchanged" },
+        { "path": "gdlParametersOfLibraryParts[0].parameters[2].displayName", "eq": "Tapir Length", "name": "descriptions kept when not given" }
       ]
     },
     {
@@ -130,9 +129,9 @@
       "creates": false,
       "params": { "libraryParts": [{ "libraryPartName": "TapirCheckEdit" }] },
       "expect": [
-        { "path": "gdlParametersOfLibraryParts[0].parameters[*].value", "contains": "three", "name": "tapirText merged" },
-        { "path": "gdlParametersOfLibraryParts[0].parameters[*].value", "contains": 1.25, "name": "tapirLength of the refused item is unchanged" },
-        { "path": "gdlParametersOfLibraryParts[0].parameters[*].displayName", "contains": "Tapir Length", "name": "descriptions of the refused item are unchanged" }
+        { "path": "gdlParametersOfLibraryParts[0].parameters[3].value", "eq": "three", "name": "tapirText merged" },
+        { "path": "gdlParametersOfLibraryParts[0].parameters[2].value", "approx": 1.25, "name": "tapirLength of the refused item is unchanged" },
+        { "path": "gdlParametersOfLibraryParts[0].parameters[2].displayName", "eq": "Tapir Length", "name": "descriptions of the refused item are unchanged" }
       ]
     },
     {

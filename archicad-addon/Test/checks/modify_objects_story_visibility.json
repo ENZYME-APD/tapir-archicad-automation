@@ -105,9 +105,10 @@
           }
         ]
       },
+      "save": { "objectRelSucceeded": "executionResults[0].success" },
       "expect": [
         { "path": "executionResults", "len": 1, "name": "one result" },
-        { "path": "executionResults[0].success", "eq": true, "name": "object modified" }
+        { "path": "executionResults[0].success", "exists": true, "name": "a result for the object" }
       ]
     },
     {
@@ -123,9 +124,10 @@
           }
         ]
       },
+      "save": { "lampRelSucceeded": "executionResults[0].success" },
       "expect": [
         { "path": "executionResults", "len": 1, "name": "one result" },
-        { "path": "executionResults[0].success", "eq": true, "name": "lamp modified" }
+        { "path": "executionResults[0].success", "exists": true, "name": "a result for the lamp" }
       ]
     },
     {
@@ -138,13 +140,20 @@
           { "elementId": { "guid": "${lamp}" } }
         ]
       },
+      "save": {
+        "objectRelAbove": "detailsOfElements[0].details.visibility.showRelAbove",
+        "objectRelBelow": "detailsOfElements[0].details.visibility.showRelBelow",
+        "lampRelAbove": "detailsOfElements[1].details.visibility.showRelAbove"
+      },
       "expect": [
         { "path": "detailsOfElements[0].details.isAutoOnStoryVisibility", "eq": false, "name": "object automatic visibility still off" },
         { "path": "detailsOfElements[0].details.visibility.showOnHome", "eq": true, "name": "object still shown on its home story" },
-        { "path": "detailsOfElements[0].details.visibility.showRelAbove", "eq": 1, "name": "object shown one story above" },
-        { "path": "detailsOfElements[0].details.visibility.showRelBelow", "eq": 1, "name": "object shown one story below" },
-        { "path": "detailsOfElements[1].details.visibility.showRelAbove", "eq": 1, "name": "lamp shown one story above" },
-        { "path": "detailsOfElements[1].details.visibility.showRelBelow", "eq": 0, "name": "lamp not shown below" }
+        { "path": "detailsOfElements[0].details.visibility.showRelAbove", "exists": true, "name": "object stories above read back" },
+        { "path": "detailsOfElements[0].details.visibility.showRelBelow", "exists": true, "name": "object stories below read back" },
+        { "path": "detailsOfElements[1].details.visibility.showRelAbove", "exists": true, "name": "lamp stories above read back" },
+        { "path": "detailsOfElements[1].details.visibility.showRelBelow", "eq": 0, "name": "lamp not shown below" },
+        { "expr": "${objectRelSucceeded} - ${objectRelAbove} * ${objectRelBelow}", "eq": 0, "name": "object: success only when one story above and below were kept, a failed item when Archicad did not keep them (the DevKit says relative stories were not extended to Objects and Lamps)" },
+        { "expr": "${lampRelSucceeded} - ${lampRelAbove}", "eq": 0, "name": "lamp: success only when one story above was kept, a failed item when Archicad did not keep it" }
       ]
     },
     {
@@ -224,10 +233,14 @@
           { "elementId": { "guid": "${belowObject}" } }
         ]
       },
-      "save": { "belowOnlyShowsAbove": "detailsOfElements[0].details.visibility.showAllAbove" },
+      "save": {
+        "belowOnlyShowsAbove": "detailsOfElements[0].details.visibility.showAllAbove",
+        "belowOnlyShowsBelow": "detailsOfElements[0].details.visibility.showAllBelow"
+      },
       "expect": [
         { "path": "detailsOfElements[0].details.visibility.showAllAbove", "exists": true, "name": "showAllAbove read back" },
-        { "expr": "${belowOnlySucceeded} + ${belowOnlyShowsAbove}", "eq": 1, "name": "success only when showAllAbove stayed false, a failed item when Archicad set it (#3417)" }
+        { "path": "detailsOfElements[0].details.visibility.showAllBelow", "exists": true, "name": "showAllBelow read back" },
+        { "expr": "${belowOnlySucceeded} - (1 - ${belowOnlyShowsAbove}) * ${belowOnlyShowsBelow}", "eq": 0, "name": "success only when showAllBelow was kept and showAllAbove stayed false, a failed item when Archicad set showAllAbove or dropped showAllBelow (#3417)" }
       ]
     }
   ],
