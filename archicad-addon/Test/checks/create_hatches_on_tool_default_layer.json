@@ -1,5 +1,5 @@
 {
-  "title": "CreateHatches without layerIndex puts the hatch on the layer of the Fill tool defaults: a hatch on another layer first, then the default layer and one with its layerIndex, the reported hatch without layerIndex, pen or fill last (#3735)",
+  "title": "CreateHatches without layerIndex puts the hatch on the layer of the Fill tool defaults, which the check sets to a layer of its own so every template gives the same result: a hatch on another layer first, then one with the default layer's layerIndex, the reported hatch without layerIndex, pen or fill last (#3735)",
   "minTapir": "2.2.1",
   "steps": [
     {
@@ -17,13 +17,15 @@
       "creates": false,
       "params": {
         "layerDataArray": [
-          { "name": "Tapir check hatch layer 3735", "isHidden": false, "isLocked": false }
+          { "name": "Tapir check hatch layer 3735", "isHidden": false, "isLocked": false },
+          { "name": "Tapir check hatch default layer 3735", "isHidden": false, "isLocked": false }
         ],
         "overwriteExisting": false
       },
-      "save": { "layer": "attributeIds[0].attributeId.guid" },
+      "save": { "layer": "attributeIds[0].attributeId.guid", "defaultLayer": "attributeIds[1].attributeId.guid" },
       "expect": [
-        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer created" }
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer created" },
+        { "path": "attributeIds[1].attributeId.guid", "exists": true, "name": "layer for the tool defaults created" }
       ]
     },
     {
@@ -54,14 +56,32 @@
       ]
     },
     {
+      "id": "the Archicad Layer, for the teardown",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Layer" },
+      "save": { "archicadLayer": "attributes[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributes[0].index", "eq": 1, "name": "the first layer is the Archicad Layer" }
+      ]
+    },
+    {
+      "id": "the Fill tool defaults on the check's own layer, whatever the template",
+      "command": "SetLayerOfElementDefaults",
+      "creates": false,
+      "params": { "layersOfElementDefaults": [ { "elementType": "Hatch", "layerId": { "guid": "${defaultLayer}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "Fill tool defaults on the check's layer" }
+      ]
+    },
+    {
       "id": "the layer of the Fill tool defaults",
       "command": "GetLayerOfElementDefaults",
       "creates": false,
       "params": { "elementTypes": [ "Hatch" ] },
-      "save": { "defaultLayer": "layersOfElementDefaults[0].layerId.guid" },
       "expect": [
         { "path": "layersOfElementDefaults[0].error", "exists": false, "name": "no error: the Fill tool default layer is a layer of the project" },
-        { "path": "layersOfElementDefaults[0].layerName", "exists": true, "name": "it has a name" }
+        { "path": "layersOfElementDefaults[0].layerId.guid", "eq": "${defaultLayer}", "name": "it is the check's layer" }
       ]
     },
     {
@@ -122,8 +142,12 @@
   ],
   "teardown": [
     {
+      "command": "SetLayerOfElementDefaults",
+      "params": { "layersOfElementDefaults": [ { "elementType": "Hatch", "layerId": { "guid": "${archicadLayer}" } } ] }
+    },
+    {
       "command": "DeleteAttributes",
-      "params": { "attributesToDelete": [ { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layer}" } } } ] }
+      "params": { "attributesToDelete": [ { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layer}" } } }, { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${defaultLayer}" } } } ] }
     }
   ]
 }

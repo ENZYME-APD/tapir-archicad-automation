@@ -9,6 +9,7 @@
       "params": {
         "hatchesData": [
           {
+            "layerIndex": 1,
             "floorInd": 0,
             "coordinates": [ { "x": 1540.0, "y": 240.0 }, { "x": 1543.0, "y": 240.0 }, { "x": 1543.0, "y": 243.0 }, { "x": 1540.0, "y": 243.0 } ]
           }

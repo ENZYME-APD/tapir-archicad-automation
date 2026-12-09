@@ -1,5 +1,5 @@
 {
-  "title": "CreateLabels without layerIndex creates a Text label also when the Label tool defaults name a layer the project does not have (then on the Archicad Layer): a label with layerIndex first, the reported batch last (#3719)",
+  "title": "CreateLabels without layerIndex puts a Text label on the layer of the Label tool defaults, which the check sets to a layer of its own so every template gives the same result: a label with layerIndex first, the reported batch last (#3719)",
   "minTapir": "2.2.1",
   "steps": [
     {
@@ -17,23 +17,45 @@
       "creates": false,
       "params": {
         "layerDataArray": [
-          { "name": "Tapir check label layer 3719", "isHidden": false, "isLocked": false }
+          { "name": "Tapir check label layer 3719", "isHidden": false, "isLocked": false },
+          { "name": "Tapir check label default layer 3719", "isHidden": false, "isLocked": false }
         ],
         "overwriteExisting": false
       },
-      "save": { "layer": "attributeIds[0].attributeId.guid" },
+      "save": { "layer": "attributeIds[0].attributeId.guid", "defaultLayer": "attributeIds[1].attributeId.guid" },
       "expect": [
-        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer created" }
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer created" },
+        { "path": "attributeIds[1].attributeId.guid", "exists": true, "name": "layer for the tool defaults created" }
       ]
     },
     {
       "id": "the index of the check's layer",
       "command": "GetLayers",
       "creates": false,
-      "params": { "attributeIds": [ { "attributeId": { "guid": "${layer}" } } ] },
-      "save": { "layerIndex": "layers[0].index" },
+      "params": { "attributeIds": [ { "attributeId": { "guid": "${layer}" } }, { "attributeId": { "guid": "${defaultLayer}" } } ] },
+      "save": { "layerIndex": "layers[0].index", "defaultLayerIndex": "layers[1].index" },
       "expect": [
-        { "path": "layers[0].index", "gt": 1, "name": "the check's layer has an index" }
+        { "path": "layers[0].index", "gt": 1, "name": "the check's layer has an index" },
+        { "path": "layers[1].index", "gt": 1, "name": "the layer for the tool defaults has an index" }
+      ]
+    },
+    {
+      "id": "the Archicad Layer, for the teardown",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Layer" },
+      "save": { "archicadLayer": "attributes[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributes[0].index", "eq": 1, "name": "the first layer is the Archicad Layer" }
+      ]
+    },
+    {
+      "id": "the Label tool defaults on the check's own layer, whatever the template",
+      "command": "SetLayerOfElementDefaults",
+      "creates": false,
+      "params": { "layersOfElementDefaults": [ { "elementType": "Label", "layerId": { "guid": "${defaultLayer}" } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "Label tool defaults on the check's layer" }
       ]
     },
     {
@@ -66,7 +88,7 @@
       },
       "save": { "alone": "elements[0].elementId.guid" },
       "expect": [
-        { "path": "elements[0].error.message", "exists": false, "name": "no error (an error names the layer and whether it exists)" },
+        { "path": "elements[0].error.message", "exists": false, "name": "no error" },
         { "path": "elements[0].elementId.guid", "exists": true, "name": "label created" }
       ]
     },
@@ -89,26 +111,30 @@
       "expect": [
         { "path": "elements", "len": 2, "name": "one result per label" },
         { "path": "elements[0].elementId.guid", "exists": true, "name": "label with layerIndex created" },
-        { "path": "elements[1].error.message", "exists": false, "name": "no error (an error names the layer and whether it exists)" },
+        { "path": "elements[1].error.message", "exists": false, "name": "no error" },
         { "path": "elements[1].elementId.guid", "exists": true, "name": "label without layerIndex created" }
       ]
     },
     {
-      "id": "the labels are on layers of the project",
+      "id": "each label is on its layer",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${withLayer}" } }, { "elementId": { "guid": "${alone}" } }, { "elementId": { "guid": "${second}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].layerIndex", "eq": "${layerIndex}", "name": "the label with layerIndex is on the check's layer" },
-        { "path": "detailsOfElements[1].layerIndex", "gt": 0, "name": "the label alone is on a layer" },
-        { "path": "detailsOfElements[2].layerIndex", "gt": 0, "name": "the second label of the batch is on a layer" }
+        { "path": "detailsOfElements[1].layerIndex", "eq": "${defaultLayerIndex}", "name": "the label alone is on the layer of the Label tool defaults" },
+        { "path": "detailsOfElements[2].layerIndex", "eq": "${defaultLayerIndex}", "name": "the second label of the batch is on the layer of the Label tool defaults" }
       ]
     }
   ],
   "teardown": [
     {
+      "command": "SetLayerOfElementDefaults",
+      "params": { "layersOfElementDefaults": [ { "elementType": "Label", "layerId": { "guid": "${archicadLayer}" } } ] }
+    },
+    {
       "command": "DeleteAttributes",
-      "params": { "attributesToDelete": [ { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layer}" } } } ] }
+      "params": { "attributesToDelete": [ { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layer}" } } }, { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${defaultLayer}" } } } ] }
     }
   ]
 }

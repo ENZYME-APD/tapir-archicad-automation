@@ -8,7 +8,7 @@
       "command": "CreateCircles",
       "params": {
         "circlesData": [
-          { "origin": { "x": 0.5, "y": 0.5 }, "radius": 0.3 }
+          { "layerIndex": 1, "origin": { "x": 0.5, "y": 0.5 }, "radius": 0.3 }
         ]
       },
       "save": { "circle": "elements[0].elementId.guid" },

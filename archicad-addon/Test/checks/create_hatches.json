@@ -65,6 +65,7 @@
       "params": {
         "hatchesData": [
           {
+            "layerIndex": 1,
             "coordinates": [ { "x": 900.0, "y": 900.0 }, { "x": 904.0, "y": 900.0 }, { "x": 904.0, "y": 904.0 }, { "x": 900.0, "y": 904.0 } ],
             "floorInd": 0,
             "fillId": { "guid": "${fill}" },
@@ -81,6 +82,7 @@
             }
           },
           {
+            "layerIndex": 1,
             "coordinates": [ { "x": 910.0, "y": 900.0 }, { "x": 914.0, "y": 900.0 }, { "x": 914.0, "y": 904.0 }, { "x": 910.0, "y": 904.0 } ],
             "floorInd": 0,
             "fillId": { "guid": "${fill}" },

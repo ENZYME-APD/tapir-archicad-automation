@@ -2553,17 +2553,28 @@ GSErrCode GetLayerChangeError (const API_AttributeIndex& layer, GS::UniString& r
     return NoError;
 }
 
-bool UseArchicadLayerForMissingDefaultLayer (API_Elem_Head& header, const GS::ObjectState* item)
+GS::Optional<GS::ObjectState> GetMissingDefaultLayerError (const API_Elem_Head& header, const GS::ObjectState* item, bool takesLayerIndex)
 {
     Int32 requestedLayer = 0;
     if (item != nullptr && item->Get ("layerIndex", requestedLayer) && requestedLayer > 0) {
-        return false;
+        return GS::NoValue;
     }
-    if (AttributeIndexExists (API_LayerID, GetAttributeIndex (header.layer))) {
-        return false;
+    const Int32 layer = GetAttributeIndex (header.layer);
+    if (AttributeIndexExists (API_LayerID, layer)) {
+        return GS::NoValue;
     }
-    header.layer = ACAPI_CreateAttributeIndex (1);
-    return true;
+    const GS::UniString typeName = GetElementTypeNonLocalizedName (GetElemTypeId (header));
+    GS::UniString favoriteName;
+    const bool hasFavorite = item != nullptr && item->Get ("favoriteName", favoriteName) && !favoriteName.IsEmpty ();
+    const GS::UniString source = hasFavorite ? "the favorite '" + favoriteName + "'" : "the " + typeName + " tool defaults";
+    GS::UniString message = "Failed to create new " + typeName + GS::UniString::Printf (": its layer %d (header.layer, from ", static_cast<int> (layer)) +
+        source + ") is not in this project, so it was not created.";
+    if (takesLayerIndex) {
+        message += " Pass layerIndex to place it on a layer of the project.";
+    } else {
+        message += " Put " + source + " on a layer of the project (SetLayerOfElementDefaults for the tool defaults).";
+    }
+    return CreateErrorResponse (APIERR_BADINDEX, message);
 }
 
 

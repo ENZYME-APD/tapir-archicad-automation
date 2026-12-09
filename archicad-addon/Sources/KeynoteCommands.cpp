@@ -1132,7 +1132,12 @@ GS::ObjectState CreateKeynoteLabelsCommand::Execute (const GS::ObjectState& para
                 ACAPI_DisposeElemMemoHdls (&memo);
                 continue;
             }
-            UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
+            const GS::Optional<GS::ObjectState> missingLayer = GetMissingDefaultLayerError (element.header, &labelData, false);
+            if (missingLayer.HasValue ()) {
+                elements (*missingLayer);
+                ACAPI_DisposeElemMemoHdls (&memo);
+                continue;
+            }
 
             const API_Coord coordinate = Get2DCoordinateFromObjectState (*position);
             element.label.labelClass = APILblClass_Text;
