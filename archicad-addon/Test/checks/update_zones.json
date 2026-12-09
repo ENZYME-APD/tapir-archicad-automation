@@ -3,6 +3,13 @@
  "minTapir": "2.0.2",
  "steps": [
   {
+   "id": "the selection before the check, put back at the end",
+   "command": "GetSelectedElements",
+   "creates": false,
+   "params": {},
+   "save": { "sel0": "elements" }
+  },
+  {
    "id": "floor plan",
    "command": "ChangeWindow",
    "creates": false,
@@ -435,6 +442,7 @@
   }
  ],
  "teardown": [
-  { "command": "DeselectAll", "params": {} }
+  { "command": "DeselectAll", "params": {} },
+  { "command": "ChangeSelectionOfElements", "params": { "addElementsToSelection": "${sel0}" } }
  ]
 }
