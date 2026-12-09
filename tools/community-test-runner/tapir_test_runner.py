@@ -557,9 +557,11 @@ def close_dialogs_by_themselves(send: Callable[..., dict]) -> None:
 
 
 def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Control = NO_CONTROL,
-               close_dialogs: bool = False) -> tuple[list[dict], str]:
+               close_dialogs: bool = False, done: Callable[[list[dict], str], None] | None = None) -> tuple[list[dict], str]:
     """close_dialogs: in an Archicad the runner started, see close_dialogs_by_themselves; never in the
-    tester's own Archicad ('check'), where the tester answers them."""
+    tester's own Archicad ('check'), where the tester answers them. done: called with the rows so far and the
+    Tapir version each time a check file has finished, so a combined build posts a member's result once its
+    checks have run."""
     version = send("GetAddOnVersion", {}, DEFAULT_TIMEOUT).get("version", "?")
     ac = archicad_version(send)
     rows: list[dict] = []
@@ -580,6 +582,8 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
 
     for number, path in enumerate(spec_files, 1):
         timed()
+        if done is not None and number > 1:
+            done(rows, version)
         first, started = len(rows), time.monotonic()
         control.check()
         spec = json.loads(path.read_text(encoding="utf-8"))
@@ -627,6 +631,8 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
             exc.version, exc.file = version, path.name
             raise
     timed()
+    if done is not None and spec_files:
+        done(rows, version)
     return rows, version
 
 
@@ -1293,11 +1299,47 @@ def restore_all(cfg: dict, log: Callable[[str], None] = print) -> int:
     return restored
 
 
-def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = NO_CONTROL) -> tuple[list[dict], str, str]:
+RESTARTS = 3  # how often one test starts Archicad again after it stopped in a check (run_installed)
+NOT_RUN = "not run"  # a row (ok None) of a check file left untested after Archicad stopped too often
+
+
+def not_run(paths: list[Path], why: str) -> list[dict]:
+    """A row for each check file that did not run, so a combined build passes no member whose checks are
+    among them (bundle_results)."""
+    rows = []
+    for path in paths:
+        try:
+            name = json.loads(path.read_text(encoding="utf-8")).get("title", path.stem)
+        except (OSError, ValueError, AttributeError):
+            name = path.stem
+        rows.append({"check": name, "step": "-", "what": NOT_RUN, "ok": None, "file": path.name,
+                     "detail": f"not run: {why}"})
+    return rows
+
+
+def again(install: "Installation", tapir: "Tapir | None", control: Control) -> str:
+    """Closes the Archicad a test started after it stopped answering (a dialog, or hung), and puts away what
+    a crash left, so it can be started again: "" when it can, else why not."""
+    if install.started():
+        install.close_now(tapir)
+        if install.started():
+            return f"Archicad {install.ac['version']} did not close"
+    control.check()
+    install.put_away_autosave()
+    if autosave_folders(install.ac):
+        return autosave_note(install.ac, autosave_folders(install.ac))
+    return ""
+
+
+def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = NO_CONTROL,
+                  done: Callable[[list[dict], str, str], None] | None = None) -> tuple[list[dict], str, str]:
     """Load, start, check, quit, restore; returns the rows, the Tapir version and the Archicad label
     ("28 GER"). A crash, or an Archicad that does not quit, becomes a failed row of the report (a
     crash is a result too); only a failure to start or to restore raises. Stop now (Stopped) closes
-    the Archicad the test started, by force if it does not quit, puts the add-on back and raises."""
+    the Archicad the test started, by force if it does not quit, puts the add-on back and raises.
+    When Archicad stops in a check (a crash, or no answer), that check gets the failed rows and Archicad
+    is started again for the checks after it, at most RESTARTS times (see not_run). done: see run_checks; it
+    gets the rows of the whole test so far, the Tapir version and the Archicad label."""
     install = Installation(ac)
     exe = ac["archicadExe"]
     reporters = crash_reporters(exe)  # open from earlier crashes; only new ones belong to this run
@@ -1313,24 +1355,57 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
         label = archicad_label(tapir)
         rows: list[dict] = []
         version = "?"
-        stopped_in = None  # the check file Archicad stopped answering in: a crash belongs to it too
-        try:
-            rows, version = run_checks(tapir, checks, control, close_dialogs=True)
-        except TapirError as exc:
-            # An Archicad that stops answering mid-run is most often showing a dialog.
-            rows, version = list(getattr(exc, "rows", [])), getattr(exc, "version", version)
-            stopped_in = getattr(exc, "file", None)
-            rows.append({"check": "Archicad", "step": "-", "what": "connection", "ok": False, "file": stopped_in,
-                         "detail": str(exc) + (install.shown() or "; Archicad may be showing a dialog")})
-        if not archicad_running(exe):
-            rows.append({"check": "Archicad", "step": "-", "what": "crash", "ok": False, "file": stopped_in,
-                         "detail": "Archicad closed during the checks" + (" (crash report open)" if crash_reporter_running(exe, reporters) else "")})
-        else:
+        remaining, restarts = list(checks), 0
+        while True:
+            stopped_in = None  # the check file Archicad stopped answering in: a crash belongs to it too
+            try:
+                part, version = run_checks(tapir, remaining, control, close_dialogs=True,
+                                           done=None if done is None else lambda part, v: done(rows + part, v, label))
+                rows += part
+            except TapirError as exc:
+                # An Archicad that stops answering mid-run is most often showing a dialog.
+                rows += list(getattr(exc, "rows", []))
+                version = getattr(exc, "version", version)
+                stopped_in = getattr(exc, "file", None)
+                rows.append({"check": "Archicad", "step": "-", "what": "connection", "ok": False, "file": stopped_in,
+                             "detail": str(exc) + (install.shown() or "; Archicad may be showing a dialog")})
+            running = archicad_running(exe)
+            if not running:
+                rows.append({"check": "Archicad", "step": "-", "what": "crash", "ok": False, "file": stopped_in,
+                             "detail": "Archicad closed during the checks" + (" (crash report open)" if crash_reporter_running(exe, reporters) else "")})
+            names = [path.name for path in remaining]
+            rest = remaining[names.index(stopped_in) + 1:] if stopped_in in names else []
+            if not rest:
+                break
+            # The checks after the one it stopped in run in an Archicad started again: one check that crashes
+            # Archicad (#3833) no longer leaves every check after it untested, in a combined build every member.
+            if restarts >= RESTARTS:
+                why = f"Archicad stopped {restarts + 1} times in this test"
+            else:
+                why = again(install, tapir, control)
+                if not why:
+                    control.report(phase="starting")
+                    try:
+                        tapir = install.start(control, close_dialogs=True)
+                    except (RuntimeError, TapirError) as exc:
+                        install.close_now(None)
+                        why = f"Archicad did not start again: {exc}"
+                    else:
+                        restarts += 1
+                        reporters = crash_reporters(exe)  # the report of the crash above is not one of the next
+                        remaining = rest
+                        continue
+            rows += not_run(rest, why)
+            running = archicad_running(exe)
+            break
+        if running:
             try:
                 control.report(phase="quitting")
                 forced = install.quit(tapir, control)
-                if forced:  # a failed result, not an error: what Archicad showed is the finding
-                    rows.append({"check": "Archicad", "step": "-", "what": "quit", "ok": False, "detail": forced})
+                if forced:  # a failed result, not an error: what Archicad showed is the finding; of the check it
+                    # stopped answering in, when it did
+                    rows.append({"check": "Archicad", "step": "-", "what": "quit", "ok": False, "detail": forced,
+                                 "file": stopped_in})
                 elif crash_reporter_running(exe, reporters):  # reported, not scored: some setups crash on every quit
                     rows.append({"check": "Archicad", "step": "-", "what": "quit", "ok": None,
                                  "detail": "warning: Archicad crashed while quitting (crash report open)"})
@@ -2056,6 +2131,34 @@ def target_versions(pull: dict, blockers=frozenset()) -> tuple[set[str] | None, 
     return None, ""
 
 
+def choose_versions(pull: dict, versions: list[str], checks: list[Path], built: list[str], files: list[str],
+                    blockers=frozenset()) -> tuple[list[str], str]:
+    """Of the versions (in pass order), those this pull request is tested on, and why others are left out:
+    plan_versions, and a member of a combined build (test_bundle), from what was fetched for it."""
+    if str((pull.get("head") or {}).get("ref") or "").startswith(DEVKIT_BRANCH):
+        return list(versions), ""
+    planned, why = list(versions), []
+    named, reason = target_versions(pull, blockers)
+    if named:
+        planned = [v for v in planned if v in named]
+        why.append(reason)
+    if checks:
+        kept = [v for v in planned if not newer_archicad_needed(checks, v)]
+        if len(kept) < len(planned):
+            why.append("its checks need a newer Archicad")
+        planned = kept
+    if built:
+        kept = [v for v in planned if v in built]
+        if len(kept) < len(planned):
+            why.append(f"its build made the {host.PLATFORM} add-on for AC{', AC'.join(built)} only")
+        planned = kept
+    if (files and all(ADDON_UNCHANGED.search(name) for name in files) and len(planned) > 1
+            and not fixes_blocker(pull, blockers)):
+        planned = planned[:1]
+        why.append("it changes no add-on code, so one Archicad runs its checks")
+    return planned, "; ".join(why)
+
+
 def plan_versions(gh: GitHub, cfg: dict, pull: dict, archicads: list[dict],
                   blockers=frozenset()) -> tuple[list[dict], str]:
     """The tester's Archicads (in pass order) this pull request is tested on, and why others are left out.
@@ -2064,32 +2167,14 @@ def plan_versions(gh: GitHub, cfg: dict, pull: dict, archicads: list[dict],
     if str((pull.get("head") or {}).get("ref") or "").startswith(DEVKIT_BRANCH):
         return list(archicads), ""
     number, sha = pull["number"], pull["head"]["sha"]
-    planned, why = list(archicads), []
-    named, reason = target_versions(pull, blockers)
-    if named:
-        planned = [ac for ac in planned if str(ac["version"]) in named]
-        why.append(reason)
     folder = cfg.get("checkFolder", DEFAULTS["checkFolder"])
     with tempfile.TemporaryDirectory() as tmp:
         chosen = selection(gh, cfg, pull, folder)
         checks = gh.check_files(number, sha, folder, Path(tmp), chosen["every"], chosen["related"])
-        if checks:
-            kept = [ac for ac in planned if not newer_archicad_needed(checks, ac["version"])]
-            if len(kept) < len(planned):
-                why.append("its checks need a newer Archicad")
-            planned = kept
-    built = gh.build_state(sha)["versions"]
-    if built:
-        kept = [ac for ac in planned if str(ac["version"]) in built]
-        if len(kept) < len(planned):
-            why.append(f"its build made the {host.PLATFORM} add-on for AC{', AC'.join(built)} only")
-        planned = kept
-    files = [f["filename"] for f in gh._pages(f"pulls/{number}/files?per_page=100")]
-    if (files and all(ADDON_UNCHANGED.search(name) for name in files) and len(planned) > 1
-            and not fixes_blocker(pull, blockers)):
-        planned = planned[:1]
-        why.append("it changes no add-on code, so one Archicad runs its checks")
-    return planned, "; ".join(why)
+        built = gh.build_state(sha)["versions"]
+        files = [f["filename"] for f in gh._pages(f"pulls/{number}/files?per_page=100")]
+        planned, why = choose_versions(pull, [str(ac["version"]) for ac in archicads], checks, built, files, blockers)
+    return [ac for ac in archicads if str(ac["version"]) in planned], why
 
 
 def format_outcome(result: dict, as_brief: bool) -> str:
@@ -2117,15 +2202,19 @@ def format_outcome(result: dict, as_brief: bool) -> str:
 # The runner tests that one build with the checks of all its members, their own and their related ones
 # (see selection; every check when a member is run with every check) in one Archicad session per version, instead of one session per pull request. It posts the
 # whole report on the combined pull request, and on each member whose own rows all passed those rows as a
-# result for the member's head, so archicad_test_status.yml and auto-merge treat it as that head's test. A
+# result for the member's head, so archicad_test_status.yml and auto-merge treat it as that head's test.
+# The members' checks run one member after the other (the fewest first, a member run with every check last),
+# and a member's result is posted as soon as its checks have run, with its own place among the versions it
+# is tested on (member_places), not when the session ends. A member this tester already has a result for, on
+# that version at that head, is left out, so a combined build made again tests only what is new in it. A
 # member with a failure gets no result from it and is tested alone in the same pass, so a failure is always
 # one of its own build, never one another member's code caused. What waits:
 # - a member at the head the combined build holds is not tested alone until the combined build is tested
 #   here (or its build failed);
 # - a pull request it left out (it conflicted, or could not be built with the others) is tested alone;
-# - a member the combined result does not pass (a failure of its own, its checks did not run because
-#   Archicad stopped, a failure no check file can be blamed for, such as Archicad not quitting; a member
-#   run with every check, whenever Archicad stopped) is tested alone after it;
+# - a member the combined result does not pass (a failure of its own, one of its checks did not run as
+#   Archicad stopped too often (run_installed starts it again after a stop), a failure no check file can be
+#   blamed for, such as Archicad not quitting) is tested alone after it;
 # - a newer pull request or head, made after the combined build, waits for the next one.
 # Nothing waits for a combined build more than BUNDLE_FRESH_HOURS old (test_bundle.yml stopped), one whose
 # build failed, or one with no build check run BUNDLE_BUILD_HOURS after it was made.
@@ -2221,13 +2310,12 @@ def bundle_results(rows: list[dict], members: list[int], owners: dict[str, set[i
         targets = (holders if row["ok"] is False else holders | set(whole)) if holders else set(whole)
         for n in targets:
             own[n].append(row)
-    # Only passes count: a member with a failure, one whose checks may not all have run (a member run with
-    # every check when Archicad stopped), or any member when a failure belongs to no check, is tested
-    # alone instead.
-    stopped = any(r["what"] in ("connection", "crash") and r["ok"] is False for r in rows)
+    # Only passes count: a member with a failure, one with a check that did not run (Archicad stopped too
+    # often, see run_installed), or any member when a failure belongs to no check, is tested alone instead.
+    # A check Archicad stopped in has the failed rows, and the checks after it ran in an Archicad started again.
     return {n: rs for n, rs in own.items()
             if any(r["ok"] is not None for r in rs) and all(r["ok"] is not False for r in rs)
-            and not unblamed and not (stopped and n in whole)}
+            and not any(r["what"] == NOT_RUN for r in rs) and not unblamed}
 
 
 def member_comment(rows: list[dict], label: str, version: str, sha: str, bundle: int, bundle_sha: str,
@@ -2239,9 +2327,42 @@ def member_comment(rows: list[dict], label: str, version: str, sha: str, bundle:
     return f"{first}\n\n{note}\n{rest}"
 
 
+def member_places(gh: GitHub, labelled: dict[int, dict], members: list[int], holds: dict[int, set[str]],
+                  whole: list[int], checks: list[Path], bundle: dict, ac: dict, place: tuple[int, int] | None,
+                  blockers=frozenset(), versions: list[str] | None = None) -> dict[int, tuple[int, int] | None]:
+    """Each member's place on this version among the versions it is tested on, as a test of its own would plan
+    them (choose_versions, with the combined build's add-ons); a member not tested on this version is left out:
+    its result then counts for auto-merge like one of its own ("1 of 1 versions" for a change only to checks),
+    instead of waiting for the tester's versions it never gets a result from."""
+    version = str(ac["version"])
+    places: dict[int, tuple[int, int] | None] = {}
+    built: list[str] | None = None
+    for n in members:
+        try:
+            if versions is None:
+                raise ValueError("no versions")
+            if built is None:
+                built = gh.build_state(bundle["sha"])["versions"]
+            files = [f["filename"] for f in gh._pages(f"pulls/{n}/files?per_page=100")]
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError):
+            meant, _ = target_versions(labelled[n], blockers)
+            if not meant or version in meant:
+                places[n] = place
+            continue
+        own = checks if n in whole else [path for path in checks if path.name in holds[n]]
+        planned, _ = choose_versions(labelled[n], versions, own, built, files, blockers)
+        if version in planned:
+            places[n] = (planned.index(version) + 1, len(planned))
+    return places
+
+
 def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login: str, post: bool,
                 every: bool = False, retest: bool = False, control: Control = NO_CONTROL,
-                place: tuple[int, int] | None = None, blockers=frozenset()) -> dict:
+                place: tuple[int, int] | None = None, blockers=frozenset(),
+                versions: list[str] | None = None) -> dict:
+    """versions: the tester's Archicad versions in the pass's order; each member's result then names its place
+    among the versions it is tested on (choose_versions), as a test of its own would, and a member gets none from
+    a version it is not tested on. Without it every member's result names the combined build's place."""
     number, sha = pull["number"], pull["head"]["sha"]
     if not retest and login and gh.already_reported(number, sha, ac["version"], login):
         return outcome(pull, ac, "skipped", f"already reported for {sha[:7]}")
@@ -2257,6 +2378,13 @@ def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login
     members = sorted(n for n, head in bundle["members"].items() if n in labelled and labelled[n]["head"]["sha"] == head)
     if not members:
         return outcome(pull, ac, "skipped", "the combined build holds no pull request that is labelled to test at that head")
+    # A member this tester already has a result for, at its head and on this version (from a combined build made
+    # before this one, or tested alone), is not tested again: a combined build made again an hour later tests
+    # only what is new in it, instead of every member's checks once more.
+    if not retest and login:
+        members = [n for n in members if not gh.already_reported(n, bundle["members"][n], ac["version"], login)]
+        if not members:
+            return outcome(pull, ac, "skipped", f"every member already has a result from you on AC{ac['version']}")
     # A check belongs to the members it is an own or a related check of; a member run with every check
     # (see selection) is in whole
     owners: dict[str, set[int]] = {}
@@ -2276,37 +2404,72 @@ def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login
         newer = newer_archicad_needed(checks, ac["version"])
         if newer:
             return outcome(pull, ac, "skipped", f"every check needs Archicad {newer} or newer")
+        present = {path.name for path in checks}
+        holds = {n: {name for name, holders in owners.items() if n in holders} & present for n in members}
+        places = member_places(gh, labelled, members, holds, whole, checks, bundle, ac, place, blockers, versions)
+        if not any(n in whole for n in places):  # the checks of members tested on this version only
+            checks = [path for path in checks if path.name in set().union(*(holds[n] for n in places))]
+        if not checks:  # remembered, so its members do not wait for it here (waits_for_bundle)
+            why = f"no check of a member tested on AC{ac['version']}"
+            remember_untested(sha, ac["version"], why)
+            return outcome(pull, ac, "skipped", why)
+        # One member's checks after the other, those with the fewest first, the ones of a member run with every
+        # check last: a member's result is posted as soon as its own checks have run (judge), not when the
+        # whole session ends, which with every check takes hours.
+        order: list[str] = []
+        for n in sorted((n for n in members if n not in whole), key=lambda n: (len(holds[n]), n)):
+            order += sorted(holds[n] - set(order))
+        rank = {name: i for i, name in enumerate(order)}
+        checks.sort(key=lambda path: (rank.get(path.name, len(rank)), path.name))
         build, why = fetch_build(gh, sha, ac, work)
         if build is None:
             return outcome(pull, ac, "skipped", why)
-        rows, version, label = run_installed(ac, build, checks, control)
+        posted: dict[int, list[dict]] = {}
+        decided: set[int] = set()  # members judged: posted, or tested alone
+        kept: list[str] = []
+
+        def judge(rows: list[dict], final: bool, version: str, label: str) -> None:
+            ran = {row.get("file") for row in rows}
+            ready = [n for n in members if n not in decided and (final or (n not in whole and holds[n] <= ran))]
+            if not ready:
+                return
+            judged = bundle_results(rows, members, owners, whole)
+            for n in ready:
+                decided.add(n)
+                if n not in judged or n not in places:
+                    continue
+                if post:
+                    try:
+                        gh.comment(n, member_comment(judged[n], label, version,
+                                                     bundle["members"][n], number, sha, len(bundle["members"]) - 1,
+                                                     template_name(ac), places[n]))
+                    except (NotPosted, RuntimeError, OSError) as exc:  # no result from the combined build: alone
+                        kept.append(str(exc))
+                        continue
+                posted[n] = judged[n]
+
+        try:
+            rows, version, label = run_installed(ac, build, checks, control,
+                                                 lambda rows, version, label: judge(rows, False, version, label))
+        except Stopped as exc:
+            if posted:
+                exc.posted = sorted(posted)  # type: ignore[attr-defined]
+                raise Stopped(f"{exc}; the results of #{', #'.join(map(str, sorted(posted)))} were posted before, "
+                              "as their checks had all run") from None
+            raise
     if not any(r["ok"] is not None for r in rows):
         reason = "; ".join(sorted({str(r["detail"]) for r in rows}) or ["no rows"])[:200]
         remember_untested(sha, ac["version"], reason)
         return outcome(pull, ac, "skipped", "nothing was tested: " + reason)
+    judge(rows, True, version, label)
     body = report(rows, label, version, sha, template_name(ac))
-    judged = bundle_results(rows, members, owners, whole)
-    # A member meant for other versions (its "Test on:" line, or the test blocker it fixes) gets no result
-    # from this one: auto-merge would count it, and it is not tested alone here either (plan_versions).
-    for n in list(judged):
-        meant, _ = target_versions(labelled[n], blockers)
-        if meant and str(ac["version"]) not in meant:
-            del judged[n]
-    kept = []
     if post:
         try:
             gh.comment(number, comment_body(rows, label, version, sha, template=template_name(ac), place=place))
         except NotPosted as exc:
             remember_untested(sha, ac["version"], f"its result was {exc}")
             kept.append(str(exc))
-        for n, own in list(judged.items()):
-            try:
-                gh.comment(n, member_comment(own, label, version, bundle["members"][n], number, sha, len(members) - 1,
-                                             template_name(ac), place))
-            except NotPosted as exc:  # no result from the combined build: the member is tested alone
-                del judged[n]
-                kept.append(str(exc))
-    text = body.splitlines()[0] + (f"; passed for #{', #'.join(map(str, sorted(judged)))}" if judged
+    text = body.splitlines()[0] + (f"; passed for #{', #'.join(map(str, sorted(posted)))}" if posted
                                    else "; no member passed, they are tested alone") + "".join(f" - {k}" for k in kept)
     return outcome(pull, ac, "tested", text, rows, body, label)
 
@@ -2698,7 +2861,7 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
         try:
             if pull["number"] in bundles:
                 result = test_bundle(gh, cfg, pull, bundles[pull["number"]], ac, login, post, every, retest, control,
-                                     place, blockers)
+                                     place, blockers, [str(a["version"]) for a in ready])
             elif members_wait and (why := waits_for_bundle(gh, cfg, pull, list(bundles.values()), states, ac, login)):
                 result = outcome(pull, ac, "skipped", why)
             else:
@@ -2716,7 +2879,8 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
                     result = test_pull(gh, cfg, pull, ac, login, post, every, retest, control,
                                        (own.index(str(ac["version"])) + 1, len(own)))
         except Stopped as exc:
-            result = outcome(pull, ac, "stopped", f"{exc}; your add-on is back, nothing was posted")
+            result = outcome(pull, ac, "stopped", f"{exc}; your add-on is back"
+                             + ("" if getattr(exc, "posted", None) else ", nothing was posted"))
             results.append(result)
             log(format_outcome(result, as_brief))
             return "return"
@@ -2788,11 +2952,11 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
         for index_in_list in first:
             if stop() or control.abort.is_set():
                 return results
-            head = pulls[index_in_list]["head"]["sha"]
+            count = len(results)
             action = one(index_in_list, ac, (1, len(chosen)))
-            tested.add((pulls[index_in_list]["number"], head, str(ac["version"])))
-            if pulls[index_in_list]["head"]["sha"] != head:  # a newer head was tested: it is new on every version
-                tested.discard((pulls[index_in_list]["number"], head, str(ac["version"])))
+            if any(x["state"] == "tested" for x in results[count:]):
+                # the head it tested, which may be newer than the one the pass began with; one it did not test
+                # (it waits for the combined build, or was reported already) is looked at again in the round
                 tested.add((pulls[index_in_list]["number"], pulls[index_in_list]["head"]["sha"], str(ac["version"])))
             if action == "return":
                 return results
