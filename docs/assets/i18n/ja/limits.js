@@ -31,6 +31,14 @@
     'A camera with a name of its own, or an axonometric camera': '独自の名前を持つカメラ、またはアクソメのカメラ',
     'Name the Camera Set the camera is in. For an axonometric view, set the 3D window with <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a>.':
         'カメラが入っている Camera Set に名前を付けてください。アクソメのビューには、<a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a> で 3D ウィンドウを設定します。',
+    'Move a camera, or make it a two-point perspective':
+        'カメラを移動する、または2点透視にする',
+    'Place a new camera where it should be with <a href="../archicad-addon/#CreateCameras">CreateCameras</a> and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>; set the two-point perspective in Archicad’s Camera Settings. <a href="../archicad-addon/#ModifyCameras">ModifyCameras</a> changes the height, view cone, roll angle, sun, pen and wait frames of a camera.':
+        '<a href="../archicad-addon/#CreateCameras">CreateCameras</a> で新しいカメラを目的の位置に置き、古いものを <a href="../archicad-addon/#DeleteElements">DeleteElements</a> で削除してください。2点透視は Archicad のカメラ設定で設定します。<a href="../archicad-addon/#ModifyCameras">ModifyCameras</a> はカメラの高さ、視野角、ロール角、太陽、ペン、待機フレームを変更します。',
+    'Rename a Camera Set, or make another Camera Set the active one':
+        'Camera Set の名前を変える、または別の Camera Set をアクティブにする',
+    'Rename it and make it active in Archicad. <a href="../archicad-addon/#CreateCameraSets">CreateCameraSets</a> names a new Camera Set and makes it the active one (<code>isActive</code>).':
+        'Archicad で名前を変えてアクティブにしてください。<a href="../archicad-addon/#CreateCameraSets">CreateCameraSets</a> は新しい Camera Set に名前を付け、アクティブにします（<code>isActive</code>）。',
     'Switch a mesh\'s cover fill to the fill of its surface material (Vectorial 3D Hatch)':
         'メッシュのカバー塗りつぶしを表面材質の塗りつぶし（ベクトル3Dハッチング）に切り替える',
     'Read it as <code>floorFill.use3DHatching</code> with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and set it in the Mesh Settings dialog.':
@@ -191,6 +199,10 @@
     'Add elements to a revision Change, or remove them from it': 'リビジョンの Change に要素を追加する、または Change から取り除く',
     'Add them in Archicad’s Change Manager; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.':
         'Archicad の Change Manager で追加してください。要素がどの Change に属しているかは <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> で読み取れます。',
+    'Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID':
+        '詳細図マーカーやワークシートマーカーの境界ペンを設定する、または要素IDを付ける',
+    'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':
+        'ペンは Archicad の詳細図設定またはワークシート設定で設定してください。<a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> はマーカー記号のペン（<code>markerPenIndex</code>）と参照ID（<code>id</code>）を設定します。',
 
     // Library parts and GDL
     'Library parts and GDL': 'ライブラリパーツとGDL',
