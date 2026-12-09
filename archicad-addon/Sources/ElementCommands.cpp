@@ -4734,6 +4734,66 @@ static void AddRailingComponentOwnerAndSymbol (GS::ObjectState& typeSpecificDeta
         "ownUnID", CreateGuidObjectState (GS::UnID (libPart.ownUnID).GetMainGuid ())));
 }
 
+// A pattern of a railing and the segment it belongs to.
+struct RailingPatternOfSegment {
+    API_Guid pattern;
+    API_Guid segment;
+};
+
+// The pattern that owns a railing component (inner post, panel or baluster set), or APINULLGuid when
+// its owner is not a pattern (a panel can be owned by the segment itself).
+template <typename ComponentType>
+static API_Guid GetOwningRailingPattern (const ComponentType& component)
+{
+    API_Elem_Head ownerHead = {};
+    ownerHead.guid = GetRailingComponentOwner (component.head, component.owner);
+    if (ownerHead.guid == APINULLGuid || ACAPI_Element_GetHeader (&ownerHead) != NoError || GetElemTypeId (ownerHead) != API_RailingPatternID) {
+        return APINULLGuid;
+    }
+    return ownerHead.guid;
+}
+
+template <typename ComponentType>
+static void AddOwningRailingPatterns (const ComponentType* components, GS::Array<RailingPatternOfSegment>& patterns, GS::HashSet<API_Guid>& listed)
+{
+    const GSSize count = components == nullptr ? 0 : BMGetPtrSize (reinterpret_cast<GSPtr> (const_cast<ComponentType*> (components))) / sizeof (ComponentType);
+    for (GSSize i = 0; i < count; ++i) {
+        const API_Guid patternGuid = GetOwningRailingPattern (components[i]);
+        if (patternGuid == APINULLGuid || listed.Contains (patternGuid)) {
+            continue;
+        }
+        listed.Add (patternGuid);
+        API_Element pattern = {};
+        pattern.header.guid = patternGuid;
+        if (ACAPI_Element_Get (&pattern) != NoError) {
+            continue;
+        }
+        patterns.Push ({ patternGuid, GetRailingComponentOwner (pattern.header, pattern.railingPattern.owner) });
+    }
+}
+
+// The patterns of a railing with their segments. Archicad 30 (INT, build 3001, checked in Archicad) leaves
+// them out of the railing's memo: API_ElementMemo::railingPatterns is empty, while the inner posts and
+// baluster sets of each segment are owned by a RailingPattern element that can be read. So when the memo
+// has no pattern, the patterns are found as the owners of the inner posts, baluster sets and panels of the
+// memo, which must have been asked for (APIMemoMask_RailingInnerPost, _RailingBalusterSet, _RailingPanel).
+static GS::Array<RailingPatternOfSegment> GetRailingPatternsOfMemo (const API_ElementMemo& memo)
+{
+    GS::Array<RailingPatternOfSegment> patterns;
+    const GSSize nPatterns = memo.railingPatterns == nullptr ? 0 : BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingPatterns)) / sizeof (API_RailingPatternType);
+    for (GSSize i = 0; i < nPatterns; ++i) {
+        patterns.Push ({ memo.railingPatterns[i].head.guid, memo.railingPatterns[i].owner });
+    }
+    if (!patterns.IsEmpty ()) {
+        return patterns;
+    }
+    GS::HashSet<API_Guid> listed;
+    AddOwningRailingPatterns (memo.railingInnerPosts, patterns, listed);
+    AddOwningRailingPatterns (memo.railingBalusterSets, patterns, listed);
+    AddOwningRailingPatterns (memo.railingPanels, patterns, listed);
+    return patterns;
+}
+
 static GS::ObjectState CreateRailingVerticalPositionObjectState (const API_RailingVerticalPosData& position)
 {
     return GS::ObjectState (
@@ -8904,7 +8964,13 @@ GS::ObjectState GetSubelementsOfHierarchicalElementsCommand::Execute (const GS::
         AddSubelements (railingRails);
         AddSubelements (railingToprails);
         AddSubelements (railingHandrails);
-        AddSubelements (railingPatterns);
+        const GS::Array<RailingPatternOfSegment> railingPatterns = GetRailingPatternsOfMemo (memo);
+        if (!railingPatterns.IsEmpty ()) {
+            const auto& patternIds = subelements.AddList<GS::ObjectState> ("railingPatterns");
+            for (const RailingPatternOfSegment& pattern : railingPatterns) {
+                patternIds (CreateElementIdObjectState (pattern.pattern));
+            }
+        }
         AddSubelements (railingInnerPosts);
         AddSubelements (railingPanels);
         AddSubelements (railingBalusterSets);
@@ -9147,16 +9213,16 @@ GS::ObjectState GetRailingSegmentPatternsCommand::Execute (const GS::ObjectState
         GS::ObjectState railing;
         const auto& segments = railing.AddList<GS::ObjectState> ("segments");
         const GSSize nSegments = GetRailingMemoCount (memo.railingSegments);
-        const GSSize nPatterns = GetRailingMemoCount (memo.railingPatterns);
+        const GS::Array<RailingPatternOfSegment> railingPatterns = GetRailingPatternsOfMemo (memo);
         for (GSSize i = 0; i < nSegments; ++i) {
             const API_RailingSegmentType& segment = memo.railingSegments[i];
 
             GS::HashSet<API_Guid> segmentPatterns;
             GS::Array<GS::ObjectState> patterns;
-            for (GSSize p = 0; p < nPatterns; ++p) {
-                if (memo.railingPatterns[p].owner == segment.head.guid) {
-                    segmentPatterns.Add (memo.railingPatterns[p].head.guid);
-                    patterns.Push (CreateElementIdObjectState (memo.railingPatterns[p].head.guid));
+            for (const RailingPatternOfSegment& pattern : railingPatterns) {
+                if (pattern.segment == segment.head.guid) {
+                    segmentPatterns.Add (pattern.pattern);
+                    patterns.Push (CreateElementIdObjectState (pattern.pattern));
                 }
             }
 
