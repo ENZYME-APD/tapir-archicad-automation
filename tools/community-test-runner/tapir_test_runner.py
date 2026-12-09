@@ -1474,6 +1474,7 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
         control.report(phase="starting")
         tapir = install.start(control, close_dialogs=True)
         label = archicad_label(tapir)
+        remember_language(label)
         rows: list[dict] = []
         version = "?"
         remaining, restarts = list(checks), 0
@@ -1910,16 +1911,19 @@ class GitHub:
         return any(c["user"]["login"] == login and c["body"].startswith(needle) and f" build {sha[:7]} " in c["body"]
                    for c in self.reports(number))
 
-    def failed_tests(self, sha: str) -> list[str]:
+    def failed_tests(self, sha: str, language: str = "") -> list[str]:
         """The archicad-test/AC<version> statuses of this commit that failed (archicad_test_status.yml), e.g.
         ["AC30"]. Any failure keeps auto-merge from merging the commit, so more results for it change nothing
-        until a new commit comes (failed_already); [] when GitHub does not answer."""
+        until a new commit comes (failed_already); [] when GitHub does not answer. For an INT Archicad
+        (language "INT"), a failure in another language's Archicad is left out: a trusted tester's INT pass
+        of that version replaces it (INT_DECIDES)."""
         try:
             statuses = self._request(f"commits/{sha}/status?per_page=100").get("statuses", [])
         except (OSError, ValueError, RuntimeError):
             return []
         return sorted((s["context"].split("/", 1)[1] for s in statuses
-                       if str(s.get("context", "")).startswith("archicad-test/") and s.get("state") == "failure"),
+                       if str(s.get("context", "")).startswith("archicad-test/") and s.get("state") == "failure"
+                       and not (language.upper() == INT_DECIDES and other_language_failure(s.get("description")))),
                       key=lambda v: int(re.sub(r"\D", "", v) or 0))
 
     def login(self) -> str:
@@ -2076,6 +2080,51 @@ UNTESTED_KEEP = 200
 
 def untested_file() -> Path:
     return host.state_dir() / "untested.json"
+
+
+# The international Archicad decides (the maintainer's rule, 9 Dec 2026): a trusted tester's INT pass of a
+# version outweighs a failure there in another language's Archicad, whose template and names differ
+# (archicad_test_status.yml keeps or replaces the status), so an INT runner still tests such a commit.
+INT_DECIDES = "INT"
+
+
+def other_language_failure(description) -> bool:
+    """Whether an archicad-test status says it failed in a language's Archicad other than INT_DECIDES
+    ("FAIL 3/5 GER, tested by ..."); an older status without a language says nothing."""
+    m = re.match(r"FAIL \d+/\d+ ([A-Z]{2,8}),", str(description or ""))
+    return bool(m) and m.group(1) != INT_DECIDES
+
+
+def language_file() -> Path:
+    return host.state_dir() / "languages.json"
+
+
+def known_language(ac_version: str) -> str:
+    """The language this computer's Archicad of this version had when it was last started ("GER"), or ""."""
+    try:
+        known = json.loads(language_file().read_text(encoding="utf-8"))
+        return str(known.get(str(ac_version)) or "") if isinstance(known, dict) else ""
+    except (OSError, ValueError):
+        return ""
+
+
+def remember_language(label: str) -> None:
+    """From archicad_label ("30 GER"), for failed_already before Archicad is started the next time."""
+    version, _, language = str(label).partition(" ")
+    if not language or known_language(version) == language:
+        return
+    path = language_file()
+    try:
+        known = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(known, dict):
+            known = {}
+    except (OSError, ValueError):
+        known = {}
+    known[version] = language
+    try:
+        path.write_text(json.dumps(known, indent=1), encoding="utf-8")
+    except OSError:
+        pass
 
 
 def remembered_untested(sha: str, ac_version: str) -> str | None:
@@ -2493,12 +2542,14 @@ def member_places(gh: GitHub, labelled: dict[int, dict], members: list[int], hol
     return places
 
 
-def failed_already(gh: GitHub, sha: str) -> list[str]:
+def failed_already(gh: GitHub, sha: str, language: str = "") -> list[str]:
     """The versions this commit already failed the Archicad test on (GitHub.failed_tests). An automatic pass
     tests it no further, alone or in a combined build: one failure keeps it from merging, and the next commit
     is tested again. A tester's runner spent about 75 minutes of AC29 and AC27 on a combined build whose 15
-    members could not merge any more (#3904, 9 Dec): nine had failed alone on AC30 in the meantime."""
-    failed = gh.failed_tests(sha)
+    members could not merge any more (#3904, 9 Dec): nine had failed alone on AC30 in the meantime. An INT
+    Archicad (language, known_language) still tests a commit that failed only in other languages, as its
+    pass replaces those failures (INT_DECIDES)."""
+    failed = gh.failed_tests(sha, INT_DECIDES) if language.upper() == INT_DECIDES else gh.failed_tests(sha)
     return failed if isinstance(failed, list) else []
 
 
@@ -2533,7 +2584,8 @@ def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login
             return outcome(pull, ac, "skipped", f"every member already has a result from you on AC{ac['version']}")
     # Nor a member whose head already failed the Archicad test on some version: it cannot merge from more results.
     if not retest:
-        members = [n for n in members if not failed_already(gh, bundle["members"][n])]
+        language = known_language(ac["version"])
+        members = [n for n in members if not failed_already(gh, bundle["members"][n], language)]
         if not members:
             return outcome(pull, ac, "skipped", "every member already failed the Archicad test at its head")
     # A check belongs to the members it is an own or a related check of; a member run with every check
@@ -3015,7 +3067,7 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
                                      place, blockers, [str(a["version"]) for a in ready])
             elif members_wait and (why := waits_for_bundle(gh, cfg, pull, list(bundles.values()), states, ac, login)):
                 result = outcome(pull, ac, "skipped", why)
-            elif not retest and (failed := failed_already(gh, pull["head"]["sha"])):
+            elif not retest and (failed := failed_already(gh, pull["head"]["sha"], known_language(ac["version"]))):
                 result = outcome(pull, ac, "skipped", f"{pull['head']['sha'][:7]} already failed the Archicad test on "
                                  f"{', '.join(failed)}; its next commit is tested again")
             else:

@@ -606,6 +606,16 @@ jobs:
               must change; a failure this pull request is not responsible
               for is named but does not block. Always post the summary for
               such a result, even when the rest of the review is unchanged.
+            - The international Archicad decides (the maintainer's rule): a
+              failure in another language's Archicad (GER, FRA, ...) on a
+              version that a trusted tester passed in INT Archicad at the
+              head (its `archicad-test/AC<version>` status says `PASS ...
+              INT, ... trusted tester`: `gh api
+              repos/${{ github.repository }}/commits/<head>/status`) does not
+              block and is not parked on an issue: name it as a difference of
+              that language's Archicad (its template, its names) for a later
+              fix of the check, and judge the rest. A failure in another
+              language without such an INT pass is judged as above.
             - A failed result still holds the pull request back when your
               verdict is clean, and a tester's runner tests a commit only
               once, so nothing would move it. (A run no comment started
@@ -951,7 +961,7 @@ jobs:
             testers=$(gh api --paginate "repos/$REPO/commits/$HEAD_SHA/statuses?per_page=100" \
               --jq '.[] | select(.context | startswith("archicad-test/")) | {id, context, state, description}' \
               | jq -rs '[group_by(.context)[] | max_by(.id) | select(.state == "failure") | (.description // "")
-                         | capture("tested by (?<t>[^,]+), trusted tester$").t] | unique[]') || testers=""
+                         | capture("tested by (?<t>[^,]+),.* trusted tester$").t] | unique[]') || testers=""
             if [ -n "$testers" ]; then
               checks="$RUNNER_TEMP/own-checks.tsv"
               : > "$checks"
