@@ -8,10 +8,11 @@
       "command": "GetMEPPreferenceTables",
       "creates": false,
       "params": { "domain": "Piping" },
-      "save": { "ref": "referenceSet.referenceIds[0]" },
+      "save": { "ref": "referenceSet.referenceIds[0]", "ref2": "referenceSet.referenceIds[1]" },
       "expect": [
         { "path": "tables", "exists": true },
-        { "path": "referenceSet.referenceIds[0]", "exists": true, "name": "the reference set has a reference id" }
+        { "path": "referenceSet.referenceIds[0]", "exists": true, "name": "the reference set has a reference id" },
+        { "path": "referenceSet.referenceIds[1]", "exists": true, "name": "and a second one" }
       ]
     },
     {
@@ -60,6 +61,20 @@
         { "path": "rows[0].values.diameter", "approx": 0.05, "tol": 1e-6 },
         { "path": "rows[0].values.wallThickness", "approx": 0.003, "tol": 1e-6 },
         { "path": "rows[0].values.description", "eq": "Tapir check row" }
+      ]
+    },
+    {
+      "id": "set the row of the second reference id, so that the first is not the table's last valid row (Archicad 30 refuses to empty that one)",
+      "command": "SetMEPPreferenceTableRows",
+      "creates": false,
+      "params": {
+        "tableId": { "guid": "${seg}" },
+        "rows": [
+          { "key": { "referenceId": "${ref2}" }, "values": { "diameter": 0.04, "wallThickness": 0.003, "description": "Tapir check second row" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
       ]
     },
     {
@@ -152,6 +167,16 @@
       "params": { "tableId": { "guid": "${seg}" }, "keys": [ { "referenceId": "${ref}" } ] },
       "expect": [
         { "path": "rows[0].valid", "ne": true, "name": "no longer valid" }
+      ]
+    },
+    {
+      "id": "the second row is kept",
+      "command": "GetMEPPreferenceTableRows",
+      "creates": false,
+      "params": { "tableId": { "guid": "${seg}" }, "keys": [ { "referenceId": "${ref2}" } ] },
+      "expect": [
+        { "path": "rows[0].valid", "eq": true, "name": "still valid" },
+        { "path": "rows[0].values.diameter", "approx": 0.04, "tol": 1e-6 }
       ]
     },
     {
