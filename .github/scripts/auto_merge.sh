@@ -377,7 +377,10 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       needsTry=true
     fi
     if [ "$personTested" = "true" ]; then
-      hasCheck=$labelTest changesAddOn=false needsTry=$labelTry
+      # Its labels say which test it needs; a change to builtin-scripts/,
+      # which no check runs, still needs a try by hand, as for the bot.
+      hasCheck=$labelTest changesAddOn=false
+      [ "$labelTry" = "true" ] && needsTry=true
     fi
     if [ "$isBot" = "true" ] && [ "${RELEASE_FIX:-}" != "false" ]; then
       fixes=$(printf '%s\n' "$body" \
@@ -505,7 +508,7 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
         fi
       fi
       if [ "$needsTry" = "true" ] && [ -z "$worksBy" ]; then
-        echo "skip: waiting for a trusted tester to try $headOid by hand (needs-try)"
+        echo "skip: waiting for a trusted tester to try $headOid by hand (needs-try, or it changes builtin-scripts/)"
         echo "::endgroup::"; continue
       fi
       [ -z "$passedTests" ] || tested="a trusted tester passed its checks ($passedTests)"
