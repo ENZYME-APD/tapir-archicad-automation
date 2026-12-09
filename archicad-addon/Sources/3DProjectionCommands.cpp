@@ -1733,7 +1733,7 @@ static GS::ObjectState Create3DWindowSettingsObjectState (const API_3DWindowInfo
         "zoomDispY", windowInfo.zoomDispY);
 }
 
-// Archicad 28 and 30 reset the zoom of a resized 3D window after Set3DWindowSettings has
+// Archicad 25 to 30 reset the zoom of a resized 3D window after Set3DWindowSettings has
 // answered (#3831): the zoom the command applies again after the resize reads back kept in the
 // same call, and the next call reads it reset (the scale fitted to the window). ACAPI_View_Rebuild
 // (5b096ff86) or ACAPI_View_Redraw after the resize did not change that (AC30). Tapir does not write the zoom again in a

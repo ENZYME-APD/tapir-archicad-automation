@@ -4271,7 +4271,11 @@ GS::ObjectState SaveAsModuleFileCommand::Execute (const GS::ObjectState& paramet
     }
     const GSErrCode err = ACAPI_ProjectOperation_SaveAsModuleFile (&location, heads.IsEmpty () ? nullptr : &heads);
     if (switched) {
-        ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+        const GSErrCode backErr = ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+        if (backErr != NoError) {
+            return CreateFailedExecutionResult (backErr, GS::UniString (err == NoError ? "The module file was saved" : "The module file was not saved") +
+                GS::UniString::Printf (", but the 3D model's database could not be made current again after the save from the floor plan (error code %d): the floor plan is the current database now.", static_cast<int> (backErr)));
+        }
     }
     if (err == APIERR_BADDATABASE) {
         return CreateFailedExecutionResult (err, "Failed to save the module file: Archicad saves a module only from a floor plan, section, elevation or detail, and the current window is none of these. Change to one of them (ChangeWindow), or use the 3D window, from which the floor plan is used.");

@@ -1,6 +1,6 @@
 {
   "title": "SaveAsModuleFile saves a module with the 3D window in front, from the floor plan, and leaves the 3D window in front (Archicad answers APIERR_BADDATABASE for the 3D model's database)",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "minArchicad": "27",
   "steps": [
     {
@@ -8,7 +8,7 @@
       "command": "GetCurrentWindowType",
       "creates": false,
       "params": {},
-      "save": { "window0": "currentWindowType", "database0": "databaseId" }
+      "save": { "window0": "currentWindowType", "database0": "databaseId", "database0Guid": "databaseId.guid" }
     },
     {
       "id": "the temporary folder",
@@ -71,7 +71,10 @@
       "command": "GetCurrentWindowType",
       "creates": false,
       "params": {},
-      "expect": [ { "path": "currentWindowType", "eq": "${window0}", "name": "the window the check started in" } ]
+      "expect": [
+        { "path": "currentWindowType", "eq": "${window0}", "name": "the window the check started in" },
+        { "path": "databaseId.guid", "eq": "${database0Guid}", "name": "its database" }
+      ]
     }
   ],
   "teardown": [
