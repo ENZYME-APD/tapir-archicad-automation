@@ -38,7 +38,9 @@
       "expect": [
         { "path": "schemaLoading.schemas", "gt": 700, "name": "commands with an input schema" },
         { "path": "schemaLoading.full.failed", "eq": 0, "name": "every schema as before reads" },
+        { "path": "schemaLoading.full.failedCommands", "eq": [], "name": "schemas as before that do not read, with Archicad's reason (#3832)" },
         { "path": "schemaLoading.compact.failed", "eq": 0, "name": "every compact schema reads" },
+        { "path": "schemaLoading.compact.failedCommands", "eq": [], "name": "compact schemas that do not read, with Archicad's reason" },
         { "path": "schemaLoading.full.bytes", "gt": 0, "name": "schema text as before, bytes" },
         { "path": "schemaLoading.compact.bytes", "gt": 0, "name": "compact schema text, bytes" },
         { "expr": "${compactBytes} / ${fullBytes}", "lt": 0.5, "name": "compact text / text as before" },

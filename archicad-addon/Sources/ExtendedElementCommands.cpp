@@ -1075,6 +1075,10 @@ static const char* DimensionSettingsSchemaProperties = R"(
                             "type": "boolean",
                             "description": "Optional: show only the dimension texts, without the dimension and witness lines (API onlyDimensionText). Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
                         },
+                        "textLeaderLine": {
+                            "type": "boolean",
+                            "description": "Optional: whether the dimension texts have a leader line (API defNote.useLeaderLine), applied to every witness point (on creation after favoriteName). While a text has one, Archicad places it at the end of the leader line and its own position and angle are not used. A text that gets a leader line here gets one from its witness point's place on the dimension line to where the text was (on the dimension line for a new dimension), and its position is fixed; drag the leader line in Archicad to move it. The dimension is read back, and an item fails when a witness point's text did not keep the value (Archicad keeps it there, while it drops the dimension's own defNote.useLeaderLine when it creates a dimension)."
+                        },
                         "openingHeightsInChain": {
                             "type": "boolean",
                             "description": "Optional opening heights in the dimension chain, from the Dimension Details panel of the Dimension Settings (API detailedHoleDim): the heights of the doors and windows dimensioned are shown with the chain. Without it a new dimension gets the setting of favoriteName or of the Dimension tool defaults."
@@ -1089,7 +1093,7 @@ static const char* DimensionSettingsSchemaProperties = R"(
                         },
                         "textBox": {
                             "$ref": "#/DimensionNote",
-                            "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set: on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
+                            "description": "Optional text box of the dimension texts (API defNote): angle, background, frame, alignment and the leader line style, applied to every witness point (on creation after favoriteName). Only the fields given change. textBox.frame is the same setting as textFrame; giving both with different values is an error. The dimension is read back, and a field Archicad did not keep fails the item. The DevKit turns a dimension text only at a fixed position and gives the leader line settings to a text with a leader line (API_NoteType fixPos, useLeaderLine), which these settings do not set (textLeaderLine gives the texts a leader line): on Archicad 29 the texts Archicad places itself kept neither textAngle, arrowVisible nor anchorAtTextEnd, and such an item fails (#3422)."
                         },
                         "textFillOrder": {
                             "type": "string",
@@ -1447,6 +1451,11 @@ static GS::Optional<GS::ObjectState> ApplyDimensionSettings (const GS::ObjectSta
         }
     }
 
+    // Whether the dimension texts have a leader line (#3794), in defNote like the other text settings.
+    if (data.Get ("textLeaderLine", element.dimension.defNote.useLeaderLine) && mask != nullptr) {
+        ACAPI_ELEMENT_MASK_SET (*mask, API_DimensionType, defNote.useLeaderLine);
+    }
+
     bool openingHeightsInChain = false;
     if (data.Get ("openingHeightsInChain", openingHeightsInChain)) {
         element.dimension.detailedHoleDim = openingHeightsInChain;
@@ -1585,13 +1594,14 @@ static bool ApplyDimensionSettingsToWitnessPoints (const GS::ObjectState& data, 
     const bool hasTextStyle = hasFont || hasFace || hasWidthFactor || hasSpacingFactor;
     const bool hasWitnessForm = data.Contains ("defaultWitnessForm");
     const bool hasWitnessVal = data.Contains ("defaultWitnessVal");
+    const bool hasTextLeaderLine = data.Contains ("textLeaderLine");
     const GS::ObjectState* textBox = data.Get ("textBox");
 #ifdef ServerMainVers_3000
     const GS::ObjectState* extension = data.Get ("witnessExtensionLine");
 #else
     const GS::ObjectState* extension = nullptr;
 #endif
-    if (!hasTextHeight && !hasTextPen && !hasTextFrame && !hasTextStyle && !hasWitnessForm && !hasWitnessVal && textBox == nullptr && extension == nullptr) {
+    if (!hasTextHeight && !hasTextPen && !hasTextFrame && !hasTextStyle && !hasWitnessForm && !hasWitnessVal && !hasTextLeaderLine && textBox == nullptr && extension == nullptr) {
         return false;
     }
     if (memo.dimElems == nullptr || *memo.dimElems == nullptr) {
@@ -1629,6 +1639,37 @@ static bool ApplyDimensionSettingsToWitnessPoints (const GS::ObjectState& data, 
         if (hasWitnessVal) {
             dimElem.witnessVal = element.dimension.defWitnessVal;
         }
+        if (hasTextLeaderLine) {
+            const bool hadLeaderLine = dimElem.note.useLeaderLine;
+            dimElem.note.useLeaderLine = element.dimension.defNote.useLeaderLine;
+            const bool leaderUnset = dimElem.note.begC.x == 0.0 && dimElem.note.begC.y == 0.0 &&
+                dimElem.note.midC.x == 0.0 && dimElem.note.midC.y == 0.0 &&
+                dimElem.note.endC.x == 0.0 && dimElem.note.endC.y == 0.0;
+            if (dimElem.note.useLeaderLine && (!hadLeaderLine || leaderUnset)) {
+                // With a leader line Archicad ignores pos and noteAngle and places the text by
+                // begC, midC and endC, and the DevKit asks for fixPos (API_NoteType). A point that
+                // had no leader line has no such points, so the text would go to the origin (#3794):
+                // the leader starts at the witness point's place on the dimension line and ends where
+                // the text was (a text Archicad has not placed yet stays on the dimension line).
+                API_Coord onLine = element.dimension.refC;
+                const double dirLength = std::sqrt (element.dimension.direction.x * element.dimension.direction.x +
+                    element.dimension.direction.y * element.dimension.direction.y);
+                if (dirLength > 1e-9) {
+                    const double ux = element.dimension.direction.x / dirLength;
+                    const double uy = element.dimension.direction.y / dirLength;
+                    const double along = (dimElem.base.loc.x - element.dimension.refC.x) * ux + (dimElem.base.loc.y - element.dimension.refC.y) * uy;
+                    onLine.x += along * ux;
+                    onLine.y += along * uy;
+                }
+                const bool hasTextPosition = dimElem.note.pos.x != 0.0 || dimElem.note.pos.y != 0.0;
+                const API_Coord textAt = hasTextPosition ? dimElem.note.pos : onLine;
+                dimElem.note.begC = onLine;
+                dimElem.note.midC.x = (onLine.x + textAt.x) / 2.0;
+                dimElem.note.midC.y = (onLine.y + textAt.y) / 2.0;
+                dimElem.note.endC = textAt;
+                dimElem.note.fixPos = true;
+            }
+        }
         if (textBox != nullptr) {
             CopyDimensionNoteFields (*textBox, element.dimension.defNote, dimElem.note);
         }
@@ -1657,6 +1698,23 @@ static bool ApplyDimensionSettingsToWitnessPoints (const GS::ObjectState& data, 
 }
 
 // Names (each with a leading space) the settings of #3133 given in data that Archicad did not keep:
+// Whether the texts of a linear dimension have a leader line (textLeaderLine, #3794): Archicad keeps
+// it on each witness point's note, but drops the dimension's own defNote.useLeaderLine when it
+// creates a dimension (AC26, AC28 and AC30, also after a second ACAPI_Element_Change). So it is read
+// from the witness points, all of which must have one, and from defNote only without them.
+static bool DimensionTextsHaveLeaderLine (const API_Element& element, const API_ElementMemo* memo)
+{
+    if (memo == nullptr || memo->dimElems == nullptr || *memo->dimElems == nullptr || element.dimension.nDimElem <= 0) {
+        return element.dimension.defNote.useLeaderLine;
+    }
+    for (Int32 i = 0; i < element.dimension.nDimElem; ++i) {
+        if (!(*memo->dimElems)[i].note.useLeaderLine) {
+            return false;
+        }
+    }
+    return true;
+}
+
 // wanted is the dimension as written, got the one read back, gotMemo its witness points (or nullptr).
 // The text box and the witness extension line are also checked on the first witness point, which
 // carries them for its text and its witness line, as ModifyAssociativeDimensions checks the text
@@ -1684,6 +1742,23 @@ static GS::UniString GetDimensionSettingsNotKept (const GS::ObjectState& data, c
     const API_DimElem* firstPoint = nullptr;
     if (gotMemo != nullptr && gotMemo->dimElems != nullptr && *gotMemo->dimElems != nullptr && have.nDimElem > 0) {
         firstPoint = &(*gotMemo->dimElems)[0];
+    }
+
+    if (data.Contains ("textLeaderLine")) {
+        // Every witness point must have the leader line given, or none have it (false).
+        bool kept = true;
+        if (gotMemo != nullptr && gotMemo->dimElems != nullptr && *gotMemo->dimElems != nullptr && have.nDimElem > 0) {
+            for (Int32 i = 0; i < have.nDimElem; ++i) {
+                if ((*gotMemo->dimElems)[i].note.useLeaderLine != want.defNote.useLeaderLine) {
+                    kept = false;
+                }
+            }
+        } else {
+            kept = have.defNote.useLeaderLine == want.defNote.useLeaderLine;
+        }
+        if (!kept) {
+            notKept += " textLeaderLine";
+        }
     }
 
 #ifdef ServerMainVers_3000
@@ -2130,11 +2205,23 @@ static void CheckWitnessPointCoordinates (const GS::Array<WitnessPointCoordinate
 // GetDetailsOfElements in ElementCommands.cpp, so it needs external linkage.
 void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
 {
+    API_ElementMemo memo = {};
+    const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    const bool hasWitnessPoints = element.header.hasMemo && element.dimension.nDimElem > 0 &&
+        ACAPI_Element_GetMemo (element.header.guid, &memo) == NoError && memo.dimElems != nullptr && *memo.dimElems != nullptr;
+
     details.Add ("appearance", DimensionAppearanceToString (element.dimension.dimAppear));
     details.Add ("elevationOrigin", GS::UniString (DimensionOriginToString (element.dimension.ed_origin)));
     details.Add ("elevationMarker", CreateDimensionElevationMarkerObjectState (element));
     details.Add ("dimensionLinePosition", Create2DCoordinateObjectState (element.dimension.refC));
     details.Add ("direction", Create2DCoordinateObjectState (element.dimension.direction));
+    // The 3D placement of the dimension (#3794): where a dimension drawn in a 3D Document has its
+    // chain, its direction and the normal of its plane, and the base point of an arc dimension chain.
+    details.Add ("dimensionLinePosition3D", Create3DCoordinateObjectState (element.dimension.refC3D));
+    details.Add ("direction3D", Create3DCoordinateObjectState (element.dimension.direction3D));
+    details.Add ("planeNormal3D", Create3DCoordinateObjectState (element.dimension.normVect3D));
+    details.Add ("arcBasePoint", Create2DCoordinateObjectState (element.dimension.arcBase.loc));
+    details.Add ("arcBasePoint3D", Create3DCoordinateObjectState (element.dimension.arcBase.loc3D));
     details.Add ("witnessPointCount", static_cast<Int32> (element.dimension.nDimElem));
     details.Add ("linePen", static_cast<Int32> (element.dimension.linPen));
     details.Add ("marker", CreateDimensionMarkerObjectState (element));
@@ -2147,6 +2234,7 @@ void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
     details.Add ("defaultWitnessVal", element.dimension.defWitnessVal);
     details.Add ("staticDimension", element.dimension.defStaticDim);
     details.Add ("onlyDimensionText", element.dimension.onlyDimensionText);
+    details.Add ("textLeaderLine", DimensionTextsHaveLeaderLine (element, hasWitnessPoints ? &memo : nullptr));
     details.Add ("openingHeightsInChain", element.dimension.detailedHoleDim);
     details.Add ("openingHeightsNominal", element.dimension.nominalHoleDim != 0);
     details.Add ("layeredElementDimensions", LayeredElementDimensionsToObjectState (element.dimension.compAutoThick));
@@ -2164,27 +2252,23 @@ void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
     // writes, so the list read can be sent back. The custom text only while it is shown, and the
     // text position only for a text moved by hand: sending it fixes the text there. Left out when
     // the witness points cannot be read, as ModifyAssociativeDimensions refuses an empty list.
-    if (element.header.hasMemo && element.dimension.nDimElem > 0) {
-        API_ElementMemo memo = {};
-        const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-        if (ACAPI_Element_GetMemo (element.header.guid, &memo) == NoError && memo.dimElems != nullptr && *memo.dimElems != nullptr) {
-            const auto& witnessPointTexts = details.AddList<GS::ObjectState> ("witnessPointTexts");
-            const GS::Optional<GS::UniString> measuredValueKeyword = GetMeasuredValueKeyword ();
-            for (Int32 i = 0; i < element.dimension.nDimElem; ++i) {
-                const API_NoteType& note = (*memo.dimElems)[i].note;
-                const bool isCustomText = note.contentType == API_NoteContent_Custom;
-                GS::ObjectState witnessPointText;
-                witnessPointText.Add ("index", i);
-                witnessPointText.Add ("content", GS::UniString (isCustomText ? "CustomText" : "MeasuredValue"));
-                if (isCustomText) {
-                    witnessPointText.Add ("customText", GetDimensionNoteTextWithPlaceholder (note, measuredValueKeyword));
-                }
-                witnessPointText.Add ("superscript", (note.effectBits & APIEffect_SuperScript) != 0);
-                if (note.fixPos) {
-                    witnessPointText.Add ("textPosition", Create2DCoordinateObjectState (note.pos));
-                }
-                witnessPointTexts (witnessPointText);
+    if (hasWitnessPoints) {
+        const auto& witnessPointTexts = details.AddList<GS::ObjectState> ("witnessPointTexts");
+        const GS::Optional<GS::UniString> measuredValueKeyword = GetMeasuredValueKeyword ();
+        for (Int32 i = 0; i < element.dimension.nDimElem; ++i) {
+            const API_NoteType& note = (*memo.dimElems)[i].note;
+            const bool isCustomText = note.contentType == API_NoteContent_Custom;
+            GS::ObjectState witnessPointText;
+            witnessPointText.Add ("index", i);
+            witnessPointText.Add ("content", GS::UniString (isCustomText ? "CustomText" : "MeasuredValue"));
+            if (isCustomText) {
+                witnessPointText.Add ("customText", GetDimensionNoteTextWithPlaceholder (note, measuredValueKeyword));
             }
+            witnessPointText.Add ("superscript", (note.effectBits & APIEffect_SuperScript) != 0);
+            if (note.fixPos) {
+                witnessPointText.Add ("textPosition", Create2DCoordinateObjectState (note.pos));
+            }
+            witnessPointTexts (witnessPointText);
         }
     }
 }
@@ -18270,6 +18354,11 @@ GS::Optional<GS::UniString> GetOpeningDetailsCommand::GetRawResponseSchema () co
                                             "type": "array",
                                             "description": "The vertices of the opening's polygon, in the plane of xAxis and yAxis, measured from anchorPoint (the origin of the opening's own coordinate system). Left out when the opening has no polygon.",
                                             "items": { "$ref": "#/Coordinate2D" }
+                                        },
+                                        "polygonArcs": {
+                                            "type": "array",
+                                            "description": "The arcs of the opening's polygon, one per curved edge, with begIndex and endIndex 0-based into polygon (the closing edge is from the last vertex to 0); an edge not listed is straight. Given with polygon, empty when every edge is straight.",
+                                            "items": { "$ref": "#/PolyArc" }
                                         }
                                     },
                                     "additionalProperties": false,
@@ -18567,6 +18656,22 @@ GSErrCode GetOpeningExtrusionBody (const API_Guid& openingGuid, OpeningExtrusion
     return NoError;
 }
 
+// The curved edges of an opening's polygon, as GetOpeningDetails reports them in polygonArcs: begIndex
+// and endIndex 0-based in the order of the polygon's vertices, the closing edge from the last one to 0.
+static GS::Array<GS::ObjectState> GetOpeningPolygonArcs (const Geometry::Polygon2D& polygon)
+{
+    GS::Array<GS::ObjectState> arcs;
+    const Int32 nVertices = (Int32) polygon.GetVertexNum ();
+    Int32 index = 0;
+    for (auto it = polygon.BeginVertex (); it != polygon.EndVertex (); ++it, ++index) {
+        const auto edgeIt = polygon.GetNextEdge (it);
+        if (!edgeIt->IsStraight ()) {
+            arcs.Push (GS::ObjectState ("begIndex", index, "endIndex", nVertices > 0 ? (index + 1) % nVertices : 0, "arcAngle", edgeIt->GetArcAngle ()));
+        }
+    }
+    return arcs;
+}
+
 static GS::ObjectState GetOpeningDetails (const API_Guid& openingGuid)
 {
     using ACAPI::Element::Opening;
@@ -18613,6 +18718,7 @@ static GS::ObjectState GetOpeningDetails (const API_Guid& openingGuid)
             const Point2D& coord = it->GetCoord ();
             vertices (Create2DCoordinateObjectState (API_Coord { coord.x, coord.y }));
         }
+        geometryOs.Add ("polygonArcs", GetOpeningPolygonArcs (*polygon));
     }
     details.Add ("geometry", geometryOs);
 
@@ -18731,6 +18837,11 @@ GS::Optional<GS::UniString> SetOpeningDetailsCommand::GetInputParametersSchema (
                             "description": "The new shape of the opening, in the plane of the xAxis and yAxis returned by GetOpeningDetails. Archicad keeps only the shape: it places the polygon on the opening's anchor point by the opening's anchor (extrusionParameters.anchor), so with the Center anchor the polygon is centred on the anchor point, and an offset in the given coordinates is dropped. The polygon does not move the opening; GetOpeningDetails reads it back measured from the anchor point.",
                             "items": { "$ref": "#/Coordinate2D" },
                             "minItems": 3
+                        },
+                        "polygonArcs": {
+                            "type": "array",
+                            "description": "The curved edges of the new polygon, for an arched or round opening: begIndex and endIndex are 0-based indices into polygon of the two ends of one edge (consecutive vertices, the closing edge from the last vertex to 0) and arcAngle the arc's angle, as GetOpeningDetails and GetDetailsOfElements return them. Only taken with polygon; the edges not listed are straight. An opening that Archicad keeps without the arcs is reported as an error.",
+                            "items": { "$ref": "#/PolyArc" }
                         },
                         "transformation": {
                             "type": "array",
@@ -18975,7 +19086,11 @@ static GS::ObjectState SetOpeningDetails (const GS::ObjectState& data)
     const std::vector<ACAPI::UniqueID> removeCutElements = GetUniqueIDsFromElementsArray (data, "removeCutElements");
 
     std::optional<Geometry::Polygon2D> polygon;
+    USize expectedArcCount = 0;
     GS::Array<GS::ObjectState> polygonCoordinates;
+    if (data.Contains ("polygonArcs") && !data.Contains ("polygon")) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "The 'polygonArcs' are only taken with the 'polygon' they belong to.");
+    }
     if (data.Get ("polygon", polygonCoordinates)) {
         if (polygonCoordinates.GetSize () < 3) {
             return CreateFailedExecutionResult (APIERR_BADPARS, "The 'polygon' must have at least 3 vertices.");
@@ -18985,7 +19100,39 @@ static GS::ObjectState SetOpeningDetails (const GS::ObjectState& data)
             const API_Coord coord = Get2DCoordinateFromObjectState (coordinate);
             polygonCorners.Push (Point2D (coord.x, coord.y));
         }
-        auto polygons = Geometry::Polygon2D::Create (polygonCorners, 0 /*Geometry::PolyCreateFlags*/);
+        // Each arc goes on the edge it names, forward (i -> i+1, 0-based), at most one per edge.
+        GS::Array<PolyArcRec> polygonArcs;
+        GS::Array<GS::ObjectState> polygonArcItems;
+        data.Get ("polygonArcs", polygonArcItems);
+        const Int32 nVertices = (Int32) polygonCorners.GetSize ();
+        for (UIndex i = 0; i < polygonArcItems.GetSize (); ++i) {
+            Int32 begIndex = -1;
+            Int32 endIndex = -1;
+            double arcAngle = 0.0;
+            polygonArcItems[i].Get ("begIndex", begIndex);
+            polygonArcItems[i].Get ("endIndex", endIndex);
+            polygonArcItems[i].Get ("arcAngle", arcAngle);
+            Int32 edgeBeg = 0;
+            Int32 edgeEnd = 0;
+            bool reversed = false;
+            if (!GetProfileContourArcEdge (begIndex, endIndex, nVertices, edgeBeg, edgeEnd, reversed)) {
+                return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("polygonArcs[%u]: begIndex %d and endIndex %d are not the two ends of one edge of the polygon; they must be consecutive vertices (0 to %d), and the closing edge is %d -> 0.",
+                    (unsigned) i, (int) begIndex, (int) endIndex, (int) nVertices - 1, (int) nVertices - 1));
+            }
+            if (std::abs (arcAngle) < EPS) {
+                return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("polygonArcs[%u]: arcAngle must not be 0; leave a straight edge out of polygonArcs.", (unsigned) i));
+            }
+            for (const PolyArcRec& arc : polygonArcs) {
+                if ((Int32) arc.begIndex == edgeBeg) {
+                    return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("polygonArcs[%u]: the edge from vertex %d has more than one arc.", (unsigned) i, (int) edgeBeg));
+                }
+            }
+            polygonArcs.Push (PolyArcRec ((UIndex) edgeBeg, (UIndex) edgeEnd, reversed ? -arcAngle : arcAngle));
+        }
+        expectedArcCount = polygonArcs.GetSize ();
+        auto polygons = polygonArcs.IsEmpty ()
+            ? Geometry::Polygon2D::Create (polygonCorners, 0 /*Geometry::PolyCreateFlags*/)
+            : Geometry::Polygon2D::Create (polygonCorners, polygonArcs, Geometry::PolyCreateFlags_IdxRefInArcFromZero);
         if (polygons.IsEmpty ()) {
             return CreateFailedExecutionResult (APIERR_BADPARS, "The 'polygon' is not a valid polygon.");
         }
@@ -19070,6 +19217,15 @@ static GS::ObjectState SetOpeningDetails (const GS::ObjectState& data)
     }
     if (modifyResult.IsErr ()) {
         return CreateFailedExecutionResult (modifyResult.UnwrapErr ().kind, "Failed to modify the opening: " + GS::UniString (modifyResult.UnwrapErr ().text.c_str ()));
+    }
+    if (expectedArcCount > 0) {
+        // The arcs only count when Archicad kept them: read the polygon back.
+        ACAPI::Result<Opening> changed = Opening::Get (CreateUniqueIDFromGuid (GetGuidFromObjectState (*elementId)));
+        const std::optional<Geometry::Polygon2D> changedPolygon = changed.IsOk () ? changed->GetOpeningGeometry ().GetPolygon () : std::nullopt;
+        const USize keptArcCount = changedPolygon.has_value () ? GetOpeningPolygonArcs (*changedPolygon).GetSize () : 0;
+        if (keptArcCount != expectedArcCount) {
+            return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Archicad kept %u of the %u arcs of the polygon; the opening was changed, but its outline is not the one given.", (unsigned) keptArcCount, (unsigned) expectedArcCount));
+        }
     }
     return CreateSuccessfulExecutionResult ();
 }

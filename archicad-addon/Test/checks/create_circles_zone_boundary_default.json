@@ -56,6 +56,9 @@
         ]
       },
       "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Circle", "name": "the source is a Circle, not an Arc (#3814)" },
+        { "path": "detailsOfElements[1].type", "eq": "Circle", "name": "the circle from the favorite is a Circle (#3814)" },
+        { "path": "detailsOfElements[2].type", "eq": "Circle", "name": "the second circle from the favorite is a Circle (#3814)" },
         { "path": "detailsOfElements[0].details.roomSeparator", "eq": true, "name": "roomSeparator true applied" },
         { "path": "detailsOfElements[1].details.roomSeparator", "eq": true, "name": "without roomSeparator the favorite's zone boundary setting is kept, as the schema now says" },
         { "path": "detailsOfElements[2].details.roomSeparator", "eq": false, "name": "roomSeparator false overrides the favorite" }

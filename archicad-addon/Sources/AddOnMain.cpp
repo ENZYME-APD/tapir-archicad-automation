@@ -363,7 +363,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CloseWindowsCommand> (
             applicationCommands, "1.8.0",
-            "Closes the windows of the given databases (for example layouts, sections or details opened earlier with ChangeWindow), with one execution result per window; a window Archicad cannot close gets a failed result. Requires Archicad 27 or later."
+            "Closes the windows of the given databases, with one execution result per window. The Archicad API only closes the text and drawing windows an add-on opened itself, so the floor plan, 3D, section, elevation, detail, worksheet, layout and other Archicad windows (also those opened with ChangeWindow) get a failed result that says so; close those in Archicad. Requires Archicad 27 or later."
         );
         err |= RegisterCommand<RebuildCurrentDatabaseCommand> (
             applicationCommands, "1.8.0",
@@ -1316,7 +1316,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<ModifyAssociativeDimensionsCommand> (
             elementCommands, "2.0.0",
-            "Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), the opening heights and the layered element dimensioning, with the same keys as the dimension creation commands. The text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which can contain the measured value), superscript, the text position and the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys. witnessPointCoordinates moves single static witness points (not attached to an element), while the other points of the chain stay. The dimension is read back, and a setting Archicad did not keep fails the item. Archicad does not keep (#3422): staticDimension, which follows the witness points (static when they are all coordinates); layeredElementDimensions; textPlacement.advanced without the Centered method; and textBox.textAngle, arrowVisible and anchorAtTextEnd on the texts Archicad places itself. Not written: the witness points attached to elements, the dimension line position and direction (use MoveElements)."
+            "Changes the settings of existing linear dimensions (the Dimension tool's elements, also in sections): the dimension type, the elevation origin and elevation marker, the line pen, the marker type, pen and size, the text placement method, the text height, pen, frame, font and style (bold, italic, underline), the text box of the texts (textBox, DimensionNote: angle, background, frame, alignment and leader line style), the drawing order of the texts' fill (textFillOrder, from Archicad 27), the witness line form and value, the witness extension line and the clipping of the dimension and witness lines (witnessExtensionLine, clipDimensionLine, clipWitnessLine, from Archicad 30), whether the texts have a leader line (textLeaderLine), the opening heights and the layered element dimensioning, with the same keys as the dimension creation commands. The text and witness line settings are applied to every witness point. witnessPointTexts sets the text of single witness points: the measured value or a custom text (which can contain the measured value), superscript, the text position and the reset to the automatic text position; GetDetailsOfElements reads them back with the same keys. witnessPointCoordinates moves single static witness points (not attached to an element), while the other points of the chain stay. The dimension is read back, and a setting Archicad did not keep fails the item. Archicad does not keep (#3422): staticDimension, which follows the witness points (static when they are all coordinates); layeredElementDimensions; textPlacement.advanced without the Centered method; and textBox.textAngle, arrowVisible and anchorAtTextEnd on the texts Archicad places itself. Not written: the witness points attached to elements, the dimension line position and direction (use MoveElements)."
         );
         err |= RegisterCommand<GetDimensionDataCommand> (
             elementCommands, "1.5.0",
@@ -1396,7 +1396,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateLabelsCommand> (
             elementCommands, "1.2.5",
-            "Creates Label elements based on the given parameters, optionally on a given layer. A Symbol label can name its label library part in libraryPartName; it starts from the Symbol label settings of the Label tool default or of the favorite in favoriteName. A text label given neither text nor runs keeps the content of the favorite or of the Label tool's current settings, autotext included; with parentElementId and no coordinates this is Document > Label Selected Items: an associative label at its default position."
+            "Creates Label elements based on the given parameters, optionally on a given layer. A Symbol label can name its label library part in libraryPartName; it starts from the Symbol label settings of the Label tool default or of the favorite in favoriteName, or, when those are a Text label, from the Object tool defaults with the part of libraryPartName. A text label given neither text nor runs keeps the content of the favorite or of the Label tool's current settings, autotext included; with parentElementId and no coordinates this is Document > Label Selected Items: an associative label at its default position."
         );
         err |= RegisterCommand<CreateTextsCommand> (
             elementCommands, "1.5.0",
@@ -1626,7 +1626,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetModelExtentCommand> (
             elementCommands, "2.0.0",
-            "Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in Window would show. Archicad gives it from the 3D window; from other windows, such as the floor plan, the command reads it from the 3D model database without changing the visible window, and fails, saying so, when Archicad still refuses."
+            "Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in Window would show. Archicad gives it from the 3D window; from other windows, such as the floor plan, the command reads it from the 3D model database, or, where Archicad refuses that, opens the 3D window for the moment it reads it and then makes the previous window current again; it fails, saying so, when Archicad still refuses."
         );
         err |= RegisterCommand<AddElementNotificationClientCommand> (
             elementCommands, "1.2.8",
@@ -3512,7 +3512,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<ModifyMEPPreferenceTablesCommand> (
             mepCommands, "1.8.0",
-            "Modifies the MEP preference tables of a domain, in the shape GetMEPPreferenceTables returns them: adds tables, changes their names, segmentation lengths (from Archicad 29) and row values and descriptions, deletes or empties rows, adds rows to the rectangular duct and cable carrier tables, deletes tables, deletes reference ids from the reference set, and adds and deletes angles of the angle set (from Archicad 29). Each table is changed in one undoable step. Available from Archicad 28."
+            "Modifies the MEP preference tables of a domain, in the shape GetMEPPreferenceTables returns them: adds tables, changes their names, segmentation lengths (from Archicad 29) and row values and descriptions, deletes or empties rows, adds rows to the rectangular duct and cable carrier tables, deletes tables, adds reference ids to and deletes them from the reference set, and adds and deletes angles of the angle set (from Archicad 29). Each table is changed in one undoable step. Available from Archicad 28."
         );
         err |= RegisterCommand<GetMEPSystemGroupsCommand> (
             mepCommands, "1.7.2",

@@ -210,6 +210,10 @@
     'Read the text of the Session Report window': 'Leer el texto de la ventana Session Report',
     'Open the window for the user with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> and windowType \'Report\' (from Archicad 26).':
         'Abra la ventana para el usuario con <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> y windowType \'Report\' (desde Archicad 26).',
+    'Close a window or tab of Archicad, such as a layout, section or worksheet':
+        'Cerrar una ventana o pestaña de Archicad, como un plano de presentación, una sección o una hoja de trabajo',
+    'Close it in Archicad. A script can switch to another window with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a>; <a href="../archicad-addon/#CloseWindows">CloseWindows</a> says the window cannot be closed.':
+        'Ciérrela en Archicad. Un script puede pasar a otra ventana con <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a>; <a href="../archicad-addon/#CloseWindows">CloseWindows</a> indica que la ventana no se puede cerrar.',
     'Get the outcome of an Action Center check': 'Obtener el resultado de una comprobación del Action Center',
     'Run the check with <a href="../archicad-addon/#RunActionCenterChecks">RunActionCenterChecks</a>; Archicad shows the Action Center when it found an issue. For the hotlink check, read the state of each source with <a href="../archicad-addon/#GetHotlinkSourceStatus">GetHotlinkSourceStatus</a> (from Archicad 27).':
         'Ejecute la comprobación con <a href="../archicad-addon/#RunActionCenterChecks">RunActionCenterChecks</a>; Archicad muestra el Action Center cuando encuentra un problema. Para la comprobación de hotlinks, lea el estado de cada origen con <a href="../archicad-addon/#GetHotlinkSourceStatus">GetHotlinkSourceStatus</a> (desde Archicad 27).',

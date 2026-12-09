@@ -238,10 +238,10 @@ GS::ObjectState CreateAnalyticalVisibilitySettingsObjectState (const API_AM_Visi
     for (const VisibilityFlag& flag : AnalyticalVisibilityFlags) {
         settingsOS.Add (flag.name, settings.*(flag.field));
     }
+    // Archicad can hold a load visibility mode the API has no name for (#3843): answer it as Unknown
+    // rather than leaving the field out.
     const char* loadVisibilityMode = EnumToString (AnalyticalLoadVisibilityModeNames, settings.loadVisibilityMode);
-    if (loadVisibilityMode != nullptr) {
-        settingsOS.Add ("loadVisibilityMode", GS::UniString (loadVisibilityMode));
-    }
+    settingsOS.Add ("loadVisibilityMode", GS::UniString (loadVisibilityMode != nullptr ? loadVisibilityMode : "Unknown"));
     return settingsOS;
 }
 #endif
@@ -1195,21 +1195,29 @@ GS::Optional<GS::ObjectState> GetElementOfType (const API_Guid& elemGuid, const 
     return GS::NoValue;
 }
 
-// Creates one element of the given type from the tool defaults; setElement fills it from the support
-// or link (SetElementFromSupport and SetElementFromLink set the type and the external element data).
-// No memo is read or passed, as in the DevKit's StructuralAnalyticalModel_Test: the memo of the defaults
-// carries the default support or link in its externalElemData, which refers to no member; with that memo
-// ACAPI_Element_Create threw and the whole command failed with APIERR_COMMANDFAILED (#3606).
+// Creates one element of the given type; setElement fills it from the support or link (SetElementFromSupport
+// and SetElementFromLink set the type and the external element data). It is built as in the DevKit's
+// StructuralAnalyticalModel_Test: a new element, no memo, renovation status Existing in no renovation filter;
+// of the tool defaults only the layer is taken. The memo of the defaults carries the default support or link,
+// which refers to no member (#3606), and even without it ACAPI_Element_Create threw on a plain point support in
+// Archicad 28 and 30 German with the rest of the defaults' header, such as a renovation filter the element
+// would appear only in (#3842).
 template <typename SetElement>
 GS::ObjectState CreateAnalyticalElement (const API_Guid& classID, const char* typeName, const SetElement& setElement)
 {
-    API_Element element = {};
-    element.header.type = API_ElemType (classID);
-    GSErrCode err = ACAPI_Element_GetDefaults (&element, nullptr);
+    API_Element defaults = {};
+    defaults.header.type = API_ElemType (classID);
+    GSErrCode err = ACAPI_Element_GetDefaults (&defaults, nullptr);
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to get the defaults of the %s.", typeName));
     }
-    UseArchicadLayerForMissingDefaultLayer (element.header, nullptr);
+    UseArchicadLayerForMissingDefaultLayer (defaults.header, nullptr);
+
+    API_Element element = {};
+    element.header.type = API_ElemType (classID);
+    element.header.layer = defaults.header.layer;
+    element.header.renovationStatus = API_ExistingStatus;
+    element.header.renovationFilterGuid = APINULLGuid;
     err = setElement (element);
     if (err != NoError) {
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to fill the %s element.", typeName));
@@ -1219,6 +1227,50 @@ GS::ObjectState CreateAnalyticalElement (const API_Guid& classID, const char* ty
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to create the %s.", typeName));
     }
     return CreateElementIdObjectState (element.header.guid);
+}
+
+// Creates the items of CreateAnalyticalSupports or CreateAnalyticalLinks in one undo step; createItem (i) creates
+// item i and returns its result item. When Archicad throws while it creates one, ACAPI_CallUndoableCommand returns
+// APIERR_COMMANDFAILED and the step loses every item, so one item failed the whole command (#3842). Then each item
+// without an element is created again in an undo step of its own: the one Archicad throws on gets an error item
+// of its own, and the others are created. An item whose element is still there after the failed step is kept, not
+// created twice, and an error item of the first step (which made nothing) is kept as it is.
+template <typename CreateItem>
+GSErrCode CreateAnalyticalItems (const char* undoString, const char* typeName, UIndex count, const CreateItem& createItem, GS::Array<GS::ObjectState>& results)
+{
+    GS::Array<GS::ObjectState> batch;
+    const GSErrCode err = ACAPI_CallUndoableCommand (undoString, [&] () -> GSErrCode {
+        for (UIndex i = 0; i < count; ++i) {
+            batch.Push (createItem (i));
+        }
+        return NoError;
+    });
+    if (err != APIERR_COMMANDFAILED) {
+        results = batch;
+        return err;
+    }
+
+    for (UIndex i = 0; i < count; ++i) {
+        if (i < batch.GetSize ()) {
+            const API_Guid guid = GetGuidFromElementsArrayItem (batch[i]);
+            API_Elem_Head head = {};
+            head.guid = guid;
+            if (guid == APINULLGuid || ACAPI_Element_GetHeader (&head) == NoError) {
+                results.Push (batch[i]);
+                continue;
+            }
+        }
+        GS::ObjectState result;
+        const GSErrCode itemErr = ACAPI_CallUndoableCommand (undoString, [&] () -> GSErrCode {
+            result = createItem (i);
+            return NoError;
+        });
+        if (itemErr != NoError) {
+            result = CreateErrorResponse (itemErr, GS::UniString::Printf ("Archicad failed while it created the %s, and created none.", typeName));
+        }
+        results.Push (result);
+    }
+    return NoError;
 }
 
 // Loads are read from and written to their API_Element with the *FromElement and SetElementFrom*
@@ -2737,6 +2789,9 @@ GS::ObjectState SetAnalyticalVisibilitySettingsCommand::Execute (const GS::Objec
         settingsOS->Get (flag.name, settings.*(flag.field));
     }
     GS::UniString loadVisibilityMode;
+    if (settingsOS->Get ("loadVisibilityMode", loadVisibilityMode) && loadVisibilityMode == "Unknown") {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "loadVisibilityMode Unknown cannot be set: give FilterByActive, HideAll or ShowAll.");
+    }
     if (settingsOS->Get ("loadVisibilityMode", loadVisibilityMode) && !EnumFromString (AnalyticalLoadVisibilityModeNames, loadVisibilityMode, settings.loadVisibilityMode)) {
         return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("Unknown loadVisibilityMode '%T'.", loadVisibilityMode.ToPrintf ()));
     }
@@ -2764,9 +2819,15 @@ GS::ObjectState SetAnalyticalVisibilitySettingsCommand::Execute (const GS::Objec
             notKept += GS::UniString (" ") + flag.name + (kept.*(flag.field) ? " is true." : " is false.");
         }
     }
+    // A given load mode that reads back as anything else, also a value the API has no name for (#3843),
+    // was not kept. The raw value is named so what Archicad holds can be told apart.
     if (settingsOS->Contains ("loadVisibilityMode") && kept.loadVisibilityMode != settings.loadVisibilityMode) {
         const char* keptName = EnumToString (AnalyticalLoadVisibilityModeNames, kept.loadVisibilityMode);
-        notKept += GS::UniString (" loadVisibilityMode is ") + (keptName != nullptr ? keptName : "unknown") + ".";
+        if (keptName != nullptr) {
+            notKept += GS::UniString (" loadVisibilityMode is ") + keptName + ".";
+        } else {
+            notKept += GS::UniString::Printf (" loadVisibilityMode is Unknown (value %d, which the Archicad API has no name for).", static_cast<int> (kept.loadVisibilityMode));
+        }
     }
     if (!notKept.IsEmpty ()) {
         return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not keep every given visibility setting:" + notKept);
@@ -4498,7 +4559,7 @@ GS::Optional<GS::UniString> SetAnalyticalReleasesCommand::GetInputParametersSche
         "properties": {
             "releases": {
                 "type": "array",
-                "description": "The element and its new release, as GetAnalyticalReleases returns it. The release replaces the element's release as a whole.",
+                "description": "The element and its new release, as GetAnalyticalReleases returns it. The release replaces the element's release as a whole. The release of a beam or column has one release description for each end (partRefType BegVertex and EndVertex); a release without them is refused. Rigid at every component is no hinge.",
                 "items": {
                     "$ref": "#/ElementAnalyticalRelease"
                 }
@@ -4558,7 +4619,15 @@ GS::ObjectState SetAnalyticalReleasesCommand::Execute (const GS::ObjectState& pa
 
             const GSErrCode err = TAPIR_SetAnalyticalRelease (elemGuid, release);
             if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, "Failed to set the release of the element."));
+                bool hasBegVertex = false;
+                bool hasEndVertex = false;
+                for (const API_AnalyticalReleaseDescription& description : release.releaseDescriptions) {
+                    hasBegVertex |= description.amPartRef.partRefType == API_AMPartRef_BegVertex;
+                    hasEndVertex |= description.amPartRef.partRefType == API_AMPartRef_EndVertex;
+                }
+                executionResults (CreateFailedExecutionResult (err, hasBegVertex && hasEndVertex ?
+                    "Archicad refused the release of the element." :
+                    "Archicad refused the release of the element. The release of a beam or column describes both of its ends: one release description with partRefType BegVertex and one with EndVertex."));
                 continue;
             }
             executionResults (CreateSuccessfulExecutionResult ());
@@ -5282,22 +5351,22 @@ GS::ObjectState CreateAnalyticalSupportsCommand::Execute (const GS::ObjectState&
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
 
 #ifdef ServerMainVers_2600
-    const GSErrCode undoErr = ACAPI_CallUndoableCommand ("Create Analytical Supports", [&] () -> GSErrCode {
-        for (const GS::ObjectState& supportOS : supports) {
-            API_AnalyticalSupportType support {};
-            const GS::Optional<GS::ObjectState> supportError = GetAnalyticalSupportFromObjectState (supportOS, support);
-            if (supportError.HasValue ()) {
-                elements (*supportError);
-                continue;
-            }
-            elements (CreateAnalyticalElement (API_AnalyticalSupportID, "analytical support", [&] (API_Element& element) {
-                return TAPIR_SetElementFromSupport (support, element);
-            }));
+    GS::Array<GS::ObjectState> results;
+    const GSErrCode undoErr = CreateAnalyticalItems ("Create Analytical Supports", "analytical support", supports.GetSize (), [&] (UIndex i) -> GS::ObjectState {
+        API_AnalyticalSupportType support {};
+        const GS::Optional<GS::ObjectState> supportError = GetAnalyticalSupportFromObjectState (supports[i], support);
+        if (supportError.HasValue ()) {
+            return *supportError;
         }
-        return NoError;
-    });
+        return CreateAnalyticalElement (API_AnalyticalSupportID, "analytical support", [&] (API_Element& element) {
+            return TAPIR_SetElementFromSupport (support, element);
+        });
+    }, results);
     if (undoErr != NoError) {
         return CreateErrorResponse (undoErr, "Failed to create the supports.");
+    }
+    for (const GS::ObjectState& result : results) {
+        elements (result);
     }
 #else
     for (UIndex i = 0; i < supports.GetSize (); ++i) {
@@ -5363,22 +5432,22 @@ GS::ObjectState CreateAnalyticalLinksCommand::Execute (const GS::ObjectState& pa
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
 
 #ifdef ServerMainVers_2600
-    const GSErrCode undoErr = ACAPI_CallUndoableCommand ("Create Analytical Links", [&] () -> GSErrCode {
-        for (const GS::ObjectState& linkOS : links) {
-            API_AnalyticalLinkType link {};
-            const GS::Optional<GS::ObjectState> linkError = GetAnalyticalLinkFromObjectState (linkOS, link);
-            if (linkError.HasValue ()) {
-                elements (*linkError);
-                continue;
-            }
-            elements (CreateAnalyticalElement (API_AnalyticalLinkID, "analytical link", [&] (API_Element& element) {
-                return TAPIR_SetElementFromLink (link, element);
-            }));
+    GS::Array<GS::ObjectState> results;
+    const GSErrCode undoErr = CreateAnalyticalItems ("Create Analytical Links", "analytical link", links.GetSize (), [&] (UIndex i) -> GS::ObjectState {
+        API_AnalyticalLinkType link {};
+        const GS::Optional<GS::ObjectState> linkError = GetAnalyticalLinkFromObjectState (links[i], link);
+        if (linkError.HasValue ()) {
+            return *linkError;
         }
-        return NoError;
-    });
+        return CreateAnalyticalElement (API_AnalyticalLinkID, "analytical link", [&] (API_Element& element) {
+            return TAPIR_SetElementFromLink (link, element);
+        });
+    }, results);
     if (undoErr != NoError) {
         return CreateErrorResponse (undoErr, "Failed to create the links.");
+    }
+    for (const GS::ObjectState& result : results) {
+        elements (result);
     }
 #else
     for (UIndex i = 0; i < links.GetSize (); ++i) {

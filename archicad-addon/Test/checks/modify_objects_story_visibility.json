@@ -4,52 +4,38 @@
   "minArchicad": "27",
   "steps": [
     {
-      "id": "an Object of the loaded library",
-      "command": "GetAvailableLibraryParts",
-      "creates": false,
-      "params": { "filterByTypeId": "Object" },
-      "save": { "objectParent": "libraryParts[0].guid" }
-    },
-    {
-      "id": "a Lamp of the loaded library",
-      "command": "GetAvailableLibraryParts",
+      "id": "a placeable Lamp of the loaded library",
+      "command": "GetUnusedLibraryParts",
       "creates": false,
       "params": { "filterByTypeId": "Lamp" },
-      "save": { "lampParent": "libraryParts[0].guid" }
+      "save": { "lampPart": "unusedLibraryParts[0].documentName" },
+      "expect": [
+        { "path": "unusedLibraryParts[0].documentName", "exists": true, "name": "a placeable Lamp is loaded" }
+      ],
+      "stopOnFail": true
     },
     {
-      "id": "own object and lamp library parts",
+      "id": "own object library part",
       "command": "CreateLibraryParts",
       "creates": false,
       "params": {
         "libraryParts": [
           {
             "name": "Tapir Check Visibility Object 2821",
-            "parentId": "${objectParent}",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "type": "Object",
             "path": "TapirCheckVisibility2821/Tapir Check Visibility Object 2821.gsm",
             "a": 1.0,
             "b": 0.5,
             "script2D": "RECT2 0, 0, A, B",
             "script3D": "BLOCK A, B, 0.5"
-          },
-          {
-            "name": "Tapir Check Visibility Lamp 2821",
-            "parentId": "${lampParent}",
-            "type": "Lamp",
-            "path": "TapirCheckVisibility2821/Tapir Check Visibility Lamp 2821.gsm",
-            "a": 0.4,
-            "b": 0.4,
-            "script2D": "CIRCLE2 0, 0, A / 2",
-            "script3D": "SPHERE A / 2"
           }
         ],
         "overwriteExisting": true
       },
       "expect": [
-        { "path": "libraryParts", "len": 2, "name": "one answer per part" },
-        { "path": "libraryParts[0].path", "exists": true, "name": "object part created" },
-        { "path": "libraryParts[1].path", "exists": true, "name": "lamp part created" }
+        { "path": "libraryParts", "len": 1, "name": "one answer" },
+        { "path": "libraryParts[0].path", "exists": true, "name": "object part created" }
       ]
     },
     {
@@ -76,7 +62,7 @@
       "params": {
         "lampsData": [
           {
-            "libraryPartName": "Tapir Check Visibility Lamp 2821",
+            "libraryPartName": "${lampPart}",
             "coordinates": { "x": 965.0, "y": 960.0, "z": 0.0 },
             "isAutoOnStoryVisibility": false,
             "visibility": { "showOnHome": true, "showAllAbove": false, "showAllBelow": false, "showRelAbove": 0, "showRelBelow": 0 }

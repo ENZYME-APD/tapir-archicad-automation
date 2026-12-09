@@ -1,0 +1,103 @@
+{
+  "title": "GetMEPPorts reads the ports of an MEP terminal and answers that a column is not an MEP element, as GetMEPElementDetails does",
+  "minTapir": "2.2.1",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "id": "a ventilation terminal",
+      "command": "CreateMEPElements",
+      "params": {
+        "elementsData": [
+          {
+            "type": "Terminal",
+            "domain": "Ventilation",
+            "position": { "x": 730.0, "y": 730.0, "z": 2.0 },
+            "orientationDirection": { "x": 1.0, "y": 0.0, "z": 0.0 },
+            "orientationRotation": { "x": 0.0, "y": 1.0, "z": 0.0 }
+          }
+        ]
+      },
+      "save": { "terminal": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "terminal created" }
+      ]
+    },
+    {
+      "id": "a column",
+      "command": "CreateColumns",
+      "params": {
+        "columnsData": [
+          {
+            "coordinates": { "x": 736.0, "y": 730.0, "z": 0.0 },
+            "floorIndex": 0,
+            "height": 3.0,
+            "coreAnchor": "Center",
+            "circleBased": false,
+            "isWidthAndHeightLinked": false,
+            "width": 0.3,
+            "depth": 0.3,
+            "axisRotationAngle": 0.0
+          }
+        ]
+      },
+      "save": { "column": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "column created" }
+      ]
+    },
+    {
+      "id": "ports of the terminal",
+      "command": "GetMEPPorts",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${terminal}" } }
+        ]
+      },
+      "expect": [
+        { "path": "elementPorts[0].ports[0].domain", "eq": "Ventilation", "name": "the terminal's port is read" },
+        { "path": "elementPorts[0].error", "exists": false, "name": "no error for the terminal" }
+      ]
+    },
+    {
+      "id": "details of the column",
+      "command": "GetMEPElementDetails",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${column}" } }
+        ]
+      },
+      "expect": [
+        { "path": "elementDetails[0].error.message", "contains": "not an MEP element", "name": "GetMEPElementDetails says the column is not an MEP element" }
+      ]
+    },
+    {
+      "id": "ports of the column",
+      "command": "GetMEPPorts",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${terminal}" } },
+          { "elementId": { "guid": "${column}" } },
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
+        ]
+      },
+      "expect": [
+        { "path": "elementPorts[0].ports[0].domain", "eq": "Ventilation", "name": "the terminal's port is still read" },
+        { "path": "elementPorts[1].error.message", "contains": "not an MEP element", "name": "the column is answered as not an MEP element" },
+        { "path": "elementPorts[1].ports", "exists": false, "name": "no ports for the column" },
+        { "path": "elementPorts[2].error.code", "exists": true, "name": "an unknown guid still gives an error item" }
+      ]
+    }
+  ]
+}

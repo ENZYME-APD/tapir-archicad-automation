@@ -2874,36 +2874,6 @@ static GS::Optional<GS::UniString> CheckProfileCoordinates (const GS::ObjectStat
     return {};
 }
 
-// Maps an arc of a CreateProfiles newSkins contour (begIndex/endIndex 0-based within the contour's own
-// polygonCoordinates, nVertices of them) onto the contour's closed vertex list, in which the closing edge
-// ends at the repeated first vertex, index nVertices (see BuildHatchPolygonGeometry). The arc must lie on
-// one edge of the contour, in either direction; the closing edge may be given as nVertices-1 -> 0 (as
-// CreateSlabs takes it) or nVertices-1 -> nVertices. The edge is always returned forward (i -> i+1), as
-// Archicad's polygons store their arcs; outReversed is true when the arc was given backwards, and its
-// arcAngle must then be negated to describe the same arc. Returns false for an arc that is not on an
-// edge of the contour.
-static bool GetProfileContourArcEdge (Int32 begIndex, Int32 endIndex, Int32 nVertices, Int32& outBegIndex, Int32& outEndIndex, bool& outReversed)
-{
-    if (nVertices < 3 || begIndex < 0 || endIndex < 0 || begIndex > nVertices || endIndex > nVertices) {
-        return false;
-    }
-    const Int32 beg = begIndex % nVertices;
-    const Int32 end = endIndex % nVertices;
-    if ((beg + 1) % nVertices == end) {
-        outBegIndex = beg;
-        outEndIndex = beg + 1;
-        outReversed = false;
-        return true;
-    }
-    if ((end + 1) % nVertices == beg) {
-        outBegIndex = end;
-        outEndIndex = end + 1;
-        outReversed = true;
-        return true;
-    }
-    return false;
-}
-
 static GS::Optional<GS::UniString> CheckProfileContourArcs (const GS::ObjectState& contour, const GS::UniString& contourPath)
 {
     GS::Array<GS::ObjectState> polygonCoordinates;
@@ -11469,9 +11439,7 @@ bool RewriteElement (const API_Guid& guid, API_ElemTypeID typeID, const ReindexJ
 void ScanElements (const GS::Array<API_DatabaseInfo>& databases, const ReindexJob& job, bool apply, ReferenceScan& scan)
 {
     for (const API_DatabaseInfo& database : databases) {
-        API_DatabaseInfo current = database;
-        if (ACAPI_Database_ChangeCurrentDatabase (&current) != NoError) {
-            scan.warnings.Push ("The view or layout database '" + GS::UniString (database.name) + "' could not be opened, so its elements were not checked.");
+        if (!ChangeToScannedDatabase (database, scan.warnings)) {
             continue;
         }
         GS::Array<API_Guid> guids;
@@ -12944,9 +12912,7 @@ StructureUsage CollectStructureUsageInProject (const GS::Array<API_DatabaseInfo>
 {
     StructureUsage usage;
     for (const API_DatabaseInfo& database : databases) {
-        API_DatabaseInfo current = database;
-        if (ACAPI_Database_ChangeCurrentDatabase (&current) != NoError) {
-            warnings.Push ("The view or layout database '" + GS::UniString (database.name) + "' could not be opened, so its elements were not checked.");
+        if (!ChangeToScannedDatabase (database, warnings)) {
             continue;
         }
         GS::Array<API_Guid> guids;
@@ -13794,9 +13760,7 @@ GS::ObjectState GetMissingAttributesCommand::Execute (const GS::ObjectState& par
         databases.Clear ();
     }
     for (const API_DatabaseInfo& database : databases) {
-        API_DatabaseInfo current = database;
-        if (ACAPI_Database_ChangeCurrentDatabase (&current) != NoError) {
-            warnings.Push ("The view or layout database '" + GS::UniString (database.name) + "' could not be opened, so its elements were not checked.");
+        if (!ChangeToScannedDatabase (database, warnings)) {
             continue;
         }
         GS::Array<API_Guid> guids;

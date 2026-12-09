@@ -1,0 +1,105 @@
+{
+  "title": "Curtain wall junctions: GetDetailsOfElements reads a junction's pen, hasLibraryPart, libraryPartGuid and clampingFrameOrientationCount, the values GetElementFields reads from API_CWJunctionType (#3772)",
+  "minTapir": "2.2.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "create a curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [
+              { "x": 972.0, "y": 990.0 },
+              { "x": 978.0, "y": 990.0 }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0
+          }
+        ]
+      },
+      "save": { "cw": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "place its junctions at all grid points (APICW_Placement_AllGridPoints, 0) on the curtain wall itself: with the template's Manual placement a new curtain wall has none, Archicad refuses the change in the tool defaults, and RecreateCurtainWalls goes through the tool defaults, so the recreated wall had none either",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": { "elementsWithFields": [ { "elementId": { "guid": "${cw}" }, "fields": { "placementMethod": 0 } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "Archicad keeps the junction placement on the curtain wall" }
+      ]
+    },
+    {
+      "id": "the placement read back from the curtain wall",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ], "fields": [ "placementMethod" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.placementMethod", "eq": 0, "name": "the curtain wall places its junctions at all grid points" }
+      ]
+    },
+    {
+      "id": "give it a new grid pattern, so Archicad rebuilds its frames and generates the junctions at the new grid points (changing the placement alone left the wall without junctions)",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          {
+            "elementId": { "guid": "${cw}" },
+            "primaryPattern": { "sizes": [ 2.0 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [ 1.0 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "cells": [
+              { "columnIndex": 0, "rowIndex": 0, "panelClassIndex": 1, "leftFrameClassIndex": 1, "bottomFrameClassIndex": 1, "crossingFrameType": "None" }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "pattern change accepted" }
+      ]
+    },
+    {
+      "id": "find a junction of the changed curtain wall, which Archicad generates at its grid points",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "save": { "j": "subelements[0].cWallJunctions[0].elementId.guid" },
+      "expect": [
+        { "path": "subelements[0].cWallJunctions[0].elementId.guid", "exists": true, "name": "the curtain wall has a junction" }
+      ]
+    },
+    {
+      "id": "GetElementFields reads the junction's struct",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${j}" } } ], "fields": [ "pen", "hasSymbol", "symbolID", "clampFramesNum", "clampFrameOrientsNum" ] },
+      "save": {
+        "pen": "elementFields[0].fields.pen",
+        "hasSymbol": "elementFields[0].fields.hasSymbol",
+        "symbolID": "elementFields[0].fields.symbolID",
+        "orients": "elementFields[0].fields.clampFrameOrientsNum"
+      },
+      "expect": [
+        { "path": "elementFields[0].structName", "eq": "API_CWJunctionType", "name": "read from the junction struct" },
+        { "path": "elementFields[0].fields.clampFrameOrientsNum", "exists": true, "name": "clampFrameOrientsNum read" }
+      ]
+    },
+    {
+      "id": "GetDetailsOfElements reads the same values by name",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${j}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "CurtainWallJunction", "name": "it is a curtain wall junction" },
+        { "path": "detailsOfElements[0].details.pen", "eq": "${pen}", "name": "pen is the junction's pen" },
+        { "path": "detailsOfElements[0].details.hasLibraryPart", "eq": "${hasSymbol}", "name": "hasLibraryPart is hasSymbol" },
+        { "path": "detailsOfElements[0].details.libraryPartGuid", "eq": "${symbolID}", "name": "libraryPartGuid is symbolID" },
+        { "path": "detailsOfElements[0].details.clampingFrameOrientationCount", "eq": "${orients}", "name": "clampingFrameOrientationCount is clampFrameOrientsNum" }
+      ]
+    }
+  ]
+}

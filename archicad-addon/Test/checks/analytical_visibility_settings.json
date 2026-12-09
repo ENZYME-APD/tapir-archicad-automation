@@ -1,6 +1,6 @@
 {
-  "title": "SetAnalyticalVisibilitySettings changes only the given fields, GetAnalyticalVisibilitySettings reads them back, and an unknown mode is refused",
-  "minTapir": "1.8.1",
+  "title": "SetAnalyticalVisibilitySettings changes only the given fields, GetAnalyticalVisibilitySettings reads them back with the load mode always answered (#3843), and an unknown mode is refused",
+  "minTapir": "2.2.1",
   "minArchicad": "26",
   "steps": [
     {
@@ -20,23 +20,37 @@
         { "path": "visibilitySettings.areMembersTransparent", "exists": true },
         { "path": "visibilitySettings.areSymbolsTransparent", "exists": true },
         { "path": "visibilitySettings.areCrossSectionsVisible", "exists": true },
-        { "path": "visibilitySettings.areCoordinationProfilesVisible", "exists": true }
+        { "path": "visibilitySettings.areCoordinationProfilesVisible", "exists": true },
+        { "path": "visibilitySettings.loadVisibilityMode", "exists": true, "name": "load mode answered, Unknown when the API has no name for it" }
       ]
     },
     {
-      "id": "nodes on, releases off, loads hidden",
+      "id": "nodes on, releases off",
       "command": "SetAnalyticalVisibilitySettings",
       "creates": false,
       "params": {
         "visibilitySettings": {
           "areNodesVisible": true,
-          "areReleasesVisible": false,
-          "loadVisibilityMode": "HideAll"
+          "areReleasesVisible": false
         }
       },
       "expect": [
         { "path": "success", "eq": true },
         { "path": "error.message", "exists": false, "name": "read back: no setting Archicad did not keep" }
+      ]
+    },
+    {
+      "id": "loads hidden",
+      "command": "SetAnalyticalVisibilitySettings",
+      "creates": false,
+      "params": {
+        "visibilitySettings": {
+          "loadVisibilityMode": "HideAll"
+        }
+      },
+      "expect": [
+        { "path": "success", "eq": true },
+        { "path": "error.message", "exists": false, "name": "read back: HideAll kept, not a mode the API has no name for (#3843)" }
       ]
     },
     {
@@ -75,19 +89,32 @@
       ]
     },
     {
-      "id": "releases and local coordinate systems on, all loads, within the entire model",
+      "id": "releases and local coordinate systems on, within the entire model",
       "command": "SetAnalyticalVisibilitySettings",
       "creates": false,
       "params": {
         "visibilitySettings": {
           "visibilityMode": "AnalyticalModelWithinEntireModel",
           "areReleasesVisible": true,
-          "areLocalCoordSystemsVisible": true,
-          "loadVisibilityMode": "ShowAll"
+          "areLocalCoordSystemsVisible": true
         }
       },
       "expect": [
         { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "all loads",
+      "command": "SetAnalyticalVisibilitySettings",
+      "creates": false,
+      "params": {
+        "visibilitySettings": {
+          "loadVisibilityMode": "ShowAll"
+        }
+      },
+      "expect": [
+        { "path": "success", "eq": true },
+        { "path": "error.message", "exists": false, "name": "read back: ShowAll kept, not a mode the API has no name for (#3843)" }
       ]
     },
     {
@@ -128,6 +155,20 @@
       ]
     },
     {
+      "id": "load mode Unknown",
+      "command": "SetAnalyticalVisibilitySettings",
+      "creates": false,
+      "params": {
+        "visibilitySettings": {
+          "loadVisibilityMode": "Unknown"
+        }
+      },
+      "expect": [
+        { "path": "success", "eq": false, "name": "Unknown cannot be set" },
+        { "path": "error.message", "contains": "cannot be set" }
+      ]
+    },
+    {
       "id": "unknown visibility mode",
       "command": "SetAnalyticalVisibilitySettings",
       "creates": false,
@@ -143,13 +184,14 @@
       ]
     },
     {
-      "id": "nothing changed by the refused call",
+      "id": "nothing changed by the refused calls",
       "command": "GetAnalyticalVisibilitySettings",
       "creates": false,
       "params": {},
       "expect": [
         { "path": "visibilitySettings.areNodesVisible", "eq": false, "name": "nodes still off" },
-        { "path": "visibilitySettings.visibilityMode", "eq": "AnalyticalModelOnly" }
+        { "path": "visibilitySettings.visibilityMode", "eq": "AnalyticalModelOnly" },
+        { "path": "visibilitySettings.loadVisibilityMode", "eq": "ShowAll", "name": "load mode unchanged" }
       ]
     }
   ],
@@ -161,7 +203,14 @@
           "visibilityMode": "${visibilityMode0}",
           "areNodesVisible": "${nodes0}",
           "areReleasesVisible": "${releases0}",
-          "areLocalCoordSystemsVisible": "${lcs0}",
+          "areLocalCoordSystemsVisible": "${lcs0}"
+        }
+      }
+    },
+    {
+      "command": "SetAnalyticalVisibilitySettings",
+      "params": {
+        "visibilitySettings": {
           "loadVisibilityMode": "${loads0}"
         }
       }

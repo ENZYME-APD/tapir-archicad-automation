@@ -3438,15 +3438,19 @@ static bool ParseDefaultValue (const GS::ObjectState& defaultValue, API_Property
 
 // The Archicad API documents canValueBeEditable as "always true" for custom properties (DevKit
 // AC27-AC30), and Archicad 29 answers NoError to false and keeps the property editable (#3433).
-// isEditable false is therefore read back after it was written. Only false is checked: an
-// expression-based property may read as not editable whatever was asked.
+// isEditable false is therefore read back after it was written. Only false is checked. An
+// expression-based property is not checked: its value is calculated, so users cannot type one
+// whatever the flag says, and Archicad 29 reads it back editable too (#3827).
 static const char* const NotEditableUnsupportedError =
     "isEditable false is not supported: the Archicad API keeps every custom property editable";
 
-static bool StillEditableAfterAskingFalse (const API_Guid& propertyGuid)
+static bool StillEditableAfterAskingFalse (const API_PropertyDefinition& asked)
 {
+    if (asked.canValueBeEditable || asked.defaultValue.hasExpression) {
+        return false;
+    }
     API_PropertyDefinition readBack;
-    readBack.guid = propertyGuid;
+    readBack.guid = asked.guid;
     if (ACAPI_Property_GetPropertyDefinition (readBack) != NoError) {
         return true;
     }
@@ -3625,7 +3629,7 @@ GS::ObjectState CreatePropertyDefinitionsCommand::Execute (const GS::ObjectState
                 continue;
             }
 
-            if (hasIsEditable && !apiPropertyDefinition.canValueBeEditable && StillEditableAfterAskingFalse (apiPropertyDefinition.guid)) {
+            if (hasIsEditable && StillEditableAfterAskingFalse (apiPropertyDefinition)) {
                 // Archicad keeps a custom property editable whatever is asked (#3433): take the
                 // new property out again rather than answer with a property that is not as asked.
                 ACAPI_Property_DeletePropertyDefinition (apiPropertyDefinition.guid);
@@ -4033,7 +4037,7 @@ GS::ObjectState UpdatePropertyDefinitionsCommand::Execute (const GS::ObjectState
                 executionResults (CreateFailedExecutionResult (err, DescribeDefinitionChangeError (err)));
                 continue;
             }
-            if (hasIsEditable && !definition.canValueBeEditable && StillEditableAfterAskingFalse (definition.guid)) {
+            if (hasIsEditable && StillEditableAfterAskingFalse (definition)) {
                 // Put the other fields of the item back too, so a failed item changed nothing.
                 ACAPI_Property_ChangePropertyDefinition (original);
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, NotEditableUnsupportedError));

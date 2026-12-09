@@ -139,6 +139,7 @@
         { "path": "detailsOfElements[0].details.ratio", "approx": 1.0, "name": "circular, not elliptic" },
         { "path": "detailsOfElements[0].details.linePenIndex", "eq": 3, "name": "pen 3 applied" },
         { "path": "detailsOfElements[0].floorIndex", "eq": 0 },
+        { "path": "detailsOfElements[1].type", "eq": "Circle", "name": "second circle is a Circle" },
         { "path": "detailsOfElements[1].details.radius", "approx": 0.75, "name": "second radius kept" },
         { "path": "detailsOfElements[1].details.linePenIndex", "eq": 6, "name": "pen 6 applied" },
         { "path": "detailsOfElements[1].details.roomSeparator", "eq": true, "name": "roomSeparator applied" },

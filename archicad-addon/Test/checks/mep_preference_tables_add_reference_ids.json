@@ -1,0 +1,103 @@
+{
+  "title": "MEP preference tables: ModifyMEPPreferenceTables adds a reference id to the Piping reference set, a segment table gets a row for it, a duplicate is refused, and the id is deleted again",
+  "minTapir": "2.2.1",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "add a segment table",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": {
+        "domain": "Piping",
+        "tablesToAdd": [ { "type": "Segment", "name": "Tapir check reference id table" } ]
+      },
+      "save": { "seg": "addedTables[0].guid" },
+      "expect": [
+        { "path": "addedTables[0].guid", "exists": true, "name": "table added" }
+      ]
+    },
+    {
+      "id": "add reference id 9859",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "Piping", "referenceIdsToAdd": [ 9859 ] },
+      "expect": [
+        { "path": "addedReferenceIds.success", "eq": true, "name": "reference id added" }
+      ]
+    },
+    {
+      "id": "the reference set has the new id",
+      "command": "GetMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "Piping" },
+      "expect": [
+        { "path": "referenceSet.referenceIds[*]", "contains": 9859, "name": "9859 in the reference set" }
+      ]
+    },
+    {
+      "id": "set the row of the new id",
+      "command": "SetMEPPreferenceTableRows",
+      "creates": false,
+      "params": {
+        "tableId": { "guid": "${seg}" },
+        "rows": [
+          { "key": { "referenceId": 9859 }, "values": { "diameter": 0.07, "wallThickness": 0.004, "description": "Tapir check new id" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "row of the new id set" }
+      ]
+    },
+    {
+      "id": "read the row of the new id",
+      "command": "GetMEPPreferenceTableRows",
+      "creates": false,
+      "params": { "tableId": { "guid": "${seg}" }, "keys": [ { "referenceId": 9859 } ] },
+      "expect": [
+        { "path": "rows[0].valid", "eq": true, "name": "row valid" },
+        { "path": "rows[0].values.diameter", "approx": 0.07, "tol": 1e-6 },
+        { "path": "rows[0].values.description", "eq": "Tapir check new id" }
+      ]
+    },
+    {
+      "id": "add the same id again",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "Piping", "referenceIdsToAdd": [ 9859 ] },
+      "expect": [
+        { "path": "addedReferenceIds.success", "eq": false, "name": "duplicate refused" }
+      ]
+    },
+    {
+      "id": "add reference ids to the CableCarrier domain",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "CableCarrier", "referenceIdsToAdd": [ 9860 ] },
+      "expect": [
+        { "path": "error.message", "contains": "no reference set", "name": "refused, no reference set" }
+      ]
+    },
+    {
+      "id": "delete the table",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "Piping", "tablesToDelete": [ "${seg}" ] },
+      "expect": [
+        { "path": "deletedTables[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "delete the new reference id",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "Piping", "referenceIdsToDelete": [ 9859 ] },
+      "expect": [
+        { "path": "referenceSet.success", "eq": true, "name": "reference id deleted" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ModifyMEPPreferenceTables", "params": { "domain": "Piping", "tablesToDelete": [ "${seg}" ] } },
+    { "command": "ModifyMEPPreferenceTables", "params": { "domain": "Piping", "referenceIdsToDelete": [ 9859 ] } }
+  ]
+}

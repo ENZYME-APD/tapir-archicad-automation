@@ -210,6 +210,10 @@
     'Read the text of the Session Report window': 'Session Report window का text पढ़ना',
     'Open the window for the user with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> and windowType \'Report\' (from Archicad 26).':
         'User के लिए window को <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> और windowType \'Report\' से खोलें (Archicad 26 से)।',
+    'Close a window or tab of Archicad, such as a layout, section or worksheet':
+        'Archicad की कोई window या tab बंद करना, जैसे layout, section या worksheet',
+    'Close it in Archicad. A script can switch to another window with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a>; <a href="../archicad-addon/#CloseWindows">CloseWindows</a> says the window cannot be closed.':
+        'उसे Archicad में बंद करें। Script <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> से दूसरी window पर जा सकता है; <a href="../archicad-addon/#CloseWindows">CloseWindows</a> बताता है कि window बंद नहीं की जा सकती।',
     'Get the outcome of an Action Center check': 'Action Center check का नतीजा पाना',
     'Run the check with <a href="../archicad-addon/#RunActionCenterChecks">RunActionCenterChecks</a>; Archicad shows the Action Center when it found an issue. For the hotlink check, read the state of each source with <a href="../archicad-addon/#GetHotlinkSourceStatus">GetHotlinkSourceStatus</a> (from Archicad 27).':
         'Check को <a href="../archicad-addon/#RunActionCenterChecks">RunActionCenterChecks</a> से चलाएँ; कोई समस्या मिलने पर Archicad Action Center दिखाता है। Hotlink check के लिए, हर source की स्थिति <a href="../archicad-addon/#GetHotlinkSourceStatus">GetHotlinkSourceStatus</a> से पढ़ें (Archicad 27 से)।',

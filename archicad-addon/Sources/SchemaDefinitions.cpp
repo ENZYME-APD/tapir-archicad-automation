@@ -17,7 +17,9 @@ static GS::UniString GetResourceFileContent (short resId)
     if (gsHandle == nullptr) {
         return {};
     }
-    GS::UniString fileContent (*gsHandle, BMGetHandleSize (gsHandle));
+    // The file is UTF-8 (CommonSchemaDefinitions.json has "m², m³" in a description): read with the system's code
+    // page instead, it became other characters in the schemas Archicad reads (#3832).
+    GS::UniString fileContent (*gsHandle, BMGetHandleSize (gsHandle), CC_UTF8);
     BMKillHandle (&gsHandle);
     return fileContent;
 }
@@ -328,7 +330,38 @@ GS::Optional<GS::UniString> GetCommonSchemaDefinitionsFor (const GS::Array<GS::U
     return result;
 }
 
-GS::UniString ToArchicadSchemaReferences (const GS::UniString& schema)
+// Writes every character outside ASCII as a JSON escape (\uXXXX, in UTF-16 code units as JSON wants them). Archicad's
+// JSON module does not read a schema with such a character in it, as the "m², m³" of PropertyCriterion's description:
+// "The document root must not be followed by other values" (#3832). In valid JSON such characters are only in strings,
+// where the escape means the same character.
+static GS::UniString EscapeNonAscii (const GS::UniString& text)
+{
+    const USize length = text.GetLength ();
+    UIndex index = 0;
+    while (index < length && static_cast<UInt32> (static_cast<GS::UniChar::Layout> (text[index])) < 128) {
+        ++index;
+    }
+    if (index == length) {
+        return text;
+    }
+    static const char hexDigits[] = "0123456789ABCDEF";
+    std::string result (text.ToCStr (0, index, CC_UTF8).Get ());
+    for (; index < length; ++index) {
+        const UInt32 c = static_cast<UInt32> (static_cast<GS::UniChar::Layout> (text[index]));
+        if (c < 128) {
+            result.push_back (static_cast<char> (c));
+        } else {
+            result += "\\u";
+            result.push_back (hexDigits[(c >> 12) & 0xF]);
+            result.push_back (hexDigits[(c >> 8) & 0xF]);
+            result.push_back (hexDigits[(c >> 4) & 0xF]);
+            result.push_back (hexDigits[c & 0xF]);
+        }
+    }
+    return GS::UniString (result.c_str (), CC_UTF8);
+}
+
+static GS::UniString ToArchicadSchemaReferencesUnescaped (const GS::UniString& schema)
 {
     static const std::string refKey = "\"$ref\"";
     static const std::string definitionsPrefix = "definitions/";
@@ -360,12 +393,17 @@ GS::UniString ToArchicadSchemaReferences (const GS::UniString& schema)
     return changed ? GS::UniString (text.c_str (), CC_UTF8) : schema;
 }
 
+GS::UniString ToArchicadSchemaReferences (const GS::UniString& schema)
+{
+    return EscapeNonAscii (ToArchicadSchemaReferencesUnescaped (schema));
+}
+
 GS::UniString ToArchicadSchema (const GS::UniString& schema)
 {
     const std::string text (schema.ToCStr (0, MaxUSize, CC_UTF8).Get ());
     std::string compact;
     if (CompactSchemaForArchicad (text, compact)) {
-        return GS::UniString (compact.c_str (), CC_UTF8);
+        return EscapeNonAscii (GS::UniString (compact.c_str (), CC_UTF8));
     }
     return ToArchicadSchemaReferences (schema);
 }

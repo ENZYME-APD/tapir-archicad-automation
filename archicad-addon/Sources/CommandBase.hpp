@@ -415,6 +415,11 @@ Stories GetStories ();
 std::map<short, GS::UniString> GetStoryNames ();
 // The renovation status as the commands name it: Existing, New, Demolished or Undefined (#/RenovationStatus).
 const char* RenovationStatusToString (API_RenovationStatusType status);
+// Maps an arc given by begIndex/endIndex, 0-based into a closed contour of nVertices points, onto the
+// edge it lies on, returned forward (i -> i+1, the closing edge ending at index nVertices); outReversed
+// is true when it was given backwards, and its arcAngle must then be negated. False when the arc is not
+// on an edge of the contour. Used by CreateProfiles, the fill commands and SetOpeningDetails.
+bool GetProfileContourArcEdge (Int32 begIndex, Int32 endIndex, Int32 nVertices, Int32& outBegIndex, Int32& outEndIndex, bool& outReversed);
 // Returns the index of the highest story whose level is at or below zPos and the offset of zPos
 // from that level. A zPos below every story resolves to the lowest story with a negative offset.
 GS::Pair<short, double> GetFloorIndexAndOffset (const double zPos, const Stories& stories);
@@ -633,8 +638,8 @@ GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementL
 // on the floor plan). False when its database cannot be determined. Defined in CommandBase.cpp.
 bool IsElementInFloorPlanDatabase (const API_Guid& elemGuid);
 
-// Drags the element by moveVector with ACAPI_Element_Edit (APIEdit_Drag), or a copy of it
-// when withCopy. Defined in CommandBase.cpp.
+// Drags the element by moveVector with ACAPI_Element_Edit (APIEdit_Drag), as MoveElements does;
+// withCopy drags a copy and leaves the original. Defined in CommandBase.cpp.
 GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector, bool withCopy);
 
 // Pushes the named favorite into the tool defaults of expectedTypeId, so a subsequent
@@ -655,6 +660,14 @@ inline GSErrCode SwitchCurrentDatabaseToFloorPlan (API_DatabaseInfo& previousDat
 {
     return SwitchCurrentDatabase (APIWind_FloorPlanID, previousDatabase, switched);
 }
+
+// Makes one database of a scan over every view and layout database the current one, and tells
+// whether to scan it. A database Archicad answers does not exist (APIERR_BADDATABASE) holds no
+// element and is skipped without a warning: a view that was never generated (#3527), or a
+// database whose window was never opened, such as a new 3D Document's, which Archicad lists
+// but answers this way until it is opened (#3159, #3814). Any other failure is named in
+// `warnings`, with its error code.
+bool ChangeToScannedDatabase (const API_DatabaseInfo& database, GS::Array<GS::UniString>& warnings);
 
 bool LoadElementHeaderByGuid (const API_Guid& elementGuid, API_Elem_Head& elementHeader);
 bool DoesElementExist (const API_Guid& elementGuid, API_ElemTypeID expectedTypeId);
