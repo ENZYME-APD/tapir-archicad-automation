@@ -17572,7 +17572,7 @@ GS::Optional<GS::UniString> GetQuantitiesOfElementsCommand::GetInputParametersSc
             "minOpeningSize": {
                 "type": "number",
                 "minimum": 0,
-                "description": "Optional, 0 only. The minimum opening size of the API (API_QuantityPar), which Archicad ignores: the conditional values of a wall follow the opening sizes of the project's calculation rules, so a value above 0 is refused with an error. Default value is 0."
+                "description": "Optional minimum opening size in square meters. Openings smaller than this are not subtracted from the conditional surfaces of a Wall (referenceSideSurfaceConditional and oppositeSideSurfaceConditional). Archicad only uses it for walls; the conditional volume follows the project's calculation rules instead. A wall with an opening whose conditional surfaces Archicad does not change by it (Archicad 30 follows the project's calculation rules) gets an error item that says so. Default value is 0, so every opening is subtracted."
             },
             "calculateInOneCall": {
                 "type": "boolean",
@@ -17865,6 +17865,45 @@ static GS::ObjectState CreateQuantitiesOfElement (API_ElemTypeID typeID, const A
     return quantitiesOfElement;
 }
 
+// Whether Archicad ignores minOpeningSize for this wall: it has a window or a door, and its conditional
+// surfaces are the same with minOpeningSize 0 as with one larger than any opening. Archicad 30 INT
+// subtracted a 4 m2 window from the conditional surface with minOpeningSize 10 as with 0, and left a
+// 1.2 m2 one in with 0 as with 2 (element_quantities.json): those values follow the project's
+// calculation rules.
+static bool ArchicadIgnoresMinOpeningSize (const API_Guid& wallGuid, API_QuantitiesMask& mask)
+{
+    GS::Array<API_Guid> openings;
+    GS::Array<API_Guid> doors;
+    ACAPI_Grouping_GetConnectedElements (wallGuid, API_WindowID, &openings);
+    ACAPI_Grouping_GetConnectedElements (wallGuid, API_DoorID, &doors);
+    openings.Append (doors);
+    if (openings.IsEmpty ()) {
+        return false;
+    }
+    const auto conditionalSurfaces = [&] (double minOpeningSize, double& surface1, double& surface2) {
+        API_QuantityPar params = {};
+        params.minOpeningSize = minOpeningSize;
+        API_ElementQuantity elementQuantity = {};
+        GS::Array<API_CompositeQuantity> composites;
+        API_Quantities quantities = {};
+        quantities.elements = &elementQuantity;
+        quantities.composites = &composites;
+        if (ACAPI_Element_GetQuantities (wallGuid, &params, &quantities, &mask) != NoError) {
+            return false;
+        }
+        surface1 = elementQuantity.wall.surface1_cond;
+        surface2 = elementQuantity.wall.surface2_cond;
+        return true;
+    };
+    double withNone1 = 0.0, withNone2 = 0.0, withAll1 = 0.0, withAll2 = 0.0;
+    if (!conditionalSurfaces (0.0, withNone1, withNone2) || !conditionalSurfaces (1.0e6, withAll1, withAll2)) {
+        return false;
+    }
+    return std::abs (withNone1 - withAll1) < 1e-6 && std::abs (withNone2 - withAll2) < 1e-6;
+}
+
+static const char* MinOpeningSizeIgnoredError = "Archicad ignored minOpeningSize for this wall: its conditional surfaces are the same with minOpeningSize 0 as with one larger than any of its openings. They follow the opening sizes of the project's calculation rules.";
+
 GS::ObjectState GetQuantitiesOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elements;
@@ -17873,12 +17912,6 @@ GS::ObjectState GetQuantitiesOfElementsCommand::Execute (const GS::ObjectState& 
     API_QuantityPar quantityParams = {};
     quantityParams.minOpeningSize = 0.0;
     parameters.Get ("minOpeningSize", quantityParams.minOpeningSize);
-    // Archicad ignores it: a 1.2 m2 window was left in the conditional surface of a wall with
-    // minOpeningSize 0, a 4 m2 one was subtracted with minOpeningSize 10, and nothing else changed
-    // (AC26, AC28 and AC30 GER, AC30 INT; element_quantities.json). So it is refused, not passed on.
-    if (quantityParams.minOpeningSize > 0.0) {
-        return CreateErrorResponse (APIERR_BADPARS, "Archicad ignores minOpeningSize: the conditional values of a wall follow the opening sizes of the project's calculation rules. Leave minOpeningSize out, or give 0.");
-    }
 
     bool calculateInOneCall = false;
     parameters.Get ("calculateInOneCall", calculateInOneCall);
@@ -17914,6 +17947,11 @@ GS::ObjectState GetQuantitiesOfElementsCommand::Execute (const GS::ObjectState& 
         if (!AreQuantitiesSupported (typeID)) {
             results.Push (CreateErrorResponse (APIERR_BADELEMENTTYPE,
                 GS::UniString ("Quantities are not supported for this element type: ") + GetElementTypeNonLocalizedName (typeID)));
+            continue;
+        }
+
+        if (typeID == API_WallID && quantityParams.minOpeningSize > 0.0 && ArchicadIgnoresMinOpeningSize (elemHead.guid, mask)) {
+            results.Push (CreateErrorResponse (APIERR_GENERAL, MinOpeningSizeIgnoredError));
             continue;
         }
 

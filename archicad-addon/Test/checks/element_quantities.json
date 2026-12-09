@@ -3,6 +3,12 @@
   "minTapir": "1.8.1",
   "steps": [
     {
+      "id": "Archicad version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "save": { "acVersion": "version" }
+    },
+    {
       "id": "basic walls: A 6 m (gets a window), B 5 m",
       "command": "CreateWalls",
       "params": {
@@ -97,16 +103,30 @@
       ]
     },
     {
-      "id": "[wall A with minOpeningSize 2 m2]: refused, as Archicad ignores it (the 1.2 m2 window stayed in the conditional surface with 0 and with 2)",
+      "id": "wall A with minOpeningSize 2 m2: the 1.2 m2 window is not subtracted from the conditional surface (the DevKit names the wall's surface, not its volume); Archicad 30 ignores minOpeningSize",
       "command": "GetQuantitiesOfElements",
       "creates": false,
       "params": {
         "elements": [ { "elementId": { "guid": "${wA}" } } ],
         "minOpeningSize": 2.0
       },
-      "expect": [
-        { "path": "error.message", "contains": "Archicad ignores minOpeningSize", "name": "refused with an error that says so" },
-        { "path": "quantitiesOfElements", "exists": false, "name": "no quantities" }
+      "expectAny": [
+        {
+          "name": "before Archicad 30 the conditional surface grows by the window; from Archicad 30, which keeps the conditional surfaces of the project's calculation rules (18 m2 with 0 and with 2 for the 1.2 m2 window, 14 m2 with 0 and with 10 for a 4 m2 one), an error item that says so",
+          "cases": [
+            [
+              { "expr": "${acVersion}", "lt": 30 },
+              { "path": "quantitiesOfElements[0].quantities.referenceSideSurfaceConditional", "gt": "${aSurfaceCond0}" },
+              { "path": "quantitiesOfElements[0].quantities.grossVolume", "approx": 3.6 }
+            ],
+            [
+              { "expr": "${acVersion}", "gt": 29.5 },
+              { "path": "quantitiesOfElements[0].error.code", "eq": -2130313215 },
+              { "path": "quantitiesOfElements[0].error.message", "contains": "Archicad ignored minOpeningSize" },
+              { "path": "quantitiesOfElements[0].quantities", "exists": false }
+            ]
+          ]
+        }
       ]
     },
     {
