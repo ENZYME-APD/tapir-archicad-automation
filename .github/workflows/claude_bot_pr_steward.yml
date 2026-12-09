@@ -738,6 +738,17 @@ jobs:
                       if [ "$cmp" = ahead ] || [ "$cmp" = diverged ]; then merged=${row%%,*}; break; fi
                     done
                     open=$(jq -r '[.[] | select(.state == "open") | .number] | first // ""' <<<"$siblings")
+                    # An open part that is itself parked on #own waits for this one:
+                    # each failed on the other's share, so neither would ever move.
+                    parkedToo=""
+                    if [ -n "$open" ]; then
+                      parkedToo=$(jq -r --arg own "$own" --argjson open "$(jq -c '[.[] | select(.state == "open") | .number]' <<<"$siblings")" '[.[]
+                          | select(.number as $n | $open | index($n))
+                          | select(any(.commits.nodes[0].commit.status.contexts[]?;
+                              .context == "steward-fix" and (.state | ascii_downcase) == "pending"
+                              and ((.description // "") | test("^waits for #" + $own + "([^0-9]|$)"))))
+                          | .number] | first // ""' <<<"$prs")
+                    fi
                     if [ -n "$merged" ]; then
                       if err=$(updateBranch "$pr" "$head"); then
                         echo "#$merged, another part of #$own, is merged - merged main in for a new test"
@@ -747,6 +758,8 @@ jobs:
                       else
                         handOver "$pr" "it waited for the other parts of #$own; #$merged is merged now, but main could not be merged into it here ($(tr '\n' ' ' <<<"$err" | cut -c1-200)) - merge main into it with Update branch or by hand, then remove the label"
                       fi
+                    elif [ -n "$parkedToo" ]; then
+                      handOver "$pr" "it waits for the other parts of #$own, its own issue, and #$parkedToo, another part of it, waits for #$own too - each failed on the other's share, so neither can move: carry one's change into the other (merge its branch in), close the other, then remove the label"
                     elif [ -n "$open" ]; then
                       echo "waits for #$open, another part of #$own, to be merged"
                     elif [[ "$branch" == claude/issue-$own-part* ]]; then
