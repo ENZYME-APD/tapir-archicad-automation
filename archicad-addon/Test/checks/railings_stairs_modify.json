@@ -42,7 +42,10 @@
             "stepNum": 16,
             "riserHeight": 0.175,
             "treadDepth": 0.28,
-            "finishVisible": true
+            "finishVisible": true,
+            "structures": [
+              { "role": "Run", "side": "UnderSide", "visible": true, "structureType": "Monolith" }
+            ]
           }
         ]
       },
@@ -75,6 +78,8 @@
         { "path": "detailsOfElements[1].details.flightWidth", "approx": 1.2, "name": "stair flight width as created" },
         { "path": "detailsOfElements[1].details.totalHeight", "approx": 2.8, "name": "stair total height as created" },
         { "path": "detailsOfElements[1].details.finishVisible", "eq": true, "name": "stair finishes shown as created" },
+        { "path": "detailsOfElements[1].details.structures[2].side", "eq": "UnderSide", "name": "the third structure is the run's under side" },
+        { "path": "detailsOfElements[1].details.structures[2].structureType", "eq": "Monolith", "name": "stair run is monolithic as created, whatever the template's stair" },
         { "expr": "${stepNum0} * ${riserHeight0}", "approx": 2.8, "tol": 0.005, "name": "stair risers add up to its height" }
       ]
     },
