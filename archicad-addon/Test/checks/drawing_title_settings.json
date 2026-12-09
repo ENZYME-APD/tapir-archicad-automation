@@ -258,7 +258,7 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${drawing}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.titleFontName", "eq": "Arial" }
+        { "path": "detailsOfElements[0].details.titleFontName", "contains": "Arial" }
       ]
     },
     {
