@@ -208,7 +208,10 @@
   "ModifyLabels moves a label by the offset given to its coordinates, without an extra shift by its own size, and leaves a label it cannot place where it was.",
   "GenerateDocumentation writes the units m² and m³ in the schema definitions as they are, instead of other characters.",
   "CreateMorphs works with a Section, Elevation or Layout in front, and CreateMEPRoutingElements and the other MEP create commands put their elements in the model there instead of in that window's drawing.",
-  "Set3DWindowSettings keeps the zoom of the 3D window when it changes the window's size, also when the zoom is read in a later call."
+  "Set3DWindowSettings keeps the zoom of the 3D window when it changes the window's size, also when the zoom is read in a later call.",
+  "CreateAssociativeDimensionsOnSection returns an error instead of the id of a dimension Archicad removed right after creating it, e.g. a WallCompositeFaces dimension with a vertical direction.",
+  "SetMarkerLibraryPartOfElements gives a skylight a window marker also where the skylight tool has a marker library part of its own, instead of refusing it.",
+  "SetClassificationsOfElementDefaults says when Archicad refuses a classification item because it is not available for that element type, instead of a bare failure."
  ],
  "newScripts": [],
  "newCommands": [
