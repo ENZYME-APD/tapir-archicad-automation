@@ -35,7 +35,7 @@
       "creates": false,
       "params": { "graphicOverrideRules": [{ "name": "TapirCheck AllVersions rule" }] },
       "expect": [
-        { "path": "graphicOverrideRules[0].graphicOverrideRuleId.guid", "eq": "${ rule }" },
+        { "path": "graphicOverrideRules[0].graphicOverrideRuleId.guid", "eq": "${rule}" },
         { "path": "graphicOverrideRules[0].style.fillBackgroundColor.red", "approx": 1, "tol": 0.001 },
         { "path": "graphicOverrideRules[0].style.fillBackgroundColor.green", "approx": 0.5, "tol": 0.001 },
         { "path": "graphicOverrideRules[0].style.fillBackgroundColor.blue", "approx": 0.25, "tol": 0.001 },
@@ -65,7 +65,7 @@
   "teardown": [
     {
       "command": "DeleteGraphicOverrideRules",
-      "params": { "graphicOverrideRuleIds": [{ "graphicOverrideRuleId": { "guid": "${ rule }" } }] }
+      "params": { "graphicOverrideRuleIds": [{ "graphicOverrideRuleId": { "guid": "${rule}" } }] }
     },
     {
       "command": "DeleteGraphicOverrideRuleGroups",

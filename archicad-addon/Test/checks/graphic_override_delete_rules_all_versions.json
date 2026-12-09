@@ -30,7 +30,7 @@
       "id": "delete the rule",
       "command": "DeleteGraphicOverrideRules",
       "creates": false,
-      "params": { "graphicOverrideRuleIds": [{ "graphicOverrideRuleId": { "guid": "${ rule }" } }] },
+      "params": { "graphicOverrideRuleIds": [{ "graphicOverrideRuleId": { "guid": "${rule}" } }] },
       "expect": [{"path": "executionResults[0].success", "eq": true}]
     },
     {
@@ -46,7 +46,7 @@
       "id": "delete it again",
       "command": "DeleteGraphicOverrideRules",
       "creates": false,
-      "params": { "graphicOverrideRuleIds": [{ "graphicOverrideRuleId": { "guid": "${ rule }" } }] },
+      "params": { "graphicOverrideRuleIds": [{ "graphicOverrideRuleId": { "guid": "${rule}" } }] },
       "expect": [{"path": "executionResults[0].success", "eq": false}]
     }
   ],

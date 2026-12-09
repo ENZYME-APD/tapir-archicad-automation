@@ -58,8 +58,8 @@
           {
             "name": "TapirCheck AllVersions combination",
             "graphicOverrideRuleIds": [
-              { "graphicOverrideRuleId": { "guid": "${ b }" } },
-              { "graphicOverrideRuleId": { "guid": "${ a }" } }
+              { "graphicOverrideRuleId": { "guid": "${b}" } },
+              { "graphicOverrideRuleId": { "guid": "${a}" } }
             ]
           }
         ]
@@ -73,7 +73,7 @@
       "params": {
         "graphicOverrideCombinationIds": [
           {
-            "graphicOverrideCombinationId": { "guid": "${ combination }" }
+            "graphicOverrideCombinationId": { "guid": "${combination}" }
           }
         ]
       },
@@ -86,7 +86,7 @@
       "params": {
         "graphicOverrideCombinations": [
           {
-            "graphicOverrideCombinationId": { "guid": "${ combination }" },
+            "graphicOverrideCombinationId": { "guid": "${combination}" },
             "name": "TapirCheck AllVersions gone"
           }
         ]
@@ -104,8 +104,8 @@
         ]
       },
       "expect": [
-        { "path": "graphicOverrideRules[0].graphicOverrideRuleId.guid", "eq": "${ a }" },
-        { "path": "graphicOverrideRules[1].graphicOverrideRuleId.guid", "eq": "${ b }" }
+        { "path": "graphicOverrideRules[0].graphicOverrideRuleId.guid", "eq": "${a}" },
+        { "path": "graphicOverrideRules[1].graphicOverrideRuleId.guid", "eq": "${b}" }
       ]
     }
   ],
@@ -114,8 +114,8 @@
       "command": "DeleteGraphicOverrideRules",
       "params": {
         "graphicOverrideRuleIds": [
-          { "graphicOverrideRuleId": { "guid": "${ a }" } },
-          { "graphicOverrideRuleId": { "guid": "${ b }" } }
+          { "graphicOverrideRuleId": { "guid": "${a}" } },
+          { "graphicOverrideRuleId": { "guid": "${b}" } }
         ]
       }
     },

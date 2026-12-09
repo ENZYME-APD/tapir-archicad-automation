@@ -37,7 +37,7 @@
         ]
       },
       "expect": [
-        { "path": "graphicOverrideRules[0].graphicOverrideRuleId.guid", "eq": "${ rule }" },
+        { "path": "graphicOverrideRules[0].graphicOverrideRuleId.guid", "eq": "${rule}" },
         { "path": "graphicOverrideRules[0].name", "eq": "TapirCheck AllVersions rule" },
         { "path": "graphicOverrideRules[0].criterionXML", "exists": true },
         { "path": "graphicOverrideRules[1].error.message", "contains": "No graphic override rule" }
@@ -47,7 +47,7 @@
   "teardown": [
     {
       "command": "DeleteGraphicOverrideRules",
-      "params": { "graphicOverrideRuleIds": [{ "graphicOverrideRuleId": { "guid": "${ rule }" } }] }
+      "params": { "graphicOverrideRuleIds": [{ "graphicOverrideRuleId": { "guid": "${rule}" } }] }
     },
     {
       "command": "DeleteGraphicOverrideRuleGroups",

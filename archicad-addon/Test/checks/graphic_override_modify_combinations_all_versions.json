@@ -81,8 +81,8 @@
           {
             "name": "TapirCheck AllVersions combination",
             "graphicOverrideRuleIds": [
-              { "graphicOverrideRuleId": { "guid": "${ b }" } },
-              { "graphicOverrideRuleId": { "guid": "${ a }" } }
+              { "graphicOverrideRuleId": { "guid": "${b}" } },
+              { "graphicOverrideRuleId": { "guid": "${a}" } }
             ]
           }
         ]
@@ -96,10 +96,10 @@
       "params": {
         "graphicOverrideCombinations": [
           {
-            "graphicOverrideCombinationId": { "guid": "${ combination }" },
+            "graphicOverrideCombinationId": { "guid": "${combination}" },
             "graphicOverrideRuleIds": [
-              { "graphicOverrideRuleId": { "guid": "${ a }" } },
-              { "graphicOverrideRuleId": { "guid": "${ c }" } }
+              { "graphicOverrideRuleId": { "guid": "${a}" } },
+              { "graphicOverrideRuleId": { "guid": "${c}" } }
             ]
           }
         ]
@@ -113,7 +113,7 @@
       "params": {  },
       "expect": [
         { "path": "graphicOverrideCombinations[*].name", "contains": "TapirCheck AllVersions combination", "name": "the name is kept" },
-        { "path": "graphicOverrideCombinations[*].graphicOverrideRuleIds", "contains": [{ "graphicOverrideRuleId": { "guid": "${ a }" } }, { "graphicOverrideRuleId": { "guid": "${ c }" } }], "name": "the rules are replaced, in the given order" }
+        { "path": "graphicOverrideCombinations[*].graphicOverrideRuleIds", "contains": [{ "graphicOverrideRuleId": { "guid": "${a}" } }, { "graphicOverrideRuleId": { "guid": "${c}" } }], "name": "the rules are replaced, in the given order" }
       ]
     },
     {
@@ -122,7 +122,7 @@
       "creates": false,
       "params": { "graphicOverrideRules": [{ "name": "TapirCheck AllVersions rule B" }] },
       "expect": [
-        { "path": "graphicOverrideRules[0].graphicOverrideRuleId.guid", "eq": "${ b }", "name": "a rule that leaves the combination stays in the project" }
+        { "path": "graphicOverrideRules[0].graphicOverrideRuleId.guid", "eq": "${b}", "name": "a rule that leaves the combination stays in the project" }
       ]
     }
   ],
@@ -132,7 +132,7 @@
       "params": {
         "graphicOverrideCombinationIds": [
           {
-            "graphicOverrideCombinationId": { "guid": "${ combination }" }
+            "graphicOverrideCombinationId": { "guid": "${combination}" }
           }
         ]
       }
@@ -141,9 +141,9 @@
       "command": "DeleteGraphicOverrideRules",
       "params": {
         "graphicOverrideRuleIds": [
-          { "graphicOverrideRuleId": { "guid": "${ a }" } },
-          { "graphicOverrideRuleId": { "guid": "${ b }" } },
-          { "graphicOverrideRuleId": { "guid": "${ c }" } }
+          { "graphicOverrideRuleId": { "guid": "${a}" } },
+          { "graphicOverrideRuleId": { "guid": "${b}" } },
+          { "graphicOverrideRuleId": { "guid": "${c}" } }
         ]
       }
     },

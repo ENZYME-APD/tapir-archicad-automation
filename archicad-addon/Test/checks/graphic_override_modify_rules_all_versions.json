@@ -33,7 +33,7 @@
       "params": {
         "graphicOverrideRules": [
           {
-            "graphicOverrideRuleId": { "guid": "${ rule }" },
+            "graphicOverrideRuleId": { "guid": "${rule}" },
             "name": "TapirCheck AllVersions rule renamed",
             "style": {
               "fillBackgroundColor": { "red": 0.0, "green": 0.0, "blue": 1.0 }
@@ -49,7 +49,7 @@
       "creates": false,
       "params": { "graphicOverrideRules": [{ "name": "TapirCheck AllVersions rule renamed" }] },
       "expect": [
-        { "path": "graphicOverrideRules[0].graphicOverrideRuleId.guid", "eq": "${ rule }", "name": "changed in place" },
+        { "path": "graphicOverrideRules[0].graphicOverrideRuleId.guid", "eq": "${rule}", "name": "changed in place" },
         { "path": "graphicOverrideRules[0].style.fillBackgroundColor.blue", "approx": 1, "tol": 0.001 },
         { "path": "graphicOverrideRules[0].style.fillBackgroundColor.red", "approx": 0, "tol": 0.001 },
         { "path": "graphicOverrideRules[0].style.fillBackgroundPenAppliesTo.draftingFill", "eq": true, "name": "the whole style was replaced" }
@@ -73,7 +73,7 @@
   "teardown": [
     {
       "command": "DeleteGraphicOverrideRules",
-      "params": { "graphicOverrideRuleIds": [{ "graphicOverrideRuleId": { "guid": "${ rule }" } }] }
+      "params": { "graphicOverrideRuleIds": [{ "graphicOverrideRuleId": { "guid": "${rule}" } }] }
     },
     {
       "command": "DeleteGraphicOverrideRuleGroups",
