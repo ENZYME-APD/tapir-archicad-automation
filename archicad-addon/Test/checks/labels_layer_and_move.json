@@ -1,6 +1,6 @@
 {
   "title": "CreateLabels puts the label on the given layerIndex and refuses a missing layer; ModifyLabels moves a label with begCoordinate, midCoordinate and endCoordinate, re-points a leader label with begCoordinate alone and moves its text alone with endCoordinate (#2666, #3234)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "a layer for the labels",

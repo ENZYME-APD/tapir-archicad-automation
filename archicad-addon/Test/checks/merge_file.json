@@ -1,6 +1,6 @@
 {
   "title": "MergeFile merges a module file at an origin as ordinary elements and leaves no placed hotlink, only the file's node with no placed instance, which Archicad keeps; a later merge goes through that node, which GetHotlinks lists and DeleteHotlinkNodes reports as kept; it refuses a missing file and a file the project hotlinks with a placed instance, and DeleteHotlinkNodes removes that instance and reports the node Archicad keeps",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "minArchicad": "27",
   "steps": [
     {

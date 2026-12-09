@@ -1,6 +1,6 @@
 {
   "title": "CreateAnalyticalLoads refuses an edge load's curve on an Edge part, which Archicad would not store, and needs one on a CustomEdge part (#3651); nothing is created, so it runs while #3650 is open",
-  "minTapir": "2.1.0",
+  "minTapir": "2.2.1",
   "minArchicad": "27",
   "requiresEmpty": ["Wall", "Slab", "Stair", "Roof", "Zone", "Beam", "Column"],
   "steps": [

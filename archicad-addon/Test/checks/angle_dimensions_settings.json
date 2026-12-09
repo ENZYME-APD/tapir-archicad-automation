@@ -1,6 +1,6 @@
 {
   "title": "CreateAngleDimensions and ModifyAngleDimensions write the text position and direction, witness lines, marker and text box of an angle dimension, read them back and refuse bad values (#3133)",
-  "minTapir": "2.0.2",
+  "minTapir": "2.2.1",
   "requiresEmpty": [],
   "steps": [
     {
