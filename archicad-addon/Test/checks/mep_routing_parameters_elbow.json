@@ -20,21 +20,9 @@
           {
             "domain": "Ventilation",
             "nodeCoordinates": [
-              {
-                "x": 0.0,
-                "y": -60.0,
-                "z": 3.0
-              },
-              {
-                "x": 4.0,
-                "y": -60.0,
-                "z": 3.0
-              },
-              {
-                "x": 4.0,
-                "y": -57.0,
-                "z": 3.0
-              }
+              { "x": 0.0, "y": -60.0, "z": 3.0 },
+              { "x": 4.0, "y": -60.0, "z": 3.0 },
+              { "x": 4.0, "y": -57.0, "z": 3.0 }
             ]
           }
         ]
@@ -48,13 +36,7 @@
       "command": "GetMEPRoutingElements",
       "creates": false,
       "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${duct}"
-            }
-          }
-        ]
+        "elements": [ { "elementId": { "guid": "${duct}" } } ]
       },
       "save": {
         "node": "routingElements[0].nodes[1].elementId.guid"
@@ -67,22 +49,13 @@
       "params": {
         "elements": [
           {
-            "elementId": {
-              "guid": "${duct}"
-            },
-            "routingNodeParameters": {
-              "elbow": {
-                "factorRadius": 2.0
-              }
-            }
+            "elementId": { "guid": "${duct}" },
+            "routingNodeParameters": { "elbow": { "factorRadius": 2.0 } }
           }
         ]
       },
       "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true
-        }
+        { "path": "executionResults[0].success", "eq": true }
       ]
     },
     {
@@ -92,31 +65,15 @@
       "params": {
         "elements": [
           {
-            "elementId": {
-              "guid": "${node}"
-            },
-            "elbowParameters": {
-              "factorRadius": 1.5
-            }
+            "elementId": { "guid": "${node}" },
+            "elbowParameters": { "factorRadius": 1.5 }
           }
         ]
       },
       "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": false,
-          "name": "refused: Archicad keeps the node's radius factor from its route (SetElbowDefaultParameters and Inject read back the old factor)"
-        },
-        {
-          "path": "executionResults[0].error.code",
-          "eq": -2130313215,
-          "name": "APIERR_GENERAL"
-        },
-        {
-          "path": "executionResults[0].error.message",
-          "contains": "the node kept its old one",
-          "name": "says so"
-        }
+        { "path": "executionResults[0].success", "eq": false, "name": "refused: Archicad keeps the node's radius factor from its route (SetElbowDefaultParameters and Inject read back the old factor)" },
+        { "path": "executionResults[0].error.code", "eq": -2130313215, "name": "APIERR_GENERAL" },
+        { "path": "executionResults[0].error.message", "contains": "the node kept its old one", "name": "says so" }
       ]
     },
     {
@@ -125,29 +82,13 @@
       "creates": false,
       "params": {
         "elements": [
-          {
-            "elementId": {
-              "guid": "${duct}"
-            }
-          },
-          {
-            "elementId": {
-              "guid": "${node}"
-            }
-          }
+          { "elementId": { "guid": "${duct}" } },
+          { "elementId": { "guid": "${node}" } }
         ]
       },
       "expect": [
-        {
-          "path": "routingParameters[0].routingNodeParameters.elbow.factorRadius",
-          "approx": 2.0,
-          "name": "route default"
-        },
-        {
-          "path": "routingParameters[1].elbowParameters.factorRadius",
-          "approx": 2.0,
-          "name": "node: the route's, which Archicad kept"
-        }
+        { "path": "routingParameters[0].routingNodeParameters.elbow.factorRadius", "approx": 2.0, "name": "route default" },
+        { "path": "routingParameters[1].elbowParameters.factorRadius", "approx": 2.0, "name": "node: the route's, which Archicad kept" }
       ]
     },
     {
@@ -157,21 +98,13 @@
       "params": {
         "elements": [
           {
-            "elementId": {
-              "guid": "${duct}"
-            },
-            "elbowParameters": {
-              "factorRadius": 3.0
-            }
+            "elementId": { "guid": "${duct}" },
+            "elbowParameters": { "factorRadius": 3.0 }
           }
         ]
       },
       "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": false,
-          "name": "refused, it needs a routing node"
-        }
+        { "path": "executionResults[0].success", "eq": false, "name": "refused, it needs a routing node" }
       ]
     },
     {
@@ -179,20 +112,10 @@
       "command": "GetMEPRoutingParameters",
       "creates": false,
       "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${duct}"
-            }
-          }
-        ]
+        "elements": [ { "elementId": { "guid": "${duct}" } } ]
       },
       "expect": [
-        {
-          "path": "routingParameters[0].routingNodeParameters.elbow.factorRadius",
-          "approx": 2.0,
-          "name": "nothing was changed"
-        }
+        { "path": "routingParameters[0].routingNodeParameters.elbow.factorRadius", "approx": 2.0, "name": "nothing was changed" }
       ]
     }
   ]
