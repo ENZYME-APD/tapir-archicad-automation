@@ -3,6 +3,12 @@
   "minTapir": "1.8.1",
   "steps": [
     {
+      "id": "Archicad version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "save": { "acVersion": "version" }
+    },
+    {
       "id": "project starts without issues",
       "command": "GetIssues",
       "creates": false,
@@ -203,10 +209,50 @@
         "issueId": { "guid": "${issueA}" },
         "type": "Modification"
       },
+      "save": { "mods": "elements" },
       "expect": [
-        { "path": "elements", "len": 2, "name": "wall 2 and the modified copy Archicad makes of it (ACAPI_Markup_AttachElements pairs the original with a modified element)" },
-        { "path": "elements[0].elementId.guid", "eq": "${w2}", "name": "wall 2 first" },
-        { "path": "elements[1].elementId.guid", "ne": "${w1}", "name": "not wall 1" }
+        { "path": "elements[0].elementId.guid", "eq": "${w2}", "name": "wall 2 first" }
+      ],
+      "expectAny": [
+        {
+          "name": "wall 2 only in Archicad 25; from Archicad 26 wall 2 and the modified copy Archicad makes of it (ACAPI_Markup_AttachElements pairs the original with a modified element; seen in AC26 GER and AC30 INT)",
+          "cases": [
+            [
+              { "expr": "${acVersion}", "lt": 26 },
+              { "path": "elements", "len": 1 }
+            ],
+            [
+              { "expr": "${acVersion}", "gt": 25.5 },
+              { "path": "elements", "len": 2 }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "the Modification elements are wall 2 and, from Archicad 26, a wall where wall 2 is",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": "${mods}" },
+      "expectAny": [
+        {
+          "name": "the copy is a wall at wall 2's place, not wall 1",
+          "cases": [
+            [
+              { "expr": "${acVersion}", "lt": 26 },
+              { "path": "detailsOfElements", "len": 1 }
+            ],
+            [
+              { "expr": "${acVersion}", "gt": 25.5 },
+              { "path": "detailsOfElements", "len": 2 },
+              { "path": "detailsOfElements[1].type", "eq": "Wall" },
+              { "path": "detailsOfElements[1].details.begCoordinate.x", "approx": 700.0 },
+              { "path": "detailsOfElements[1].details.begCoordinate.y", "approx": 702.0 },
+              { "path": "detailsOfElements[1].details.endCoordinate.x", "approx": 703.0 },
+              { "path": "detailsOfElements[1].details.endCoordinate.y", "approx": 702.0 }
+            ]
+          ]
+        }
       ]
     },
     {
@@ -267,8 +313,7 @@
         "type": "Modification"
       },
       "expect": [
-        { "path": "elements", "len": 2, "name": "wall 2 and its modified copy still attached" },
-        { "path": "elements[0].elementId.guid", "eq": "${w2}", "name": "wall 2 still attached" }
+        { "path": "elements", "eq": "${mods}", "name": "wall 2 (and its modified copy) still attached" }
       ]
     },
     {
