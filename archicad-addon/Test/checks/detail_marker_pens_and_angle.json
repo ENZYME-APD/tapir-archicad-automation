@@ -4,6 +4,12 @@
   "requiresEmpty": [ "Wall", "Slab", "Stair", "Roof", "Zone", "Detail", "Worksheet" ],
   "steps": [
     {
+      "id": "Archicad version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "save": { "acVersion": "version" }
+    },
+    {
       "id": "floor plan, story 0",
       "command": "ChangeWindow",
       "creates": false,
@@ -53,14 +59,13 @@
       ]
     },
     {
-      "id": "pens, line type, angle and a turning marker on the detail marker",
+      "id": "line type, marker pen, angle and a turning marker on the detail marker",
       "command": "ModifyDetailMarkers",
       "creates": false,
       "params": {
         "detailMarkersWithDetails": [
           {
             "elementId": { "guid": "${dm}" },
-            "penIndex": 3,
             "lineTypeIndex": 1,
             "markerPenIndex": 5,
             "isHorizontalMarker": false,
@@ -70,6 +75,25 @@
       },
       "expect": [
         { "path": "executionResults[0].success", "eq": true, "name": "applied (read back by the command)" }
+      ]
+    },
+    {
+      "id": "the boundary pen of the detail marker: written before Archicad 30, refused from 30, where the marker reads the pen of its marker symbol",
+      "command": "ModifyDetailMarkers",
+      "creates": false,
+      "params": {
+        "detailMarkersWithDetails": [
+          { "elementId": { "guid": "${dm}" }, "penIndex": 3 }
+        ]
+      },
+      "expectAny": [
+        {
+          "name": "applied before Archicad 30; from 30 refused, naming penIndex",
+          "cases": [
+            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "executionResults[0].success", "eq": true } ],
+            [ { "expr": "${acVersion}", "gt": 29.5 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "Archicad did not apply penIndex;" } ]
+          ]
+        }
       ]
     },
     {
@@ -85,16 +109,35 @@
       ]
     },
     {
-      "id": "an always horizontal marker and another pen on the worksheet marker",
+      "id": "an always horizontal marker on the worksheet marker",
       "command": "ModifyDetailMarkers",
       "creates": false,
       "params": {
         "detailMarkersWithDetails": [
-          { "elementId": { "guid": "${wm}" }, "isHorizontalMarker": true, "penIndex": 4 }
+          { "elementId": { "guid": "${wm}" }, "isHorizontalMarker": true }
         ]
       },
       "expect": [
         { "path": "executionResults[0].success", "eq": true, "name": "applied (read back by the command)" }
+      ]
+    },
+    {
+      "id": "the boundary pen of the worksheet marker: written before Archicad 30, refused from 30, where the marker reads the pen of its marker symbol",
+      "command": "ModifyDetailMarkers",
+      "creates": false,
+      "params": {
+        "detailMarkersWithDetails": [
+          { "elementId": { "guid": "${wm}" }, "penIndex": 4 }
+        ]
+      },
+      "expectAny": [
+        {
+          "name": "applied before Archicad 30; from 30 refused, naming penIndex",
+          "cases": [
+            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "executionResults[0].success", "eq": true } ],
+            [ { "expr": "${acVersion}", "gt": 29.5 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "Archicad did not apply penIndex;" } ]
+          ]
+        }
       ]
     },
     {

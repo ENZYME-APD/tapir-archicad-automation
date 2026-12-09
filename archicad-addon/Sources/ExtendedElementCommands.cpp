@@ -32241,12 +32241,21 @@ GS::ObjectState ModifyDetailMarkersCommand::Execute (const GS::ObjectState& para
                 results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not apply the new clip polygon."));
                 continue;
             }
-            if ((hasPen && changed.detail.pen != penIndex) ||
-                (hasLineType && GetAttributeIndex (changed.detail.ltypeInd) != lineTypeIndex) ||
-                (hasAngle && !changed.detail.horizontalMarker && !IsSameDirection (changed.detail.angle, angle)) ||
-                (hasHorizontalMarker && changed.detail.horizontalMarker != isHorizontalMarker) ||
-                (hasConstructionElementsOnly && changed.detail.constructionElementsOnly != constructionElementsOnly)) {
-                results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not apply the new pen, line type, angle, marker orientation or 'Copy construction elements only'."));
+            GS::UniString notApplied;
+            const std::pair<bool, const char*> settingChecks[] = {
+                { hasPen && changed.detail.pen != penIndex, "penIndex" },
+                { hasLineType && GetAttributeIndex (changed.detail.ltypeInd) != lineTypeIndex, "lineTypeIndex" },
+                { hasAngle && !changed.detail.horizontalMarker && !IsSameDirection (changed.detail.angle, angle), "angle" },
+                { hasHorizontalMarker && changed.detail.horizontalMarker != isHorizontalMarker, "isHorizontalMarker" },
+                { hasConstructionElementsOnly && changed.detail.constructionElementsOnly != constructionElementsOnly, "constructionElementsOnly" }
+            };
+            for (const auto& settingCheck : settingChecks) {
+                if (settingCheck.first) {
+                    notApplied += GS::UniString (notApplied.IsEmpty () ? "" : ", ") + settingCheck.second;
+                }
+            }
+            if (!notApplied.IsEmpty ()) {
+                results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not apply " + notApplied + "; the other changes were made."));
                 continue;
             }
             if (hasMarkerPen) {
