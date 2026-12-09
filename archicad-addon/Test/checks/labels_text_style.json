@@ -13,7 +13,7 @@
               "justification": "Center", "height": 3.5, "angle": 0.25,
               "effectStrikeout": true, "widthFactor": 1.25, "charSpaceFactor": 1.5,
               "fixedSize": true, "usedContour": true, "usedFill": true,
-              "contourPenIndex": 7, "fillPenIndex": 9, "anchor": "MiddleMiddle",
+              "contourPenIndex": 7, "fillPenIndex": 9, "anchor": "LeftTop",
               "fixedAngle": true, "contourOffset": 1.5, "flipEnabled": true
             },
             "begCoordinate": { "x": 760, "y": 700 }, "midCoordinate": { "x": 761, "y": 701 }, "endCoordinate": { "x": 763, "y": 701 } }
@@ -48,7 +48,9 @@
         { "path": "detailsOfElements[0].details.style.usedFill", "eq": true, "name": "created: background fill (u.text.usedFill)" },
         { "path": "detailsOfElements[0].details.style.contourPenIndex", "eq": 7, "name": "created: frame pen (u.text.contourPen)" },
         { "path": "detailsOfElements[0].details.style.fillPenIndex", "eq": 9, "name": "created: fill pen (u.text.fillPen)" },
-        { "path": "detailsOfElements[0].details.style.anchor", "eq": "MiddleMiddle", "name": "created: anchor (u.text.anchor)" },
+        { "path": "detailsOfElements[0].details.leaderLine.penIndex", "eq": 7, "name": "created: the frame pen is the leader line's pen (pen)" },
+        { "path": "detailsOfElements[0].details.style.anchor", "eq": "LeftTop", "name": "created: anchor (u.text.anchor), on the side of the leader line" },
+        { "path": "detailsOfElements[0].details.leaderLine.anchorPoint", "eq": "Top", "name": "created: the leader line's anchor point follows the anchor (anchorPoint)" },
         { "path": "detailsOfElements[0].details.style.fixedAngle", "eq": true, "name": "created: fixed angle (u.text.fixedAngle)" },
         { "path": "detailsOfElements[0].details.style.contourOffset", "approx": 1.5, "tol": 0.001, "name": "created: frame offset (u.text.contourOffset)" },
         { "path": "detailsOfElements[0].details.style.flipEnabled", "eq": true, "name": "created: always readable (u.text.flipEnabled)" }
@@ -97,11 +99,81 @@
         { "path": "detailsOfElements[0].details.style.usedContour", "eq": false, "name": "modified: no frame" },
         { "path": "detailsOfElements[0].details.style.usedFill", "eq": false, "name": "modified: no background fill" },
         { "path": "detailsOfElements[0].details.style.contourPenIndex", "eq": 8, "name": "modified: frame pen" },
+        { "path": "detailsOfElements[0].details.leaderLine.penIndex", "eq": 8, "name": "modified: leader line pen with it" },
         { "path": "detailsOfElements[0].details.style.fillPenIndex", "eq": 10, "name": "modified: fill pen" },
         { "path": "detailsOfElements[0].details.style.anchor", "eq": "LeftBottom", "name": "modified: anchor" },
         { "path": "detailsOfElements[0].details.style.fixedAngle", "eq": false, "name": "modified: angle not fixed" },
         { "path": "detailsOfElements[0].details.style.contourOffset", "approx": 0.5, "tol": 0.001, "name": "modified: frame offset" },
         { "path": "detailsOfElements[0].details.style.flipEnabled", "eq": false, "name": "modified: not always readable" }
+      ]
+    },
+    {
+      "id": "[an anchor on the other side of the leader line]",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          { "elementId": { "guid": "${l1}" }, "style": { "anchor": "MiddleMiddle" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the read-back refuses it: the text stays on the side its leader line comes from" },
+        { "path": "executionResults[0].error.code", "eq": -2130312311, "name": "APIERR_REFUSEDPAR" },
+        { "path": "executionResults[0].error.message", "contains": "Archicad did not keep: style.anchor", "name": "the field that did not stick is named" },
+        { "path": "executionResults[0].error.message", "contains": "it held LeftMiddle", "name": "with the anchor Archicad made of it" },
+        { "path": "executionResults[0].error.message", "contains": "The label was put back as it was.", "name": "and the label put back" }
+      ]
+    },
+    {
+      "id": "read the anchor",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${l1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.style.anchor", "eq": "LeftBottom", "name": "the refused item left the anchor as it was" },
+        { "path": "detailsOfElements[0].details.leaderLine.anchorPoint", "eq": "Bottom", "name": "and the leader line's anchor point" }
+      ]
+    },
+    {
+      "id": "[a frame pen other than the leader line's]",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          { "elementId": { "guid": "${l1}" }, "style": { "contourPenIndex": 3 }, "leaderLine": { "penIndex": 4 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused: the frame of a Text label takes the leader line's pen, so the two contradict each other" },
+        { "path": "executionResults[0].error.code", "eq": -2130313112, "name": "APIERR_BADPARS" },
+        { "path": "executionResults[0].error.message", "contains": "style.contourPenIndex 3 and leaderLine.penIndex 4 contradict each other", "name": "both are named" }
+      ]
+    },
+    {
+      "id": "read the pens",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${l1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.leaderLine.penIndex", "eq": 8, "name": "the leader line pen unchanged" },
+        { "path": "detailsOfElements[0].details.style.contourPenIndex", "eq": 8, "name": "the frame pen unchanged" }
+      ]
+    },
+    {
+      "id": "[a new label with its anchor on the other side of the leader line]",
+      "command": "CreateLabels",
+      "creates": false,
+      "params": {
+        "labelsData": [
+          { "labelClass": "Text", "text": "Tapir label refused", "textWay": "General", "style": { "anchor": "MiddleMiddle" },
+            "begCoordinate": { "x": 770, "y": 700 }, "midCoordinate": { "x": 771, "y": 701 }, "endCoordinate": { "x": 773, "y": 701 } }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId", "exists": false, "name": "the read-back refuses it, no label is created" },
+        { "path": "elements[0].error.code", "eq": -2130313215, "name": "APIERR_GENERAL (create)" },
+        { "path": "elements[0].error.message", "contains": "style.anchor", "name": "the field Archicad did not keep is named" },
+        { "path": "elements[0].error.message", "contains": "so it was not created", "name": "and the new label deleted again" }
       ]
     },
     {
@@ -125,7 +197,9 @@
       "params": { "elements": [ { "elementId": { "guid": "${l1}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].details.style.penIndex", "eq": 6, "name": "pen kept" },
-        { "path": "detailsOfElements[0].details.style.height", "approx": 2.5, "tol": 0.001, "name": "height kept" }
+        { "path": "detailsOfElements[0].details.style.height", "approx": 2.5, "tol": 0.001, "name": "height kept" },
+        { "path": "detailsOfElements[0].details.style.contourPenIndex", "eq": 8, "name": "frame pen kept" },
+        { "path": "detailsOfElements[0].details.leaderLine.penIndex", "eq": 8, "name": "leader line pen kept" }
       ]
     }
   ]

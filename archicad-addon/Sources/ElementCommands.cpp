@@ -5573,7 +5573,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
 
                 if (elem.label.labelClass == APILblClass_Text) {
                     GS::ObjectState styleOS;
-                    TextLabelDetails::AddTextStyleDetails (styleOS, elem.label.u.text, true);
+                    TextLabelDetails::AddTextLabelStyleDetails (styleOS, elem.label, true);
                     typeSpecificDetails.Add ("style", styleOS);
                     if (TextLabelDetails::AddTextContent (typeSpecificDetails, elem.header.guid) != NoError) {
                         // The fields are required by the schema; an unreadable memo reads as empty content.
