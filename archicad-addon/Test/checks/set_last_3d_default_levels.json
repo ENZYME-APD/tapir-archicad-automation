@@ -3,6 +3,12 @@
   "minTapir": "1.8.0",
   "steps": [
     {
+      "id": "floor plan, as an earlier check may leave the 3D window in front",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
       "id": "the levels as they are",
       "command": "GetLast3DDefaultLevels",
       "creates": false,
