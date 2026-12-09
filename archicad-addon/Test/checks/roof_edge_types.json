@@ -60,14 +60,14 @@
       ]
     },
     {
-      "id": "a custom cut on the second edge",
+      "id": "a custom cut on the second edge, a vertical one on the first (the Archicad 30 INT Roof tool has perpendicular ones)",
       "command": "ModifyRoofs",
       "creates": false,
       "params": {
         "roofsWithDetails": [
           {
             "elementId": { "guid": "${r1}" },
-            "edgeTrims": [ {}, { "trimType": "CustomAngle", "angle": 1.2 }, {}, {} ]
+            "edgeTrims": [ { "trimType": "Vertical" }, { "trimType": "CustomAngle", "angle": 1.2 }, {}, {} ]
           }
         ]
       },

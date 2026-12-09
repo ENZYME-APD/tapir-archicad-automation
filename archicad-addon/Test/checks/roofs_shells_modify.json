@@ -117,6 +117,13 @@
       ]
     },
     {
+      "id": "vertical edge cuts on the plane roof, so a new thickness or angle keeps its outline (the Archicad 30 INT Roof tool has perpendicular ones)",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": { "roofsWithDetails": [ { "elementId": { "guid": "${r1}" }, "edgeTrims": [ { "trimType": "Vertical" }, { "trimType": "Vertical" }, { "trimType": "Vertical" }, { "trimType": "Vertical" } ] } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "vertical edge cuts set" } ]
+    },
+    {
       "id": "modify both roofs; a nonexistent roof and fields of the other roof class",
       "command": "ModifyRoofs",
       "creates": false,
