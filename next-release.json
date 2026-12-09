@@ -205,7 +205,8 @@
   "Archicad no longer crashes on quitting after SetMasterLayoutContext, and calling it again for another layout now takes the new layout.",
   "GetAnalyticalVisibilitySettings always answers loadVisibilityMode, as Unknown when Archicad holds a mode the API has no name for, instead of leaving it out.",
   "SetAnalyticalVisibilitySettings reports a load visibility mode Archicad did not keep, naming the value it reads back when the API has no name for it.",
-  "ModifyLabels moves a label by the offset given to its coordinates, without an extra shift by its own size, and leaves a label it cannot place where it was."
+  "ModifyLabels moves a label by the offset given to its coordinates, without an extra shift by its own size, and leaves a label it cannot place where it was.",
+  "GenerateDocumentation writes the units m² and m³ in the schema definitions as they are, instead of other characters."
  ],
  "newScripts": [],
  "newCommands": [
