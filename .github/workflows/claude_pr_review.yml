@@ -607,10 +607,11 @@ jobs:
               for is named but does not block. Always post the summary for
               such a result, even when the rest of the review is unchanged.
             - The international Archicad decides (the maintainer's rule): a
-              failure in another language's Archicad (GER, FRA, ...) on a
-              version that a trusted tester passed in INT Archicad at the
-              head (its `archicad-test/AC<version>` status says `PASS ...
-              INT, ... trusted tester`: `gh api
+              failure in another language's Archicad (GER, FRA, ...), on any
+              version, when a trusted tester passed the head in INT Archicad
+              (an `archicad-test/AC<version>` status says `PASS ... INT, ...
+              trusted tester`, and the other language's failures say
+              `outweighed by the INT pass`: `gh api
               repos/${{ github.repository }}/commits/<head>/status`) does not
               block and is not parked on an issue: name it as a difference of
               that language's Archicad (its template, its names) for a later
@@ -973,6 +974,12 @@ jobs:
               --jq '.[] | select(.context | startswith("archicad-test/")) | {id, context, state, description}' \
               | jq -rs '[group_by(.context)[] | max_by(.id) | select(.state == "failure") | (.description // "")
                          | capture("tested by (?<t>[^,]+),.* trusted tester$").t] | unique[]') || testers=""
+            # A failure in another language's Archicad does not count when a trusted tester passed
+            # the head in INT Archicad (archicad_test_status.yml: the international Archicad decides).
+            intPassed=$(gh api --paginate "repos/$REPO/commits/$HEAD_SHA/statuses?per_page=100" \
+              --jq '.[] | select(.context | startswith("archicad-test/")) | {id, context, state, description}' \
+              | jq -rs '[group_by(.context)[] | max_by(.id) | select(.state == "success" and ((.description // "")
+                         | test("^PASS [0-9]+/[0-9]+ INT, .*trusted tester$")))] | length > 0') || intPassed=false
             if [ -n "$testers" ]; then
               checks="$RUNNER_TEMP/own-checks.tsv"
               : > "$checks"
@@ -986,12 +993,13 @@ jobs:
               if [ -s "$checks" ]; then
                 gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" --jq '.[] | {user: .user.login, body}' \
                   | jq -s . > "$RUNNER_TEMP/comments.json" || echo '[]' > "$RUNNER_TEMP/comments.json"
-                ownCheck=$(TESTERS="$testers" SHA="$HEAD_SHA" python3 -I - "$checks" "$RUNNER_TEMP/comments.json" <<'PY'
+                ownCheck=$(TESTERS="$testers" SHA="$HEAD_SHA" INT_PASSED="$intPassed" python3 -I - "$checks" "$RUNNER_TEMP/comments.json" <<'PY'
           import json, os, re, sys
           own = dict(line.rstrip("\n").split("\t", 1) for line in open(sys.argv[1], encoding="utf-8") if "\t" in line)
           titles = {t: f for f, t in own.items() if t}
           testers = set(os.environ["TESTERS"].split())
-          first = re.compile(r"^tapir-test: AC\S+(?: [A-Z]{2,5})? FAIL \d+/\d+ build " + os.environ["SHA"][:7])
+          first = re.compile(r"^tapir-test: AC\S+(?: ([A-Za-z_-]{2,8}))? FAIL \d+/\d+ build " + os.environ["SHA"][:7])
+          int_passed = os.environ.get("INT_PASSED") == "true"
           heading = re.compile(r"^\*\*(.+?)\*\* \(`([^`]+[.]json)`\)\s*$")
           row = re.compile(r"^\| (.*) \|\s*$")
           found = []
@@ -999,6 +1007,9 @@ jobs:
               lines = (comment.get("body") or "").splitlines()
               if comment.get("user") not in testers or not lines or not first.match(lines[0]):
                   continue
+              language = (first.match(lines[0]).group(1) or "").upper()
+              if int_passed and language and language != "INT":
+                  continue  # another language's Archicad: the trusted INT pass outweighs it
               current = None  # the check file of the block (posted only failures), else of each row (every row)
               for line in lines:
                   m = heading.match(line)

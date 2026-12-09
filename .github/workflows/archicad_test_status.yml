@@ -144,41 +144,60 @@ jobs:
           description="$verdict $passed/$scored${language:+ $language}, tested by $AUTHOR"
           if [ -n "$place" ]; then description+=", $place"; fi
           if [ "$trusted" = true ]; then description+=", trusted tester"; fi
-          # The international Archicad (INT) decides: a trusted tester's INT pass of a version
-          # outweighs a failure there in another language's Archicad, whose template and names
-          # differ (the maintainer's rule, 9 Dec 2026). So such a failure leaves an INT pass
-          # standing, and an INT pass replaces such a failure (the newest status of a context
-          # is the one auto-merge reads), whichever comes first.
-          previous=$(gh api "repos/$REPO/commits/$head/statuses?per_page=100" \
-            --jq "[.[] | select(.context == \"archicad-test/AC$version\")] | max_by(.id) // {} | \"\\(.state // \"\")\t\\(.description // \"\")\t\\(.target_url // \"\")\"" \
-            2>/dev/null || true)
-          previousState=${previous%%$'\t'*}
-          previousRest=${previous#*$'\t'}
-          previousDescription=${previousRest%%$'\t'*}
-          previousUrl=${previousRest#*$'\t'}
-          # A status set before the language was put in it ("FAIL 11/12, tested by ...") still
-          # names its result comment, whose first line says the language ("tapir-test: AC30 GER FAIL ...").
-          old_fail_re='^FAIL [0-9]+/[0-9]+, '
-          if [ "$previousState" = failure ] && [[ "$previousDescription" =~ $old_fail_re ]] \
-             && [[ "$previousUrl" =~ \#issuecomment-([0-9]+)$ ]]; then
-            previousLanguage=$(gh api "repos/$REPO/issues/comments/${BASH_REMATCH[1]}" --jq '.body' 2>/dev/null \
-              | head -n 1 | sed -nE 's/^tapir-test: AC[0-9]+ ([A-Za-z_-]{2,8}) (PASS|FAIL) .*/\1/p' || true)
-            if [ -n "$previousLanguage" ]; then
-              previousDescription="${previousDescription%%,*} ${previousLanguage^^},${previousDescription#*,}"
+          # The language of a result: in its status's description, or, for a status set before the
+          # language was put in it ("FAIL 11/12, tested by ..."), in the first line of the result
+          # comment it links ("tapir-test: AC30 GER FAIL ..."). Nothing when neither says.
+          lang_of () {
+            if [[ "$1" =~ ^(PASS|FAIL)\ [0-9]+/[0-9]+\ ([A-Z]{2,8}), ]]; then
+              echo "${BASH_REMATCH[2]}"
+            elif [[ "$1" =~ ^(PASS|FAIL)\ [0-9]+/[0-9]+, ]] && [[ "$2" =~ \#issuecomment-([0-9]+)$ ]]; then
+              { gh api "repos/$REPO/issues/comments/${BASH_REMATCH[1]}" --jq '.body | split("\n")[0]' 2>/dev/null || true; } \
+                | sed -nE 's/^tapir-test: AC[0-9]+ ([A-Za-z_-]{2,8}) (PASS|FAIL) .*/\1/p' | tr '[:lower:]' '[:upper:]'
             fi
+          }
+          # A failure in another language's Archicad that an INT pass outweighs: no longer a failure
+          # (so auto-merge, the steward, the review, the combined build and the runners pass it by),
+          # and no pass either (its description does not end ", trusted tester").
+          outweighed () {  # description, language, versions of the INT pass
+            local score who
+            score=$(sed -nE 's/^FAIL ([0-9]+\/[0-9]+).*/\1/p' <<<"$1")
+            who=$(sed -nE 's/.*tested by ([^,]+).*/\1/p' <<<"$1")
+            echo "FAIL $score $2, tested by $who; outweighed by the INT pass of AC${3// /, AC}" | cut -c1-140
+          }
+          # The international Archicad (INT) decides (the maintainer's rule, 9 Dec 2026): a trusted
+          # tester's INT pass of the head outweighs every failure in another language's Archicad
+          # (GER, FRA, ...), whose template, names and licence differ, on its own version and on the
+          # versions no INT runner tested. On its own version the INT pass stays the newest status;
+          # on the others such a failure is set as outweighed, whichever came first.
+          newest=$( { gh api --paginate "repos/$REPO/commits/$head/statuses?per_page=100" \
+              --jq '.[] | select(.context | startswith("archicad-test/")) | {id, context, state, description, target_url}' \
+              2>/dev/null || true; } | jq -c -s '[group_by(.context)[] | max_by(.id)]') || newest='[]'
+          intPassed=$(jq -r '[.[] | select(.state == "success" and ((.description // "") | test("^PASS [0-9]+/[0-9]+ INT, .*trusted tester$")))
+                             | .context | sub("archicad-test/AC"; "")] | join(" ")' <<<"$newest")
+          if [ "$status" = failure ] && [ -n "$language" ] && [ "$language" != INT ] && [ -n "$intPassed" ]; then
+            if [[ " $intPassed " == *" $version "* ]]; then
+              echo "A trusted tester's INT pass of AC$version stands on $head: a failure in $language Archicad does not undo it."
+              exit 0
+            fi
+            status=success
+            description=$(outweighed "$description" "$language" "$intPassed")
+            echo "The trusted INT pass of AC$intPassed outweighs this failure in $language Archicad on AC$version."
           fi
-          int_re='^PASS [0-9]+/[0-9]+ INT, .*trusted tester$'
-          if [ "$status" = failure ] && [ -n "$language" ] && [ "$language" != INT ] \
-             && [ "$previousState" = success ] && [[ "$previousDescription" =~ $int_re ]]; then
-            echo "A trusted tester's INT pass of AC$version stands on $head ($previousDescription): a failure in $language Archicad does not undo it."
-            exit 0
-          fi
-          lang_fail_re='^FAIL [0-9]+/[0-9]+ [A-Z]+, '
-          if [ "$status" = success ] && [ "$trusted" = true ] && [ "$language" = INT ] \
-             && [ "$previousState" = failure ] && [[ "$previousDescription" =~ $lang_fail_re ]] \
-             && ! [[ "$previousDescription" =~ ^FAIL\ [0-9]+/[0-9]+\ INT, ]]; then
-            echo "overrode=true" >> "$GITHUB_OUTPUT"
-            echo "This INT pass replaces the failure in another language's Archicad on AC$version ($previousDescription)."
+          if [ "$status" = success ] && [ "$trusted" = true ] && [ "$language" = INT ]; then
+            intPassed=$(tr ' ' '\n' <<<"$intPassed $version" | sort -u | grep . | tr '\n' ' '); intPassed=${intPassed% }
+            while IFS=$'\t' read -r context desc url; do
+              [ -n "$context" ] || continue
+              lang=$(lang_of "$desc" "$url")
+              if [ -z "$lang" ] || [ "$lang" = INT ]; then continue; fi
+              echo "overrode=true" >> "$GITHUB_OUTPUT"
+              if [ "$context" = "archicad-test/AC$version" ]; then
+                echo "This INT pass replaces the failure in $lang Archicad on AC$version ($desc)."
+                continue
+              fi
+              gh api "repos/$REPO/statuses/$head" -f state=success -f context="$context" \
+                -f description="$(outweighed "$desc" "$lang" "$intPassed")" -f target_url="$url" >/dev/null
+              echo "$context: the failure in $lang Archicad ($desc) is outweighed by this INT pass."
+            done < <(jq -r '.[] | select(.state == "failure") | [.context, (.description // ""), (.target_url // "")] | @tsv' <<<"$newest")
           fi
           gh api "repos/$REPO/statuses/$head" -f state="$status" -f context="archicad-test/AC$version" \
             -f description="$description" \
@@ -220,8 +239,8 @@ jobs:
           fi
 
   review_again:
-    # A trusted INT pass that replaced another language's failure (above): the review that
-    # failure started may have blocked, and a PASS starts no review, so claude-review would
+    # A trusted INT pass that replaced or outweighed another language's failure (above): the
+    # review that failure started may have blocked, and a PASS starts no review, so claude-review would
     # hold the pull request for a failure that no longer counts. Start a fresh one, which
     # reads the statuses (claude_pr_review.yml); only when the head's claude-review failed.
     needs: status
