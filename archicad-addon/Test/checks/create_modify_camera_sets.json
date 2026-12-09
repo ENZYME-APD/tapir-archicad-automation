@@ -1,20 +1,19 @@
 {
-  "title": "CreateCameraSets creates Camera Sets and ModifyCameraSets renames them and switches the active set (#2657, #3483)",
+  "title": "CreateCameraSets creates Camera Sets, one of them active, and ModifyCameraSets refuses a new name and the active set, which Archicad does not keep (#2657, #3483)",
   "minTapir": "2.0.1",
   "steps": [
-    {
-      "id": "Archicad version",
-      "command": "API.GetProductInfo",
-      "creates": false,
-      "save": { "acVersion": "version" }
-    },
     {
       "id": "create set A, active, and set B",
       "command": "CreateCameraSets",
       "params": {
         "cameraSets": [
-          { "name": "Tapir check set A", "isActive": true },
-          { "name": "Tapir check set B" }
+          {
+            "name": "Tapir check set A",
+            "isActive": true
+          },
+          {
+            "name": "Tapir check set B"
+          }
         ]
       },
       "save": {
@@ -22,9 +21,20 @@
         "setB": "elements[1].elementId.guid"
       },
       "expect": [
-        { "path": "elements", "len": 2 },
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "set A created" },
-        { "path": "elements[1].elementId.guid", "exists": true, "name": "set B created" }
+        {
+          "path": "elements",
+          "len": 2
+        },
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "set A created"
+        },
+        {
+          "path": "elements[1].elementId.guid",
+          "exists": true,
+          "name": "set B created"
+        }
       ]
     },
     {
@@ -33,50 +43,122 @@
       "creates": false,
       "params": {
         "elements": [
-          { "elementId": { "guid": "${setA}" } },
-          { "elementId": { "guid": "${setB}" } }
+          {
+            "elementId": {
+              "guid": "${setA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${setB}"
+            }
+          }
         ]
       },
       "expect": [
-        { "path": "detailsOfElements[0].type", "eq": "CamSet" },
-        { "path": "detailsOfElements[1].type", "eq": "CamSet" }
-      ]
-    },
-    {
-      "id": "set A is the active set (Archicad 30 does not make a set without cameras the 3D projection's active set)",
-      "command": "Get3DProjectionSettings",
-      "creates": false,
-      "params": {},
-      "expectAny": [
         {
-          "name": "set A active before Archicad 30; no active Camera Set in the 3D projection from 30",
-          "cases": [
-            [
-              {
-                "expr": "${acVersion}",
-                "lt": 30
-              },
-              {
-                "path": "activeCameraSetElementId.guid",
-                "eq": "${setA}"
-              }
-            ],
-            [
-              {
-                "expr": "${acVersion}",
-                "gt": 29.5
-              },
-              {
-                "path": "activeCameraSetElementId",
-                "exists": false
-              }
-            ]
-          ]
+          "path": "detailsOfElements[0].type",
+          "eq": "CamSet"
+        },
+        {
+          "path": "detailsOfElements[1].type",
+          "eq": "CamSet"
         }
       ]
     },
     {
-      "id": "rename set B: done before Archicad 30, refused from 30 (APIERR_BADID for a Camera Set)",
+      "id": "set A is the active set, set B is not",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${setA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${setB}"
+            }
+          }
+        ],
+        "fields": [
+          "active",
+          "name"
+        ]
+      },
+      "expect": [
+        {
+          "path": "elementFields[0].fields.active",
+          "eq": true,
+          "name": "set A active flag"
+        },
+        {
+          "path": "elementFields[1].fields.active",
+          "eq": false,
+          "name": "set B active flag"
+        },
+        {
+          "path": "elementFields[0].fields.name",
+          "eq": "Tapir check set A",
+          "name": "set A name"
+        },
+        {
+          "path": "elementFields[1].fields.name",
+          "eq": "Tapir check set B",
+          "name": "set B name"
+        }
+      ]
+    },
+    {
+      "id": "the 3D projection has no active Camera Set (Archicad 26 GER, 30 GER and 30 INT read none)",
+      "command": "Get3DProjectionSettings",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "activeCameraSetElementId",
+          "exists": false,
+          "name": "none, not set A"
+        }
+      ]
+    },
+    {
+      "id": "a camera in set B",
+      "command": "CreateCameras",
+      "params": {
+        "cameras": [
+          {
+            "cameraSetElementId": {
+              "guid": "${setB}"
+            },
+            "cameraPosition": {
+              "x": 731.0,
+              "y": 760.0,
+              "z": 1.5
+            },
+            "targetPosition": {
+              "x": 741.0,
+              "y": 760.0,
+              "z": 1.5
+            }
+          }
+        ]
+      },
+      "save": {
+        "camB": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "camera created"
+        }
+      ]
+    },
+    {
+      "id": "rename set B: refused, as Archicad answers APIERR_BADID to ACAPI_Element_ChangeParameters and ACAPI_Element_Change for a Camera Set (Archicad 26 GER, 30 GER and 30 INT)",
       "command": "ModifyCameraSets",
       "creates": false,
       "params": {
@@ -89,40 +171,26 @@
           }
         ]
       },
-      "expectAny": [
+      "expect": [
         {
-          "name": "renamed before Archicad 30; refused from 30",
-          "cases": [
-            [
-              {
-                "expr": "${acVersion}",
-                "lt": 30
-              },
-              {
-                "path": "executionResults[0].success",
-                "eq": true
-              }
-            ],
-            [
-              {
-                "expr": "${acVersion}",
-                "gt": 29.5
-              },
-              {
-                "path": "executionResults[0].success",
-                "eq": false
-              },
-              {
-                "path": "executionResults[0].error.message",
-                "contains": "refused to rename the Camera Set"
-              }
-            ]
-          ]
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "refused"
+        },
+        {
+          "path": "executionResults[0].error.code",
+          "eq": -2130313115,
+          "name": "APIERR_BADID"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "Archicad refused to rename the Camera Set",
+          "name": "says so"
         }
       ]
     },
     {
-      "id": "make set B active: done before Archicad 30, refused from 30",
+      "id": "make set B, which has a camera, active: refused, as Archicad keeps neither its active flag (APIERR_BADID) nor the 3D projection's active set (Change3DProjectionSets answers NoError and keeps none)",
       "command": "ModifyCameraSets",
       "creates": false,
       "params": {
@@ -135,109 +203,66 @@
           }
         ]
       },
-      "expectAny": [
+      "expect": [
         {
-          "name": "made active before Archicad 30; refused from 30",
-          "cases": [
-            [
-              {
-                "expr": "${acVersion}",
-                "lt": 30
-              },
-              {
-                "path": "executionResults[0].success",
-                "eq": true
-              }
-            ],
-            [
-              {
-                "expr": "${acVersion}",
-                "gt": 29.5
-              },
-              {
-                "path": "executionResults[0].success",
-                "eq": false
-              },
-              {
-                "path": "executionResults[0].error.message",
-                "contains": "could not be made the active one"
-              }
-            ]
-          ]
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "refused"
+        },
+        {
+          "path": "executionResults[0].error.code",
+          "eq": -2130313215,
+          "name": "APIERR_GENERAL (the read-back)"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "could not be made the active one",
+          "name": "says so"
         }
       ]
     },
     {
-      "id": "set B is now the active set",
-      "command": "Get3DProjectionSettings",
+      "id": "nothing changed: set A still active, both names kept",
+      "command": "GetElementFields",
       "creates": false,
-      "params": {},
-      "expectAny": [
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${setA}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${setB}"
+            }
+          }
+        ],
+        "fields": [
+          "active",
+          "name"
+        ]
+      },
+      "expect": [
         {
-          "name": "set B active before Archicad 30; still no active Camera Set in the 3D projection from 30",
-          "cases": [
-            [
-              {
-                "expr": "${acVersion}",
-                "lt": 30
-              },
-              {
-                "path": "activeCameraSetElementId.guid",
-                "eq": "${setB}"
-              }
-            ],
-            [
-              {
-                "expr": "${acVersion}",
-                "gt": 29.5
-              },
-              {
-                "path": "activeCameraSetElementId",
-                "exists": false
-              }
-            ]
-          ]
-        }
-      ]
-    },
-    {
-      "id": "GetCameras shows the new name of set B",
-      "command": "GetCameras",
-      "creates": false,
-      "params": {},
-      "expectAny": [
+          "path": "elementFields[0].fields.active",
+          "eq": true,
+          "name": "set A active flag"
+        },
         {
-          "name": "set B renamed before Archicad 30; its old name from 30",
-          "cases": [
-            [
-              {
-                "expr": "${acVersion}",
-                "lt": 30
-              },
-              {
-                "path": "cameraSets[*].name",
-                "contains": "Tapir check set B renamed"
-              },
-              {
-                "path": "cameraSets[*].name",
-                "contains": "Tapir check set A"
-              }
-            ],
-            [
-              {
-                "expr": "${acVersion}",
-                "gt": 29.5
-              },
-              {
-                "path": "cameraSets[*].name",
-                "contains": "Tapir check set B"
-              },
-              {
-                "path": "cameraSets[*].name",
-                "contains": "Tapir check set A"
-              }
-            ]
-          ]
+          "path": "elementFields[1].fields.active",
+          "eq": false,
+          "name": "set B active flag"
+        },
+        {
+          "path": "elementFields[0].fields.name",
+          "eq": "Tapir check set A",
+          "name": "set A name"
+        },
+        {
+          "path": "elementFields[1].fields.name",
+          "eq": "Tapir check set B",
+          "name": "set B name"
         }
       ]
     },
@@ -247,20 +272,46 @@
       "creates": false,
       "params": {
         "cameraSets": [
-          { "cameraSetElementId": { "guid": "${setA}" }, "isActive": false },
-          { "cameraSetElementId": { "guid": "${setA}" } },
-          { "cameraSetElementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }, "name": "nothing" }
+          {
+            "cameraSetElementId": {
+              "guid": "${setA}"
+            },
+            "isActive": false
+          },
+          {
+            "cameraSetElementId": {
+              "guid": "${setA}"
+            }
+          },
+          {
+            "cameraSetElementId": {
+              "guid": "00000000-0000-0000-0000-00000000BEEF"
+            },
+            "name": "nothing"
+          }
         ]
       },
       "expect": [
-        { "path": "executionResults", "len": 3 },
-        { "path": "executionResults[0].success", "eq": false },
-        { "path": "executionResults[1].success", "eq": false },
-        { "path": "executionResults[2].success", "eq": false }
+        {
+          "path": "executionResults",
+          "len": 3
+        },
+        {
+          "path": "executionResults[0].success",
+          "eq": false
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": false
+        },
+        {
+          "path": "executionResults[2].success",
+          "eq": false
+        }
       ]
     },
     {
-      "id": "rename set A only",
+      "id": "rename set A: refused too",
       "command": "ModifyCameraSets",
       "creates": false,
       "params": {
@@ -273,101 +324,39 @@
           }
         ]
       },
-      "expectAny": [
+      "expect": [
         {
-          "name": "renamed before Archicad 30; refused from 30",
-          "cases": [
-            [
-              {
-                "expr": "${acVersion}",
-                "lt": 30
-              },
-              {
-                "path": "executionResults[0].success",
-                "eq": true
-              }
-            ],
-            [
-              {
-                "expr": "${acVersion}",
-                "gt": 29.5
-              },
-              {
-                "path": "executionResults[0].success",
-                "eq": false
-              },
-              {
-                "path": "executionResults[0].error.message",
-                "contains": "refused to rename the Camera Set"
-              }
-            ]
-          ]
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "refused"
+        },
+        {
+          "path": "executionResults[0].error.code",
+          "eq": -2130313115,
+          "name": "APIERR_BADID"
         }
       ]
     },
     {
-      "id": "renaming set A kept set B active",
-      "command": "Get3DProjectionSettings",
-      "creates": false,
-      "params": {},
-      "expectAny": [
-        {
-          "name": "set B still active before Archicad 30; no active Camera Set from 30",
-          "cases": [
-            [
-              {
-                "expr": "${acVersion}",
-                "lt": 30
-              },
-              {
-                "path": "activeCameraSetElementId.guid",
-                "eq": "${setB}"
-              }
-            ],
-            [
-              {
-                "expr": "${acVersion}",
-                "gt": 29.5
-              },
-              {
-                "path": "activeCameraSetElementId",
-                "exists": false
-              }
-            ]
-          ]
-        }
-      ]
-    },
-    {
-      "id": "GetCameras shows the new name of set A",
+      "id": "GetCameras lists both sets with their names",
       "command": "GetCameras",
       "creates": false,
       "params": {},
-      "expectAny": [
+      "expect": [
         {
-          "name": "set A renamed before Archicad 30; its old name from 30",
-          "cases": [
-            [
-              {
-                "expr": "${acVersion}",
-                "lt": 30
-              },
-              {
-                "path": "cameraSets[*].name",
-                "contains": "Tapir check set A renamed"
-              }
-            ],
-            [
-              {
-                "expr": "${acVersion}",
-                "gt": 29.5
-              },
-              {
-                "path": "cameraSets[*].name",
-                "contains": "Tapir check set A"
-              }
-            ]
-          ]
+          "path": "cameraSets[*].name",
+          "contains": "Tapir check set A",
+          "name": "set A"
+        },
+        {
+          "path": "cameraSets[*].name",
+          "contains": "Tapir check set B",
+          "name": "set B"
+        },
+        {
+          "path": "cameraSets[*].cameras[*].cameraElementId.guid",
+          "contains": "${camB}",
+          "name": "set B's camera"
         }
       ]
     },
@@ -377,11 +366,18 @@
       "creates": false,
       "params": {
         "elements": [
-          { "elementId": { "guid": "${setA}" } }
+          {
+            "elementId": {
+              "guid": "${setA}"
+            }
+          }
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true }
+        {
+          "path": "executionResults[0].success",
+          "eq": true
+        }
       ]
     },
     {
@@ -390,11 +386,19 @@
       "creates": false,
       "params": {
         "cameraSets": [
-          { "cameraSetElementId": { "guid": "${setA}" }, "name": "gone" }
+          {
+            "cameraSetElementId": {
+              "guid": "${setA}"
+            },
+            "name": "gone"
+          }
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": false }
+        {
+          "path": "executionResults[0].success",
+          "eq": false
+        }
       ]
     }
   ]

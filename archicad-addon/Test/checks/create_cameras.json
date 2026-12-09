@@ -1,13 +1,7 @@
 {
-  "title": "CreateCameras adds cameras to the path of a Camera Set with their positions, two-point perspective, sun and pen (#2657)",
+  "title": "CreateCameras adds cameras to the path of a Camera Set with their positions, sun and pen, and refuses a two-point perspective Archicad does not keep (#2657)",
   "minTapir": "2.0.1",
   "steps": [
-    {
-      "id": "Archicad version",
-      "command": "API.GetProductInfo",
-      "creates": false,
-      "save": { "acVersion": "version" }
-    },
     {
       "id": "create a Camera Set",
       "command": "CreateCameraSets",
@@ -96,7 +90,7 @@
       ]
     },
     {
-      "id": "a two-point perspective camera: made before Archicad 30, refused from 30, which creates it without the two-point perspective",
+      "id": "a two-point perspective camera is refused: Archicad creates it without isTwoPointPersp and keeps none written again with ChangeParameters (Archicad 26 GER, 30 GER and 30 INT)",
       "command": "CreateCameras",
       "params": {
         "cameras": [
@@ -108,29 +102,20 @@
           }
         ]
       },
-      "expectAny": [
-        {
-          "name": "created before Archicad 30, refused with isTwoPointPersp named from Archicad 30",
-          "cases": [
-            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "elements[0].elementId.guid", "exists": true } ],
-            [ { "expr": "${acVersion}", "gt": 29.5 }, { "path": "elements[0].error.message", "contains": "isTwoPointPersp" }, { "path": "elements[0].error.message", "contains": "so it was not created" } ]
-          ]
-        }
+      "expect": [
+        { "path": "elements[0].error.code", "eq": -2130312311, "name": "APIERR_REFUSEDPAR" },
+        { "path": "elements[0].error.message", "contains": "isTwoPointPersp", "name": "naming isTwoPointPersp" },
+        { "path": "elements[0].error.message", "contains": "so it was not created", "name": "and that the camera was deleted again" }
       ]
     },
     {
-      "id": "GetCameras shows the two-point perspective before Archicad 30",
-      "command": "GetCameras",
+      "id": "the refused camera is not left in the path: camera 2 is still the last one",
+      "command": "GetElementFields",
       "creates": false,
-      "params": {},
-      "expectAny": [
-        {
-          "name": "camera two-point before Archicad 30 (from 30 there is no two-point camera to read)",
-          "cases": [
-            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "cameraSets[*].cameras[*].perspective.isTwoPointPersp", "contains": true } ],
-            [ { "expr": "${acVersion}", "gt": 29.5 } ]
-          ]
-        }
+      "params": { "elements": [ { "elementId": { "guid": "${cam2}" } } ], "fields": [ "perspCam.nextCam", "perspCam.persp.isTwoPointPersp" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.perspCam.nextCam", "eq": "00000000-0000-0000-0000-000000000000", "name": "camera 2 has no next camera" },
+        { "path": "elementFields[0].fields.perspCam.persp.isTwoPointPersp", "eq": false, "name": "camera 2 is not two-point" }
       ]
     },
     {

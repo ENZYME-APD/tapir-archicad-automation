@@ -870,6 +870,22 @@ static bool ApplyCameraFromObjectState (const GS::ObjectState& data, API_CameraT
         persp.target = API_Coord { coord.x, coord.y };
         persp.targetZ = coord.z;
     }
+    // Archicad keeps the azimuth (the direction from the target to the camera) and the plan
+    // distance of the two next to the positions, so they are worked out from the new positions
+    // and the stored data stays consistent.
+    if (data.Contains ("cameraPosition") || data.Contains ("targetPosition")) {
+        const double dx = persp.pos.x - persp.target.x;
+        const double dy = persp.pos.y - persp.target.y;
+        const double distance = std::sqrt (dx * dx + dy * dy);
+        if (distance > 1e-9) {
+            double azimuth = std::atan2 (dy, dx);
+            if (azimuth < 0.0) {
+                azimuth += 2.0 * 3.14159265358979323846;
+            }
+            persp.azimuth = azimuth;
+            persp.distance = distance;
+        }
+    }
 
     if (data.Contains ("viewCone") && !data.Get ("viewCone", persp.viewCone)) {
         error = "Invalid parameter: viewCone must be a number.";
@@ -1069,7 +1085,21 @@ GS::ObjectState CreateCamerasCommand::Execute (const GS::ObjectState& parameters
                 elements (CreateErrorResponse (APIERR_GENERAL, "Archicad created the camera, but not in the given Camera Set. Delete it with DeleteElements: " + APIGuidToString (cameraGuid)));
                 continue;
             }
-            // Archicad 30 creates the camera without the two-point perspective it was given.
+            // Archicad (26 GER, 30 GER and INT) creates the camera without the two-point perspective it
+            // was given, and keeps none written once more with ACAPI_Element_ChangeParameters either;
+            // only then is the item refused.
+            if (data.Contains ("isTwoPointPersp") && created.camera.perspCam.persp.isTwoPointPersp != element.camera.perspCam.persp.isTwoPointPersp) {
+                API_Element twoPointMask {};
+                ACAPI_ELEMENT_MASK_CLEAR (twoPointMask);
+                ACAPI_ELEMENT_MASK_SET (twoPointMask, API_CameraType, perspCam.persp.isTwoPointPersp);
+                created.camera.perspCam.persp.isTwoPointPersp = element.camera.perspCam.persp.isTwoPointPersp;
+                API_Element reread {};
+                reread.header.guid = cameraGuid;
+                if (ACAPI_Element_ChangeParameters ({ cameraGuid }, &created, nullptr, &twoPointMask) != NoError || ACAPI_Element_Get (&reread) != NoError) {
+                    reread.camera.perspCam.persp.isTwoPointPersp = !element.camera.perspCam.persp.isTwoPointPersp;
+                }
+                created.camera.perspCam.persp.isTwoPointPersp = reread.camera.perspCam.persp.isTwoPointPersp;
+            }
             if (data.Contains ("isTwoPointPersp") && created.camera.perspCam.persp.isTwoPointPersp != element.camera.perspCam.persp.isTwoPointPersp) {
                 elements (CreateErrorResponse (APIERR_REFUSEDPAR, "Archicad did not take isTwoPointPersp for the new camera, " + DeleteUnfinishedElement (cameraGuid) + "."));
                 continue;
@@ -1243,6 +1273,10 @@ GS::ObjectState ModifyCamerasCommand::Execute (const GS::ObjectState& parameters
                 ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.target.x);
                 ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.target.y);
                 ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.targetZ);
+            }
+            if (hasCameraPosition || hasTargetPosition) {
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.azimuth);
+                ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.distance);
             }
             if (data.Contains ("viewCone")) {
                 ACAPI_ELEMENT_MASK_SET (mask, API_CameraType, perspCam.persp.viewCone);
