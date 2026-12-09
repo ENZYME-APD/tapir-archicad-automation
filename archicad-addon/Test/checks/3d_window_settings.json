@@ -3,6 +3,13 @@
   "minTapir": "1.8.1",
   "steps": [
     {
+      "id": "the window the check starts in, put back at the end",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "save": { "window0": "currentWindowType", "database0": "databaseId" }
+    },
+    {
       "id": "3D window",
       "command": "ChangeWindow",
       "creates": false,
@@ -174,6 +181,19 @@
         { "expr": "${dx9} - ${dx0}", "approx": 0, "tol": 1e-6, "name": "zoomDispX as before the check" },
         { "expr": "${dy9} - ${dy0}", "approx": 0, "tol": 1e-6, "name": "zoomDispY as before the check" }
       ]
+    },
+    {
+      "id": "put back: the window the check started in",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "${window0}", "databaseId": "${database0}" }
+    },
+    {
+      "id": "put back: read the window",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "currentWindowType", "eq": "${window0}", "name": "the window the check started in" } ]
     }
   ],
   "teardown": [
@@ -192,6 +212,10 @@
         "zoomDispX": "${dx0}",
         "zoomDispY": "${dy0}"
       }
+    },
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "${window0}", "databaseId": "${database0}" }
     }
   ]
 }
