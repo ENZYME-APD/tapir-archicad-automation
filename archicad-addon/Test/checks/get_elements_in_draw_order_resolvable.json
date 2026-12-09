@@ -39,12 +39,12 @@
       ]
     },
     {
-      "id": "every listed guid resolves",
-      "command": "API.GetTypesOfElements",
+      "id": "every listed guid resolves (GetDetailsOfElements: API.GetTypesOfElements answers 'Element not supported' for the template's elevation markers, which it does not know, in the AC30 INT template)",
+      "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": "${all}" },
       "expect": [
-        { "path": "typesOfElements[*].typeOfElement.elementType", "exists": true, "name": "no listed guid answers 'Element not found'" }
+        { "path": "detailsOfElements[*].type", "exists": true, "name": "no listed guid answers 'Element not found'" }
       ]
     }
   ]
