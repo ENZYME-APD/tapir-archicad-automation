@@ -2558,6 +2558,22 @@ def try_command(cfg: dict, number: int, wanted: str | None, post: bool,
     return 0
 
 
+def as_it_is_now(gh: GitHub, pull: dict) -> tuple[dict | None, str]:
+    """The pull request as GitHub has it now, or None and why it is not tested. A pass tests one Archicad version
+    after the other and can take hours, and the list it read at its start goes stale meanwhile: a head pushed since
+    makes a result for the old one count for nothing (#3835 was tested at ccab30d an hour after 74bea3e replaced it),
+    and a pull request merged since needs none (#3800, 9 Dec). When GitHub does not answer, the list's copy is used."""
+    try:
+        fresh = gh.pull(pull["number"])
+    except (OSError, ValueError, KeyError, RuntimeError):
+        return pull, ""
+    if not isinstance(fresh, dict) or not isinstance(fresh.get("head"), dict):
+        return pull, ""
+    if fresh.get("state") != "open":
+        return None, "merged since the pass began" if fresh.get("merged_at") else "closed since the pass began"
+    return fresh, ""
+
+
 def select_pulls(gh: GitHub, cfg: dict, numbers: list[int] | None, every_open: bool) -> list[dict]:
     if numbers:
         return [gh.pull(n) for n in numbers]
@@ -2625,9 +2641,27 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
             if result is not None:
                 results.append(result)
                 log(format_outcome(result, as_brief))
-        for pull in pulls:
+        for index_in_list, pull in enumerate(pulls):
             if stop() or control.abort.is_set():
                 return results
+            pull, gone = as_it_is_now(gh, pull)
+            if pull is None:
+                result = outcome(pulls[index_in_list], ac, "skipped", gone)
+                results.append(result)
+                log(format_outcome(result, as_brief))
+                continue
+            pulls[index_in_list] = pull
+            if pull["number"] in bundles and pull["head"]["sha"] != bundles[pull["number"]]["sha"]:
+                # the combined build was made again since the pass began: test the new one, once its body names it
+                remade = bundle_manifest(cfg, pull)
+                if remade is None:
+                    result = outcome(pull, ac, "skipped", "the combined build is being made again")
+                    results.append(result)
+                    log(format_outcome(result, as_brief))
+                    continue
+                bundles[pull["number"]] = remade
+                if members_wait:
+                    states[pull["number"]] = gh.build_state(remade["sha"])["state"]
             try:
                 if pull["number"] in bundles:
                     result = test_bundle(gh, cfg, pull, bundles[pull["number"]], ac, login, post, every, retest, control,

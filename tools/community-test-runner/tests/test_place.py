@@ -51,6 +51,7 @@ class PlaceTest(unittest.TestCase):
         pulls = [{"number": 1, "title": "t", "head": {"sha": "abc1234"}}]
         with mock.patch.object(r, "get_token", return_value="t"), \
                 mock.patch.object(r.GitHub, "login", return_value="me"), \
+                mock.patch.object(r.GitHub, "pull", side_effect=OSError("offline")), \
                 mock.patch.object(r.GitHub, "open_blockers", return_value=set()), \
                 mock.patch.object(r, "restore_all", return_value=0), \
                 mock.patch.object(r, "select_pulls", return_value=pulls), \
@@ -63,6 +64,7 @@ class PlaceTest(unittest.TestCase):
         places.clear()
         with mock.patch.object(r, "get_token", return_value="t"), \
                 mock.patch.object(r.GitHub, "login", return_value="me"), \
+                mock.patch.object(r.GitHub, "pull", side_effect=OSError("offline")), \
                 mock.patch.object(r.GitHub, "open_blockers", return_value=set()), \
                 mock.patch.object(r, "restore_all", return_value=0), \
                 mock.patch.object(r, "select_pulls", return_value=pulls), \
@@ -150,6 +152,7 @@ class PlanTest(unittest.TestCase):
         pulls = [{"number": 1, "title": "t", "head": {"sha": "abc1234"}}]
         with mock.patch.object(r, "get_token", return_value="t"), \
                 mock.patch.object(r.GitHub, "login", return_value="me"), \
+                mock.patch.object(r.GitHub, "pull", side_effect=OSError("offline")), \
                 mock.patch.object(r.GitHub, "open_blockers", return_value=set()), \
                 mock.patch.object(r.GitHub, "already_reported", return_value=False), \
                 mock.patch.object(r, "restore_all", return_value=0), \

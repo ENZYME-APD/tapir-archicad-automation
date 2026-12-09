@@ -979,7 +979,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   check when it relies on what that version or language lacks (never by weakening it), or say what
   Archicad refuses. The label puts its fix first in the runners' queue, and the review finds it when a pull
   request's test fails the same way. After such an issue is closed, only results posted after the close
-  count for that check. No model; it checks out only the script from `main`; `BASELINE_ISSUES=false`
+  count for that check. It also closes its own open issues whose check passes on `main` again (`--resolved`:
+  since the issue was opened, every version and language it names has a pass, each tester's latest result
+  that can tell passes there, two results pass in all and none fails it elsewhere), as a fix merged for
+  another issue often makes one pass before its own pull request is merged. No model; it checks out only the script from `main`; `BASELINE_ISSUES=false`
   turns it off.
 - `try_again_notice.yml` — after the add-on build check of a new head succeeds (`workflow_run`), hourly
   and by hand: on every open, non-draft pull request labelled `needs-try` that someone tried, when no
