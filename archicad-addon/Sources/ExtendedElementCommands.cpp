@@ -23571,7 +23571,35 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
         const API_CWPanelType& expected = memo.cWallPanelDefaults[position];
         const API_CWPanelType& actual = checkMemo.cWallPanelDefaults[position];
         if (!panelApplied (actual, expected, panelClassItems[k])) {
-            return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad accepted the change but did not apply it to the panel class '") + GS::UniString (expected.className) + GS::UniString ("'."));
+            // What did not stick comes first, as reports shorten the message (#3895): the German
+            // templates keep the thickness of a panel class but not its outer surface.
+            const GS::ObjectState& classItem = panelClassItems[k];
+            GS::UniString notKept;
+            const auto addNotKept = [&notKept] (const GS::UniString& what) {
+                notKept += (notKept.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + what;
+            };
+            if (differs (actual.thickness, expected.thickness)) {
+                addNotKept (GS::UniString::Printf ("thickness (reads %.4f)", actual.thickness));
+            }
+            const struct { const char* fieldName; const char* label; const API_OverriddenAttribute* actualSurface; } surfaceChecks[] = {
+                { "outerSurfaceId", "outer surface", &actual.outerSurfaceMaterial },
+                { "innerSurfaceId", "inner surface", &actual.innerSurfaceMaterial },
+                { "edgeSurfaceId",  "edge surface",  &actual.cutSurfaceMaterial }
+            };
+            for (const auto& surfaceCheck : surfaceChecks) {
+                if (!classItem.Contains (surfaceCheck.fieldName)) {
+                    continue;
+                }
+                API_AttributeIndex actualSurface = ACAPI_CreateAttributeIndex (0);
+                if (!GetOverriddenAttribute (*surfaceCheck.actualSurface, actualSurface)) {
+                    addNotKept (GS::UniString (surfaceCheck.label) + GS::UniString (" (reads not overridden)"));
+                } else {
+                    addNotKept (GS::UniString (surfaceCheck.label) + GS::UniString::Printf (" (reads surface %d)", static_cast<int> (GetAttributeIndex (actualSurface))));
+                }
+            }
+            const GS::UniString panelKind = (actual.objectType == APICWPaObjectType_GDL || actual.hasSymbol) ? GS::UniString ("a GDL object panel") : GS::UniString ("a generic panel");
+            return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Panel class '") + GS::UniString (expected.className) + GS::UniString ("' (") + panelKind +
+                GS::UniString (") did not keep its ") + notKept + GS::UniString (": Archicad accepted the change but did not apply it."));
         }
     }
 
