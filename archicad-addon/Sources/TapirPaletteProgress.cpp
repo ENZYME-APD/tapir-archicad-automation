@@ -108,8 +108,9 @@ protected:
     }
 
     // A click while no command runs: on the Stop button of a script's progress it asks the script to stop (the next
-    // ShowScriptProgress answers stopRequested). A progress no script updated for a minute is left over from a script
-    // that ended without saying so, so Stop then takes it away at once.
+    // ShowScriptProgress answers stopRequested), however long the script takes until that call. A second click on a
+    // progress already stopped that no script updated for a minute takes it away: it is left over from a script that
+    // ended without saying so.
     virtual void UserItemMouseDown (const DG::UserItemMouseDownEvent& ev, bool* processed) override
     {
         if (ev.GetSource () != &palette.progressRingItem || palette.commandProgress.shown || !palette.scriptProgress.shown) {
@@ -122,7 +123,7 @@ protected:
             *processed = true;
         }
         constexpr std::chrono::seconds LeftOver (60);
-        if (std::chrono::steady_clock::now () - palette.scriptProgressUpdated > LeftOver) {
+        if (palette.scriptProgress.stopped && std::chrono::steady_clock::now () - palette.scriptProgressUpdated > LeftOver) {
             EndScriptProgress ();
             return;
         }
