@@ -64,7 +64,7 @@
       ]
     },
     {
-      "id": "set the row of the second reference id, so that the first is not the table's last valid row (Archicad 30 refuses to empty that one)",
+      "id": "set the row of the second reference id, so that the first is not the table's last valid row (Archicad 29 and 30 refuse to empty that one, #3814)",
       "command": "SetMEPPreferenceTableRows",
       "creates": false,
       "params": {

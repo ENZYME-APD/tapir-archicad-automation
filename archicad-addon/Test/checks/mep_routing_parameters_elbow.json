@@ -13,7 +13,7 @@
       }
     },
     {
-      "id": "duct with one elbow (Archicad 30 gives an elbow radius factor only to ducts and cable carriers)",
+      "id": "duct with one elbow (Archicad 29 and 30 give an elbow radius factor only to ducts and cable carriers, #3814)",
       "command": "CreateMEPRoutingElements",
       "params": {
         "routingElementsData": [

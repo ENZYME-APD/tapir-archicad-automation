@@ -699,7 +699,8 @@ static GS::ObjectState SetRoutingParametersOfRoutingNode (const ACAPI::MEP::Uniq
         return CreateFailedExecutionResult (APIERR_GENERAL, error.value ());
     }
 
-    // Archicad 30 answers success for SetElbowDefaultParameters on a node but keeps the radius factor
+    // Archicad 30 (INT and GER; Archicad 29 is not confirmed) answers success for SetElbowDefaultParameters
+    // on a node but keeps the radius factor
     // the node has from its route (mep_routing_parameters_elbow.json), so it is read back, and injected
     // into the node like the tables when it was not kept.
     std::optional<double> factorRadius;

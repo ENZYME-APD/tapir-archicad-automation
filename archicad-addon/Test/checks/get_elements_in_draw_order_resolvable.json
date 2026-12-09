@@ -39,7 +39,7 @@
       ]
     },
     {
-      "id": "every listed guid resolves (GetDetailsOfElements: API.GetTypesOfElements answers 'Element not supported' for the template's elevation markers, which it does not know, in the AC30 INT template)",
+      "id": "every listed guid resolves (GetDetailsOfElements: API.GetTypesOfElements answers 'Element not supported' for the template's elevation markers, which it does not know, in the INT template (AC29 and AC30, #3814))",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": "${all}" },

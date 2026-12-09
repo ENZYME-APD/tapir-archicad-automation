@@ -109,7 +109,7 @@
       ]
     },
     {
-      "id": "rename, root and recategorize the first to the pipe's own MEP system (Archicad 30 keeps only elements of the physical system's category in it), and a physical system that does not exist",
+      "id": "rename, root and recategorize the first to the pipe's own MEP system (Archicad 29 and 30 keep only elements of the physical system's category in it, #3814), and a physical system that does not exist",
       "command": "ModifyMEPPhysicalSystems",
       "creates": false,
       "params": {

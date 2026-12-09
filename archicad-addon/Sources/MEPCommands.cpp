@@ -2634,7 +2634,7 @@ GS::ObjectState GetMEPDistributionSystemsCommand::Execute (const GS::ObjectState
         ACAPI::Result<std::vector<ACAPI::MEP::UniqueID>> physicalSystemIds = system.GetPhysicalSystemIDs ();
         if (physicalSystemIds.IsOk ()) {
             std::vector<ACAPI::MEP::UniqueID> systemIds = physicalSystemIds.Unwrap ();
-            // Archicad 30 lists no physical system for a distribution system whose element is the root of
+            // Archicad 29 and 30 (#3814) list no physical system for a distribution system whose element is the root of
             // one, which GetMEPPhysicalSystemsOfElements finds (mep_system_groups_and_physical_systems.json),
             // so the physical systems rooted on one of its elements are added.
             const auto contains = [] (const std::vector<ACAPI::MEP::UniqueID>& ids, const ACAPI::MEP::UniqueID& id) {
@@ -7512,7 +7512,7 @@ GS::Optional<GS::UniString> CreateMEPPhysicalSystemsCommand::GetRawResponseSchem
 #ifdef ServerMainVers_2900
 // The root element of a physical system that Archicad left out of it, read back after a change:
 // Archicad keeps only the elements of the physical system's MEP system category in it, so a root of
-// another category drops out (mep_system_groups_and_physical_systems.json, Archicad 30 GER and INT).
+// another category drops out (mep_system_groups_and_physical_systems.json: Archicad 29 INT, #3814, and Archicad 30 GER and INT).
 // What a read-back of the root's membership found.
 struct RootMembership {
     bool readBack = false;                          // false when Archicad's answer could not be read
