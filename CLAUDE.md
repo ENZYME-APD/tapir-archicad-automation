@@ -1129,8 +1129,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   and reports, their `Release-highlight:` lines and the parts of the repository they worked in. Much of Tapir is
   written with AI assistants, so a profile says what a person brought, never that they are a programmer (no
   "built in C++"). A small symbol after each name, explained by a key under the list, gives their role:
-  maintainer (GitHub's `author_association` of their newest issue or pull request is OWNER, MEMBER or
-  COLLABORATOR, the workflows' trusted testers; "Maintainer since" in the profile is the month of the first
+  maintainer (write access to the repository, its `collaborators/<login>/permission` admin, maintain or
+  write; GitHub's `author_association` only when that cannot be read, as the workflow's token sees a private
+  organisation member as CONTRIBUTOR; "Maintainer since" in the profile is the month of the first
   "Merge pull request" commit they made), contributor (a commit or merged pull request credits them) or member
   (they reported or tested). Above those come up to three lines the person wrote, in `docs/community/profiles.json` (read by the
   page itself, so a merge shows them at once; `tools/check_site_lists.py` checks its form): a pull request
