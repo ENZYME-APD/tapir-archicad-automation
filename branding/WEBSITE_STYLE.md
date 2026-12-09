@@ -268,7 +268,7 @@ Use these from `site.css` before making a new one; a new component that a second
 | Teaser | `a.teaser > .tagline + h3 + p + .go` | A card that is one link to another page |
 | Next step | `div.teaser.dark > .tagline + h3 + p + .ctas` | The end of a page |
 | Way | `article.way > .who + h3 + p + a` (an icon `svg` optional) | A card with its own links or list. When the card is about one page, its heading is a link to it (`h3 > a`, `data-i18n` on the `a`): the whole card is then that link, its other links stay their own, and only such a card lifts on hover |
-| Grids | `.ways`, `.comm`, `.teasers` (3 columns), `.ways.four`, `.teasers.four`, `.doc-grid`, `.two` (2) | Cards in a row |
+| Grids | `.ways`, `.comm`, `.teasers` (3 columns), `.ways.four`, `.teasers.four`, `.doc-grid`, `.two` (2); `.two.cascade` (2 columns the cards flow down) | Cards in a row; `.two.cascade` for cards of very different heights, which would otherwise leave a row as high as its tallest card half empty (Roadmap's "Coming on Monday") |
 | Uses grid | `ul.uses-grid` (4 columns) or `.uses-grid.three` | Short facts in a frame of cells |
 | Figures | `.figures > div > strong + span` | Live numbers |
 | Flow | `.flow` (5), `.flow-3`, `.flow-4` `> div > b + strong + span`; `.flow.steps` when `b` is a step number; `.flow.with-icons` and a page's icon list (`--flow-icon` per cell, drawn by CSS in the link colour, so the translated text is untouched) | A short sequence or a set of parallel points |

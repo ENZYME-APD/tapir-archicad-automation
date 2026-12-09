@@ -127,7 +127,7 @@ class BlockerFirstTest(unittest.TestCase):
         self.assertFalse(r.fixes_blocker({"body": "waits for #3691"}, {3691}))
         self.assertFalse(r.fixes_blocker({"body": None}, {3691}))
 
-    def test_blocker_fixes_are_tested_first_and_main_last(self):
+    def test_main_first_then_blocker_fixes(self):
         def pull(n, body=""):
             return {"number": n, "title": "t", "body": body, "user": {"login": "x"},
                     "head": {"ref": f"b{n}", "sha": str(n) * 40, "repo": {"full_name": "o/r"}},
@@ -147,10 +147,60 @@ class BlockerFirstTest(unittest.TestCase):
                 mock.patch.object(r, "test_baseline", lambda *a: order.append("main")
                                   or r.outcome({"number": 50, "head": {"sha": MAIN}}, AC30, "skipped", "main: x")):
             r.run_pass(CFG, True, log=lambda line: None)
-            self.assertEqual(order, [3, 1, 2, "main"])
+            self.assertEqual(order, ["main", 3, 1, 2])
             order.clear()
             r.run_pass(CFG, True, numbers=[1], log=lambda line: None)  # chosen by number: no main
             self.assertEqual(order, [3, 1, 2])
+
+    def test_an_error_testing_main_still_tests_the_pull_requests(self):
+        tested = []
+        gh = mock.Mock()
+        gh.login.return_value = "me"
+        gh.open_blockers.return_value = set()
+        pulls = [{"number": n, "title": "t", "body": "", "head": {"sha": str(n) * 40}} for n in (1, 2)]
+
+        def main_fails(*a):
+            raise RuntimeError("main's build has expired")
+        with mock.patch.object(r, "get_token", return_value="t"), \
+                mock.patch.object(r, "GitHub", return_value=gh), \
+                mock.patch.object(r, "restore_all", return_value=0), \
+                mock.patch.object(r, "select_pulls", return_value=pulls), \
+                mock.patch.object(r, "archicad_running", return_value=False), \
+                mock.patch.object(r, "autosave_folders", return_value=[]), \
+                mock.patch.object(r, "test_baseline", main_fails), \
+                mock.patch.object(r, "test_pull", lambda gh, cfg, p, *a: tested.append(p["number"])
+                                  or r.outcome(p, AC30, "skipped", "x")):
+            results = r.run_pass(CFG, True, log=lambda line: None)
+        self.assertEqual(tested, [1, 2])
+        self.assertEqual(results[0]["state"], "error")
+
+    def test_an_error_on_one_archicad_tests_the_next_one(self):
+        # Archicad 30 stopped in its project recovery dialog after a crash (#3850): the pass ended there, every
+        # result said "(1 of 3 versions)" and auto-merge waited hours for the other two.
+        tested = []
+        gh = mock.Mock()
+        gh.login.return_value = "me"
+        gh.open_blockers.return_value = set()
+        pulls = [{"number": n, "title": "t", "body": "", "head": {"sha": str(n) * 40}} for n in (1, 2)]
+        archicads = [dict(AC30), dict(AC30, version="28")]
+
+        def test_pull(gh, cfg, p, ac, *a):
+            tested.append((ac["version"], p["number"]))
+            if ac["version"] == "30":
+                raise RuntimeError("Archicad 30 showed a dialog instead of answering")
+            return r.outcome(p, ac, "skipped", "x")
+        with mock.patch.object(r, "get_token", return_value="t"), \
+                mock.patch.object(r, "GitHub", return_value=gh), \
+                mock.patch.object(r, "restore_all", return_value=0), \
+                mock.patch.object(r, "select_pulls", return_value=pulls), \
+                mock.patch.object(r, "pick_archicads", return_value=archicads), \
+                mock.patch.object(r, "archicad_running", return_value=False), \
+                mock.patch.object(r, "autosave_folders", return_value=[]), \
+                mock.patch.object(r, "test_baseline", return_value=None), \
+                mock.patch.object(r, "test_pull", test_pull):
+            results = r.run_pass(CFG, True, log=lambda line: None)
+        self.assertEqual(tested, [("30", 1), ("28", 1), ("28", 2)])
+        self.assertEqual([res["state"] for res in results], ["error", "skipped", "skipped"])
 
 
 if __name__ == "__main__":

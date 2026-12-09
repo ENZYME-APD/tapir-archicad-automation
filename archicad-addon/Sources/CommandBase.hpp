@@ -598,6 +598,11 @@ GS::Optional<GS::UniString> BuildSlabMemoFromGeometry (
 // ACAPI_Favorite_Get goes through it. Defined in FavoritesCommands.cpp.
 GSErrCode GetFavoriteRefusingAnalyticalSupportsAndLoads (API_Favorite& favorite);
 
+// The kind of the current window ("section", "3D document", ...) when it is a viewpoint that is not
+// set to Auto-rebuild Model: changing its renovation filter makes Archicad open a modal warning that a
+// JSON command cannot answer (#3107). Nothing otherwise. Defined in NavigatorCommands.cpp.
+GS::Optional<GS::UniString> GetNonAutoRebuildViewpointOfCurrentWindow ();
+
 // The names of every Favorite of the project. From Archicad 29 the Favorite manager lists them all, also
 // those of the MEP and Analytical element types (API_ExternalElemID with a class ID), which a loop over
 // ACAPI_Favorite_GetNum from API_FirstElemType to API_LastElemType never reaches (#3746); before Archicad 29,
@@ -650,6 +655,14 @@ inline GSErrCode SwitchCurrentDatabaseToFloorPlan (API_DatabaseInfo& previousDat
 {
     return SwitchCurrentDatabase (APIWind_FloorPlanID, previousDatabase, switched);
 }
+
+// Makes one database of a scan over every view and layout database the current one, and tells
+// whether to scan it. A database Archicad answers does not exist (APIERR_BADDATABASE) holds no
+// element and is skipped without a warning: a view that was never generated (#3527), or a
+// database whose window was never opened, such as a new 3D Document's, which Archicad lists
+// but answers this way until it is opened (#3159, #3814). Any other failure is named in
+// `warnings`, with its error code.
+bool ChangeToScannedDatabase (const API_DatabaseInfo& database, GS::Array<GS::UniString>& warnings);
 
 bool LoadElementHeaderByGuid (const API_Guid& elementGuid, API_Elem_Head& elementHeader);
 bool DoesElementExist (const API_Guid& elementGuid, API_ElemTypeID expectedTypeId);

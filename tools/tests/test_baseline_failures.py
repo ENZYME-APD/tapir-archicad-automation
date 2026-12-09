@@ -63,6 +63,19 @@ class PlanTest (unittest.TestCase):
         plans = Plan ([Result ('tester', '31 GER', 2, ['layers.json']), Result ('other', '31', 3, ['layers.json'], 'MEMBER')])
         self.assertEqual (plans[0]['title'], 'Layers fails on main in Archicad 31, Archicad 31 GER')
 
+    def test_a_check_that_never_ran_opens_nothing(self):
+        # close_project.json closed the runner's project, and about 120 later check files failed only at
+        # 'scratch project' in two testers' results: none of them is broken.
+        def Cascade (login, hoursAgo):
+            rows = [Row ('closes.json', 1, False, 'want == false'),
+                    {'check': 'Layers', 'step': '-', 'what': 'scratch project', 'ok': False, 'file': 'layers.json',
+                     'detail': 'no project is open in Archicad (Invalid program status (no open project))'}]
+            return {'user': {'login': login}, 'author_association': 'CONTRIBUTOR',
+                    'created_at': (NOW - datetime.timedelta (hours=hoursAgo)).strftime ('%Y-%m-%dT%H:%M:%SZ'),
+                    'body': runner.comment_body (rows, '30 GER', '1.9.0', 'abcdef1234567')}
+        self.assertNotIn ('layers.json', baseline.Parse (Cascade ('tester', 2))['failures'])
+        self.assertEqual ([p['file'] for p in Plan ([Cascade ('tester', 30), Cascade ('tester', 2)])], ['closes.json'])
+
     def test_where_it_passes_is_named(self):
         plans = Plan ([Result ('tester', '31', 30, ['layers.json']), Result ('tester', '31', 2, ['layers.json']),
                        Result ('tester', '30', 2)])

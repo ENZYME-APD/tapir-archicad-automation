@@ -52,6 +52,21 @@ Once you downloaded the Add-On files you have to install it in Archicad. Follow 
 4. Browse the downloaded Add-On file.
 5. Click "OK" in the Add-On Manager.
 
+#### Installing for a whole office
+
+For IT staff who install Tapir on many computers or keep it current with a script or a deployment tool (Intune, Jamf, a login script):
+
+- **Run the installer without its window.** Name only the Archicad versions your office uses; without `--versions` it installs for every Archicad it finds. Archicad must be closed. The installer ends with exit code 0 when everything was installed, and with another code when an Archicad version could not be.
+  - Windows, as administrator or from your deployment tool: `TapirInstaller_Win.exe --console --allUsers --versions 28,29`
+  - macOS, as root (`sudo`, or your deployment tool), after unzipping `TapirInstaller_Mac.zip`: `TapirInstaller.app/Contents/MacOS/TapirInstaller --console --allUsers --versions 28,29`
+  - `--allUsers` puts the Add-On into the Add-Ons folder of each Archicad installation, for every user of the computer. `--addOnsFolder <path> --versions 29` installs into the one Add-Ons folder you name instead. `--uninstall` removes Tapir again. The [installer's README](archicad-addon/Installer/README.md#running-from-source) lists every option.
+- **Download only when there is a new release.** The installers of releases after 2.2.0 download nothing for an Archicad whose Tapir is the newest release already (`--reinstall` installs it again anyway). Earlier installers download the Add-On every time they run, also with `--dryRun`. Downloading the installer itself counts too, so before running it on a schedule, ask GitHub for the newest release's version and fetch and run the installer only when it changed:
+  - `https://api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest` answers with JSON whose `tag_name` is the newest version (for example `2.2.0`). Keep the one you installed and compare.
+  - A new release comes out at most once a week, on Mondays, so checking once a day is plenty.
+  - Never download the installer or the Add-On files on a timer to see whether they changed: they change only with a release, and every fetch is counted as a download of Tapir.
+- **Fetch only what you install.** A computer needs only the Add-On files of its own Archicad versions. To copy the files yourself, take `TapirAddOn_AC<version>_Win.apx` or `TapirAddOn_AC<version>_Mac.zip` of the release once, keep them on your server and install them from there (see [Manual installation](#manual-installation)).
+- **Updates by users.** The Add-On looks for a new release once a day and offers it; users can also update from *Tapir > Check for Updates...*. With `"onlineChecks": "onRequest"` in a user's `Documents/Tapir/config.json` (or *Tapir > Online Checks* in Archicad) it looks only when the user asks, so your deployment decides when the office updates.
+
 ### Install the Grasshopper plugin
 
 You can install the plugin from the Rhino Package Manager. The package is called "tapir".

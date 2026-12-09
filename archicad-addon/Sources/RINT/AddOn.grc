@@ -31,6 +31,7 @@
 
 'STR#' ID_ADDON_MENU_FOR_ONLINE_CHECKS "Add-On Menu" {
 /* [   ] */        "Tapir"
+/* [   ] */        "Online Checks"
 /* [  1] */        "Check Online at Every Start^E3^ES^EE^EI^ED^EL^EW^ET^EM"
 /* [  2] */        "Check Online Once a Day^E3^ES^EE^EI^ED^EL^EW^ET^EM"
 /* [  3] */        "Check Online Only When I Ask^E3^ES^EE^EI^ED^EL^EW^ET^EM"
@@ -479,6 +480,8 @@
 /* [  4] */ IconButton               326   0  28  28    ID_STAR_BUTTON_ICON noFrame
 /* [  5] */ IconButton               382   0  28  28    ID_SCRIPTMANAGER_BUTTON_ICON noFrame
 /* [  6] */ IconButton               354   0  28  28    ID_EDIT_BUTTON_ICON noFrame
+/* [  7] */ UserItem                  28   3 270  22
+/* [  8] */ UserItem                 298   0  56  28
 }
 
 'DLGH' ID_PALETTE Tapir_Palette {
@@ -488,6 +491,8 @@
 4    ""        FavouriteButton
 5    "Script Manager"                  ScriptManagerButton
 6    ""        EditButton
+7    ""        ProgressText
+8    ""        ProgressRing
 }
 
 'GDLG' ID_SCRIPT_MANAGER Palette | topCaption | close | grow   0   0  480  620  "Tapir Script Manager"  {

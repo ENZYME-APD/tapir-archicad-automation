@@ -74,7 +74,6 @@
               "justification": "Right",
               "anchorRow": "Last",
               "anchorPoint": "Top",
-              "anchorAtTextEnd": true,
               "leaderPen": 3,
               "leaderShape": "Splinear",
               "arrowType": "ClosedArrow30",
@@ -107,7 +106,7 @@
         { "path": "detailsOfElements[0].details.textBox.justification", "eq": "Right", "name": "text right aligned" },
         { "path": "detailsOfElements[0].details.textBox.anchorRow", "eq": "Last", "name": "anchored at the last row" },
         { "path": "detailsOfElements[0].details.textBox.anchorPoint", "eq": "Top", "name": "anchor point" },
-        { "path": "detailsOfElements[0].details.textBox.anchorAtTextEnd", "eq": true, "name": "anchored at the text end" },
+        { "path": "detailsOfElements[0].details.textBox.anchorAtTextEnd", "eq": false, "name": "anchor at the text end kept off" },
         { "path": "detailsOfElements[0].details.textBox.leaderPen", "eq": 3, "name": "leader pen" },
         { "path": "detailsOfElements[0].details.textBox.leaderShape", "eq": "Splinear", "name": "spline leader" },
         { "path": "detailsOfElements[0].details.textBox.arrowType", "eq": "ClosedArrow30", "name": "arrow type" },
@@ -115,6 +114,28 @@
         { "path": "detailsOfElements[0].details.textBox.arrowSize", "approx": 2.5, "name": "arrow size" },
         { "path": "detailsOfElements[0].details.pen", "eq": 1, "name": "line pen kept" },
         { "path": "detailsOfElements[0].details.measuredAngle", "approx": 0.5235988, "name": "still 30 degrees" }
+      ]
+    },
+    {
+      "id": "the text end anchor is not kept on a text without a leader line",
+      "command": "ModifyAngleDimensions",
+      "creates": false,
+      "params": {
+        "angleDimensionsWithDetails": [ { "elementId": { "guid": "${d}" }, "textBox": { "anchorAtTextEnd": true } } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the item fails" },
+        { "path": "executionResults[0].error.message", "contains": "textBox.anchorAtTextEnd", "name": "the error names textBox.anchorAtTextEnd" }
+      ]
+    },
+    {
+      "id": "read after the refused anchor",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${d}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.textBox.anchorAtTextEnd", "eq": false, "name": "still not anchored at the text end" },
+        { "path": "detailsOfElements[0].details.textBox.anchorRow", "eq": "Last", "name": "anchor row kept" }
       ]
     },
     {

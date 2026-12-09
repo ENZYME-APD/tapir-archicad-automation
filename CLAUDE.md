@@ -122,6 +122,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          Archicad version list reader and updater (devkits.py),
                          the test-blocker issues for checks that fail on main itself
                          (baseline_failures.py),
+                         where Archicad stopped in the recent combined test builds, so the next
+                         leaves out the member whose own check stopped it (bundle_stops.py),
                          Community page data (generate_community_data.py),
                          release downloads and their daily history (generate_download_data.py),
                          the test runner's download for the website (package_test_runner.py),
@@ -191,7 +193,7 @@ sandbox/                 Experiments / scratch
   (`UnpackBuiltInScripts`), so a change there reaches users with the next release.
 - **Online checks:** what Tapir does online by itself (the update lookup and the download of the
   repositories a user added and of the marketplace catalogue, at start) follows the `onlineChecks`
-  setting of `config.json` (`everyStart`, `daily` (default), `onRequest`; also three Tapir menu items),
+  setting of `config.json` (`everyStart`, `daily` (default), `onRequest`; also the Tapir > Online Checks submenu),
   in `OnlineChecks.cpp` with its rules in `OnlineCheckRules.cpp`. What a user asks for (Check for
   Updates, Reload scripts, the Script Manager) always goes online. A new automatic request follows it too.
 - **UI:** the Add-On adds a menu + palette ([TapirPalette](archicad-addon/Sources/TapirPalette.cpp)),
@@ -357,7 +359,8 @@ python test_examples.py
   `trial … --brief`, `check --brief`) rather than reading reports or its source. Testers' runners update
   themselves from `main` between two tests, at start and every three hours (`"autoUpdate": false` turns it
   off), so a change to the runner merged to `main` runs on their machines within hours; its skill is
-  `tools/community-test-runner/claude-skill/tapir-pr-test/SKILL.md`; testers set it up with the
+  `tools/community-test-runner/claude-skill/tapir-pr-test/SKILL.md` (the same check refreshes the copy
+  `setup` put in `~/.claude/skills/`; it has assistants let the runner post, never a report themselves); testers set it up with the
   website's guide, <https://archicad-api.com/test/> (`docs/test/index.html`). Runners test what is
   labelled `needs-test`: a person sets it on a PR, and the bot PR steward sets it by itself on a
   bot PR with a check or a change to `archicad-addon/Sources/` once its builds are green, so testers'
@@ -677,7 +680,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `Installer/requirements-build.txt`, used by both workflows. The README's
   "Code signing policy" section is required by the SignPath Foundation.
 - `weekly_release.yml` — tags and releases `main` every Monday when it changed
-  (see Versioning for which version it ships); first regenerates
+  (see Versioning for which version it ships), unless the repository variable `RELEASE_SKIP_UNTIL`
+  holds a later date (`YYYY-MM-DD`, UTC; the Tuesday after a Monday skips that week): a scheduled run
+  then does nothing and says so in its summary, a value that is no date skips too, and a run a person
+  starts still releases; first regenerates
   `docs/archicad-addon` with `tools/generate_addon_docs.py`, then the Grasshopper
   component reference `docs/grasshopper-components` with `tools/generate_gh_docs.py`
   (a failure there only warns), then the index of every marketplace script in the Scripts page
@@ -928,8 +934,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   scheduled runs) or, at most once per `TEST_BUNDLE_REMAKE_MINUTES` (default 60), when a pull request labelled
   `needs-test` with a green build and no failed test has a head it neither holds nor left out (the runners hold
   such a head for the next combined build), it merges every open, non-draft pull request of this repository labelled `needs-test`
-  (oldest first; left out: a failed `archicad-test/*` status on its head, no green add-on build, a change
-  under `.github/`, a conflict with those before it, more than `TEST_BUNDLE_MAX`, default 40) into `main`,
+  (oldest first; left out: a failed `archicad-test/*` status on its head, Archicad stopping (a crash, or no
+  answer) in one of its own check files in a recent combined build that held the same head, read from trusted
+  testers' results by `tools/bundle_stops.py` and the `#<number> <head sha>` lines of that build's commit
+  message, no green add-on build, a change under `.github/`, a conflict with those before it, more than
+  `TEST_BUNDLE_MAX`, default 40) into `main`,
   pushes the result as one commit with `main` as its only parent to the `test-bundle` branch, keeps one
   pull request open for it (*Combined test build*, labelled `needs-test` and `do-not-merge`, its body a
   `<!-- test-bundle: {...} -->` manifest naming its commit, members and left-out ones), vouches for that
@@ -942,7 +951,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   left out or did not pass is tested alone, so a failure is always one of the member's own build. The
   review skips it. It also keeps one issue open, labelled `test-baseline`, on which the runners post
   their results of `main` itself (`test_baseline` in the runner: the newest build of `main` with every
-  check, after the pull requests, at most once per build and per 20 hours and Archicad version); the
+  check, before the pull requests, at most once per build and per 20 hours and Archicad version); the
   review reads it to tell a failure `main` has too from one of the change, and the issue bot's `reply`
   job ignores `tapir-test:` comments. The runner tests a pull request that fixes an open `test-blocker`
   issue before the others. No model; `TEST_BUNDLE=false` turns it off.
@@ -1112,7 +1121,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   or co-wrote (by its author or `Co-authored-by:` trailer), the marketplace scripts they shared, their tests
   and reports, their `Release-highlight:` lines and the parts of the repository they worked in. Much of Tapir is
   written with AI assistants, so a profile says what a person brought, never that they are a programmer (no
-  "built in C++"). Above those come up to three lines the person wrote, in `docs/community/profiles.json` (read by the
+  "built in C++"). A small symbol after each name, explained by a key under the list, gives their role:
+  maintainer (GitHub's `author_association` of their newest issue or pull request is OWNER, MEMBER or
+  COLLABORATOR, the workflows' trusted testers; "Maintainer since" in the profile is the month of the first
+  "Merge pull request" commit they made), contributor (a commit or merged pull request credits them) or member
+  (they reported or tested). Above those come up to three lines the person wrote, in `docs/community/profiles.json` (read by the
   page itself, so a merge shows them at once; `tools/check_site_lists.py` checks its form): a pull request
   changes only its own author's login there, which the review checks. It reads only what
   changed since the last run, from `community-state.json` next to it (the counts so far, the issues

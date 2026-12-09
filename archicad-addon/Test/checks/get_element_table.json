@@ -1,15 +1,26 @@
 {
   "title": "GetElementTable returns chosen columns as rows of strings, a page at a time",
   "minTapir": "2.1.1",
+  "requiresEmpty": ["Wall", "Slab", "Stair", "Roof", "Zone", "Column"],
   "steps": [
     {
       "id": "three walls",
       "command": "CreateWalls",
       "params": {"wallsData": [
-        {"begCoordinate": {"x": 0, "y": 0}, "endCoordinate": {"x": 4, "y": 0}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2},
-        {"begCoordinate": {"x": 0, "y": 3}, "endCoordinate": {"x": 4, "y": 3}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2},
-        {"begCoordinate": {"x": 0, "y": 6}, "endCoordinate": {"x": 4, "y": 6}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2}]},
+        {"begCoordinate": {"x": 790, "y": 780}, "endCoordinate": {"x": 794, "y": 780}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2},
+        {"begCoordinate": {"x": 790, "y": 783}, "endCoordinate": {"x": 794, "y": 783}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2},
+        {"begCoordinate": {"x": 790, "y": 786}, "endCoordinate": {"x": 794, "y": 786}, "zCoordinate": 0, "height": 2.5, "thickness": 0.2}]},
       "save": {"w1": "elements[0].elementId.guid", "w2": "elements[1].elementId.guid", "w3": "elements[2].elementId.guid"}
+    },
+    {
+      "id": "the renovation status of the new walls (the template decides it)",
+      "command": "GetModelSummary",
+      "creates": false,
+      "params": {"filter": {"types": ["Wall"]}},
+      "save": {"renovation": "byRenovationStatus[0].renovationStatus"},
+      "expect": [
+        {"path": "byRenovationStatus", "len": 1, "name": "the three walls have one renovation status"}
+      ]
     },
     {
       "id": "the Element ID property",
@@ -54,17 +65,17 @@
         {"path": "rows[0][1]", "eq": "TapirTable-2", "name": "the Element ID read"},
         {"path": "rows[0][2]", "eq": "Wall", "name": "the type read"},
         {"path": "rows[0][3]", "exists": true, "name": "a layer name"},
-        {"path": "rows[0][5]", "eq": "Existing", "name": "the renovation status read"},
+        {"path": "rows[0][5]", "eq": "${renovation}", "name": "the renovation status read"},
         {"path": "rows[0][6]", "eq": "TapirTable-2", "name": "the property column agrees with the field"},
         {"path": "rows[1][0]", "eq": "${w1}"},
         {"path": "nextOffset", "exists": false, "name": "no next page"}
       ]
     },
     {
-      "id": "the listing, two rows a page",
+      "id": "the listing of the walls, two rows a page (elements of other types an earlier check left are not listed)",
       "command": "GetElementTable",
       "creates": false,
-      "params": {"columns": [{"field": "ElementID"}], "filters": ["IsEditable"], "limit": 2},
+      "params": {"columns": [{"field": "ElementID"}], "filters": ["IsEditable"], "filter": {"types": ["Wall"]}, "limit": 2},
       "expect": [
         {"path": "totalRowCount", "eq": 3, "name": "every wall counted"},
         {"path": "rows", "len": 2, "name": "only the page"},
@@ -75,7 +86,7 @@
       "id": "the second page",
       "command": "GetElementTable",
       "creates": false,
-      "params": {"columns": [{"field": "ElementID"}], "filters": ["IsEditable"], "offset": 2, "limit": 2},
+      "params": {"columns": [{"field": "ElementID"}], "filters": ["IsEditable"], "filter": {"types": ["Wall"]}, "offset": 2, "limit": 2},
       "expect": [
         {"path": "totalRowCount", "eq": 3},
         {"path": "rows", "len": 1},

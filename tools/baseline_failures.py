@@ -18,7 +18,8 @@ TRUSTED_TESTERS, as archicad_test_status.yml counts them), each tester's latest 
 version and language, if it is at most STALE_HOURS old. A check file counts when it fails there and is
 confirmed: it also failed in that tester's result before (same version and language), or in another
 tester's latest result. A single run that failed (an Archicad that stopped answering) opens nothing.
-Skipped: a check an open test-blocker issue names. After this script's issue for a check was closed,
+Skipped: a check an open test-blocker issue names, and one whose only rows say it never ran ('scratch
+project'). After this script's issue for a check was closed,
 only results posted after the close count, and they must confirm the failure again (the fix may not
 have been in the build a result tested).
 
@@ -36,6 +37,7 @@ MARKER = '<!-- baseline-failure: {} -->'
 MARKER_RE = re.compile (r'<!-- baseline-failure: ([^ >]+) -->')
 FIRST_LINE = re.compile (r'^tapir-test: AC([0-9]+)((?: [A-Z]{2,5})?) (PASS|FAIL) ([0-9]+)/([0-9]+) build ([0-9a-f]{7,40}) tapir (\S+)')
 CHECK_HEADING = re.compile (r'^\*\*(.+?)\*\* \(`([^`]+\.json)`\)\s*$')
+NEVER_RAN = 'scratch project'  # the runner's row for a check it did not run (project_is_scratch)
 ROW = re.compile (r'^\| (.*?) \| `(.*?)` \| (.*) \|\s*$')
 
 
@@ -61,6 +63,13 @@ def Parse (comment):
         row = ROW.match (line)
         if current is not None and row and row.group (1) not in ('step', '---'):
             current['rows'].append ({'step': row.group (1), 'what': row.group (2), 'detail': row.group (3)})
+    # A 'scratch project' row says the check never ran, because an earlier one left the project unfit
+    # (closed it, left elements): about 120 check files failed only that way after close_project.json
+    # closed the runner's project (#3761, #3759). That is the earlier check's failure, not theirs.
+    for file in list (failures):
+        failures[file]['rows'] = [row for row in failures[file]['rows'] if row['what'] != NEVER_RAN]
+        if not failures[file]['rows']:
+            del failures[file]
     return {'login': comment['user']['login'], 'association': comment.get ('author_association', ''),
             'created': comment['created_at'], 'version': int (version), 'language': language.strip (),
             'verdict': verdict, 'build': build, 'tapir': tapir, 'failures': failures}
