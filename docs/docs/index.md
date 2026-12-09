@@ -54,9 +54,9 @@ Plain words
 
 Let an AI assistant read and change your model, or write a script for you.
 
-- [Connect Claude, Codex or Antigravity](https://archicad-api.com/ai/#mcp-servers)
-- [Other AI apps and local models](https://archicad-api.com/ai/#other-apps)
-- [A first prompt](https://archicad-api.com/ai/#prompt)
+- [Connect Claude, Codex or Antigravity](https://archicad-api.com/mcp/#mcp-servers)
+- [Other AI apps and local models](https://archicad-api.com/mcp/#other-apps)
+- [A first prompt](https://archicad-api.com/mcp/#prompt)
 - [Let an AI write a script](https://archicad-api.com/ai/#scripts)
 
 ## Look it *up.*

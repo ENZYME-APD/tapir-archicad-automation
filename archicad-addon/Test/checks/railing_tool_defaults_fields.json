@@ -1,0 +1,29 @@
+{
+  "title": "The Railing tool defaults of an empty project have a post, a positive segment height and pens, so CreateRailings can place a railing from them (#3691)",
+  "minTapir": "2.0.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "read the Railing tool defaults",
+      "command": "GetFieldsOfElementDefaults",
+      "creates": false,
+      "params": {
+        "elementTypes": [ "Railing" ],
+        "fields": [ "defSegment.height", "defSegment.refLineLocation", "bottomOffset", "referenceLinePen", "contourPen", "defNode.defPost.symbID", "defNode.defRailEnd.symbID", "nVertices", "nNodes", "nSegments" ]
+      },
+      "expect": [
+        { "path": "fieldsOfElementDefaults[0].elementType", "eq": "Railing", "name": "the Railing defaults are read" },
+        { "path": "fieldsOfElementDefaults[0].fields.defSegment.height", "gt": 0.0, "name": "the default segment height is positive" },
+        { "path": "fieldsOfElementDefaults[0].fields.defSegment.refLineLocation", "exists": true, "name": "the reference line location" },
+        { "path": "fieldsOfElementDefaults[0].fields.bottomOffset", "exists": true, "name": "the default bottom offset" },
+        { "path": "fieldsOfElementDefaults[0].fields.referenceLinePen", "gt": 0, "name": "the reference line pen is a pen" },
+        { "path": "fieldsOfElementDefaults[0].fields.contourPen", "gt": 0, "name": "the contour pen is a pen" },
+        { "path": "fieldsOfElementDefaults[0].fields.defNode.defPost.symbID", "exists": true, "name": "the default post library part" },
+        { "path": "fieldsOfElementDefaults[0].fields.defNode.defRailEnd.symbID", "exists": true, "name": "the default rail end library part" },
+        { "path": "fieldsOfElementDefaults[0].fields.nVertices", "exists": true, "name": "the vertex count of the defaults" },
+        { "path": "fieldsOfElementDefaults[0].fields.nNodes", "exists": true, "name": "the node count of the defaults" },
+        { "path": "fieldsOfElementDefaults[0].fields.nSegments", "exists": true, "name": "the segment count of the defaults" }
+      ]
+    }
+  ]
+}

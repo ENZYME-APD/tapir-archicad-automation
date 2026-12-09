@@ -165,6 +165,8 @@ jobs:
           base=$(git rev-parse -q --verify HEAD || true)
           git commit -q -m "Update the Archicad API, Grasshopper and field coverage checklists"
           if git push -q origin HEAD:api-coverage; then
+            # The website reads these files from jsDelivr when GitHub is slow; refresh its copy now.
+            "$GITHUB_WORKSPACE/.github/scripts/purge_jsdelivr.sh" api-coverage
             exit 0
           fi
           # A newer run may have pushed meanwhile: it had newer data, so give way.
@@ -195,3 +197,25 @@ jobs:
           gh issue edit "${{ vars.API_COVERAGE_ISSUE }}" --body-file issue-body.md
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # field_coverage_issues.yml and api_coverage_issues.yml follow every API coverage run (workflow_run),
+  # but GitHub starts no workflow_run for a run that GITHUB_TOKEN started: the run either of them starts
+  # when an issue only waits for a coverage of its merges. So such a run starts both here, once the
+  # coverage is published. Runs on the schedule or by a person reach them by workflow_run.
+  follow:
+    needs: update
+    if: success() && github.triggering_actor == 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write   # dispatch field_coverage_issues.yml and api_coverage_issues.yml
+    steps:
+      - name: Start the field and API coverage issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          for workflow in field_coverage_issues.yml api_coverage_issues.yml; do
+            gh workflow run "$workflow" --repo "$REPO" --ref main \
+              || echo "::warning::could not start $workflow"
+          done

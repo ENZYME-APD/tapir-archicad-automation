@@ -34,6 +34,26 @@ In Rhino, open the Package Manager and search for **tapir**.
 
 Prefer one Add-On file per Archicad version? Every [release](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest) has them, and [Get started](https://archicad-api.com/start/#install) shows how to add one by hand.
 
+Show how to install it for a whole office
+
+The installer also runs without its window, from a script or a deployment tool such as Intune or Jamf. Close Archicad, name only the Archicad versions your office uses, and run it as administrator:
+
+Run as administrator in a command promptWindows
+
+```
+TapirInstaller_Win.exe --console --allUsers --versions 28,29
+```
+
+Run in Terminal after unzipping the installermacOS
+
+```
+sudo TapirInstaller.app/Contents/MacOS/TapirInstaller --console --allUsers --versions 28,29
+```
+
+Installers of releases after 2.2.0 download nothing for an Archicad whose Tapir is up to date; earlier ones download the Add-On every time they run. Fetching the installer counts too, so run it only for a new release: once a day, ask `api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest` for its `tag_name` and compare it with the version you installed. Never fetch the files on a timer to see whether they changed: every fetch counts as a download.
+
+Every option, and how to let your deployment decide when users update, is in the [README](https://github.com/ENZYME-APD/tapir-archicad-automation#installing-for-a-whole-office).
+
 Get started
 
 ### Install it and run your first script

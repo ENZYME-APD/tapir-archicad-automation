@@ -1,0 +1,140 @@
+{
+  "title": "CreateCircles without a layerIndex creates the circle when the layer of the Circle tool defaults was deleted, on a layer the project has, instead of failing with APIERR_BADINDEX (#3739)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "the layer of the Circle tool defaults before",
+      "command": "GetLayerOfElementDefaults",
+      "creates": false,
+      "params": { "elementTypes": ["Circle"] },
+      "save": { "prevCircle": "layersOfElementDefaults[0].layerId.guid" },
+      "expect": [
+        { "path": "layersOfElementDefaults[0].layerId.guid", "exists": true, "name": "the Circle tool defaults have a layer" }
+      ]
+    },
+    {
+      "id": "a layer for the Circle tool defaults",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": {
+        "layerDataArray": [
+          { "name": "Tapir check deleted default layer", "isHidden": false, "isLocked": false }
+        ]
+      },
+      "save": { "layer": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer created" }
+      ]
+    },
+    {
+      "id": "index of the layer",
+      "command": "GetLayers",
+      "creates": false,
+      "params": { "attributeIds": [{ "attributeId": { "guid": "${layer}" } }] },
+      "save": { "idx": "layers[0].index" },
+      "expect": [
+        { "path": "layers[0].name", "eq": "Tapir check deleted default layer" }
+      ]
+    },
+    {
+      "id": "the Circle tool defaults on the new layer",
+      "command": "SetLayerOfElementDefaults",
+      "creates": false,
+      "params": {
+        "layersOfElementDefaults": [
+          { "elementType": "Circle", "layerId": { "guid": "${layer}" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "Circle tool defaults changed" }
+      ]
+    },
+    {
+      "id": "a circle from the tool defaults while their layer exists",
+      "command": "CreateCircles",
+      "params": {
+        "circlesData": [
+          { "origin": { "x": 1930.0, "y": 1930.0 }, "radius": 0.3, "floorInd": 0 }
+        ]
+      },
+      "save": { "before": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "circle created" }
+      ]
+    },
+    {
+      "id": "that circle is on the layer of the tool defaults",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${before}" } }] },
+      "expect": [
+        { "path": "detailsOfElements[0].layerIndex", "eq": "${idx}", "name": "the circle is on the new layer" }
+      ]
+    },
+    {
+      "id": "that circle deleted, so its layer is empty",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${before}" } }] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "circle deleted" }
+      ]
+    },
+    {
+      "id": "the layer of the Circle tool defaults deleted",
+      "command": "DeleteAttributes",
+      "creates": false,
+      "params": {
+        "attributesToDelete": [
+          { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layer}" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "layer deleted" }
+      ]
+    },
+    {
+      "id": "reported case: a circle from the tool defaults after their layer was deleted",
+      "command": "CreateCircles",
+      "params": {
+        "circlesData": [
+          { "origin": { "x": 1935.0, "y": 1930.0 }, "radius": 0.3, "floorInd": 0 }
+        ]
+      },
+      "save": { "after": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].error.message", "exists": false, "name": "no error about a missing layer" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "circle created" }
+      ]
+    },
+    {
+      "id": "that circle is on a layer the project has",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${after}" } }] },
+      "expect": [
+        { "path": "detailsOfElements[0].layerIndex", "ne": "${idx}", "name": "not on the deleted layer" },
+        { "path": "detailsOfElements[0].layerIndex", "gt": 0, "name": "on a layer" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "SetLayerOfElementDefaults",
+      "params": {
+        "layersOfElementDefaults": [
+          { "elementType": "Circle", "layerId": { "guid": "${prevCircle}" } }
+        ]
+      }
+    },
+    {
+      "command": "DeleteAttributes",
+      "params": {
+        "attributesToDelete": [
+          { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layer}" } } }
+        ]
+      }
+    }
+  ]
+}

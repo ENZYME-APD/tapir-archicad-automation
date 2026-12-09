@@ -1212,6 +1212,16 @@ GS::ObjectState CloseWindowsCommand::Execute (const GS::ObjectState& parameters,
             continue;
         }
 
+        // ACAPI_Window_CloseWindow only closes the text and drawing windows an add-on
+        // opened itself with ACAPI_Window_NewWindow; any other window it refuses with
+        // APIERR_REFUSEDPAR, and the Archicad API has no other function that closes one (#3845).
+        if (windowInfo.typeID != APIWind_MyTextID && windowInfo.typeID != APIWind_MyDrawID) {
+            executionResults (CreateFailedExecutionResult (APIERR_REFUSEDPAR,
+                GS::UniString ("The Archicad API cannot close this window (") + ConvertWindowTypeToString (windowInfo.typeID) +
+                "): it only closes the text and drawing windows an add-on opened itself. Close the tab in Archicad, or switch to another window with ChangeWindow."));
+            continue;
+        }
+
         GS::UniString windowTypeStr;
         if (window.Get ("windowType", windowTypeStr) && ConvertStringToWindowType (windowTypeStr) != windowInfo.typeID) {
             executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "databaseId does not belong to the requested windowType."));
