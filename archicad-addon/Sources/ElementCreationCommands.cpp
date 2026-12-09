@@ -7218,6 +7218,13 @@ GS::Optional<GS::ObjectState> CreateMeshesCommand::SetTypeSpecificParameters (AP
 
     Int32 lineTypeIndex = 0;
     if (parameters.Get ("lineTypeIndex", lineTypeIndex) && lineTypeIndex > 0) {
+        // Archicad 30 creates the mesh with a line type the project does not have (#3727), so it is
+        // refused here, in the words Archicad's refusals get (GetMissingIndicesOfNewElement).
+        if (!AttributeIndexExists (API_LinetypeID, lineTypeIndex)) {
+            return CreateErrorResponse (APIERR_BADINDEX, GS::UniString::Printf (
+                "Failed to create new Mesh. These indices of the new Mesh are not in this project: line type %d (mesh.ltypeInd, from the request).",
+                static_cast<int> (lineTypeIndex)));
+        }
         element.mesh.ltypeInd = ACAPI_CreateAttributeIndex (lineTypeIndex);
     }
 
