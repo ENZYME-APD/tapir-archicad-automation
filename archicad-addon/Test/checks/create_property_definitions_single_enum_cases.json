@@ -1,0 +1,161 @@
+{
+  "title": "CreatePropertyDefinitions single enum cases: which part of the enum of property_groups_and_definitions does Archicad refuse in AC30 GER (#3877)",
+  "minTapir": "1.8.1",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "property group",
+      "command": "CreatePropertyGroups",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "propertyGroups": [
+          { "propertyGroup": { "name": "Tapir check enum cases group", "description": "" } }
+        ]
+      },
+      "save": { "group": "propertyGroupIds[0].propertyGroupId.guid" },
+      "expect": [
+        { "path": "propertyGroupIds[0].propertyGroupId.guid", "exists": true, "name": "group created" }
+      ]
+    },
+    {
+      "id": "[enum, group by id]",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "Tapir check enum plain", "description": "", "type": "singleEnum",
+              "isEditable": true, "availability": [],
+              "group": { "propertyGroupId": { "guid": "${group}" } },
+              "possibleEnumValues": [
+                { "enumValue": { "displayValue": "Red" } },
+                { "enumValue": { "displayValue": "Green" } },
+                { "enumValue": { "displayValue": "Blue" } }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "propertyIds[0].propertyId.guid", "exists": true, "name": "created" }
+      ]
+    },
+    {
+      "id": "[enum with a default, group by id]",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "Tapir check enum default", "description": "", "type": "singleEnum",
+              "isEditable": true, "availability": [],
+              "group": { "propertyGroupId": { "guid": "${group}" } },
+              "possibleEnumValues": [
+                { "enumValue": { "displayValue": "Red" } },
+                { "enumValue": { "displayValue": "Green" } },
+                { "enumValue": { "displayValue": "Blue" } }
+              ],
+              "defaultValue": { "basicDefaultValue": { "type": "singleEnum", "status": "normal",
+                                                       "value": { "type": "displayValue", "displayValue": "Green" } } }
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "propertyIds[0].propertyId.guid", "exists": true, "name": "created" }
+      ]
+    },
+    {
+      "id": "[enum with a nonlocalized value, group by id]",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "Tapir check enum nonlocalized", "description": "", "type": "singleEnum",
+              "isEditable": true, "availability": [],
+              "group": { "propertyGroupId": { "guid": "${group}" } },
+              "possibleEnumValues": [
+                { "enumValue": { "displayValue": "Red", "nonLocalizedValue": "red" } },
+                { "enumValue": { "displayValue": "Green" } },
+                { "enumValue": { "displayValue": "Blue" } }
+              ]
+            }
+          }
+        ]
+      },
+      "expectAny": [
+        {
+          "name": "created, or refused with an error item (AC29 and AC30 GER refuse a nonlocalized enum value on a custom property, #3877), never an envelope error",
+          "cases": [
+            [ { "path": "propertyIds[0].propertyId.guid", "exists": true } ],
+            [ { "path": "propertyIds[0].error.code", "exists": true } ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "[enum, group by name]",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "Tapir check enum by group name", "description": "", "type": "singleEnum",
+              "isEditable": true, "availability": [],
+              "group": { "name": "Tapir check enum cases group" },
+              "possibleEnumValues": [
+                { "enumValue": { "displayValue": "Red" } },
+                { "enumValue": { "displayValue": "Green" } },
+                { "enumValue": { "displayValue": "Blue" } }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "propertyIds[0].propertyId.guid", "exists": true, "name": "created" }
+      ]
+    },
+    {
+      "id": "[enum with a nonlocalized value and a default, group by name] (the enum of property_groups_and_definitions)",
+      "command": "CreatePropertyDefinitions",
+      "creates": false,
+      "params": {
+        "propertyDefinitions": [
+          {
+            "propertyDefinition": {
+              "name": "Tapir check enum", "description": "enum property", "type": "singleEnum",
+              "isEditable": true, "availability": [],
+              "group": { "name": "Tapir check enum cases group" },
+              "possibleEnumValues": [
+                { "enumValue": { "displayValue": "Red", "nonLocalizedValue": "red" } },
+                { "enumValue": { "displayValue": "Green" } },
+                { "enumValue": { "displayValue": "Blue" } }
+              ],
+              "defaultValue": { "basicDefaultValue": { "type": "singleEnum", "status": "normal",
+                                                       "value": { "type": "displayValue", "displayValue": "Green" } } }
+            }
+          }
+        ]
+      },
+      "expectAny": [
+        {
+          "name": "created, or refused with an error item (AC29 and AC30 GER refuse a nonlocalized enum value on a custom property, #3877), never an envelope error",
+          "cases": [
+            [ { "path": "propertyIds[0].propertyId.guid", "exists": true } ],
+            [ { "path": "propertyIds[0].error.code", "exists": true } ]
+          ]
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "DeletePropertyGroups", "params": { "propertyGroupIds": [ { "propertyGroupId": { "guid": "${group}" } } ] } }
+  ]
+}
