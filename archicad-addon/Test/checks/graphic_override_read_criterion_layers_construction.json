@@ -70,37 +70,42 @@
       },
       "expect": [
         {
-          "path": "graphicOverrideRules[0].criterion.and[0].or[0].layer",
+          "path": "graphicOverrideRules[0].criterion.and[0].all3DTypes",
+          "eq": true,
+          "name": "the 3D types condition CreateGraphicOverrideRules adds to a criterion without an element type, ANDed with the one given"
+        },
+        {
+          "path": "graphicOverrideRules[0].criterion.and[1].and[0].or[0].layer",
           "eq": "TapirCheck read criterion layer",
           "name": "layer by name"
         },
         {
-          "path": "graphicOverrideRules[0].criterion.and[0].or[1].layerNameStartsWith",
+          "path": "graphicOverrideRules[0].criterion.and[1].and[0].or[1].layerNameStartsWith",
           "eq": "Tapir & Co",
           "name": "layer name starts with"
         },
         {
-          "path": "graphicOverrideRules[0].criterion.and[1].layerLocked",
+          "path": "graphicOverrideRules[0].criterion.and[1].and[1].or[0].layerLocked",
           "eq": false,
           "name": "layer not locked"
         },
         {
-          "path": "graphicOverrideRules[0].criterion.and[2].and[0].compositeStructureNameContains",
+          "path": "graphicOverrideRules[0].criterion.and[1].and[2].and[0].compositeStructureNameContains",
           "eq": "Brick",
           "name": "composite name contains"
         },
         {
-          "path": "graphicOverrideRules[0].criterion.and[2].and[1].structureType",
+          "path": "graphicOverrideRules[0].criterion.and[1].and[2].and[1].structureType",
           "eq": "Composite",
           "name": "structure type"
         },
         {
-          "path": "graphicOverrideRules[0].criterion.and[3].morphBodyTypeNot",
+          "path": "graphicOverrideRules[0].criterion.and[1].and[3].or[0].morphBodyTypeNot",
           "eq": "Solid",
           "name": "morph body type is not"
         },
         {
-          "path": "graphicOverrideRules[0].criterion.and[4].missingAttributes",
+          "path": "graphicOverrideRules[0].criterion.and[1].and[4].or[0].missingAttributes",
           "eq": false,
           "name": "missing attributes"
         }

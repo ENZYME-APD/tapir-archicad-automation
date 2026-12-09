@@ -48,14 +48,23 @@
     },
     {
       "id": "its viewpoint",
+      "command": "GetElementFields",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ], "fields": [ "segment.databaseID.elemSetId" ] },
+      "save": { "sectionDb": "elementFields[0].fields.segment.databaseID.elemSetId" },
+      "expect": [
+        { "path": "elementFields[0].fields.segment.databaseID.elemSetId", "exists": true, "name": "the section's viewpoint database" }
+      ]
+    },
+    {
+      "id": "the viewpoint is a Section database (an earlier check may have left others)",
       "command": "GetDatabases",
       "creates": false,
       "stopOnFail": true,
       "params": { "types": [ "Section" ] },
-      "save": { "sectionDb": "databases[0].databaseId.guid" },
       "expect": [
-        { "path": "databases", "len": 1 },
-        { "path": "databases[0].databaseId.guid", "exists": true }
+        { "path": "databases[*].databaseId.guid", "contains": "${sectionDb}", "name": "listed as a Section" }
       ]
     },
     {
