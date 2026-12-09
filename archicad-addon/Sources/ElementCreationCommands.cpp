@@ -9421,13 +9421,13 @@ GSErrCode AddTextContent (GS::ObjectState& os, const API_Guid& elemGuid)
     // Element_Test example: paragraph 1 starts at 16, its runs at 0 and 9), and neither the runs nor
     // the paragraph ranges cover the line-end characters between them, so each run's text extends
     // to the start of the next run - concatenating the runs gives back the whole content.
-    struct RunSpan { UIndex start; const API_RunType* run; };
+    struct RunSpan { UIndex start; UInt32 paragraph; const API_RunType* run; };
     GS::Array<RunSpan> spans;
     for (UInt32 p = 0; p < nParagraphs; ++p) {
         const API_ParagraphType& paragraph = (*memo.paragraphs)[p];
         const UInt32 nRuns = (paragraph.run != nullptr) ? static_cast<UInt32> (BMGetPtrSize (reinterpret_cast<GSPtr> (paragraph.run)) / sizeof (API_RunType)) : 0;
         for (UInt32 i = 0; i < nRuns; ++i) {
-            spans.Push (RunSpan { static_cast<UIndex> (paragraph.from + paragraph.run[i].from), &paragraph.run[i] });
+            spans.Push (RunSpan { static_cast<UIndex> (paragraph.from + paragraph.run[i].from), p, &paragraph.run[i] });
         }
     }
     // Every run is reported, a single one too: a run created with its own pen/font/face/size keeps
@@ -9437,14 +9437,39 @@ GSErrCode AddTextContent (GS::ObjectState& os, const API_Guid& elemGuid)
         return NoError;
     }
 
+    // ACAPI_Element_ChangeContent (ChangeTextContent) can leave a run split around the place it
+    // changed, with an empty run between the parts ("Say", "", " " for one run "Say ", Archicad 30):
+    // within a paragraph, an empty run next to another is left out and neighbouring runs of the same
+    // style are read as one, so the runs are the ones the text shows.
+    const auto sameStyle = [] (const API_RunType& a, const API_RunType& b) {
+        // An autotext (a protected run) stays a run of its own.
+        return (a.effectBits & APIEffect_Protected) == 0 &&
+            a.pen == b.pen && a.font == b.font && a.faceBits == b.faceBits && a.size == b.size && a.effectBits == b.effectBits;
+    };
+    struct RunText { UInt32 paragraph; const API_RunType* run; GS::UniString text; };
+    GS::Array<RunText> runTexts;
     const USize contentLength = content.GetLength ();
-    const auto& runList = os.AddList<GS::ObjectState> ("runs");
     for (UIndex i = 0; i < spans.GetSize (); ++i) {
         const UIndex start = (i == 0) ? 0 : GS::Min (spans[i].start, contentLength);
         const UIndex end = (i + 1 < spans.GetSize ()) ? GS::Min (spans[i + 1].start, contentLength) : contentLength;
-        const API_RunType& run = *spans[i].run;
+        const GS::UniString text (content.GetSubstring (start, end > start ? end - start : 0));
+        const bool samePara = !runTexts.IsEmpty () && runTexts.GetLast ().paragraph == spans[i].paragraph;
+        const bool nextSamePara = i + 1 < spans.GetSize () && spans[i + 1].paragraph == spans[i].paragraph;
+        if (text.IsEmpty () && (samePara || nextSamePara)) {
+            continue;
+        }
+        if (samePara && sameStyle (*runTexts.GetLast ().run, *spans[i].run)) {
+            runTexts.GetLast ().text += text;
+            continue;
+        }
+        runTexts.Push (RunText { spans[i].paragraph, spans[i].run, text });
+    }
+
+    const auto& runList = os.AddList<GS::ObjectState> ("runs");
+    for (const RunText& runText : runTexts) {
+        const API_RunType& run = *runText.run;
         GS::ObjectState runOS;
-        runOS.Add ("text", GS::UniString (content.GetSubstring (start, end > start ? end - start : 0)));
+        runOS.Add ("text", runText.text);
         runOS.Add ("penIndex", run.pen);
         runOS.Add ("fontIndex", run.font);
         AddFontName (runOS, run.font);
