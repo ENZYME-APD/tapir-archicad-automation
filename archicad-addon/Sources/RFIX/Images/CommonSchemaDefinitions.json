@@ -38910,7 +38910,7 @@
         "properties": {
             "convexPolygons": {
                 "type": "array",
-                "description": "With convex: true, the convex polygons the faces of the element's 3D model are decomposed into, body by body and face by face. Empty (or an error item instead) when the element has no solid 3D model of its own (the bodies of a Stair, Railing or Curtain Wall, and of the segments of a Column or Beam, belong to their subelements, which can be given instead).",
+                "description": "With convex: true, the convex polygons the faces of the element's 3D model are decomposed into, body by body and face by face. Never empty: an element with no faces in its own 3D model, or whose faces Archicad does not decompose, gets an error item instead that says why. The bodies of a Stair, Railing or Curtain Wall, and of the segments of a Column or Beam, belong to their subelements, which can be given instead.",
                 "items": {
                     "$ref": "#/ConvexPolygon"
                 }

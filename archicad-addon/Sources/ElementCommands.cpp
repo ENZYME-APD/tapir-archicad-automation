@@ -29,6 +29,7 @@
 #include <string>
 #include <functional>
 #include <limits>
+#include <optional>
 
 // The pivot polygon of a multi-plane roof lives in the memo's additional polygon
 // (APIMemoMask_AdditionalPolygon); the first sub-polygon is the outline. Its arcs
@@ -16853,19 +16854,31 @@ static bool HasTriangulablePolygon (API_ElemTypeID typeId)
 //   -n, -m1, i1 .. i(m1), -m2, j1 .. j(m2), ...
 // n being the number of convex polygons (0 for a degenerate face), mi the number of vertices of
 // the next one and i1.. its 1-based vertex indices within the body; the caller disposes it.
-static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array<GS::ObjectState>& convexPolygons)
+// When no convex polygon comes out, errorMessage says why (no 3D model, or which call failed for
+// every face) and the returned code is not NoError, so the command never answers an empty list as
+// a success (#3921).
+static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array<GS::ObjectState>& convexPolygons, GS::UniString& errorMessage)
 {
     API_ElemInfo3D info3D = {};
     GSErrCode err = ACAPI_ModelAccess_Get3DInfo (elemHead, &info3D);
     if (err != NoError) {
+        errorMessage = "Failed to get the 3D model of the element.";
         return err;
     }
 
-    for (Int32 iBody = info3D.fbody; iBody <= info3D.lbody; ++iBody) {
+    Int32 nFaces = 0;
+    Int32 nDecomposeFailures = 0;
+    Int32 nEmptyDecompositions = 0;
+    GSErrCode decomposeErr = NoError;
+    GSErrCode bodyErr = NoError;
+
+    for (Int32 iBody = info3D.fbody; iBody <= info3D.lbody && info3D.fbody > 0; ++iBody) {
         API_Component3D component = {};
         component.header.typeID = API_BodyID;
         component.header.index = iBody;
-        if (ACAPI_ModelAccess_GetComponent (&component) != NoError) {
+        err = ACAPI_ModelAccess_GetComponent (&component);
+        if (err != NoError) {
+            bodyErr = err;
             continue;
         }
         if (component.body.nPgon == 0) { // Skip non-solid bodies
@@ -16885,7 +16898,18 @@ static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array
             vertices.Push (vertex);
         }
 
+        // DecomposePgon works on the active body, which fetching the body makes it; fetch it again
+        // after the vertex reads so the polygon indices below are surely those of this body.
+        component.header.typeID = API_BodyID;
+        component.header.index = iBody;
+        err = ACAPI_ModelAccess_GetComponent (&component);
+        if (err != NoError) {
+            bodyErr = err;
+            continue;
+        }
+
         for (Int32 iPgon = 1; iPgon <= body.nPgon; ++iPgon) {
+            ++nFaces;
             Int32** cpoly = nullptr;
             err = ACAPI_ModelAccess_DecomposePgon (iPgon, &cpoly);
             const GS::OnExit cpolyGuard ([&cpoly] () {
@@ -16894,14 +16918,23 @@ static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array
                 }
             });
             if (err != NoError || cpoly == nullptr) {
+                ++nDecomposeFailures;
+                if (decomposeErr == NoError) {
+                    decomposeErr = err != NoError ? err : APIERR_GENERAL;
+                }
                 continue;
             }
 
             const GSSize nItems = BMhGetSize (reinterpret_cast<GSHandle> (cpoly)) / sizeof (Int32);
             if (nItems < 1) {
+                ++nEmptyDecompositions;
                 continue;
             }
             const Int32 nSubpolygons = -(*cpoly)[0];
+            if (nSubpolygons <= 0) {
+                ++nEmptyDecompositions;
+                continue;
+            }
             GSSize i = 1;
             for (Int32 iSub = 0; iSub < nSubpolygons && i < nItems; ++iSub) {
                 const Int32 nSubVertices = -(*cpoly)[i++];
@@ -16927,7 +16960,21 @@ static GSErrCode CollectConvexPolygons (const API_Elem_Head& elemHead, GS::Array
         }
     }
 
-    return NoError;
+    if (!convexPolygons.IsEmpty ()) {
+        return NoError;
+    }
+    if (nFaces == 0) {
+        errorMessage = bodyErr != NoError
+            ? GS::UniString ("Failed to read the bodies of the 3D model of the element.")
+            : GS::UniString ("The element has no faces in its own 3D model.");
+        return bodyErr != NoError ? bodyErr : APIERR_GENERAL;
+    }
+    if (nDecomposeFailures > 0) {
+        errorMessage = GS::UniString::Printf ("Archicad did not decompose the faces of the 3D model into convex polygons (ACAPI_ModelAccess_DecomposePgon failed for %d of %d faces).", nDecomposeFailures, nFaces);
+        return decomposeErr;
+    }
+    errorMessage = GS::UniString::Printf ("Archicad returned no convex polygon for any of the %d faces of the 3D model (%d empty decompositions).", nFaces, nEmptyDecompositions);
+    return APIERR_GENERAL;
 }
 
 TriangulatePolygonsOfElementsCommand::TriangulatePolygonsOfElementsCommand () :
@@ -16950,7 +16997,7 @@ GS::Optional<GS::UniString> TriangulatePolygonsOfElementsCommand::GetInputParame
             },
             "convex": {
                 "type": "boolean",
-                "description": "Optional. When true, the faces of the 3D model of each element (its own bodies, any element type) are decomposed into convex polygons instead, as Archicad does it, and returned as convexPolygons. Default value is false."
+                "description": "Optional. When true, the faces of the 3D model of each element (its own bodies, any element type) are decomposed into convex polygons instead, as Archicad does it, and returned as convexPolygons. An element with no faces in its own 3D model, or whose faces Archicad does not decompose, gets an error item that says why. Default value is false."
             }
         },
         "additionalProperties": false,
@@ -16997,6 +17044,13 @@ GS::ObjectState TriangulatePolygonsOfElementsCommand::Execute (const GS::ObjectS
     bool convex = false;
     parameters.Get ("convex", convex);
 
+    // The 3D model is read from the floor plan database (ACAPI_ModelAccess_Get3DInfo fails from a
+    // section, layout or 3D document), as Get3DGeometryOfElements does.
+    std::optional<ModelDatabaseScope> modelDatabase;
+    if (convex) {
+        modelDatabase.emplace ();
+    }
+
     GS::ObjectState response;
     const auto& triangulations = response.AddList<GS::ObjectState> ("triangulations");
 
@@ -17017,9 +17071,10 @@ GS::ObjectState TriangulatePolygonsOfElementsCommand::Execute (const GS::ObjectS
 
         if (convex) {
             GS::Array<GS::ObjectState> convexPolygons;
-            err = CollectConvexPolygons (elemHead, convexPolygons);
+            GS::UniString errorMessage;
+            err = CollectConvexPolygons (elemHead, convexPolygons, errorMessage);
             if (err != NoError) {
-                triangulations (CreateErrorResponse (err, "Failed to get the 3D model of the element"));
+                triangulations (CreateErrorResponse (err, errorMessage));
                 continue;
             }
             GS::ObjectState decomposition;

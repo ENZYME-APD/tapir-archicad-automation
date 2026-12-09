@@ -1,0 +1,80 @@
+{
+  "title": "TriangulatePolygonsOfElements with convex: true gives the convex faces of a wall's and a slab's 3D model, or an error item saying why, never an empty list (#3921)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "basic slab, 4 m x 4 m x 0.3 m",
+      "command": "CreateSlabs",
+      "params": {
+        "slabsData": [
+          { "level": 0, "floorIndex": 0, "thickness": 0.3, "structureType": "Basic",
+            "polygonCoordinates": [ { "x": 700, "y": 700 }, { "x": 704, "y": 700 }, { "x": 704, "y": 704 }, { "x": 700, "y": 704 } ] }
+        ]
+      },
+      "save": { "slab": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "basic wall, 4 m x 0.2 m x 3 m",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 720, "y": 700 }, "endCoordinate": { "x": 724, "y": 700 }, "floorIndex": 0, "zCoordinate": 0,
+            "height": 3.0, "thickness": 0.2, "structureType": "Basic", "referenceLineLocation": "Center", "offset": 0.0 }
+        ]
+      },
+      "save": { "wall": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "control: the 3D model of both elements can be read",
+      "command": "Get3DGeometryOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wall}" } }, { "elementId": { "guid": "${slab}" } } ] },
+      "expect": [
+        { "path": "geometries3D[0].bodies[0].polygons[5]", "exists": true, "name": "the wall's body has at least 6 faces" },
+        { "path": "geometries3D[1].bodies[0].polygons[5]", "exists": true, "name": "the slab's body has at least 6 faces" }
+      ]
+    },
+    {
+      "id": "control: plan triangulation of the slab",
+      "command": "TriangulatePolygonsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${slab}" } } ] },
+      "expect": [
+        { "path": "triangulations[0].triangles", "len": 2, "name": "the square outline is two triangles" }
+      ]
+    },
+    {
+      "id": "convex: the slab alone",
+      "command": "TriangulatePolygonsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${slab}" } } ], "convex": true },
+      "expect": [
+        { "path": "triangulations[0].error", "exists": false, "name": "no error item (its message says which call failed)" },
+        { "path": "triangulations[0].convexPolygons[5]", "exists": true, "name": "at least the slab's 6 faces" },
+        { "path": "triangulations[0].convexPolygons[0].vertices[2].z", "exists": true, "name": "a face has at least 3 vertices in 3D" }
+      ]
+    },
+    {
+      "id": "convex: the wall alone",
+      "command": "TriangulatePolygonsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wall}" } } ], "convex": true },
+      "expect": [
+        { "path": "triangulations[0].error", "exists": false, "name": "no error item (its message says which call failed)" },
+        { "path": "triangulations[0].convexPolygons[5]", "exists": true, "name": "at least the wall's 6 faces" },
+        { "path": "triangulations[0].convexPolygons[0].vertices[2].z", "exists": true, "name": "a face has at least 3 vertices in 3D" }
+      ]
+    },
+    {
+      "id": "convex: wall and slab together (the reported case)",
+      "command": "TriangulatePolygonsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wall}" } }, { "elementId": { "guid": "${slab}" } } ], "convex": true },
+      "expect": [
+        { "path": "triangulations", "len": 2, "name": "one item per element" },
+        { "path": "triangulations[0].convexPolygons[5]", "exists": true, "name": "the wall: at least 6 convex faces" },
+        { "path": "triangulations[1].convexPolygons[5]", "exists": true, "name": "the slab: at least 6 convex faces" }
+      ]
+    }
+  ]
+}
