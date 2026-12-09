@@ -775,7 +775,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetElementTableCommand> (
             elementCommands, "2.2.0",
-            "Returns chosen columns of elements as a compact table: a header, then one row of strings per element (its guid, then each column: Element ID, type, layer, story, renovation status or any property). It reads the given elements, or the elements GetAllElements lists with the same filters, narrowed by type, story, layer and property value like GetElementsByCriteria, a page at a time (offset, limit, nextOffset), so a schedule, an export or an AI assistant gets many elements' data without the per-element objects of GetPropertyValuesOfElements."
+            "Returns chosen columns of elements as a compact table: a header, then one row of strings per element (its guid, then each column: Element ID, type, layer, story, renovation status or any property). It reads the given elements, or the elements GetAllElements lists with the same filters, narrowed by type, story, layer and property value like GetElementsByCriteria, a page at a time (offset, limit, nextOffset), so a schedule, an export or an AI assistant gets many elements' data without the per-element objects of GetPropertyValuesOfElements. Without elements every page lists the whole database again, which takes about as long as GetAllElements whatever the offset and limit; for a large project it is much faster to call GetAllElements (with the same filters) once and then GetElementTable with elements, a chunk of about 2000 at a time."
         );
         err |= RegisterCommand<CaptureElementStateCommand> (
             elementCommands, "1.8.0",

@@ -2878,7 +2878,7 @@ GS::Optional<GS::UniString> GetElementTableCommand::GetInputParametersSchema () 
             },
             "elements": {
                 "$ref": "#/Elements",
-                "description": "The elements to list, for example the selection, in this order. Without it the elements of the current database, or of the given databases, are listed as GetAllElements lists them, with the filters."
+                "description": "The elements to list, for example the selection, in this order. Without it the elements of the current database, or of the given databases, are listed as GetAllElements lists them, with the filters, again for every page, which costs about as much as GetAllElements: for a large project list them once with GetAllElements and pass them here in chunks of about 2000."
             },
             "filters": {
                 "type": "array",
@@ -2906,7 +2906,7 @@ GS::Optional<GS::UniString> GetElementTableCommand::GetInputParametersSchema () 
             },
             "offset": {
                 "type": "integer",
-                "description": "Skip this many rows: the nextOffset of the previous page. Default: 0.",
+                "description": "Skip this many rows: the nextOffset of the previous page. Default: 0. Without elements a page costs the same whatever the offset, as every element is listed and counted again.",
                 "minimum": 0
             },
             "limit": {
