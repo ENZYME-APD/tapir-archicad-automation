@@ -17,6 +17,14 @@
     {
      "text": "The Tapir Palette can show a long command's progress as a ring with the percentage over its Run button, with a red Stop button and Esc to stop it; the TestProgressRing developer command tries it first.",
      "highlight": false
+    },
+    {
+     "text": "Scripts can show their progress in the Tapir Palette with the new ShowScriptProgress command: a ring with the percentage over the Run button and a Stop button the user can click to end the script early.",
+     "highlight": false
+    },
+    {
+     "text": "Palette scripts can show their progress as a ring in the Tapir Palette with show_progress of the built-in scripts' utilities, and end early when the user clicks its Stop button.",
+     "highlight": false
     }
    ],
    "count": 0
@@ -165,7 +173,7 @@
      "highlight": false
     }
    ],
-   "count": 3
+   "count": 4
   }
  ],
  "fixes": [
@@ -229,6 +237,12 @@
    "group": "Developer",
    "names": [
     "TestProgressRing"
+   ]
+  },
+  {
+   "group": "Script UI",
+   "names": [
+    "ShowScriptProgress"
    ]
   }
  ]
