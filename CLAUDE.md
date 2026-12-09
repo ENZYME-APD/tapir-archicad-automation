@@ -373,7 +373,13 @@ python test_examples.py
   baseline, on a new Archicad version (a `claude/devkit-` branch), on a change the list can only test
   with every check (`devkits.json`, the build files, a resource it cannot follow) and on a labelled
   change no check reaches; a build from before the list runs as before (own checks, or every check
-  when labelled without one).
+  when labelled without one). A runner tests a PR only on the versions it needs, and numbers each result
+  among them ("1 of 2 versions"), so auto-merge waits for those alone: a version none of its checks runs on
+  (`minArchicad`) or its build made no add-on for is left out, a PR that changes no add-on code (only checks,
+  docs, examples) runs on the tester's first version only, as `main`'s daily baseline tests that add-on on
+  every version (not one that fixes an open `test-blocker` issue, which may fail on one version only), and a `Test on: AC30` line in the PR body keeps it to the versions named, for a change only
+  they run (inside `#if ServerMainVers_3000`); the issue bot writes that line and the review blocks a wrong
+  one. A new Archicad version is tested on all (`plan_versions` in the runner).
 - A change no check can test (a dialog, the palette, a menu, a message Archicad shows, a script in
   `builtin-scripts/`) gets a "## Try it in Archicad" section in its pull request body, steps a
   tester can follow in an empty project, and the `needs-try` label (the steward sets it on a bot PR
@@ -1121,7 +1127,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   or co-wrote (by its author or `Co-authored-by:` trailer), the marketplace scripts they shared, their tests
   and reports, their `Release-highlight:` lines and the parts of the repository they worked in. Much of Tapir is
   written with AI assistants, so a profile says what a person brought, never that they are a programmer (no
-  "built in C++"). Above those come up to three lines the person wrote, in `docs/community/profiles.json` (read by the
+  "built in C++"). A small symbol after each name, explained by a key under the list, gives their role:
+  maintainer (GitHub's `author_association` of their newest issue or pull request is OWNER, MEMBER or
+  COLLABORATOR, the workflows' trusted testers; "Maintainer since" in the profile is the month of the first
+  "Merge pull request" commit they made), contributor (a commit or merged pull request credits them) or member
+  (they reported or tested). Above those come up to three lines the person wrote, in `docs/community/profiles.json` (read by the
   page itself, so a merge shows them at once; `tools/check_site_lists.py` checks its form): a pull request
   changes only its own author's login there, which the review checks. It reads only what
   changed since the last run, from `community-state.json` next to it (the counts so far, the issues

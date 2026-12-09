@@ -226,6 +226,16 @@
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${z1}" } } ] },
+      "save": {
+        "zx0": "detailsOfElements[0].details.polygonOutline[0].x",
+        "zy0": "detailsOfElements[0].details.polygonOutline[0].y",
+        "zx1": "detailsOfElements[0].details.polygonOutline[1].x",
+        "zy1": "detailsOfElements[0].details.polygonOutline[1].y",
+        "zx2": "detailsOfElements[0].details.polygonOutline[2].x",
+        "zy2": "detailsOfElements[0].details.polygonOutline[2].y",
+        "zx3": "detailsOfElements[0].details.polygonOutline[3].x",
+        "zy3": "detailsOfElements[0].details.polygonOutline[3].y"
+      },
       "expect": [
         { "path": "detailsOfElements[0].details.name", "eq": "TapirCheck zone B" },
         { "path": "detailsOfElements[0].details.numberStr", "eq": "2" },
@@ -239,8 +249,9 @@
         { "path": "detailsOfElements[0].details.floorThickness", "approx": 0.05 },
         { "path": "detailsOfElements[0].details.isManual", "eq": true, "name": "still a manual zone" },
         { "path": "detailsOfElements[0].details.polygonOutline", "len": 5, "name": "polygon kept" },
-        { "path": "detailsOfElements[0].details.polygonOutline[2].x", "approx": 744.0, "name": "polygon corner kept (x)" },
-        { "path": "detailsOfElements[0].details.polygonOutline[2].y", "approx": 703.0, "name": "polygon corner kept (y)" }
+        { "expr": "${zx0} + ${zx1} + ${zx2} + ${zx3}", "approx": 2968.0, "tol": 0.001, "name": "polygon corners kept (x of 740, 744, 744, 740 in any order; #3799)" },
+        { "expr": "${zy0} + ${zy1} + ${zy2} + ${zy3}", "approx": 2806.0, "tol": 0.001, "name": "polygon corners kept (y of 700, 700, 703, 703 in any order)" },
+        { "expr": "(${zx0} * ${zy1} - ${zx1} * ${zy0} + ${zx1} * ${zy2} - ${zx2} * ${zy1} + ${zx2} * ${zy3} - ${zx3} * ${zy2} + ${zx3} * ${zy0} - ${zx0} * ${zy3}) * (${zx0} * ${zy1} - ${zx1} * ${zy0} + ${zx1} * ${zy2} - ${zx2} * ${zy1} + ${zx2} * ${zy3} - ${zx3} * ${zy2} + ${zx3} * ${zy0} - ${zx0} * ${zy3})", "approx": 576.0, "tol": 0.01, "name": "polygon kept its 4 x 3 m area (twice the area, squared, whatever its direction)" }
       ]
     },
     {

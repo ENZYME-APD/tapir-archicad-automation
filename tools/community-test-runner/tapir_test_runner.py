@@ -1965,6 +1965,78 @@ def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: boo
     return outcome(pull, ac, "tested", body.splitlines()[0] + kept, rows, body, label)
 
 
+# --- which of the tester's Archicad versions a pull request is tested on ------------------------------
+# Not every pull request needs every version the tester has. Each result says where it stands among the
+# versions this pull request is tested on (place_note), and auto-merge merges a head once a tester's last
+# one is in, so a version left out here is one auto-merge does not wait for:
+# - a version on which none of its checks runs (every one has a higher minArchicad);
+# - a version its build check made no add-on for (a pull request's Mac build has the oldest and newest only);
+# - a version its body leaves out with a "Test on: AC30" line (or "Test on: AC29, AC30"): a change that only
+#   matters there, such as one inside `#if ServerMainVers_3000`; the review checks that claim;
+# - all but the first, when it changes no add-on code (only checks, docs, examples): the add-on is main's,
+#   which main's own baseline tests on every version, so one Archicad is enough to run its checks.
+# A new Archicad version (a claude/devkit- branch) is tested on every version.
+
+TEST_ON = re.compile(r"^[ \t>*_-]*Test on:[*_]*[ \t]*(.+)$", re.M | re.I)
+ADDON_UNCHANGED = re.compile(r"^(docs/|branding/|marketplace/|archicad-addon/(Test|Examples|Workflows)/)|\.md$")
+
+
+def test_on_versions(body: str | None) -> set[str] | None:
+    """The Archicad versions a "Test on: AC30, AC29" line of the body names, or None without one."""
+    match = TEST_ON.search(body or "")
+    if not match:
+        return None
+    named = set(re.findall(r"\b(?:AC)?(\d{2})\b", match.group(1), re.I))
+    return named or None
+
+
+def nothing_to_test(gh: GitHub, key: tuple[int, str], ac: dict, login: str) -> bool:
+    """Whether this head is already reported on this version, or known to have nothing to test there:
+    test_pull says so by itself, and the pass needs no plan (plan_versions fetches the check files)."""
+    if remembered_untested(key[1], ac["version"]):
+        return True
+    try:
+        return bool(login) and gh.already_reported(key[0], key[1], ac["version"], login)
+    except (OSError, ValueError, KeyError, RuntimeError):
+        return False
+
+
+def plan_versions(gh: GitHub, cfg: dict, pull: dict, archicads: list[dict],
+                  blockers: set[int] = frozenset()) -> tuple[list[dict], str]:
+    """The tester's Archicads (in pass order) this pull request is tested on, and why others are left out.
+    `blockers` are the open test-blocker issues: a check-only fix of one may fail on a single version only,
+    so it keeps every version its checks run on."""
+    if str((pull.get("head") or {}).get("ref") or "").startswith(DEVKIT_BRANCH):
+        return list(archicads), ""
+    number, sha = pull["number"], pull["head"]["sha"]
+    planned, why = list(archicads), []
+    named = test_on_versions(pull.get("body"))
+    if named:
+        planned = [ac for ac in planned if str(ac["version"]) in named]
+        why.append(f"its body says Test on: AC{', AC'.join(sorted(named, key=int))}")
+    folder = cfg.get("checkFolder", DEFAULTS["checkFolder"])
+    with tempfile.TemporaryDirectory() as tmp:
+        chosen = selection(gh, cfg, pull, folder)
+        checks = gh.check_files(number, sha, folder, Path(tmp), chosen["every"], chosen["related"])
+        if checks:
+            kept = [ac for ac in planned if not newer_archicad_needed(checks, ac["version"])]
+            if len(kept) < len(planned):
+                why.append("its checks need a newer Archicad")
+            planned = kept
+    built = gh.build_state(sha)["versions"]
+    if built:
+        kept = [ac for ac in planned if str(ac["version"]) in built]
+        if len(kept) < len(planned):
+            why.append(f"its build made the {host.PLATFORM} add-on for AC{', AC'.join(built)} only")
+        planned = kept
+    files = [f["filename"] for f in gh._pages(f"pulls/{number}/files?per_page=100")]
+    if (files and all(ADDON_UNCHANGED.search(name) for name in files) and len(planned) > 1
+            and not fixes_blocker(pull, blockers)):
+        planned = planned[:1]
+        why.append("it changes no add-on code, so one Archicad runs its checks")
+    return planned, "; ".join(why)
+
+
 def format_outcome(result: dict, as_brief: bool) -> str:
     head = f"#{result['number']} AC{result['ac']}"
     if result["state"] != "tested":
@@ -2458,8 +2530,12 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
         log(f"{len(pulls)} pull request(s) to look at")
     results: list[dict] = []
     chosen = pick_archicads(cfg, versions)
+    # The versions that can test now: a pull request's plan (plan_versions) is made from them, so one that
+    # needs a single Archicad does not wait for one that is open or shows its crash recovery.
+    ready = [ac for ac in chosen if not archicad_running(ac["archicadExe"]) and not autosave_folders(ac)] or chosen
+    plans: dict[tuple[int, str], tuple[list[str], str]] = {}
     for index, ac in enumerate(chosen, 1):
-        place = (index, len(chosen))  # each result says where it stands in the pass (place_note)
+        place = (index, len(chosen))  # the combined build's results say where they stand in the pass (place_note)
         if archicad_running(ac["archicadExe"]):
             log(f"AC{ac['version']} is open - skipped (the runner only works while it is closed; "
                 "'check' runs against an open one)")
@@ -2495,7 +2571,28 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
                 elif members_wait and (why := waits_for_bundle(gh, cfg, pull, list(bundles.values()), states, ac, login)):
                     result = outcome(pull, ac, "skipped", why)
                 else:
-                    result = test_pull(gh, cfg, pull, ac, login, post, every, retest, control, place)
+                    key = (pull["number"], pull["head"]["sha"])
+                    if key not in plans and not retest and nothing_to_test(gh, key, ac, login):
+                        # nothing to test on this version: test_pull says so, without a plan to fetch
+                        result = test_pull(gh, cfg, pull, ac, login, post, every, retest, control, place)
+                        results.append(result)
+                        log(format_outcome(result, as_brief))
+                        continue
+                    if key not in plans:
+                        if every:  # --every-check: tested on every version, as asked
+                            plans[key] = ([str(a["version"]) for a in ready], "")
+                        else:
+                            try:
+                                planned, why = plan_versions(gh, cfg, pull, ready, blockers)
+                                plans[key] = ([str(a["version"]) for a in planned], why)
+                            except (OSError, ValueError, KeyError, RuntimeError):
+                                plans[key] = ([str(a["version"]) for a in ready], "")
+                    own, why = plans[key]
+                    if str(ac["version"]) not in own:
+                        result = outcome(pull, ac, "skipped", f"not needed on AC{ac['version']}: {why or 'not ready when the pass began'}")
+                    else:
+                        result = test_pull(gh, cfg, pull, ac, login, post, every, retest, control,
+                                           (own.index(str(ac["version"])) + 1, len(own)))
             except Stopped as exc:
                 result = outcome(pull, ac, "stopped", f"{exc}; your add-on is back, nothing was posted")
                 results.append(result)

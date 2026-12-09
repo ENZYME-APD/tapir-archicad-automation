@@ -92,6 +92,18 @@ static std::optional<std::pair<KeynoteFolder, KeynoteItem>> FindKeynoteItemById 
     return std::nullopt;
 }
 
+// Whether the keynote tree holds an item with this id. GetAutoTextTokenFor is not relied on for that:
+// in Archicad 30 it answered a token for an id no item has, and GetKeynoteAutoTexts and
+// CreateKeynoteLabels returned that token or a label instead of an error (#3839).
+static bool KeynoteItemExists (ACAPI::Result<KeynoteManager>& manager, const API_Guid& itemId)
+{
+    ACAPI::Result<KeynoteFolder> rootFolder = manager->GetRootFolder ();
+    if (rootFolder.IsErr ()) {
+        return false;
+    }
+    return FindKeynoteItemById (rootFolder.Unwrap (), itemId).has_value ();
+}
+
 // Resolves the parent folder of a create operation: the folder given by the
 // optional parentFolderId field, or the root folder when the field is absent.
 static std::optional<KeynoteFolder> ResolveParentFolder (const KeynoteFolder& rootFolder, const GS::ObjectState& os)
@@ -334,6 +346,10 @@ GS::ObjectState GetKeynoteAutoTextsCommand::Execute (const GS::ObjectState& para
 
     for (const GS::ObjectState& keynoteItem : keynoteItems) {
         const API_Guid itemId = GetGuidFromArrayItem ("keynoteItemId", keynoteItem);
+        if (!KeynoteItemExists (manager, itemId)) {
+            autoTexts (CreateErrorResponse (APIERR_BADPARS, "Failed to find the keynote item."));
+            continue;
+        }
 
         auto keyToken = manager->GetAutoTextTokenFor (itemId, KeynoteManager::AutoTextTokenSelector::Key);
         auto titleToken = manager->GetAutoTextTokenFor (itemId, KeynoteManager::AutoTextTokenSelector::Title);
@@ -1073,6 +1089,10 @@ GS::ObjectState CreateKeynoteLabelsCommand::Execute (const GS::ObjectState& para
                 continue;
             }
             const API_Guid itemId = GetGuidFromObjectState (*keynoteItemId);
+            if (!KeynoteItemExists (manager, itemId)) {
+                elements (CreateErrorResponse (APIERR_BADPARS, "Failed to find the keynote item."));
+                continue;
+            }
 
             GS::Array<GS::UniString> contentFields;
             if (!labelData.Get ("contentFields", contentFields) || contentFields.IsEmpty ()) {

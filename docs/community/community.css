@@ -40,6 +40,17 @@
 .contributor-list details[open] summary .name::after { margin-top: 3px; transform: rotate(-135deg) }
 .contributor-list summary:hover .name, .contributor-list summary:focus-visible .name { text-decoration-color: currentColor }
 .contributor-list summary .counts { grid-column: auto }
+/* A person's role: a small symbol after the name (community.js), drawn with the text's strokes, and the
+   key to the symbols under the note. A maintainer's in the link colour, so it follows the accent and is blue
+   in High contrast; a contributor's in the text colour; a member's muted. */
+.contributor-list .role { display: inline-flex; align-items: center }
+.role-icon { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.role-icon.role-maintainer { color: var(--link) }
+.role-icon.role-contributor { color: var(--fg) }
+.role-icon.role-member { color: var(--muted) }
+.contributors .contributor-roles { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: -4px 0 12px; font-size: .8125rem; color: var(--muted) }
+.contributor-roles[hidden] { display: none }
+.role-key { display: inline-flex; align-items: center; gap: 6px }
 .profile { display: grid; gap: 12px; margin-top: 12px; padding: 16px 0 4px; border-top: 1px dashed var(--line) }
 .profile p { margin: 0 }
 .profile-since { color: var(--muted); font-size: .875rem }
