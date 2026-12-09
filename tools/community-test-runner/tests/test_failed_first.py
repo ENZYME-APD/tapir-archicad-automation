@@ -32,7 +32,7 @@ class FailedBeforeTest(unittest.TestCase):
 
 
 class OrderTest(unittest.TestCase):
-    def run_pass(self, reports: dict):
+    def run_pass(self, reports: dict, skip_first: tuple | None = None):
         tested = []
         gh = mock.Mock()
         gh.login.return_value = "me"
@@ -44,6 +44,8 @@ class OrderTest(unittest.TestCase):
 
         def test_pull(gh, cfg, p, ac, login, post, every, retest, control, place):
             tested.append((ac["version"], p["number"], place))
+            if (ac["version"], p["number"]) == skip_first and tested.count(tested[-1]) == 1:
+                return r.outcome(p, ac, "skipped", "waits for the combined build #9")
             return r.outcome(p, ac, "tested", "x")
         with tempfile.TemporaryDirectory() as state, \
                 mock.patch.object(r.host, "state_dir", return_value=Path(state)), \
@@ -64,6 +66,12 @@ class OrderTest(unittest.TestCase):
         tested = self.run_pass({2: [report("27", "FAIL", "aaaaaaa")]})
         # #2 first on AC27, as "1 of 2" so auto-merge does not take it for the last version; then the round.
         self.assertEqual(tested, [("27", 2, (1, 2)), ("26", 1, (1, 2)), ("26", 2, (2, 2)), ("27", 1, (2, 2))])
+
+    def test_one_not_tested_ahead_is_tested_in_the_round(self):
+        # it waited for the combined build ahead of the round: once that is tested it is tested alone there
+        tested = self.run_pass({2: [report("27", "FAIL", "aaaaaaa")]}, skip_first=("27", 2))
+        self.assertEqual(tested[-1], ("27", 2, (1, 2)))
+        self.assertEqual(tested.count(("27", 2, (1, 2))), 2)
 
     def test_without_an_earlier_failure_the_order_is_as_before(self):
         tested = self.run_pass({})

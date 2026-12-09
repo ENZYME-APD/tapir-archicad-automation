@@ -96,7 +96,13 @@ labelled `needs-test` into one build and keeps one pull request open for it, *Co
 checks of all its members, in one Archicad session per version instead of one per pull request, and
 posts the result there and, on each member whose own and related checks all passed, their result
 for the member's head (the comment says it came from the combined build), so the member's status and
-auto-merge follow as if it was tested alone. A member with a failure gets no result from it and is
+auto-merge follow as if it was tested alone. It runs one member's checks after the other, those with the
+fewest first and a member run with every check last, and posts a member's result as soon as its checks have
+run, not when the whole session ends. That result names the member's own place among the versions it is
+tested on, as a test of its own would ("1 of 1 versions" for a change only to checks), so auto-merge does
+not wait for versions it gets no result from. A member you already have a result for on that version, at
+that head, is left out of the session, so a combined build made again an hour later tests only what is new
+in it. A member with a failure gets no result from it and is
 tested alone right after, so a failure is always found on its own build. The runner only uses a list
 of members that the workflow vouched for (the commit status `test-bundle`, naming the list's SHA-256),
 and posts only on pull requests labelled `needs-test` at the head the list names. Until the combined build is tested on your machine its members wait
@@ -105,8 +111,8 @@ nothing waits for a combined build more than 26 hours old, one whose build faile
 two hours after it was made.
 Tested alone, as before: what it left out (its body says why: a failed test of that head, no green build
 yet, a conflict with the others), what is not from this repository, what you name (`test 3673`), and a
-member the combined result does not pass (a failure of its own, its checks did not run because Archicad
-stopped, or a failure that belongs to no check, such as Archicad not quitting). Turned off with the repository
+member the combined result does not pass (a failure of its own, a check of its that did not run, or a
+failure that belongs to no check, such as Archicad not quitting). Turned off with the repository
 variable `TEST_BUNDLE=false`, everything is tested alone again.
 
 **Main itself (the baseline).** Before the pull requests of each Archicad version, a pass tests the newest
@@ -185,6 +191,11 @@ first (#3786); `setup --yes` keeps yours. Every posted result names the template
 (the test build did not load) stops the start after a minute, on both systems: the log then says
 what Archicad answered and that its Add-On Manager shows whether TapirAddOn is listed and loaded,
 not that a dialog waits.
+
+**After a crash.** When Archicad crashes in a check, or stops answering, that check gets the failed rows
+(*connection*, *crash*), and the runner starts Archicad again for the checks after it, at most three times a
+test; the rest is then *not run*. One check that crashes Archicad no longer leaves every check after it
+untested: in a combined build, only the member whose check it is loses its result.
 
 **Unsaved work from a crash.** After a crash, or when it is closed by force, Archicad keeps the open
 project in its AutoSave folder (`AutoSave-<version>`, or `AutoSave-Archicad-<version>` as Archicad 30

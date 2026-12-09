@@ -962,8 +962,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `statuses: write`, so a list a model run wrote is not trusted) and dispatches the build check on it;
   without members it closes that pull request. The community test runner tests it first, in one Archicad
   session per version, and posts on each member labelled `needs-test` at the listed head whose own rows
-  all passed those rows as a result for its head (`test_bundle` in the runner), so
-  `archicad_test_status.yml` and auto-merge work as for a test of its own; members wait for it, and what it
+  all passed those rows as a result for its head (`test_bundle` in the runner), as soon as that member's
+  checks have run (one member's after the other, the fewest first) and with the member's own place among
+  the versions it is tested on, so `archicad_test_status.yml` and auto-merge work as for a test of its own;
+  a member the tester already has a result for on that version is not tested again in a remade build, and
+  after a crash the runner starts Archicad again for the checks after it (`run_installed`, at most three
+  times a test); members wait for it, and what it
   left out or did not pass is tested alone, so a failure is always one of the member's own build. The
   review skips it. It also keeps one issue open, labelled `test-baseline`, on which the runners post
   their results of `main` itself (`test_baseline` in the runner: the newest build of `main` with every
