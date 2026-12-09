@@ -83,7 +83,9 @@ For each pull request and each Archicad version:
    auto-merge merges it on that pass; a new Archicad version and `--every-check` are tested on all,
    followed by the counts and only the failures, grouped by check, as they are what a fix needs, and
    then every check file it ran with its rows passed, so the result says which checks it tested (the
-   window, `test` without `--post` and `trial` show every row).
+   window, `test` without `--post` and `trial` show every row). A check file that took 10 seconds or more
+   has its time there, and a line under the counts names the ones over a minute, slowest first, with the
+   time of all, so a test that takes hours shows which checks make it long.
    From every tester, `.github/workflows/archicad_test_status.yml` turns that line into the commit status
    `archicad-test/AC<version>` on the pull request's head (success or failure); a failure
    holds back the issue bot's auto-merge, and the comment starts no Claude re-review.
