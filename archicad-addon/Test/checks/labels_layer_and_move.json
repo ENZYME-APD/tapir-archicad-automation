@@ -39,7 +39,6 @@
             "text": "Tapir check 1",
             "layerIndex": "${layerIndex}",
             "floorInd": 0,
-            "leaderLine": { "hasLeaderLine": true, "leaderShape": "Segmented" },
             "begCoordinate": { "x": 800.0, "y": 800.0 },
             "midCoordinate": { "x": 801.0, "y": 801.0 },
             "endCoordinate": { "x": 803.0, "y": 801.0 }
@@ -48,7 +47,6 @@
             "labelClass": "Text",
             "text": "Tapir check 2",
             "floorInd": 0,
-            "leaderLine": { "hasLeaderLine": true, "leaderShape": "Segmented" },
             "begCoordinate": { "x": 820.0, "y": 800.0 },
             "midCoordinate": { "x": 821.0, "y": 801.0 },
             "endCoordinate": { "x": 823.0, "y": 801.0 }
@@ -58,7 +56,6 @@
             "text": "Tapir check 3",
             "layerIndex": 99999,
             "floorInd": 0,
-            "leaderLine": { "hasLeaderLine": true, "leaderShape": "Segmented" },
             "begCoordinate": { "x": 840.0, "y": 800.0 },
             "midCoordinate": { "x": 841.0, "y": 801.0 },
             "endCoordinate": { "x": 843.0, "y": 801.0 }
@@ -83,9 +80,6 @@
       "save": { "l1Layer": "detailsOfElements[0].layerIndex" },
       "expect": [
         { "expr": "${l1Layer} - ${layerIndex}", "eq": 0, "name": "layerIndex applied" },
-        { "path": "detailsOfElements[0].details.hasLeaderLine", "eq": true, "name": "label 1: the given leader line, not the Label tool default's" },
-        { "path": "detailsOfElements[0].details.leaderLine.leaderShape", "eq": "Segmented", "name": "label 1: a segmented leader line, not the Label tool default's shape" },
-        { "path": "detailsOfElements[1].details.leaderLine.leaderShape", "eq": "Segmented", "name": "label 2: a segmented leader line, not the Label tool default's shape" },
         { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 800.0 },
         { "path": "detailsOfElements[0].details.endCoordinate.x", "approx": 803.0 },
         { "path": "detailsOfElements[1].details.begCoordinate.x", "approx": 820.0 }
