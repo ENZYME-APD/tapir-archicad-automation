@@ -20,7 +20,8 @@
       "params": {},
       "save": {
         "filterA": "renovationFilters[0].renovationFilterId.guid",
-        "filterB": "renovationFilters[1].renovationFilterId.guid"
+        "filterB": "renovationFilters[1].renovationFilterId.guid",
+        "filter0": "activeRenovationFilterId.guid"
       },
       "expect": [
         { "path": "renovationFilters[1].renovationFilterId.guid", "exists": true, "name": "the template has at least two renovation filters" }
@@ -188,6 +189,10 @@
     {
       "command": "ChangeWindow",
       "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "command": "SetActiveRenovationFilter",
+      "params": { "renovationFilterId": { "guid": "${filter0}" } }
     }
   ]
 }
