@@ -9102,6 +9102,14 @@ static GS::ObjectState RemoveHotlinkNodes (const GS::ObjectState& parameters, Ho
                         : GS::UniString (" after removing its placed instances."))));
                 continue;
             }
+            // Deleting asks for the node to go, and Archicad keeps it (unplaced) after it deleted its placed
+            // instances: that is reported, as for a node that had no placed instance (#3520). Breaking keeps
+            // the node by design (its elements stay), so a break with no placed instance left is a success.
+            if (isDelete && IsHotlinkNodeReadable (node.guid)) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad deleted the placed instances of the hotlink node " + name +
+                    " with their elements, but kept the node itself, now with no placed instance; Archicad does not delete such a node. MergeFile of its file uses it; GetHotlinks lists it."));
+                continue;
+            }
             executionResults (CreateSuccessfulExecutionResult ());
         }
         return NoError;
@@ -9178,7 +9186,7 @@ GS::Optional<GS::UniString> DeleteHotlinkNodesCommand::GetInputParametersSchema 
         "properties": {
             "hotlinkNodes": {
                 "type": "array",
-                "description": "The hotlink nodes to delete, from GetHotlinks or CreateHotlinkNodes. Each node is removed together with its placed instances and their elements, as the Hotlink Manager's Delete does; Archicad keeps the node afterwards with no placed instance, and a node that had no placed instance to delete is an error item; use BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
+                "description": "The hotlink nodes to delete, from GetHotlinks or CreateHotlinkNodes. Each node's placed instances are deleted with their elements, as the Hotlink Manager's Delete does. Archicad keeps the node itself afterwards, with no placed instance, so the item is an error that says the instances were deleted and the node kept; a node that had no placed instance to delete is an error item too; use BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
                 "items": {
                     "$ref": "#/HotlinkNodeReference"
                 }

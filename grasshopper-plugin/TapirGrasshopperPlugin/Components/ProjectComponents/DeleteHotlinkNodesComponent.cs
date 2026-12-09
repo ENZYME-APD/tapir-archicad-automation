@@ -19,7 +19,8 @@ namespace TapirGrasshopperPlugin.Components.ProjectComponents
                 "Delete hotlink nodes together with their placed instances and their " +
                 "elements, as the Hotlink Manager's Delete does. Use BreakHotlinkNodes " +
                 "instead to keep the elements. The nodes come from Hotlinks or " +
-                "CreateHotlinkNodes.",
+                "CreateHotlinkNodes. Archicad keeps each node itself, with no placed instance, " +
+                "which the error message of the node says.",
                 GroupNames.Project)
         {
         }

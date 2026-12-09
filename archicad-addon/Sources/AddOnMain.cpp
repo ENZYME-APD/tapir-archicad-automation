@@ -576,7 +576,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<DeleteHotlinkNodesCommand> (
             projectCommands, "1.8.0",
-            "Deletes hotlink nodes together with their placed instances, as the Hotlink Manager's Delete does. Archicad keeps the node afterwards with no placed instance (GetHotlinks lists it); a node that had no placed instance to delete is reported as an error."
+            "Deletes the placed instances of hotlink nodes with their elements, as the Hotlink Manager's Delete does. Archicad keeps the node itself afterwards with no placed instance (GetHotlinks lists it), so each item is an error that says so; a node that had no placed instance to delete is reported as an error too."
         );
         err |= RegisterCommand<MergeFileCommand> (
             projectCommands, "2.0.1",

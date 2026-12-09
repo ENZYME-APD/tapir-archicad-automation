@@ -1,5 +1,5 @@
 {
-  "title": "MergeFile merges a module file at an origin as ordinary elements and leaves no placed hotlink, only the file's node with no placed instance, which Archicad keeps; a later merge goes through that node, which GetHotlinks lists and DeleteHotlinkNodes reports as kept; it refuses a missing file and a file the project hotlinks with a placed instance, and DeleteHotlinkNodes removes that instance",
+  "title": "MergeFile merges a module file at an origin as ordinary elements and leaves no placed hotlink, only the file's node with no placed instance, which Archicad keeps; a later merge goes through that node, which GetHotlinks lists and DeleteHotlinkNodes reports as kept; it refuses a missing file and a file the project hotlinks with a placed instance, and DeleteHotlinkNodes removes that instance and reports the node Archicad keeps",
   "minTapir": "2.1.1",
   "minArchicad": "27",
   "steps": [
@@ -185,11 +185,15 @@
       ]
     },
     {
-      "id": "delete the placed hotlink node",
+      "id": "[delete the placed hotlink node: its instance goes, Archicad keeps the node]",
       "command": "DeleteHotlinkNodes",
       "creates": false,
       "params": { "hotlinkNodes": [ { "hotlinkNodeId": { "guid": "${node}" } } ] },
-      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "its instance deleted (the node stays, unplaced)" } ]
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "not a success, as Archicad keeps the node (#3520)" },
+        { "path": "executionResults[0].error.message", "contains": "deleted the placed instances", "name": "says the instance was deleted" },
+        { "path": "executionResults[0].error.message", "contains": "kept the node", "name": "says Archicad kept the node" }
+      ]
     },
     {
       "id": "no placed hotlink at the end",
