@@ -19,6 +19,7 @@ sys.path.insert(0, str(HERE.parent))
 import tapir_test_runner as r  # noqa: E402
 
 CHECKS = sorted((HERE.parent / "checks").glob("*.json"))
+CHECK_DIR = HERE.parents[2] / "archicad-addon" / "Test" / "checks"
 
 
 class FakeArchicad:
@@ -182,6 +183,45 @@ class EngineTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 r.evaluate(hostile, {"a": 1})
 
+    def _close_project(self, answer: dict, closes: bool) -> dict:
+        """close_project.json against an Archicad whose CloseProject answers `answer` and closes its
+        project or keeps it; one row per step's expectation, by name."""
+        state = {"open": True}
+
+        def send(command, params=None, timeout=None):
+            if command == "GetProjectInfo":
+                if not state["open"]:
+                    return {"__envelopeError__": {"code": 4001, "message": "Invalid program status (no open project)"}}
+                return {"isUntitled": True}
+            if command == "CloseProject":
+                state["open"] = not closes
+                return answer
+            raise AssertionError(command)
+        spec = json.loads((CHECK_DIR / "close_project.json").read_text(encoding="utf-8"))
+        return {row["step"]: row for row in r.CheckRun(send, spec).run()}
+
+    def test_close_project_passes_when_the_answer_is_what_archicad_did(self):
+        refused = {"success": False, "error": {"code": -1, "message": "Archicad did not close the project: it is still open."}}
+        for answer, closes in (({"success": True}, True), (refused, False)):
+            rows = self._close_project(answer, closes)
+            self.assertTrue(all(row["ok"] for row in rows.values()), rows)
+            self.assertEqual(set(rows), {"untitled project before", "close the only project", "what is open now"})
+
+    def test_close_project_fails_on_a_success_that_did_not_happen_and_on_a_refusal_that_closed(self):
+        refused = {"success": False, "error": {"code": -1, "message": "Archicad did not close the project: it is still open."}}
+        for answer, closes in (({"success": True}, False), (refused, True)):
+            rows = self._close_project(answer, closes)
+            self.assertFalse(rows["what is open now"]["ok"], rows)
+            self.assertIn("case 1:", rows["what is open now"]["detail"])
+            self.assertIn("case 2:", rows["what is open now"]["detail"])
+
+    def test_expect_any_names_the_case_that_passed(self):
+        spec = {"steps": [{"command": "GetProjectInfo", "creates": False, "expectAny": [
+            {"name": "either", "cases": [[{"path": "isUntitled", "eq": False}], [{"path": "isUntitled", "eq": True}]]}]}]}
+        (row,) = r.CheckRun(FakeArchicad(), spec).run()
+        self.assertTrue(row["ok"])
+        self.assertTrue(row["detail"].startswith("case 2:"))
+
     def test_created_elements_are_deleted_even_after_a_failure(self):
         fake = FakeArchicad()
         spec = {"steps": [{"command": "CreateWalls", "params": {"wallsData": [{}]}},
@@ -217,6 +257,45 @@ class EngineTest(unittest.TestCase):
         self.assertIn("needs Archicad 27, running 26", rows[0]["detail"])
         rows, _ = r.run_checks(FakeArchicad(archicad=27), [spec])
         self.assertNotIn("minArchicad", [row["what"] for row in rows])
+
+    def test_skips_a_check_in_a_language_whose_template_lacks_what_it_needs(self):
+        spec = Path(tempfile.mkdtemp()) / "railing.json"
+        spec.write_text(json.dumps({"title": "t", "skipInLanguage": {"ger": "no rails in the default railing"},
+                                    "steps": [{"command": "GetStories", "creates": False,
+                                               "expect": [{"path": "actStory", "eq": 0}]}]}), encoding="utf-8")
+        fake = FakeArchicad(archicad=30)  # answers languageCode GER
+        rows, _ = r.run_checks(fake, [spec])
+        self.assertEqual([(row["what"], row["ok"]) for row in rows], [("skipInLanguage", None)])
+        self.assertEqual(rows[0]["detail"], "skipped in Archicad 30 GER: no rails in the default railing")
+        self.assertNotIn("GetStories", fake.calls)
+
+        def english(command, params=None, timeout=None):
+            if command == "API.GetProductInfo":
+                return {"version": 30, "buildNumber": 7006, "languageCode": "INT"}
+            return fake(command, params, timeout)
+        rows, _ = r.run_checks(english, [spec])
+        self.assertEqual([(row["what"], row["ok"]) for row in rows], [("actStory", True)])
+
+    def test_skipped_in_language(self):
+        spec = {"skipInLanguage": {"GER": "why", "AUT": ""}}
+        self.assertEqual(r.skipped_in_language(spec, "GER"), "why")
+        self.assertEqual(r.skipped_in_language(spec, "aut"), "its template lacks what this check needs")
+        self.assertIsNone(r.skipped_in_language(spec, "INT"))
+        self.assertIsNone(r.skipped_in_language(spec, ""))  # an Archicad that does not say: run it
+        self.assertIsNone(r.skipped_in_language({"skipInLanguage": ["GER"]}, "GER"))  # not the form: run it
+
+    def test_skips_a_check_taken_out_until_its_issue_is_fixed(self):
+        spec = Path(tempfile.mkdtemp()) / "crashes.json"
+        spec.write_text(json.dumps({"title": "t", "skip": {"issue": 3650, "why": "makes Archicad quit"},
+                                    "steps": [{"command": "CreateWalls", "params": {"wallsData": [{}]}}]}),
+                        encoding="utf-8")
+        fake = FakeArchicad()
+        rows, _ = r.run_checks(fake, [spec])
+        self.assertEqual([(row["what"], row["ok"]) for row in rows], [("skip", None)])
+        self.assertEqual(rows[0]["detail"], "skipped until issue 3650 is fixed: makes Archicad quit")
+        self.assertNotIn("CreateWalls", fake.calls)
+        self.assertIn("- `crashes.json`: skipped (until issue 3650 is fixed: makes Archicad quit)",
+                      r.checks_run(rows, 10000))
 
     def test_dialogs_close_by_themselves_in_every_check_of_the_runners_archicad(self):
         # A check may turn the auto close off in its teardown: it is on again before the next check.
@@ -281,6 +360,160 @@ class EngineTest(unittest.TestCase):
         self.assertIn("2 checks, 1 of 1 rows passed.", body)  # the note is not a skipped row
         self.assertIn("- `leaves.json`: 0 of 0 rows passed; it left 1 Wall element(s) behind", body)
         self.assertIn("| leaves | - | `left behind` | note |", r.report(rows, "30", "2.2.1", "abcdef123"))
+
+    def _closing_specs(self):
+        """closes.json closes the project, as CloseProject does with Archicad's only project on Windows;
+        next.json needs an untitled project without walls."""
+        folder = Path(tempfile.mkdtemp())
+        closes = folder / "closes.json"
+        closes.write_text(json.dumps({"title": "closes", "requiresEmpty": [], "steps": [
+            {"command": "CloseProject", "creates": False}]}), encoding="utf-8")
+        following = folder / "next.json"
+        following.write_text(json.dumps({"title": "next", "steps": [
+            {"command": "GetStories", "creates": False, "expect": [{"path": "actStory", "eq": 0}]}]}), encoding="utf-8")
+        return closes, following
+
+    def _closing_archicad(self, new_project_works=True):
+        fake = FakeArchicad()
+        fake.open = True
+
+        def send(command, params=None, timeout=None):
+            if command == "CloseProject":
+                fake.open = False
+                fake.elements.clear()
+                return {"success": True}
+            if command == "NewProject":
+                fake.calls.append(command)
+                if not new_project_works:
+                    return {"success": False, "error": {"code": -2130313114, "message": "refused"}}
+                fake.open = True
+                fake._new("Wall")  # the New Project template's own element: it stays
+                return {"success": True}
+            if not fake.open and command not in ("GetAddOnVersion", "API.GetProductInfo", "SetDialogAutoClose"):
+                fake.calls.append(command)
+                return {"__envelopeError__": {"code": 4001, "message": "Invalid program status (no open project)"}}
+            return fake(command, params, timeout)
+        return fake, send
+
+    def test_a_check_that_closes_the_project_does_not_stop_the_checks_after_it(self):
+        # CloseProject closed the only project in Archicad 28 and 30 GER on Windows, and about 600 of 650
+        # checks of the combined build #3761 and of main's baseline stopped at 'scratch project'.
+        fake, send = self._closing_archicad()
+        rows, _ = r.run_checks(send, list(self._closing_specs()))
+        self.assertEqual([(row["file"], row["what"], row["ok"]) for row in rows],
+                         [("closes.json", r.PROJECT_CLOSED, None), ("next.json", "scratch project", False)])
+        self.assertIn("opened a new, untitled one with NewProject", rows[0]["detail"])
+        # The new project's template brought a wall: it stays, and next.json names it rather than a closed project.
+        self.assertEqual(len(fake.elements), 1)
+        self.assertNotIn("DeleteElements", fake.calls)
+        self.assertEqual(rows[1]["detail"], "the project already contains 1 Wall element(s)")
+        body = r.comment_body(rows, "30 GER", "2.2.1", "abcdef123")
+        self.assertIn("2 checks, 0 of 1 rows passed;", body)  # the note is not a skipped row
+        self.assertIn("- `closes.json`: 0 of 0 rows passed; it closed the runner's project", body)
+        self.assertIn("| closes | - | `project closed` | note |", r.report(rows, "30", "2.2.1", "abcdef123"))
+
+    def test_the_checks_after_it_run_in_the_new_project(self):
+        fake, send = self._closing_archicad()
+
+        def empty_template(command, params=None, timeout=None):
+            answer = send(command, params, timeout)
+            if command == "NewProject":
+                fake.elements.clear()
+            return answer
+        rows, _ = r.run_checks(empty_template, list(self._closing_specs()))
+        self.assertEqual([(row["what"], row["ok"]) for row in rows], [(r.PROJECT_CLOSED, None), ("actStory", True)])
+
+    def test_no_open_project_is_not_called_a_saved_one(self):
+        fake, send = self._closing_archicad(new_project_works=False)
+        rows, _ = r.run_checks(send, list(self._closing_specs()))
+        self.assertIn("NewProject did not open a new, untitled one", rows[0]["detail"])
+        self.assertIn("refused", rows[0]["detail"])
+        self.assertEqual((rows[1]["what"], rows[1]["ok"]), ("scratch project", False))
+        self.assertTrue(rows[1]["detail"].startswith("no project is open in Archicad (Invalid program status"))
+        self.assertNotIn("saved", rows[1]["detail"])
+
+    def test_a_runner_started_archicad_is_started_again_when_no_new_project_opens(self):
+        fake, send = self._closing_archicad(new_project_works=False)
+        closes, following = self._closing_specs()
+        with self.assertRaises(r.ProjectGone) as caught:
+            r.run_checks(send, [closes, following], runner_started=True)
+        exc = caught.exception
+        self.assertEqual(exc.file, "closes.json")
+        self.assertEqual([(row["what"], row["ok"]) for row in exc.rows], [(r.PROJECT_CLOSED, None)])
+        self.assertIn("the runner starts Archicad again for the checks after it", exc.rows[0]["detail"])
+        # the last check closing it raises nothing: nothing is left to run
+        rows, _ = r.run_checks(self._closing_archicad(new_project_works=False)[1], [closes], runner_started=True)
+        self.assertEqual([(row["what"], row["ok"]) for row in rows], [(r.PROJECT_CLOSED, None)])
+
+    def test_the_templates_elements_a_check_needs_gone_are_deleted_in_the_runners_archicad(self):
+        # The German example templates hold Labels and Lines: every check that needs none stopped at 'scratch project'.
+        folder = Path(tempfile.mkdtemp())
+        labels = folder / "labels.json"
+        labels.write_text(json.dumps({"title": "labels", "requiresEmpty": ["Label"], "steps": [
+            {"command": "GetStories", "creates": False, "expect": [{"path": "actStory", "eq": 0}]}]}), encoding="utf-8")
+        walls = folder / "walls.json"
+        walls.write_text(json.dumps({"title": "walls", "steps": [
+            {"command": "GetStories", "creates": False, "expect": [{"path": "actStory", "eq": 0}]}]}), encoding="utf-8")
+        fake = FakeArchicad()
+        for _ in range(5):
+            fake._new("Label")
+        fake._new("Line")
+        rows, _ = r.run_checks(fake, [walls, labels], runner_started=True)
+        self.assertEqual([(row["file"], row["what"], row["ok"]) for row in rows],
+                         [("walls.json", "actStory", True), ("labels.json", r.TEMPLATE_CLEARED, None),
+                          ("labels.json", "actStory", True)])
+        self.assertIn("held 5 Label element(s)", rows[1]["detail"])
+        self.assertEqual([e["kind"] for e in fake.elements.values()], ["Line"])  # only what a check needs gone
+        body = r.comment_body(rows, "26 GER", "2.2.1", "abcdef123")
+        self.assertIn("2 checks, 2 of 2 rows passed.", body)
+        # In the tester's own Archicad nothing of the project is deleted: the check stops instead.
+        fake = FakeArchicad()
+        fake._new("Label")
+        rows, _ = r.run_checks(fake, [labels])
+        self.assertEqual((rows[0]["what"], rows[0]["ok"]), ("scratch project", False))
+        self.assertEqual(len(fake.elements), 1)
+
+    def test_a_check_that_needs_mep_is_skipped_without_it_in_the_license(self):
+        folder = Path(tempfile.mkdtemp())
+        mep = folder / "mep.json"
+        mep.write_text(json.dumps({"title": "mep", "steps": [
+            {"command": "CreateMEPRoutingElements", "params": {}, "expect": [{"path": "elements", "exists": True}]}]}),
+            encoding="utf-8")
+        refusal = folder / "refusal.json"
+        refusal.write_text(json.dumps({"title": "refusal", "requiresDomain": [], "steps": [
+            {"command": "GetStories", "creates": False, "expect": [{"path": "actStory", "eq": 0}]}]}), encoding="utf-8")
+        plain = folder / "plain.json"
+        plain.write_text(json.dumps({"title": "plain", "steps": [
+            {"command": "GetStories", "creates": False, "expect": [{"path": "actStory", "eq": 0}]}]}), encoding="utf-8")
+        for domains, skipped in ((["Architecture"], True), (["Architecture", "MEP"], False), (None, False)):
+            fake = FakeArchicad()
+
+            def send(command, params=None, timeout=None, fake=fake, domains=domains):
+                if command == "GetProductVersionInfo":
+                    fake.calls.append(command)
+                    return {} if domains is None else {"availableDomains": domains}
+                if command == "CreateMEPRoutingElements":
+                    fake.calls.append(command)
+                    return {"elements": []}
+                return fake(command, params, timeout)
+            rows, _ = r.run_checks(send, [plain, mep, refusal, mep])
+            whats = [(row["file"], row["what"], row["ok"]) for row in rows]
+            if skipped:
+                self.assertEqual(whats, [("plain.json", "actStory", True), ("mep.json", "requiresDomain", None),
+                                         ("refusal.json", "actStory", True), ("mep.json", "requiresDomain", None)])
+                self.assertIn("needs the MEP domain", rows[1]["detail"])
+                self.assertNotIn("CreateMEPRoutingElements", fake.calls)
+            else:
+                self.assertNotIn("requiresDomain", [w[1] for w in whats])
+                self.assertIn("CreateMEPRoutingElements", fake.calls)
+            self.assertEqual(fake.calls.count("GetProductVersionInfo"), 1)  # read once, when a check first needs it
+
+    def test_needed_domains(self):
+        self.assertEqual(r.needed_domains({"steps": [{"command": "GetStories"}]}), [])
+        self.assertEqual(r.needed_domains({"steps": [{"command": "GetStories"}],
+                                           "teardown": [{"command": "ModifyMEPPreferenceTables"}]}), ["MEP"])
+        self.assertEqual(r.needed_domains({"requiresDomain": "MEP", "steps": []}), ["MEP"])
+        self.assertEqual(r.needed_domains({"requiresDomain": [], "steps": [{"command": "CreateMEPElements"}]}), [])
 
     def test_left_behind_zones_go_before_walls(self):
         fake = FakeArchicad()

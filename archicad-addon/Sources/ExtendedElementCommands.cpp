@@ -19212,6 +19212,12 @@ GS::ObjectState CreateMorphsCommand::Execute (const GS::ObjectState& parameters,
         return CreateErrorResponse (APIERR_BADPARS, error.Get ());
     }
 
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create a morph, so nothing was created.");
+    }
+
     const Stories stories = GetStories ();
 
     return ExecuteCreateWithElements ("Create Morphs", [&](GS::Array<GS::ObjectState>& elements) {

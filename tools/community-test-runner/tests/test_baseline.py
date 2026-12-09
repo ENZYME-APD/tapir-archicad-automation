@@ -174,6 +174,34 @@ class BlockerFirstTest(unittest.TestCase):
         self.assertEqual(tested, [1, 2])
         self.assertEqual(results[0]["state"], "error")
 
+    def test_an_error_on_one_archicad_tests_the_next_one(self):
+        # Archicad 30 stopped in its project recovery dialog after a crash (#3850): the pass ended there, every
+        # result said "(1 of 3 versions)" and auto-merge waited hours for the other two.
+        tested = []
+        gh = mock.Mock()
+        gh.login.return_value = "me"
+        gh.open_blockers.return_value = set()
+        pulls = [{"number": n, "title": "t", "body": "", "head": {"sha": str(n) * 40}} for n in (1, 2)]
+        archicads = [dict(AC30), dict(AC30, version="28")]
+
+        def test_pull(gh, cfg, p, ac, *a):
+            tested.append((ac["version"], p["number"]))
+            if ac["version"] == "30":
+                raise RuntimeError("Archicad 30 showed a dialog instead of answering")
+            return r.outcome(p, ac, "skipped", "x")
+        with mock.patch.object(r, "get_token", return_value="t"), \
+                mock.patch.object(r, "GitHub", return_value=gh), \
+                mock.patch.object(r, "restore_all", return_value=0), \
+                mock.patch.object(r, "select_pulls", return_value=pulls), \
+                mock.patch.object(r, "pick_archicads", return_value=archicads), \
+                mock.patch.object(r, "archicad_running", return_value=False), \
+                mock.patch.object(r, "autosave_folders", return_value=[]), \
+                mock.patch.object(r, "test_baseline", return_value=None), \
+                mock.patch.object(r, "test_pull", test_pull):
+            results = r.run_pass(CFG, True, log=lambda line: None)
+        self.assertEqual(tested, [("30", 1), ("28", 1), ("28", 2)])
+        self.assertEqual([res["state"] for res in results], ["error", "skipped", "skipped"])
+
 
 if __name__ == "__main__":
     unittest.main()
