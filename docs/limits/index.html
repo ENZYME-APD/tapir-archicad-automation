@@ -158,6 +158,13 @@
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2445">#2445</a></td>
                         </tr>
                         <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">List the hidden top rail of a railing segment with the segment&rsquo;s other components</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Keep the top rail&rsquo;s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>ACAPI_Element_GetMemo</code> leaves a hidden top rail out of <code>API_ElementMemo::railingToprails</code> (Archicad 30 INT build 3001, checked in Archicad; Archicad 29 build 5101 FRA, noted in Tapir&rsquo;s ModifyRailings), and <code>ACAPI_Element_GetElemList (API_RailingToprailID)</code> no longer lists it, while <code>ACAPI_Element_Get</code> and <code>ACAPI_HierarchicalEditing_GetHierarchicalElementOwner</code> still read it by its guid. <code>ACAPinc.h</code> (AC25&ndash;AC30) has no function that lists the children of a hierarchical element.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2572">#2572</a></td>
+                        </tr>
+                        <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Turn off the automatic story visibility of a railing, so the stories it is shown on can be set</td>
                             <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Nothing yet</td>
