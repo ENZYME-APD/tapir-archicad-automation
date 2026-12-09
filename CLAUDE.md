@@ -1008,7 +1008,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   each tester's latest per Archicad version and language from the last three days, and for each check file
   that fails there, confirmed by that tester's result before or by another tester's, and that no open
   `test-blocker` issue names, opens a `test-blocker` issue (at most `BASELINE_ISSUES_MAX`, default 3, per
-  run) with the failing rows and where it passes, and starts the issue bot on it: fix the command, or the
+  run; none for a check that fails only in other languages' Archicad than INT, with no pass in that language on
+  another version, as the international Archicad decides: a check is not made to pass in German Archicad by an issue) with the failing rows and where it passes, and starts the issue bot on it: fix the command, or the
   check when it relies on what that version or language lacks (never by weakening it), or say what
   Archicad refuses. The label puts its fix first in the runners' queue, and the review finds it when a pull
   request's test fails the same way. After such an issue is closed, only results posted after the close
