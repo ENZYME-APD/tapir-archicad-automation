@@ -552,6 +552,34 @@ def replace_closed_project(send: Callable[..., dict], types: list[str]) -> tuple
             "of Archicad's New Project settings) for the checks after it", set(elements_by_guid(send, types)))
 
 
+# The commands Archicad refuses when the license of this Archicad has no MEP domain: they place MEP elements or
+# add preference tables (MEPDomainUnavailableNote in MEPCommands.cpp names it in their error). A tester's German
+# Archicad 29 and 30 have none, and every MEP check failed there in every pull request it reached.
+MEP_COMMANDS = frozenset({"CreateMEPElements", "CreateMEPRoutingElements", "CreateMEPFlexibleSegments",
+                          "ModifyMEPPreferenceTables", "CreateElectricalPanels", "CreateElectricalDevices"})
+
+
+def needed_domains(spec: dict) -> list[str]:
+    """The domains of the license a check needs: its "requiresDomain" ("MEP", or a list), else "MEP" when one of
+    its steps calls an MEP_COMMANDS command. "requiresDomain": [] runs it without MEP, for a check that
+    expects Archicad's refusal."""
+    if "requiresDomain" in spec:
+        value = spec["requiresDomain"]
+        return [value] if isinstance(value, str) else [str(v) for v in value or []]
+    steps = list(spec.get("steps", [])) + list(spec.get("teardown", []))
+    return ["MEP"] if any(isinstance(s, dict) and s.get("command") in MEP_COMMANDS for s in steps) else []
+
+
+def available_domains(send: Callable[..., dict]) -> list[str] | None:
+    """The domains of this Archicad's license (GetProductVersionInfo, Archicad 29 or later); None when it does
+    not say (an older Archicad or add-on), and then every check runs."""
+    try:
+        domains = send("GetProductVersionInfo", {}, DEFAULT_TIMEOUT).get("availableDomains")
+    except TapirError:  # Archicad stopped answering: the check's first step finds it
+        return None
+    return [str(d) for d in domains] if isinstance(domains, list) else None
+
+
 def version_tuple(text: str) -> tuple[int, ...]:
     return tuple(int(p) for p in re.findall(r"\d+", text)[:3])
 
@@ -600,6 +628,7 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
     before = (set(elements_by_guid(send, sweep))
               if send("GetProjectInfo", {}, DEFAULT_TIMEOUT).get("isUntitled") else None)
     stuck: dict[str, str] = {}  # guid -> the check file that left it and the runner could not delete
+    domains: list[str] | None | bool = False  # the license's domains, read when a check first needs one
     first, started = 0, time.monotonic()
 
     def timed() -> None:
@@ -630,6 +659,16 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
             rows.append({"check": name, "step": "-", "what": "minArchicad", "ok": None, "file": path.name,
                          "detail": f"skipped: needs Archicad {needed}, running {ac}"})
             continue
+        needed = needed_domains(spec)
+        if needed:
+            if domains is False:
+                domains = available_domains(send)
+            missing = [d for d in needed if domains is not None and d not in domains]
+            if missing:
+                rows.append({"check": name, "step": "-", "what": "requiresDomain", "ok": None, "file": path.name,
+                             "detail": f"skipped: needs the {', '.join(missing)} domain, which the license of this "
+                                       "Archicad does not have"})
+                continue
         try:
             if close_dialogs:
                 close_dialogs_by_themselves(send)

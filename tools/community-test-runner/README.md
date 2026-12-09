@@ -391,6 +391,12 @@ A pull request adds a JSON file to `archicad-addon/Test/checks/`. Example:
 - `minTapir` skips the file on older add-ons, `minArchicad` (e.g. `"27"`) on older Archicad
   versions, for commands that need a newer Archicad API. `requiresEmpty` changes the element
   types that must be absent.
+- A check that places MEP elements or adds MEP preference tables (`CreateMEPElements`,
+  `CreateMEPRoutingElements`, `CreateMEPFlexibleSegments`, `ModifyMEPPreferenceTables`,
+  `CreateElectricalPanels`, `CreateElectricalDevices`) is skipped in an Archicad whose license has no
+  MEP domain (`availableDomains` of `GetProductVersionInfo`, Archicad 29 or later), as Archicad refuses
+  them there. `"requiresDomain": "MEP"` asks for it without those commands, `"requiresDomain": []` runs
+  the check anyway, for one that expects the refusal.
 
 `checks/` holds examples taken from the October 2026 verification of #747-#753.
 

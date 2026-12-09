@@ -434,6 +434,48 @@ class EngineTest(unittest.TestCase):
         self.assertEqual((rows[0]["what"], rows[0]["ok"]), ("scratch project", False))
         self.assertEqual(len(fake.elements), 1)
 
+    def test_a_check_that_needs_mep_is_skipped_without_it_in_the_license(self):
+        folder = Path(tempfile.mkdtemp())
+        mep = folder / "mep.json"
+        mep.write_text(json.dumps({"title": "mep", "steps": [
+            {"command": "CreateMEPRoutingElements", "params": {}, "expect": [{"path": "elements", "exists": True}]}]}),
+            encoding="utf-8")
+        refusal = folder / "refusal.json"
+        refusal.write_text(json.dumps({"title": "refusal", "requiresDomain": [], "steps": [
+            {"command": "GetStories", "creates": False, "expect": [{"path": "actStory", "eq": 0}]}]}), encoding="utf-8")
+        plain = folder / "plain.json"
+        plain.write_text(json.dumps({"title": "plain", "steps": [
+            {"command": "GetStories", "creates": False, "expect": [{"path": "actStory", "eq": 0}]}]}), encoding="utf-8")
+        for domains, skipped in ((["Architecture"], True), (["Architecture", "MEP"], False), (None, False)):
+            fake = FakeArchicad()
+
+            def send(command, params=None, timeout=None, fake=fake, domains=domains):
+                if command == "GetProductVersionInfo":
+                    fake.calls.append(command)
+                    return {} if domains is None else {"availableDomains": domains}
+                if command == "CreateMEPRoutingElements":
+                    fake.calls.append(command)
+                    return {"elements": []}
+                return fake(command, params, timeout)
+            rows, _ = r.run_checks(send, [plain, mep, refusal, mep])
+            whats = [(row["file"], row["what"], row["ok"]) for row in rows]
+            if skipped:
+                self.assertEqual(whats, [("plain.json", "actStory", True), ("mep.json", "requiresDomain", None),
+                                         ("refusal.json", "actStory", True), ("mep.json", "requiresDomain", None)])
+                self.assertIn("needs the MEP domain", rows[1]["detail"])
+                self.assertNotIn("CreateMEPRoutingElements", fake.calls)
+            else:
+                self.assertNotIn("requiresDomain", [w[1] for w in whats])
+                self.assertIn("CreateMEPRoutingElements", fake.calls)
+            self.assertEqual(fake.calls.count("GetProductVersionInfo"), 1)  # read once, when a check first needs it
+
+    def test_needed_domains(self):
+        self.assertEqual(r.needed_domains({"steps": [{"command": "GetStories"}]}), [])
+        self.assertEqual(r.needed_domains({"steps": [{"command": "GetStories"}],
+                                           "teardown": [{"command": "ModifyMEPPreferenceTables"}]}), ["MEP"])
+        self.assertEqual(r.needed_domains({"requiresDomain": "MEP", "steps": []}), ["MEP"])
+        self.assertEqual(r.needed_domains({"requiresDomain": [], "steps": [{"command": "CreateMEPElements"}]}), [])
+
     def test_left_behind_zones_go_before_walls(self):
         fake = FakeArchicad()
         fake._new("Wall")
