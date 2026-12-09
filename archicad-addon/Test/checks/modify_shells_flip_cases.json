@@ -1,0 +1,134 @@
+{
+  "title": "ModifyShells applies the Flip of a Basic shell with its profile, with a new thickness and alone, and reads it back (#3950)",
+  "minTapir": "2.2.1",
+  "requiresEmpty": [ "Shell" ],
+  "steps": [
+    {
+      "id": "three basic extruded shells, not flipped",
+      "command": "CreateShells",
+      "params": {
+        "shellsData": [
+          {
+            "shellClass": "Extruded", "floorIndex": 0, "thickness": 0.2, "structureType": "Basic", "isFlipped": false,
+            "basePlane": { "origin": { "x": 870.0, "y": 900.0, "z": 0.0 } },
+            "profile": { "coordinates": [ { "x": -3.0, "y": 0.0 }, { "x": 3.0, "y": 0.0 } ] },
+            "extrusionVector": { "x": 0.0, "y": 4.0, "z": 0.0 }
+          },
+          {
+            "shellClass": "Extruded", "floorIndex": 0, "thickness": 0.2, "structureType": "Basic", "isFlipped": false,
+            "basePlane": { "origin": { "x": 880.0, "y": 900.0, "z": 0.0 } },
+            "profile": { "coordinates": [ { "x": -3.0, "y": 0.0 }, { "x": 3.0, "y": 0.0 } ] },
+            "extrusionVector": { "x": 0.0, "y": 4.0, "z": 0.0 }
+          },
+          {
+            "shellClass": "Extruded", "floorIndex": 0, "thickness": 0.2, "structureType": "Basic", "isFlipped": false,
+            "basePlane": { "origin": { "x": 890.0, "y": 900.0, "z": 0.0 } },
+            "profile": { "coordinates": [ { "x": -3.0, "y": 0.0 }, { "x": 3.0, "y": 0.0 } ] },
+            "extrusionVector": { "x": 0.0, "y": 4.0, "z": 0.0 }
+          }
+        ]
+      },
+      "save": {
+        "withProfile": "elements[0].elementId.guid",
+        "withThickness": "elements[1].elementId.guid",
+        "alone": "elements[2].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 3, "name": "three shells created" },
+        { "path": "elements[2].elementId.guid", "exists": true, "name": "third shell created" }
+      ]
+    },
+    {
+      "id": "the three shells' boxes before the flip",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${withProfile}" } }, { "elementId": { "guid": "${withThickness}" } }, { "elementId": { "guid": "${alone}" } } ] },
+      "save": {
+        "pZMin0": "boundingBoxes3D[0].boundingBox3D.zMin",
+        "aZMin0": "boundingBoxes3D[2].boundingBox3D.zMin"
+      },
+      "expect": [
+        { "path": "boundingBoxes3D", "len": 3, "name": "three boxes" }
+      ]
+    },
+    {
+      "id": "flip with the shell's own profile in the same item",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          {
+            "elementId": { "guid": "${withProfile}" },
+            "isFlipped": true,
+            "profile": { "coordinates": [ { "x": -3.0, "y": 0.0 }, { "x": 3.0, "y": 0.0 } ] }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "flipped with its profile" }
+      ]
+    },
+    {
+      "id": "read the shell flipped with its profile",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${withProfile}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.isFlipped", "eq": true, "name": "flip with profile applied" },
+        { "path": "detailsOfElements[0].details.thickness", "approx": 0.2, "name": "thickness kept" }
+      ]
+    },
+    {
+      "id": "flip with a new thickness in the same item",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": { "shellsWithDetails": [ { "elementId": { "guid": "${withThickness}" }, "isFlipped": true, "thickness": 0.3 } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "flipped with a thickness" }
+      ]
+    },
+    {
+      "id": "read the shell flipped with a new thickness",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${withThickness}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.isFlipped", "eq": true, "name": "flip with thickness applied" },
+        { "path": "detailsOfElements[0].details.thickness", "approx": 0.3, "name": "new thickness applied" }
+      ]
+    },
+    {
+      "id": "flip alone (the reported case)",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": { "shellsWithDetails": [ { "elementId": { "guid": "${alone}" }, "isFlipped": true } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "flipped alone" }
+      ]
+    },
+    {
+      "id": "read the shell flipped alone",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${alone}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.isFlipped", "eq": true, "name": "flip alone applied" },
+        { "path": "detailsOfElements[0].details.thickness", "approx": 0.2, "name": "thickness kept" }
+      ]
+    },
+    {
+      "id": "the flipped shells' bodies moved to the other side",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${withProfile}" } }, { "elementId": { "guid": "${alone}" } } ] },
+      "save": {
+        "pZMin1": "boundingBoxes3D[0].boundingBox3D.zMin",
+        "aZMin1": "boundingBoxes3D[1].boundingBox3D.zMin"
+      },
+      "expect": [
+        { "expr": "(${pZMin1} - ${pZMin0}) * (${pZMin1} - ${pZMin0})", "approx": 0.04, "tol": 0.001, "name": "the body flipped with its profile moved 0.2 m" },
+        { "expr": "(${aZMin1} - ${aZMin0}) * (${aZMin1} - ${aZMin0})", "approx": 0.04, "tol": 0.001, "name": "the body flipped alone moved 0.2 m" }
+      ]
+    }
+  ]
+}
