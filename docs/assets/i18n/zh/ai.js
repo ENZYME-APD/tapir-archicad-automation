@@ -2,9 +2,9 @@
    The two prompts are translated too (an AI tool understands them in any language), the Python
    example stays as it is. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
-    'Use Claude, ChatGPT and other AI assistants in Archicad (MCP) | Tapir': '在 Archicad 中使用 Claude、ChatGPT 等 AI 助手（MCP） | Tapir',
-    'Control Archicad with Claude, ChatGPT, Codex, Antigravity or a local model (LM Studio, Ollama) through Tapir: set up the Tapir MCP server step by step, a prompt to start with, and how to let an AI write a script.':
-        '通过 Tapir 用 Claude、ChatGPT、Codex、Antigravity 或本地模型(LM Studio、Ollama)控制 Archicad:一步步设置 Tapir 的 MCP 服务器、一个入门提示词,以及如何让 AI 编写脚本。',
+    'Tapir Archicad MCP server for Claude and ChatGPT | Tapir': '面向 Claude 和 ChatGPT 的 Tapir Archicad MCP 服务器 | Tapir',
+    'The free Tapir Archicad MCP server: connect Claude, ChatGPT, Codex, Antigravity or a local model (LM Studio, Ollama) to Archicad through Tapir in four steps, with a prompt to start with and how to let an AI write a script.':
+        '免费的 Tapir Archicad MCP 服务器：通过 Tapir 分四步把 Claude、ChatGPT、Codex、Antigravity 或本地模型(LM Studio、Ollama)连接到 Archicad,附一个入门提示词,以及如何让 AI 编写脚本。',
     '<a href="../">Tapir</a> / AI': '<a href="../">Tapir</a> / AI',
     'Tapir and <em>AI.</em>': 'Tapir 与 <em>AI。</em>',
     'An AI assistant can read your Archicad project and change it through Tapir. You ask in plain words; it sends the commands to the Archicad running on your computer.':
@@ -81,8 +81,8 @@
     'OpenAI: Codex and ChatGPT': 'OpenAI:Codex 和 ChatGPT',
     '<strong>Codex</strong>, OpenAI\'s agent, starts the Tapir server on your computer: its app, the <span class="mono">codex</span> command and its editor extension all read the same settings file, <span class="mono">~/.codex/config.toml</span>. Run the command in the first box once in a terminal, or paste the second box into that file.':
         '<strong>Codex</strong> 是 OpenAI 的智能体,它会在您的电脑上启动 Tapir 服务器:它的应用、<span class="mono">codex</span> 命令和编辑器扩展都读取同一个设置文件 <span class="mono">~/.codex/config.toml</span>。在终端中运行一次第一个框中的命令,或把第二个框的内容粘贴到该文件中。',
-    '<strong>Chats in ChatGPT</strong> reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT <a href="#scripts">write a script</a> instead.':
-        '<strong>ChatGPT 中的对话</strong>只能连接互联网上的 MCP 服务器,无法连接您电脑上的服务器。在 ChatGPT 中,请改为让它<a href="#scripts">编写脚本</a>。',
+    '<strong>Chats in ChatGPT</strong> reach only MCP servers on the internet, not the one on your computer. There, let ChatGPT <a href="../ai/#scripts">write a script</a> instead.':
+        '<strong>ChatGPT 中的对话</strong>只能连接互联网上的 MCP 服务器,无法连接您电脑上的服务器。在 ChatGPT 中,请改为让它<a href="../ai/#scripts">编写脚本</a>。',
     'Google: Antigravity': 'Google:Antigravity',
     'In <strong>Antigravity</strong>\'s Agent panel, click <em>…</em> at the top, then <em>MCP Servers</em>, <em>Manage MCP Servers</em> and <em>View raw config</em>. It opens the file <span class="mono">mcp_config.json</span>: paste the text in the box (the same as in step 2) and save. If the file already lists other servers, keep them, as in step 2.':
         '在 <strong>Antigravity</strong> 的 Agent 面板中点击顶部的 <em>…</em>,然后依次点击 <em>MCP Servers</em>、<em>Manage MCP Servers</em> 和 <em>View raw config</em>。它会打开文件 <span class="mono">mcp_config.json</span>:粘贴框中的文本(与第 2 步相同)并保存。如果文件中已有其他服务器,请像第 2 步那样保留它们。',
@@ -275,5 +275,8 @@
     'From Graphisoft’s <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> page and the <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 help</a>, December 2026. Both are in beta and may change.':
         '信息来自 Graphisoft 的 <a href="https://www.graphisoft.com/en-us/plans-and-products/ai-solutions/">AI Solutions</a> 页面和 <a href="https://help.graphisoft.com/AC/30/INT/Topics/001_GettingHelp/AI_Assistant/ManageElementsMCP.html">Archicad 30 帮助</a>，2026 年 12 月。两者都是测试版，可能会变化。',
     'Discord': 'Discord',
-    'Every Archicad version Tapir supports': 'Tapir 支持的所有 Archicad 版本'
+    'Every Archicad version Tapir supports': 'Tapir 支持的所有 Archicad 版本',
+    'AI in Archicad: MCP server or AI-written scripts | Tapir': 'Archicad 中的 AI：MCP 服务器或 AI 编写的脚本 | Tapir',
+    'Ask the AI to check the names it takes from your words before it uses them: <a href="../mcp/#names">check names, don\'t guess</a> works for scripts too.': '让 AI 在使用您话语中的名称之前先核对它们：<a href="../mcp/#names">核对名称，不要猜</a>同样适用于脚本。',
+    'Two ways to use Claude, ChatGPT or a local model with Archicad through Tapir: the Tapir Archicad MCP server, which the AI uses while you chat, or a Python script the AI writes and you run.': '通过 Tapir 在 Archicad 中使用 Claude、ChatGPT 或本地模型的两种方式：AI 在对话中使用的 Tapir Archicad MCP 服务器，或由 AI 编写、由您运行的 Python 脚本。'
 });

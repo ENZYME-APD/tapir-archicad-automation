@@ -1,7 +1,7 @@
 // Offline tests of the /triage Worker: node --test worker.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { handleInteraction, isAllowed, parseOptions, startDownloadsCount, verifyDiscordRequest } from './worker.js';
+import worker, { handleInteraction, isAllowed, parseOptions, parsePickedMessage, startDownloadsCount, verifyDiscordRequest } from './worker.js';
 
 const subtle = crypto.subtle;
 const keyPair = await subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
@@ -23,6 +23,17 @@ const ENV = { DISCORD_PUBLIC_KEY: publicKeyHex, GITHUB_TOKEN: 'ghp_test', ALLOWE
 function command(options = [], { roles = ['111'], userId = '5', guild = 'g1' } = {}) {
   return { type: 2, application_id: 'app', token: 'tok', guild_id: guild,
     member: { roles, user: { id: userId } }, data: { name: 'triage', options } };
+}
+
+const CHANNEL = '1035110189935894530';
+const MESSAGE = '1579771331170537485';
+
+function fileAsIssue({ roles = ['111'], userId = '5', guild = 'g1', author = { id: '42', bot: false },
+  messageId = MESSAGE, channelId = CHANNEL } = {}) {
+  return { type: 2, application_id: 'app', token: 'tok', guild_id: guild, channel_id: channelId,
+    member: { roles, user: { id: userId, username: 'anna', global_name: 'Anna K' } },
+    data: { type: 3, name: 'File as issue', target_id: messageId,
+      resolved: { messages: { [messageId]: { id: messageId, channel_id: channelId, author } } } } };
 }
 
 function recorder(status = 204) {
@@ -189,4 +200,71 @@ test('scheduled() keeps the Worker alive for the dispatch and logs a refusal', a
   }
   assert.equal(pending.length, 1);
   assert.match(logged.join(' '), /did not start.*refused the token/);
+});
+
+test('File as issue starts the workflow for that message, naming who picked it', async () => {
+  const { response, calls } = await run(fileAsIssue());
+  assert.equal(response.type, 5);
+  assert.equal(response.data.flags, 64);
+  const github = calls.find((c) => c.url.includes('api.github.com'));
+  assert.equal(github.url, 'https://api.github.com/repos/ENZYME-APD/tapir-archicad-automation/actions/workflows/discord_issue_bot.yml/dispatches');
+  assert.deepEqual(JSON.parse(github.init.body), { ref: 'main', inputs: {
+    dry_run: 'false', picked_channel_id: CHANNEL, picked_message_id: MESSAGE, picked_by: 'Anna K' } });
+  assert.match(JSON.parse(calls.find((c) => c.url.includes('discord.com')).init.body).content,
+    /^Filing that message as an issue/);
+});
+
+test('File as issue is refused to people who may not run /triage, and on another server', async () => {
+  for (const [interaction, text] of [
+    [fileAsIssue({ roles: ['333'], userId: '7' }), /not allowed to file messages/],
+    [fileAsIssue({ guild: 'other' }), /only works on the Tapir server/],
+  ]) {
+    const { response, calls } = await run(interaction);
+    assert.match(response.data.content, text);
+    assert.equal(calls.length, 0);
+  }
+});
+
+test('a message of a bot, or without valid ids, is not sent to GitHub', async () => {
+  for (const [interaction, text] of [
+    [fileAsIssue({ author: { id: '1', bot: true } }), /posted by a bot/],
+    [fileAsIssue({ messageId: '../../x' }), /did not say which message/],
+    [fileAsIssue({ channelId: '' }), /did not say which message/],
+  ]) {
+    const { response, calls } = await run(interaction);
+    assert.equal(response.type, 4);
+    assert.match(response.data.content, text);
+    assert.equal(calls.length, 0);
+  }
+});
+
+test('a long name is cut, a missing one is empty, and a user outside a server is read', () => {
+  const long = fileAsIssue();
+  long.member.user = { id: '5', username: 'x'.repeat(300) };
+  assert.equal(parsePickedMessage(long).pickedBy.length, 100);
+  const unnamed = fileAsIssue();
+  unnamed.member.user = { id: '5' };
+  assert.equal(parsePickedMessage(unnamed).pickedBy, '');
+  const direct = fileAsIssue();
+  delete direct.member;
+  direct.user = { id: '5', username: 'dm-user' };
+  assert.equal(parsePickedMessage(direct).pickedBy, 'dm-user');
+});
+
+test('File as issue reports a GitHub failure', async () => {
+  const { calls } = await run(fileAsIssue(), ENV, 422);
+  const content = JSON.parse(calls.find((c) => c.url.includes('discord.com')).init.body).content;
+  assert.match(content, /^The message was not filed\. GitHub rejected/);
+});
+
+test('a message command with the name triage, or a slash command named File as issue, is unknown', async () => {
+  const wrongType = fileAsIssue();
+  wrongType.data.name = 'triage';
+  const slash = command();
+  slash.data.name = 'File as issue';
+  for (const interaction of [wrongType, slash]) {
+    const { response, calls } = await run(interaction);
+    assert.equal(response.data.content, 'Unknown command.');
+    assert.equal(calls.length, 0);
+  }
 });

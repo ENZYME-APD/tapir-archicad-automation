@@ -68,7 +68,7 @@ Paste into claude_desktop_config.jsonClaude Desktop
 
 With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.
 
-[The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work](https://archicad-api.com/ai/#mcp-servers)
+[The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work](https://archicad-api.com/mcp/#mcp-servers)
 
 ## Add more scripts
 

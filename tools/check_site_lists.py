@@ -14,12 +14,17 @@ request that changes what it describes. This checks what a script can compare:
   Grasshopper component (grasshopper-components/#<Name>): each must name one that exists. Commands are read from the add-on's sources, not from the
   weekly command reference, so a pull request can link a command it adds.
 
+- The lines contributors write about their own work for the Community page
+  (docs/community/profiles.json): each GitHub login has at most three lines of plain text, one
+  sentence each, at most 200 characters.
+
 It reads the sources, it builds nothing, and it needs no Archicad. Standard library only:
 
     python tools/check_site_lists.py    # exit 1 and list what to change when a page is behind
 """
 
 import html
+import json
 import pathlib
 import re
 import sys
@@ -143,6 +148,39 @@ def check_links (pages, commands, components, groups=()):
     return errors
 
 
+PROFILES = DOCS / 'community' / 'profiles.json'
+PROFILES_NAME = 'docs/community/profiles.json'
+LOGIN = re.compile (r'[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}')
+OWN_LINES = 3
+OWN_LINE_LENGTH = 200
+
+
+def check_profiles (text):
+    """The contributors' own lines (profiles.json): {"profiles": {login: [line, ...]}}."""
+    try:
+        profiles = json.loads (text).get ('profiles')
+    except (ValueError, AttributeError) as error:
+        return [f'{PROFILES_NAME}: not a JSON object ({error}).']
+    if not isinstance (profiles, dict):
+        return [f'{PROFILES_NAME}: "profiles" must be an object of GitHub login: [lines].']
+    errors = []
+    for login, lines in profiles.items ():
+        where = f'{PROFILES_NAME}, {login}'
+        if not LOGIN.fullmatch (login):
+            errors.append (f'{where}: not a GitHub login.')
+        if not isinstance (lines, list) or not all (isinstance (line, str) for line in lines):
+            errors.append (f'{where}: must be a list of lines (strings).')
+            continue
+        if len (lines) > OWN_LINES:
+            errors.append (f'{where}: {len (lines)} lines, at most {OWN_LINES} are shown.')
+        for line in lines:
+            if not line.strip () or len (line) > OWN_LINE_LENGTH:
+                errors.append (f'{where}: each line has 1 to {OWN_LINE_LENGTH} characters: "{line[:40]}"')
+            elif re.search (r'<|https?://', line):
+                errors.append (f'{where}: plain text only, no HTML or links: "{line[:40]}"')
+    return errors
+
+
 def main ():
     plugin = generate_gh_docs.Plugin (generate_gh_docs.PLUGIN)
     components = generate_gh_docs.build ()
@@ -152,6 +190,7 @@ def main ():
     errors = check_guide (tools, GUIDE.read_text (encoding='utf-8'))
     errors += check_links (hand_written_pages (), commands, {c['name'] for c in components},
                           [group for group, _ in registered])
+    errors += check_profiles (PROFILES.read_text (encoding='utf-8'))
     for error in errors:
         print (error)
     if errors:

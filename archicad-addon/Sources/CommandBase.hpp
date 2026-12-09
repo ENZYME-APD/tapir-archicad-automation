@@ -268,6 +268,8 @@ GS::UniString WallReferenceLineLocationToString (API_WallReferenceLineLocationID
 API_WallReferenceLineLocationID WallReferenceLineLocationFromString (const GS::UniString& str, API_WallReferenceLineLocationID defaultValue = APIWallRefLine_Outside);
 GS::UniString ZoneRelToString (API_ZoneRelID zoneRel);
 API_ZoneRelID ZoneRelFromString (const GS::UniString& str, API_ZoneRelID defaultValue = APIZRel_Boundary);
+bool IsKnownZoneRel (const GS::UniString& str);
+GS::Optional<GS::UniString> CWBoundaryFramePositionToString (API_CWBoundaryFramePosID position);
 GS::ObjectState CreateStoryVisibilityObjectState (const API_StoryVisibility& visibility);
 API_StoryVisibility GetStoryVisibilityFromObjectState (const GS::ObjectState& os);
 GS::UniString SlabReferencePlaneLocationToString (API_SlabReferencePlaneLocationID location);
@@ -302,6 +304,12 @@ void ApplyHatchFillOrientation (const GS::ObjectState& os, API_HatchOrientation&
 // The fill category of a Hatch (API_HatchType::determination): Drafting, Cut or Cover.
 GS::UniString HatchFillCategoryToString (short determination);
 bool HatchFillCategoryFromString (const GS::UniString& str, short& determination);
+// The Line Category of a Line, PolyLine, Arc, Circle or Spline (their determination,
+// APILine_DetOrigin/DetContourLine/DetInnerLine): Drafting, Cut or SkinSeparator (definition LineCategory).
+GS::UniString LineCategoryToString (short determination);
+bool LineCategoryFromString (const GS::UniString& str, short& determination);
+// The determination (Line Category) of a Line, PolyLine, Arc, Circle or Spline.
+short GetLineFamilyDetermination (const API_Element& elem);
 
 // ACAPI_ELEMENT_MASK_SET marks only the first byte of a field, so masking a whole
 // API_HatchOrientation would let only its type through: every member is masked on its own.
@@ -590,6 +598,17 @@ GS::Optional<GS::UniString> BuildSlabMemoFromGeometry (
 // ACAPI_Favorite_Get goes through it. Defined in FavoritesCommands.cpp.
 GSErrCode GetFavoriteRefusingAnalyticalSupportsAndLoads (API_Favorite& favorite);
 
+// The kind of the current window ("section", "3D document", ...) when it is a viewpoint that is not
+// set to Auto-rebuild Model: changing its renovation filter makes Archicad open a modal warning that a
+// JSON command cannot answer (#3107). Nothing otherwise. Defined in NavigatorCommands.cpp.
+GS::Optional<GS::UniString> GetNonAutoRebuildViewpointOfCurrentWindow ();
+
+// The names of every Favorite of the project. From Archicad 29 the Favorite manager lists them all, also
+// those of the MEP and Analytical element types (API_ExternalElemID with a class ID), which a loop over
+// ACAPI_Favorite_GetNum from API_FirstElemType to API_LastElemType never reaches (#3746); before Archicad 29,
+// that loop, a type ACAPI_Favorite_GetNum refuses skipped. Defined in FavoritesCommands.cpp.
+GS::Array<GS::UniString> GetAllFavoriteNames ();
+
 // One Solid Element Operation link of an element, seen from that element: the element at its other
 // end, and the link's operation and flags.
 struct SolidElementLink {
@@ -610,6 +629,14 @@ struct SolidElementLinksOfElement {
 // Reads every Solid Element Operation link of elemGuid. Defined in CommandBase.cpp.
 GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementLinksOfElement& links);
 
+// Whether the element is in the floor plan database (model elements and the 2D elements drawn
+// on the floor plan). False when its database cannot be determined. Defined in CommandBase.cpp.
+bool IsElementInFloorPlanDatabase (const API_Guid& elemGuid);
+
+// Drags the element by moveVector with ACAPI_Element_Edit (APIEdit_Drag), or a copy of it
+// when withCopy. Defined in CommandBase.cpp.
+GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector, bool withCopy);
+
 // Pushes the named favorite into the tool defaults of expectedTypeId, so a subsequent
 // ACAPI_Element_GetDefaults returns the favorite's settings as the baseline for a new
 // element. Mirrors ApplyFavoritesToElementDefaultsCommand: the element state plus the
@@ -629,6 +656,14 @@ inline GSErrCode SwitchCurrentDatabaseToFloorPlan (API_DatabaseInfo& previousDat
     return SwitchCurrentDatabase (APIWind_FloorPlanID, previousDatabase, switched);
 }
 
+// Makes one database of a scan over every view and layout database the current one, and tells
+// whether to scan it. A database Archicad answers does not exist (APIERR_BADDATABASE) holds no
+// element and is skipped without a warning: a view that was never generated (#3527), or a
+// database whose window was never opened, such as a new 3D Document's, which Archicad lists
+// but answers this way until it is opened (#3159, #3814). Any other failure is named in
+// `warnings`, with its error code.
+bool ChangeToScannedDatabase (const API_DatabaseInfo& database, GS::Array<GS::UniString>& warnings);
+
 bool LoadElementHeaderByGuid (const API_Guid& elementGuid, API_Elem_Head& elementHeader);
 bool DoesElementExist (const API_Guid& elementGuid, API_ElemTypeID expectedTypeId);
 
@@ -636,6 +671,14 @@ bool DoesElementExist (const API_Guid& elementGuid, API_ElemTypeID expectedTypeI
 // "its layer is locked", APIERR_HIDDENLAY with "its layer is hidden", or NoError when the layer
 // is shown and unlocked.
 GSErrCode GetLayerChangeError (const API_AttributeIndex& layer, GS::UniString& reason);
+
+// The tool defaults (or a favorite) of a project opened from an office template can name a layer the
+// project does not have, and Archicad then refuses every new element of that tool with
+// APIERR_BADINDEX (#3738). This puts a new element whose layer is not in the project on the Archicad
+// layer (index 1, which every project has). A positive "layerIndex" of the
+// item is left alone, so a request that names a missing layer still fails. Call it after the defaults
+// are read and before ACAPI_Element_Create. True when it replaced the layer.
+bool UseArchicadLayerForMissingDefaultLayer (API_Elem_Head& header, const GS::ObjectState* item);
 
 // Reads the Element ID of an element, the "id" of GetDetailsOfElements: with
 // ACAPI_Element_GetElementInfoString, or the elemInfoString memo part when that fails.

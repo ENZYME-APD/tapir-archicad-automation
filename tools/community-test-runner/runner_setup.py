@@ -46,6 +46,28 @@ def describe(ac: dict) -> str:
     return f"  Archicad {ac['version']}: {ac['archicadExe']}\n    template: {template}\n    your Tapir: {loaded}"
 
 
+def pick_template(ac: dict, stored: str, yes: bool) -> str:
+    """The template to save for this Archicad: the one setup found (and printed above), unless runner.json holds
+    another one the tester keeps. Setup's own earlier pick and a file that is gone follow the found one without a
+    question; any other differing template is asked about, the found one first, so the window never shows one
+    template while runner.json keeps another (#3786). Run with --yes, a person's own choice stays."""
+    found = ac["blankTemplate"]
+    if not stored or Path(stored) == Path(found):
+        return found
+    version = ac["version"]
+    if r.template_follows(dict(ac, blankTemplate=stored)):
+        why = "no longer exists" if r.template_gone({"blankTemplate": stored}) else "was the runner's own earlier pick"
+        print(f"  Archicad {version}: the template changes to {Path(found).name}, its stock template; "
+              f"the saved one, {stored}, {why}.")
+        return found
+    print(f"  Archicad {version}: runner.json has the template\n      {stored}\n"
+          f"    and the template found now is\n      {found}")
+    if not yes and ask_yes(f"  Use the template found now for Archicad {version}?", True, yes):
+        return found
+    print(f"  Archicad {version}: keeps {Path(stored).name}.")
+    return stored
+
+
 def token_step(cfg: dict, yes: bool) -> str:
     token = r.get_token(cfg)
     if token:
@@ -132,6 +154,7 @@ def run(config_path: Path | str, yes: bool, claude_skill: bool) -> int:
         if ac["version"] in chosen:
             entry = dict(ac, startTimeout=300, quitTimeout=180)
             entry.update({k: v for k, v in previous.get(ac["version"], {}).items() if k not in ("archicadExe",)})
+            entry["blankTemplate"] = pick_template(ac, entry.get("blankTemplate") or "", yes)
             try:
                 swap = [] if entry.get("addonFile") else host.addon_list(ac).swap_files()
             except RuntimeError:

@@ -1,0 +1,109 @@
+{
+  "title": "CreateObjects and ModifyObjects set the elevation from the z of coordinates and origin (#3415)",
+  "minTapir": "2.1.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "a placeable Object of the loaded library",
+      "command": "GetUnusedLibraryParts",
+      "creates": false,
+      "params": { "filterByTypeId": "Object" },
+      "save": { "objectPart": "unusedLibraryParts[0].documentName" },
+      "expect": [
+        { "path": "unusedLibraryParts[0].documentName", "exists": true, "name": "a placeable Object is loaded" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "create object at 0.7",
+      "command": "CreateObjects",
+      "params": {
+        "objectsData": [
+          {
+            "libraryPartName": "${objectPart}",
+            "coordinates": { "x": 3415.0, "y": 940.0, "z": 0.7 }
+          }
+        ]
+      },
+      "save": { "object": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "object created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "read the created elevation",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${object}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.origin.x", "approx": 3415.0, "name": "object x as created" },
+        { "path": "detailsOfElements[0].details.origin.z", "approx": 0.7, "tol": 0.001, "name": "object z as created" }
+      ]
+    },
+    {
+      "id": "raise the object with coordinates",
+      "command": "ModifyObjects",
+      "creates": false,
+      "params": {
+        "objectsWithDetails": [
+          {
+            "elementId": { "guid": "${object}" },
+            "coordinates": { "x": 3415.5, "y": 940.0, "z": 1.2 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result" },
+        { "path": "executionResults[0].success", "eq": true, "name": "object modified" }
+      ]
+    },
+    {
+      "id": "read the raised object",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${object}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.origin.x", "approx": 3415.5, "name": "object moved in x" },
+        { "path": "detailsOfElements[0].details.origin.z", "approx": 1.2, "tol": 0.001, "name": "object raised to 1.2" }
+      ]
+    },
+    {
+      "id": "lower the object with origin",
+      "command": "ModifyObjects",
+      "creates": false,
+      "params": {
+        "objectsWithDetails": [
+          {
+            "elementId": { "guid": "${object}" },
+            "origin": { "x": 3415.5, "y": 940.0, "z": 0.2 }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "object modified" }
+      ]
+    },
+    {
+      "id": "read the lowered object",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${object}" } }
+        ]
+      },
+      "expect": [
+        { "path": "detailsOfElements[0].details.origin.z", "approx": 0.2, "tol": 0.001, "name": "object lowered to 0.2" }
+      ]
+    }
+  ]
+}

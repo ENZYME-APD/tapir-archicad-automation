@@ -19,10 +19,20 @@ bot one issue at a time, and this script decides which fields an issue takes and
 Which fields: the generic-only ones, except those the field round trip audit measured as refused
 by SetElementFields (Archicad did not keep the value, so a key of their own would most likely
 fail the same way), those an earlier issue left and the element types of the open issues. By
-element type, the type with the most such
-fields first, a whole type at a time, at most six parts (the issue bot's limit for a split issue)
-of BATCH fields each; a type with more than that gives the first of its fields, and the rest get
-the next issue.
+element type, the type with the most such fields first, a whole type at a time, at most six parts
+(the issue bot's limit for a split issue).
+
+Which parts: the issue names them, split by element type. Each element type is in one part only,
+so two parts of an issue rarely change the same shared definition or apply function, and a part
+merges without waiting for another; a type with more than BATCH fields (what one bot run can write)
+gets several parts of about equal size, in the order of the table, and a type with more than six
+parts gives its first fields, the rest getting the next issue. Small types share a part, up to BATCH
+fields: 19 fields of six small types were six pull requests of three fields each (#3772), each a
+whole round of the bots, a build and a test. An issue of one part is one pull request.
+
+When to wait: an issue of fewer than BATCH // 3 fields is not opened while the open issues hold
+other fields back (their families): those come free when they close, and a one-field issue (#3773)
+costs as much as a full one. With nothing held back, the last few fields get their issue.
 
 Standard library only.
 """
@@ -76,7 +86,10 @@ FAMILIES = [
     ('API_Column',),
     ('API_DoorType', 'API_WindowType', 'API_SkylightType'),
     ('API_CutPlaneType', 'API_ElevationType', 'API_InteriorElevationType', 'API_SectElemType'),
-    ('API_DimensionType', 'API_AngleDimensionType', 'API_RadialDimensionType', 'API_LevelDimensionType'),
+    # The dimension types are no family: linear (ApplyDimensionSettings), angle, radial and level
+    # dimensions each have their own commands and apply function and share only ApplyDimensionNote,
+    # as the parts of one issue may. Held together, #3672's angle dimensions kept the others back
+    # after their part had merged.
     ('API_ArcType', 'API_CircleType'),
 ]
 
@@ -98,9 +111,45 @@ def TypesOfOpenIssues (openBodies):
     return families
 
 
+def PartsOf (count, batch):
+    """How many parts a type of count fields needs: one per batch fields, at least one."""
+    return max (1, -(-count // batch))
+
+
+def Parts (chosen, batch):
+    """The issue's parts, split by element type: [[(type, [fields]), ...]]. A type of more than batch
+    fields has parts of its own, in about equal slices of the table's order; smaller types share a
+    part (the first, in the order chosen, with room for the whole type), up to batch fields. Each
+    type is in one part only."""
+    parts = []
+    shared = []  # the parts small types go to, with their field counts
+    for elementType, fields in chosen:
+        if len (fields) > batch:
+            count = PartsOf (len (fields), batch)
+            size, extra = divmod (len (fields), count)
+            start = 0
+            for k in range (count):
+                end = start + size + (1 if k < extra else 0)
+                parts.append ([(elementType, fields[start:end])])
+                start = end
+            continue
+        room = next ((part for part in shared if sum (len (f) for _, f in part) + len (fields) <= batch), None)
+        if room is None:
+            room = []
+            shared.append (room)
+            parts.append (room)
+        room.append ((elementType, fields))
+    return parts
+
+
+def MinimumFields (batch):
+    """The fewest fields an issue opens with while the open issues hold others back (see the top)."""
+    return max (1, batch // 3)
+
+
 def Choose (coverage, skip, batch, busyTypes=frozenset ()):
-    """The (type, [fields]) pairs of the next issue, in the order they are worked on."""
-    cap = MAX_PARTS * batch
+    """The (type, [fields]) pairs of the next issue, in the order they are worked on: whole types,
+    as many as fit in MAX_PARTS parts (see Parts)."""
     byType = []
     for elementType in coverage['types']:
         if Family (elementType['struct']) in busyTypes:
@@ -112,13 +161,11 @@ def Choose (coverage, skip, batch, busyTypes=frozenset ()):
             byType.append ((elementType, fields))
     byType.sort (key=lambda item: (-len (item[1]), item[0]['struct']))
     chosen = []
-    total = 0
     for elementType, fields in byType:
-        if not chosen and len (fields) > cap:
-            return [(elementType, fields[:cap])]
-        if total + len (fields) <= cap:
+        if not chosen and PartsOf (len (fields), batch) > MAX_PARTS:
+            return [(elementType, fields[:MAX_PARTS * batch])]
+        if len (Parts (chosen + [(elementType, fields)], batch)) <= MAX_PARTS:
             chosen.append ((elementType, fields))
-            total += len (fields)
     return chosen
 
 
@@ -138,17 +185,21 @@ def Body (coverage, chosen, batch, available):
                   f'field below a key of its own in the commands of its element type ({", ".join (f"`{t}`" for t in types)}), '
                   'the way `CreateWalls` and `ModifyWalls` have `thickness`.')
     lines.append ('')
-    lines.append ('| Element type | Field | Kind | Measured |')
-    lines.append ('| --- | --- | --- | --- |')
-    for elementType, fields in chosen:
-        for field in fields:
-            variant = f' ({field["variant"]})' if field.get ('variant') else ''
-            lines.append (f'| `{elementType["struct"]}` | `{field["path"]}`{variant} | {field["kind"]} | {Measured (field)} |')
+    parts = Parts (chosen, batch)
+    lines.append ('| Part | Element type | Field | Kind | Measured |')
+    lines.append ('| --- | --- | --- | --- | --- |')
+    for k, part in enumerate (parts, 1):
+        for elementType, fields in part:
+            for field in fields:
+                variant = f' ({field["variant"]})' if field.get ('variant') else ''
+                lines.append (f'| {k} | `{elementType["struct"]}` | `{field["path"]}`{variant} | {field["kind"]} | {Measured (field)} |')
     lines.append ('')
-    if count > batch:
-        lines.append (f'Split this issue into parts of about {batch} fields each, in the order of the table, one element '
-                      'type per part where it fits, one pull request per part. The parts need no earlier part: start '
-                      'each from `main`. Every part follows the steps below for its own fields.')
+    if len (parts) > 1:
+        lines.append (f'Split this issue into exactly the {len (parts)} parts of the Part column, split by element type: '
+                      'each element type is in one part only, a part may hold several small types, and a type with more than '
+                      f'{batch} fields has several parts that continue each other in the order of the table. Your split '
+                      'plan lists these parts as they are, one pull request per part. The parts need no earlier part: '
+                      'start each from `main`. Every part follows the steps below for its own fields.')
     else:
         lines.append ('All in one pull request (no split):')
     lines.append ('')
@@ -196,6 +247,11 @@ def Next (coverage, closedBodies, batch, openBodies=()):
                       and Family (elementType['struct']) not in busyTypes])
     chosen = Choose (coverage, skip, batch, busyTypes)
     if not chosen:
+        return ''
+    heldBack = any (Family (elementType['struct']) in busyTypes and not Refused (field)
+                    and FieldId (elementType['struct'], field['path']) not in skip
+                    for elementType, field in GenericOnly (coverage).values ())
+    if heldBack and sum (len (fields) for _, fields in chosen) < MinimumFields (batch):
         return ''
     return Body (coverage, chosen, batch, available)
 

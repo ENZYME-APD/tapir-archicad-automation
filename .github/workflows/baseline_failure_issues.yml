@@ -1,0 +1,145 @@
+name: Baseline Failure Issues
+
+# Turns what fails on main itself into work, without a person. The community
+# test runners test the newest build of main with every check, once a day per
+# tester and Archicad version, and post each result on the issue labelled
+# test-baseline (test_bundle.yml keeps it open; test_baseline in the runner).
+# A check that fails there fails in what was merged, in that tester's Archicad
+# version and language: most often after Graphisoft releases a new Archicad,
+# when the add-on builds for it (archicad_devkit_update.yml) but something
+# behaves differently there. Until now the review only read those results, to
+# tell a pull request's own failure from one main has too.
+#
+# tools/baseline_failures.py reads them: trusted testers' results only (the
+# repository's owner, members and collaborators and TRUSTED_TESTERS, as
+# archicad_test_status.yml counts them), each tester's latest result per
+# Archicad version and language from the last three days, and a check file
+# that fails there and is confirmed (it failed in that tester's result before
+# too, or in another tester's latest). For each such check that no open
+# test-blocker issue names, it opens a test-blocker issue (at most
+# BASELINE_ISSUES_MAX, repository variable, default 3, per run, the most
+# widespread first) with the failing rows and where it passes, and starts the
+# issue bot on it. The label puts its fix first in the runners' queue, and the
+# review finds it when a pull request's test fails the same way. After such an
+# issue is closed, only results posted after the close count for that check.
+#
+# Runs when a result is posted on the baseline issue (issue_comment: the
+# runners post with the testers' own tokens, which start workflows), daily as
+# a fallback, and by hand. Checks out only tools/baseline_failures.py of main,
+# runs no model. BASELINE_ISSUES=false turns it off.
+
+on:
+  issue_comment:
+    types: [created]
+  schedule:
+    - cron: '41 10 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: baseline-failure-issues
+  cancel-in-progress: false
+
+jobs:
+  open:
+    if: >-
+      ${{ vars.BASELINE_ISSUES != 'false' &&
+          (github.event_name != 'issue_comment' ||
+           (!github.event.issue.pull_request && contains(github.event.issue.labels.*.name, 'test-baseline') &&
+            startsWith(github.event.comment.body, 'tapir-test:'))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      issues: ${{ steps.open.outputs.issues }}
+    steps:
+      - name: Checkout the script
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: tools/baseline_failures.py
+          sparse-checkout-cone-mode: false
+
+      - name: Open an issue for each check that fails on main
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          MAX: ${{ vars.BASELINE_ISSUES_MAX || '3' }}
+          TRUSTED_TESTERS: ${{ vars.TRUSTED_TESTERS }}
+        run: |
+          set -euo pipefail
+          case "$MAX" in ''|*[!0-9]*|0) MAX=3 ;; esac
+
+          # The baseline issue: test_bundle.yml's (a person's issue with that label is not used).
+          read -r baseline count < <(gh api "repos/$REPO/issues?labels=test-baseline&state=open&per_page=10" \
+            --jq '[.[] | select(.pull_request == null and .user.login == "github-actions[bot]")][0] // empty | "\(.number) \(.comments)"') || true
+          if [ -z "${baseline:-}" ]; then echo "No baseline issue is open."; exit 0; fi
+
+          # Its latest comments: three days of results fit in the last three pages.
+          last=$(( (count + 99) / 100 )); [ "$last" -ge 1 ] || last=1
+          echo '[]' > comments.json
+          for page in $(seq $(( last > 3 ? last - 2 : 1 )) "$last"); do
+            gh api "repos/$REPO/issues/$baseline/comments?per_page=100&page=$page" \
+              --jq '[.[] | {user: {login: .user.login}, author_association, created_at, body}]' > page.json
+            jq -s '.[0] + .[1]' comments.json page.json > all.json && mv all.json comments.json
+          done
+
+          # Every test-blocker issue, open or closed, by anyone: an open one that names a check covers it.
+          echo '[]' > issues.json
+          for page in 1 2 3; do
+            gh api "repos/$REPO/issues?labels=test-blocker&state=all&per_page=100&page=$page" \
+              --jq '[.[] | select(.pull_request | not) | {number, state, closed_at, title, body}]' > page.json
+            jq -s '.[0] + .[1]' issues.json page.json > all.json && mv all.json issues.json
+            [ "$(jq length page.json)" -lt 100 ] && break
+          done
+
+          python3 -I tools/baseline_failures.py comments.json issues.json "${TRUSTED_TESTERS:-}" "$MAX" \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > plans.json
+          if [ "$(jq length plans.json)" -eq 0 ]; then
+            echo "Every confirmed failure of main has an open issue, or there is none."
+            echo "issues=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          gh api "repos/$REPO/labels" -f name=test-blocker -f color=B60205 \
+            -f description="A failure in Archicad that is not the change's own" >/dev/null 2>&1 || true
+          opened=""
+          for i in $(seq 0 $(( $(jq length plans.json) - 1 ))); do
+            jq -r ".[$i].body" plans.json > body.md
+            number=$(gh api "repos/$REPO/issues" -f title="$(jq -r ".[$i].title" plans.json)" \
+              -F body=@body.md -f "labels[]=test-blocker" --jq .number)
+            echo "Opened #$number for $(jq -r ".[$i].file" plans.json)."
+            opened="$opened $number"
+          done
+          echo "issues=${opened# }" >> "$GITHUB_OUTPUT"
+
+  triage:
+    # An issue opened with GITHUB_TOKEN starts no workflow run, so start the
+    # issue bot's fix job on each (workflow_dispatch is exempt from that rule).
+    # A job of its own, so the one above never holds the actions permission.
+    needs: open
+    if: ${{ needs.open.outputs.issues != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    steps:
+      - name: Start the Claude issue triage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBERS: ${{ needs.open.outputs.issues }}
+        run: |
+          set -u
+          for number in $NUMBERS; do
+            case "$number" in ''|*[!0-9]*) echo "::error::Unexpected issue number '$number'."; exit 1 ;; esac
+            # A failed dispatch only loses the automatic start: the claude-fix label still starts it.
+            if ! gh workflow run claude_issue_triage.yml --ref main -f issue_number="$number"; then
+              echo "::warning::Could not start the issue triage for #$number - apply the claude-fix label to run it."
+            fi
+          done

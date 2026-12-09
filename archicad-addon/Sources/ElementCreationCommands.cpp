@@ -7,6 +7,7 @@
 #include "Base64Converter.hpp"
 #include "File.hpp"
 #include "Location.hpp"
+#include "MissingIndices.hpp"
 #ifdef ServerMainVers_2900
 #include "ACAPI/Favorite.hpp"
 #include "FileSystem.hpp"
@@ -55,10 +56,15 @@ GS::Optional<GS::ObjectState> CreateElementsCommandBase::CreateElement (API_Elem
     const API_Element requestedElement = element;
     const GSErrCode err = ACAPI_Element_Create (&element, &memo);
     if (err != NoError) {
-        const GS::UniString context = GetCreateFailureContext (requestedElement, parameters);
-        return CreateErrorResponse (err, "Failed to create new " + GetElementTypeNonLocalizedName (elemTypeID) + (context.IsEmpty () ? GS::UniString () : GS::UniString (".") + context));
+        return CreateFailureResponse (err, requestedElement, memo, parameters);
     }
     return {};
+}
+
+GS::ObjectState CreateElementsCommandBase::CreateFailureResponse (GSErrCode err, const API_Element& requestedElement, const API_ElementMemo& memo, const GS::ObjectState& parameters) const
+{
+    const GS::UniString context = GetCreateFailureContext (requestedElement, memo, parameters) + GetMissingIndicesOfNewElement (err, requestedElement, &memo, nullptr, &parameters);
+    return CreateErrorResponse (err, "Failed to create new " + GetElementTypeNonLocalizedName (elemTypeID) + (context.IsEmpty () ? GS::UniString () : GS::UniString (".") + context));
 }
 
 // The element types of these Create* commands that exist only in the model (floor plan and 3D),
@@ -465,12 +471,16 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
                 elements (CreateErrorResponse (err, "Failed to read the " + elemTypeName + " defaults."));
                 continue;
             }
-
             auto os = SetTypeSpecificParameters (element, memo, stories, data);
             if (os.HasValue ()) {
                 elements (*os);
                 continue;
             }
+            // A template can keep tool defaults (or a favorite) on a layer the project does not
+            // have, and Archicad then refuses every new element with APIERR_BADINDEX (#3738,
+            // #3739). The element goes on the built-in Archicad Layer instead, which cannot be
+            // deleted; a layerIndex of the item still overrides it.
+            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
 
             // Archicad creates an element on a hidden layer (the layer of the tool defaults, a
             // favorite or layerIndex), but then refuses to write its id and to delete it again,
@@ -654,7 +664,7 @@ GS::Optional<GS::UniString> CreateColumnsCommand::GetInputParametersSchema () co
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         },
                         "coordinates": {
                             "type": "object",
@@ -886,6 +896,20 @@ GS::Optional<GS::ObjectState> CreateColumnsCommand::SetTypeSpecificParameters (A
     return {};
 }
 
+// A given zoneRel Archicad did not keep fails the item (#3693).
+GS::UniString CreateColumnsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    if (!parameters.Contains ("zoneRel")) {
+        return {};
+    }
+    API_Element created = {};
+    created.header.guid = newElementGuid;
+    if (ACAPI_Element_Get (&created) != NoError) {
+        return " The new column could not be read back to check zoneRel.";
+    }
+    return GetColumnZoneRelNotKept (requestedElement.column, created.column, parameters);
+}
+
 // The begCut and endCut of the item (#3299), written on the new column as ModifyColumns writes
 // them, so the create itself stays as it was. A cut Archicad did not keep deletes the new column
 // again, and the item's error names it.
@@ -930,7 +954,7 @@ GS::Optional<GS::UniString> CreateSlabsCommand::GetInputParametersSchema () cons
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                     },
                     "level": {
                         "type": "number",
@@ -1240,26 +1264,29 @@ GS::Optional<GS::UniString> ApplyZoneContourAndCoverFill (const GS::ObjectState&
     return {};
 }
 
-GS::Optional<GS::UniString> GetUnappliedZoneCoverFill (const API_Guid& guid, const GS::ObjectState& details)
+GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, const GS::ObjectState& details)
 {
     GS::ObjectState coverFill;
-    if (!details.Get ("coverFill", coverFill)) {
-        return {};
-    }
+    details.Get ("coverFill", coverFill);
     GS::ObjectState locOrigo;
     const bool hasLocOrigo = coverFill.Get ("locOrigo", locOrigo);
     double fillAngle = 0.0;
     const bool hasFillAngle = coverFill.Get ("fillAngle", fillAngle);
     bool useLocalOrigo = false;
     const bool hasUseLocalOrigo = coverFill.Get ("useLocalOrigo", useLocalOrigo);
-    if (!hasLocOrigo && !hasFillAngle && !hasUseLocalOrigo) {
+    // The home story link (#3773).
+    GS::ObjectState linkToSettings;
+    details.Get ("linkToSettings", linkToSettings);
+    Int32 homeStoryDifference = 0;
+    const bool hasHomeStoryDifference = linkToSettings.Get ("homeStoryDifference", homeStoryDifference);
+    if (!hasLocOrigo && !hasFillAngle && !hasUseLocalOrigo && !hasHomeStoryDifference) {
         return {};
     }
 
     API_Element readBack = {};
     readBack.header.guid = guid;
     if (ACAPI_Element_Get (&readBack) != NoError) {
-        return GS::UniString ("The zone was changed, but it could not be read back to check its cover fill origin and angle.");
+        return GS::UniString ("The zone was changed, but it could not be read back to check its cover fill origin and angle and its home story link.");
     }
     const API_ZoneType& zone = readBack.zone;
 
@@ -1281,6 +1308,9 @@ GS::Optional<GS::UniString> GetUnappliedZoneCoverFill (const API_Guid& guid, con
     }
     if (hasFillAngle && !IsSameDirection (fillAngle, zone.fillAngle)) {
         add (GS::UniString::Printf ("coverFill.fillAngle (it stayed %g)", zone.fillAngle));
+    }
+    if (hasHomeStoryDifference && zone.linkToSettings.homeStoryDifference != homeStoryDifference) {
+        add (GS::UniString::Printf ("linkToSettings.homeStoryDifference (it stayed %d)", static_cast<int> (zone.linkToSettings.homeStoryDifference)));
     }
     if (list.IsEmpty ()) {
         return {};
@@ -1847,6 +1877,30 @@ static GS::Optional<GS::ObjectState> ApplyZoneLetterSize (const GS::ObjectState&
     return {};
 }
 
+// The link of the zone to its home story (linkToSettings, #3773). Applied by CreateZones (no
+// mask) and, through ApplyZoneSettings, by ModifyZones and SetDetailsOfElements. newCreationMode
+// is an instruction for creating an element, which Archicad does not keep on a change (measured
+// by the field round trip audit), so it is refused there instead of being reported as applied.
+static GS::Optional<GS::ObjectState> ApplyZoneLinkToSettings (const GS::ObjectState& details, API_ZoneType& zone, API_Element* mask)
+{
+    const GS::ObjectState* linkOS = details.Get ("linkToSettings");
+    if (linkOS == nullptr) {
+        return {};
+    }
+    if (mask != nullptr && linkOS->Contains ("newCreationMode")) {
+        return CreateErrorResponse (APIERR_BADPARS, "linkToSettings.newCreationMode only applies when a zone is created (CreateZones); Archicad does not keep it on an existing zone.");
+    }
+    Int32 homeStoryDifference = zone.linkToSettings.homeStoryDifference;
+    if (linkOS->Get ("homeStoryDifference", homeStoryDifference)) {
+        zone.linkToSettings.homeStoryDifference = static_cast<short> (homeStoryDifference);
+    }
+    linkOS->Get ("newCreationMode", zone.linkToSettings.newCreationMode);
+    if (mask != nullptr) {
+        ACAPI_ELEMENT_MASK_SET ((*mask), API_ZoneType, linkToSettings);
+    }
+    return {};
+}
+
 GS::Optional<GS::ObjectState> ApplyZoneSettings (const GS::ObjectState& details, API_Element& element, API_Element& mask)
 {
     if (details.Contains ("name")) {
@@ -1906,6 +1960,11 @@ GS::Optional<GS::ObjectState> ApplyZoneSettings (const GS::ObjectState& details,
     const GS::Optional<GS::ObjectState> letterSizeError = ApplyZoneLetterSize (details, element.zone, &mask);
     if (letterSizeError.HasValue ()) {
         return letterSizeError;
+    }
+
+    const GS::Optional<GS::ObjectState> linkError = ApplyZoneLinkToSettings (details, element.zone, &mask);
+    if (linkError.HasValue ()) {
+        return linkError;
     }
 
     return ApplyZoneLevels (details, element.zone, &mask);
@@ -2062,7 +2121,7 @@ GS::Optional<GS::UniString> CreateZonesCommand::GetInputParametersSchema () cons
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                     },
                     "name": {
                         "type": "string",
@@ -2143,6 +2202,10 @@ GS::Optional<GS::UniString> CreateZonesCommand::GetInputParametersSchema () cons
                         "type": "number",
                         "minimum": 0.0, "not": {"enum": [0.0]},
                         "description" : "Optional letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks."
+                    },
+                    "linkToSettings": {
+                        "$ref": "#/LinkToSettings",
+                        "description": "Optional link of the zone to its home story. With newCreationMode true, homeStoryDifference (a number of stories) selects the home story relative to the story active in the floor plan, and floorIndex is not used for it; otherwise Archicad fills homeStoryDifference from the home story."
                     },
                     "geometry": {
                         "$ref": "#/ZoneCreationGeometry"
@@ -2225,6 +2288,11 @@ GS::Optional<GS::ObjectState> CreateZonesCommand::SetTypeSpecificParameters (API
     auto letterSizeError = ApplyZoneLetterSize (parameters, element.zone, nullptr);
     if (letterSizeError.HasValue ()) {
         return letterSizeError;
+    }
+
+    auto linkError = ApplyZoneLinkToSettings (parameters, element.zone, nullptr);
+    if (linkError.HasValue ()) {
+        return linkError;
     }
 
     GS::ObjectState referencePosition;
@@ -2402,6 +2470,7 @@ GS::Optional<GS::UniString> ModifyZonesCommand::GetInputParametersSchema () cons
                         "relativeTopStory": { "type": "number", "description": "Non-zero links the top of the zone to another story, relative to its home story (1 is the story above), instead of an explicit height. Do not set together with height in the same call, see the note on height." },
                         "floorThickness": { "type": "number", "minimum": 0.0, "description": "Thickness of the floor finish (subfloor thickness) of the zone." },
                         "roomLSize": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]}, "description": "Letter size of the zone (roomLSize of the Archicad API) in millimetres, not in metres like the other lengths. The zone stamps of the current Archicad libraries size their texts with their own parameters (GetGDLParametersOfElements, SetGDLParametersOfElements), so this value may not change how the stamp looks." },
+                        "linkToSettings": { "$ref": "#/LinkToSettings", "description": "The link of the zone to its home story: homeStoryDifference, a number of stories, is written and read back, and the item fails when Archicad does not keep it. newCreationMode is refused, as it only applies when a zone is created." },
                         "contourLine": { "$ref": "#/ZoneContourLine", "description": "Contour line of the zone. Only the given fields are changed." },
                         "coverFill": { "$ref": "#/ZoneCoverFill", "description": "Cover fill of the zone. Only the given fields are changed." },
                         "surface": { "$ref": "#/ZoneSurface", "description": "3D surface of the zone (the Model panel). Only the given fields are changed." },
@@ -2524,9 +2593,9 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
                 executionResults (CreateFailedExecutionResult (err, "The zone was modified, but Archicad did not apply topOffset."));
                 continue;
             }
-            const GS::Optional<GS::UniString> coverFillError = GetUnappliedZoneCoverFill (element.header.guid, item);
-            if (coverFillError.HasValue ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *coverFillError));
+            const GS::Optional<GS::UniString> unappliedError = GetUnappliedZoneSettings (element.header.guid, item);
+            if (unappliedError.HasValue ()) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError));
                 continue;
             }
 
@@ -2558,6 +2627,10 @@ static const char* LineFamilySettingsSchemaProperties = R"(
                     "lineTypeId": {
                         "$ref": "#/AttributeId",
                         "description": "Optional line type attribute. By default the line type of the favorite given by favoriteName, or else of the tool defaults, is used."
+                    },
+                    "lineCategory": {
+                        "$ref": "#/LineCategory",
+                        "description": "Optional Line Category. By default the category of the favorite given by favoriteName, or else of the tool defaults, is used. It is read back, and the item fails when Archicad did not keep it."
                     })";
 
 // The arrowheads of Line/PolyLine/Arc/Spline creation (not Circle, which has no ends).
@@ -2585,8 +2658,90 @@ static GS::Optional<GS::ObjectState> SetLineArrowsParameters (const GS::ObjectSt
     return {};
 }
 
-static void SetLineFamilySettingsParameters (const GS::ObjectState& parameters, API_ExtendedPenType& linePen, API_AttributeIndex& ltypeInd, bool& roomSeparator)
+// Writes the lineCategory of a Line, PolyLine, Arc, Circle or Spline to create into determination:
+// the error response of an unknown one. Lines, polylines and splines take it before the create;
+// arcs and circles pass a copy, as ACAPI_Element_Create refused an arc with it (#3671).
+// ApplyLineCategoryAfterCreate writes it after the create when the new element did not keep it.
+static GS::Optional<GS::ObjectState> SetLineCategoryParameter (const GS::ObjectState& parameters, short& determination)
 {
+    GS::UniString lineCategory;
+    if (parameters.Get ("lineCategory", lineCategory) && !LineCategoryFromString (lineCategory, determination)) {
+        return CreateErrorResponse (APIERR_BADPARS, "lineCategory must be Drafting, Cut or SkinSeparator.");
+    }
+    return {};
+}
+
+// The AfterCreate of the line family: when the new element did not keep the given lineCategory,
+// writes it with ACAPI_Element_Change and reads it back, so a category Archicad refuses or does not
+// keep, or a Circle the change turned into an Arc, fails the item (which deletes the element) with the reason.
+static GSErrCode ApplyLineCategoryAfterCreate (const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason)
+{
+    GS::UniString lineCategory;
+    short determination = APILine_DetOrigin;
+    if (!parameters.Get ("lineCategory", lineCategory) || !LineCategoryFromString (lineCategory, determination)) {
+        return NoError;
+    }
+    API_Element element = {};
+    element.header.guid = newElementGuid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        failureReason = "its lineCategory could not be written, as it could not be read";
+        return err;
+    }
+    if (GetLineFamilyDetermination (element) == determination) {
+        return NoError;
+    }
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    switch (GetElemTypeId (element.header)) {
+        case API_LineID:
+            element.line.determination = determination;
+            ACAPI_ELEMENT_MASK_SET (mask, API_LineType, determination);
+            break;
+        case API_PolyLineID:
+            element.polyLine.determination = determination;
+            ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, determination);
+            break;
+        case API_ArcID:
+        case API_CircleID:
+            element.arc.determination = determination;
+            ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, determination);
+            break;
+        case API_SplineID:
+            element.spline.determination = determination;
+            ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, determination);
+            break;
+        default:
+            return NoError;
+    }
+    err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    if (err != NoError) {
+        failureReason = "Archicad refused lineCategory " + lineCategory;
+        return err;
+    }
+    API_Element changed = {};
+    changed.header.guid = newElementGuid;
+    if (ACAPI_Element_Get (&changed) == NoError) {
+        if (GetElemTypeId (changed.header) != GetElemTypeId (element.header)) {
+            failureReason = "writing lineCategory " + lineCategory + " turned the " + GetElementTypeNonLocalizedName (GetElemTypeId (element.header)) +
+                " into " + GetElementTypeNonLocalizedName (GetElemTypeId (changed.header));
+            return APIERR_GENERAL;
+        }
+        if (GetLineFamilyDetermination (changed) != determination) {
+            failureReason = "Archicad did not keep lineCategory " + lineCategory + ", it stayed " + LineCategoryToString (GetLineFamilyDetermination (changed));
+            return APIERR_GENERAL;
+        }
+    }
+    return NoError;
+}
+
+// Returns the error response of an unknown lineCategory.
+static GS::Optional<GS::ObjectState> SetLineFamilySettingsParameters (const GS::ObjectState& parameters, API_ExtendedPenType& linePen, API_AttributeIndex& ltypeInd, bool& roomSeparator, short& determination)
+{
+    const GS::Optional<GS::ObjectState> lineCategoryError = SetLineCategoryParameter (parameters, determination);
+    if (lineCategoryError.HasValue ()) {
+        return lineCategoryError;
+    }
     short penIndex = 0;
     if (parameters.Get ("linePenIndex", penIndex)) {
         linePen.penIndex = penIndex;
@@ -2597,6 +2752,7 @@ static void SetLineFamilySettingsParameters (const GS::ObjectState& parameters, 
         ltypeInd = GetAttributeIndexFromGuid (API_LinetypeID, GetGuidFromObjectState (*lineTypeId));
     }
     parameters.Get ("roomSeparator", roomSeparator);
+    return {};
 }
 
 // The settings CreatePolylines and ModifyPolylines both take beside the polygon and the
@@ -2623,6 +2779,10 @@ static const char* PolylineSettingsSchemaProperties = R"(
                     "roomSeparator": {
                         "type": "boolean",
                         "description": "Is this a zone boundary line? Optional parameter."
+                    },
+                    "lineCategory": {
+                        "$ref": "#/LineCategory",
+                        "description": "Optional Line Category of the polyline."
                     },
                     "drawSegmentMode": {
                         "$ref": "#/PolylineDrawSegmentMode"
@@ -2662,7 +2822,7 @@ GS::Optional<GS::UniString> CreatePolylinesCommand::GetInputParametersSchema () 
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description" : "Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used."
+                        "description" : "Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
 )") + PolylineSettingsSchemaProperties + LineArrowsSchemaProperties + R"(
                     "penWeightMm": {
@@ -2749,18 +2909,6 @@ static GS::Optional<GS::UniString> CheckPolylineRepeatedPoints (const GS::Array<
 // Defined with the object commands below.
 static bool ResolveAttributeIndex (const GS::ObjectState& attributeId, API_AttrTypeID attributeType, API_AttributeIndex& attributeIndex);
 
-static bool AttributeIndexExists (API_AttrTypeID attributeType, Int32 index)
-{
-    API_Attribute attribute = {};
-    attribute.header.typeID = attributeType;
-    attribute.header.index = ACAPI_CreateAttributeIndex (index);
-    if (ACAPI_Attribute_Get (&attribute) != NoError) {
-        return false;
-    }
-    DisposeAttribute (attribute);
-    return true;
-}
-
 // ACAPI_ELEMENT_MASK_SET marks a member by its first byte, so both members of an
 // API_ExtendedPenType are marked, the color override too.
 #define TAPIR_MASK_SET_EXTENDED_PEN(mask, typ, varnam)                   \
@@ -2822,6 +2970,17 @@ static GS::Optional<GS::ObjectState> ApplyPolylineSettings (const GS::ObjectStat
         ACAPI_ELEMENT_MASK_SET (*mask, API_PolyLineType, roomSeparator);
     }
 
+    // On create CreatePolylines writes it again after the create when the create did not keep it.
+    if (parameters.Contains ("lineCategory")) {
+        const GS::Optional<GS::ObjectState> lineCategoryError = SetLineCategoryParameter (parameters, polyLine.determination);
+        if (lineCategoryError.HasValue ()) {
+            return lineCategoryError;
+        }
+        if (mask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET (*mask, API_PolyLineType, determination);
+        }
+    }
+
     GS::UniString drawSegmentMode;
     if (parameters.Get ("drawSegmentMode", drawSegmentMode)) {
         if (!PolylineDrawSegmentModeFromString (drawSegmentMode, polyLine.drawSegmentMode)) {
@@ -2873,6 +3032,11 @@ GS::Optional<GS::ObjectState> CreatePolylinesCommand::SetTypeSpecificParameters 
     }
 
     return {};
+}
+
+GSErrCode CreatePolylinesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
 }
 
 // The optional databaseId of ModifyPolylines, ModifyHatches and ModifyPictures, handled as
@@ -3185,6 +3349,9 @@ static GS::ObjectState ModifyOnePolyline (const GS::ObjectState& item)
     if (item.Contains ("roomSeparator") && kept.roomSeparator != given.roomSeparator) {
         notApplied += " roomSeparator";
     }
+    if (item.Contains ("lineCategory") && kept.determination != given.determination) {
+        notApplied += " lineCategory";
+    }
     if (item.Contains ("drawSegmentMode") && kept.drawSegmentMode != given.drawSegmentMode) {
         notApplied += " drawSegmentMode";
     }
@@ -3274,7 +3441,7 @@ GS::Optional<GS::UniString> CreateLineElementsCommand::GetInputParametersSchema 
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the line on. Optional parameter, by default the current layer is used."
+                        "description": "Layer attribute index to place the line on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
                     "begCoordinate": {
                         "$ref": "#/Coordinate2D"
@@ -3319,9 +3486,17 @@ GS::Optional<GS::ObjectState> CreateLineElementsCommand::SetTypeSpecificParamete
     parameters.Get ("endCoordinate", endCoordinate);
     element.line.endC = Get2DCoordinateFromObjectState (endCoordinate);
 
-    SetLineFamilySettingsParameters (parameters, element.line.linePen, element.line.ltypeInd, element.line.roomSeparator);
+    const GS::Optional<GS::ObjectState> settingsError = SetLineFamilySettingsParameters (parameters, element.line.linePen, element.line.ltypeInd, element.line.roomSeparator, element.line.determination);
+    if (settingsError.HasValue ()) {
+        return settingsError;
+    }
 
     return SetLineArrowsParameters (parameters, GetLineArrows (element.line));
+}
+
+GSErrCode CreateLineElementsCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
 }
 
 CreateArcsCommand::CreateArcsCommand () :
@@ -3358,7 +3533,7 @@ GS::Optional<GS::UniString> CreateArcsCommand::GetInputParametersSchema () const
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the arc on. Optional parameter, by default the current layer is used."
+                        "description": "Layer attribute index to place the arc on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
                     "origin": {
                         "$ref": "#/Coordinate2D"
@@ -3386,7 +3561,7 @@ GS::Optional<GS::UniString> CreateArcsCommand::GetInputParametersSchema () const
                     "reflected": {
                         "type": "boolean",
                         "description": "Optional: is the ellipse reflected onto its smaller axis? By default the tool's (or the favorite's) setting is kept."
-                    },)") + LineArrowsSchemaProperties + LineFamilySettingsSchemaProperties + R"(
+                    },)") + LineArrowsSchemaProperties + LineFamilySettingsSchemaProperties +R"(
                 },
                 "additionalProperties": false,
                 "required": [
@@ -3431,9 +3606,20 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
     parameters.Get ("begAngle", element.arc.begAng);
     parameters.Get ("endAngle", element.arc.endAng);
 
-    SetLineFamilySettingsParameters (parameters, element.arc.linePen, element.arc.ltypeInd, element.arc.roomSeparator);
+    // The lineCategory of an Arc is only checked here and written by ApplyLineCategoryAfterCreate:
+    // ACAPI_Element_Create refused a new arc whose determination was set (APIERR_BADINDEX in Archicad 30, #3671).
+    short checkedDetermination = element.arc.determination;
+    const GS::Optional<GS::ObjectState> settingsError = SetLineFamilySettingsParameters (parameters, element.arc.linePen, element.arc.ltypeInd, element.arc.roomSeparator, checkedDetermination);
+    if (settingsError.HasValue ()) {
+        return settingsError;
+    }
 
     return SetLineArrowsParameters (parameters, GetLineArrows (element.arc));
+}
+
+GSErrCode CreateArcsCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
 }
 
 CreateCirclesCommand::CreateCirclesCommand () :
@@ -3470,14 +3656,14 @@ GS::Optional<GS::UniString> CreateCirclesCommand::GetInputParametersSchema () co
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the circle on. Optional parameter, by default the current layer is used."
+                        "description": "Layer attribute index to place the circle on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
                     "origin": {
                         "$ref": "#/Coordinate2D"
                     },
                     "radius": {
                         "type": "number"
-                    },)") + LineFamilySettingsSchemaProperties + R"(
+                    },)") + LineFamilySettingsSchemaProperties +R"(
                 },
                 "additionalProperties": false,
                 "required": [
@@ -3515,9 +3701,14 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     element.circle.angle = 0.0;
     element.circle.ratio = 1.0;
 
-    SetLineFamilySettingsParameters (parameters, element.circle.linePen, element.circle.ltypeInd, element.circle.roomSeparator);
+    // Checked here and written by ApplyLineCategoryAfterCreate, as for an Arc (#3671).
+    short checkedDetermination = element.circle.determination;
+    return SetLineFamilySettingsParameters (parameters, element.circle.linePen, element.circle.ltypeInd, element.circle.roomSeparator, checkedDetermination);
+}
 
-    return {};
+GSErrCode CreateCirclesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
 }
 
 CreateHotspotsCommand::CreateHotspotsCommand () :
@@ -3554,7 +3745,7 @@ GS::Optional<GS::UniString> CreateHotspotsCommand::GetInputParametersSchema () c
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the hotspot on. Optional parameter, by default the current layer is used."
+                        "description": "Layer attribute index to place the hotspot on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
                     "position": {
                         "$ref": "#/Coordinate2D"
@@ -3608,9 +3799,6 @@ GS::Optional<GS::ObjectState> CreateHotspotsCommand::SetTypeSpecificParameters (
     return {};
 }
 
-// The image formats the Picture tool takes (API_PictureFormat), told apart by their first bytes.
-enum class PictureFileFormat { Unknown, Bitmap, GIF, TIFF, JPEG, PNG };
-
 static UInt32 ReadPictureUInt16 (const unsigned char* p, bool bigEndian)
 {
     return bigEndian ? ((UInt32) p[0] << 8) | p[1] : ((UInt32) p[1] << 8) | p[0];
@@ -3623,11 +3811,7 @@ static UInt32 ReadPictureUInt32 (const unsigned char* p, bool bigEndian)
         : ((UInt32) p[3] << 24) | ((UInt32) p[2] << 16) | ((UInt32) p[1] << 8) | p[0];
 }
 
-// Reads the format and the size in pixels from the header of an image file. Returns false when
-// the data is none of PNG, JPEG, GIF, TIFF and BMP or its size cannot be found. Only the header is
-// read: the image itself is decoded by Archicad. The size is needed to keep the proportions when
-// only the width or only the height is given.
-static bool GetPictureFileInfo (const unsigned char* data, UInt64 size, PictureFileFormat& format, UInt32& width, UInt32& height)
+bool GetPictureFileInfo (const unsigned char* data, UInt64 size, PictureFileFormat& format, UInt32& width, UInt32& height)
 {
     format = PictureFileFormat::Unknown;
     width = 0;
@@ -3846,7 +4030,7 @@ GS::Optional<GS::UniString> CreatePicturesCommand::GetInputParametersSchema () c
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Layer attribute index to place the picture on. Optional parameter, by default the layer of the Picture tool defaults is used."
+                        "description": "Layer attribute index to place the picture on. Optional parameter, by default the layer of the Picture tool defaults is used, or the Archicad layer when that layer is not in the project."
                     }
                 },
                 "additionalProperties": false,
@@ -4047,6 +4231,21 @@ static const char* HatchSettingsSchemaProperties = R"(
                         "type": "boolean",
                         "description": "Optional: show the area text of the hatch."
                     },
+                    "areaTextPen": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 255,
+                        "description": "Optional pen index of the area text (the Fill Settings' area text pen)."
+                    },
+                    "areaTextSize": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "description": "Optional height of the area text's characters, in millimeters on paper."
+                    },
+                    "areaTextLeaderLine": {
+                        "type": "boolean",
+                        "description": "Optional: whether the area text is drawn with a leader line. The leader line keeps the points Archicad stored for it (note.begC, note.midC, note.endC, which GetElementFields reads and SetElementFields writes)."
+                    },
                     "fillOrientation": {
                         "$ref": "#/HatchOrientation",
                         "description": "Optional orientation, origin and distortion of the fill pattern, as SetDetailsOfElements writes it. Omitted properties keep the current ones (the tool defaults for a new hatch). A given origin detaches the fill from the project origin, and a Global fill becomes Rotated unless a type is given as well. Archicad ignores the orientation of Solid fills."
@@ -4090,7 +4289,7 @@ GS::Optional<GS::UniString> CreateHatchesCommand::GetInputParametersSchema () co
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used."
+                        "description": "Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
                     "coordinates": {
                         "type": "array",
@@ -4242,6 +4441,29 @@ static GS::Optional<GS::ObjectState> ApplyHatchSettings (const GS::ObjectState& 
     }
     if (parameters.Get ("showArea", hatch.showArea) && mask != nullptr) {
         ACAPI_ELEMENT_MASK_SET (*mask, API_HatchType, showArea);
+    }
+    Int32 areaTextPen = 0;
+    if (parameters.Get ("areaTextPen", areaTextPen)) {
+        if (areaTextPen < 1 || areaTextPen > 255) {
+            return CreateErrorResponse (APIERR_BADPARS, "'areaTextPen' must be between 1 and 255.");
+        }
+        hatch.note.notePen = static_cast<short> (areaTextPen);
+        if (mask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET (*mask, API_HatchType, note.notePen);
+        }
+    }
+    double areaTextSize = 0.0;
+    if (parameters.Get ("areaTextSize", areaTextSize)) {
+        if (areaTextSize <= 0.0) {
+            return CreateErrorResponse (APIERR_BADPARS, "'areaTextSize' must be greater than 0.");
+        }
+        hatch.note.noteSize = areaTextSize;
+        if (mask != nullptr) {
+            ACAPI_ELEMENT_MASK_SET (*mask, API_HatchType, note.noteSize);
+        }
+    }
+    if (parameters.Get ("areaTextLeaderLine", hatch.note.useLeaderLine) && mask != nullptr) {
+        ACAPI_ELEMENT_MASK_SET (*mask, API_HatchType, note.useLeaderLine);
     }
 
     GS::ObjectState fillOrientationOs;
@@ -4522,6 +4744,15 @@ static GS::ObjectState ModifyOneHatch (const GS::ObjectState& item)
     if (item.Contains ("showArea") && kept.showArea != given.showArea) {
         notApplied += " showArea";
     }
+    if (item.Contains ("areaTextPen") && kept.note.notePen != given.note.notePen) {
+        notApplied += " areaTextPen";
+    }
+    if (item.Contains ("areaTextSize") && std::abs (kept.note.noteSize - given.note.noteSize) > 1e-6) {
+        notApplied += " areaTextSize";
+    }
+    if (item.Contains ("areaTextLeaderLine") && kept.note.useLeaderLine != given.note.useLeaderLine) {
+        notApplied += " areaTextLeaderLine";
+    }
     if (item.Contains ("fillCategory") && kept.determination != given.determination) {
         notApplied += " fillCategory";
     }
@@ -4648,7 +4879,7 @@ GS::Optional<GS::UniString> CreateSplinesCommand::GetInputParametersSchema () co
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the spline on. Optional parameter, by default the current layer is used."
+                        "description": "Layer attribute index to place the spline on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
                     },
                     "coordinates": {
                         "type": "array",
@@ -4704,9 +4935,17 @@ GS::Optional<GS::ObjectState> CreateSplinesCommand::SetTypeSpecificParameters (A
         (*memo.coords)[i] = Get2DCoordinateFromObjectState (coordinates[i]);
     }
 
-    SetLineFamilySettingsParameters (parameters, element.spline.linePen, element.spline.ltypeInd, element.spline.roomSeparator);
+    const GS::Optional<GS::ObjectState> settingsError = SetLineFamilySettingsParameters (parameters, element.spline.linePen, element.spline.ltypeInd, element.spline.roomSeparator, element.spline.determination);
+    if (settingsError.HasValue ()) {
+        return settingsError;
+    }
 
     return SetLineArrowsParameters (parameters, GetLineArrows (element.spline));
+}
+
+GSErrCode CreateSplinesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
 }
 
 // Shared schema builder for CreateObjects and CreateLamps.
@@ -4787,7 +5026,8 @@ static GS::UniString BuildLibraryPartBasedSchema (const char* arrayFieldName,
                             "description" : "%s"
                         },
                         "coordinates": {
-                            "$ref": "#/Coordinate3D"
+                            "$ref": "#/Coordinate3D",
+                            "description": "The placement point, z absolute (the home story level plus the elevation). An elevation Archicad does not keep fails the item."
                         },
                         "dimensions": {
                             "$ref": "#/Dimensions3D"
@@ -4821,7 +5061,7 @@ static GS::UniString BuildLibraryPartBasedSchema (const char* arrayFieldName,
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                         }
                     },
                     "additionalProperties": false,
@@ -5204,6 +5444,60 @@ static GS::Optional<GS::ObjectState> ApplyObjectLampDetails (
     return {};
 }
 
+// The elevation of an object or lamp, z absolute as 'coordinates' and 'origin' give it. Archicad 29
+// (AUT 3200, library part Regal) kept 'level' at 0 through ACAPI_Element_Create and ACAPI_Element_Change
+// alike, while answering NoError, and a move with a z (MoveElements) did change it (#3415). So after the
+// create or change the element is read back, a wrong elevation is corrected by dragging the element
+// vertically by the difference, as MoveElements does, and read back again: an elevation Archicad still
+// did not keep fails the item instead of answering success. Elements outside the floor plan database
+// (a legend of symbols on a worksheet) have no story to stand on and are left as they are.
+static GSErrCode KeepObjectLampElevation (const API_Guid& elemGuid, const GS::ObjectState& parameters, GS::UniString& failureReason)
+{
+    GS::ObjectState coordinates;
+    if (!parameters.Get ("coordinates", coordinates) && !parameters.Get ("origin", coordinates)) {
+        return NoError;
+    }
+    const double requestedZ = Get3DCoordinateFromObjectState (coordinates).z;
+
+    if (!IsElementInFloorPlanDatabase (elemGuid)) {
+        return NoError;
+    }
+
+    const Stories stories = GetStories ();
+    const auto readElevation = [&] (double& z) -> GSErrCode {
+        API_Element element = {};
+        element.header.guid = elemGuid;
+        const GSErrCode err = ACAPI_Element_Get (&element);
+        if (err == NoError) {
+            z = GetZPos (element.header.floorInd, element.object.level, stories);
+        }
+        return err;
+    };
+    const double tolerance = 0.0001;
+
+    double actualZ = 0.0;
+    GSErrCode err = readElevation (actualZ);
+    if (err != NoError) {
+        failureReason = "the element could not be read back to check its elevation";
+        return err;
+    }
+    if (std::abs (actualZ - requestedZ) < tolerance) {
+        return NoError;
+    }
+
+    API_Vector3D moveVector = {};
+    moveVector.z = requestedZ - actualZ;
+    err = MoveElement (elemGuid, moveVector, false);
+    if (err == NoError) {
+        err = readElevation (actualZ);
+    }
+    if (err != NoError || std::abs (actualZ - requestedZ) >= tolerance) {
+        failureReason = GS::UniString::Printf ("Archicad did not keep the elevation: z is %.4f instead of the %.4f given", actualZ, requestedZ);
+        return err != NoError ? err : APIERR_GENERAL;
+    }
+    return NoError;
+}
+
 // parameters and layerIndex, which only creation takes. A parameter that cannot be set fails the
 // item: the response has no room for warnings, and a value quietly left out is worse than an error.
 static GS::Optional<GS::ObjectState> ApplyCreationOnlyFields (API_Element& element, API_ElementMemo& memo, const GS::ObjectState& parameters)
@@ -5287,6 +5581,11 @@ GS::Optional<GS::ObjectState> CreateObjectsCommand::SetTypeSpecificParameters (A
     return PrepareLibraryPartElement (element, memo, stories, parameters);
 }
 
+GSErrCode CreateObjectsCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    return KeepObjectLampElevation (newElementGuid, parameters, failureReason);
+}
+
 // CreateLamps — parallel to CreateObjects but for AC subtype Lamp.
 // Without this command, lamp libparts cannot be placed via Tapir —
 // CreateObjects rejects them with APIERR_NOTSUPPORTED. The schema and
@@ -5306,6 +5605,11 @@ GS::Optional<GS::UniString> CreateLampsCommand::GetInputParametersSchema () cons
 GS::Optional<GS::ObjectState> CreateLampsCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const
 {
     return PrepareLibraryPartElement (element, memo, stories, parameters);
+}
+
+GSErrCode CreateLampsCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+{
+    return KeepObjectLampElevation (newElementGuid, parameters, failureReason);
 }
 
 // Shared Modify schema builder for ModifyObjects/ModifyLamps, mirroring
@@ -5329,7 +5633,8 @@ static GS::UniString BuildLibraryPartBasedModifySchema (const char* arrayFieldNa
                             "$ref": "#/ElementId"
                         },
                         "coordinates": {
-                            "$ref": "#/Coordinate3D"
+                            "$ref": "#/Coordinate3D",
+                            "description": "The new placement point, z absolute (the home story level plus the elevation). An elevation Archicad does not keep fails the item."
                         },
                         "origin": {
                             "$ref": "#/Coordinate3D",
@@ -5486,6 +5791,12 @@ static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& paramet
             }
             changeReporter.MarkChanged (element.header.guid);
 
+            GS::UniString elevationFailure;
+            err = KeepObjectLampElevation (element.header.guid, item, elevationFailure);
+            if (err != NoError) {
+                executionResults (CreateFailedExecutionResult (err, elevationFailure + ". The other given fields were changed."));
+                continue;
+            }
             const GS::Optional<GS::UniString> unappliedVisibility = GetUnappliedObjectLampVisibility (element.header.guid, item);
             executionResults (unappliedVisibility.HasValue () ? CreateFailedExecutionResult (APIERR_GENERAL, *unappliedVisibility) : CreateSuccessfulExecutionResult ());
         }
@@ -6637,7 +6948,7 @@ GS::Optional<GS::UniString> CreateMeshesCommand::GetInputParametersSchema () con
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
                     },
                     "floorIndex": {
                         "type": "integer"
@@ -7151,8 +7462,7 @@ GS::Optional<GS::ObjectState> CreateRailingsCommand::CreateElement (API_Element&
         const API_Element requestedElement = element;
         const GSErrCode err = CreateRailingFromFavoriteDefaults (railingFavoriteName, element, memo);
         if (err != NoError) {
-            const GS::UniString context = GetCreateFailureContext (requestedElement, parameters);
-            return CreateErrorResponse (err, "Failed to create new " + GetElementTypeNonLocalizedName (elemTypeID) + (context.IsEmpty () ? GS::UniString () : GS::UniString (".") + context));
+            return CreateFailureResponse (err, requestedElement, memo, parameters);
         }
         return {};
     }
@@ -7456,6 +7766,14 @@ GS::Optional<GS::UniString> CreateCurtainWallsCommand::GetInputParametersSchema 
                         "description": "Optional height of the curtain wall. When omitted, the height of the favorite (or of the Curtain Wall tool defaults) is kept.",
                         "minimum": 0.0, "not": {"enum": [0.0]}
                     },
+                    "flipped": {
+                        "type": "boolean",
+                        "description": "Optional side of the reference line the curtain wall is on (API_CurtainWallType::flipped), as ModifyCurtainWalls takes it and GetDetailsOfElements returns it. When omitted, the side of the favorite (or of the Curtain Wall tool defaults) is kept."
+                    },
+                    "offset": {
+                        "type": "number",
+                        "description": "Optional offset of the panels from the reference line in meters (API_CurtainWallType::offset), as ModifyCurtainWalls takes it and GetDetailsOfElements returns it. The segments lie at this distance from the given coordinates, so their lengths, and the number of panels a pattern gives, depend on it. When omitted, the offset of the favorite (or of the Curtain Wall tool defaults) is kept; give 0 to place the segments on the coordinates whatever the template's default."
+                    },
                     "angle": {
                         "type": "number",
                         "description": "Optional slant angle of the curtain wall plane in degrees, measured from the horizontal: 90 is vertical, less than 90 leans to the left of the reference line (seen from its first coordinate), more than 90 to the right. It is the value GetDetailsOfElements returns as angle. A slanted curtain wall needs a straight reference line (exactly 2 coordinates); height stays its vertical height, and zCoordinate the elevation of its reference line (Archicad raises the bottom of the panels by offset times the cosine of the angle). Give it even with a slanted favorite: Archicad does not take the slant of a favorite or of the tool defaults on creation, so without angle the curtain wall comes out vertical (seen in Archicad 29).",
@@ -7506,6 +7824,24 @@ static bool ReplaceCWPatternArray (T*& array, const GS::Array<T>& values)
         array[i] = values[i];
     }
     return true;
+}
+
+// Archicad 25 and 26 give the memo.coords of a flipped vertical curtain wall back with y negated
+// (measured by curtain_walls_modify_flip_offset.json, #3791: a reference line at y 940 read -940,
+// drawn at y 940, and coordinates written at y 942 were drawn at y 942 but read -942; after flipping
+// back it read 942). They take written coordinates on the floor plan, so only reading is mapped.
+// A slanted curtain wall and Archicad 27 and later give them as they are.
+API_Coord CurtainWallMemoToFloorPlan (const API_CurtainWallType& curtainWall, const API_Coord& coord)
+{
+#ifdef ServerMainVers_2700
+    (void) curtainWall;
+    return coord;
+#else
+    if (!curtainWall.flipped || std::fabs (curtainWall.angle - 90.0) > 1e-6) {
+        return coord;
+    }
+    return API_Coord { coord.x, -coord.y };
+#endif
 }
 
 // Rewrites the column (primary) or row (secondary) pattern of the segment from the "sizes",
@@ -7849,6 +8185,18 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
         element.curtainWall.height = height;
     }
 
+    // The side of the reference line and the offset of the panels from it, as ModifyCurtainWalls
+    // takes them. A template's default offset moves every segment off the given coordinates and
+    // changes their lengths, and so the number of panels (#3782).
+    bool flipped = false;
+    if (parameters.Get ("flipped", flipped)) {
+        element.curtainWall.flipped = flipped;
+    }
+    double offset = 0.0;
+    if (parameters.Get ("offset", offset)) {
+        element.curtainWall.offset = offset;
+    }
+
     // The slant. ACAPI_Element_Create ignores API_CurtainWallType::angle (and so the angle of a
     // slanted favorite or of the tool defaults), and a later ACAPI_Element_Change ignores the
     // angle, the segments' extrusion and their contours alike - all confirmed in Archicad 29. It
@@ -7967,6 +8315,64 @@ GS::Optional<GS::ObjectState> CreateCurtainWallsCommand::SetTypeSpecificParamete
     return {};
 }
 
+// The frames, panels, junctions and accessories of a curtain wall are library parts, named by index in
+// the element and the memo the tool defaults fill. Archicad refuses the create with nothing but an error
+// code, e.g. APIERR_BADINDEX in an empty project of an Archicad 30 German template (#3709); so the
+// error names each library part of the new curtain wall that is not in the loaded libraries, and how
+// many library parts are loaded.
+static GS::UniString GetCurtainWallLibraryPartsContext (const API_Element& element, const API_ElementMemo& memo)
+{
+    GS::UniString missing;
+    const auto checkPart = [&missing] (const GS::UniString& role, bool hasSymbol, Int32 libInd) {
+        if (!hasSymbol && libInd == 0) {
+            return;
+        }
+        bool found = false;
+        if (libInd > 0) {
+            API_LibPart libPart = {};
+            libPart.index = libInd;
+            found = ACAPI_LibraryPart_Get (&libPart) == NoError;
+            delete libPart.location;
+        }
+        if (!found) {
+            missing += GS::UniString (missing.IsEmpty () ? "" : ", ") + role + GS::UniString::Printf (" (library part index %d)", static_cast<int> (libInd));
+        }
+    };
+
+    checkPart ("corner frame", element.curtainWall.cornerFrameData.hasSymbol, element.curtainWall.cornerFrameData.libInd);
+    checkPart ("boundary frame", element.curtainWall.boundaryFrameData.hasSymbol, element.curtainWall.boundaryFrameData.libInd);
+    checkPart ("junction", element.curtainWall.junctionData.hasSymbol, element.curtainWall.junctionData.libInd);
+    checkPart ("accessory", element.curtainWall.accessoryData.hasSymbol, element.curtainWall.accessoryData.libInd);
+    if (memo.cWallFrameDefaults != nullptr) {
+        const UInt32 nFrameClasses = static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (memo.cWallFrameDefaults)) / sizeof (API_CWFrameType));
+        for (UInt32 i = 0; i < nFrameClasses; ++i) {
+            const API_CWFrameType& frameClass = memo.cWallFrameDefaults[i];
+            checkPart (GS::UniString::Printf ("frame class %u", i), frameClass.hasSymbol, frameClass.libInd);
+        }
+    }
+    if (memo.cWallPanelDefaults != nullptr) {
+        const UInt32 nPanelClasses = static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (memo.cWallPanelDefaults)) / sizeof (API_CWPanelType));
+        for (UInt32 i = 0; i < nPanelClasses; ++i) {
+            const API_CWPanelType& panelClass = memo.cWallPanelDefaults[i];
+            checkPart (GS::UniString::Printf ("panel class %u", i), panelClass.hasSymbol, panelClass.libInd);
+        }
+    }
+
+    Int32 partCount = 0;
+    const GS::UniString loaded = ACAPI_LibraryPart_GetNum (&partCount) == NoError
+        ? GS::UniString::Printf (" %d library parts are loaded.", static_cast<int> (partCount))
+        : GS::UniString (" The number of loaded library parts could not be read.");
+    if (missing.IsEmpty ()) {
+        return " Every library part of its frames, panels, junction and accessory is loaded." + loaded;
+    }
+    return " These library parts of the Curtain Wall tool defaults (or of the favorite or template) are not in the loaded libraries: " + missing + "." + loaded;
+}
+
+GS::UniString CreateCurtainWallsCommand::GetCreateFailureContext (const API_Element& requestedElement, const API_ElementMemo& memo, const GS::ObjectState& /*parameters*/) const
+{
+    return GetCurtainWallLibraryPartsContext (requestedElement, memo);
+}
+
 CreateLabelsCommand::CreateLabelsCommand () :
     CreateElementsCommandBase ("CreateLabels", API_LabelID, "labelsData")
 {
@@ -7998,7 +8404,7 @@ GS::Optional<GS::UniString> CreateLabelsCommand::GetInputParametersSchema () con
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad Layer (index 1) when that layer is not a layer of the project."
                     },
                     "parentElementId": {
                         "$ref": "#/ElementId",
@@ -9595,6 +10001,17 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
     if (layerError.HasValue ()) {
         return layerError;
     }
+    if (!parameters.Contains ("layerIndex")) {
+        // The Label tool defaults can name a layer the project does not have (an Archicad 30 German
+        // template, #3719): Archicad then refuses every label without layerIndex with APIERR_BADINDEX.
+        // Use the built-in Archicad Layer instead, which cannot be deleted, as CreateHotlinks does.
+        API_Attribute defaultLayer = {};
+        defaultLayer.header.typeID = API_LayerID;
+        defaultLayer.header.index = element.header.layer;
+        if (ACAPI_Attribute_Get (&defaultLayer) != NoError) {
+            element.header.layer = ACAPI_CreateAttributeIndex (1);
+        }
+    }
 
     parameters.Get ("floorInd", element.header.floorInd);
 
@@ -9851,6 +10268,25 @@ GSErrCode CreateLabelsCommand::AfterCreate (const API_Element& requestedElement,
     return err;
 }
 
+// Archicad refuses a label with nothing but an error code: APIERR_BADINDEX in an empty project of an
+// Archicad 30 German template (#3719) for a Text label without layerIndex, while the same label with
+// a layerIndex was created. Without layerIndex the label is on the layer of the Label tool defaults
+// (or the favorite), so the error says whether that layer exists, and names it.
+GS::UniString CreateLabelsCommand::GetCreateFailureContext (const API_Element& requestedElement, const API_ElementMemo& /*memo*/, const GS::ObjectState& parameters) const
+{
+    const GS::UniString source = parameters.Contains ("layerIndex") ? GS::UniString (" The layer of layerIndex") : GS::UniString (" The layer of the Label tool defaults");
+    const Int32 layerIndex = GetAttributeIndex (requestedElement.header.layer);
+    GS::UniString layerName;
+    API_Attribute layer = {};
+    layer.header.typeID = API_LayerID;
+    layer.header.index = requestedElement.header.layer;
+    layer.header.uniStringNamePtr = &layerName;
+    if (layerIndex <= 0 || ACAPI_Attribute_Get (&layer) != NoError) {
+        return source + GS::UniString::Printf (" (index %d) is not a layer of the project: give an existing layerIndex.", static_cast<int> (layerIndex));
+    }
+    return source + " '" + layerName + GS::UniString::Printf ("' (index %d) exists.", static_cast<int> (layerIndex));
+}
+
 CreateTextsCommand::CreateTextsCommand () :
     CreateElementsCommandBase ("CreateTexts", API_TextID, "textsData")
 {
@@ -9924,7 +10360,7 @@ GS::Optional<GS::UniString> CreateTextsCommand::GetInputParametersSchema () cons
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Optional layer attribute index. If omitted, the Text tool default layer is used."
+                        "description": "Optional layer attribute index. If omitted, the Text tool default layer is used, or the Archicad layer when that layer is not in the project."
                     }
                 },
                 "additionalProperties": false,
@@ -10197,7 +10633,7 @@ GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_
 // dimensions, floor plan dimensions and hatches (API_NoteType) and Archicad refuses on level
 // dimensions (#3059). A level dimension text takes textAngle, opaque, frame, backgroundPen and framePen.
 static const char* const LevelDimensionTextBoxRefusedKeys[] = {
-    "justification", "anchorRow", "anchorPoint", "anchorAtTextEnd", "leaderPen", "leaderLineTypeId",
+    "layerId", "justification", "anchorRow", "anchorPoint", "anchorAtTextEnd", "leaderPen", "leaderLineTypeId",
     "leaderShape", "arrowType", "arrowVisible", "arrowPen", "arrowSize"
 };
 
@@ -10512,7 +10948,7 @@ GS::Optional<GS::UniString> CreateLevelDimensionsCommand::GetInputParametersSche
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Level Dimension tool default is used."
+                        "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Level Dimension tool default is used, or the Archicad layer when that layer is not in the project."
                     },)") + LevelDimensionSettingsSchemaProperties + R"(
                 },
                 "additionalProperties": false,
@@ -10655,7 +11091,7 @@ static const char* AngleDimensionSettingsSchemaProperties = R"(
                     },
                     "textBox": {
                         "$ref": "#/DimensionNote",
-                        "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. Optional parameter."
+                        "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. The DevKit attaches a leader line to the end of the text only on a text with a leader line (API_NoteType useLeaderLine), which these settings do not set: on Archicad 28 and 30 an angle dimension kept no anchorAtTextEnd, and the item fails naming it (#3852). Optional parameter."
                     })";
 
 GS::Optional<GS::UniString> CreateAngleDimensionsCommand::GetInputParametersSchema () const
@@ -10703,7 +11139,7 @@ GS::Optional<GS::UniString> CreateAngleDimensionsCommand::GetInputParametersSche
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Angle Dimension tool default is used."
+                        "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Angle Dimension tool default is used, or the Archicad layer when that layer is not in the project."
                     },
                     "pen": {
                         "type": "integer",
@@ -10757,6 +11193,45 @@ static GS::Optional<GS::ObjectState> GetAngleDimensionLine (const GS::ObjectStat
         return CreateErrorResponse (APIERR_BADPARS, GS::UniString ("Zero-length '") + name + "': 'begCoordinate' and 'endCoordinate' are identical.");
     }
     return {};
+}
+
+// The keys of the 3D locations of the points of a #/AngleDimensionLine, in the order of the four
+// reference points (API base[].loc3D): firstLine's two, then secondLine's.
+static const char* const AngleDimensionLineKeys[] = { "firstLine", "secondLine" };
+static const char* const AngleDimensionPoint3DKeys[] = { "begCoordinate3D", "endCoordinate3D" };
+
+// The 3D locations of the points (begCoordinate3D, endCoordinate3D) are only read: Archicad refused
+// to create a floor plan angle dimension with base[].loc3D set, even with z 0 and x and y those of
+// the plan points (community test of #3686). An item that gives one is refused, naming it.
+static GS::Optional<GS::ObjectState> RefuseAngleDimensionPoints3D (const GS::ObjectState& parameters)
+{
+    for (UInt32 line = 0; line < 2; ++line) {
+        const GS::ObjectState* lineOS = parameters.Get (AngleDimensionLineKeys[line]);
+        if (lineOS == nullptr) {
+            continue;
+        }
+        for (UInt32 point = 0; point < 2; ++point) {
+            if (lineOS->Contains (AngleDimensionPoint3DKeys[point])) {
+                return CreateErrorResponse (APIERR_BADPARS, GS::UniString ("'") + AngleDimensionLineKeys[line] + "." + AngleDimensionPoint3DKeys[point] +
+                    "' cannot be written: Archicad refuses to create an angle dimension with the 3D location of a point. Leave it out; GetDetailsOfElements returns it.");
+            }
+        }
+    }
+    return {};
+}
+
+// The two measured lines of an angle dimension as #/AngleDimensionLine returns them, with the
+// 3D locations of their points. Used by GetDetailsOfElements (ElementCommands.cpp).
+void AddAngleDimensionLinesDetails (const API_AngleDimensionType& angleDimension, GS::ObjectState& details)
+{
+    for (UInt32 line = 0; line < 2; ++line) {
+        GS::ObjectState lineOS;
+        lineOS.Add ("begCoordinate", Create2DCoordinateObjectState (angleDimension.base[line * 2].loc));
+        lineOS.Add ("endCoordinate", Create2DCoordinateObjectState (angleDimension.base[line * 2 + 1].loc));
+        lineOS.Add ("begCoordinate3D", Create3DCoordinateObjectState (angleDimension.base[line * 2].loc3D));
+        lineOS.Add ("endCoordinate3D", Create3DCoordinateObjectState (angleDimension.base[line * 2 + 1].loc3D));
+        details.Add (AngleDimensionLineKeys[line], lineOS);
+    }
 }
 
 // Writes the two measured lines and the arc position of a static angle dimension, as
@@ -10899,6 +11374,7 @@ static GS::ObjectState CreateDimensionTextBoxObjectState (const API_NoteType& no
 GS::ObjectState CreateDimensionNoteObjectState (const API_NoteType& note)
 {
     GS::ObjectState os = CreateDimensionTextBoxObjectState (note);
+    os.Add ("layerId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LayerID, note.noteLayer)));
     os.Add ("justification", JustificationToString (note.just));
     os.Add ("anchorRow", note.rowAnchor == 1 ? "Last" : "First");
     os.Add ("anchorPoint", LabelAnchorPointToString (note.anchorPoint));
@@ -10959,6 +11435,11 @@ GS::Optional<GS::ObjectState> ApplyDimensionNote (const GS::ObjectState& noteOS,
     }
     if (given && noteMask != nullptr) {
         ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, framePen);
+    }
+    // The layer of the text (noteLayer) is only read: Archicad kept the old one when an angle
+    // dimension was created or modified with another (community test of #3686, AC27).
+    if (noteOS.Contains ("layerId")) {
+        return CreateErrorResponse (APIERR_BADPARS, "'" + path + ".layerId' cannot be written: Archicad does not keep the layer of a dimension text. Leave it out; GetDetailsOfElements returns it.");
     }
 
     GS::UniString name;
@@ -11306,6 +11787,10 @@ GS::Optional<GS::ObjectState> CreateAngleDimensionsCommand::SetTypeSpecificParam
     const auto geometryError = SetAngleDimensionGeometry (element, a1, a2, b1, b2, arcPosition);
     if (geometryError.HasValue ()) {
         return geometryError;
+    }
+    const auto points3DError = RefuseAngleDimensionPoints3D (parameters);
+    if (points3DError.HasValue ()) {
+        return points3DError;
     }
 
     Int32 floorIndex = 0;

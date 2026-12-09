@@ -256,6 +256,7 @@ TEXTS = {
         'installed' : 'Installed {0} into {1}',
         'wouldInstallForMe' : 'Would install {0} for you into {1}',
         'installedForMe' : 'Installed {0} for you into {1}',
+        'alreadyUpToDate' : 'Tapir {0} for Archicad {1} is up to date in {2}: nothing downloaded (--reinstall installs it again)',
         'uninstalledForMe' : 'Uninstalled your Tapir from {0}',
         'wouldUninstall' : 'Would uninstall Tapir from {0}',
         'uninstalled' : 'Uninstalled Tapir from {0}',
@@ -414,6 +415,7 @@ TEXTS = {
         'installed' : '{0} in {1} installiert',
         'wouldInstallForMe' : 'Würde {0} für Sie in {1} installieren',
         'installedForMe' : '{0} für Sie in {1} installiert',
+        'alreadyUpToDate' : 'Tapir {0} für Archicad {1} ist in {2} aktuell: nichts heruntergeladen (--reinstall installiert es erneut)',
         'uninstalledForMe' : 'Ihr Tapir wurde aus {0} deinstalliert',
         'wouldUninstall' : 'Würde Tapir aus {0} deinstallieren',
         'uninstalled' : 'Tapir wurde aus {0} deinstalliert',
@@ -569,6 +571,7 @@ TEXTS = {
         'installed' : '{0} installé dans {1}',
         'wouldInstallForMe' : 'Installerait {0} pour vous dans {1}',
         'installedForMe' : '{0} installé pour vous dans {1}',
+        'alreadyUpToDate' : 'Tapir {0} pour Archicad {1} est à jour dans {2} : rien n\'a été téléchargé (--reinstall le réinstalle)',
         'uninstalledForMe' : 'Votre Tapir a été désinstallé de {0}',
         'wouldUninstall' : 'Désinstallerait Tapir de {0}',
         'uninstalled' : 'Tapir désinstallé de {0}',
@@ -724,6 +727,7 @@ TEXTS = {
         'installed' : 'Se instaló {0} en {1}',
         'wouldInstallForMe' : 'Se instalaría {0} para ti en {1}',
         'installedForMe' : 'Se instaló {0} para ti en {1}',
+        'alreadyUpToDate' : 'Tapir {0} para Archicad {1} está actualizado en {2}: no se descargó nada (--reinstall lo vuelve a instalar)',
         'uninstalledForMe' : 'Se desinstaló tu Tapir de {0}',
         'wouldUninstall' : 'Se desinstalaría Tapir de {0}',
         'uninstalled' : 'Se desinstaló Tapir de {0}',
@@ -879,6 +883,7 @@ TEXTS = {
         'installed' : '{0} installato in {1}',
         'wouldInstallForMe' : 'Installerebbe {0} per te in {1}',
         'installedForMe' : '{0} installato per te in {1}',
+        'alreadyUpToDate' : 'Tapir {0} per Archicad {1} è aggiornato in {2}: nulla scaricato (--reinstall lo installa di nuovo)',
         'uninstalledForMe' : 'Il tuo Tapir è stato disinstallato da {0}',
         'wouldUninstall' : 'Disinstallerebbe Tapir da {0}',
         'uninstalled' : 'Tapir disinstallato da {0}',
@@ -1027,6 +1032,7 @@ TEXTS = {
         'installed' : '已将 {0} 安装到 {1}',
         'wouldInstallForMe' : '将为你把 {0} 安装到 {1}',
         'installedForMe' : '已为你把 {0} 安装到 {1}',
+        'alreadyUpToDate' : '{2} 中适用于 Archicad {1} 的 Tapir {0} 已是最新：未下载任何内容（--reinstall 会重新安装）',
         'uninstalledForMe' : '已从 {0} 卸载你的 Tapir',
         'wouldUninstall' : '将从 {0} 卸载 Tapir',
         'uninstalled' : '已从 {0} 卸载 Tapir',
@@ -1181,6 +1187,7 @@ TEXTS = {
         'installed' : '{0} を {1} にインストールしました',
         'wouldInstallForMe' : '{0} をあなた用に {1} にインストールする予定',
         'installedForMe' : '{0} をあなた用に {1} にインストールしました',
+        'alreadyUpToDate' : '{2} の Archicad {1} 用 Tapir {0} は最新です。何もダウンロードしていません（--reinstall で再インストールします）',
         'uninstalledForMe' : '{0} からあなたの Tapir をアンインストールしました',
         'wouldUninstall' : '{0} から Tapir をアンインストールする予定',
         'uninstalled' : '{0} から Tapir をアンインストールしました',
@@ -2248,8 +2255,10 @@ def AddToAddOnList (addOnList, location, version, targetPath, allUsersTapirPaths
 
 
 def InstallAddOnForMe (installation, downloadedFilePath, addOnList = None):
-    """Installs the downloaded add-on for the user who runs the installer.
-    Returns the path of the user's add-on, or raises InstallerError:
+    """Installs the downloaded add-on for the user who runs the installer;
+    without downloadedFilePath it keeps the user's add-on as it is and only
+    puts it on the add-on list. Returns the path of the user's add-on, or
+    raises InstallerError:
     AllUsersTapirError when a Tapir of the Add-Ons folder keeps it from
     loading, ArchicadRunningError while the Archicad runs (nothing is
     written then) and ArchicadNotStartedError when the Archicad has no
@@ -2264,7 +2273,8 @@ def InstallAddOnForMe (installation, downloadedFilePath, addOnList = None):
     # keeps its loaded add-on file locked on Windows.
     if IsArchicadRunning (installation):
         raise ArchicadRunningError (GetText ('closeArchicad', version))
-    CopyAddOnForMe (downloadedFilePath, targetPath)
+    if downloadedFilePath is not None:
+        CopyAddOnForMe (downloadedFilePath, targetPath)
     if addOnList is None:
         addOnList = CreateAddOnList ()
     location = addOnList.Find (version)
@@ -2372,6 +2382,37 @@ def GetInstalledAddOnPath (installation):
     if os.path.lexists (perUserAddOnPath):
         return perUserAddOnPath
     return None
+
+
+def GetUpToDateTapirPath (installation, releaseInfo, installMode):
+    # The Tapir that the install would replace, when it is the release's own
+    # version already, else None. For all users only a Tapir in the Tapir
+    # subfolder counts, with no copy of an earlier manual install beside it,
+    # which installing would remove.
+    latest = ParseTapirVersion (releaseInfo.get ('tag_name'))
+    if latest is None:
+        return None
+    if installMode == INSTALL_FOR_ME:
+        addOnPath = GetInstalledAddOnPath (installation)
+        return addOnPath if addOnPath is not None and ParseTapirVersion (ReadAddOnVersion (addOnPath)) == latest else None
+    if len (GetStrayTapirAddOnPaths (installation.addOnsFolderPath)) > 0:
+        return None
+    tapirFolderPath = os.path.join (installation.addOnsFolderPath, TAPIR_SUBFOLDER_NAME)
+    addOnPaths = GetStrayTapirAddOnPaths (tapirFolderPath)
+    if len (addOnPaths) != 1 or ParseTapirVersion (ReadAddOnVersion (addOnPaths[0])) != latest:
+        return None
+    return tapirFolderPath
+
+
+def KeepUpToDateAddOn (installation, releaseInfo, upToDatePath, dryRun, installMode = INSTALL_FOR_ALL_USERS):
+    """Downloads nothing for a Tapir that is the release's version already,
+    so a scheduled run of the installer fetches no file until a new release
+    is out. The user's own Tapir is put on the add-on list again, in case it
+    was taken off. Returns a human readable status string, or raises
+    InstallerError."""
+    if installMode == INSTALL_FOR_ME and not dryRun:
+        InstallAddOnForMe (installation, None)
+    return GetText ('alreadyUpToDate', GetReleaseVersionText (releaseInfo['tag_name']), installation.version, upToDatePath)
 
 
 def DownloadAndInstallAddOn (installation, releaseInfo, dryRun, progressCallback = None, installMode = INSTALL_FOR_ALL_USERS):
@@ -3609,18 +3650,25 @@ def RunConsoleInstaller (args):
         releaseInfo = GetLatestReleaseInfo ()
         print (GetText ('latestRelease', releaseInfo.get ('tag_name', '?')))
         exitCode = 0
+        installedAny = False
         for installation in installations:
             # A version that cannot be installed now is skipped, the others
-            # are installed.
+            # are installed. One that has the release's Tapir already is not
+            # downloaded again, unless --reinstall asks for it.
             try:
-                print (DownloadAndInstallAddOn (installation, releaseInfo, args.dryRun, installMode = installMode))
+                upToDatePath = None if args.reinstall else GetUpToDateTapirPath (installation, releaseInfo, installMode)
+                if upToDatePath is not None:
+                    print (KeepUpToDateAddOn (installation, releaseInfo, upToDatePath, args.dryRun, installMode = installMode))
+                else:
+                    print (DownloadAndInstallAddOn (installation, releaseInfo, args.dryRun, installMode = installMode))
+                    installedAny = True
             except ArchicadNotStartedError:
                 print (GetText ('consoleError', GetText ('startArchicadOnceConsole', installation.version)), file = sys.stderr)
                 exitCode = EXIT_CODE_START_ARCHICAD_ONCE
             except (ArchicadRunningError, AllUsersTapirError) as e:
                 print (GetText ('consoleError', e), file = sys.stderr)
                 exitCode = exitCode or 1
-        if not args.dryRun and exitCode == 0:
+        if not args.dryRun and exitCode == 0 and installedAny:
             print (GetText ('consoleDone'))
         return exitCode
     except InstallerError as e:
@@ -4632,6 +4680,7 @@ def Main ():
     parser.add_argument ('--allUsers', dest = 'allUsers', action = 'store_true', help = 'install for all users of this computer, into the Add-Ons folders (needs administrator rights)')
     parser.add_argument ('--uninstall', dest = 'uninstall', action = 'store_true', help = 'remove the installed Tapir Add-On instead of installing it')
     parser.add_argument ('--dryRun', dest = 'dryRun', action = 'store_true', help = 'detect and download only, do not modify the Add-Ons folders')
+    parser.add_argument ('--reinstall', dest = 'reinstall', action = 'store_true', help = 'console mode: download and install the add-on also when the installed one is the latest release already')
     parser.add_argument ('--mockRoot', dest = 'mockRootPath', type = str, default = None, help = 'detect installations under this folder instead of the real system locations (for testing)')
     # The legacy update script (archicad-addon/Tools/update_addon_and_restart_archicad.py) detects update mode by this option string in this file at a release tag: keep the option name and this file's path.
     parser.add_argument ('--addOnFile', dest = 'addOnFilePath', type = str, default = None, help = 'update mode: replace this Tapir Add-On (.apx file or .bundle folder) with the latest release (requires --versions with one version)')
