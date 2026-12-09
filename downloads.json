@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-09T02:27:40Z",
+ "generatedAt": "2026-12-09T03:35:28Z",
  "releases": [
   {
    "tag": "ac-addon-0.1.1",
@@ -622,7 +622,7 @@
     "TapirAddOn_AC27_Mac": 128,
     "TapirAddOn_AC27_Win": 413,
     "TapirAddOn_AC28_Mac": 188,
-    "TapirAddOn_AC28_Win": 696,
+    "TapirAddOn_AC28_Win": 697,
     "TapirAddOn_AC29_Mac": 569,
     "TapirAddOn_AC29_Win": 1266
    }
@@ -798,13 +798,13 @@
     "TapirAddOn_AC26_Mac": 53,
     "TapirAddOn_AC26_Win": 274,
     "TapirAddOn_AC27_Mac": 118,
-    "TapirAddOn_AC27_Win": 441,
+    "TapirAddOn_AC27_Win": 442,
     "TapirAddOn_AC28_Mac": 172,
-    "TapirAddOn_AC28_Win": 629,
+    "TapirAddOn_AC28_Win": 630,
     "TapirAddOn_AC29_Mac": 520,
-    "TapirAddOn_AC29_Win": 1091,
+    "TapirAddOn_AC29_Win": 1092,
     "TapirAddOn_AC30_Mac": 292,
-    "TapirAddOn_AC30_Win": 670,
+    "TapirAddOn_AC30_Win": 671,
     "TapirInstaller_Mac": 426,
     "TapirInstaller_Mac_<version>": 15,
     "TapirInstaller_Win": 1615,
@@ -837,21 +837,21 @@
    "tag": "2.2.0",
    "published": "2026-12-07T06:15:43Z",
    "files": {
-    "TapirAddOn_AC25_Mac": 253,
+    "TapirAddOn_AC25_Mac": 257,
     "TapirAddOn_AC25_Win": 128,
-    "TapirAddOn_AC26_Mac": 638,
-    "TapirAddOn_AC26_Win": 195,
-    "TapirAddOn_AC27_Mac": 966,
-    "TapirAddOn_AC27_Win": 358,
-    "TapirAddOn_AC28_Mac": 1019,
-    "TapirAddOn_AC28_Win": 457,
-    "TapirAddOn_AC29_Mac": 1107,
-    "TapirAddOn_AC29_Win": 733,
-    "TapirAddOn_AC30_Mac": 285,
-    "TapirAddOn_AC30_Win": 500,
+    "TapirAddOn_AC26_Mac": 654,
+    "TapirAddOn_AC26_Win": 196,
+    "TapirAddOn_AC27_Mac": 989,
+    "TapirAddOn_AC27_Win": 359,
+    "TapirAddOn_AC28_Mac": 1042,
+    "TapirAddOn_AC28_Win": 463,
+    "TapirAddOn_AC29_Mac": 1127,
+    "TapirAddOn_AC29_Win": 740,
+    "TapirAddOn_AC30_Mac": 288,
+    "TapirAddOn_AC30_Win": 506,
     "TapirInstaller_Mac": 383,
     "TapirInstaller_Mac_<version>": 5,
-    "TapirInstaller_Win": 1205,
+    "TapirInstaller_Win": 1215,
     "TapirInstaller_Win_<version>": 15
    }
   }

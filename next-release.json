@@ -147,6 +147,14 @@
     {
      "text": "GetAppCommands lists Archicad's menu commands and ExecuteAppCommand runs one that opens no dialog, such as Undo, Redo or Close, so a script or AI assistant can undo a step or close a window tab.",
      "highlight": false
+    },
+    {
+     "text": "The CreateAngleDimensions and ModifyAngleDimensions reference says that Archicad keeps the text-end anchor of the leader line only on a dimension text with a leader line, and the commands report it when it is not kept.",
+     "highlight": false
+    },
+    {
+     "text": "ModifyRailings now says why the default node of a railing that is not placed on an element stays static when you ask for isStatic false.",
+     "highlight": false
     }
    ],
    "count": 3
@@ -180,7 +188,12 @@
   "CreateAnalyticalLoadGroups refuses a load group without a name and CreateAnalyticalLoadCombinations a load factor whose load case does not exist, instead of creating them.",
   "SaveProject's error after a cancelled \"earlier version\" alert now names that cause, and its description says to save a project from an older Archicad to a new path first, as a save in place waits on that alert.",
   "GetCollisions gives the same answer from any window, instead of reporting joined walls as colliding with a Layout in front or under a renovation filter that hides one of them.",
-  "SetAnalyticalReleases says that the release of a beam or column needs a description for each of its ends when Archicad refuses one without them, instead of only that it failed."
+  "SetAnalyticalReleases says that the release of a beam or column needs a description for each of its ends when Archicad refuses one without them, instead of only that it failed.",
+  "GetModelExtent gives the model extent from the floor plan in Archicad 28 and 30 too, instead of asking you to open the 3D window first.",
+  "CloseWindows now says that Archicad cannot close its floor plan, 3D, section, layout and other windows through its API, instead of a bare \"Failed to close the window.\"",
+  "GetKeynoteAutoTexts and CreateKeynoteLabels answer with an error for a keynote item that does not exist, instead of returning tokens or placing a label for it.",
+  "DeleteAndReplaceAttributes, ReindexAttributes and the unused and missing attribute lists no longer warn that a new 3D Document that was never opened could not be checked.",
+  "CreateDrawings places a clipped Drawing of a view that stores its zoom with the view's origin at the given position also at a scale other than 1, instead of off to the side."
  ],
  "newScripts": [],
  "newCommands": [

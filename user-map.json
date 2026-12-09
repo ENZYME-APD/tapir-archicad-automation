@@ -1,8 +1,8 @@
 {
  "version": 1,
- "generatedAt": "2026-12-08T17:22:21Z",
+ "generatedAt": "2026-12-09T03:35:19Z",
  "totals": {
-  "people": 58,
+  "people": 59,
   "places": 52,
   "countries": 32
  },
@@ -30,6 +30,14 @@
    "countryCode": "HU",
    "lat": 47.5,
    "lon": 19.04,
+   "people": 2
+  },
+  {
+   "name": "Hawaii",
+   "country": "United States",
+   "countryCode": "US",
+   "lat": 19.59,
+   "lon": -155.43,
    "people": 2
   },
   {
@@ -120,14 +128,6 @@
    "countryCode": "NZ",
    "lat": -37.79,
    "lon": 175.28,
-   "people": 1
-  },
-  {
-   "name": "Hawaii",
-   "country": "United States",
-   "countryCode": "US",
-   "lat": 19.59,
-   "lon": -155.43,
    "people": 1
   },
   {
@@ -442,13 +442,13 @@
  ],
  "countries": [
   {
-   "name": "Germany",
-   "code": "DE",
-   "people": 5
-  },
-  {
    "name": "United States",
    "code": "US",
+   "people": 6
+  },
+  {
+   "name": "Germany",
+   "code": "DE",
    "people": 5
   },
   {
@@ -712,6 +712,14 @@
    "countryCode": "NZ",
    "lat": -37.79,
    "lon": 175.28,
+   "kind": "settlement"
+  },
+  "hawaiʻi": {
+   "name": "Hawaii",
+   "country": "United States",
+   "countryCode": "US",
+   "lat": 19.59,
+   "lon": -155.43,
    "kind": "settlement"
   },
   "hello (salut) de paris": null,
