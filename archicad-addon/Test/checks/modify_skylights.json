@@ -2,13 +2,8 @@
   "title": "ModifySkylights changes a skylight's settings, CreateSkylights takes the same keys, GetDetailsOfElements reads them back",
   "minTapir": "1.8.1",
   "minArchicad": "27",
+  "requiresEmpty": [ "Skylight" ],
   "steps": [
-    {
-      "id": "Archicad version",
-      "command": "API.GetProductInfo",
-      "creates": false,
-      "save": { "acVersion": "version" }
-    },
     {
       "id": "single-plane roof",
       "command": "CreateRoofs",
@@ -76,21 +71,24 @@
       ]
     },
     {
-      "id": "a skylight created with Symbolic Cut: created before Archicad 30 (CreateSkylights reads the display option back); Archicad 30 puts CutOnly, so the item fails and no skylight is left",
+      "id": "a skylight created with Symbolic Cut: Archicad puts CutOnly (Archicad 29 and 30 INT, 30 GER: #3814, #3759), so the item fails and the new skylight is deleted again",
       "command": "CreateSkylights",
       "params": {
         "skylightsData": [
           { "ownerId": { "guid": "${roof}" }, "anchorPosition": { "x": 2004, "y": 1006 }, "displayOption": "CutAll" }
         ]
       },
-      "expectAny": [
-        {
-          "name": "created with Symbolic Cut before Archicad 30; refused from Archicad 30, saying it kept CutOnly",
-          "cases": [
-            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "elements[0].elementId.guid", "exists": true } ],
-            [ { "expr": "${acVersion}", "gt": 29.5 }, { "path": "elements[0].error.message", "contains": "displayOption (it stored CutOnly)" } ]
-          ]
-        }
+      "expect": [
+        { "path": "elements[0].error.message", "contains": "displayOption (it stored CutOnly)", "name": "Symbolic Cut refused, saying Archicad kept CutOnly" }
+      ]
+    },
+    {
+      "id": "only the first skylight is there",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Skylight" },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "the refused skylight was deleted again" }
       ]
     },
     {
@@ -140,7 +138,7 @@
       ]
     },
     {
-      "id": "a new azimuth and the display options Outlines Only and Symbolic Cut: written before Archicad 30; Archicad 30 takes a skylight's azimuth from the slope of its owner and puts CutOnly for these two options, so the items fail",
+      "id": "a new azimuth, and the display options Outlines Only and Symbolic Cut: Archicad takes a skylight's azimuth from the slope of its owner and puts CutOnly for these options (Archicad 29 and 30 INT, 30 GER: #3814, #3759), so each item fails and puts the skylight back",
       "command": "ModifySkylights",
       "creates": false,
       "params": {
@@ -151,42 +149,30 @@
         ]
       },
       "expect": [
-        { "path": "executionResults", "len": 3, "name": "one result per item" }
-      ],
-      "expectAny": [
-        {
-          "name": "written before Archicad 30; from Archicad 30 refused, saying what Archicad kept",
-          "cases": [
-            [ { "expr": "${acVersion}", "lt": 30 },
-              { "path": "executionResults[0].success", "eq": true }, { "path": "executionResults[1].success", "eq": true }, { "path": "executionResults[2].success", "eq": true } ],
-            [ { "expr": "${acVersion}", "gt": 29.5 },
-              { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.code", "eq": -2130312311 },
-              { "path": "executionResults[0].error.message", "contains": "azimuthAngle (it stored 0," },
-              { "path": "executionResults[1].success", "eq": false }, { "path": "executionResults[1].error.code", "eq": -2130312311 },
-              { "path": "executionResults[1].error.message", "contains": "displayOption (it stored CutOnly)" },
-              { "path": "executionResults[2].success", "eq": false }, { "path": "executionResults[2].error.code", "eq": -2130312311 },
-              { "path": "executionResults[2].error.message", "contains": "displayOption (it stored CutOnly)" } ]
-          ]
-        }
+        { "path": "executionResults", "len": 3, "name": "one result per item" },
+        { "path": "executionResults[0].success", "eq": false, "name": "azimuth refused" },
+        { "path": "executionResults[0].error.code", "eq": -2130312311, "name": "azimuth refusal code" },
+        { "path": "executionResults[0].error.message", "contains": "azimuthAngle (it stored 0,", "name": "azimuth refusal says what Archicad kept" },
+        { "path": "executionResults[0].error.message", "contains": "The skylight was put back as it was.", "name": "azimuth item put back" },
+        { "path": "executionResults[1].success", "eq": false, "name": "Outlines Only refused" },
+        { "path": "executionResults[1].error.code", "eq": -2130312311, "name": "Outlines Only refusal code" },
+        { "path": "executionResults[1].error.message", "contains": "displayOption (it stored CutOnly)", "name": "Outlines Only refusal says what Archicad kept" },
+        { "path": "executionResults[1].error.message", "contains": "The skylight was put back as it was.", "name": "Outlines Only item put back" },
+        { "path": "executionResults[2].success", "eq": false, "name": "Symbolic Cut refused" },
+        { "path": "executionResults[2].error.code", "eq": -2130312311, "name": "Symbolic Cut refusal code" },
+        { "path": "executionResults[2].error.message", "contains": "displayOption (it stored CutOnly)", "name": "Symbolic Cut refusal says what Archicad kept" },
+        { "path": "executionResults[2].error.message", "contains": "The skylight was put back as it was.", "name": "Symbolic Cut item put back" }
       ]
     },
     {
-      "id": "what the skylight has after the azimuth and the display options",
+      "id": "the skylight as it was before the refused items",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${skylight}" } } ] },
-      "expectAny": [
-        {
-          "name": "azimuth 0.3 and Symbolic Cut before Archicad 30; from Archicad 30 the azimuth of the roof's slope (0) and CutOnly",
-          "cases": [
-            [ { "expr": "${acVersion}", "lt": 30 },
-              { "path": "detailsOfElements[0].details.azimuthAngle", "approx": 0.3, "tol": 1e-6 },
-              { "path": "detailsOfElements[0].details.displayOption", "eq": "CutAll" } ],
-            [ { "expr": "${acVersion}", "gt": 29.5 },
-              { "path": "detailsOfElements[0].details.azimuthAngle", "approx": 0.0, "tol": 1e-6 },
-              { "path": "detailsOfElements[0].details.displayOption", "eq": "CutOnly" } ]
-          ]
-        }
+      "expect": [
+        { "path": "detailsOfElements[0].details.azimuthAngle", "approx": 0.0, "tol": 1e-6, "name": "azimuth as before (the slope's, 0)" },
+        { "path": "detailsOfElements[0].details.displayOption", "eq": "AbstractAll", "name": "display option as before (AbstractAll), not CutOnly" },
+        { "path": "detailsOfElements[0].details.width", "approx": 1.2, "tol": 1e-6, "name": "width kept" }
       ]
     },
     {

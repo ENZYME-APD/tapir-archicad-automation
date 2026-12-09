@@ -9856,12 +9856,12 @@ GS::UniString SkylightDetailSchemaFields ()
         },
         "width": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
         "height": { "type": "number", "minimum": 0.0, "not": {"enum": [0.0]} },
-        "azimuthAngle": { "type": "number", "description": "Rotation angle of the skylight in the horizontal plane, measured clockwise, in radians (API_SkylightType::azimuthAngle). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (Archicad 30 keeps none; a new skylight is deleted again)." },
+        "azimuthAngle": { "type": "number", "description": "Rotation angle of the skylight in the horizontal plane, measured clockwise, in radians (API_SkylightType::azimuthAngle). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it: Archicad takes it from the slope of the owner and keeps no other (a new skylight is deleted again, a modified one put back)." },
         "elevationAngle": { "type": "number", "description": "Elevation angle of the owner's surface at the skylight, in radians (API_SkylightType::elevationAngle). Archicad may set it again from the owner roof or shell." },
         "reflected": { "type": "boolean", "description": "Mirror the skylight (API_OpeningBaseType::reflected)." },
         "oSide": { "type": "boolean", "description": "Mirror the skylight to its X axis (API_OpeningBaseType::oSide). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (a new skylight is deleted again)." },
         "refSide": { "type": "boolean", "description": "Mirror the skylight to its X axis, as oSide (API_OpeningBaseType::refSide). CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it (a new skylight is deleted again)." },
-        "displayOption": { "$ref": "#/DisplayOption", "description": "Floor Plan Display of the skylight. CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it: Archicad 30 refuses OutLinesOnly and CutAll for a skylight (a new skylight is deleted again)." },
+        "displayOption": { "$ref": "#/DisplayOption", "description": "Floor Plan Display of the skylight. CreateSkylights and ModifySkylights read it back and fail the item when Archicad did not keep it: Archicad puts CutOnly for OutLinesOnly and CutAll on a skylight (a new skylight is deleted again, a modified one put back)." },
         "pen": { "type": "integer", "minimum": 0, "maximum": 255, "description": "Pen of the skylight's floor plan symbol; used unless useObjectPens is true." },
         "lineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the skylight's floor plan symbol; used unless useObjectLineTypes is true." },
         "cutLineTypeId": { "$ref": "#/AttributeId", "description": "Line type of the cut lines of the skylight." },
@@ -10099,11 +10099,11 @@ GS::UniString GetSkylightSettingsNotKept (const API_Element& stored, const GS::O
     if (details.Get ("refSide", wanted) && stored.skylight.openingBase.refSide != wanted) {
         notKept += GS::UniString (" refSide (it stored ") + (stored.skylight.openingBase.refSide ? "true" : "false") + ")";
     }
-    // Archicad 30 (INT and GER) sets a skylight's azimuthAngle from the slope of its owner (0, pi/2,
-    // pi and 3pi/2 measured on roof planes rising to +y, +x and -y and on a shell) and keeps no other,
-    // through ACAPI_Element_Change, ACAPI_Element_ChangeParameters and a change of the whole element;
-    // it puts CutOnly for the display options it does not offer for a skylight (OutLinesOnly,
-    // CutAll). It reports no error, so they are read back (modify_skylights.json).
+    // Archicad (29 and 30 INT, 30 GER: #3814, #3759) sets a skylight's azimuthAngle from the slope of
+    // its owner (0, pi/2, pi and 3pi/2 measured on roof planes rising to +y, +x and -y and on a
+    // shell) and keeps no other, through ACAPI_Element_Change, ACAPI_Element_ChangeParameters and a
+    // change of the whole element; it puts CutOnly for the display options it does not offer for a
+    // skylight (OutLinesOnly, CutAll). It reports no error, so they are read back (modify_skylights.json).
     double wantedAzimuth = 0.0;
     if (details.Get ("azimuthAngle", wantedAzimuth) && std::abs (stored.skylight.azimuthAngle - wantedAzimuth) > 1e-6) {
         notKept += GS::UniString::Printf (" azimuthAngle (it stored %g, the direction of the owner's slope)", stored.skylight.azimuthAngle);
@@ -19530,9 +19530,9 @@ GS::ObjectState CreateMorphsCommand::Execute (const GS::ObjectState& parameters,
                 }
                 API_Element changedMorph = {};
                 changedMorph.header.guid = element.header.guid;
-                // Archicad 30 gives the whole morph the faces' surface when the body is written
-                // again (also with the material in the mask of that change): written once more,
-                // which keeps the faces' own surfaces.
+                // Archicad (29 and 30 INT, 30 GER: #3814, #3759) gives the whole morph the faces'
+                // surface when the body is written again (also with the material in the mask of that
+                // change): written once more, which keeps the faces' own surfaces, and read back.
                 if (GetOptionalObjectState (data, "surfaceId").HasValue () && ACAPI_Element_Get (&changedMorph) == NoError &&
 #ifdef ServerMainVers_2700
                     changedMorph.morph.material.value != element.morph.material.value) {
@@ -21354,7 +21354,7 @@ static bool OverridesWithSurface (const API_OverriddenAttribute& material);
 
 // Archicad works a slab's side surface out from its edges when the polygon memo is written, and
 // drops the override when the edges' surfaces differ (modify_slabs_edge_trims.json: seen in
-// Archicad 26 GER and 30 INT and GER). Written again with ACAPI_Element_Change, the side surface
+// Archicad 26 GER, 28 (#2570), 29 INT (#3814) and 30 INT and GER (#3759)). Written again with ACAPI_Element_Change, the side surface
 // `slab` has goes to the edges without a custom surface, which then read back overridden with it
 // and follow a later side surface, and the custom ones keep theirs. Written together with the
 // polygon memo, Archicad drops it again (Archicad 30 INT). After new edge surfaces (`always`) it
@@ -25547,7 +25547,7 @@ static bool ShellEdgeMaterialsKept (const API_Guid& guid, const ShellEdgeMateria
 // the first byte of a ruled shell's shellShape1, which needs the memo. The edge's trim and type,
 // read with ACAPI_Element_Get, are written back unchanged. The edges are read back: when Archicad
 // did not keep them, the whole shell is written with its polygons, then ACAPI_Element_ChangeParameters
-// is tried, and APIERR_REFUSEDPAR is returned when none kept them (Archicad 26 GER, 30 INT and GER).
+// is tried, and APIERR_REFUSEDPAR is returned when none kept them (Archicad 26 GER, 29 INT, 30 INT and GER).
 static GSErrCode WriteShellEdgeMaterials (const API_Guid& guid, const ShellEdgeMaterialsGiven& given)
 {
     API_Element element = {};
@@ -25662,7 +25662,7 @@ GS::Optional<GS::UniString> ModifyShellsCommand::GetInputParametersSchema () con
                         "sideMaterial": { "$ref": "#/OverriddenMaterial", "description": "Overrides the surface of the edges of the shell; overridden false clears the override." },
                         "bottomMaterial": { "$ref": "#/OverriddenMaterial", "description": "Overrides the surface of the other face of the shell (bottomMaterial of GetDetailsOfElements); overridden false clears the override." },
                         "materialsChained": { "type": "boolean", "description": "Whether the surface materials are chained, as GetDetailsOfElements reports it." },
-                        "edgeMaterials": { "$ref": "#/ShellEdgeMaterials", "description": "The custom surface of individual edges of the shell, as GetDetailsOfElements reports them. Only the edges given are written; overridden false clears an edge's custom surface. They are read back, and the item fails when Archicad did not keep them: Archicad 26 and 30 keep none (see the limits page)." },
+                        "edgeMaterials": { "$ref": "#/ShellEdgeMaterials", "description": "The custom surface of individual edges of the shell, as GetDetailsOfElements reports them. Only the edges given are written; overridden false clears an edge's custom surface. They are read back, and the item fails when Archicad did not keep them: Archicad 26, 29 and 30 keep none (see the limits page)." },
                         "extrusionVector": {
                             "$ref": "#/Coordinate3D",
                             "description": "Extruded shells only: the new direction and length of the extrusion, in base plane coordinates (as GetDetailsOfElements returns it). The profile, the base plane and the extrusion start are kept, so only the end of the shell moves. Cannot be given together with extrusionLength."
@@ -26775,6 +26775,7 @@ GS::ObjectState ModifySkylightsCommand::Execute (const GS::ObjectState& paramete
                 continue;
             }
 
+            const API_Element original = element;
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             bool changed = false;
@@ -26806,9 +26807,10 @@ GS::ObjectState ModifySkylightsCommand::Execute (const GS::ObjectState& paramete
                     notKept = GetSkylightSettingsNotKept (stored, item);
                 }
             }
-            // Archicad 30 ignores a new azimuthAngle and puts CutOnly for OutLinesOnly and CutAll.
-            // The other write paths are tried before the item fails: ACAPI_Element_ChangeParameters
-            // with the same mask, then ACAPI_Element_Change with the whole element.
+            // Archicad (29 and 30 INT, 30 GER) keeps no new azimuthAngle and puts CutOnly for
+            // OutLinesOnly and CutAll. The other write paths are tried before the item fails:
+            // ACAPI_Element_ChangeParameters with the same mask, then ACAPI_Element_Change with the
+            // whole element.
             if (!notKept.IsEmpty () && (item.Contains ("azimuthAngle") || item.Contains ("displayOption"))) {
                 API_Element fullMask = {};
                 ACAPI_ELEMENT_MASK_SETFULL (fullMask);
@@ -26823,7 +26825,27 @@ GS::ObjectState ModifySkylightsCommand::Execute (const GS::ObjectState& paramete
                     }
                 }
             }
-            results.Push (notKept.IsEmpty () ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept + "."));
+            if (notKept.IsEmpty ()) {
+                results.Push (CreateSuccessfulExecutionResult ());
+                continue;
+            }
+            // A refused item puts back what it wrote, and says so only when the read-back shows it.
+            API_Element putBack = original;
+            GS::UniString putBackText = " The skylight could not be put back as it was.";
+            if (ACAPI_Element_Change (&putBack, &mask, nullptr, 0, true) == NoError) {
+                API_Element stored = {};
+                stored.header.guid = element.header.guid;
+                if (ACAPI_Element_Get (&stored) == NoError &&
+                    std::abs (stored.skylight.azimuthAngle - original.skylight.azimuthAngle) <= 1e-6 &&
+                    stored.skylight.openingBase.displayOption == original.skylight.openingBase.displayOption &&
+                    stored.skylight.openingBase.oSide == original.skylight.openingBase.oSide &&
+                    stored.skylight.openingBase.refSide == original.skylight.openingBase.refSide &&
+                    std::abs (stored.skylight.openingBase.width - original.skylight.openingBase.width) <= 1e-6 &&
+                    std::abs (stored.skylight.openingBase.height - original.skylight.openingBase.height) <= 1e-6) {
+                    putBackText = " The skylight was put back as it was.";
+                }
+            }
+            results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept + "." + putBackText));
         }
     });
 }
