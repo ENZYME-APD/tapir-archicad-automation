@@ -57,7 +57,8 @@
         { "path": "detailsOfElements[0].details.edgeTypes", "len": 4, "name": "one edge type per edge" },
         { "path": "detailsOfElements[0].details.edgeTypes[0]", "eq": "Undefined" },
         { "path": "detailsOfElements[0].details.edgeTypes[2]", "eq": "Undefined" }
-      ]
+      ],
+      "save": { "trim3": "detailsOfElements[0].details.edgeTrims[3].trimType", "trimAngle3": "detailsOfElements[0].details.edgeTrims[3].angle" }
     },
     {
       "id": "a custom cut on the second edge, a vertical one on the first (the Archicad 30 INT Roof tool has perpendicular ones)",
@@ -127,7 +128,9 @@
         { "path": "detailsOfElements[0].details.edgeTypes[3]", "eq": "Undefined" },
         { "path": "detailsOfElements[0].details.edgeTrims[1].trimType", "eq": "CustomAngle", "name": "edge cut kept" },
         { "path": "detailsOfElements[0].details.edgeTrims[1].angle", "approx": 1.2, "name": "edge cut angle kept" },
-        { "path": "detailsOfElements[0].details.edgeTrims[0].trimType", "eq": "Vertical", "name": "other edge cut kept" },
+        { "path": "detailsOfElements[0].details.edgeTrims[0].trimType", "eq": "Vertical", "name": "first edge cut as set" },
+        { "path": "detailsOfElements[0].details.edgeTrims[3].trimType", "eq": "${trim3}", "name": "other edge cut kept (the last edge's, as the roof was created)" },
+        { "path": "detailsOfElements[0].details.edgeTrims[3].angle", "approx": "${trimAngle3}", "name": "other edge cut angle kept" },
         { "path": "detailsOfElements[0].details.polygonOutline", "len": 5, "name": "outline kept" },
         { "path": "detailsOfElements[0].details.polygonOutline[2].x", "approx": 906.0, "name": "corner kept (x)" },
         { "path": "detailsOfElements[0].details.polygonOutline[2].y", "approx": 904.0, "name": "corner kept (y)" },

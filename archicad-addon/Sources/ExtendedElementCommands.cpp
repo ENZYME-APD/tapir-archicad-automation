@@ -10099,11 +10099,14 @@ GS::UniString GetSkylightSettingsNotKept (const API_Element& stored, const GS::O
     if (details.Get ("refSide", wanted) && stored.skylight.openingBase.refSide != wanted) {
         notKept += GS::UniString (" refSide (it stored ") + (stored.skylight.openingBase.refSide ? "true" : "false") + ")";
     }
-    // Archicad 30 keeps no new azimuthAngle, nor the display options it does not offer for a
-    // skylight (OutLinesOnly, CutAll), and reports no error (modify_skylights.json).
+    // Archicad 30 (INT and GER) sets a skylight's azimuthAngle from the slope of its owner (0, pi/2,
+    // pi and 3pi/2 measured on roof planes rising to +y, +x and -y and on a shell) and keeps no other,
+    // through ACAPI_Element_Change, ACAPI_Element_ChangeParameters and a change of the whole element;
+    // it puts CutOnly for the display options it does not offer for a skylight (OutLinesOnly,
+    // CutAll). It reports no error, so they are read back (modify_skylights.json).
     double wantedAzimuth = 0.0;
     if (details.Get ("azimuthAngle", wantedAzimuth) && std::abs (stored.skylight.azimuthAngle - wantedAzimuth) > 1e-6) {
-        notKept += GS::UniString::Printf (" azimuthAngle (it stored %g)", stored.skylight.azimuthAngle);
+        notKept += GS::UniString::Printf (" azimuthAngle (it stored %g, the direction of the owner's slope)", stored.skylight.azimuthAngle);
     }
     GS::UniString wantedDisplayOption;
     if (details.Get ("displayOption", wantedDisplayOption) && ElemDisplayOptionToString (stored.skylight.openingBase.displayOption) != wantedDisplayOption) {
@@ -21336,11 +21339,14 @@ static GS::Optional<GS::UniString> ApplyPolygonEdgeSideMaterials (API_ElementMem
 static GS::Array<Int32> GetPolygonEdgeIndices (const API_ElementMemo& memo);
 static bool OverridesWithSurface (const API_OverriddenAttribute& material);
 
-// As for a roof (ModifyRoofs): Archicad 30 works a slab's side surface out from its edges when the
-// polygon memo is written, and drops the override when the edges' surfaces differ. Written again,
-// the side surface `slab` has goes to the edges without a custom surface (which then read back
-// with it), and the custom ones keep theirs. Changes nothing when Archicad kept it.
-static GSErrCode KeepSlabSideMaterial (const API_Element& slab)
+// As for a roof (ModifyRoofs): Archicad works a slab's side surface out from its edges when the
+// polygon memo is written, and drops the override when the edges' surfaces differ (seen in
+// Archicad 26 GER and 30 INT and GER, modify_slabs_edge_trims.json). Written again, the side
+// surface `slab` has goes to the edges without a custom surface (which then read back overridden
+// with it), and the custom ones keep theirs. After new edge surfaces (`always`) it is written
+// again in every case, as ModifyRoofs does, so those edges read back the same in every version;
+// after a new polygon only when Archicad dropped it.
+static GSErrCode KeepSlabSideMaterial (const API_Element& slab, bool always)
 {
     if (!OverridesWithSurface (slab.slab.sideMat)) {
         return NoError;
@@ -21348,7 +21354,7 @@ static GSErrCode KeepSlabSideMaterial (const API_Element& slab)
     API_Element stored = {};
     stored.header.guid = slab.header.guid;
     GSErrCode err = ACAPI_Element_Get (&stored);
-    if (err != NoError || OverridesWithSurface (stored.slab.sideMat)) {
+    if (err != NoError || (!always && OverridesWithSurface (stored.slab.sideMat))) {
         return err;
     }
     stored.slab.sideMat = slab.slab.sideMat;
@@ -21648,7 +21654,7 @@ GS::ObjectState ModifySlabsCommand::Execute (const GS::ObjectState& parameters, 
                     results.Push (CreateFailedExecutionResult (err, hasEdgeSideMaterials ? "Failed to modify the edges of the slab." : "Failed to modify the edge trims of the slab."));
                     continue;
                 }
-                err = KeepSlabSideMaterial (element);
+                err = KeepSlabSideMaterial (element, hasEdgeSideMaterials);
                 if (err != NoError) {
                     results.Push (CreateFailedExecutionResult (err, "Failed to keep the side surface of the slab after writing its edges."));
                     continue;
@@ -21734,7 +21740,7 @@ GS::ObjectState ModifySlabsCommand::Execute (const GS::ObjectState& parameters, 
                     results.Push (CreateFailedExecutionResult (err, "Failed to modify slab geometry."));
                     continue;
                 }
-                err = KeepSlabSideMaterial (element);
+                err = KeepSlabSideMaterial (element, false);
                 if (err != NoError) {
                     results.Push (CreateFailedExecutionResult (err, "Failed to keep the side surface of the slab after writing its polygon."));
                     continue;
@@ -25579,6 +25585,14 @@ static GSErrCode WriteShellEdgeMaterials (const API_Guid& guid, const ShellEdgeM
     if (err != NoError) {
         return err;
     }
+    if (ShellEdgeMaterialsKept (guid, given)) {
+        return NoError;
+    }
+    // The last write path: ACAPI_Element_ChangeParameters with the edges' mask.
+    err = ACAPI_Element_ChangeParameters ({ guid }, &element, nullptr, &mask);
+    if (err != NoError) {
+        return err;
+    }
     return ShellEdgeMaterialsKept (guid, given) ? NoError : APIERR_REFUSEDPAR;
 }
 
@@ -26776,6 +26790,23 @@ GS::ObjectState ModifySkylightsCommand::Execute (const GS::ObjectState& paramete
                     notKept = " (the skylight could not be read back)";
                 } else {
                     notKept = GetSkylightSettingsNotKept (stored, item);
+                }
+            }
+            // Archicad 30 ignores a new azimuthAngle and puts CutOnly for OutLinesOnly and CutAll.
+            // The other write paths are tried before the item fails: ACAPI_Element_ChangeParameters
+            // with the same mask, then ACAPI_Element_Change with the whole element.
+            if (!notKept.IsEmpty () && (item.Contains ("azimuthAngle") || item.Contains ("displayOption"))) {
+                API_Element fullMask = {};
+                ACAPI_ELEMENT_MASK_SETFULL (fullMask);
+                for (int attempt = 0; attempt < 2 && !notKept.IsEmpty (); ++attempt) {
+                    const GSErrCode retryErr = attempt == 0 ?
+                        ACAPI_Element_ChangeParameters ({ element.header.guid }, &element, nullptr, &mask) :
+                        ACAPI_Element_Change (&element, &fullMask, nullptr, 0, true);
+                    API_Element stored = {};
+                    stored.header.guid = element.header.guid;
+                    if (retryErr == NoError && ACAPI_Element_Get (&stored) == NoError) {
+                        notKept = GetSkylightSettingsNotKept (stored, item);
+                    }
                 }
             }
             results.Push (notKept.IsEmpty () ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept + "."));

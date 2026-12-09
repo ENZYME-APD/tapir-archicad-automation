@@ -4,6 +4,12 @@
   "requiresEmpty": [ "Shell" ],
   "steps": [
     {
+      "id": "Archicad version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "save": { "acVersion": "version" }
+    },
+    {
       "id": "two surfaces of the project",
       "command": "GetAttributesByType",
       "creates": false,
@@ -82,13 +88,12 @@
         { "path": "executionResults[1].success", "eq": false, "name": "overridden edge without attributeId refused" },
         { "path": "executionResults[2].success", "eq": false, "name": "unknown edge surface refused" }
       ],
-      "save": { "edgesWritten": "executionResults[0].success" },
       "expectAny": [
         {
-          "name": "edges written, or the item says Archicad did not keep them (Archicad 30 ignores the edge surfaces of a shell)",
+          "name": "edges written before Archicad 30; refused from Archicad 30, which ignores the edge surfaces of a shell",
           "cases": [
-            [ { "path": "executionResults[0].success", "eq": true } ],
-            [ { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "did not keep" } ]
+            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "executionResults[0].success", "eq": true } ],
+            [ { "expr": "${acVersion}", "gt": 29.5 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.code", "eq": -2130312311 }, { "path": "executionResults[0].error.message", "eq": "Archicad did not keep the shell's edge surfaces (edgeMaterials)." } ]
           ]
         }
       ]
@@ -107,12 +112,12 @@
       ],
       "expectAny": [
         {
-          "name": "the begin profile edges and the first side edge have surface B when ModifyShells said so, else none",
+          "name": "the begin profile edges and the first side edge have surface B before Archicad 30, else none (refused)",
           "cases": [
-            [ { "expr": "${edgesWritten}", "eq": 1 },
+            [ { "expr": "${acVersion}", "lt": 30 },
               { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.overridden", "eq": true }, { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.attributeId.guid", "eq": "${surfB}" },
               { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": true }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfB}" } ],
-            [ { "expr": "${edgesWritten}", "eq": 0 },
+            [ { "expr": "${acVersion}", "gt": 29.5 },
               { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.overridden", "eq": false }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": false } ]
           ]
         }
@@ -146,10 +151,10 @@
       ],
       "expectAny": [
         {
-          "name": "the first side edge keeps surface B when it was written, else it has none",
+          "name": "the first side edge keeps surface B before Archicad 30, else none",
           "cases": [
-            [ { "expr": "${edgesWritten}", "eq": 1 }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": true }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfB}" } ],
-            [ { "expr": "${edgesWritten}", "eq": 0 }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": false } ]
+            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": true }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfB}" } ],
+            [ { "expr": "${acVersion}", "gt": 29.5 }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": false } ]
           ]
         }
       ]
@@ -172,13 +177,12 @@
           }
         ]
       },
-      "save": { "lastEdgeWritten": "executionResults[0].success" },
       "expectAny": [
         {
-          "name": "faces and edge written, or the item says Archicad did not keep the edge",
+          "name": "faces and edge written before Archicad 30; from Archicad 30 the faces written and the edge refused",
           "cases": [
-            [ { "path": "executionResults[0].success", "eq": true } ],
-            [ { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "Modified the shell, but Archicad did not keep its edge surfaces" } ]
+            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "executionResults[0].success", "eq": true } ],
+            [ { "expr": "${acVersion}", "gt": 29.5 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.code", "eq": -2130312311 }, { "path": "executionResults[0].error.message", "eq": "Modified the shell, but Archicad did not keep its edge surfaces (edgeMaterials)." } ]
           ]
         }
       ]
@@ -200,17 +204,17 @@
       ],
       "expectAny": [
         {
-          "name": "the last side edge has surface B (written after the side surface) when ModifyShells said so",
+          "name": "the last side edge has surface B (written after the side surface) before Archicad 30",
           "cases": [
-            [ { "expr": "${lastEdgeWritten}", "eq": 1 }, { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.overridden", "eq": true }, { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.attributeId.guid", "eq": "${surfB}" } ],
-            [ { "expr": "${lastEdgeWritten}", "eq": 0 }, { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.attributeId.guid", "ne": "${surfB}" } ]
+            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.overridden", "eq": true }, { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.attributeId.guid", "eq": "${surfB}" } ],
+            [ { "expr": "${acVersion}", "gt": 29.5 }, { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.attributeId.guid", "eq": "${surfA}", "name": "the side surface" } ]
           ]
         },
         {
-          "name": "the first side edge keeps surface B (the side surface did not replace it) when it was written",
+          "name": "the first side edge keeps surface B (the side surface did not replace it) before Archicad 30",
           "cases": [
-            [ { "expr": "${edgesWritten}", "eq": 1 }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": true }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfB}" } ],
-            [ { "expr": "${edgesWritten}", "eq": 0 }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "ne": "${surfB}" } ]
+            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": true }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfB}" } ],
+            [ { "expr": "${acVersion}", "gt": 29.5 }, { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfA}" } ]
           ]
         }
       ]
