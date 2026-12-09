@@ -1,7 +1,7 @@
 {
   "title": "CreateHotlinkNodes reports a name Archicad does not apply: Archicad names the node after its file (Archicad 28 to 30), which the error says and GetHotlinks returns once an instance is placed",
-  "minTapir": "2.1.1",
-  "minArchicad": "27",
+  "minTapir": "2.2.1",
+  "minArchicad": "28",
   "steps": [
     {
       "id": "floor plan of the first story",

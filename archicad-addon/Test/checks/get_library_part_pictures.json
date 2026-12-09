@@ -1,6 +1,6 @@
 {
   "title": "GetLibraryPartPictures finds a library part by the fileName and documentName GetAvailableLibraryParts lists, and returns the pictures it read with an error field for a section it could not read (#3144)",
-  "minTapir": "2.0.2",
+  "minTapir": "2.2.1",
   "minArchicad": "28",
   "requiresEmpty": [],
   "steps": [

@@ -1,6 +1,6 @@
 {
   "title": "CreateLibraryPartFromElements moves the 2D symbol to the elements' bounding box minimum or the given origin, so a placed object is drawn at its insertion point (#3508)",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "circle far from the project origin",

@@ -1,6 +1,6 @@
 {
   "title": "CreateHotlinkInstances places a module node at an origin and refuses a missing node and layer, ChangeHotlinkInstances moves, rotates, mirrors and flags it, GetHotlinkProxyElementTable maps its wall back to the source wall",
-  "minTapir": "1.8.0",
+  "minTapir": "2.2.1",
   "minArchicad": "27",
   "steps": [
     {

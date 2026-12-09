@@ -557,20 +557,26 @@ GS::ObjectState DeleteEmbeddedLibraryItemsCommand::Execute (const GS::ObjectStat
     std::stable_sort (deepestFirst.begin (), deepestFirst.end (), [&] (const ItemToDelete& a, const ItemToDelete& b) {
         return Depth (a.location) > Depth (b.location);
     });
-    bool folderDeleted = false;
+    GS::Array<UIndex> foldersTried;
     for (const ItemToDelete& item : deepestFirst) {
         if (ItemExists (item.location)) {
-            const bool isFolder = IO::Folder (item.location).GetStatus () == NoError;
+            if (IO::Folder (item.location).GetStatus () == NoError) {
+                foldersTried.Push (item.inputIndex);
+            }
             DeleteOneByOne (item);
-            folderDeleted = folderDeleted || (isFolder && !ItemExists (item.location));
         }
     }
-    // After a folder of the embedded library is deleted, the Library Manager's folder cache still
-    // holds it, and the next library part Archicad saves (CreateLibraryParts) crashed Archicad 30 in
-    // LM::Folder::GetFolderId under LibPartHandlerRegistry::RefreshFolderCache. Loading the libraries
-    // again rebuilds that cache.
-    if (folderDeleted) {
-        ACAPI_ProjectOperation_ReloadLibraries ();
+    // After a folder of the embedded library is deleted (or a delete of it was tried), the Library
+    // Manager's folder cache may still hold it, and the next library part Archicad saves
+    // (CreateLibraryParts) crashed Archicad 30 in LM::Folder::GetFolderId under
+    // LibPartHandlerRegistry::RefreshFolderCache. Loading the libraries again rebuilds that cache.
+    if (!foldersTried.IsEmpty ()) {
+        const GSErrCode reloadErr = ACAPI_ProjectOperation_ReloadLibraries ();
+        if (reloadErr != NoError) {
+            for (UIndex inputIndex : foldersTried) {
+                results[inputIndex] = CreateFailedExecutionResult (reloadErr, "The folder was deleted, or a delete of it was tried, but the libraries were not loaded again afterwards, so Archicad may still hold the folder: reload them (ReloadLibraries) before a library part is saved.");
+            }
+        }
     }
 
     for (const GS::ObjectState& result : results) {
@@ -937,7 +943,9 @@ static GS::Optional<GS::ObjectState> CreateLibraryPart (const GS::ObjectState& l
     IO::Location outputFileLoc = embeddedLibraryFolder;
     outputFileLoc.AppendToLocal (IO::RelativeLocation (relativePath));
 
+    bool replacedExisting = false;
     if (IO::File (outputFileLoc, IO::File::OnNotFound::Fail).GetStatus () == NoError) {
+        replacedExisting = true;
         if (!overwriteExisting) {
             return CreateErrorResponse (APIERR_NAMEALREADYUSED, "A library part file already exists on this path in the embedded library; set overwriteExisting to replace it.");
         }
@@ -1077,7 +1085,12 @@ static GS::Optional<GS::ObjectState> CreateLibraryPart (const GS::ObjectState& l
         } else {
             message += GS::UniString::Printf (" Deleting it failed: delete '%T' with DeleteEmbeddedLibraryItems.", relativePath.ToPrintf ());
         }
+#else
+        message += GS::UniString::Printf (" The file stays at '%T' in the embedded library.", relativePath.ToPrintf ());
 #endif
+        if (replacedExisting) {
+            message += " The library part that was on this path before was deleted (overwriteExisting).";
+        }
         return CreateErrorResponse (APIERR_BADPARS, message);
     }
 
@@ -5961,6 +5974,7 @@ GS::ObjectState SearchLibraryPartsCommand::Execute (const GS::ObjectState& param
 
     API_LibPart ancestor = {};
     CHTruncate (ancestorUnId.ToCStr ().Get (), ancestor.ownUnID, sizeof (ancestor.ownUnID));
+
     // The API fills at most 50 results.
     constexpr Int32 maxResults = 50;
     API_LibPart results[maxResults] = {};

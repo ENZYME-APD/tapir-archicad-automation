@@ -453,8 +453,9 @@ static GSErrCode GetDirectMembersOfGroup (const API_Guid& groupGuid, GS::Array<A
         return err;
     }
     GS::Array<API_Guid> allElemGuids;
-    if (ACAPI_Grouping_GetAllGroupedElems (groupGuid, &allElemGuids) != NoError) {
-        return NoError;
+    err = ACAPI_Grouping_GetAllGroupedElems (groupGuid, &allElemGuids);
+    if (err != NoError) {
+        return err;
     }
     for (const API_Guid& elemGuid : allElemGuids) {
         if (members.Contains (elemGuid)) {
@@ -534,7 +535,7 @@ GS::ObjectState GetElementsOfGroupsCommand::Execute(const GS::ObjectState& param
         [] (const API_Guid& groupGuid, GS::Array<API_Guid>& elemGuids, GS::UniString& errorMessage) -> GSErrCode {
             const GSErrCode err = GetDirectMembersOfGroup (groupGuid, elemGuids);
             if (err != NoError) {
-                errorMessage = "Failed to get the elements of the group.";
+                errorMessage = "Failed to get the elements of the group, or of the groups nested in it.";
             }
             return err;
         });

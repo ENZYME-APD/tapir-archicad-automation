@@ -485,13 +485,6 @@
       ]
     },
     {
-      "id": "an Object of the loaded library",
-      "command": "GetAvailableLibraryParts",
-      "creates": false,
-      "params": { "filterByTypeId": "Object" },
-      "save": { "objectParent": "libraryParts[0].guid" }
-    },
-    {
       "id": "an own object library part",
       "command": "CreateLibraryParts",
       "creates": false,

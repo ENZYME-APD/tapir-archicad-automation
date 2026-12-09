@@ -1,6 +1,6 @@
 {
   "title": "Finding and inspecting library parts with the Library Manager: FindLibraryParts, GetLibraryPartDetails and GetLibraryPartFileInfo on a parent and a child part of the embedded library",
-  "minTapir": "1.8.1",
+  "minTapir": "2.2.1",
   "minArchicad": "28",
   "requiresEmpty": [],
   "steps": [

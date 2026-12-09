@@ -1,6 +1,6 @@
 {
   "title": "Library part editing: parameters, scripts, metadata, custom sections, pictures and CreateLibraryPart",
-  "minTapir": "1.8.1",
+  "minTapir": "2.2.1",
   "minArchicad": "28",
   "requiresEmpty": [],
   "steps": [

@@ -1,6 +1,6 @@
 {
   "title": "Finding and inspecting library parts: a parent and a child part of the embedded library through the library part commands of the classic API",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "minArchicad": "27",
   "requiresEmpty": [],
   "steps": [
