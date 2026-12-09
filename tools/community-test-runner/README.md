@@ -172,7 +172,8 @@ what Archicad answered and that its Add-On Manager shows whether TapirAddOn is l
 not that a dialog waits.
 
 **Unsaved work from a crash.** After a crash, or when it is closed by force, Archicad keeps the open
-project in its AutoSave folder (`AutoSave-<version>`, `-1`, `-2` … per open Archicad, in your
+project in its AutoSave folder (`AutoSave-<version>`, or `AutoSave-Archicad-<version>` as Archicad 30
+names it, `-1`, `-2` … per open Archicad, in your
 `Graphisoft` folder: `C:\Users\<you>\Graphisoft` by default) and empties it on a normal quit, also after
 "Don't Save". Started with a template, as the runner starts it, that Archicad first asks whether to open
 the recovered project, and declining deletes it for good. So the runner does not start an Archicad
@@ -180,7 +181,8 @@ whose AutoSave folder holds files: a pass skips it with a note, and the window s
 as a warning. Start that Archicad yourself, open the recovered project and save it (or close it
 without saving if you don't need it); the next pass tests it again. An AutoSave folder moved in
 *Options > Work Environment > Data Safety* is named with `"autoSaveFolder"` in that Archicad's
-configuration (the folder that holds the `AutoSave-<version>` folders, or a list of them). What the
+configuration (the folder that holds the `AutoSave-<version>` or `AutoSave-Archicad-<version>` folders,
+or a list of them). What the
 Archicad a test started leaves there, when the runner closes it by force or it crashes, is the test's
 own empty project: after the test the runner moves it to `autosave-of-tests` in its state folder
 (the last five are kept), but only when that test found the folder empty and no Archicad of that
@@ -335,11 +337,22 @@ A pull request adds a JSON file to `archicad-addon/Test/checks/`. Example:
   `approx` (+ `tol`), `lt`, `gt`, `len`, `contains` (a text in a string, or a value among the
   items a `[*]` path gives), `exists`; `name` labels the row. The
   expected value may use `${name}` too (`"eq": "${surface}"`).
+- `expectAny`: a list of `{"name": ..., "cases": [[rules], [rules]]}`, each one row that passes when every
+  rule of any one case passes, for a command whose honest answer depends on what Archicad did
+  (`close_project.json`: `CloseProject` closes Archicad's only project on Windows and keeps it on macOS, so
+  the check accepts success with no project open after, or a refusal with the same project still open).
+  A rule in a case may be an `expr` over a value an earlier step saved. Older runners skip the key.
+- `allowEnvelopeError: true` keeps a step going when Archicad refuses the command itself (its answer is
+  then `{"__envelopeError__": {"code": ..., "message": ...}}`, e.g. code 4001 with no project open);
+  otherwise such an answer fails the step and ends the check.
 - Every element a step creates is deleted at the end; set `"creates": false` on steps that
   don't create anything. `teardown` steps run last. After each check the runner also deletes the
   elements of the `requiresEmpty` types that were not in the project when the run started, so an
   element one check could not delete does not stop the later ones at `scratch project`; the result
   names the check that left it ("it left 1 Wall element(s) behind") in its list of check files.
+  A check that closes the project (`CloseProject` closes Archicad's only project on Windows) is
+  followed by `NewProject`, so the later checks still run; its list entry says so ("it closed the
+  runner's project"). That project takes the template of Archicad's New Project settings.
 - Checks run on every language version of Archicad, each with its own template and defaults (stair
   rules, pens, layers, units). Send every value the result depends on, and prefer differences
   (one more riser adds the going) over absolute values (the run is 4.15 m), which a template can shift.
@@ -448,7 +461,8 @@ The runner installs native code from a pull request. Hence:
 ## Not verified yet
 
 - Unsaved work from a crash: the AutoSave folder's name and place come from Graphisoft's support
-  articles, not from a machine; on macOS the runner looks in `~/Graphisoft` too, which is not
+  articles and one Windows machine (Archicad 26 wrote `AutoSave-26`, Archicad 30 `AutoSave-Archicad-30`
+  and `AutoSave-Archicad-30-1`, #3850); on macOS the runner looks in `~/Graphisoft` too, which is not
   confirmed. A tester saw the recovery dialog on Windows.
 - `once`/`poll`/`test` posting end to end: no pull request carries the `needs-test` label yet,
   and bot pull requests get no build today; the build check has to be dispatched for them.

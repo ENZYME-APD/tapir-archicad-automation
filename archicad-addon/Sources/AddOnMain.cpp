@@ -25,6 +25,7 @@
 #include "ShareDialog.hpp"
 
 #include "ApplicationCommands.hpp"
+#include "AppCommandCommands.hpp"
 #include "BatchCommands.hpp"
 #include "ScriptUICommands.hpp"
 #include "DialogCommands.hpp"
@@ -356,6 +357,14 @@ GSErrCode Initialize (void)
         err |= RegisterCommand<ChangeWindowCommand> (
             applicationCommands, "1.3.1",
             "Changes the current (active) window to the given window. A databaseId on its own is enough; the window type is taken from the database. The databaseId of a worksheet or detail whose window was never opened opens its Project Map item instead (from Archicad 27). With windowType 'FloorPlan' and a storyIndex it also activates that story on the floor plan. windowType 'Report' on its own opens the Session Report window (from Archicad 26); its text cannot be read through the Archicad API."
+        );
+        err |= RegisterCommand<GetAppCommandsCommand> (
+            applicationCommands, "2.2.1",
+            "Lists Archicad's menu commands (its command table, the commands of add-ons included) with their id, menu text, category, whether they are enabled or ticked now and whether they open a dialog, optionally only those whose text contains a given text. ExecuteAppCommand runs one by its id."
+        );
+        err |= RegisterCommand<ExecuteAppCommandCommand> (
+            applicationCommands, "2.2.1",
+            "Runs one of Archicad's menu commands by the id GetAppCommands returns, as a click on its menu item would, e.g. Undo, Redo or Window > Close Tab (the current tab). Archicad runs it after answering, so the next call sees its result. Given the menu text GetAppCommands returned (e.g. 'Undo Create Morph'), it runs the command only while the text is still the same, so an Undo can't take back another script's step. A command that is not enabled now, or whose menu text ends with an ellipsis because it opens a dialog, is refused, and so are File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, Close Tab while the Floor Plan is current (its tab is the project window) and any command while a dialog is open: a modal dialog would stop Archicad answering any call until someone closes it."
         );
         err |= RegisterCommand<GetContainingDatabasesCommand> (
             applicationCommands, "1.7.3",
@@ -746,7 +755,7 @@ GSErrCode Initialize (void)
         CommandGroup elementCommands ("Element Commands");
         err |= RegisterCommand<GetSelectedElementsCommand> (
             elementCommands, "0.1.0",
-            "Gets the list of the currently selected elements."
+            "Gets the list of the currently selected elements, of every type, MEP elements among them: the built-in API.GetSelectedElements leaves MEP elements out (an empty list while only an MEP route is selected)."
         );
         err |= RegisterCommand<GetElementsByTypeCommand> (
             elementCommands, "1.0.7",
@@ -754,7 +763,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetAllElementsCommand> (
             elementCommands, "1.0.7",
-            "Returns the identifier of all elements on the plan. Use the optional filter parameter for filtering. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless the IncludeSubElemObjects filter is given. Without databases it lists the current database: in a section or elevation window the model elements that the window shows (and its own 2D elements); pass the floor plan's database (GetDatabases) to list every model element."
+            "Returns the identifier of all elements on the plan. Use the optional filter parameter for filtering. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless the IncludeSubElemObjects filter is given. Without databases it lists the current database: in a section or elevation window the model elements that the window shows (and its own 2D elements); pass the floor plan's database (GetDatabases) to list every model element. MEP elements are listed too, which the built-in API.GetAllElements leaves out."
         );
         err |= RegisterCommand<GetModelSummaryCommand> (
             elementCommands, "2.2.0",
@@ -1050,7 +1059,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetCollisionsCommand> (
             elementCommands, "1.2.2",
-            "Detect collisions between the given two groups of elements."
+            "Detect collisions between the given two groups of elements. The answer is the same from any window: it is computed in the floor plan under the first renovation filter of the project that shows every given element (with wall joins and priority-based cuts, which Archicad leaves out on a Layout and under a filter that hides one of the elements), and every window keeps its renovation filter; it fails when no filter of the project shows every element. With a Layout, Worksheet or Detail in front, or a section, elevation or 3D document that is not Auto-rebuild Model, the plan's filter can't be changed (Archicad opens a modal warning), so the answer is the plan's under its own filter, and the command fails when that filter hides one of the elements."
         );
         err |= RegisterCommand<HighlightElementsCommand> (
             elementCommands, "1.0.3",

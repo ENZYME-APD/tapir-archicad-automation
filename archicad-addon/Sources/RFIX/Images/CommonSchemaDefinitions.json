@@ -6613,6 +6613,33 @@
         },
         "additionalProperties": false
     },
+    "AppCommandId": {
+        "type": "object",
+        "description": "The identifier of a command of Archicad's command table (a menu item), as GetAppCommands returns it. The ids of Archicad's own commands do not depend on its language.",
+        "properties": {
+            "commandId": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The command's number."
+            },
+            "developerId": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The developer id of the add-on that adds the command; 0 for Archicad's own commands."
+            },
+            "productId": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The local id of the add-on that adds the command; 0 for Archicad's own commands."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "commandId",
+            "developerId",
+            "productId"
+        ]
+    },
     "WindowType": {
         "type": "string",
         "description": "The type of a window.",
