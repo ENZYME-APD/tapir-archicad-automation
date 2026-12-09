@@ -1910,6 +1910,18 @@ class GitHub:
         return any(c["user"]["login"] == login and c["body"].startswith(needle) and f" build {sha[:7]} " in c["body"]
                    for c in self.reports(number))
 
+    def failed_tests(self, sha: str) -> list[str]:
+        """The archicad-test/AC<version> statuses of this commit that failed (archicad_test_status.yml), e.g.
+        ["AC30"]. Any failure keeps auto-merge from merging the commit, so more results for it change nothing
+        until a new commit comes (failed_already); [] when GitHub does not answer."""
+        try:
+            statuses = self._request(f"commits/{sha}/status?per_page=100").get("statuses", [])
+        except (OSError, ValueError, RuntimeError):
+            return []
+        return sorted((s["context"].split("/", 1)[1] for s in statuses
+                       if str(s.get("context", "")).startswith("archicad-test/") and s.get("state") == "failure"),
+                      key=lambda v: int(re.sub(r"\D", "", v) or 0))
+
     def login(self) -> str:
         return self._request("https://api.github.com/user")["login"]
 
@@ -2481,6 +2493,15 @@ def member_places(gh: GitHub, labelled: dict[int, dict], members: list[int], hol
     return places
 
 
+def failed_already(gh: GitHub, sha: str) -> list[str]:
+    """The versions this commit already failed the Archicad test on (GitHub.failed_tests). An automatic pass
+    tests it no further, alone or in a combined build: one failure keeps it from merging, and the next commit
+    is tested again. A tester's runner spent about 75 minutes of AC29 and AC27 on a combined build whose 15
+    members could not merge any more (#3904, 9 Dec): nine had failed alone on AC30 in the meantime."""
+    failed = gh.failed_tests(sha)
+    return failed if isinstance(failed, list) else []
+
+
 def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login: str, post: bool,
                 every: bool = False, retest: bool = False, control: Control = NO_CONTROL,
                 place: tuple[int, int] | None = None, blockers=frozenset(),
@@ -2510,6 +2531,11 @@ def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login
         members = [n for n in members if not gh.already_reported(n, bundle["members"][n], ac["version"], login)]
         if not members:
             return outcome(pull, ac, "skipped", f"every member already has a result from you on AC{ac['version']}")
+    # Nor a member whose head already failed the Archicad test on some version: it cannot merge from more results.
+    if not retest:
+        members = [n for n in members if not failed_already(gh, bundle["members"][n])]
+        if not members:
+            return outcome(pull, ac, "skipped", "every member already failed the Archicad test at its head")
     # A check belongs to the members it is an own or a related check of; a member run with every check
     # (see selection) is in whole
     owners: dict[str, set[int]] = {}
@@ -2989,6 +3015,9 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
                                      place, blockers, [str(a["version"]) for a in ready])
             elif members_wait and (why := waits_for_bundle(gh, cfg, pull, list(bundles.values()), states, ac, login)):
                 result = outcome(pull, ac, "skipped", why)
+            elif not retest and (failed := failed_already(gh, pull["head"]["sha"])):
+                result = outcome(pull, ac, "skipped", f"{pull['head']['sha'][:7]} already failed the Archicad test on "
+                                 f"{', '.join(failed)}; its next commit is tested again")
             else:
                 key = (pull["number"], pull["head"]["sha"])
                 if key not in plans and not retest and nothing_to_test(gh, key, ac, login):

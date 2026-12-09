@@ -54,8 +54,10 @@ desktop, with a small window to switch back.
 
 For each pull request and each Archicad version:
 
-1. skips it if you already reported on its current commit, or if its branch is in a fork you
-   don't trust;
+1. skips it if you already reported on its current commit, if its current commit already failed the
+   Archicad test on some version (a failed `archicad-test/AC<version>` status, from anyone: one failure keeps
+   it from merging, so its next commit is tested instead; a combined build leaves such a member out too;
+   `test --retest` tests it all the same), or if its branch is in a fork you don't trust;
 2. fetches the pull request's check files and the add-on the repository's **Archicad Add-On Build
    Check** built for that commit. The checks are its own (`archicad-addon/Test/checks/*.json` it adds or
    changes), which prove its change, and the related ones: the existing checks of the commands its
