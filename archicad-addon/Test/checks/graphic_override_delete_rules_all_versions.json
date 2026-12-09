@@ -1,0 +1,59 @@
+{
+  "title": "DeleteGraphicOverrideRules deletes a rule on every Archicad version, Archicad 25 and 26 included, and fails for a rule that is gone",
+  "minTapir": "2.1.1",
+  "minArchicad": "25",
+  "steps": [
+    {
+      "id": "create a rule",
+      "command": "CreateGraphicOverrideRules",
+      "creates": false,
+      "params": {
+        "graphicOverrideRules": [
+          {
+            "name": "TapirCheck AllVersions rule",
+            "ruleGroupName": "TapirCheck AllVersions",
+            "criterionXML": "",
+            "style": {
+              "fillBackgroundColor": { "red": 1.0, "green": 0.5, "blue": 0.25 },
+              "fillBackgroundPenAppliesTo": {
+                "cutFill": true,
+                "coverFill": true,
+                "draftingFill": false
+              }
+            }
+          }
+        ]
+      },
+      "save": { "rule": "graphicOverrideRuleIds[0].graphicOverrideRuleId.guid" }
+    },
+    {
+      "id": "delete the rule",
+      "command": "DeleteGraphicOverrideRules",
+      "creates": false,
+      "params": { "graphicOverrideRuleIds": [{ "graphicOverrideRuleId": { "guid": "${ rule }" } }] },
+      "expect": [{"path": "executionResults[0].success", "eq": true}]
+    },
+    {
+      "id": "the rule is gone",
+      "command": "GetGraphicOverrideRulesByName",
+      "creates": false,
+      "params": { "graphicOverrideRules": [{ "name": "TapirCheck AllVersions rule" }] },
+      "expect": [
+        { "path": "graphicOverrideRules[0].error.message", "exists": true }
+      ]
+    },
+    {
+      "id": "delete it again",
+      "command": "DeleteGraphicOverrideRules",
+      "creates": false,
+      "params": { "graphicOverrideRuleIds": [{ "graphicOverrideRuleId": { "guid": "${ rule }" } }] },
+      "expect": [{"path": "executionResults[0].success", "eq": false}]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteGraphicOverrideRuleGroups",
+      "params": { "ruleGroupNames": ["TapirCheck AllVersions"] }
+    }
+  ]
+}

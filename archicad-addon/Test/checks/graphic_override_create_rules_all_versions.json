@@ -1,0 +1,75 @@
+{
+  "title": "CreateGraphicOverrideRules creates a rule with its criterion XML and style on every Archicad version, Archicad 25 and 26 included, and refuses a second rule of the same name",
+  "minTapir": "2.1.1",
+  "minArchicad": "25",
+  "steps": [
+    {
+      "id": "create a rule",
+      "command": "CreateGraphicOverrideRules",
+      "creates": false,
+      "params": {
+        "graphicOverrideRules": [
+          {
+            "name": "TapirCheck AllVersions rule",
+            "ruleGroupName": "TapirCheck AllVersions",
+            "criterionXML": "",
+            "style": {
+              "fillBackgroundColor": { "red": 1.0, "green": 0.5, "blue": 0.25 },
+              "fillBackgroundPenAppliesTo": {
+                "cutFill": true,
+                "coverFill": true,
+                "draftingFill": false
+              }
+            }
+          }
+        ]
+      },
+      "save": { "rule": "graphicOverrideRuleIds[0].graphicOverrideRuleId.guid" },
+      "expect": [
+        { "path": "graphicOverrideRuleIds[0].graphicOverrideRuleId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "read the rule",
+      "command": "GetGraphicOverrideRulesByName",
+      "creates": false,
+      "params": { "graphicOverrideRules": [{ "name": "TapirCheck AllVersions rule" }] },
+      "expect": [
+        { "path": "graphicOverrideRules[0].graphicOverrideRuleId.guid", "eq": "${ rule }" },
+        { "path": "graphicOverrideRules[0].style.fillBackgroundColor.red", "approx": 1, "tol": 0.001 },
+        { "path": "graphicOverrideRules[0].style.fillBackgroundColor.green", "approx": 0.5, "tol": 0.001 },
+        { "path": "graphicOverrideRules[0].style.fillBackgroundColor.blue", "approx": 0.25, "tol": 0.001 },
+        { "path": "graphicOverrideRules[0].style.fillBackgroundPenAppliesTo.cutFill", "eq": true },
+        { "path": "graphicOverrideRules[0].style.fillBackgroundPenAppliesTo.draftingFill", "eq": false },
+        { "path": "graphicOverrideRules[0].style.lineType", "exists": false, "name": "no other override" }
+      ]
+    },
+    {
+      "id": "a second rule of the same name",
+      "command": "CreateGraphicOverrideRules",
+      "creates": false,
+      "params": {
+        "graphicOverrideRules": [
+          {
+            "name": "TapirCheck AllVersions rule",
+            "ruleGroupName": "TapirCheck AllVersions",
+            "criterionXML": ""
+          }
+        ]
+      },
+      "expect": [
+        { "path": "graphicOverrideRuleIds[0].error.message", "exists": true, "name": "refused" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteGraphicOverrideRules",
+      "params": { "graphicOverrideRuleIds": [{ "graphicOverrideRuleId": { "guid": "${ rule }" } }] }
+    },
+    {
+      "command": "DeleteGraphicOverrideRuleGroups",
+      "params": { "ruleGroupNames": ["TapirCheck AllVersions"] }
+    }
+  ]
+}

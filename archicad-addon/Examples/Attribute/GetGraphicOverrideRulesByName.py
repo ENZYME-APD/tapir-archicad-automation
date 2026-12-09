@@ -1,6 +1,4 @@
 """Gets the first graphic override rule of the project by its name with GetGraphicOverrideRulesByName.
-
-Requires Archicad 27 or later.
 """
 import aclib
 

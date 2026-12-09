@@ -2325,19 +2325,19 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetGraphicOverrideRulesByNameCommand> (
             attributeCommands, "1.7.3",
-            "Gets graphic override rules by name, with their rule group, criterion and style. The rule group narrows the search; without it the rule is searched in every rule group. With includeCriterion the criterion also comes as structured conditions. Available from Archicad 27."
+            "Gets graphic override rules by name, with their rule group, criterion and style. The rule group narrows the search; without it the rule is searched in every rule group. With includeCriterion the criterion also comes as structured conditions. On Archicad 25 and 26 the rule group is ignored (those versions have none) and includeCriterion has no effect."
         );
         err |= RegisterCommand<CreateGraphicOverrideRulesCommand> (
             attributeCommands, "1.7.2",
-            "Creates graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. The rule group is created when no rule group has the given name. Available from Archicad 27."
+            "Creates graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. The rule group is created when no rule group has the given name. On Archicad 25 and 26 the rule group is ignored (those versions have none) and the criterion is given as criterion XML only."
         );
         err |= RegisterCommand<ModifyGraphicOverrideRulesCommand> (
             attributeCommands, "1.7.2",
-            "Modifies the name, criterion or style of graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. A given style replaces the whole style of the rule. Available from Archicad 27."
+            "Modifies the name, criterion or style of graphic override rules. The criterion is given as Archicad's criterion XML or as structured conditions. A given style replaces the whole style of the rule. On Archicad 25 and 26 the criterion is given as criterion XML only."
         );
         err |= RegisterCommand<DeleteGraphicOverrideRulesCommand> (
             attributeCommands, "1.7.2",
-            "Deletes graphic override rules. They are also removed from the combinations that contain them. Available from Archicad 27."
+            "Deletes graphic override rules. They are also removed from the combinations that contain them."
         );
         err |= RegisterCommand<GetGraphicOverrideCombinationsCommand> (
             attributeCommands, "1.7.2",
@@ -2345,15 +2345,15 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateGraphicOverrideCombinationsCommand> (
             attributeCommands, "1.7.2",
-            "Creates graphic override combinations from existing rules. Available from Archicad 27."
+            "Creates graphic override combinations from existing rules."
         );
         err |= RegisterCommand<ModifyGraphicOverrideCombinationsCommand> (
             attributeCommands, "1.8.0",
-            "Modifies the name and/or the rules of graphic override combinations. Omitted fields are kept. Available from Archicad 27."
+            "Modifies the name and/or the rules of graphic override combinations. Omitted fields are kept."
         );
         err |= RegisterCommand<DeleteGraphicOverrideCombinationsCommand> (
             attributeCommands, "1.7.2",
-            "Deletes graphic override combinations. Their rules are kept. Available from Archicad 27."
+            "Deletes graphic override combinations. Their rules are kept."
         );
         err |= RegisterCommand<CreateGraphicOverrideRuleGroupsCommand> (
             attributeCommands, "1.8.0",

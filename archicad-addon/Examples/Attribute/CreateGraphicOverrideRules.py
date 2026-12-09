@@ -1,6 +1,6 @@
 """Creates a graphic override rule that paints walls higher than 2.5 m red with CreateGraphicOverrideRules.
 
-The rule is given by structured conditions; the script deletes it again at the end. Requires Archicad 27 or later.
+The rule is given by structured conditions; the script deletes it again at the end. The script uses structured conditions and a rule group, so it requires Archicad 27 or later. On Archicad 25 and 26 the command itself works: give the criterion as criterionXML, without a rule group.
 """
 import aclib
 

@@ -1,6 +1,6 @@
 """Creates a temporary graphic override combination and deletes it with DeleteGraphicOverrideCombinations.
 
-Deleting a combination keeps its rules, so the script deletes the temporary rule too. Requires Archicad 27 or later.
+Deleting a combination keeps its rules, so the script deletes the temporary rule too. The script uses structured conditions and a rule group, so it requires Archicad 27 or later. On Archicad 25 and 26 the command itself works: give the criterion as criterionXML, without a rule group.
 """
 import aclib
 

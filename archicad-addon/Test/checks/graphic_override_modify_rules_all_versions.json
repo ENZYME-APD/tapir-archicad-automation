@@ -1,0 +1,83 @@
+{
+  "title": "ModifyGraphicOverrideRules changes the name and style of a rule in place on every Archicad version, Archicad 25 and 26 included",
+  "minTapir": "2.1.1",
+  "minArchicad": "25",
+  "steps": [
+    {
+      "id": "create a rule",
+      "command": "CreateGraphicOverrideRules",
+      "creates": false,
+      "params": {
+        "graphicOverrideRules": [
+          {
+            "name": "TapirCheck AllVersions rule",
+            "ruleGroupName": "TapirCheck AllVersions",
+            "criterionXML": "",
+            "style": {
+              "fillBackgroundColor": { "red": 1.0, "green": 0.5, "blue": 0.25 },
+              "fillBackgroundPenAppliesTo": {
+                "cutFill": true,
+                "coverFill": true,
+                "draftingFill": false
+              }
+            }
+          }
+        ]
+      },
+      "save": { "rule": "graphicOverrideRuleIds[0].graphicOverrideRuleId.guid" }
+    },
+    {
+      "id": "rename and restyle",
+      "command": "ModifyGraphicOverrideRules",
+      "creates": false,
+      "params": {
+        "graphicOverrideRules": [
+          {
+            "graphicOverrideRuleId": { "guid": "${ rule }" },
+            "name": "TapirCheck AllVersions rule renamed",
+            "style": {
+              "fillBackgroundColor": { "red": 0.0, "green": 0.0, "blue": 1.0 }
+            }
+          }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": true}]
+    },
+    {
+      "id": "read the changed rule",
+      "command": "GetGraphicOverrideRulesByName",
+      "creates": false,
+      "params": { "graphicOverrideRules": [{ "name": "TapirCheck AllVersions rule renamed" }] },
+      "expect": [
+        { "path": "graphicOverrideRules[0].graphicOverrideRuleId.guid", "eq": "${ rule }", "name": "changed in place" },
+        { "path": "graphicOverrideRules[0].style.fillBackgroundColor.blue", "approx": 1, "tol": 0.001 },
+        { "path": "graphicOverrideRules[0].style.fillBackgroundColor.red", "approx": 0, "tol": 0.001 },
+        { "path": "graphicOverrideRules[0].style.fillBackgroundPenAppliesTo.draftingFill", "eq": true, "name": "the whole style was replaced" }
+      ]
+    },
+    {
+      "id": "a rule that does not exist",
+      "command": "ModifyGraphicOverrideRules",
+      "creates": false,
+      "params": {
+        "graphicOverrideRules": [
+          {
+            "graphicOverrideRuleId": { "guid": "00000000-0000-0000-0000-000000000001" },
+            "name": "TapirCheck none"
+          }
+        ]
+      },
+      "expect": [{"path": "executionResults[0].success", "eq": false}]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteGraphicOverrideRules",
+      "params": { "graphicOverrideRuleIds": [{ "graphicOverrideRuleId": { "guid": "${ rule }" } }] }
+    },
+    {
+      "command": "DeleteGraphicOverrideRuleGroups",
+      "params": { "ruleGroupNames": ["TapirCheck AllVersions"] }
+    }
+  ]
+}

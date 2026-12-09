@@ -1,0 +1,108 @@
+{
+  "title": "CreateGraphicOverrideCombinations creates a combination of rules in the given order on every Archicad version, Archicad 25 and 26 included",
+  "minTapir": "2.1.1",
+  "minArchicad": "25",
+  "steps": [
+    {
+      "id": "create rule A",
+      "command": "CreateGraphicOverrideRules",
+      "creates": false,
+      "params": {
+        "graphicOverrideRules": [
+          {
+            "name": "TapirCheck AllVersions rule A",
+            "ruleGroupName": "TapirCheck AllVersions",
+            "criterionXML": "",
+            "style": {
+              "fillBackgroundColor": { "red": 1.0, "green": 0.5, "blue": 0.25 },
+              "fillBackgroundPenAppliesTo": {
+                "cutFill": true,
+                "coverFill": true,
+                "draftingFill": false
+              }
+            }
+          }
+        ]
+      },
+      "save": { "a": "graphicOverrideRuleIds[0].graphicOverrideRuleId.guid" }
+    },
+    {
+      "id": "create rule B",
+      "command": "CreateGraphicOverrideRules",
+      "creates": false,
+      "params": {
+        "graphicOverrideRules": [
+          {
+            "name": "TapirCheck AllVersions rule B",
+            "ruleGroupName": "TapirCheck AllVersions",
+            "criterionXML": "",
+            "style": {
+              "fillBackgroundColor": { "red": 1.0, "green": 0.5, "blue": 0.25 },
+              "fillBackgroundPenAppliesTo": {
+                "cutFill": true,
+                "coverFill": true,
+                "draftingFill": false
+              }
+            }
+          }
+        ]
+      },
+      "save": { "b": "graphicOverrideRuleIds[0].graphicOverrideRuleId.guid" }
+    },
+    {
+      "id": "create the combination",
+      "command": "CreateGraphicOverrideCombinations",
+      "creates": false,
+      "params": {
+        "graphicOverrideCombinations": [
+          {
+            "name": "TapirCheck AllVersions combination",
+            "graphicOverrideRuleIds": [
+              { "graphicOverrideRuleId": { "guid": "${ b }" } },
+              { "graphicOverrideRuleId": { "guid": "${ a }" } }
+            ]
+          }
+        ]
+      },
+      "save": { "combination": "graphicOverrideCombinationIds[0].graphicOverrideCombinationId.guid" },
+      "expect": [
+        { "path": "graphicOverrideCombinationIds[0].graphicOverrideCombinationId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "read the combinations",
+      "command": "GetGraphicOverrideCombinations",
+      "creates": false,
+      "params": {  },
+      "expect": [
+        { "path": "graphicOverrideCombinations[*].name", "contains": "TapirCheck AllVersions combination" },
+        { "path": "graphicOverrideCombinations[*].graphicOverrideRuleIds", "contains": [{ "graphicOverrideRuleId": { "guid": "${ b }" } }, { "graphicOverrideRuleId": { "guid": "${ a }" } }], "name": "the combination holds the rules in the given order" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteGraphicOverrideCombinations",
+      "params": {
+        "graphicOverrideCombinationIds": [
+          {
+            "graphicOverrideCombinationId": { "guid": "${ combination }" }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteGraphicOverrideRules",
+      "params": {
+        "graphicOverrideRuleIds": [
+          { "graphicOverrideRuleId": { "guid": "${ a }" } },
+          { "graphicOverrideRuleId": { "guid": "${ b }" } }
+        ]
+      }
+    },
+    {
+      "command": "DeleteGraphicOverrideRuleGroups",
+      "params": { "ruleGroupNames": ["TapirCheck AllVersions"] }
+    }
+  ]
+}
