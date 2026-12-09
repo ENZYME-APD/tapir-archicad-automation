@@ -1,9 +1,11 @@
-"""Creates an Interior Elevation of two segments, shows it on one story only, renames its second
-segment and limits that segment's vertical range with SetInteriorElevationsDetails, then reads the
+"""Creates an Interior Elevation of one segment, shows it on one story only, renames its segment
+and limits that segment's vertical range with SetInteriorElevationsDetails, then reads the
 settings back with GetDetailsOfElements.
 
-A segment is chosen by its index in the segments GetDetailsOfElements returns. Deletes the interior
-elevation at the end.
+A segment is chosen by its index in the segments GetDetailsOfElements returns. On an Interior
+Elevation of several segments a segment change is refused, as Archicad would write it onto the
+other segments too (#3567); the element's own settings (showOnStories, ...) can still be changed
+there. Deletes the interior elevation at the end.
 """
 import aclib
 
@@ -11,7 +13,7 @@ aclib.RunTapirCommand ('ChangeWindow', {'windowType': 'FloorPlan'})
 
 interiorElevation = aclib.RunTapirCommand ('CreateInteriorElevations', {
     'interiorElevationsData': [{
-        'nodeCoordinates': [{'x': 0.0, 'y': -2.0}, {'x': 6.0, 'y': -2.0}, {'x': 6.0, 'y': 2.0}],
+        'nodeCoordinates': [{'x': 0.0, 'y': -2.0}, {'x': 6.0, 'y': -2.0}],
         'depth': 1.0,
         'name': 'Tapir Example Interior Elevation'
     }]
@@ -24,7 +26,7 @@ aclib.PrintJson (aclib.RunTapirCommand ('SetInteriorElevationsDetails', {
             'showOnStories': 'OneStory',
             'storyToShowOn': 0,
             'segments': [{
-                'segmentIndex': 1,
+                'segmentIndex': 0,
                 'name': 'Tapir Example East Wall',
                 'id': 'IE-E',
                 'settings': {
