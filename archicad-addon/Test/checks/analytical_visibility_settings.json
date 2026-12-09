@@ -4,6 +4,12 @@
   "minArchicad": "26",
   "steps": [
     {
+      "id": "Archicad version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "save": { "acVersion": "version" }
+    },
+    {
       "id": "settings before",
       "command": "GetAnalyticalVisibilitySettings",
       "creates": false,
@@ -48,6 +54,7 @@
           "loadVisibilityMode": "HideAll"
         }
       },
+      "save": { "loadsHiddenOk": "success" },
       "expect": [
         { "path": "success", "exists": true, "name": "answered: success where HideAll was kept, an error naming the mode Archicad holds where not (#3843)" }
       ]
@@ -63,8 +70,16 @@
       "expect": [
         { "path": "visibilitySettings.areNodesVisible", "eq": true },
         { "path": "visibilitySettings.areReleasesVisible", "eq": false },
-        { "path": "visibilitySettings.loadVisibilityMode", "ne": "ShowAll", "name": "load mode HideAll (or Unknown where Archicad holds a mode the API has no name for, #3843), not ShowAll" },
-        { "path": "visibilitySettings.loadVisibilityMode", "ne": "FilterByActive", "name": "load mode HideAll (or Unknown), not FilterByActive" }
+        { "path": "visibilitySettings.loadVisibilityMode", "ne": "ShowAll", "name": "load mode HideAll (or Unknown where Archicad holds a mode the API has no name for, #3843), not ShowAll" }
+      ],
+      "expectAny": [
+        {
+          "name": "load mode HideAll (or Unknown), not FilterByActive; only in Archicad 26, which reads FilterByActive back after HideAll was written (#3969), FilterByActive with the set answering no success",
+          "cases": [
+            [ { "path": "visibilitySettings.loadVisibilityMode", "ne": "FilterByActive" } ],
+            [ { "expr": "${acVersion}", "eq": 26 }, { "path": "visibilitySettings.loadVisibilityMode", "eq": "FilterByActive" }, { "expr": "${loadsHiddenOk}", "eq": 0 } ]
+          ]
+        }
       ]
     },
     {
@@ -115,6 +130,7 @@
           "loadVisibilityMode": "ShowAll"
         }
       },
+      "save": { "loadsShownOk": "success" },
       "expect": [
         { "path": "success", "exists": true, "name": "answered: success where ShowAll was kept, an error naming the mode Archicad holds where not (#3843)" }
       ]
@@ -132,8 +148,16 @@
         { "path": "visibilitySettings.areReleasesVisible", "eq": true },
         { "path": "visibilitySettings.areLocalCoordSystemsVisible", "eq": true },
         { "path": "visibilitySettings.loadVisibilityMode", "ne": "HideAll", "name": "load mode ShowAll (or Unknown where Archicad holds a mode the API has no name for, #3843), not HideAll" },
-        { "path": "visibilitySettings.loadVisibilityMode", "ne": "FilterByActive", "name": "load mode ShowAll (or Unknown), not FilterByActive" },
         { "path": "visibilitySettings.areNodesVisible", "eq": false, "name": "nodes kept" }
+      ],
+      "expectAny": [
+        {
+          "name": "load mode ShowAll (or Unknown), not FilterByActive; only in Archicad 26, which reads FilterByActive back after ShowAll was written (#3969), FilterByActive with the set answering no success",
+          "cases": [
+            [ { "path": "visibilitySettings.loadVisibilityMode", "ne": "FilterByActive" } ],
+            [ { "expr": "${acVersion}", "eq": 26 }, { "path": "visibilitySettings.loadVisibilityMode", "eq": "FilterByActive" }, { "expr": "${loadsShownOk}", "eq": 0 } ]
+          ]
+        }
       ]
     },
     {
