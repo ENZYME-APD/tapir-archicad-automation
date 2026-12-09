@@ -47,8 +47,8 @@
         '如果文件中已有其他服务器，请保留它们：只在 <span class="mono">mcpServers</span> 中添加 <span class="mono">ArchicadTapir</span> 这一项，并在它前一项的后面加一个逗号。',
     'With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.':
         '在 Archicad 中打开一个项目,然后问它:“我打开了哪些 Archicad 项目?”AI 助手也可以修改模型,所以请先在项目副本上尝试修改。',
-    '<a href="../ai/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
-        '<a href="../ai/#mcp-servers">Claude、Antigravity、Codex 和本地模型的完整设置,以及出现问题时该怎么办</a>',
+    '<a href="../mcp/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
+        '<a href="../mcp/#mcp-servers">Claude、Antigravity、Codex 和本地模型的完整设置,以及出现问题时该怎么办</a>',
 
     // 4. More scripts
     'Add more scripts': '添加更多脚本',

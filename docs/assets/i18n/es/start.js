@@ -47,8 +47,8 @@
         'Si el archivo ya tiene otros servidores, consérvalos: añade solo la entrada <span class="mono">ArchicadTapir</span> dentro de <span class="mono">mcpServers</span>, con una coma después de la entrada anterior.',
     'With a project open in Archicad, ask it: "What Archicad projects do I have open?" An AI assistant can change the model too, so try changes on a copy of your project first.':
         'Con un proyecto abierto en Archicad, pregúntale: «¿Qué proyectos de Archicad tengo abiertos?» Un asistente de IA también puede cambiar el modelo, así que prueba los cambios primero en una copia de tu proyecto.',
-    '<a href="../ai/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
-        '<a href="../ai/#mcp-servers">La configuración completa para Claude, Antigravity, Codex y modelos locales, y qué hacer si no funciona</a>',
+    '<a href="../mcp/#mcp-servers">The full setup for Claude, Antigravity, Codex and local models, and what to do when it does not work</a>':
+        '<a href="../mcp/#mcp-servers">La configuración completa para Claude, Antigravity, Codex y modelos locales, y qué hacer si no funciona</a>',
 
     // 4. More scripts
     'Add more scripts': 'Añade más scripts',

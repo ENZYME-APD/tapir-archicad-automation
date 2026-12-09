@@ -35,6 +35,18 @@
         "Tapir <span data-live-value=\"release\"></span>，适用于 Archicad <span data-live-value=\"archicad-range\"></span>，支持 Windows 和 macOS。",
     "Prefer one Add-On file per Archicad version? Every <a href=\"https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest\">release</a> has them, and <a href=\"../start/#install\">Get started</a> shows how to add one by hand.":
         "想要每个 Archicad 版本单独的 Add-On 文件？每个<a href=\"https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest\">版本发布</a>都包含它们，<a href=\"../start/#install\">快速开始</a>介绍了如何手动添加。",
+    "Show how to install it for a whole office":
+        "显示如何为整个事务所安装",
+    "The installer also runs without its window, from a script or a deployment tool such as Intune or Jamf. Close Archicad, name only the Archicad versions your office uses, and run it as administrator:":
+        "安装程序也可以不显示窗口运行，由脚本或 Intune、Jamf 等部署工具启动。关闭 Archicad，只列出事务所使用的 Archicad 版本，并以管理员身份运行：",
+    "Run as administrator in a command prompt":
+        "在命令提示符中以管理员身份运行",
+    "Run in Terminal after unzipping the installer":
+        "解压安装程序后在终端中运行",
+    "Installers of releases after 2.2.0 download nothing for an Archicad whose Tapir is up to date; earlier ones download the Add-On every time they run. Fetching the installer counts too, so run it only for a new release: once a day, ask <code>api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest</code> for its <code>tag_name</code> and compare it with the version you installed. Never fetch the files on a timer to see whether they changed: every fetch counts as a download.":
+        "2.2.0 之后版本的安装程序不会为 Tapir 已是最新的 Archicad 下载任何内容；更早的安装程序每次运行都会下载 Add-On。下载安装程序本身也会被计数，因此只在有新版本时运行：每天向 <code>api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest</code> 查询一次其 <code>tag_name</code>，并与已安装的版本比较。切勿定时下载这些文件来查看是否有变化：每次获取都会被计为一次下载。",
+    "Every option, and how to let your deployment decide when users update, is in the <a href=\"https://github.com/ENZYME-APD/tapir-archicad-automation#installing-for-a-whole-office\">README</a>.":
+        "所有选项，以及如何由您的部署决定用户何时更新，请见 <a href=\"https://github.com/ENZYME-APD/tapir-archicad-automation#installing-for-a-whole-office\">README</a>。",
     "Downloads in numbers":
         "下载数据",
     "How often it is <em>downloaded.</em>":

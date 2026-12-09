@@ -11469,9 +11469,7 @@ bool RewriteElement (const API_Guid& guid, API_ElemTypeID typeID, const ReindexJ
 void ScanElements (const GS::Array<API_DatabaseInfo>& databases, const ReindexJob& job, bool apply, ReferenceScan& scan)
 {
     for (const API_DatabaseInfo& database : databases) {
-        API_DatabaseInfo current = database;
-        if (ACAPI_Database_ChangeCurrentDatabase (&current) != NoError) {
-            scan.warnings.Push ("The view or layout database '" + GS::UniString (database.name) + "' could not be opened, so its elements were not checked.");
+        if (!ChangeToScannedDatabase (database, scan.warnings)) {
             continue;
         }
         GS::Array<API_Guid> guids;
@@ -11557,89 +11555,83 @@ void ScanToolDefaults (const ReindexJob& job, bool apply, ReferenceScan& scan)
 
 void ScanFavorites (const ReindexJob& job, bool apply, ReferenceScan& scan)
 {
-    for (Int32 type = API_FirstElemType; type <= API_LastElemType; ++type) {
-        const API_ElemTypeID typeID = static_cast<API_ElemTypeID> (type);
-        GS::Array<GS::UniString> names;
-        if (ACAPI_Favorite_GetNum (typeID, nullptr, nullptr, &names) != NoError) {
+    for (const GS::UniString& name : GetAllFavoriteNames ()) {
+        API_Favorite favorite (name);
+        favorite.memo.New ();
+        favorite.subElements.New ();   // a curtain wall's frame and panel classes, a stair's structures and markers
+        const GS::OnExit cleanup ([&favorite] () {
+            if (favorite.memo.HasValue ()) {
+                ACAPI_DisposeElemMemoHdls (favorite.memo.GetPtr ());
+            }
+            if (favorite.subElements.HasValue ()) {
+                for (API_SubElement& subElement : *favorite.subElements) {
+                    ACAPI_DisposeElemMemoHdls (&subElement.memo);
+                }
+            }
+        });
+        if (GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite) != NoError) {
             continue;
         }
-        for (const GS::UniString& name : names) {
-            API_Favorite favorite (name);
-            favorite.memo.New ();
-            favorite.subElements.New ();   // a curtain wall's frame and panel classes, a stair's structures and markers
-            const GS::OnExit cleanup ([&favorite] () {
-                if (favorite.memo.HasValue ()) {
-                    ACAPI_DisposeElemMemoHdls (favorite.memo.GetPtr ());
+        const API_ElemTypeID typeID = GetElemTypeId (favorite.element.header);
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        const bool fieldsChanged = RewriteElementFields (favorite.element, mask, job);
+        const UInt64 memoMask = GetMemoMaskToRewrite (typeID, job.type);
+        const bool memoChanged = memoMask != 0 && favorite.memo.HasValue () && RewriteMemo (favorite.element, favorite.memo.Get (), job);
+        bool subElementsChanged = false;
+        if (favorite.subElements.HasValue ()) {
+            for (API_SubElement& subElement : *favorite.subElements) {
+                API_Element subMask = {};
+                ACAPI_ELEMENT_MASK_CLEAR (subMask);
+                if (RewriteElementFields (subElement.subElem, subMask, job)) {
+                    subElement.mask = subMask;
+                    subElementsChanged = true;
                 }
-                if (favorite.subElements.HasValue ()) {
-                    for (API_SubElement& subElement : *favorite.subElements) {
+            }
+        }
+        if (!(fieldsChanged || memoChanged || subElementsChanged)) {
+            continue;
+        }
+        // A curtain wall Favorite keeps its frame and panel classes in the memo, and ACAPI_Favorite_Change does not
+        // take them (tested on Archicad 29: NoError, and the classes neither refer to the new nor to the old
+        // index afterwards), so such a Favorite is left as it is and named instead.
+        if (typeID == API_CurtainWallID && memoChanged) {
+            scan.warnings.Push (GS::UniString::Printf ("The curtain wall Favorite '%T' keeps the old index in its frame and panel classes: Archicad does not take them from ACAPI_Favorite_Change. Save the Favorite again from a curtain wall that uses the moved attribute.", name.ToPrintf ()));
+            continue;
+        }
+        if (!apply) {
+            scan.favorites.Push (name);
+            continue;
+        }
+        // ACAPI_Favorite_Change answers NoError but keeps some memo parts as they were (the frame and panel
+        // classes of a curtain wall Favorite, tested on Archicad 29), so the Favorite is read again to check.
+        bool written = (ACAPI_Favorite_Change (favorite, &mask, memoChanged ? APIMemoMask_All : 0) == NoError);
+        if (written) {
+            API_Favorite check (name);
+            check.memo.New ();
+            check.subElements.New ();
+            const GS::OnExit checkCleanup ([&check] () {
+                if (check.memo.HasValue ()) {
+                    ACAPI_DisposeElemMemoHdls (check.memo.GetPtr ());
+                }
+                if (check.subElements.HasValue ()) {
+                    for (API_SubElement& subElement : *check.subElements) {
                         ACAPI_DisposeElemMemoHdls (&subElement.memo);
                     }
                 }
             });
-            if (GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite) != NoError) {
-                continue;
-            }
-            API_Element mask = {};
-            ACAPI_ELEMENT_MASK_CLEAR (mask);
-            const bool fieldsChanged = RewriteElementFields (favorite.element, mask, job);
-            const UInt64 memoMask = GetMemoMaskToRewrite (typeID, job.type);
-            const bool memoChanged = memoMask != 0 && favorite.memo.HasValue () && RewriteMemo (favorite.element, favorite.memo.Get (), job);
-            bool subElementsChanged = false;
-            if (favorite.subElements.HasValue ()) {
-                for (API_SubElement& subElement : *favorite.subElements) {
-                    API_Element subMask = {};
-                    ACAPI_ELEMENT_MASK_CLEAR (subMask);
-                    if (RewriteElementFields (subElement.subElem, subMask, job)) {
-                        subElement.mask = subMask;
-                        subElementsChanged = true;
-                    }
+            if (GetFavoriteRefusingAnalyticalSupportsAndLoads (check) == NoError) {
+                API_Element checkMask = {};
+                ACAPI_ELEMENT_MASK_CLEAR (checkMask);
+                if (RewriteElementFields (check.element, checkMask, job) || (memoMask != 0 && check.memo.HasValue () && RewriteMemo (check.element, check.memo.Get (), job))) {
+                    written = false;
                 }
             }
-            if (!(fieldsChanged || memoChanged || subElementsChanged)) {
-                continue;
-            }
-            // A curtain wall Favorite keeps its frame and panel classes in the memo, and ACAPI_Favorite_Change does not
-            // take them (tested on Archicad 29: NoError, and the classes neither refer to the new nor to the old
-            // index afterwards), so such a Favorite is left as it is and named instead.
-            if (typeID == API_CurtainWallID && memoChanged) {
-                scan.warnings.Push (GS::UniString::Printf ("The curtain wall Favorite '%T' keeps the old index in its frame and panel classes: Archicad does not take them from ACAPI_Favorite_Change. Save the Favorite again from a curtain wall that uses the moved attribute.", name.ToPrintf ()));
-                continue;
-            }
-            if (!apply) {
-                scan.favorites.Push (name);
-                continue;
-            }
-            // ACAPI_Favorite_Change answers NoError but keeps some memo parts as they were (the frame and panel
-            // classes of a curtain wall Favorite, tested on Archicad 29), so the Favorite is read again to check.
-            bool written = (ACAPI_Favorite_Change (favorite, &mask, memoChanged ? APIMemoMask_All : 0) == NoError);
-            if (written) {
-                API_Favorite check (name);
-                check.memo.New ();
-                check.subElements.New ();
-                const GS::OnExit checkCleanup ([&check] () {
-                    if (check.memo.HasValue ()) {
-                        ACAPI_DisposeElemMemoHdls (check.memo.GetPtr ());
-                    }
-                    if (check.subElements.HasValue ()) {
-                        for (API_SubElement& subElement : *check.subElements) {
-                            ACAPI_DisposeElemMemoHdls (&subElement.memo);
-                        }
-                    }
-                });
-                if (GetFavoriteRefusingAnalyticalSupportsAndLoads (check) == NoError) {
-                    API_Element checkMask = {};
-                    ACAPI_ELEMENT_MASK_CLEAR (checkMask);
-                    if (RewriteElementFields (check.element, checkMask, job) || (memoMask != 0 && check.memo.HasValue () && RewriteMemo (check.element, check.memo.Get (), job))) {
-                        written = false;
-                    }
-                }
-            }
-            if (written) {
-                scan.favorites.Push (name);
-            } else {
-                scan.warnings.Push (GS::UniString::Printf ("The Favorite '%T' keeps the old index: Archicad did not take the change from ACAPI_Favorite_Change.", name.ToPrintf ()));
-            }
+        }
+        if (written) {
+            scan.favorites.Push (name);
+        } else {
+            scan.warnings.Push (GS::UniString::Printf ("The Favorite '%T' keeps the old index: Archicad did not take the change from ACAPI_Favorite_Change.", name.ToPrintf ()));
         }
     }
 }
@@ -12329,55 +12321,48 @@ bool IsFavoriteOnLayer (const API_Favorite& favorite, const API_AttributeIndex& 
 GS::Array<GS::UniString> UpdateFavoritesOnLayer (const API_AttributeIndex& layer, const GS::Optional<API_AttributeIndex>& newLayer, const GS::Array<GS::UniString>* only, GS::Array<GS::UniString>& warnings)
 {
     GS::Array<GS::UniString> favorites;
-    for (Int32 type = API_FirstElemType; type <= API_LastElemType; ++type) {
-        const API_ElemTypeID typeID = static_cast<API_ElemTypeID> (type);
-        GS::Array<GS::UniString> names;
-        if (ACAPI_Favorite_GetNum (typeID, nullptr, nullptr, &names) != NoError) {
+    for (const GS::UniString& name : GetAllFavoriteNames ()) {
+        if (only != nullptr && !only->Contains (name)) {
             continue;
         }
-        for (const GS::UniString& name : names) {
-            if (only != nullptr && !only->Contains (name)) {
-                continue;
-            }
-            API_Favorite favorite (name);
-            const GS::OnExit cleanup ([&favorite] () { DisposeFavoriteMemosOfScan (favorite); });
-            if (GetFavoriteWithSubElements (favorite) != NoError || !IsFavoriteOnLayer (favorite, layer)) {
-                continue;
-            }
-            if (!newLayer.HasValue ()) {
-                favorites.Push (name);
-                continue;
-            }
-            API_Element mask = {};
-            ACAPI_ELEMENT_MASK_CLEAR (mask);
-            if (favorite.element.header.layer == layer) {
-                favorite.element.header.layer = newLayer.Get ();
-                ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, layer);
-            }
-            if (favorite.subElements.HasValue ()) {
-                for (API_SubElement& subElement : *favorite.subElements) {
-                    if (subElement.subElem.header.layer == layer) {
-                        subElement.subElem.header.layer = newLayer.Get ();
-                        API_Element subMask = {};
-                        ACAPI_ELEMENT_MASK_CLEAR (subMask);
-                        ACAPI_ELEMENT_MASK_SET (subMask, API_Elem_Head, layer);
-                        subElement.mask = subMask;
-                    }
+        API_Favorite favorite (name);
+        const GS::OnExit cleanup ([&favorite] () { DisposeFavoriteMemosOfScan (favorite); });
+        if (GetFavoriteWithSubElements (favorite) != NoError || !IsFavoriteOnLayer (favorite, layer)) {
+            continue;
+        }
+        if (!newLayer.HasValue ()) {
+            favorites.Push (name);
+            continue;
+        }
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        if (favorite.element.header.layer == layer) {
+            favorite.element.header.layer = newLayer.Get ();
+            ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, layer);
+        }
+        if (favorite.subElements.HasValue ()) {
+            for (API_SubElement& subElement : *favorite.subElements) {
+                if (subElement.subElem.header.layer == layer) {
+                    subElement.subElem.header.layer = newLayer.Get ();
+                    API_Element subMask = {};
+                    ACAPI_ELEMENT_MASK_CLEAR (subMask);
+                    ACAPI_ELEMENT_MASK_SET (subMask, API_Elem_Head, layer);
+                    subElement.mask = subMask;
                 }
             }
-            bool written = (ACAPI_Favorite_Change (favorite, &mask, 0) == NoError);
-            if (written) {
-                API_Favorite check (name);
-                const GS::OnExit checkCleanup ([&check] () { DisposeFavoriteMemosOfScan (check); });
-                if (GetFavoriteWithSubElements (check) == NoError && IsFavoriteOnLayer (check, layer)) {
-                    written = false;
-                }
+        }
+        bool written = (ACAPI_Favorite_Change (favorite, &mask, 0) == NoError);
+        if (written) {
+            API_Favorite check (name);
+            const GS::OnExit checkCleanup ([&check] () { DisposeFavoriteMemosOfScan (check); });
+            if (GetFavoriteWithSubElements (check) == NoError && IsFavoriteOnLayer (check, layer)) {
+                written = false;
             }
-            if (written) {
-                favorites.Push (name);
-            } else {
-                warnings.Push (GS::UniString::Printf ("The Favorite '%T' is still on the deleted layer: Archicad did not take the change from ACAPI_Favorite_Change.", name.ToPrintf ()));
-            }
+        }
+        if (written) {
+            favorites.Push (name);
+        } else {
+            warnings.Push (GS::UniString::Printf ("The Favorite '%T' is still on the deleted layer: Archicad did not take the change from ACAPI_Favorite_Change.", name.ToPrintf ()));
         }
     }
     return favorites;
@@ -12957,9 +12942,7 @@ StructureUsage CollectStructureUsageInProject (const GS::Array<API_DatabaseInfo>
 {
     StructureUsage usage;
     for (const API_DatabaseInfo& database : databases) {
-        API_DatabaseInfo current = database;
-        if (ACAPI_Database_ChangeCurrentDatabase (&current) != NoError) {
-            warnings.Push ("The view or layout database '" + GS::UniString (database.name) + "' could not be opened, so its elements were not checked.");
+        if (!ChangeToScannedDatabase (database, warnings)) {
             continue;
         }
         GS::Array<API_Guid> guids;
@@ -12995,33 +12978,16 @@ StructureUsage CollectStructureUsageInProject (const GS::Array<API_DatabaseInfo>
         ACAPI_DisposeElemMemoHdls (&memo);
     }
 
-    for (Int32 type = API_FirstElemType; type <= API_LastElemType; ++type) {
-        GS::Array<GS::UniString> names;
-        if (ACAPI_Favorite_GetNum (static_cast<API_ElemTypeID> (type), nullptr, nullptr, &names) != NoError) {
+    for (const GS::UniString& name : GetAllFavoriteNames ()) {
+        API_Favorite favorite (name);
+        const GS::OnExit cleanup ([&favorite] () { DisposeFavoriteMemosOfScan (favorite); });
+        if (GetFavoriteWithSubElements (favorite) != NoError) {
             continue;
         }
-        for (const GS::UniString& name : names) {
-            API_Favorite favorite (name);
-            favorite.memo.New ();
-            favorite.subElements.New ();
-            const GS::OnExit cleanup ([&favorite] () {
-                if (favorite.memo.HasValue ()) {
-                    ACAPI_DisposeElemMemoHdls (favorite.memo.GetPtr ());
-                }
-                if (favorite.subElements.HasValue ()) {
-                    for (API_SubElement& subElement : *favorite.subElements) {
-                        ACAPI_DisposeElemMemoHdls (&subElement.memo);
-                    }
-                }
-            });
-            if (GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite) != NoError) {
-                continue;
-            }
-            CollectStructureUsage (favorite.element, favorite.memo.HasValue () ? favorite.memo.GetPtr () : nullptr, usage);
-            if (favorite.subElements.HasValue ()) {
-                for (const API_SubElement& subElement : *favorite.subElements) {
-                    CollectStructureUsage (subElement.subElem, &subElement.memo, usage);
-                }
+        CollectStructureUsage (favorite.element, favorite.memo.HasValue () ? favorite.memo.GetPtr () : nullptr, usage);
+        if (favorite.subElements.HasValue ()) {
+            for (const API_SubElement& subElement : *favorite.subElements) {
+                CollectStructureUsage (subElement.subElem, &subElement.memo, usage);
             }
         }
     }
@@ -13384,39 +13350,21 @@ GS::Array<SettingsReferences> CollectToolDefaultReferences ()
 GS::Array<SettingsReferences> CollectFavoriteReferences ()
 {
     GS::Array<SettingsReferences> result;
-    for (Int32 type = API_FirstElemType; type <= API_LastElemType; ++type) {
-        const API_ElemTypeID typeID = static_cast<API_ElemTypeID> (type);
-        GS::Array<GS::UniString> names;
-        if (ACAPI_Favorite_GetNum (typeID, nullptr, nullptr, &names) != NoError) {
+    for (const GS::UniString& name : GetAllFavoriteNames ()) {
+        API_Favorite favorite (name);
+        const GS::OnExit cleanup ([&favorite] () { DisposeFavoriteMemosOfScan (favorite); });
+        if (GetFavoriteWithSubElements (favorite) != NoError) {
             continue;
         }
-        for (const GS::UniString& name : names) {
-            API_Favorite favorite (name);
-            favorite.memo.New ();
-            favorite.subElements.New ();   // a curtain wall's frame and panel classes, a stair's structures and markers
-            const GS::OnExit cleanup ([&favorite] () {
-                if (favorite.memo.HasValue ()) {
-                    ACAPI_DisposeElemMemoHdls (favorite.memo.GetPtr ());
-                }
-                if (favorite.subElements.HasValue ()) {
-                    for (API_SubElement& subElement : *favorite.subElements) {
-                        ACAPI_DisposeElemMemoHdls (&subElement.memo);
-                    }
-                }
-            });
-            if (GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite) != NoError) {
-                continue;
-            }
-            const API_ElemTypeID favoriteTypeID = GetElemTypeId (favorite.element.header);
-            SettingsReferences settings = { GS::UniString ("favorite"), favoriteTypeID, name, API_ZombieElemID, {} };
-            CollectReferencesOfElement (favorite.element, favorite.memo.HasValue () ? favorite.memo.GetPtr () : nullptr, false, settings.references);
-            result.Push (settings);
-            if (favorite.subElements.HasValue ()) {
-                for (API_SubElement& subElement : *favorite.subElements) {
-                    SettingsReferences sub = { GS::UniString ("favorite"), favoriteTypeID, name, GetElemTypeId (subElement.subElem.header), {} };
-                    CollectReferencesOfElement (subElement.subElem, &subElement.memo, false, sub.references);
-                    result.Push (sub);
-                }
+        const API_ElemTypeID favoriteTypeID = GetElemTypeId (favorite.element.header);
+        SettingsReferences settings = { GS::UniString ("favorite"), favoriteTypeID, name, API_ZombieElemID, {} };
+        CollectReferencesOfElement (favorite.element, favorite.memo.HasValue () ? favorite.memo.GetPtr () : nullptr, false, settings.references);
+        result.Push (settings);
+        if (favorite.subElements.HasValue ()) {
+            for (API_SubElement& subElement : *favorite.subElements) {
+                SettingsReferences sub = { GS::UniString ("favorite"), favoriteTypeID, name, GetElemTypeId (subElement.subElem.header), {} };
+                CollectReferencesOfElement (subElement.subElem, &subElement.memo, false, sub.references);
+                result.Push (sub);
             }
         }
     }
@@ -13842,9 +13790,7 @@ GS::ObjectState GetMissingAttributesCommand::Execute (const GS::ObjectState& par
         databases.Clear ();
     }
     for (const API_DatabaseInfo& database : databases) {
-        API_DatabaseInfo current = database;
-        if (ACAPI_Database_ChangeCurrentDatabase (&current) != NoError) {
-            warnings.Push ("The view or layout database '" + GS::UniString (database.name) + "' could not be opened, so its elements were not checked.");
+        if (!ChangeToScannedDatabase (database, warnings)) {
             continue;
         }
         GS::Array<API_Guid> guids;

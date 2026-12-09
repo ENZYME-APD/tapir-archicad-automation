@@ -94,6 +94,42 @@
       ]
     },
     {
+      "id": "Sub in Sub of folder A",
+      "command": "CreateFavoriteFolder",
+      "creates": false,
+      "params": {
+        "parentPath": [ "Tapir check folder A", "Sub" ],
+        "name": "Sub"
+      },
+      "expect": [
+        { "path": "folder.name", "eq": "Sub" },
+        { "path": "folder.path", "eq": [ "Tapir check folder A", "Sub", "Sub" ], "name": "the full path, not its parent's of the same name" }
+      ]
+    },
+    {
+      "id": "rename Sub in Sub of folder A",
+      "command": "RenameFavoriteFolder",
+      "creates": false,
+      "params": {
+        "path": [ "Tapir check folder A", "Sub", "Sub" ],
+        "newName": "Sub2"
+      },
+      "expect": [
+        { "path": "folder.path", "eq": [ "Tapir check folder A", "Sub", "Sub2" ], "name": "the inner folder renamed" }
+      ]
+    },
+    {
+      "id": "the empty Sub2 in Sub of folder A",
+      "command": "DeleteFavoriteFolder",
+      "creates": false,
+      "params": {
+        "path": [ "Tapir check folder A", "Sub", "Sub2" ]
+      },
+      "expect": [
+        { "path": "deletedFolder.path", "eq": [ "Tapir check folder A", "Sub", "Sub2" ] }
+      ]
+    },
+    {
       "id": "Sub in folder B",
       "command": "CreateFavoriteFolder",
       "creates": false,
@@ -154,10 +190,7 @@
         "elementType": "Spline"
       },
       "expect": [
-        { "path": "favorites", "len": 1, "name": "only the new spline favorite (the templates have none)" },
-        { "path": "favorites[0].name", "eq": "Tapir check folder spline favorite" },
-        { "path": "favorites[0].elementType", "eq": "Spline" }
-      ]
+        { "path": "favorites[*].name", "contains": "Tapir check folder spline favorite", "name": "the new spline favorite is listed (next to the template's own, e.g. Drafting Spline in INT)" }      ]
     },
     {
       "id": "every favorite",
