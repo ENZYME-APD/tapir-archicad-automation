@@ -1733,6 +1733,61 @@ static GS::ObjectState Create3DWindowSettingsObjectState (const API_3DWindowInfo
         "zoomDispY", windowInfo.zoomDispY);
 }
 
+#ifdef ServerMainVers_3000
+// Archicad 30 resets the zoom of a resized 3D window only after Set3DWindowSettings returned:
+// the zoom it applied again after the resize was answered, but the next call read it back reset
+// (#3831), while a zoom set in a later call stays. So Set3DWindowSettings remembers the size and
+// the zoom of its resize, and the next Get3DWindowSettings or Set3DWindowSettings applies that
+// zoom again once, while the window still has that size.
+struct PendingWindow3DZoom {
+    bool   pending = false;
+    short  hSize = 0;
+    short  vSize = 0;
+    double zoomScaleX = 0.0;
+    double zoomScaleY = 0.0;
+    double zoomDispX = 0.0;
+    double zoomDispY = 0.0;
+};
+
+static PendingWindow3DZoom pendingWindow3DZoom;
+
+static void RememberWindow3DZoomOfResize (const API_3DWindowInfo& windowInfo)
+{
+    pendingWindow3DZoom.pending = true;
+    pendingWindow3DZoom.hSize = windowInfo.hSize;
+    pendingWindow3DZoom.vSize = windowInfo.vSize;
+    pendingWindow3DZoom.zoomScaleX = windowInfo.zoomScaleX;
+    pendingWindow3DZoom.zoomScaleY = windowInfo.zoomScaleY;
+    pendingWindow3DZoom.zoomDispX = windowInfo.zoomDispX;
+    pendingWindow3DZoom.zoomDispY = windowInfo.zoomDispY;
+}
+
+// Applies the remembered zoom to windowInfo (the current settings) and to the 3D window.
+static GSErrCode ApplyPendingWindow3DZoom (API_3DWindowInfo& windowInfo)
+{
+    if (!pendingWindow3DZoom.pending) {
+        return NoError;
+    }
+    pendingWindow3DZoom.pending = false;
+    if (windowInfo.hSize != pendingWindow3DZoom.hSize || windowInfo.vSize != pendingWindow3DZoom.vSize) {
+        return NoError;
+    }
+
+    API_3DWindowInfo zoomInfo = windowInfo;
+    zoomInfo.setWindowSize = false;
+    zoomInfo.setZoom = true;
+    zoomInfo.zoomScaleX = pendingWindow3DZoom.zoomScaleX;
+    zoomInfo.zoomScaleY = pendingWindow3DZoom.zoomScaleY;
+    zoomInfo.zoomDispX = pendingWindow3DZoom.zoomDispX;
+    zoomInfo.zoomDispY = pendingWindow3DZoom.zoomDispY;
+    GSErrCode err = ACAPI_View_Change3DWindowSets (&zoomInfo);
+    if (err != NoError) {
+        return err;
+    }
+    return ACAPI_View_Get3DWindowSets (&windowInfo);
+}
+#endif
+
 Get3DWindowSettingsCommand::Get3DWindowSettingsCommand () :
     CommandBase (CommonSchema::NotUsed)
 {}
@@ -1754,6 +1809,12 @@ GS::ObjectState Get3DWindowSettingsCommand::Execute (const GS::ObjectState& /*pa
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to get the 3D window settings.");
     }
+#ifdef ServerMainVers_3000
+    err = ApplyPendingWindow3DZoom (windowInfo);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to apply again the zoom the last resize of the 3D window reset.");
+    }
+#endif
 
     return Create3DWindowSettingsObjectState (windowInfo);
 }
@@ -1822,6 +1883,12 @@ GS::ObjectState Set3DWindowSettingsCommand::Execute (const GS::ObjectState& para
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to get the current 3D window settings.");
     }
+#ifdef ServerMainVers_3000
+    err = ApplyPendingWindow3DZoom (windowInfo);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to apply again the zoom the last resize of the 3D window reset.");
+    }
+#endif
     windowInfo.setWindowSize = false;
     windowInfo.setZoom = false;
 
@@ -1879,18 +1946,12 @@ GS::ObjectState Set3DWindowSettingsCommand::Execute (const GS::ObjectState& para
         if (err != NoError) {
             return CreateErrorResponse (err, "Failed to set the size of the 3D window.");
         }
-#ifdef ServerMainVers_3000
-        // Archicad 30 resets the zoom of a resized 3D window only after the call returned: the
-        // zoom applied again below was answered, but the next Get3DWindowSettings read it back
-        // reset (#3831). Rebuilding the 3D window lets it take the new size now, so the zoom
-        // applied after it is the one that stays.
-        API_WindowInfo currentWindow {};
-        if (ACAPI_Window_GetCurrentWindow (&currentWindow) == NoError && currentWindow.typeID == APIWind_3DModelID) {
-            ACAPI_View_Rebuild ();
-        }
-#endif
         windowInfo.setWindowSize = false;
         windowInfo.setZoom = true;
+#ifdef ServerMainVers_3000
+        // See PendingWindow3DZoom: the next call applies this zoom again.
+        RememberWindow3DZoomOfResize (windowInfo);
+#endif
     }
 
     err = ACAPI_View_Change3DWindowSets (&windowInfo);
