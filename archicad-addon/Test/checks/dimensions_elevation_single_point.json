@@ -1,5 +1,5 @@
 {
-  "title": "CreateAssociativeDimensions: an Elevation dimension with one witness point (a level mark), coordinate3D of a static point, and one point refused for a Linear dimension (#3551)",
+  "title": "CreateAssociativeDimensions: an Elevation dimension with one witness point (a level mark), coordinate3D of a static point (a z the floor plan does not keep refused), and one point refused for a Linear dimension (#3551)",
   "minTapir": "2.1.1",
   "steps": [
     {
@@ -25,7 +25,7 @@
       ]
     },
     {
-      "id": "Elevation dimension with one static point given in 3D",
+      "id": "Elevation dimension with one static point given in 3D, at the story's level",
       "command": "CreateAssociativeDimensions",
       "params": {
         "dimensionsData": [
@@ -36,7 +36,7 @@
             "direction": { "x": 1.0, "y": 0.0 },
             "floorIndex": 0,
             "witnessPoints": [
-              { "coordinate3D": { "x": 915.0, "y": 910.0, "z": 2.75 } }
+              { "coordinate3D": { "x": 915.0, "y": 910.0, "z": 0.0 } }
             ]
           }
         ]
@@ -65,7 +65,33 @@
         { "path": "dimensionsData[1].witnessPoints", "len": 1, "name": "second has one witness point" },
         { "path": "dimensionsData[1].witnessPoints[0].coordinate.x", "approx": 915.0, "tol": 0.001, "name": "second point plan x" },
         { "path": "dimensionsData[1].witnessPoints[0].coordinate.y", "approx": 910.0, "tol": 0.001, "name": "second point plan y" },
-        { "path": "dimensionsData[1].witnessPoints[0].coordinate3D.z", "approx": 2.75, "tol": 0.001, "name": "second point keeps z of coordinate3D" }
+        { "path": "dimensionsData[1].witnessPoints[0].coordinate3D.x", "approx": 915.0, "tol": 0.001, "name": "second point keeps x of coordinate3D" },
+        { "path": "dimensionsData[1].witnessPoints[0].coordinate3D.z", "approx": 0.0, "tol": 0.001, "name": "second point keeps z of coordinate3D" }
+      ]
+    },
+    {
+      "id": "a static point above the story in 3D is refused on the floor plan",
+      "command": "CreateAssociativeDimensions",
+      "creates": false,
+      "params": {
+        "dimensionsData": [
+          {
+            "appearance": "Elevation",
+            "elevationOrigin": "ProjectZero",
+            "referencePoint": { "x": 917.0, "y": 909.0 },
+            "direction": { "x": 1.0, "y": 0.0 },
+            "floorIndex": 0,
+            "witnessPoints": [
+              { "coordinate3D": { "x": 917.0, "y": 910.0, "z": 2.75 } }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.code", "exists": true, "name": "a z Archicad does not keep is an error, not a dimension at another height" },
+        { "path": "elements[0].error.code", "eq": -2130313112, "name": "the error code of the refusal" },
+        { "path": "elements[0].error.message", "contains": "coordinate3D", "name": "the error names coordinate3D" },
+        { "path": "elements[0].error.message", "contains": "It stored: (917, 910, 0; plan 917, 910)", "name": "and the point Archicad stored, at z 0" }
       ]
     },
     {

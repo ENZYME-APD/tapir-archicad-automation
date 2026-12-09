@@ -3373,8 +3373,14 @@ GS::Optional<GS::UniString> CheckAssociativeDimensionPoints (
                 }
             }
             if (!kept) {
+                GS::UniString stored;
+                for (UIndex i = 0; i < nDimElems; ++i) {
+                    const API_DimElem& candidate = (*memo.dimElems)[i];
+                    stored += GS::UniString::Printf ("%s(%g, %g, %g; plan %g, %g)", stored.IsEmpty () ? "" : ", ",
+                        candidate.base.loc3D.x, candidate.base.loc3D.y, candidate.base.loc3D.z, candidate.base.loc.x, candidate.base.loc.y);
+                }
                 return GS::UniString::Printf (
-                    "Archicad did not keep the coordinate3D of witness point %d, so the dimension was not created.", (int) pointIndex);
+                    "Archicad did not keep the coordinate3D of witness point %d, so the dimension was not created. It stored: ", (int) pointIndex) + stored + ".";
             }
             continue;
         }

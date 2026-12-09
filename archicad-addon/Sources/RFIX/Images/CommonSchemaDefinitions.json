@@ -8036,7 +8036,7 @@
             },
             "coordinate3D": {
                 "$ref": "#/Coordinate3D",
-                "description": "Instead of coordinate, only for a static point (without elementId): its position in 3D, written to the point's 3D location (API_Base loc3D, which GetDimensionData returns as coordinate3D) and its x and y to its plan position. A level mark placed by hand in a 3D Document stores the 3D point it measures this way (#3551). Not together with coordinate. When Archicad does not keep it, the command reports an error instead of creating the dimension."
+                "description": "Instead of coordinate, only for a static point (without elementId): its position in 3D, written to the point's 3D location (API_Base loc3D, which GetDimensionData returns as coordinate3D) and its x and y to its plan position. A level mark placed by hand in a 3D Document stores the 3D point it measures this way (#3551). Not together with coordinate. When Archicad does not keep it, the command reports an error instead of creating the dimension, naming what Archicad stored: on the floor plan Archicad 26 and 30 store z 0 for a static point whatever z is given, so only z 0 is kept there."
             },
             "line": {
                 "type": "boolean",
