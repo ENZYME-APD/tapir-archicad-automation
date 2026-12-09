@@ -126,6 +126,7 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          leaves out the member whose own check stopped it (bundle_stops.py),
                          Community page data (generate_community_data.py),
                          release downloads and their daily history (generate_download_data.py),
+                         the repository's GitHub traffic kept beyond its 14 days (generate_traffic_data.py),
                          the test runner's download for the website (package_test_runner.py),
                          marketplace folder checker (check_marketplace.py),
                          Scripts page catalogue (generate_catalogue.py), its download counts from
@@ -1173,7 +1174,14 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   version and extension; the versioned installers apart, as only the release page links them),
   carried over from the previous file and never cut, because GitHub keeps only a running total per
   file and these snapshots are the only record of when downloads happened; read by
-  `docs/downloads/downloads.js` (the Downloads page). Its runs never cancel each
+  `docs/downloads/downloads.js` (the Downloads page). Daily and by hand it also writes `traffic.json`
+  with `tools/generate_traffic_data.py`: the repository's traffic as GitHub's Insights > Traffic shows
+  it (views and unique visitors per day, clones, the top referring sites and pages; GitHub's totals,
+  never a visitor), which GitHub forgets after 14 days, so the days are kept and never cut, with one
+  snapshot a day of the referrers and pages. It needs the `TRAFFIC_TOKEN` secret, a fine-grained token
+  with "Administration: Read-only" on the repository, as the workflow's own token cannot read
+  traffic; without it the step only says so. GitHub Pages keeps no statistics of the website itself,
+  and the site loads nothing that would count its visitors. Its runs never cancel each
   other. It never runs on pull request events and never checks out pull request
   code; `SITE_DATA=false` turns it off.
 
