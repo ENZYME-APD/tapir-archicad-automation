@@ -676,11 +676,12 @@ GSErrCode GetLayerChangeError (const API_AttributeIndex& layer, GS::UniString& r
 // project does not have, and Archicad refuses such a new element with APIERR_BADINDEX (#3738). Call
 // it after the defaults, the favorite and the item's layerIndex are applied and before
 // ACAPI_Element_Create: when the item gave no positive "layerIndex" and the layer of the new element
-// is not in the project, it returns the error item (APIERR_BADINDEX) that names the layer and whether
-// it came from the favorite of the item or from the tool defaults, and the element must not be
-// created. The element is never put on another layer the request did not ask for: that would hide a
-// misconfigured template from layer-based views, combinations and takeoffs. takesLayerIndex: whether
-// the command accepts layerIndex, so the error says to pass it (otherwise to change the defaults).
+// is not in the project (layer 0, which Archicad fills in itself, is left alone), it returns the
+// error item (APIERR_BADINDEX) that names the layer and whether it came from the favorite of the
+// item or from the tool defaults, and the element must not be created. The element is never put on
+// another layer the request did not ask for: that would hide a misconfigured template from
+// layer-based views, combinations and takeoffs. takesLayerIndex: whether the command accepts
+// layerIndex, so the error says to pass it (otherwise to change the defaults).
 GS::Optional<GS::ObjectState> GetMissingDefaultLayerError (const API_Elem_Head& header, const GS::ObjectState* item, bool takesLayerIndex);
 
 // Reads the Element ID of an element, the "id" of GetDetailsOfElements: with

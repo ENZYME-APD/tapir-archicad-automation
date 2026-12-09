@@ -2559,8 +2559,10 @@ GS::Optional<GS::ObjectState> GetMissingDefaultLayerError (const API_Elem_Head& 
     if (item != nullptr && item->Get ("layerIndex", requestedLayer) && requestedLayer > 0) {
         return GS::NoValue;
     }
+    // Layer 0 is no layer: some defaults leave it so (windows and doors before they are placed),
+    // and Archicad then picks the layer itself, as it did before #3738.
     const Int32 layer = GetAttributeIndex (header.layer);
-    if (AttributeIndexExists (API_LayerID, layer)) {
+    if (layer == 0 || AttributeIndexExists (API_LayerID, layer)) {
         return GS::NoValue;
     }
     const GS::UniString typeName = GetElementTypeNonLocalizedName (GetElemTypeId (header));
