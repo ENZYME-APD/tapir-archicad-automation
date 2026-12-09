@@ -1778,10 +1778,12 @@ class GitHub:
             detail = exc.read().decode("utf-8", "replace")[:300]
             raise RuntimeError(f"GitHub did not take the result comment on #{number} ({exc.code}): {detail}") from exc
 
-    def open_blockers(self) -> set[int]:
-        """The open issues labelled test-blocker: a community test fails for a reason outside the pull
-        request it tested, and the pull requests it parked wait for their fixes."""
-        return {i["number"] for i in self._request(f"issues?labels={BLOCKER_LABEL}&state=open&per_page=100")
+    def open_blockers(self) -> dict[int, set[str]]:
+        """The open issues labelled test-blocker, each with the Archicad versions it fails on (failing_versions):
+        a community test fails for a reason outside the pull request it tested, and the pull requests it
+        parked wait for their fixes."""
+        return {i["number"]: failing_versions(i)
+                for i in self._request(f"issues?labels={BLOCKER_LABEL}&state=open&per_page=100")
                 if "pull_request" not in i}
 
     def baseline_issue(self) -> dict | None:
@@ -1973,6 +1975,9 @@ def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: boo
 # - a version its build check made no add-on for (a pull request's Mac build has the oldest and newest only);
 # - a version its body leaves out with a "Test on: AC30" line (or "Test on: AC29, AC30"): a change that only
 #   matters there, such as one inside `#if ServerMainVers_3000`; the review checks that claim;
+# - without that line, a version other than those the open test-blocker issues it fixes fail on (their titles
+#   say "fails on main in Archicad 30 GER", "(AC30 GER)"): the fix is tested where it is meant to work, and
+#   auto-merge merges it on that pass. A blocker that names no version leaves every version in;
 # - all but the first, when it changes no add-on code (only checks, docs, examples): the add-on is main's,
 #   which main's own baseline tests on every version, so one Archicad is enough to run its checks.
 # A new Archicad version (a claude/devkit- branch) is tested on every version.
@@ -2001,19 +2006,31 @@ def nothing_to_test(gh: GitHub, key: tuple[int, str], ac: dict, login: str) -> b
         return False
 
 
+def target_versions(pull: dict, blockers=frozenset()) -> tuple[set[str] | None, str]:
+    """The Archicad versions a pull request is meant for, and why: those of its "Test on:" line, else those
+    the open test-blocker issues it fixes fail on (blocker_versions); None when it names none."""
+    named = test_on_versions(pull.get("body"))
+    if named:
+        return named, f"its body says Test on: AC{', AC'.join(sorted(named, key=int))}"
+    named = blocker_versions(pull, blockers)
+    if named:
+        return named, f"it fixes a test blocker that fails in AC{', AC'.join(sorted(named, key=int))}"
+    return None, ""
+
+
 def plan_versions(gh: GitHub, cfg: dict, pull: dict, archicads: list[dict],
-                  blockers: set[int] = frozenset()) -> tuple[list[dict], str]:
+                  blockers=frozenset()) -> tuple[list[dict], str]:
     """The tester's Archicads (in pass order) this pull request is tested on, and why others are left out.
-    `blockers` are the open test-blocker issues: a check-only fix of one may fail on a single version only,
-    so it keeps every version its checks run on."""
+    `blockers` are the open test-blocker issues (open_blockers): a fix of one is tested on the versions it
+    fails on, and a check-only fix that names none keeps every version its checks run on."""
     if str((pull.get("head") or {}).get("ref") or "").startswith(DEVKIT_BRANCH):
         return list(archicads), ""
     number, sha = pull["number"], pull["head"]["sha"]
     planned, why = list(archicads), []
-    named = test_on_versions(pull.get("body"))
+    named, reason = target_versions(pull, blockers)
     if named:
         planned = [ac for ac in planned if str(ac["version"]) in named]
-        why.append(f"its body says Test on: AC{', AC'.join(sorted(named, key=int))}")
+        why.append(reason)
     folder = cfg.get("checkFolder", DEFAULTS["checkFolder"])
     with tempfile.TemporaryDirectory() as tmp:
         chosen = selection(gh, cfg, pull, folder)
@@ -2186,7 +2203,7 @@ def member_comment(rows: list[dict], label: str, version: str, sha: str, bundle:
 
 def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login: str, post: bool,
                 every: bool = False, retest: bool = False, control: Control = NO_CONTROL,
-                place: tuple[int, int] | None = None) -> dict:
+                place: tuple[int, int] | None = None, blockers=frozenset()) -> dict:
     number, sha = pull["number"], pull["head"]["sha"]
     if not retest and login and gh.already_reported(number, sha, ac["version"], login):
         return outcome(pull, ac, "skipped", f"already reported for {sha[:7]}")
@@ -2231,6 +2248,12 @@ def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login
         return outcome(pull, ac, "skipped", "nothing was tested: " + reason)
     body = report(rows, label, version, sha, template_name(ac))
     judged = bundle_results(rows, members, owners, whole)
+    # A member meant for other versions (its "Test on:" line, or the test blocker it fixes) gets no result
+    # from this one: auto-merge would count it, and it is not tested alone here either (plan_versions).
+    for n in list(judged):
+        meant, _ = target_versions(labelled[n], blockers)
+        if meant and str(ac["version"]) not in meant:
+            del judged[n]
     kept = []
     if post:
         try:
@@ -2317,11 +2340,52 @@ def test_baseline(gh: GitHub, cfg: dict, ac: dict, login: str, post: bool, retes
     return outcome(target, ac, "tested", "main: " + body.splitlines()[0] + kept, rows, body, label)
 
 
-def fixes_blocker(pull: dict, blockers: set[int]) -> bool:
+FAILS_IN = re.compile(r"\b(?:AC|Archicad[ \t]?)(\d{2})\b", re.I)
+
+
+def failing_versions(issue: dict) -> set[str]:
+    """The Archicad versions a test-blocker issue says it fails on: those its title names ("fails on main in
+    Archicad 28 GER, Archicad 30 GER", "(AC30 GER)"), or, when the title names none (baseline_failures.py cuts
+    a long one), those of the first line of text in its body ("fails on `main` itself in Archicad 30 GER: ...",
+    "Result: `tapir-test: AC29 GER FAIL ...`"). Later lines are not read: they also say where it passes."""
+    named = set(FAILS_IN.findall(issue.get("title") or ""))
+    if not named:
+        line = next((text for text in (issue.get("body") or "").splitlines()
+                     if text.strip() and not text.strip().startswith("<!--")), "")
+        named = set(FAILS_IN.findall(line))
+    return named
+
+
+def fixed_issues(pull: dict) -> set[int]:
+    """The issues a pull request fixes: those its body closes ("Fixes #12") and the one its claude/issue-<n>-
+    branch was written for (a part of a split issue says "Part 1 of 3 of #12" instead)."""
+    named = {int(n) for n in re.findall(r"\b(?:fix(?:e[sd])?|close[sd]?|resolve[sd]?)\s+#(\d+)",
+                                        pull.get("body") or "", re.I)}
+    branch = re.match(r"claude/issue-(\d+)-", str((pull.get("head") or {}).get("ref") or ""))
+    if branch:
+        named.add(int(branch.group(1)))
+    return named
+
+
+def fixes_blocker(pull: dict, blockers=frozenset()) -> bool:
     """A pull request that fixes an open test-blocker issue: the pull requests that issue parked wait for
     it, so it is tested first."""
-    named = re.findall(r"\b(?:fix(?:e[sd])?|close[sd]?|resolve[sd]?)\s+#(\d+)", pull.get("body") or "", re.I)
-    return any(int(n) in blockers for n in named)
+    return any(n in blockers for n in fixed_issues(pull))
+
+
+def blocker_versions(pull: dict, blockers=frozenset()) -> set[str] | None:
+    """The Archicad versions the open test-blocker issues a pull request fixes fail on, or None when it fixes
+    none or one of them names no version (then it is tested on every version, as before)."""
+    fixed = [n for n in sorted(fixed_issues(pull)) if n in blockers]
+    if not fixed:
+        return None
+    named: set[str] = set()
+    for n in fixed:
+        versions = blockers.get(n) if isinstance(blockers, dict) else None
+        if not versions:
+            return None
+        named |= set(versions)
+    return named
 
 
 # --- trying a change by hand -------------------------------------------------------------------
@@ -2522,7 +2586,7 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
     try:
         blockers = gh.open_blockers()
     except (OSError, ValueError, KeyError, TypeError):
-        blockers = set()
+        blockers = {}
     pulls = sorted(pulls, key=lambda p: (p["number"] not in bundles, not fixes_blocker(p, blockers)))
     members_wait = bool(bundles) and not numbers and not every_open
     states = {n: gh.build_state(b["sha"])["state"] for n, b in bundles.items()} if members_wait else {}
@@ -2567,7 +2631,7 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
             try:
                 if pull["number"] in bundles:
                     result = test_bundle(gh, cfg, pull, bundles[pull["number"]], ac, login, post, every, retest, control,
-                                         place)
+                                         place, blockers)
                 elif members_wait and (why := waits_for_bundle(gh, cfg, pull, list(bundles.values()), states, ac, login)):
                     result = outcome(pull, ac, "skipped", why)
                 else:
