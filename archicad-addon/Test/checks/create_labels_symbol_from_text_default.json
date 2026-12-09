@@ -35,7 +35,10 @@
             "path": "TapirCheckSymbolLabel3690/Tapir Check Symbol Label 3690.gsm",
             "a": 1.0,
             "b": 0.5,
-            "script2D": "RECT2 0, 0, A, B"
+            "script2D": "RECT2 0, 0, A, B",
+            "parameters": [
+              { "name": "tapirLabelNote", "type": "String", "value": "3690", "description": "Tapir Label Note" }
+            ]
           }
         ],
         "overwriteExisting": true

@@ -38,6 +38,27 @@ Int32 FindLibPartIndexByFileOrDocumentName (const GS::UniString& name)
     return foundIndex;
 }
 
+GSErrCode SearchLibPartByFileOrDocumentName (const GS::UniString& name, API_LibPart& libPart)
+{
+    libPart = {};
+    GS::ucscpy (libPart.docu_UName, name.ToUStr (0, GS::Min (name.GetLength (), (USize) API_UniLongNameLen - 1)).Get ());
+    GSErrCode err = ACAPI_LibraryPart_Search (&libPart, false, false);
+    if (err != NoError) {
+        // The search only knows the document name; the file name, and either one with or without ".gsm",
+        // are found among the loaded library parts.
+        const Int32 foundIndex = FindLibPartIndexByFileOrDocumentName (name);
+        if (foundIndex > 0) {
+            delete libPart.location;
+            libPart = {};
+            libPart.index = foundIndex;
+            err = ACAPI_LibraryPart_Get (&libPart);
+        }
+    }
+    delete libPart.location;
+    libPart.location = nullptr;
+    return err;
+}
+
 #ifdef ServerMainVers_2800
 #include "File.hpp"
 #include "FileSystem.hpp"

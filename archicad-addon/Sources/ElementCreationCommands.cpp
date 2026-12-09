@@ -10101,20 +10101,7 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
             libPart.location = nullptr;
             if (err != NoError) {
                 API_LibPart namedPart = {};
-                GS::ucscpy (namedPart.docu_UName, libraryPartName.ToUStr (0, GS::Min (libraryPartName.GetLength (), maxNameLength)).Get ());
-                err = ACAPI_LibraryPart_Search (&namedPart, false, false);
-                delete namedPart.location;
-                namedPart.location = nullptr;
-                if (err != NoError) {
-                    const Int32 foundIndex = FindLibPartIndexByFileOrDocumentName (libraryPartName);
-                    if (foundIndex > 0) {
-                        namedPart = {};
-                        namedPart.index = foundIndex;
-                        err = ACAPI_LibraryPart_Get (&namedPart);
-                        delete namedPart.location;
-                        namedPart.location = nullptr;
-                    }
-                }
+                err = SearchLibPartByFileOrDocumentName (libraryPartName, namedPart);
                 if (err == NoError) {
                     const API_LibTypeID namedPartType = GetLibPartTypeId (namedPart);
                     if (namedPartType != APILib_LabelID && namedPartType != APILib_ObjectID) {
@@ -10135,7 +10122,9 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
                 if (addPars != nullptr) {
                     ACAPI_DisposeAddParHdl (&addPars);
                 }
-                return CreateErrorResponse (err != NoError ? err : APIERR_BADINDEX, "Failed to read the parameters of the 'libraryPartName' library part.");
+                return CreateErrorResponse (err != NoError ? err : APIERR_BADINDEX, err != NoError ?
+                    GS::UniString ("Failed to read the parameters of the 'libraryPartName' library part.") :
+                    "The 'libraryPartName' library part '" + libraryPartName + "' has no parameter list, which a Symbol label needs: give the part parameters of its own besides A and B.");
             }
             if (memo.params != nullptr) {
                 ACAPI_DisposeAddParHdl (&memo.params);

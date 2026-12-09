@@ -2290,19 +2290,7 @@ static GSErrCode ResolveLibraryPart (const GS::ObjectState& identifier, API_LibP
         err = ACAPI_LibraryPart_Get (&libPart);
         errorMessage = GS::UniString::Printf ("Failed to get the library part with index %d.", index);
     } else if (identifier.Get ("name", name)) {
-        GS::ucscpy (libPart.docu_UName, name.ToUStr (0, GS::Min (name.GetLength (), (USize) API_UniLongNameLen - 1)).Get ());
-        err = ACAPI_LibraryPart_Search (&libPart, false, false);
-        if (err != NoError) {
-            // The search only knows the document name; the file name, and either one with or without ".gsm",
-            // are found among the loaded library parts.
-            const Int32 foundIndex = FindLibPartIndexByFileOrDocumentName (name);
-            if (foundIndex > 0) {
-                delete libPart.location;
-                libPart = {};
-                libPart.index = foundIndex;
-                err = ACAPI_LibraryPart_Get (&libPart);
-            }
-        }
+        err = SearchLibPartByFileOrDocumentName (name, libPart);
         errorMessage = GS::UniString::Printf ("Not found library part with name '%T'.", name.ToPrintf ());
     } else if (identifier.Get ("unId", unId)) {
         CHTruncate (unId.ToCStr ().Get (), libPart.ownUnID, sizeof (libPart.ownUnID));
