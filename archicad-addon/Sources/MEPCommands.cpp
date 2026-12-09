@@ -7364,7 +7364,11 @@ GS::ObjectState CreateMEPSystemGroupsCommand::Execute (const GS::ObjectState& pa
     const auto& systemGroups = response.AddList<GS::ObjectState> ("systemGroups");
     for (const GS::ObjectState& groupData : systemGroupsData) {
         GS::UniString name;
-        groupData.Get ("name", name);
+        if (!groupData.Get ("name", name) || name.IsEmpty ()) {
+            // Archicad makes a group without a name, which ModifyMEPSystemGroups then cannot give it.
+            systemGroups (CreateErrorResponse (APIERR_BADPARS, "The 'name' parameter is missing or empty."));
+            continue;
+        }
         // A system group does not tell its own id, so the new id is the one that was not there before.
         ACAPI::Result<std::vector<ACAPI::MEP::UniqueID>> idsBefore = GetSystemGroupIDs ();
         ACAPI::Result<SystemGroup> group = CreateSystemGroup (name, "Create MEP System Group");
