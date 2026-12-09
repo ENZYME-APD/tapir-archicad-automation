@@ -378,7 +378,13 @@ A pull request adds a JSON file to `archicad-addon/Test/checks/`. Example:
   names the check that left it ("it left 1 Wall element(s) behind") in its list of check files.
   A check that closes the project (`CloseProject` closes Archicad's only project on Windows) is
   followed by `NewProject`, so the later checks still run; its list entry says so ("it closed the
-  runner's project"). That project takes the template of Archicad's New Project settings.
+  runner's project"). That project takes the template of Archicad's New Project settings. Archicad
+  refuses every command while no project is open, `NewProject` too, so when none opens the runner
+  starts Archicad again for the checks after it, as after a crash.
+- In an Archicad the runner started, the template's own elements of a check's `requiresEmpty` types are
+  deleted before that check (the German example templates hold Labels, Lines, Texts and Pictures); its
+  list entry says so ("the template's project held 5 Label element(s)"). `check`, in your own Archicad,
+  deletes nothing of your project: such a check stops at `scratch project` there.
 - Checks run on every language version of Archicad, each with its own template and defaults (stair
   rules, pens, layers, units). Send every value the result depends on, and prefer differences
   (one more riser adds the going) over absolute values (the run is 4.15 m), which a template can shift.

@@ -393,6 +393,47 @@ class EngineTest(unittest.TestCase):
         self.assertTrue(rows[1]["detail"].startswith("no project is open in Archicad (Invalid program status"))
         self.assertNotIn("saved", rows[1]["detail"])
 
+    def test_a_runner_started_archicad_is_started_again_when_no_new_project_opens(self):
+        fake, send = self._closing_archicad(new_project_works=False)
+        closes, following = self._closing_specs()
+        with self.assertRaises(r.ProjectGone) as caught:
+            r.run_checks(send, [closes, following], runner_started=True)
+        exc = caught.exception
+        self.assertEqual(exc.file, "closes.json")
+        self.assertEqual([(row["what"], row["ok"]) for row in exc.rows], [(r.PROJECT_CLOSED, None)])
+        self.assertIn("the runner starts Archicad again for the checks after it", exc.rows[0]["detail"])
+        # the last check closing it raises nothing: nothing is left to run
+        rows, _ = r.run_checks(self._closing_archicad(new_project_works=False)[1], [closes], runner_started=True)
+        self.assertEqual([(row["what"], row["ok"]) for row in rows], [(r.PROJECT_CLOSED, None)])
+
+    def test_the_templates_elements_a_check_needs_gone_are_deleted_in_the_runners_archicad(self):
+        # The German example templates hold Labels and Lines: every check that needs none stopped at 'scratch project'.
+        folder = Path(tempfile.mkdtemp())
+        labels = folder / "labels.json"
+        labels.write_text(json.dumps({"title": "labels", "requiresEmpty": ["Label"], "steps": [
+            {"command": "GetStories", "creates": False, "expect": [{"path": "actStory", "eq": 0}]}]}), encoding="utf-8")
+        walls = folder / "walls.json"
+        walls.write_text(json.dumps({"title": "walls", "steps": [
+            {"command": "GetStories", "creates": False, "expect": [{"path": "actStory", "eq": 0}]}]}), encoding="utf-8")
+        fake = FakeArchicad()
+        for _ in range(5):
+            fake._new("Label")
+        fake._new("Line")
+        rows, _ = r.run_checks(fake, [walls, labels], runner_started=True)
+        self.assertEqual([(row["file"], row["what"], row["ok"]) for row in rows],
+                         [("walls.json", "actStory", True), ("labels.json", r.TEMPLATE_CLEARED, None),
+                          ("labels.json", "actStory", True)])
+        self.assertIn("held 5 Label element(s)", rows[1]["detail"])
+        self.assertEqual([e["kind"] for e in fake.elements.values()], ["Line"])  # only what a check needs gone
+        body = r.comment_body(rows, "26 GER", "2.2.1", "abcdef123")
+        self.assertIn("2 checks, 2 of 2 rows passed.", body)
+        # In the tester's own Archicad nothing of the project is deleted: the check stops instead.
+        fake = FakeArchicad()
+        fake._new("Label")
+        rows, _ = r.run_checks(fake, [labels])
+        self.assertEqual((rows[0]["what"], rows[0]["ok"]), ("scratch project", False))
+        self.assertEqual(len(fake.elements), 1)
+
     def test_left_behind_zones_go_before_walls(self):
         fake = FakeArchicad()
         fake._new("Wall")
