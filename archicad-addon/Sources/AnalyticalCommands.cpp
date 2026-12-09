@@ -4498,7 +4498,7 @@ GS::Optional<GS::UniString> SetAnalyticalReleasesCommand::GetInputParametersSche
         "properties": {
             "releases": {
                 "type": "array",
-                "description": "The element and its new release, as GetAnalyticalReleases returns it. The release replaces the element's release as a whole.",
+                "description": "The element and its new release, as GetAnalyticalReleases returns it. The release replaces the element's release as a whole. The release of a beam or column has one release description for each end (partRefType BegVertex and EndVertex); a release without them is refused. Rigid at every component is no hinge.",
                 "items": {
                     "$ref": "#/ElementAnalyticalRelease"
                 }
@@ -4558,7 +4558,15 @@ GS::ObjectState SetAnalyticalReleasesCommand::Execute (const GS::ObjectState& pa
 
             const GSErrCode err = TAPIR_SetAnalyticalRelease (elemGuid, release);
             if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, "Failed to set the release of the element."));
+                bool hasBegVertex = false;
+                bool hasEndVertex = false;
+                for (const API_AnalyticalReleaseDescription& description : release.releaseDescriptions) {
+                    hasBegVertex |= description.amPartRef.partRefType == API_AMPartRef_BegVertex;
+                    hasEndVertex |= description.amPartRef.partRefType == API_AMPartRef_EndVertex;
+                }
+                executionResults (CreateFailedExecutionResult (err, hasBegVertex && hasEndVertex ?
+                    "Archicad refused the release of the element." :
+                    "Archicad refused the release of the element. The release of a beam or column describes both of its ends: one release description with partRefType BegVertex and one with EndVertex."));
                 continue;
             }
             executionResults (CreateSuccessfulExecutionResult ());
