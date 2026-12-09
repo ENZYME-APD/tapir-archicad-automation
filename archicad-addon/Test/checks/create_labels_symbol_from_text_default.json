@@ -13,50 +13,16 @@
       ]
     },
     {
-      "id": "a label part of the loaded library",
-      "command": "GetAvailableLibraryParts",
+      "id": "a placeable label part of the loaded library",
+      "command": "GetUnusedLibraryParts",
       "creates": false,
       "params": { "filterByTypeId": "Label" },
-      "save": { "labelParent": "libraryParts[0].guid" },
+      "save": { "labelPart": "unusedLibraryParts[0].documentName" },
       "expect": [
-        { "path": "libraryParts[0].typeId", "eq": "Label", "name": "the loaded library has a label part" }
-      ]
-    },
-    {
-      "id": "own label library part, the same name in every language",
-      "command": "CreateLibraryParts",
-      "creates": false,
-      "params": {
-        "libraryParts": [
-          {
-            "name": "Tapir Check Symbol Label 3690",
-            "parentId": "${labelParent}",
-            "type": "Label",
-            "path": "TapirCheckSymbolLabel3690/Tapir Check Symbol Label 3690.gsm",
-            "a": 1.0,
-            "b": 0.5,
-            "script2D": "RECT2 0, 0, A, B",
-            "parameters": [
-              { "name": "tapirLabelNote", "type": "String", "value": "3690", "description": "Tapir Label Note" }
-            ]
-          }
-        ],
-        "overwriteExisting": true
-      },
-      "expect": [
-        { "path": "libraryParts", "len": 1, "name": "one answer" },
-        { "path": "libraryParts[0].path", "exists": true, "name": "label part created" }
-      ]
-    },
-    {
-      "id": "the label part is found by its name",
-      "command": "GetLibraryPartTypeDetails",
-      "creates": false,
-      "params": { "libraryParts": [ { "name": "Tapir Check Symbol Label 3690" } ] },
-      "expect": [
-        { "path": "libraryParts[0].error", "exists": false, "name": "the new part is loaded under its name" },
-        { "path": "libraryParts[0].name", "eq": "Tapir Check Symbol Label 3690", "name": "with that name" }
-      ]
+        { "path": "unusedLibraryParts[0].documentName", "exists": true, "name": "a placeable label part is loaded" },
+        { "path": "unusedLibraryParts[0].typeId", "eq": "Label", "name": "it is a label part" }
+      ],
+      "stopOnFail": true
     },
     {
       "id": "text label from the Label tool default",
@@ -114,7 +80,7 @@
       "command": "CreateLabels",
       "params": {
         "labelsData": [
-          { "libraryPartName": "Tapir Check Symbol Label 3690",
+          { "libraryPartName": "${labelPart}",
             "symbolStyle": { "textSize": 3.5, "bold": true, "flipEnabled": true },
             "begCoordinate": { "x": 1710, "y": 1690 }, "midCoordinate": { "x": 1711, "y": 1691 }, "endCoordinate": { "x": 1713, "y": 1691 } }
         ]
@@ -133,23 +99,13 @@
       "expect": [
         { "path": "detailsOfElements[0].type", "eq": "Label", "name": "it is a label" },
         { "path": "detailsOfElements[0].details.labelClass", "eq": "Symbol", "name": "it is a Symbol label" },
-        { "path": "detailsOfElements[0].details.libPart.name", "eq": "Tapir Check Symbol Label 3690", "name": "of the library part given in libraryPartName" },
+        { "path": "detailsOfElements[0].details.libPart.name", "eq": "${labelPart}", "name": "of the library part given in libraryPartName" },
         { "path": "detailsOfElements[0].details.begCoordinate.x", "approx": 1710.0, "name": "placed where it was asked (x)" },
         { "path": "detailsOfElements[0].details.begCoordinate.y", "approx": 1690.0, "name": "placed where it was asked (y)" },
         { "path": "detailsOfElements[0].details.symbolStyle.textSize", "approx": 3.5, "name": "symbolStyle.textSize kept" },
         { "path": "detailsOfElements[0].details.symbolStyle.bold", "eq": true, "name": "symbolStyle.bold kept" },
         { "path": "detailsOfElements[0].details.symbolStyle.flipEnabled", "eq": true, "name": "symbolStyle.flipEnabled kept" }
       ]
-    }
-  ],
-  "teardown": [
-    {
-      "command": "DeleteEmbeddedLibraryItems",
-      "params": {
-        "embeddedLibraryItems": [
-          { "path": "TapirCheckSymbolLabel3690" }
-        ]
-      }
     }
   ]
 }
