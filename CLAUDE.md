@@ -380,7 +380,11 @@ python test_examples.py
   docs, examples) runs on the tester's first version only, as `main`'s daily baseline tests that add-on on
   every version (not one that fixes an open `test-blocker` issue, which may fail on one version only), and a `Test on: AC30` line in the PR body keeps it to the versions named, for a change only
   they run (inside `#if ServerMainVers_3000`); the issue bot writes that line and the review blocks a wrong
-  one. A new Archicad version is tested on all (`plan_versions` in the runner).
+  one. Without that line, a PR that fixes an open `test-blocker` issue (`Fixes #n` or its `claude/issue-<n>-`
+  branch) runs only on the versions the issue fails on, as its title names them ("fails on main in Archicad 30
+  GER", "(AC30 GER)"; a cut title, the first line of text of its body; `failing_versions`), and the combined
+  build posts it no result from another version; a blocker that names no version keeps every version. A new
+  Archicad version is tested on all (`plan_versions` in the runner).
 - A change no check can test (a dialog, the palette, a menu, a message Archicad shows, a script in
   `builtin-scripts/`) gets a "## Try it in Archicad" section in its pull request body, steps a
   tester can follow in an empty project, and the `needs-try` label (the steward sets it on a bot PR
@@ -906,8 +910,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   (default 10) after the first pass, as the runner posts its versions one after the other and a failure
   among them blocks (#3783 merged on AC27's pass while AC25 and AC26 failed; `archicad_test_status.yml`
   starts auto-merge then), except a fix of an open `test-blocker` issue (the issue its `claude/issue-<n>-`
-  branch names), merged on its first trusted pass, as what fails on `main` holds every other pull request's
-  test and a failure it leaves elsewhere shows on `main`'s baseline; for one labelled `needs-try` or changing
+  branch names), merged on its first trusted pass on a version the issue fails on (read as the runner reads
+  them), as what fails on `main` holds every other pull request's test; for one labelled `needs-try` or changing
   `builtin-scripts/`, a trusted tester's `tapir-try: … WORKS` comment for the head (read from the
   comments, picked up by the next run); a PR that is both needs both. Anyone can post a result, so
   anyone else's pass counts for nothing, and anyone's failure, or `tapir-try: … PROBLEM`, blocks.

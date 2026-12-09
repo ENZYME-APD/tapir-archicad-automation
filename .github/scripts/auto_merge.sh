@@ -460,21 +460,40 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       # say it gets BOT_TEST_SETTLE_MINUTES (default 10) after the first
       # trusted pass, and archicad_test_status.yml starts this workflow then.
       # A fix of an open test-blocker issue (the issue named by its claude/issue-<n>-
-      # branch carries the label) is merged on its first trusted pass, without
-      # waiting for the tester's other versions: what fails on main holds every
-      # other pull request's test, and a failure the fix leaves on another
-      # version shows on main's baseline, which opens its own issue again.
+      # branch carries the label) is merged on its first trusted pass on a version
+      # the issue fails on, without waiting for the tester's other versions: what
+      # fails on main holds every other pull request's test, and the runner tests
+      # such a fix only on those versions (target_versions in the runner). The
+      # versions are read as the runner reads them (failing_versions): those the
+      # title names, else those of the body's first line of text; an issue that
+      # names none takes a pass on any version.
       blockerFix=""
       if [ -n "$passedTests" ] && [[ "$headName" =~ ^claude/issue-([0-9]+)- ]]; then
         blocker=${BASH_REMATCH[1]}
-        if gh api "repos/$REPO/issues/$blocker" \
-             --jq 'select(.state == "open" and .pull_request == null and ([.labels[].name] | index("test-blocker")))
-                   | .number' 2>/dev/null | grep -qx "$blocker"; then
-          blockerFix=$blocker
-        fi
+        failsIn=$(gh api "repos/$REPO/issues/$blocker" --jq 'select(.state == "open" and .pull_request == null and ([.labels[].name] | index("test-blocker")))
+                   | [(.title // "") | scan("(?i)\\b(?:AC|Archicad[ \\t]?)([0-9]{2})\\b") | .[0]] as $title
+                   | (if ($title | length) > 0 then $title
+                      else [(.body // "") | split("\n") | map(select(test("\\S") and (test("^\\s*<!--") | not)))
+                            | (.[0] // "") | scan("(?i)\\b(?:AC|Archicad[ \\t]?)([0-9]{2})\\b") | .[0]] end)
+                   | "versions:" + (unique | join(" "))' 2>/dev/null || true)
+        case "$failsIn" in
+          versions:*)
+            failsIn=${failsIn#versions:}
+            if [ -z "$failsIn" ]; then
+              blockerFix=$blocker
+            else
+              for v in $failsIn; do
+                if grep -qw "archicad-test/AC$v" <<<"$passedTests"; then blockerFix=$blocker; fi
+              done
+              if [ -z "$blockerFix" ]; then
+                echo "it fixes the open test-blocker issue #$blocker, which fails in AC${failsIn// /, AC}: no trusted pass there yet, so it waits as the others do"
+              fi
+            fi
+            ;;
+        esac
       fi
       if [ -n "$passedTests" ] && [ -n "$firstPass" ] && [ -n "$blockerFix" ]; then
-        echo "it fixes the open test-blocker issue #$blockerFix: merged on its first trusted pass, without waiting for the tester's other versions"
+        echo "it fixes the open test-blocker issue #$blockerFix: merged on its first trusted pass where it fails, without waiting for the tester's other versions"
       elif [ -n "$passedTests" ] && [ -n "$firstPass" ]; then
         if [ -n "$waitingTesters" ]; then
           cap=${BOT_TEST_LAST_VERSION_HOURS:-6}

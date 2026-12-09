@@ -25,8 +25,8 @@ name: Archicad Test Status
 # are in: after the result that says it is the last of the pass ("5 of 5
 # versions"), or BOT_TEST_SETTLE_MINUTES (default 10) after a pass that does
 # not say where it stands; a fix of an open test-blocker issue at once after
-# its first trusted pass, which auto-merge merges without waiting for the
-# tester's other versions. Trusted: the repository's owner, members and collaborators
+# its first trusted pass on a version the issue fails on, which auto-merge
+# merges without waiting for the tester's other versions. Trusted: the repository's owner, members and collaborators
 # (the comment's author_association) and the logins in the TRUSTED_TESTERS
 # repository variable (separated by spaces or commas). Anyone else's pass is
 # recorded the same way but leaves the head untested: everyone can post a
@@ -156,17 +156,27 @@ jobs:
             echo "trusted_pass=true" >> "$GITHUB_OUTPUT"
             echo "last_version=$last" >> "$GITHUB_OUTPUT"
             if [ -n "$place" ]; then echo "placed=true" >> "$GITHUB_OUTPUT"; fi
-            # A fix of an open test-blocker issue merges on its first trusted
-            # pass (auto_merge.sh), so auto-merge is started at once for it.
+            # A fix of an open test-blocker issue merges on its first trusted pass
+            # on a version the issue fails on (auto_merge.sh, which reads them the
+            # same way), so auto-merge is started at once for such a pass.
             branch=$(jq -r '.headRefName' <<<"$info")
             if [[ "$branch" =~ ^claude/issue-([0-9]+)- ]]; then
               blocker=${BASH_REMATCH[1]}
-              if gh api "repos/$REPO/issues/$blocker" \
-                   --jq 'select(.state == "open" and .pull_request == null and ([.labels[].name] | index("test-blocker")))
-                         | .number' 2>/dev/null | grep -qx "$blocker"; then
-                echo "blocker_fix=true" >> "$GITHUB_OUTPUT"
-                echo "#$PR_NUMBER fixes the open test-blocker issue #$blocker: auto-merge starts now."
-              fi
+              failsIn=$(gh api "repos/$REPO/issues/$blocker" --jq 'select(.state == "open" and .pull_request == null and ([.labels[].name] | index("test-blocker")))
+                         | [(.title // "") | scan("(?i)\\b(?:AC|Archicad[ \\t]?)([0-9]{2})\\b") | .[0]] as $title
+                         | (if ($title | length) > 0 then $title
+                            else [(.body // "") | split("\n") | map(select(test("\\S") and (test("^\\s*<!--") | not)))
+                                  | (.[0] // "") | scan("(?i)\\b(?:AC|Archicad[ \\t]?)([0-9]{2})\\b") | .[0]] end)
+                         | "versions:" + (unique | join(" "))' 2>/dev/null || true)
+              case "$failsIn" in
+                versions:*)
+                  failsIn=${failsIn#versions:}
+                  if [ -z "$failsIn" ] || grep -qw "$version" <<<"$failsIn"; then
+                    echo "blocker_fix=true" >> "$GITHUB_OUTPUT"
+                    echo "#$PR_NUMBER fixes the open test-blocker issue #$blocker (fails in: ${failsIn:-any version}): auto-merge starts now."
+                  fi
+                  ;;
+              esac
             fi
           fi
 

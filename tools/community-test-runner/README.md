@@ -78,8 +78,9 @@ For each pull request and each Archicad version:
    runs on (`minArchicad`) or its build made no add-on for is left out, a pull request that changes no add-on
    code (only checks, docs, examples) is tested on your first version only (unless it fixes an open
    `test-blocker` issue, whose failure may be on one version only), and a `Test on: AC30` line in its
-   body (a change only that version runs) keeps it to the versions it names; a new Archicad version and
-   `--every-check` are tested on all,
+   body (a change only that version runs) keeps it to the versions it names; without that line, a fix of an
+   open `test-blocker` issue is tested only on the versions the issue fails on (as its title names them), and
+   auto-merge merges it on that pass; a new Archicad version and `--every-check` are tested on all,
    followed by the counts and only the failures, grouped by check, as they are what a fix needs, and
    then every check file it ran with its rows passed, so the result says which checks it tested (the
    window, `test` without `--post` and `trial` show every row).
