@@ -95,7 +95,8 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "the common details are still accepted" }
+        { "path": "executionResults[0].success", "eq": true, "name": "the common details are still accepted" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal (its message shows why when there is one)" }
       ]
     },
     {
