@@ -6880,45 +6880,64 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
                 // Read back: a Text label's anchor follows its leader line (ApplyTextLabelPenAndAnchorFromStyle).
                 API_Element changed = {};
                 changed.header.guid = element.header.guid;
-                if (ACAPI_Element_Get (&changed) == NoError) {
-                    GS::UniString notKept = TextLabelDetails::TextLabelStyleFieldsNotKept (*labelStyleOS, wantedLabel, changed.label);
-                    if (!notKept.IsEmpty () && contentChanged) {
-                        // The change with the content memo may leave these as they were, or not as
-                        // given (contourOffset 0.5 read back as 5 together with a height, Archicad 30):
-                        // written once more without the memo, as KeepTextFactors does for the factors.
-                        API_Element againMask = {};
-                        ACAPI_ELEMENT_MASK_CLEAR (againMask);
-                        const auto keep = [&] (const char* key) { return labelStyleOS->Contains (GS::String (key)); };
-                        if (keep ("angle")) { changed.label.u.text.angle = wantedLabel.u.text.angle; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, u.text.angle); }
-                        if (keep ("anchor")) { changed.label.u.text.anchor = wantedLabel.u.text.anchor; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, u.text.anchor); }
-                        if (keep ("contourOffset")) { changed.label.contourOffset = wantedLabel.u.text.contourOffset; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, contourOffset); }
-                        if (keep ("contourPenIndex")) { changed.label.pen = wantedLabel.pen; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, pen); }
-                        if (ACAPI_Element_Change (&changed, &againMask, nullptr, 0, true) == NoError) {
-                            API_Element reread = {};
-                            reread.header.guid = element.header.guid;
-                            if (ACAPI_Element_Get (&reread) == NoError) {
-                                notKept = TextLabelDetails::TextLabelStyleFieldsNotKept (*labelStyleOS, wantedLabel, reread.label);
-                                changed = reread;
-                            }
-                        }
-                    }
-                    if (!notKept.IsEmpty ()) {
-                        // The item fails, so the label is put back as it was: the fields written, and the
-                        // content when it was written.
-                        API_Element restore = labelAsRead;
-                        API_ElementMemo restoreMemo = {};
-                        const GS::OnExit restoreMemoGuard ([&restoreMemo] () { ACAPI_DisposeElemMemoHdls (&restoreMemo); });
-                        const bool restoreContent = contentAsRead && !TextLabelDetails::ApplyTextContent (restoreMemo, restore.label.u.text, contentAsReadParams).HasValue ();
-                        GSErrCode restoreErr = ACAPI_Element_Change (&restore, &mask, restoreContent ? &restoreMemo : nullptr, restoreContent ? TextContentMemoMask : 0, true);
-                        if (restoreErr == NoError && restoreContent) {
-                            restoreErr = TextLabelDetails::KeepTextFactors (element.header.guid, labelAsRead.label.u.text.widthFactor, labelAsRead.label.u.text.charSpaceFactor);
-                        }
-                        executionResults (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept +
-                            ". A Text label anchors its text on the side its leader line comes from (it held " + GS::UniString (AnchorToString (changed.label.u.text.anchor)) +
-                            "), on the line of leaderLine.anchorPoint, and draws its frame with the leader line's pen. " +
-                            (restoreErr == NoError ? GS::UniString ("The label was put back as it was.") : GS::UniString ("Putting the label back as it was failed, so the other given changes were made."))));
+                if (ACAPI_Element_Get (&changed) != NoError) {
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The label could not be read back to check that Archicad kept its style; the given changes were made."));
+                    continue;
+                }
+                GS::UniString notKept = TextLabelDetails::TextLabelStyleFieldsNotKept (*labelStyleOS, wantedLabel, changed.label);
+                if (!notKept.IsEmpty () && contentChanged) {
+                    // The change with the content memo may leave these as they were, or not as
+                    // given (contourOffset 0.5 read back as 5 together with a height, Archicad 30):
+                    // written once more without the memo, as KeepTextFactors does for the factors.
+                    API_Element againMask = {};
+                    ACAPI_ELEMENT_MASK_CLEAR (againMask);
+                    const auto keep = [&] (const char* key) { return labelStyleOS->Contains (GS::String (key)); };
+                    if (keep ("angle")) { changed.label.u.text.angle = wantedLabel.u.text.angle; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, u.text.angle); }
+                    if (keep ("anchor")) { changed.label.u.text.anchor = wantedLabel.u.text.anchor; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, u.text.anchor); }
+                    if (keep ("contourOffset")) { changed.label.contourOffset = wantedLabel.u.text.contourOffset; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, contourOffset); }
+                    if (keep ("contourPenIndex")) { changed.label.pen = wantedLabel.pen; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, pen); }
+                    if (keep ("usedContour")) { changed.label.framed = wantedLabel.framed; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, framed); }
+                    API_Element reread = {};
+                    reread.header.guid = element.header.guid;
+                    if (ACAPI_Element_Change (&changed, &againMask, nullptr, 0, true) != NoError || ACAPI_Element_Get (&reread) != NoError) {
+                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not keep:" + notKept + ", and writing them once more or reading the label back failed; the other given changes were made."));
                         continue;
                     }
+                    notKept = TextLabelDetails::TextLabelStyleFieldsNotKept (*labelStyleOS, wantedLabel, reread.label);
+                    changed = reread;
+                }
+                if (!notKept.IsEmpty ()) {
+                    // The item fails, so the label is put back as it was: the fields written, and the
+                    // content when it was written and could be read before. Then it is read back, and the
+                    // answer says only what it shows.
+                    API_Element restore = labelAsRead;
+                    API_ElementMemo restoreMemo = {};
+                    const GS::OnExit restoreMemoGuard ([&restoreMemo] () { ACAPI_DisposeElemMemoHdls (&restoreMemo); });
+                    const bool restoreContent = contentAsRead && !TextLabelDetails::ApplyTextContent (restoreMemo, restore.label.u.text, contentAsReadParams).HasValue ();
+                    GSErrCode restoreErr = ACAPI_Element_Change (&restore, &mask, restoreContent ? &restoreMemo : nullptr, restoreContent ? TextContentMemoMask : 0, true);
+                    if (restoreErr == NoError && restoreContent) {
+                        restoreErr = TextLabelDetails::KeepTextFactors (element.header.guid, labelAsRead.label.u.text.widthFactor, labelAsRead.label.u.text.charSpaceFactor);
+                    }
+                    API_Element back = {};
+                    back.header.guid = element.header.guid;
+                    GS::UniString notRestored;
+                    if (restoreErr != NoError || ACAPI_Element_Get (&back) != NoError) {
+                        notRestored = " the label";
+                    } else {
+                        const API_LabelType& was = labelAsRead.label;
+                        const API_LabelType& now = back.label;
+                        if (now.u.text.anchor != was.u.text.anchor || now.anchorPoint != was.anchorPoint) notRestored += " anchor";
+                        if (now.pen != was.pen) notRestored += " frame and leader line pen";
+                        if (std::abs (now.contourOffset - was.contourOffset) > 1e-4) notRestored += " frame offset";
+                        if (now.framed != was.framed) notRestored += " frame";
+                        if (std::abs (now.u.text.angle - was.u.text.angle) > 1e-6) notRestored += " angle";
+                        if (contentChanged && !restoreContent) notRestored += " content";
+                    }
+                    executionResults (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept +
+                        ". A Text label anchors its text on the side its leader line comes from (it held " + GS::UniString (AnchorToString (changed.label.u.text.anchor)) +
+                        "), on the line of leaderLine.anchorPoint, and draws its frame with the leader line's pen. " +
+                        (notRestored.IsEmpty () ? GS::UniString ("The label was put back as it was.") : "Putting the label back as it was failed for:" + notRestored + ", so those changes stay.")));
+                    continue;
                 }
             }
             if (err == NoError && coordinatesGiven) {
@@ -9736,6 +9755,16 @@ GS::Optional<GS::ObjectState> ApplyTextLabelPenAndAnchorFromStyle (const GS::Obj
         if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, pen);
     }
 
+    bool usedContour = false;
+    if (styleOS->Get ("usedContour", usedContour)) {
+        bool framed = false;
+        if (leaderLineOS != nullptr && leaderLineOS->Get ("framed", framed) && framed != usedContour) {
+            return CreateErrorResponse (APIERR_BADPARS, "A Text label's frame is the label's own (leaderLine.framed), so style.usedContour and leaderLine.framed contradict each other: give one of them, or the same value in both.");
+        }
+        label.framed = usedContour;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, framed);
+    }
+
     double contourOffset = 0.0;
     if (styleOS->Get ("contourOffset", contourOffset) && (leaderLineOS == nullptr || !leaderLineOS->Contains (GS::String ("contourOffset")))) {
         label.contourOffset = contourOffset;
@@ -9775,6 +9804,7 @@ void AddTextLabelStyleDetails (GS::ObjectState& os, const API_LabelType& label, 
     API_TextType text = label.u.text;
     text.contourOffset = label.contourOffset;
     text.contourPen = label.pen;
+    text.usedContour = label.framed;
     AddTextStyleDetails (os, text, includeReadOnly);
 }
 
@@ -9796,6 +9826,8 @@ GS::UniString TextLabelStyleFieldsNotKept (const GS::ObjectState& style, const A
     check ("contourPenIndex", gotLabel.pen != wanted.contourPen);
     // The frame offset is the label's own (see AddTextLabelStyleDetails).
     check ("contourOffset", std::abs (gotLabel.contourOffset - wanted.contourOffset) > tolerance);
+    // The frame is the label's own 'framed', which Archicad reads u.text.usedContour back from (#3887, #3888).
+    check ("usedContour", gotLabel.framed != wanted.usedContour);
     return notKept;
 }
 

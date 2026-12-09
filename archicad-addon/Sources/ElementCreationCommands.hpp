@@ -557,12 +557,13 @@ GSErrCode SetTextWrapWidth (const API_Guid& elemGuid, double width);
 // the leader line's anchorPoint (Top, Middle or Bottom), on the side the leader line comes from:
 // Archicad reads u.text.contourPen back from the label's pen and u.text.anchor from anchorPoint and
 // that side, and drops a value written to u.text alone (AC30 INT, AC29 GER, #3887). So
-// style.contourPenIndex also sets the label's pen, style.anchor its anchorPoint and style.contourOffset
-// its contourOffset, unless leaderLine gives them; a contourPenIndex or an anchor line that contradicts
-// leaderLine.penIndex or leaderLine.anchorPoint is refused as a bad parameter. Writes only the label's own
+// style.usedContour also sets the label's framed, style.contourPenIndex its pen, style.anchor its
+// anchorPoint and style.contourOffset its contourOffset, unless leaderLine gives them; a usedContour,
+// contourPenIndex or anchor line that contradicts leaderLine.framed, penIndex or anchorPoint is refused
+// as a bad parameter. Writes only the label's own
 // fields, so it can be called before or after the style.
 GS::Optional<GS::ObjectState> ApplyTextLabelPenAndAnchorFromStyle (const GS::ObjectState* styleOS, const GS::ObjectState* leaderLineOS, API_LabelType& label, API_Element* mask);
-// The style fields of a Text label Archicad may not keep (angle, anchor, contourPenIndex,
+// The style fields of a Text label Archicad may not keep (angle, anchor, usedContour, contourPenIndex,
 // contourOffset, the label's own) that style gives and got does not hold as wanted has them, each as " style.<key>".
 GS::UniString TextLabelStyleFieldsNotKept (const GS::ObjectState& style, const API_LabelType& wanted, const API_LabelType& got);
 // The style of a Text label as AddTextStyleDetails gives it, with the label's own frame offset.
