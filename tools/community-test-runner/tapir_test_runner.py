@@ -819,9 +819,10 @@ def autosave_folders(ac: dict) -> list[Path]:
     with a template, as the runner starts it, such an Archicad first asks whether to open the recovered
     project, and declining deletes it for good. The folders are AutoSave-<version>, -1, -2 ... (one per
     open Archicad) in the user's Graphisoft folder unless Options > Work Environment > Data Safety moved
-    them: then "autoSaveFolder" in the Archicad's configuration names where."""
+    them: then "autoSaveFolder" in the Archicad's configuration names where. Archicad 30 on Windows names
+    them AutoSave-Archicad-<version>, -1, -2 ... instead (#3850), so both forms count."""
     version = re.escape(str(ac["version"]))
-    named = re.compile(rf"autosave-{version}(-\d+)?", re.IGNORECASE)
+    named = re.compile(rf"autosave-(archicad-)?{version}(-\d+)?", re.IGNORECASE)
     places = ac.get("autoSaveFolder") or [str(Path.home() / "Graphisoft")]
     found: list[Path] = []
     for place in [places] if isinstance(places, str) else places:
@@ -1092,7 +1093,8 @@ class Installation:
         if dialog or said:
             text += "If it says some add-ons could not be loaded, see #1150 (set \"addonFile\"). "  # in any language
             text += ("If it offers to open a project recovered after a crash, open it and save it, as declining "
-                     "deletes it for good; then set \"autoSaveFolder\" to the AutoSave folder named in Options > "
+                     "deletes it for good; then set \"autoSaveFolder\" to the folder that holds the AutoSave "
+                     "folders (AutoSave-<version> or AutoSave-Archicad-<version>) named in Options > "
                      "Work Environment > Data Safety, so the runner sees such work before it starts Archicad. ")
         if not closed:
             return text + f"The runner could not close it: close it yourself, then {RESTORE_HINT}."
