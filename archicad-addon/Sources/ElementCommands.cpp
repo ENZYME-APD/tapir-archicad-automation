@@ -10953,6 +10953,18 @@ GS::Optional<GS::UniString> GetCollisionsCommand::GetRawResponseSchema () const
     })";
 }
 
+static API_Guid ShowByRenovationFilter (const GS::Array<API_Guid>& guids, const API_Guid& ownFilter);
+
+// ACAPI_Element_GetCollisions answers from the model as the current window shows it. With a Layout
+// current it leaves out wall joins (two joined walls collide), and under a renovation filter that
+// hides one of the elements it leaves out that element's joins; so does one that shows both an
+// Existing and a New wall ("05 New Construction" of the INT template), so showing them is not
+// enough (Archicad 29 and 30). So the command computes in the database that contains the elements
+// (the floor plan), under the first renovation filter of the project that shows them all (the same
+// for every window), and puts the plan's filter, the starting database and the front window's own
+// filter back afterwards: setting the plan's filter with the 3D window in front changes the 3D
+// window's filter too. In front of a viewpoint that is not Auto-rebuild Model the filter is left
+// alone: changing it there opens a modal warning (#3107).
 GS::ObjectState GetCollisionsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elementsGroup1;
@@ -10973,8 +10985,57 @@ GS::ObjectState GetCollisionsCommand::Execute (const GS::ObjectState& parameters
 
     const GS::Array<API_Guid> elemIds1 = elementsGroup1.Transform<API_Guid> (GetGuidFromElementsArrayItem);
     const GS::Array<API_Guid> elemIds2 = elementsGroup2.Transform<API_Guid> (GetGuidFromElementsArrayItem);
+
+    API_DatabaseInfo startingDatabase = {};
+    const bool hasStartingDatabase = ACAPI_Database_GetCurrentDatabase (&startingDatabase) == NoError;
+    API_Guid frontWindowFilter = APINULLGuid;
+    const bool hasFrontWindowFilter = hasStartingDatabase && ACAPI_Renovation_GetActualRenovationFilter (&frontWindowFilter) == NoError;
+    // With a Layout, Master Layout, Worksheet or Detail in front, setting the plan's filter opens the
+    // modal warning about a non Auto-rebuild viewpoint for each change (Archicad 29), so the plan's
+    // own filter is used there, and the command fails when it hides one of the elements.
+    const bool drawingInFront = hasStartingDatabase &&
+        (startingDatabase.typeID == APIWind_LayoutID || startingDatabase.typeID == APIWind_MasterLayoutID ||
+         startingDatabase.typeID == APIWind_WorksheetID || startingDatabase.typeID == APIWind_DetailID);
+    const bool mayChangeRenovationFilter = !drawingInFront && !GetNonAutoRebuildViewpointOfCurrentWindow ().HasValue ();
+    API_DatabaseInfo currentDatabase = startingDatabase;
+    API_Guid planFilter = APINULLGuid;
+    bool hasPlanFilter = false;
+    GS::Array<API_Guid> allIds = elemIds1;
+    allIds.Append (elemIds2);
+    // In a model window with no filter of the project that shows every element (a project without
+    // "Show All Elements"), Archicad would check one of them without its joins, as from a Layout.
+    bool noFilterShowsAll = false;
+    if (hasStartingDatabase && !allIds.IsEmpty ()) {
+        ChangeToContainingDatabase (allIds.GetFirst (), currentDatabase);
+        hasPlanFilter = mayChangeRenovationFilter && ACAPI_Renovation_GetActualRenovationFilter (&planFilter) == NoError;
+        if (hasPlanFilter) {
+            noFilterShowsAll = ShowByRenovationFilter (allIds, APINULLGuid) == APINULLGuid;
+        }
+        for (UIndex i = 0; !hasPlanFilter && i < allIds.GetSize (); ++i) {
+            if (!ACAPI_Element_Filter (allIds[i], APIFilt_IsVisibleByRenovation)) {
+                ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+                return CreateErrorResponse (APIERR_GENERAL, "The floor plan's renovation filter hides one of the elements, so Archicad would check it without its joins, and the filter can't be changed with this window in front (a Layout, Worksheet or Detail opens a modal warning; so does a section, elevation or 3D document that is not Auto-rebuild Model). Call GetCollisions with the floor plan, the 3D window or another model window in front, or set the floor plan's renovation filter to one that shows every element.");
+            }
+        }
+    }
+
     GS::Array<GS::Pair<API_CollisionElem, API_CollisionElem>> resultArray;
-    GSErrCode err = ACAPI_Element_GetCollisions (elemIds1, elemIds2, resultArray, collisionSettings);
+    GSErrCode err = noFilterShowsAll ? APIERR_GENERAL : ACAPI_Element_GetCollisions (elemIds1, elemIds2, resultArray, collisionSettings);
+
+    // Each filter is set back only when it differs, as setting one also changes the front window's.
+    API_Guid filterNow = APINULLGuid;
+    if (hasPlanFilter && ACAPI_Renovation_GetActualRenovationFilter (&filterNow) == NoError && filterNow != planFilter) {
+        ACAPI_Renovation_SetActualRenovationFilter (&planFilter);
+    }
+    if (hasStartingDatabase) {
+        ACAPI_Database_ChangeCurrentDatabase (&startingDatabase);
+        if (hasFrontWindowFilter && ACAPI_Renovation_GetActualRenovationFilter (&filterNow) == NoError && filterNow != frontWindowFilter) {
+            ACAPI_Renovation_SetActualRenovationFilter (&frontWindowFilter);
+        }
+    }
+    if (noFilterShowsAll) {
+        return CreateErrorResponse (APIERR_GENERAL, "No renovation filter of the project shows every element, so Archicad would check one of them without its joins. Add a filter that shows all elements (as \"Show All Elements\" does) and call GetCollisions again.");
+    }
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to perform collision detection.");
     }
@@ -15890,7 +15951,9 @@ GS::Optional<GS::UniString> DeleteElementsCommand::GetRawResponseSchema () const
 // set as its filter; APINULLGuid when no filter shows them all, and the window keeps its own.
 // ACAPI_Element_Delete skips an element the window's renovation filter hides, with NoError (a New
 // element on a Current State plan), so DeleteElements shows them first (#3310). Each filter is tried
-// in turn, starting from the window's own; the caller puts the window's own filter back.
+// in turn, starting from the window's own; the caller puts the window's own filter back. With ownFilter
+// APINULLGuid every filter is tried in the project's order, and when none shows them all the last one
+// tried stays set for the caller to put its own back.
 static API_Guid ShowByRenovationFilter (const GS::Array<API_Guid>& guids, const API_Guid& ownFilter)
 {
     const auto allShown = [&] () {
@@ -15905,17 +15968,29 @@ static API_Guid ShowByRenovationFilter (const GS::Array<API_Guid>& guids, const 
     if (ACAPI_Renovation_GetRenovationFilters (&filters) != NoError) {
         return APINULLGuid;
     }
+    // The filter in force is tested without setting it again: setting a filter of the plan also
+    // changes the filter of the 3D window or Layout in front.
+    API_Guid active = APINULLGuid;
+    ACAPI_Renovation_GetActualRenovationFilter (&active);
     for (const API_Guid& filter : filters) {
         if (filter == ownFilter) {
             continue;
         }
         API_Guid candidate = filter;
-        if (ACAPI_Renovation_SetActualRenovationFilter (&candidate) == NoError && allShown ()) {
+        if (filter != active) {
+            if (ACAPI_Renovation_SetActualRenovationFilter (&candidate) != NoError) {
+                continue;
+            }
+            active = filter;
+        }
+        if (allShown ()) {
             return filter;
         }
     }
-    API_Guid own = ownFilter;
-    ACAPI_Renovation_SetActualRenovationFilter (&own);
+    if (ownFilter != APINULLGuid) {
+        API_Guid own = ownFilter;
+        ACAPI_Renovation_SetActualRenovationFilter (&own);
+    }
     return APINULLGuid;
 }
 
