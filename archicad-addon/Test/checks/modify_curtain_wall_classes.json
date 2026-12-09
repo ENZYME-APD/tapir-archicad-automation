@@ -1,17 +1,7 @@
 {
-  "title": "ModifyCurtainWallClasses: frame width and panel thickness/surface of the class defaults are written and read back, bad inputs refused (#2533)",
+  "title": "ModifyCurtainWallClasses: frame width and panel thickness of the class defaults are written and read back, bad inputs refused (#2533; the panel class surfaces are in modify_curtain_wall_classes_panel_surfaces.json, #3895)",
   "minTapir": "2.0.1",
   "steps": [
-    {
-      "id": "a surface to assign",
-      "command": "GetAttributesByType",
-      "creates": false,
-      "params": { "attributeType": "Surface" },
-      "save": { "surfA": "attributes[1].attributeId.guid" },
-      "expect": [
-        { "path": "attributes[1].attributeId.guid", "exists": true, "name": "the project has two surfaces" }
-      ]
-    },
     {
       "id": "create a one-segment curtain wall",
       "command": "CreateCurtainWalls",
@@ -86,7 +76,7 @@
       ]
     },
     {
-      "id": "ModifyCurtainWallClasses: 60 mm frame class 4, 35 mm panel class 1 with an outer surface",
+      "id": "ModifyCurtainWallClasses: 60 mm frame class 4, 35 mm panel class 1",
       "command": "ModifyCurtainWallClasses",
       "creates": false,
       "params": {
@@ -97,7 +87,7 @@
               { "classIndex": 4, "frameContour": { "a1": 0.03, "a2": 0.03 } }
             ],
             "panelClasses": [
-              { "classIndex": 1, "thickness": 0.035, "outerSurfaceId": { "guid": "${surfA}" } }
+              { "classIndex": 1, "thickness": 0.035 }
             ]
           }
         ]
@@ -115,7 +105,6 @@
         { "path": "detailsOfElements[0].details.frameClasses[0].frameContour.a1", "approx": 0.03, "name": "frame class a1 is half of 60 mm" },
         { "path": "detailsOfElements[0].details.frameClasses[0].frameContour.a2", "approx": 0.03, "name": "frame class a2 is half of 60 mm" },
         { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.035, "name": "panel class is 35 mm thick" },
-        { "path": "detailsOfElements[0].details.panelClasses[0].outerSurfaceId.guid", "eq": "${surfA}", "name": "panel class has the outer surface" },
         { "path": "detailsOfElements[0].details.height", "approx": 3.0, "name": "curtain wall height unchanged" }
       ]
     },
@@ -155,7 +144,6 @@
       "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.04, "name": "panel class is 40 mm thick" },
-        { "path": "detailsOfElements[0].details.panelClasses[0].outerSurfaceId.guid", "eq": "${surfA}", "name": "its outer surface is kept" },
         { "path": "detailsOfElements[0].details.frameClasses[0].frameContour.a1", "approx": 0.03, "name": "the frame class is kept" }
       ]
     },

@@ -23261,7 +23261,7 @@ GS::Optional<GS::UniString> ModifyCurtainWallClassesCommand::GetInputParametersS
                         },
                         "panelClasses": {
                             "type": "array",
-                            "description": "Panel classes to change, each picked by classIndex or className (when both are given they must name the same class).",
+                            "description": "Panel classes to change, each picked by classIndex or className (when both are given they must name the same class). The surfaces of a panel class that is a GDL object panel come from its library part: Archicad does not keep a surface set on it, so a surface for such a class is refused before anything is written; its thickness can still be changed.",
                             "items": {
                                 "type": "object",
                                 "properties": {
@@ -23458,6 +23458,18 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
             { "innerSurfaceId", &panelClass.innerSurfaceMaterial },
             { "edgeSurfaceId",  &panelClass.cutSurfaceMaterial }
         };
+        // A GDL object panel takes its surfaces from its library part: Archicad accepts a surface
+        // override on its class but keeps none of them (#3895, the German templates' 'Glasscheibe'),
+        // so it is refused before anything is written.
+        if (panelClass.objectType == APICWPaObjectType_GDL || panelClass.hasSymbol) {
+            for (const auto& field : surfaceFields) {
+                if (classItem.Contains (field.fieldName)) {
+                    return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("panelClasses[%u]: ", k) + GS::UniString ("panel class '") + GS::UniString (panelClass.className) +
+                        GS::UniString ("' is a GDL object panel, whose surfaces come from its library part: Archicad does not keep a surface set on it. Leave out ") + GS::UniString (field.fieldName) +
+                        GS::UniString (" (its thickness can be changed), or set the surfaces in the panel's library part settings."));
+                }
+            }
+        }
         for (const auto& field : surfaceFields) {
             bool hasSurface = false;
             API_AttributeIndex surfaceIndex = ACAPI_CreateAttributeIndex (0);

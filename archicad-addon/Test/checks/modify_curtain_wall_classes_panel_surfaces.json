@@ -1,5 +1,5 @@
 {
-  "title": "ModifyCurtainWallClasses: thickness, inner, edge and outer surface of a panel class each written alone and read back; a refusal names what Archicad did not keep (#3895)",
+  "title": "ModifyCurtainWallClasses: the inner, edge and outer surface of a panel class are each written and read back, or, for a GDL object panel (the German templates), refused up front without writing anything (#3895)",
   "minTapir": "2.2.1",
   "steps": [
     {
@@ -65,7 +65,7 @@
       ]
     },
     {
-      "id": "case 1: thickness alone",
+      "id": "thickness alone",
       "command": "ModifyCurtainWallClasses",
       "creates": false,
       "params": {
@@ -74,12 +74,11 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "thickness accepted and read back" },
-        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal of the thickness (shows what Archicad did not keep when refused)" }
+        { "path": "executionResults[0].success", "eq": true, "name": "thickness accepted and read back" }
       ]
     },
     {
-      "id": "case 1 read back",
+      "id": "thickness read back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
@@ -88,7 +87,7 @@
       ]
     },
     {
-      "id": "case 2: inner surface alone",
+      "id": "inner surface alone",
       "command": "ModifyCurtainWallClasses",
       "creates": false,
       "params": {
@@ -96,23 +95,37 @@
           { "elementId": { "guid": "${cw}" }, "panelClasses": [ { "classIndex": 1, "innerSurfaceId": { "guid": "${surf}" } } ] }
         ]
       },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "inner surface accepted and read back" },
-        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal of the inner surface (shows what Archicad did not keep when refused)" }
+      "save": { "innerOk": "executionResults[0].success" },
+      "expectAny": [
+        {
+          "name": "inner surface accepted and read back, or refused as a GDL object panel's",
+          "cases": [
+            [ { "path": "executionResults[0].success", "eq": true } ],
+            [ { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "is a GDL object panel" } ]
+          ]
+        }
       ]
     },
     {
-      "id": "case 2 read back",
+      "id": "inner surface read back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expectAny": [
+        {
+          "name": "the panel class has the inner surface when it was accepted, and not when it was refused",
+          "cases": [
+            [ { "expr": "${innerOk}", "eq": 1 }, { "path": "detailsOfElements[0].details.panelClasses[0].innerSurfaceId.guid", "eq": "${surf}" } ],
+            [ { "expr": "${innerOk}", "eq": 0 }, { "path": "detailsOfElements[0].details.panelClasses[0].innerSurfaceId.guid", "ne": "${surf}" } ]
+          ]
+        }
+      ],
       "expect": [
-        { "path": "detailsOfElements[0].details.panelClasses[0].innerSurfaceId.guid", "eq": "${surf}", "name": "panel class has the inner surface" },
         { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.031, "name": "its thickness is kept" }
       ]
     },
     {
-      "id": "case 3: edge surface alone",
+      "id": "edge surface alone",
       "command": "ModifyCurtainWallClasses",
       "creates": false,
       "params": {
@@ -120,42 +133,73 @@
           { "elementId": { "guid": "${cw}" }, "panelClasses": [ { "classIndex": 1, "edgeSurfaceId": { "guid": "${surf}" } } ] }
         ]
       },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "edge surface accepted and read back" },
-        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal of the edge surface (shows what Archicad did not keep when refused)" }
+      "save": { "edgeOk": "executionResults[0].success" },
+      "expectAny": [
+        {
+          "name": "edge surface accepted and read back, or refused as a GDL object panel's",
+          "cases": [
+            [ { "path": "executionResults[0].success", "eq": true } ],
+            [ { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "is a GDL object panel" } ]
+          ]
+        }
       ]
     },
     {
-      "id": "case 3 read back",
+      "id": "edge surface read back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.panelClasses[0].edgeSurfaceId.guid", "eq": "${surf}", "name": "panel class has the edge surface" }
+      "expectAny": [
+        {
+          "name": "the panel class has the edge surface when it was accepted, and not when it was refused",
+          "cases": [
+            [ { "expr": "${edgeOk}", "eq": 1 }, { "path": "detailsOfElements[0].details.panelClasses[0].edgeSurfaceId.guid", "eq": "${surf}" } ],
+            [ { "expr": "${edgeOk}", "eq": 0 }, { "path": "detailsOfElements[0].details.panelClasses[0].edgeSurfaceId.guid", "ne": "${surf}" } ]
+          ]
+        }
       ]
     },
     {
-      "id": "case 4 (reported): outer surface alone",
+      "id": "outer surface (the reported case) with a new thickness",
       "command": "ModifyCurtainWallClasses",
       "creates": false,
       "params": {
         "curtainWallsWithClasses": [
-          { "elementId": { "guid": "${cw}" }, "panelClasses": [ { "classIndex": 1, "outerSurfaceId": { "guid": "${surf}" } } ] }
+          { "elementId": { "guid": "${cw}" }, "panelClasses": [ { "classIndex": 1, "thickness": 0.045, "outerSurfaceId": { "guid": "${surf}" } } ] }
         ]
       },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "outer surface accepted and read back" },
-        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal of the outer surface (shows what Archicad did not keep when refused)" }
+      "save": { "outerOk": "executionResults[0].success" },
+      "expectAny": [
+        {
+          "name": "outer surface and thickness accepted and read back, or refused as a GDL object panel's",
+          "cases": [
+            [ { "path": "executionResults[0].success", "eq": true } ],
+            [ { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "is a GDL object panel" } ]
+          ]
+        }
       ]
     },
     {
-      "id": "case 4 read back",
+      "id": "outer surface read back",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.panelClasses[0].outerSurfaceId.guid", "eq": "${surf}", "name": "panel class has the outer surface" },
-        { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.031, "name": "its thickness is still kept" }
+      "expectAny": [
+        {
+          "name": "accepted: the panel class has the outer surface and is 45 mm thick; refused: nothing was written, it is still 31 mm thick",
+          "cases": [
+            [
+              { "expr": "${outerOk}", "eq": 1 },
+              { "path": "detailsOfElements[0].details.panelClasses[0].outerSurfaceId.guid", "eq": "${surf}" },
+              { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.045 }
+            ],
+            [
+              { "expr": "${outerOk}", "eq": 0 },
+              { "path": "detailsOfElements[0].details.panelClasses[0].outerSurfaceId.guid", "ne": "${surf}" },
+              { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.031 }
+            ]
+          ]
+        }
       ]
     }
   ],
