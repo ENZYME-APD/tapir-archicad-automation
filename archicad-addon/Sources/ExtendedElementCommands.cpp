@@ -25532,8 +25532,8 @@ static bool ShellEdgeMaterialsKept (const API_Guid& guid, const ShellEdgeMateria
 // (u.extrudedShell.extrusionVector, ...) are taken without the union's byte, which is not set: it is
 // the first byte of a ruled shell's shellShape1, which needs the memo. The edge's trim and type,
 // read with ACAPI_Element_Get, are written back unchanged. The edges are read back: when Archicad
-// did not keep them, the whole shell is written with its polygons, and APIERR_REFUSEDPAR is
-// returned when that did not keep them either (Archicad 30).
+// did not keep them, the whole shell is written with its polygons, then ACAPI_Element_ChangeParameters
+// is tried, and APIERR_REFUSEDPAR is returned when none kept them (Archicad 26 GER, 30 INT and GER).
 static GSErrCode WriteShellEdgeMaterials (const API_Guid& guid, const ShellEdgeMaterialsGiven& given)
 {
     API_Element element = {};
@@ -25571,7 +25571,7 @@ static GSErrCode WriteShellEdgeMaterials (const API_Guid& guid, const ShellEdgeM
     if (ShellEdgeMaterialsKept (guid, given)) {
         return NoError;
     }
-    // Archicad 30 ignores that change and reports no error. The whole shell, with its polygons
+    // Archicad ignores that change and reports no error. The whole shell, with its polygons
     // and the given edge surfaces, is written instead, as a change of its profile is.
     API_ElementMemo memo = {};
     const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
@@ -25648,7 +25648,7 @@ GS::Optional<GS::UniString> ModifyShellsCommand::GetInputParametersSchema () con
                         "sideMaterial": { "$ref": "#/OverriddenMaterial", "description": "Overrides the surface of the edges of the shell; overridden false clears the override." },
                         "bottomMaterial": { "$ref": "#/OverriddenMaterial", "description": "Overrides the surface of the other face of the shell (bottomMaterial of GetDetailsOfElements); overridden false clears the override." },
                         "materialsChained": { "type": "boolean", "description": "Whether the surface materials are chained, as GetDetailsOfElements reports it." },
-                        "edgeMaterials": { "$ref": "#/ShellEdgeMaterials", "description": "The custom surface of individual edges of the shell, as GetDetailsOfElements reports them. Only the edges given are written; overridden false clears an edge's custom surface. They are read back, and the item fails when Archicad did not keep them (Archicad 30 ignores them)." },
+                        "edgeMaterials": { "$ref": "#/ShellEdgeMaterials", "description": "The custom surface of individual edges of the shell, as GetDetailsOfElements reports them. Only the edges given are written; overridden false clears an edge's custom surface. They are read back, and the item fails when Archicad did not keep them: Archicad 26 and 30 keep none (see the limits page)." },
                         "extrusionVector": {
                             "$ref": "#/Coordinate3D",
                             "description": "Extruded shells only: the new direction and length of the extrusion, in base plane coordinates (as GetDetailsOfElements returns it). The profile, the base plane and the extrusion start are kept, so only the end of the shell moves. Cannot be given together with extrusionLength."
