@@ -1,6 +1,6 @@
 {
   "title": "ModifyDetailMarkers writes the line type, the marker angle, always-horizontal and the marker symbol's pen of Detail and Worksheet markers, and refuses the boundary pen Archicad does not keep (#2230)",
-  "minTapir": "1.8.1",
+  "minTapir": "2.2.1",
   "requiresEmpty": [ "Wall", "Slab", "Stair", "Roof", "Zone", "Detail", "Worksheet" ],
   "steps": [
     {
@@ -83,7 +83,8 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "refused" },
         { "path": "executionResults[0].error.code", "eq": -2130312311, "name": "APIERR_REFUSEDPAR" },
-        { "path": "executionResults[0].error.message", "contains": "Archicad did not apply penIndex;", "name": "naming penIndex" }
+        { "path": "executionResults[0].error.message", "contains": "Archicad did not apply penIndex (the marker reads its marker symbol's pen", "name": "naming penIndex" },
+        { "path": "executionResults[0].error.message", "contains": "The marker was put back as it was.", "name": "put back" }
       ]
     },
     {
@@ -93,6 +94,31 @@
       "params": { "elements": [ { "elementId": { "guid": "${dm}" } } ], "fields": [ "pen" ] },
       "expect": [
         { "path": "elementFields[0].fields.pen", "eq": 5, "name": "pen reads the marker symbol's pen 5, not 3" }
+      ]
+    },
+    {
+      "id": "the boundary pen with another line type: refused, and the line type the item wrote is put back",
+      "command": "ModifyDetailMarkers",
+      "creates": false,
+      "params": {
+        "detailMarkersWithDetails": [
+          { "elementId": { "guid": "${dm}" }, "penIndex": 3, "lineTypeIndex": 2 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.message", "contains": "penIndex", "name": "naming penIndex" },
+        { "path": "executionResults[0].error.message", "contains": "The marker was put back as it was.", "name": "put back" }
+      ]
+    },
+    {
+      "id": "the detail marker keeps its old line type and pen",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${dm}" } } ], "fields": [ "ltypeInd", "pen" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.ltypeInd", "eq": 1, "name": "line type 1 (set before), not 2" },
+        { "path": "elementFields[0].fields.pen", "eq": 5, "name": "pen still the marker symbol's 5" }
       ]
     },
     {
@@ -132,7 +158,8 @@
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "refused" },
         { "path": "executionResults[0].error.code", "eq": -2130312311, "name": "APIERR_REFUSEDPAR" },
-        { "path": "executionResults[0].error.message", "contains": "Archicad did not apply penIndex;", "name": "naming penIndex" }
+        { "path": "executionResults[0].error.message", "contains": "Archicad did not apply penIndex (the marker reads its marker symbol's pen", "name": "naming penIndex" },
+        { "path": "executionResults[0].error.message", "contains": "The marker was put back as it was.", "name": "put back" }
       ]
     },
     {
