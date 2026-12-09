@@ -94,17 +94,30 @@
           { "elementId": { "guid": "${dm}" }, "details": { "id": "TapirCheck accepted" } }
         ]
       },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "the common details are still accepted" }
-      ]
+      "expectAny": [
+        {
+          "name": "the common details are still accepted, or the Element ID is refused with Archicad's APIERR_BADELEMENTTYPE (Archicad 26 and 30 take no Element ID on a Detail marker, #3941)",
+          "cases": [
+            [ { "path": "executionResults[0].success", "eq": true } ],
+            [ { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.code", "eq": -2130313103 }, { "path": "executionResults[0].error.message", "contains": "Failed to set the id of the element" } ]
+          ]
+        }
+      ],
+      "save": { "idAccepted": "executionResults[0].success" }
     },
     {
       "id": "the Element ID was applied",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${dm}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].id", "eq": "TapirCheck accepted", "name": "Element ID applied" }
+      "expectAny": [
+        {
+          "name": "Element ID applied when it was accepted, and not when it was refused",
+          "cases": [
+            [ { "expr": "${idAccepted}", "eq": 1 }, { "path": "detailsOfElements[0].id", "eq": "TapirCheck accepted" } ],
+            [ { "expr": "${idAccepted}", "eq": 0 }, { "path": "detailsOfElements[0].id", "ne": "TapirCheck accepted" } ]
+          ]
+        }
       ]
     }
   ]
