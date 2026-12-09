@@ -633,8 +633,8 @@ GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementL
 // on the floor plan). False when its database cannot be determined. Defined in CommandBase.cpp.
 bool IsElementInFloorPlanDatabase (const API_Guid& elemGuid);
 
-// Drags the element by moveVector with ACAPI_Element_Edit (APIEdit_Drag), or a copy of it
-// when withCopy. Defined in CommandBase.cpp.
+// Drags the element by moveVector with ACAPI_Element_Edit (APIEdit_Drag), as MoveElements does;
+// withCopy drags a copy and leaves the original. Defined in CommandBase.cpp.
 GSErrCode MoveElement (const API_Guid& elemGuid, const API_Vector3D& moveVector, bool withCopy);
 
 // Pushes the named favorite into the tool defaults of expectedTypeId, so a subsequent

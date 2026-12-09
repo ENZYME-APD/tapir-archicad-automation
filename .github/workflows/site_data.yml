@@ -58,6 +58,11 @@
 # is never replaced by one that starts today; only without a downloads.json on site-data (or
 # without the branch) does a new history start.
 #
+# tools/generate_traffic_data.py writes traffic.json, the repository's GitHub traffic (views and
+# unique visitors per day, clones, the top referring sites and pages), which GitHub forgets after
+# 14 days: GitHub's totals only, never a visitor. Daily and by hand, with the TRAFFIC_TOKEN secret;
+# without it the step only says so. GitHub Pages keeps no statistics of the website itself.
+#
 # tools/generate_user_map.py writes user-map.json, the Community page's map of where people
 # use Tapir: the towns people name on Discord (answers to the question in #welcome-and-rules,
 # and "I'm from ..." anywhere), counted per town. Never a name, an id or a message. Like the
@@ -192,6 +197,32 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
+      # GitHub's traffic of the repository (Insights > Traffic: views and visitors per day, clones,
+      # the top referring sites and pages), which GitHub forgets after 14 days, kept in traffic.json.
+      # Daily and by hand. It needs the TRAFFIC_TOKEN secret (a fine-grained token with
+      # "Administration: Read-only" on this repository); the workflow's own token cannot read traffic.
+      - name: Keep the repository traffic
+        if: github.event_name != 'push' && github.event.schedule != '41 * * * *' && !inputs.downloads_only
+        run: |
+          set -eu
+          if [ -z "$GITHUB_TOKEN" ]; then
+            echo '::notice::The repository traffic is not kept: add a TRAFFIC_TOKEN secret (see tools/generate_traffic_data.py).'; exit 0
+          fi
+          keep='::warning::The repository traffic was not read, so traffic.json on site-data stays as it is.'
+          if git fetch -q origin site-data; then
+            if git cat-file -e FETCH_HEAD:traffic.json 2>/dev/null &&
+                ! git show FETCH_HEAD:traffic.json > previous-traffic.json; then
+              echo "$keep"; exit 0
+            fi
+          else
+            found=0; git ls-remote --exit-code -q origin refs/heads/site-data > /dev/null || found=$?
+            if [ "$found" -ne 2 ]; then echo "$keep"; exit 0; fi
+          fi
+          python3 tools/generate_traffic_data.py --repo "$GITHUB_REPOSITORY" --previous previous-traffic.json --out out/traffic.json ||
+            { echo "$keep"; rm -f out/traffic.json; }
+        env:
+          GITHUB_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
+
       # A listing that tools/check_marketplace.py refuses is left out with a
       # warning; the others are still listed.
       - name: List the marketplace scripts
@@ -266,7 +297,7 @@ jobs:
           # On a push only catalogue.json and TapirTestRunner.zip are written; community.json,
           # community-state.json, user-map.json, user-map-state.json and downloads.json stay.
           # An hourly run writes downloads.json too, and leaves the community and map files.
-          for file in community.json community-state.json catalogue.json script-downloads.json next-release.json user-map.json user-map-state.json downloads.json TapirTestRunner.zip; do
+          for file in community.json community-state.json catalogue.json script-downloads.json next-release.json user-map.json user-map-state.json downloads.json traffic.json TapirTestRunner.zip; do
             if [ -f "out/$file" ]; then
               cp "out/$file" publish/
               git -C publish add "$file"

@@ -465,6 +465,15 @@ jobs:
             untitled project, and what they should see. The steward then labels
             it needs-try, and a tester tries it by hand before it is merged.
 
+            A change that only matters on some Archicad versions - code inside
+            `#if ServerMainVers_3000` or another version guard, a workaround
+            for one version's DevKit - says so in the pull request body with a
+            line `Test on: AC30` (or `Test on: AC29, AC30`). The testers'
+            runners then test it on those versions only, and auto-merge waits
+            for no other. Leave the line out when the change reaches code
+            every version runs, which is most changes: a wrong line lets a
+            break on another version through, and the review blocks it.
+
             What happens next, which the pull request body should say in its
             first paragraph: the build checks and the review start
             automatically; failures and blocking findings are fixed by the
@@ -1057,6 +1066,16 @@ jobs:
                empty, untitled project, and what they should see. The steward
                then labels it needs-try, and a tester tries it by hand before
                it is merged.
+
+               A change that only matters on some Archicad versions - code
+               inside `#if ServerMainVers_3000` or another version guard, a
+               workaround for one version's DevKit - says so in the pull
+               request body with a line `Test on: AC30` (or `Test on: AC29,
+               AC30`). The testers' runners then test it on those versions
+               only, and auto-merge waits for no other. Leave the line out when
+               the change reaches code every version runs, which is most
+               changes: a wrong line lets a break on another version through,
+               and the review blocks it.
 
                What happens next, which the pull request body should say in
                its first paragraph: the build checks and the review start
