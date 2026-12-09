@@ -1883,6 +1883,27 @@ GS::ObjectState Set3DWindowSettingsCommand::Execute (const GS::ObjectState& para
         return CreateErrorResponse (APIERR_BADPARS, "Invalid parameters: give at least one of hSize, vSize, zoomScaleX, zoomScaleY, zoomDispX and zoomDispY.");
     }
 
+    // Archicad resets the zoom of a resized window after the command has answered (see
+    // SameWindow3DValue), where no read-back in the call can see it: a call that changes the size and
+    // is given a zoom is refused before anything changes, naming the zoom values.
+    {
+        API_3DWindowInfo current {};
+        if (windowInfo.setWindowSize && ACAPI_View_Get3DWindowSets (&current) == NoError &&
+            (current.hSize != windowInfo.hSize || current.vSize != windowInfo.vSize)) {
+            GS::UniString zoomGiven;
+            for (const char* name : { "zoomScaleX", "zoomScaleY", "zoomDispX", "zoomDispY" }) {
+                double value = 0.0;
+                if (parameters.Get (name, value)) {
+                    zoomGiven += GS::UniString::Printf ("%s%s %g", zoomGiven.IsEmpty () ? "" : ", ", name, value);
+                }
+            }
+            if (!zoomGiven.IsEmpty ()) {
+                return CreateErrorResponse (APIERR_BADPARS, "Archicad resets the zoom of the 3D window after a resize, once the command has answered, so " + zoomGiven +
+                    " would not be kept: set the size, then the zoom in a call of its own. Nothing was changed.");
+            }
+        }
+    }
+
     // Archicad resets the zoom when it resizes the 3D window: after a size change alone
     // zoomDispX read back as half the new width instead of the value set before (#2470,
     // Archicad 26 and 28). So the size is changed first, and the zoom (the given values,

@@ -147,6 +147,33 @@
         { "path": "hSize", "eq": 640 },
         { "path": "vSize", "eq": 480 }
       ]
+    },
+    {
+      "id": "put back: the size the window had",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": { "hSize": "${h0}", "vSize": "${v0}" }
+    },
+    {
+      "id": "put back: the zoom it had, in a call of its own",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": { "zoomScaleX": "${zx0}", "zoomScaleY": "${zy0}", "zoomDispX": "${dx0}", "zoomDispY": "${dy0}" }
+    },
+    {
+      "id": "put back: read the size and the zoom",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "save": { "h9": "hSize", "v9": "vSize", "zx9": "zoomScaleX", "zy9": "zoomScaleY", "dx9": "zoomDispX", "dy9": "zoomDispY" },
+      "expect": [
+        { "expr": "${h9} - ${h0}", "approx": 0, "tol": 0, "name": "width as before the check" },
+        { "expr": "${v9} - ${v0}", "approx": 0, "tol": 0, "name": "height as before the check" },
+        { "expr": "${zx9} - ${zx0}", "approx": 0, "tol": 1e-6, "name": "zoomScaleX as before the check" },
+        { "expr": "${zy9} - ${zy0}", "approx": 0, "tol": 1e-6, "name": "zoomScaleY as before the check" },
+        { "expr": "${dx9} - ${dx0}", "approx": 0, "tol": 1e-6, "name": "zoomDispX as before the check" },
+        { "expr": "${dy9} - ${dy0}", "approx": 0, "tol": 1e-6, "name": "zoomDispY as before the check" }
+      ]
     }
   ],
   "teardown": [
@@ -154,7 +181,12 @@
       "command": "Set3DWindowSettings",
       "params": {
         "hSize": "${h0}",
-        "vSize": "${v0}",
+        "vSize": "${v0}"
+      }
+    },
+    {
+      "command": "Set3DWindowSettings",
+      "params": {
         "zoomScaleX": "${zx0}",
         "zoomScaleY": "${zy0}",
         "zoomDispX": "${dx0}",
