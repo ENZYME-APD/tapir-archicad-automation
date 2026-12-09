@@ -38,7 +38,6 @@
           }
         ]
       },
-      "save": { "p1": "propertyIds[0]" },
       "expect": [
         { "path": "propertyIds[0].propertyId.guid", "exists": true, "name": "created" }
       ]
@@ -65,7 +64,6 @@
           }
         ]
       },
-      "save": { "p2": "propertyIds[0]" },
       "expect": [
         { "path": "propertyIds[0].propertyId.guid", "exists": true, "name": "created" }
       ]
@@ -90,7 +88,6 @@
           }
         ]
       },
-      "save": { "p3": "propertyIds[0].propertyId.guid" },
       "expectAny": [
         {
           "name": "created, or refused with an error item (AC29 and AC30 GER refuse a nonlocalized enum value on a custom property, #3877), never an envelope error",
@@ -121,7 +118,6 @@
           }
         ]
       },
-      "save": { "p4": "propertyIds[0]" },
       "expect": [
         { "path": "propertyIds[0].propertyId.guid", "exists": true, "name": "created" }
       ]
@@ -148,7 +144,6 @@
           }
         ]
       },
-      "save": { "p5": "propertyIds[0].propertyId.guid" },
       "expectAny": [
         {
           "name": "created, or refused with an error item (AC29 and AC30 GER refuse a nonlocalized enum value on a custom property, #3877), never an envelope error",
@@ -161,11 +156,6 @@
     }
   ],
   "teardown": [
-    { "command": "DeletePropertyDefinitions", "params": { "propertyIds": [ "${p1}" ] } },
-    { "command": "DeletePropertyDefinitions", "params": { "propertyIds": [ "${p2}" ] } },
-    { "command": "DeletePropertyDefinitions", "params": { "propertyIds": [ { "propertyId": { "guid": "${p3}" } } ] } },
-    { "command": "DeletePropertyDefinitions", "params": { "propertyIds": [ "${p4}" ] } },
-    { "command": "DeletePropertyDefinitions", "params": { "propertyIds": [ { "propertyId": { "guid": "${p5}" } } ] } },
     { "command": "DeletePropertyGroups", "params": { "propertyGroupIds": [ { "propertyGroupId": { "guid": "${group}" } } ] } }
   ]
 }
