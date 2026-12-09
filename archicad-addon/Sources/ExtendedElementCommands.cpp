@@ -16472,7 +16472,7 @@ static GS::UniString WindowOrDoorIdAndLayerSchemaFields ()
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project. Archicad 30 keeps a window or door on the layer of its wall: there a layerIndex other than the wall's is refused and nothing is created."
                         },)";
 }
 
@@ -16745,6 +16745,26 @@ static GS::ObjectState CreateWindowsOrDoors (const GS::ObjectState& parameters,
                 }
                 elements.Push (CreateErrorResponse (err, errorMessage));
                 continue;
+            }
+
+            // Archicad 30 puts a new window or door on the layer of its wall, whatever layer it was
+            // given (and keeps it there, see SetDetailsOfElements). A layerIndex that was not applied
+            // leaves no window or door on another layer than asked for: the new one is deleted again.
+            Int32 requestedLayerIndex = 0;
+            if (data.Get ("layerIndex", requestedLayerIndex)) {
+                API_Elem_Head createdHead = {};
+                createdHead.guid = element.header.guid;
+                if (ACAPI_Element_GetHeader (&createdHead) == NoError && GetAttributeIndex (createdHead.layer) != requestedLayerIndex) {
+                    API_Elem_Head wallHead = {};
+                    wallHead.guid = wallGuid;
+                    const Int32 wallLayerIndex = ACAPI_Element_GetHeader (&wallHead) == NoError ? GetAttributeIndex (wallHead.layer) : 0;
+                    ACAPI_Element_Delete ({ element.header.guid });
+                    elements.Push (CreateErrorResponse (APIERR_REFUSEDPAR, GS::UniString::Printf (
+                        "Archicad put the new %s on layer %d, the layer of its wall (%d), not on layerIndex %d, so it was not created: "
+                        "Archicad 30 keeps a window or door on the layer of its wall. Give the layerIndex of the wall, or put the wall on that layer first.",
+                        noun, static_cast<int> (GetAttributeIndex (createdHead.layer)), static_cast<int> (wallLayerIndex), static_cast<int> (requestedLayerIndex))));
+                    continue;
+                }
             }
 
             // Per-item "id", as in CreateElementsCommandBase::Execute: an id that cannot be

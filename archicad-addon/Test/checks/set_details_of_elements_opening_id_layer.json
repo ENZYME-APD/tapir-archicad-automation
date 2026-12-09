@@ -1,5 +1,5 @@
 {
-  "title": "SetDetailsOfElements sets the id and the layer of an Opening placed with PlaceOpenings, and GetDetailsOfElements reads them back and points to GetOpeningDetails for the rest (#2629)",
+  "title": "SetDetailsOfElements sets the id and the layer of an Opening placed with PlaceOpenings (Archicad 30 refuses its own layer and keeps it on the layer of its wall, which it follows), and GetDetailsOfElements reads them back and points to GetOpeningDetails for the rest (#2629)",
   "minTapir": "2.0.1",
   "minArchicad": "29",
   "requiresEmpty": ["Wall", "Opening"],
@@ -61,6 +61,18 @@
       ]
     },
     {
+      "id": "the layer of the wall",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${wall}" } } ]
+      },
+      "save": { "wallLayerIndex": "detailsOfElements[0].layerIndex" },
+      "expect": [
+        { "expr": "${wallLayerIndex} - ${layerIndex}", "ne": 0, "name": "the wall is on another layer" }
+      ]
+    },
+    {
       "id": "set id and layer of the opening",
       "command": "SetDetailsOfElements",
       "creates": false,
@@ -69,8 +81,18 @@
           { "elementId": { "guid": "${opening}" }, "details": { "id": "T-O1", "layerIndex": "${layerIndex}" } }
         ]
       },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "id and layer set" }
+      "expectAny": [
+        {
+          "name": "id and layer set (Archicad 29), or the layer refused for the layer of the wall with only the id set (Archicad 30)",
+          "cases": [
+            [ { "path": "executionResults[0].success", "eq": true } ],
+            [
+              { "path": "executionResults[0].success", "eq": false },
+              { "path": "executionResults[0].error.message", "contains": "the layer of the element it is cut into" },
+              { "path": "executionResults[0].error.message", "contains": "only its id was set" }
+            ]
+          ]
+        }
       ]
     },
     {
@@ -84,7 +106,41 @@
       "expect": [
         { "path": "detailsOfElements[0].type", "eq": "Opening" },
         { "path": "detailsOfElements[0].id", "eq": "T-O1", "name": "id applied" },
-        { "expr": "${readLayerIndex} - ${layerIndex}", "approx": 0, "name": "layer applied" },
+        { "path": "detailsOfElements[0].details.error", "contains": "GetOpeningDetails", "name": "points to GetOpeningDetails" }
+      ],
+      "expectAny": [
+        {
+          "name": "on the given layer (Archicad 29), or still on the layer of its wall (Archicad 30)",
+          "cases": [
+            [ { "expr": "${readLayerIndex} - ${layerIndex}", "approx": 0 } ],
+            [ { "expr": "${readLayerIndex} - ${wallLayerIndex}", "approx": 0 } ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "the wall on the layer",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          { "elementId": { "guid": "${wall}" }, "details": { "layerIndex": "${layerIndex}" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "wall layer set" }
+      ]
+    },
+    {
+      "id": "the opening with its wall on the layer",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${opening}" } } ]
+      },
+      "save": { "followedLayerIndex": "detailsOfElements[0].layerIndex" },
+      "expect": [
+        { "expr": "${followedLayerIndex} - ${layerIndex}", "approx": 0, "name": "the opening is on the layer" },
         { "path": "detailsOfElements[0].details.error", "contains": "GetOpeningDetails", "name": "points to GetOpeningDetails" }
       ]
     },

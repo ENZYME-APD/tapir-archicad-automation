@@ -29,7 +29,7 @@
       ]
     },
     {
-      "id": "host wall",
+      "id": "host wall on the layer (Archicad 30 keeps a window or door on the layer of its wall)",
       "command": "CreateWalls",
       "params": {
         "wallsData": [
@@ -38,7 +38,8 @@
             "endCoordinate": { "x": 929.0, "y": 920.0 },
             "zCoordinate": 0.0,
             "height": 3.0,
-            "thickness": 0.3
+            "thickness": 0.3,
+            "layerIndex": "${layerIndex}"
           }
         ]
       },
@@ -118,6 +119,48 @@
         { "path": "detailsOfElements[1].type", "eq": "Door" },
         { "path": "detailsOfElements[1].id", "eq": "CHK-D-01", "name": "door id applied" },
         { "path": "detailsOfElements[1].layerIndex", "eq": "${layerIndex}", "name": "door layerIndex applied" }
+      ]
+    },
+    {
+      "id": "a wall on another layer",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 920.0, "y": 926.0 },
+            "endCoordinate": { "x": 929.0, "y": 926.0 },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3,
+            "layerIndex": 1
+          }
+        ]
+      },
+      "save": { "otherWall": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "a window with the layerIndex in the wall on another layer",
+      "command": "CreateWindows",
+      "params": {
+        "windowsData": [
+          {
+            "ownerWallId": { "guid": "${otherWall}" },
+            "centerOffset": 1.5,
+            "sillHeight": 0.9,
+            "width": 1.0,
+            "height": 1.2,
+            "layerIndex": "${layerIndex}"
+          }
+        ]
+      },
+      "expectAny": [
+        {
+          "name": "placed on the layerIndex (Archicad 29 and earlier), or refused because the window would be on the layer of its wall (Archicad 30)",
+          "cases": [
+            [ { "path": "elements[0].elementId.guid", "exists": true } ],
+            [ { "path": "elements[0].error.message", "contains": "the layer of its wall" } ]
+          ]
+        }
       ]
     }
   ],
