@@ -905,7 +905,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   build takes about 40 minutes), and for a runner that does not say it at least `BOT_TEST_SETTLE_MINUTES`
   (default 10) after the first pass, as the runner posts its versions one after the other and a failure
   among them blocks (#3783 merged on AC27's pass while AC25 and AC26 failed; `archicad_test_status.yml`
-  starts auto-merge then); for one labelled `needs-try` or changing
+  starts auto-merge then), except a fix of an open `test-blocker` issue (the issue its `claude/issue-<n>-`
+  branch names), merged on its first trusted pass, as what fails on `main` holds every other pull request's
+  test and a failure it leaves elsewhere shows on `main`'s baseline; for one labelled `needs-try` or changing
   `builtin-scripts/`, a trusted tester's `tapir-try: … WORKS` comment for the head (read from the
   comments, picked up by the next run); a PR that is both needs both. Anyone can post a result, so
   anyone else's pass counts for nothing, and anyone's failure, or `tapir-try: … PROBLEM`, blocks.
