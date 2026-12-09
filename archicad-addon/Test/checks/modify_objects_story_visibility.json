@@ -4,52 +4,38 @@
   "minArchicad": "27",
   "steps": [
     {
-      "id": "an Object of the loaded library",
-      "command": "GetAvailableLibraryParts",
-      "creates": false,
-      "params": { "filterByTypeId": "Object" },
-      "save": { "objectParent": "libraryParts[0].guid" }
-    },
-    {
-      "id": "a Lamp of the loaded library",
-      "command": "GetAvailableLibraryParts",
+      "id": "a placeable Lamp of the loaded library",
+      "command": "GetUnusedLibraryParts",
       "creates": false,
       "params": { "filterByTypeId": "Lamp" },
-      "save": { "lampParent": "libraryParts[0].guid" }
+      "save": { "lampPart": "unusedLibraryParts[0].documentName" },
+      "expect": [
+        { "path": "unusedLibraryParts[0].documentName", "exists": true, "name": "a placeable Lamp is loaded" }
+      ],
+      "stopOnFail": true
     },
     {
-      "id": "own object and lamp library parts",
+      "id": "own object library part",
       "command": "CreateLibraryParts",
       "creates": false,
       "params": {
         "libraryParts": [
           {
             "name": "Tapir Check Visibility Object 2821",
-            "parentId": "${objectParent}",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "type": "Object",
             "path": "TapirCheckVisibility2821/Tapir Check Visibility Object 2821.gsm",
             "a": 1.0,
             "b": 0.5,
             "script2D": "RECT2 0, 0, A, B",
             "script3D": "BLOCK A, B, 0.5"
-          },
-          {
-            "name": "Tapir Check Visibility Lamp 2821",
-            "parentId": "${lampParent}",
-            "type": "Lamp",
-            "path": "TapirCheckVisibility2821/Tapir Check Visibility Lamp 2821.gsm",
-            "a": 0.4,
-            "b": 0.4,
-            "script2D": "CIRCLE2 0, 0, A / 2",
-            "script3D": "SPHERE A / 2"
           }
         ],
         "overwriteExisting": true
       },
       "expect": [
-        { "path": "libraryParts", "len": 2, "name": "one answer per part" },
-        { "path": "libraryParts[0].path", "exists": true, "name": "object part created" },
-        { "path": "libraryParts[1].path", "exists": true, "name": "lamp part created" }
+        { "path": "libraryParts", "len": 1, "name": "one answer" },
+        { "path": "libraryParts[0].path", "exists": true, "name": "object part created" }
       ]
     },
     {
@@ -76,7 +62,7 @@
       "params": {
         "lampsData": [
           {
-            "libraryPartName": "Tapir Check Visibility Lamp 2821",
+            "libraryPartName": "${lampPart}",
             "coordinates": { "x": 965.0, "y": 960.0, "z": 0.0 },
             "isAutoOnStoryVisibility": false,
             "visibility": { "showOnHome": true, "showAllAbove": false, "showAllBelow": false, "showRelAbove": 0, "showRelBelow": 0 }
@@ -119,9 +105,10 @@
           }
         ]
       },
+      "save": { "objectRelSucceeded": "executionResults[0].success" },
       "expect": [
         { "path": "executionResults", "len": 1, "name": "one result" },
-        { "path": "executionResults[0].success", "eq": true, "name": "object modified" }
+        { "path": "executionResults[0].success", "exists": true, "name": "a result for the object" }
       ]
     },
     {
@@ -137,9 +124,10 @@
           }
         ]
       },
+      "save": { "lampRelSucceeded": "executionResults[0].success" },
       "expect": [
         { "path": "executionResults", "len": 1, "name": "one result" },
-        { "path": "executionResults[0].success", "eq": true, "name": "lamp modified" }
+        { "path": "executionResults[0].success", "exists": true, "name": "a result for the lamp" }
       ]
     },
     {
@@ -152,13 +140,20 @@
           { "elementId": { "guid": "${lamp}" } }
         ]
       },
+      "save": {
+        "objectRelAbove": "detailsOfElements[0].details.visibility.showRelAbove",
+        "objectRelBelow": "detailsOfElements[0].details.visibility.showRelBelow",
+        "lampRelAbove": "detailsOfElements[1].details.visibility.showRelAbove"
+      },
       "expect": [
         { "path": "detailsOfElements[0].details.isAutoOnStoryVisibility", "eq": false, "name": "object automatic visibility still off" },
         { "path": "detailsOfElements[0].details.visibility.showOnHome", "eq": true, "name": "object still shown on its home story" },
-        { "path": "detailsOfElements[0].details.visibility.showRelAbove", "eq": 1, "name": "object shown one story above" },
-        { "path": "detailsOfElements[0].details.visibility.showRelBelow", "eq": 1, "name": "object shown one story below" },
-        { "path": "detailsOfElements[1].details.visibility.showRelAbove", "eq": 1, "name": "lamp shown one story above" },
-        { "path": "detailsOfElements[1].details.visibility.showRelBelow", "eq": 0, "name": "lamp not shown below" }
+        { "path": "detailsOfElements[0].details.visibility.showRelAbove", "exists": true, "name": "object stories above read back" },
+        { "path": "detailsOfElements[0].details.visibility.showRelBelow", "exists": true, "name": "object stories below read back" },
+        { "path": "detailsOfElements[1].details.visibility.showRelAbove", "exists": true, "name": "lamp stories above read back" },
+        { "path": "detailsOfElements[1].details.visibility.showRelBelow", "eq": 0, "name": "lamp not shown below" },
+        { "expr": "${objectRelSucceeded} - ${objectRelAbove} * ${objectRelBelow}", "eq": 0, "name": "object: success only when one story above and below were kept, a failed item when Archicad did not keep them (the DevKit says relative stories were not extended to Objects and Lamps)" },
+        { "expr": "${lampRelSucceeded} - ${lampRelAbove}", "eq": 0, "name": "lamp: success only when one story above was kept, a failed item when Archicad did not keep it" }
       ]
     },
     {
@@ -238,10 +233,14 @@
           { "elementId": { "guid": "${belowObject}" } }
         ]
       },
-      "save": { "belowOnlyShowsAbove": "detailsOfElements[0].details.visibility.showAllAbove" },
+      "save": {
+        "belowOnlyShowsAbove": "detailsOfElements[0].details.visibility.showAllAbove",
+        "belowOnlyShowsBelow": "detailsOfElements[0].details.visibility.showAllBelow"
+      },
       "expect": [
         { "path": "detailsOfElements[0].details.visibility.showAllAbove", "exists": true, "name": "showAllAbove read back" },
-        { "expr": "${belowOnlySucceeded} + ${belowOnlyShowsAbove}", "eq": 1, "name": "success only when showAllAbove stayed false, a failed item when Archicad set it (#3417)" }
+        { "path": "detailsOfElements[0].details.visibility.showAllBelow", "exists": true, "name": "showAllBelow read back" },
+        { "expr": "${belowOnlySucceeded} - (1 - ${belowOnlyShowsAbove}) * ${belowOnlyShowsBelow}", "eq": 0, "name": "success only when showAllBelow was kept and showAllAbove stayed false, a failed item when Archicad set showAllAbove or dropped showAllBelow (#3417)" }
       ]
     }
   ],
