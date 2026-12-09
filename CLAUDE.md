@@ -748,7 +748,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   one PR gets a split plan (`<!-- claude-split-plan: parts=N -->`, at most six
   parts; never for a `marketplace/` script, which is always one PR) and one PR per
   part, opened one run at a time (`next-part` job) on
-  `claude/issue-<n>-part<k>-…` branches with `Part <k> of <N> of #<n>`; a run
+  `claude/issue-<n>-part<k>-…` branches with `Part <k> of <N> of #<n>`; a part that
+  needs an earlier one or changes the same commands, functions or schema definitions
+  waits for its merge (the plan's `<!-- claude-split-after: K=J,... -->` line), as parts
+  built side by side conflicted and each new head was tested in Archicad again; a run
   that opened its part still starts the next one when it then fails, and one that
   opened none ends the chain. Merging a part restarts a stopped chain:
   `claude_split_next_part.yml` (`pull_request_target: closed`, and dispatched by
