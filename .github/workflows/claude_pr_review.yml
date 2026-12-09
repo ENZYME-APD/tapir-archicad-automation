@@ -616,6 +616,17 @@ jobs:
               that language's Archicad (its template, its names) for a later
               fix of the check, and judge the rest. A failure in another
               language without such an INT pass is judged as above.
+            - A language version issue is never a new issue: when a failing
+              row's cause is the language of the tester's Archicad (a name,
+              default or element its template has under another name or not
+              at all: a translated layer, composite, surface or library part
+              name, a German default), say in the summary, in those words,
+              that it is a German (or that language's) version issue and not
+              the change's, and write no .review-context/test-blocker.md for
+              it: checks are not made to pass in other languages by new
+              issues. Name an open test-blocker issue that already describes
+              it if there is one; otherwise it waits for a test in INT
+              Archicad, so it does not block either.
             - A failed result still holds the pull request back when your
               verdict is clean, and a tester's runner tests a commit only
               once, so nothing would move it. (A run no comment started
