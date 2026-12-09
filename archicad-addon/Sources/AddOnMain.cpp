@@ -25,6 +25,7 @@
 #include "ShareDialog.hpp"
 
 #include "ApplicationCommands.hpp"
+#include "AppCommandCommands.hpp"
 #include "BatchCommands.hpp"
 #include "ScriptUICommands.hpp"
 #include "DialogCommands.hpp"
@@ -356,6 +357,14 @@ GSErrCode Initialize (void)
         err |= RegisterCommand<ChangeWindowCommand> (
             applicationCommands, "1.3.1",
             "Changes the current (active) window to the given window. A databaseId on its own is enough; the window type is taken from the database. The databaseId of a worksheet or detail whose window was never opened opens its Project Map item instead (from Archicad 27). With windowType 'FloorPlan' and a storyIndex it also activates that story on the floor plan. windowType 'Report' on its own opens the Session Report window (from Archicad 26); its text cannot be read through the Archicad API."
+        );
+        err |= RegisterCommand<GetAppCommandsCommand> (
+            applicationCommands, "2.2.1",
+            "Lists Archicad's menu commands (its command table, the commands of add-ons included) with their id, menu text, category, whether they are enabled or ticked now and whether they open a dialog, optionally only those whose text contains a given text. ExecuteAppCommand runs one by its id."
+        );
+        err |= RegisterCommand<ExecuteAppCommandCommand> (
+            applicationCommands, "2.2.1",
+            "Runs one of Archicad's menu commands by the id GetAppCommands returns, as a click on its menu item would, e.g. Undo, Redo or Window > Close Tab (the current tab). Archicad runs it after answering, so the next call sees its result. Given the menu text GetAppCommands returned (e.g. 'Undo Create Morph'), it runs the command only while the text is still the same, so an Undo can't take back another script's step. A command that is not enabled now, or whose menu text ends with an ellipsis because it opens a dialog, is refused, and so are File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, Close Tab while the Floor Plan is current (its tab is the project window) and any command while a dialog is open: a modal dialog would stop Archicad answering any call until someone closes it."
         );
         err |= RegisterCommand<GetContainingDatabasesCommand> (
             applicationCommands, "1.7.3",
