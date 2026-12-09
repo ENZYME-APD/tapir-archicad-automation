@@ -4,7 +4,8 @@ run-name: "${{ inputs.pr_smasher && 'PR Smasher' || 'Auto Merge' }}"
 # Merges pull requests that clear three gates:
 #
 #   1. the author has write access to this repository - or the pull request
-#      is the issue bot's own (see "Bot pull requests" below)
+#      is the issue bot's own (see "Bot pull requests" below), or a person's
+#      labelled needs-test or needs-try (see "Tested pull requests of people")
 #   2. every check has passed
 #   3. the diff touches none of the release critical paths
 #
@@ -73,6 +74,23 @@ run-name: "${{ inputs.pr_smasher && 'PR Smasher' || 'Auto Merge' }}"
 #     exception is archicad-addon/devkits.json on the new Archicad version
 #     pull request of archicad_devkit_update.yml, when it only appends
 #     versions (see devkits_appended).
+# Tested pull requests of people. A person's pull request labelled needs-test
+# or needs-try - the labels the testers' runners test - is merged like a bot
+# pull request, whoever wrote it: its builds ran and passed, `claude-review`
+# is a success (claude_pr_review.yml records the verdict on every pull
+# request), no Archicad test failed and nobody's try found a problem, a
+# trusted tester passed its head (needs-test, waiting for that tester's last
+# Archicad version as above) and tried it by hand (needs-try), no thread or
+# change request by a person stands, and gates 2 and 3 hold. Its labels alone
+# say which test it needs. An author without write access needs the label set
+# by a person with write access (the newest `labeled` event names them), as
+# the runners install a labelled build on testers' machines; their later
+# pushes are tested and merged the same way without a person looking again
+# (the maintainers' decision). A labelled pull request of a person with write
+# access now waits for those tests too, instead of merging on green builds;
+# an unlabelled one merges on green builds as before. Neither a release fix
+# nor the PR Smasher applies to them, and a fork's pull request counts.
+#
 # The PR Smasher. "Run workflow" with pr_smasher merges the bot pull requests
 # that clear every gate but the test in Archicad, e.g. just before a release:
 # the person who starts it (only people with write access can) decides that

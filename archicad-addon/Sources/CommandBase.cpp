@@ -2505,6 +2505,19 @@ void OpenDatabasesIfNeverOpened (const GS::Array<API_Guid>& databaseIds)
     }
 }
 
+bool ChangeToScannedDatabase (const API_DatabaseInfo& database, GS::Array<GS::UniString>& warnings)
+{
+    API_DatabaseInfo current = database;
+    const GSErrCode err = ACAPI_Database_ChangeCurrentDatabase (&current);
+    if (err == NoError) {
+        return true;
+    }
+    if (err != APIERR_BADDATABASE) {
+        warnings.Push (GS::UniString::Printf ("The view or layout database '%T' could not be opened (error %d), so its elements were not checked.", GS::UniString (database.name).ToPrintf (), (int) err));
+    }
+    return false;
+}
+
 bool LoadElementHeaderByGuid (const API_Guid& elementGuid, API_Elem_Head& elementHeader)
 {
     elementHeader = {};
@@ -2738,6 +2751,23 @@ GSErrCode GetSolidElementLinksOfElement (const API_Guid& elemGuid, SolidElementL
         }
     }
     return NoError;
+}
+
+ModelDatabaseScope::ModelDatabaseScope ()
+{
+    API_DatabaseInfo currentDatabase = {};
+    if (ACAPI_Database_GetCurrentDatabase (&currentDatabase) == NoError &&
+        currentDatabase.typeID != APIWind_3DModelID)
+    {
+        error = SwitchCurrentDatabaseToFloorPlan (previousDatabase, switched);
+    }
+}
+
+ModelDatabaseScope::~ModelDatabaseScope ()
+{
+    if (switched) {
+        ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+    }
 }
 
 // Whether the element is in the floor plan database (model elements and the 2D elements drawn

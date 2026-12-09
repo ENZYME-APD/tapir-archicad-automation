@@ -139,6 +139,27 @@ class TestBodyAndLeft (unittest.TestCase):
         self.assertEqual (fci.Family ('API_CWFrameType'), fci.Family ('API_CurtainWallType'))
         self.assertEqual (fci.Family ('API_LineType'), 'API_LineType')
 
+    def test_a_waiting_issue_holds_only_the_types_of_its_fields_still_without_a_key (self):
+        # #3669: five of six railing parts merged, one waited for a test, and every railing field stayed held.
+        issue = Coverage (('API_RailingType', [Field (f'f{i}') for i in range (20)]),
+                          ('API_RailingNodeType', [Field ('a')]), ('API_WallType', [Field ('w')]))
+        openBody = fci.Next (issue, [], 2)
+        self.assertIn ('API_RailingType:f0', openBody)
+        # Its first fields have a key on main now; its part with the rest waits for a test.
+        now = Coverage (('API_RailingType', [Field (f'f{i}', status='key, written' if i < 6 else 'generic only')
+                                             for i in range (20)]),
+                        ('API_RailingNodeType', [Field (f'n{i}') for i in range (6)]), ('API_WallType', [Field ('w')]))
+        busy = fci.Next (now, [], 2, [openBody])
+        self.assertTrue (busy.startswith ('<!-- field-coverage: API_WallType:w -->'))  # busy: the family stays held
+        waiting = fci.Next (now, [], 2, [{'body': openBody, 'waiting': True}])
+        self.assertTrue (waiting.startswith ('<!-- field-coverage: API_RailingNodeType:n0 '))
+        self.assertNotIn ('API_RailingType:', waiting)  # the waiting part's own type stays its
+        # Once all its fields have a key, a waiting issue holds nothing.
+        done = Coverage (('API_RailingType', [Field (f'f{i}', status='key, written') for i in range (20)]),
+                         ('API_RailingNodeType', [Field (f'n{i}') for i in range (6)]))
+        self.assertEqual (fci.TypesOfOpenIssues ([{'body': openBody, 'waiting': True}], done), set ())
+        self.assertIn ('API_Railing', fci.TypesOfOpenIssues ([openBody], done))
+
     def test_the_dimension_types_are_not_one_family (self):
         # #3672 named angle dimensions; linear, level and radial ones have commands of their own.
         coverage = Coverage (('API_AngleDimensionType', [Field (f'a{i}') for i in range (20)]),

@@ -35,6 +35,18 @@
         "Tapir <span data-live-value=\"release\"></span>, für Archicad <span data-live-value=\"archicad-range\"></span>, unter Windows und macOS.",
     "Prefer one Add-On file per Archicad version? Every <a href=\"https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest\">release</a> has them, and <a href=\"../start/#install\">Get started</a> shows how to add one by hand.":
         "Lieber eine Add-On-Datei pro Archicad-Version? Jedes <a href=\"https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest\">Release</a> hat sie, und <a href=\"../start/#install\">Loslegen</a> zeigt, wie Sie eine von Hand hinzufügen.",
+    "Show how to install it for a whole office":
+        "Zeigen, wie Sie Tapir für ein ganzes Büro installieren",
+    "The installer also runs without its window, from a script or a deployment tool such as Intune or Jamf. Close Archicad, name only the Archicad versions your office uses, and run it as administrator:":
+        "Der Installer läuft auch ohne sein Fenster, aus einem Skript oder einem Verteilungswerkzeug wie Intune oder Jamf. Schließen Sie Archicad, nennen Sie nur die Archicad-Versionen, die Ihr Büro verwendet, und führen Sie ihn als Administrator aus:",
+    "Run as administrator in a command prompt":
+        "Als Administrator in der Eingabeaufforderung ausführen",
+    "Run in Terminal after unzipping the installer":
+        "Nach dem Entpacken des Installers im Terminal ausführen",
+    "Installers of releases after 2.2.0 download nothing for an Archicad whose Tapir is up to date; earlier ones download the Add-On every time they run. Fetching the installer counts too, so run it only for a new release: once a day, ask <code>api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest</code> for its <code>tag_name</code> and compare it with the version you installed. Never fetch the files on a timer to see whether they changed: every fetch counts as a download.":
+        "Installer der Versionen nach 2.2.0 laden nichts herunter für ein Archicad, dessen Tapir aktuell ist; frühere laden das Add-On bei jedem Lauf herunter. Auch der Abruf des Installers zählt, führen Sie ihn daher nur für eine neue Version aus: Fragen Sie einmal am Tag <code>api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest</code> nach seinem <code>tag_name</code> und vergleichen Sie ihn mit der installierten Version. Laden Sie die Dateien nie nach Zeitplan herunter, um zu sehen, ob sie sich geändert haben: Jeder Abruf zählt als Download.",
+    "Every option, and how to let your deployment decide when users update, is in the <a href=\"https://github.com/ENZYME-APD/tapir-archicad-automation#installing-for-a-whole-office\">README</a>.":
+        "Alle Optionen, und wie Ihre Verteilung bestimmt, wann die Benutzer aktualisieren, finden Sie in der <a href=\"https://github.com/ENZYME-APD/tapir-archicad-automation#installing-for-a-whole-office\">README</a>.",
     "Downloads in numbers":
         "Downloads in Zahlen",
     "How often it is <em>downloaded.</em>":

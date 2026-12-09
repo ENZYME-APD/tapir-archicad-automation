@@ -2946,9 +2946,7 @@ GS::ObjectState GetUnusedLibraryPartsCommand::Execute (const GS::ObjectState& pa
     GS::HashSet<Int32> usedLibInds;
     Int32 scannedElementCount = 0;
     for (const API_DatabaseInfo& database : databases) {
-        API_DatabaseInfo current = database;
-        if (ACAPI_Database_ChangeCurrentDatabase (&current) != NoError) {
-            warnings.Push ("The view or layout database '" + GS::UniString (database.name) + "' could not be opened, so its elements were not checked.");
+        if (!ChangeToScannedDatabase (database, warnings)) {
             continue;
         }
         GS::Array<API_Guid> guids;

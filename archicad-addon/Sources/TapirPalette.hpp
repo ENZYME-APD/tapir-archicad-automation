@@ -14,6 +14,7 @@
 #include "RepositoryDownloadState.hpp"
 
 #include <atomic>
+#include <chrono>
 #include <memory>
 #include <mutex>
 #include <utility>
@@ -58,6 +59,20 @@ public:
     // Looks up the latest release on its own thread; once it is done, the palette and the menu show the result, it
     // is saved for the next starts, and with showResult CheckForUpdates runs again to tell it.
     static void StartUpdateLookup (bool showResult);
+
+    // CommandProgress (#2193), on the main thread while a command runs. ShowCommandProgress draws the ring over the
+    // Run button (fraction < 0: spinning; stopped: red), the text over the script pop-up and the Stop button over
+    // the star, and repaints them at once; it returns false and shows nothing when the palette is not open.
+    // EndCommandProgress puts the buttons back. GetStopButtonScreenRect: false while the Stop button is not shown.
+    static bool ShowCommandProgress (const GS::UniString& text, double fraction, bool stopped);
+    static void EndCommandProgress ();
+    static bool GetStopButtonScreenRect (double& left, double& top, double& right, double& bottom);
+    // ShowScriptProgress (the command): a script's own progress between its commands, in the same ring. A command's
+    // CommandProgress covers it while that command runs and gives it back. Returns false and shows nothing when the
+    // palette is not open; stopRequested tells whether the Stop button was clicked since the progress began.
+    // EndScriptProgress puts the buttons back (also when the palette's own script that showed it ends).
+    static bool ShowScriptProgress (const GS::UniString& text, double fraction, bool& stopRequested);
+    static void EndScriptProgress ();
 
     static constexpr short ScriptShortcutSlotCount = 6;
     void RunShortcutSlot (short slotIndex);   // 0-based, 0..ScriptShortcutSlotCount-1
@@ -180,6 +195,26 @@ private:
     DG::IconButton favouriteButton;   // the star: adds the selected script to the favourites or removes it
     DG::IconButton scriptManagerButton;   // opens the Script Manager (#2408)
     DG::IconButton editButton;            // opens the selected script in an editor; only for the user's own scripts
+    // CommandProgress (#2193): hidden unless a command shows its progress. The text item covers the script pop-up,
+    // the ring item the Run button (left half, the ring) and the star (right half, the Stop button).
+    DG::UserItem   progressTextItem;
+    DG::UserItem   progressRingItem;
+    class ProgressDrawer;
+    ProgressDrawer* progressDrawer = nullptr;   // owned; deleted by DetachProgressDrawer, where its type is complete
+    struct CommandProgressState {
+        bool          shown = false;
+        GS::UniString text;
+        double        fraction = 0.0;   // < 0: spinning
+        bool          stopped = false;
+        UInt32        spinStep = 0;     // advances on each repaint of a spinning ring
+    };
+    CommandProgressState commandProgress;
+    CommandProgressState scriptProgress;   // ShowScriptProgress; stopped is set by a click on the Stop button
+    std::chrono::steady_clock::time_point scriptProgressUpdated;
+    void ShowProgressItems ();     // the ring and the text in place of the pop-up, Run and the star
+    void RestoreProgressItems ();  // the pop-up, Run and the star back
+    std::chrono::steady_clock::time_point commandProgressEnded;
+    bool IsJustAfterCommandProgress () const;   // a click queued while the ring showed may still arrive
 
     // A script started by the palette, until it ended or was stopped. Any number of scripts run at the same time,
     // but a script at most once: Run, and its shortcut slot, stop it while it runs (issue #1819).
@@ -353,6 +388,9 @@ private:
     static std::vector<GS::RunnableTask> finishedTasks;  // run; released on the next post, not inside their own Run
     static void KeepPostedTask (const GS::RunnableTask& task);
     static void ForgetPostedTask (const GS::Runnable* task);
+
+    void AttachProgressDrawer ();   // in TapirPaletteProgress.cpp, with the rest of CommandProgress's display
+    void DetachProgressDrawer ();
 
     TapirPalette ();
 };

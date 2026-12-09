@@ -347,6 +347,40 @@
    ]
   },
   {
+   "id": "what the update of the left zone left selected",
+   "command": "GetSelectedElements",
+   "creates": false,
+   "params": {}
+  },
+  {
+   "id": "deselect the left zone, if Archicad kept it selected after its update",
+   "command": "ChangeSelectionOfElements",
+   "creates": false,
+   "params": {
+    "removeElementsFromSelection": [
+     {
+      "elementId": {
+       "guid": "${zLeft}"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "nothing is selected before the update of every zone",
+   "command": "GetSelectedElements",
+   "creates": false,
+   "params": {},
+   "stopOnFail": true,
+   "expect": [
+    {
+     "path": "elements",
+     "len": 0,
+     "name": "nothing is selected, so UpdateZones without zones updates every Zone"
+    }
+   ]
+  },
+  {
    "id": "update every zone (nothing is selected)",
    "command": "UpdateZones",
    "creates": false,

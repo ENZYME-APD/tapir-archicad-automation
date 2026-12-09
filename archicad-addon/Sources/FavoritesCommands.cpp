@@ -1,4 +1,5 @@
 #include "FavoritesCommands.hpp"
+#include "MEPCommands.hpp"
 #include "PropertyCommands.hpp"
 #include "ElementGDLParameterCommands.hpp"
 #include "ElementCategoryCommands.hpp"
@@ -890,23 +891,16 @@ static GS::Optional<GS::ObjectState> BuildFavoriteFromElement (const API_Guid& e
 #ifdef ServerMainVers_2900
 static GSErrCode FindFavoriteFolderOfPath (const ACAPI::Favorite::FavoriteManager& manager, const GS::Array<GS::UniString>& path, std::optional<ACAPI::Favorite::FavoriteFolder>& folder, GS::UniString& errorMessage);
 
-// An MEP route (Duct, Pipe or Cable Carrier) is an element ACAPI_Favorite_Create takes no
-// API_Element of, so its Favorite is made by the Favorite manager from the route's picked-up
-// settings (layer, MEP system, segment and node settings), as Archicad's own pick-up does (#3746).
-// Returns nothing when the element is not an MEP route.
-static GS::Optional<GS::ObjectState> CreateFavoriteFromRoutingElement (const API_Guid& elemGuid, const GS::UniString& name, const GS::Array<GS::UniString>& folderPath)
+// Calls func with the settings a Favorite of an MEP element holds and returns its answer: those Pick
+// Up Parameters takes from the element (PickUpDefault), for a route (Duct, Pipe or Cable Carrier) with
+// its segment and node settings too, as Archicad's own pick-up does (#3746). An error, and
+// errorMessage, when they cannot be taken; nothing when the element is not an MEP element whose
+// settings can be picked up (see WithPickedUpMEPSettings).
+static std::optional<GSErrCode> WithFavoriteSettingsOfMEPElement (const API_Guid& elemGuid, GS::UniString& errorMessage, const std::function<GSErrCode (const ACAPI::ElementDefault&)>& func)
 {
     const ACAPI::Result<ACAPI::MEP::RoutingElement> routingElement = ACAPI::MEP::RoutingElement::Get (ACAPI::MEP::Adapter::UniqueID (elemGuid));
     if (routingElement.IsErr ()) {
-        return GS::NoValue;
-    }
-
-    const ACAPI::Favorite::FavoriteManager manager = ACAPI::Favorite::GetFavoriteManager ();
-    std::optional<ACAPI::Favorite::FavoriteFolder> folder;
-    GS::UniString errorMessage;
-    const GSErrCode findErr = FindFavoriteFolderOfPath (manager, folderPath, folder, errorMessage);
-    if (findErr != NoError) {
-        return CreateFailedExecutionResult (findErr, errorMessage);
+        return WithPickedUpMEPSettings (elemGuid, func);
     }
 
     ACAPI::MEP::RoutingElementDefault routingElementDefault = routingElement->PickUpDefault ();
@@ -917,16 +911,115 @@ static GS::Optional<GS::ObjectState> CreateFavoriteFromRoutingElement (const API
         modifier.SetRoutingNodeDefault (nodeDefault);
     });
     if (modified.IsErr ()) {
-        return CreateFailedExecutionResult (modified.UnwrapErr ().kind,
-            GS::UniString::Printf ("Failed to take over the segment and node settings of the route: %s", modified.UnwrapErr ().text.c_str ()));
+        errorMessage = GS::UniString::Printf ("Failed to take over the segment and node settings of the route: %s", modified.UnwrapErr ().text.c_str ());
+        return modified.UnwrapErr ().kind;
     }
+    return func (routingElementDefault);
+}
 
-    const auto created = manager.CreateFavorite (name, *folder, routingElementDefault);
-    if (created.IsErr ()) {
-        return CreateFailedExecutionResult (created.UnwrapErr ().kind,
-            GS::UniString::Printf ("Failed to create the favorite: %s", created.UnwrapErr ().text.c_str ()));
+// The execution result of making or changing the Favorite of an MEP element with
+// WithFavoriteSettingsOfMEPElement, whose answer is err; nothing when the element was not an MEP element.
+static GS::Optional<GS::ObjectState> ExecutionResultOfMEPElementFavorite (const std::optional<GSErrCode>& err, const GS::UniString& errorMessage)
+{
+    if (!err.has_value ()) {
+        return GS::NoValue;
+    }
+    if (*err != NoError) {
+        return CreateFailedExecutionResult (*err, errorMessage.IsEmpty () ? GS::UniString ("Failed to get the settings of the MEP element.") : errorMessage);
     }
     return CreateSuccessfulExecutionResult ();
+}
+
+// An MEP element (a route, terminal, accessory, equipment, fitting, flexible segment, branch or
+// take-off; on Archicad 30 also an electrical panel or device) is not an API_Element, so
+// ACAPI_Element_Get, and with it BuildFavoriteFromElement, fails on it. Its Favorite is made by the
+// Favorite manager from the settings WithFavoriteSettingsOfMEPElement gives; the folder must exist.
+// Returns nothing when the element is not such an MEP element.
+static GS::Optional<GS::ObjectState> CreateFavoriteFromMEPElement (const API_Guid& elemGuid, const GS::UniString& name, const GS::Array<GS::UniString>& folderPath)
+{
+    const ACAPI::Favorite::FavoriteManager manager = ACAPI::Favorite::GetFavoriteManager ();
+    GS::UniString errorMessage;
+    const std::optional<GSErrCode> err = WithFavoriteSettingsOfMEPElement (elemGuid, errorMessage, [&] (const ACAPI::ElementDefault& settings) -> GSErrCode {
+        std::optional<ACAPI::Favorite::FavoriteFolder> folder;
+        const GSErrCode findErr = FindFavoriteFolderOfPath (manager, folderPath, folder, errorMessage);
+        if (findErr != NoError) {
+            return findErr;
+        }
+        const auto created = manager.CreateFavorite (name, *folder, settings);
+        if (created.IsErr ()) {
+            errorMessage = GS::UniString::Printf ("Failed to create the favorite: %s", created.UnwrapErr ().text.c_str ());
+            return created.UnwrapErr ().kind;
+        }
+        return NoError;
+    });
+    return ExecutionResultOfMEPElementFavorite (err, errorMessage);
+}
+
+// Gives `favorite` the settings `settings`. FavoriteManager::ChangeFavorite answers Ok and keeps
+// the old settings (#3925), while CreateFavorite takes the same settings, so this makes a new
+// Favorite from them in the same folder under a free temporary name, deletes the old one and gives
+// the new one its name. A failure before the delete leaves the old Favorite as it was. `changed`
+// is the new Favorite. Needs a command scope, like the Favorite manager calls it makes.
+static GSErrCode ReplaceSettingsOfFavorite (const ACAPI::Favorite::FavoriteManager& manager, const ACAPI::Favorite::Favorite& favorite, const ACAPI::ElementDefault& settings, std::optional<ACAPI::Favorite::Favorite>& changed, GS::UniString& errorMessage)
+{
+    const auto name = favorite.GetName ();
+    if (name.IsErr ()) {
+        errorMessage = GS::UniString::Printf ("Failed to read the name of the Favorite: %s", name.UnwrapErr ().text.c_str ());
+        return name.UnwrapErr ().kind;
+    }
+    const auto folder = favorite.GetParentFolder ();
+    if (folder.IsErr ()) {
+        errorMessage = GS::UniString::Printf ("Failed to read the folder of the Favorite '%T': %s", name.Unwrap ().ToPrintf (), folder.UnwrapErr ().text.c_str ());
+        return folder.UnwrapErr ().kind;
+    }
+
+    GS::UniString temporaryName;
+    bool foundFreeName = false;
+    for (UInt32 suffix = 1; suffix < 10000 && !foundFreeName; ++suffix) {
+        temporaryName = GS::UniString::Printf ("%T (Tapir change %u)", name.Unwrap ().ToPrintf (), suffix);
+        foundFreeName = manager.GetFavoriteByName (temporaryName).IsErr ();
+    }
+    if (!foundFreeName) {
+        errorMessage = GS::UniString::Printf ("Found no free temporary name to change the Favorite '%T'.", name.Unwrap ().ToPrintf ());
+        return APIERR_NAMEALREADYUSED;
+    }
+
+    const auto created = manager.CreateFavorite (temporaryName, folder.Unwrap (), settings);
+    if (created.IsErr ()) {
+        errorMessage = GS::UniString::Printf ("Failed to change the Favorite '%T': %s", name.Unwrap ().ToPrintf (), created.UnwrapErr ().text.c_str ());
+        return created.UnwrapErr ().kind;
+    }
+    const auto deleted = manager.DeleteFavorite (favorite);
+    if (deleted.IsErr ()) {
+        manager.DeleteFavorite (created.Unwrap ());
+        errorMessage = GS::UniString::Printf ("Failed to change the Favorite '%T', it keeps its old settings: %s", name.Unwrap ().ToPrintf (), deleted.UnwrapErr ().text.c_str ());
+        return deleted.UnwrapErr ().kind;
+    }
+    const auto renamed = manager.RenameFavorite (created.Unwrap (), name.Unwrap ());
+    if (renamed.IsErr ()) {
+        errorMessage = GS::UniString::Printf ("The new settings of the Favorite '%T' are in the Favorite '%T', which could not be renamed: %s", name.Unwrap ().ToPrintf (), temporaryName.ToPrintf (), renamed.UnwrapErr ().text.c_str ());
+        return renamed.UnwrapErr ().kind;
+    }
+    changed.emplace (created.Unwrap ());
+    return NoError;
+}
+
+// Changes the Favorite named `name` to the settings of an MEP element, as CreateFavoriteFromMEPElement
+// makes one. Returns nothing when the element is not such an MEP element.
+static GS::Optional<GS::ObjectState> UpdateFavoriteFromMEPElement (const API_Guid& elemGuid, const GS::UniString& name)
+{
+    const ACAPI::Favorite::FavoriteManager manager = ACAPI::Favorite::GetFavoriteManager ();
+    GS::UniString errorMessage;
+    const std::optional<GSErrCode> err = WithFavoriteSettingsOfMEPElement (elemGuid, errorMessage, [&] (const ACAPI::ElementDefault& settings) -> GSErrCode {
+        const auto existing = manager.GetFavoriteByName (name);
+        if (existing.IsErr ()) {
+            errorMessage = GS::UniString::Printf ("The Favorite '%T' was not found.", name.ToPrintf ());
+            return existing.UnwrapErr ().kind;
+        }
+        std::optional<ACAPI::Favorite::Favorite> changed;
+        return ReplaceSettingsOfFavorite (manager, existing.Unwrap (), settings, changed, errorMessage);
+    });
+    return ExecutionResultOfMEPElementFavorite (err, errorMessage);
 }
 #endif
 
@@ -962,9 +1055,9 @@ GS::ObjectState CreateFavoritesFromElementsCommand::Execute (const GS::ObjectSta
 
             const API_Guid elemGuid = GetGuidFromElementsArrayItem (favoriteFromElement);
 #ifdef ServerMainVers_2900
-            const GS::Optional<GS::ObjectState> routeResult = CreateFavoriteFromRoutingElement (elemGuid, favorite.name, folderParts);
-            if (routeResult.HasValue ()) {
-                executionResults (*routeResult);
+            const GS::Optional<GS::ObjectState> mepResult = CreateFavoriteFromMEPElement (elemGuid, favorite.name, folderParts);
+            if (mepResult.HasValue ()) {
+                executionResults (*mepResult);
                 continue;
             }
 #endif
@@ -2543,6 +2636,13 @@ GS::ObjectState UpdateFavoritesFromElementsCommand::Execute (const GS::ObjectSta
             favoriteFromElement.Get ("favorite", favorite.name);
 
             const API_Guid elemGuid = GetGuidFromElementsArrayItem (favoriteFromElement);
+#ifdef ServerMainVers_2900
+            const GS::Optional<GS::ObjectState> mepResult = UpdateFavoriteFromMEPElement (elemGuid, favorite.name);
+            if (mepResult.HasValue ()) {
+                executionResults (*mepResult);
+                continue;
+            }
+#endif
             auto buildErr = BuildFavoriteFromElement (elemGuid, favorite);
             if (buildErr.HasValue ()) {
                 executionResults (*buildErr);
@@ -4013,14 +4113,8 @@ GS::ObjectState CreateFavoriteCommand::Execute (const GS::ObjectState& parameter
             }
             if (policyStr == "OverwriteExisting") {
                 outcome = "Overwritten";
-                resultFavorite.emplace (existing.Unwrap ());
                 return WithFavoriteSource (manager, *source, errorMessage, [&] (const ACAPI::ElementDefault& elementDefault) -> GSErrCode {
-                    const auto changeResult = manager.ChangeFavorite (existing.Unwrap (), elementDefault);
-                    if (changeResult.IsErr ()) {
-                        errorMessage = GS::UniString::Printf ("Failed to change the Favorite: %s", changeResult.UnwrapErr ().text.c_str ());
-                        return changeResult.UnwrapErr ().kind;
-                    }
-                    return NoError;
+                    return ReplaceSettingsOfFavorite (manager, existing.Unwrap (), elementDefault, resultFavorite, errorMessage);
                 });
             }
 
@@ -4138,12 +4232,8 @@ GS::ObjectState ChangeFavoriteCommand::Execute (const GS::ObjectState& parameter
         }
 
         return WithFavoriteSource (manager, *source, errorMessage, [&] (const ACAPI::ElementDefault& elementDefault) -> GSErrCode {
-            const auto changeResult = manager.ChangeFavorite (favorite.Unwrap (), elementDefault);
-            if (changeResult.IsErr ()) {
-                errorMessage = GS::UniString::Printf ("Failed to change the Favorite: %s", changeResult.UnwrapErr ().text.c_str ());
-                return changeResult.UnwrapErr ().kind;
-            }
-            return NoError;
+            std::optional<ACAPI::Favorite::Favorite> changed;
+            return ReplaceSettingsOfFavorite (manager, favorite.Unwrap (), elementDefault, changed, errorMessage);
         });
     });
 

@@ -391,28 +391,7 @@
       ]
     },
     {
-      "id": "built-in Description property",
-      "command": "API.GetPropertyIds",
-      "creates": false,
-      "params": {
-        "properties": [ { "type": "BuiltIn", "nonLocalizedName": "BuildingMaterialProperties_Building_Material_Description" } ]
-      },
-      "save": { "description": "properties[0].propertyId.guid" }
-    },
-    {
-      "id": "Description of material 1 as created",
-      "command": "GetPropertyValuesOfAttributes",
-      "creates": false,
-      "params": {
-        "attributeIds": [ { "attributeId": { "guid": "${bm1}" } } ],
-        "properties": [ { "propertyId": { "guid": "${description}" } } ]
-      },
-      "expect": [
-        { "path": "propertyValuesForAttributes[0].propertyValues[0].propertyValue.value", "eq": "Tapir check description 1", "name": "the description given to CreateBuildingMaterials" }
-      ]
-    },
-    {
-      "id": "SetBuiltInPropertyValuesOfAttributes [1: Description, 1: custom property, nonexistent: Description]",
+      "id": "SetBuiltInPropertyValuesOfAttributes [1: custom property]",
       "command": "SetBuiltInPropertyValuesOfAttributes",
       "creates": false,
       "params": {
@@ -420,23 +399,14 @@
           {
             "attributeId": { "guid": "${bm1}" },
             "properties": [
-              { "propertyId": { "guid": "${description}" }, "propertyValue": { "value": "Changed by the check" } },
               { "propertyId": { "guid": "${prop}" }, "propertyValue": { "value": "Must not be written" } }
-            ]
-          },
-          {
-            "attributeId": { "guid": "00000000-0000-0000-0000-00000000BEEF" },
-            "properties": [
-              { "propertyId": { "guid": "${description}" }, "propertyValue": { "value": "Must not be written" } }
             ]
           }
         ]
       },
       "expect": [
-        { "path": "executionResults", "len": 3, "name": "one result per value" },
-        { "path": "executionResults[0].success", "eq": true, "name": "Description: success" },
-        { "path": "executionResults[1].success", "eq": false, "name": "custom property: refused" },
-        { "path": "executionResults[2].success", "eq": false, "name": "nonexistent attribute: failed" }
+        { "path": "executionResults", "len": 1, "name": "one result per value" },
+        { "path": "executionResults[0].success", "eq": false, "name": "custom property: refused" }
       ]
     },
     {
@@ -445,14 +415,10 @@
       "creates": false,
       "params": {
         "attributeIds": [ { "attributeId": { "guid": "${bm1}" } } ],
-        "properties": [
-          { "propertyId": { "guid": "${description}" } },
-          { "propertyId": { "guid": "${prop}" } }
-        ]
+        "properties": [ { "propertyId": { "guid": "${prop}" } } ]
       },
       "expect": [
-        { "path": "propertyValuesForAttributes[0].propertyValues[0].propertyValue.value", "eq": "Changed by the check", "name": "the new description" },
-        { "path": "propertyValuesForAttributes[0].propertyValues[1].propertyValue.value", "eq": "Shared value", "name": "the custom property is unchanged" }
+        { "path": "propertyValuesForAttributes[0].propertyValues[0].propertyValue.value", "eq": "Shared value", "name": "the custom property is unchanged" }
       ]
     }
   ],

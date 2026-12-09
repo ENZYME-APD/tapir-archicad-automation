@@ -1,0 +1,138 @@
+{
+  "title": "CreateAssociativeDimensionsOnSection: a dimension Archicad removes when the command ends (WallCompositeFaces with a vertical direction) gets an error item, not the elementId of a dimension that does not exist (#3922)",
+  "minTapir": "2.2.1",
+  "requiresEmpty": [ "CutPlane", "Wall", "Dimension" ],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "two walls, 8 m long, at y = 700 and y = 704",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          { "begCoordinate": { "x": 700.0, "y": 700.0 }, "endCoordinate": { "x": 708.0, "y": 700.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3, "floorIndex": 0 },
+          { "begCoordinate": { "x": 700.0, "y": 704.0 }, "endCoordinate": { "x": 708.0, "y": 704.0 }, "zCoordinate": 0.0, "height": 3.0, "thickness": 0.3, "floorIndex": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true },
+        { "path": "elements[1].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "section across both walls",
+      "command": "CreateSections",
+      "params": {
+        "sectionsData": [
+          { "startCoordinate": { "x": 704.0, "y": 696.0 }, "endCoordinate": { "x": 704.0, "y": 708.0 }, "depth": 3.0, "name": "TapirCheck dropped dimension", "floorIndex": 0 }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "its viewpoint",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Section" ] },
+      "save": { "sectionDb": "databases[0].databaseId.guid" },
+      "expect": [
+        { "path": "databases[0].databaseId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "the Section window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "databaseId": { "guid": "${sectionDb}" } },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "the walls' section elements",
+      "command": "GetSectionElements",
+      "creates": false,
+      "params": {},
+      "save": { "se0": "sectionElements[0].sectionElementId.guid", "se1": "sectionElements[1].sectionElementId.guid" },
+      "expect": [
+        { "path": "sectionElements[0].ownerElementType", "eq": "Wall", "name": "the section shows a wall" },
+        { "path": "sectionElements[1].ownerElementType", "eq": "Wall", "name": "the section shows the second wall" }
+      ]
+    },
+    {
+      "id": "WallCompositeFaces, default (horizontal) direction",
+      "command": "CreateAssociativeDimensionsOnSection",
+      "params": {
+        "dimensionsData": [
+          { "sectionElementId": { "guid": "${se0}" }, "referencePoint": { "x": 0.0, "y": 3.5 }, "preset": "WallCompositeFaces" }
+        ]
+      },
+      "save": { "horizontal": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "horizontal dimension created" }
+      ]
+    },
+    {
+      "id": "the horizontal dimension reads back",
+      "command": "GetDimensionData",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${horizontal}" } } ] },
+      "expect": [
+        { "path": "dimensionsData[0].witnessPoints", "len": 5, "name": "five witness points" }
+      ]
+    },
+    {
+      "id": "WallCompositeFaces, vertical direction, Linear and Elevation (the reported case)",
+      "command": "CreateAssociativeDimensionsOnSection",
+      "creates": false,
+      "params": {
+        "dimensionsData": [
+          { "sectionElementId": { "guid": "${se1}" }, "referencePoint": { "x": -1.0, "y": 0.0 }, "preset": "WallCompositeFaces", "direction": { "x": 0.0, "y": 1.0 } },
+          { "sectionElementId": { "guid": "${se0}" }, "referencePoint": { "x": -2.0, "y": 0.0 }, "preset": "WallCompositeFaces", "direction": { "x": 0.0, "y": 1.0 },
+            "appearance": "Elevation", "elevationOrigin": "ProjectZero",
+            "elevationMarker": { "arrowAngle": 45, "arrowFilled": true, "arrowUp": false, "plusSign": true } }
+        ]
+      },
+      "expect": [
+        { "path": "elements", "len": 2, "name": "one item per dimension" },
+        { "path": "elements[0].elementId", "exists": false, "name": "Linear: no elementId of a dimension Archicad removes" },
+        { "path": "elements[0].error.message", "contains": "removed", "name": "Linear: an error item saying Archicad removed it" },
+        { "path": "elements[1].elementId", "exists": false, "name": "Elevation: no elementId of a dimension Archicad removes" },
+        { "path": "elements[1].error.message", "contains": "removed", "name": "Elevation: an error item saying Archicad removed it" }
+      ]
+    },
+    {
+      "id": "only the horizontal dimension is in the project",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Dimension" },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "no dimension besides the horizontal one" }
+      ]
+    },
+    {
+      "id": "back to the floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "ChangeWindow",
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    }
+  ]
+}

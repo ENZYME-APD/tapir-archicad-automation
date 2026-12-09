@@ -149,6 +149,15 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
   headName=$(jq -r '.headRefName' <<<"$pj")
   fromFork=$(jq -r '.isCrossRepository' <<<"$pj")
   body=$(jq -r '.body // ""' <<<"$pj")
+  # A person's pull request labelled needs-test or needs-try (a person with
+  # write access set it: the runners test it, see below) is merged like the
+  # issue bot's: once a trusted tester tried its head, whoever wrote it.
+  labelTest=$(jq -r '[.labels.nodes[].name] | index("needs-test") != null' <<<"$pj")
+  labelTry=$(jq -r '[.labels.nodes[].name] | index("needs-try") != null' <<<"$pj")
+  personTested=false
+  if [ "$isBot" != "true" ] && { [ "$labelTest" = "true" ] || [ "$labelTry" = "true" ]; }; then
+    personTested=true
+  fi
 
   if [ "$draft" != "false" ]; then
     echo "skip: not an open, ready pull request (draft=$draft)"
@@ -215,7 +224,11 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       echo "skip: a bot pull request from another repository"
       echo "::endgroup::"; continue
     fi
+  fi
 
+  # The issue bot's pull requests, and a person's labelled needs-test or
+  # needs-try: the gates of a tested change.
+  if [ "$isBot" = "true" ] || [ "$personTested" = "true" ]; then
     # The builds ran on this head commit (checks of a dispatch run
     # attach to the commit, so gate 2 alone would pass a pull request
     # whose builds were never started).
@@ -308,11 +321,15 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
 
   # From here on each gate costs a call, so only pull requests that
   # passed everything above get this far.
-  if [ "$isBot" = "true" ]; then
+  if [ "$isBot" = "true" ] || [ "$personTested" = "true" ]; then
     # Only tested changes go out: a bot pull request is merged once a
     # trusted tester tried its head in Archicad, never because time
     # passed - except a change to the website and docs alone, which
-    # nothing runs in Archicad. What it needs:
+    # nothing runs in Archicad. A person's pull request gets here only
+    # labelled needs-test or needs-try, and its labels alone say what it
+    # needs (the runners test only what is labelled): a trusted tester's
+    # pass for needs-test, a try that works for needs-try. What a bot
+    # pull request needs:
     #   - a release fix (see the header): nothing more. Its build failed
     #     the release, the green build is its test, and the release
     #     waits on it;
@@ -328,7 +345,9 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     #     community test of the head passed. The steward labels both
     #     needs-test; the runners run the pull request's own checks and
     #     those of the commands its change reaches (every check on a new
-    #     Archicad version, or when no check reaches the change);
+    #     Archicad version, or when no check reaches the change); a fix
+    #     of an open test-blocker issue on its first trusted pass, the
+    #     others once the tester's last version is in;
     #   - one labelled needs-try (a dialog, the palette, a menu, which no
     #     check reaches; the steward labels a change to builtin-scripts/
     #     and a pull request with a "## Try it in Archicad" section): a
@@ -359,7 +378,13 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
        || grep -qE '^builtin-scripts/' <<<"$testedFiles"; then
       needsTry=true
     fi
-    if [ "${RELEASE_FIX:-}" != "false" ]; then
+    if [ "$personTested" = "true" ]; then
+      # Its labels say which test it needs; a change to builtin-scripts/,
+      # which no check runs, still needs a try by hand, as for the bot.
+      hasCheck=$labelTest changesAddOn=false
+      [ "$labelTry" = "true" ] && needsTry=true
+    fi
+    if [ "$isBot" = "true" ] && [ "${RELEASE_FIX:-}" != "false" ]; then
       fixes=$(printf '%s\n' "$body" \
         | grep -oE '(Fixes|Closes|Resolves) #[0-9]+' | head -n 1 | grep -oE '[0-9]+' || true)
       case "$headName" in
@@ -439,12 +464,16 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     tested=""
     if [ "$releaseFix" = "true" ]; then
       tested="release fix"
-    elif [ "${PR_SMASHER:-}" = "true" ]; then
+    elif [ "$isBot" = "true" ] && [ "${PR_SMASHER:-}" = "true" ]; then
       tested="the PR Smasher, started by a person"
       echo "the PR Smasher: merged without a test in Archicad if it is otherwise ready"
     elif [ "$hasCheck" = "true" ] || [ "$changesAddOn" = "true" ] || [ "$needsTry" = "true" ]; then
       if { [ "$hasCheck" = "true" ] || [ "$changesAddOn" = "true" ]; } && [ -z "$passedTests" ]; then
-        echo "skip: waiting for a trusted tester's community test of $headOid (it changes the add-on or a check)"
+        if [ "$personTested" = "true" ]; then
+          echo "skip: waiting for a trusted tester's community test of $headOid (labelled needs-test)"
+        else
+          echo "skip: waiting for a trusted tester's community test of $headOid (it changes the add-on or a check)"
+        fi
         echo "::endgroup::"; continue
       fi
       # The first version's pass is not the tester's last word: the runner
@@ -457,7 +486,42 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       # starts this workflow after that last version. A runner that does not
       # say it gets BOT_TEST_SETTLE_MINUTES (default 10) after the first
       # trusted pass, and archicad_test_status.yml starts this workflow then.
-      if [ -n "$passedTests" ] && [ -n "$firstPass" ]; then
+      # A fix of an open test-blocker issue (the issue named by its claude/issue-<n>-
+      # branch carries the label) is merged on its first trusted pass on a version
+      # the issue fails on, without waiting for the tester's other versions: what
+      # fails on main holds every other pull request's test, and the runner tests
+      # such a fix only on those versions (target_versions in the runner). The
+      # versions are read as the runner reads them (failing_versions): those the
+      # title names, else those of the body's first line of text; an issue that
+      # names none takes a pass on any version.
+      blockerFix=""
+      if [ -n "$passedTests" ] && [[ "$headName" =~ ^claude/issue-([0-9]+)- ]]; then
+        blocker=${BASH_REMATCH[1]}
+        failsIn=$(gh api "repos/$REPO/issues/$blocker" --jq 'select(.state == "open" and .pull_request == null and ([.labels[].name] | index("test-blocker")))
+                   | [(.title // "") | scan("(?i)\\b(?:AC|Archicad[ \\t]?)([0-9]{2})\\b") | .[0]] as $title
+                   | (if ($title | length) > 0 then $title
+                      else [(.body // "") | split("\n") | map(select(test("\\S") and (test("^\\s*<!--") | not)))
+                            | (.[0] // "") | scan("(?i)\\b(?:AC|Archicad[ \\t]?)([0-9]{2})\\b") | .[0]] end)
+                   | "versions:" + (unique | join(" "))' 2>/dev/null || true)
+        case "$failsIn" in
+          versions:*)
+            failsIn=${failsIn#versions:}
+            if [ -z "$failsIn" ]; then
+              blockerFix=$blocker
+            else
+              for v in $failsIn; do
+                if grep -qw "archicad-test/AC$v" <<<"$passedTests"; then blockerFix=$blocker; fi
+              done
+              if [ -z "$blockerFix" ]; then
+                echo "it fixes the open test-blocker issue #$blocker, which fails in AC${failsIn// /, AC}: no trusted pass there yet, so it waits as the others do"
+              fi
+            fi
+            ;;
+        esac
+      fi
+      if [ -n "$passedTests" ] && [ -n "$firstPass" ] && [ -n "$blockerFix" ]; then
+        echo "it fixes the open test-blocker issue #$blockerFix: merged on its first trusted pass where it fails, without waiting for the tester's other versions"
+      elif [ -n "$passedTests" ] && [ -n "$firstPass" ]; then
         if [ -n "$waitingTesters" ]; then
           cap=${BOT_TEST_LAST_VERSION_HOURS:-6}
           case "$cap" in ''|*[!0-9]*) cap=6 ;; esac
@@ -481,10 +545,10 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
         fi
       fi
       if [ "$needsTry" = "true" ] && [ -z "$worksBy" ]; then
-        echo "skip: waiting for a trusted tester to try $headOid by hand (needs-try)"
+        echo "skip: waiting for a trusted tester to try $headOid by hand (needs-try, or it changes builtin-scripts/)"
         echo "::endgroup::"; continue
       fi
-      [ -z "$passedTests" ] || tested="a trusted tester passed its checks ($passedTests)"
+      [ -z "$passedTests" ] || tested="a trusted tester passed its checks ($passedTests)${blockerFix:+, fixes test-blocker #$blockerFix}"
       if [ -n "$worksBy" ]; then
         tested="${tested:+$tested; }a trusted tester tried it by hand (by$worksBy)"
       fi
@@ -539,7 +603,36 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       echo "skip: $openByPeople unresolved thread(s) by people, $changesRequested change request(s)"
       echo "::endgroup::"; continue
     fi
-    permission="issue bot, tested: $tested"
+    if [ "$isBot" = "true" ]; then
+      permission="issue bot, tested: $tested"
+    else
+      # The runners install a labelled pull request's build on testers'
+      # machines, so the label must come from a person with write access
+      # (or the author has it). Their later pushes are tested and merged
+      # the same way without a person looking again: the maintainers'
+      # decision.
+      permission=$(gh api "repos/$REPO/collaborators/$author/permission" \
+        --jq '.permission' 2>/dev/null || echo "none")
+      case "$permission" in
+        admin|write|maintain) permission="person ($permission), tested: $tested" ;;
+        *)
+          labeller=$(gh api --paginate "repos/$REPO/issues/$pr/events?per_page=100" \
+            --jq '.[] | select(.event == "labeled" and (.label.name == "needs-test" or .label.name == "needs-try")) | .actor.login' \
+            2>/dev/null | tail -n 1 || true)
+          byWho=none
+          if [ -n "$labeller" ]; then
+            byWho=$(gh api "repos/$REPO/collaborators/$labeller/permission" --jq '.permission' 2>/dev/null || echo "none")
+          fi
+          case "$byWho" in
+            admin|write|maintain) permission="person, labelled by $labeller, tested: $tested" ;;
+            *)
+              echo "skip: author $author has '$permission' access and the test label was not set by a person with write access (${labeller:-nobody found})"
+              echo "::endgroup::"; continue
+              ;;
+          esac
+          ;;
+      esac
+    fi
   else
     permission=$(gh api "repos/$REPO/collaborators/$author/permission" \
       --jq '.permission' 2>/dev/null || echo "none")

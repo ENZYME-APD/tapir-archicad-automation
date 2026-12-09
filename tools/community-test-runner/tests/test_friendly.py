@@ -261,6 +261,7 @@ class InstallationTest(unittest.TestCase):
                 unittest.mock.patch.object(r, "addon_version", return_value="2.0.3"), \
                 unittest.mock.patch.object(r, "archicad_running", side_effect=[True, False]), \
                 unittest.mock.patch.object(r, "archicad_label", return_value="26 INT"), \
+                unittest.mock.patch.object(r, "remember_language"), \
                 unittest.mock.patch.object(r, "run_checks", return_value=([], "2.0.3")), \
                 unittest.mock.patch.object(r, "processes", return_value={}):
             r.run_installed(self.ac, Path("build.apx"), [], r.Control(reports.append))

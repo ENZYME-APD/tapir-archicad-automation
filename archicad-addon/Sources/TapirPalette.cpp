@@ -649,9 +649,12 @@ TapirPalette::TapirPalette ()
     , favouriteButton (GetReference (), ID_PALETTE_FAVOURITE_BUTTON)
     , scriptManagerButton (GetReference (), ID_PALETTE_SCRIPTMANAGER_BUTTON)
     , editButton (GetReference (), ID_PALETTE_EDIT_BUTTON)
+    , progressTextItem (GetReference (), ID_PALETTE_PROGRESS_TEXT)
+    , progressRingItem (GetReference (), ID_PALETTE_PROGRESS_RING)
 {
     Attach (*this);
     AttachToAllItems (*this);
+    AttachProgressDrawer ();
 
     paletteState.Load ();
     LoadScriptsToPopUp ();
@@ -664,6 +667,7 @@ TapirPalette::TapirPalette ()
 
 TapirPalette::~TapirPalette ()
 {
+    DetachProgressDrawer ();
     DetachFromAllItems (*this);
     EndEventProcessing ();
 }
@@ -941,6 +945,11 @@ GS::UniString TapirPalette::GetScriptWebUrl (const PopUpItemData& popUpItemData)
 
 void TapirPalette::ButtonClicked (const DG::ButtonClickEvent& ev)
 {
+    // A click on the ring or the Stop button waited in the queue while the command ran and arrives now, on the Run
+    // button or the star under it: not a click on those (#2193).
+    if ((ev.GetSource () == &runScriptButton || ev.GetSource () == &favouriteButton) && IsJustAfterCommandProgress ()) {
+        return;
+    }
     if (ev.GetSource () == &runScriptButton) {
         GS::Ref<PopUpItemData> popUpItemData = GetSelectedScript ();
         if (popUpItemData != nullptr) {
@@ -2400,6 +2409,9 @@ void TapirPalette::RunOrStopScript (const PopUpItemData& popUpItemData)
 
 void TapirPalette::RemoveEndedScript (const GS::UniString& scriptId)
 {
+    // A script that showed its progress and ended without taking it away leaves no ring behind; another script that
+    // still runs shows its own again with its next ShowScriptProgress.
+    EndScriptProgress ();
     // The output reader posted this as its last step, so it returns at once. A reader that still does not
     // return in time is kept, and removed with the next ended script; an ended script no longer counts as running.
     for (auto it = runningScripts.begin (); it != runningScripts.end ();) {

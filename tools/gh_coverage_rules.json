@@ -3,7 +3,9 @@
         "groups": {},
         "items": {
             "GenerateDocumentation": "developer command that writes the Add-On's documentation files",
-            "GetAddOnStartupStatistics": "developer command that measures how long Archicad takes to load the add-on, for the community test runner's checks"
+            "GetAddOnStartupStatistics": "developer command that measures how long Archicad takes to load the add-on, for the community test runner's checks",
+            "TestProgressRing": "developer command that tests the palette's progress ring, for testers",
+            "ShowScriptProgress": "shows a running script's progress in the Tapir Palette, which a Grasshopper definition does not have"
         },
         "patterns": {}
     },

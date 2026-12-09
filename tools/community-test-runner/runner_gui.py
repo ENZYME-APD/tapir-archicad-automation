@@ -488,6 +488,8 @@ class RunnerWindow:
         cannot be asked. A newer one is put in place by itself between tests (see handle, "update"),
         or, with "autoUpdate": false, shows 'Update the runner'."""
         def job():
+            if r.refresh_skill(self.cfg):
+                self.events.put(("log", "updated the Claude Code skill (tapir-pr-test) to main's"))
             if r.runner_update_notice(self.cfg):
                 self.events.put(("update", "A newer version of this runner is on GitHub: click 'Update the runner' "
                                            "at the top to get it."))
@@ -588,7 +590,7 @@ class RunnerWindow:
             return
 
         def job():
-            gh = r.GitHub(self.cfg["repo"], r.get_token(self.cfg))
+            gh = r.GitHub(self.cfg["repo"], r.get_token(self.cfg), self.cfg.get("neverPost"))
             pull = gh.pull(numbers[0])
             built = gh.built_versions(pull["head"]["sha"])
             self.events.put(("try", {"pull": pull, "built": built, "login": gh.login()}))
@@ -608,7 +610,7 @@ class RunnerWindow:
         self.control = control
 
         def job():
-            gh = r.GitHub(self.cfg["repo"], r.get_token(self.cfg))
+            gh = r.GitHub(self.cfg["repo"], r.get_token(self.cfg), self.cfg.get("neverPost"))
             try:
                 result = r.try_pull(gh, self.cfg, pull, ac, control, on_ready=lambda label, version: self.events.put(
                     ("log", f"#{pull['number']}: Archicad {label} is ready with Tapir {version}. Try the change, "
@@ -624,7 +626,7 @@ class RunnerWindow:
 
     def post_try(self, result: dict, works: bool, note: str, login: str) -> None:
         def job():
-            gh = r.GitHub(self.cfg["repo"], r.get_token(self.cfg))
+            gh = r.GitHub(self.cfg["repo"], r.get_token(self.cfg), self.cfg.get("neverPost"))
             r.post_try(gh, result, works, note, login)
             self.events.put(("log", f"#{result['number']}: posted what you found. Thank you!"))
             self.rows = self.read_rows()
