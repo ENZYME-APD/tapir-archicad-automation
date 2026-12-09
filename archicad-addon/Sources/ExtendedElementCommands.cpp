@@ -20594,6 +20594,24 @@ GS::ObjectState ModifyAssociativeDimensionsCommand::Execute (const GS::ObjectSta
                 results.Push (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify dimension.", err, element.header)));
                 continue;
             }
+            // ACAPI_Element_Change leaves the arrow direction and fill of an elevation marker as they are
+            // (with the field's mask, the full mask, the witness point memo or withdel false), while
+            // ACAPI_Element_ChangeParameters writes them (Archicad 30 INT, #3914).
+            if (ACAPI_ELEMENT_MASK_CHECK (mask, API_DimensionType, ed_arrowUp) || ACAPI_ELEMENT_MASK_CHECK (mask, API_DimensionType, ed_arrowFill)) {
+                API_Element markerMask = {};
+                ACAPI_ELEMENT_MASK_CLEAR (markerMask);
+                if (ACAPI_ELEMENT_MASK_CHECK (mask, API_DimensionType, ed_arrowUp)) {
+                    ACAPI_ELEMENT_MASK_SET (markerMask, API_DimensionType, ed_arrowUp);
+                }
+                if (ACAPI_ELEMENT_MASK_CHECK (mask, API_DimensionType, ed_arrowFill)) {
+                    ACAPI_ELEMENT_MASK_SET (markerMask, API_DimensionType, ed_arrowFill);
+                }
+                err = ACAPI_Element_ChangeParameters ({ element.header.guid }, &element, nullptr, &markerMask);
+                if (err != NoError) {
+                    results.Push (CreateFailedExecutionResult (err, "Failed to change the arrow of the elevation marker."));
+                    continue;
+                }
+            }
 
             // Read back, so a value Archicad did not take is reported instead of a success.
             API_Element changed = {};
