@@ -379,7 +379,9 @@ python test_examples.py
   baseline, on a new Archicad version (a `claude/devkit-` branch), on a change the list can only test
   with every check (`devkits.json`, the build files, a resource it cannot follow) and on a labelled
   change no check reaches; a build from before the list runs as before (own checks, or every check
-  when labelled without one). A runner tests a PR only on the versions it needs, and numbers each result
+  when labelled without one). A runner tests a commit no further once it failed on one version (a failed `archicad-test/*`
+  status, alone or as a member of a combined build: one failure keeps it from merging, so testers' time goes
+  to its next commit). A runner tests a PR only on the versions it needs, and numbers each result
   among them ("1 of 2 versions"), so auto-merge waits for those alone: a version none of its checks runs on
   (`minArchicad`) or its build made no add-on for is left out, a PR that changes no add-on code (only checks,
   docs, examples) runs on the tester's first version only, as `main`'s daily baseline tests that add-on on
@@ -792,9 +794,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   with Update branch once #N is closed as fixed, so the testers test the fix with the change, and
   hands it over when #N is closed without one. It does so without re-posting open findings, and resolves the threads it
   opened once the change or the discussion settles them. Automatic events skip
-  drafts; a manual dispatch with `pr_number` can review a draft. On the issue bot's PRs it
-  also records its verdict as the `claude-review` commit status (set by a job
-  without a model, from a nonce-tagged marker in the review).
+  drafts; a manual dispatch with `pr_number` can review a draft. It records its verdict on every PR
+  as the `claude-review` commit status (set by a job without a model, from a nonce-tagged marker in
+  the review), which auto-merge requires on the issue bot's PRs and on a person's labelled
+  `needs-test` or `needs-try`; parking on a test-blocker and the steward are for bot PRs only.
 - The Claude jobs of `claude_issue_triage.yml` (`fix`, `reply`),
   `claude_bot_pr_steward.yml` (`fix`) and `claude_pr_review.yml` get the DevKit
   headers of every version in `devkits.json`, and the C/C++ sources of the newest
@@ -930,7 +933,14 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `BOT_AUTO_MERGE_DELAY_HOURS` (default 72) after its review passed, as nothing in it runs in
   Archicad. Any other bot PR no tester can run (a Grasshopper component, a marketplace script, a
   new Archicad version) is merged by a person.
-  `BOT_AUTO_MERGE=false` turns that off. A `do-not-merge` or `needs-maintainer`
+  `BOT_AUTO_MERGE=false` turns that off. A person's PR labelled `needs-test` or `needs-try` is merged
+  the same way, whoever wrote it: builds green, `claude-review` a success, no failed test or problem,
+  a trusted tester's pass of the head (its last version) for `needs-test` and a try that works for
+  `needs-try` (its labels alone say which), no open thread or change request by a person, and no
+  release critical path. An author without write access needs the label set by a person with write
+  access, and their later pushes merge the same way without a person looking again; a labelled PR of
+  a person with write access waits for its tests too, while an unlabelled one merges on green builds
+  as before. A `do-not-merge` or `needs-maintainer`
   label holds any PR, a person's as well as the bot's.
   Every run reads all open pull requests in one GraphQL query per 25 (draft, labels, author,
   and the latest result of every check and status on the head), a few points of GraphQL's limit

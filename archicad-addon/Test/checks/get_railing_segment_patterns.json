@@ -1,6 +1,9 @@
 {
   "title": "GetRailingSegmentPatterns reads the pattern entry of each segment of a three-segment railing apart from the pattern instances generated for it, and refuses what is not a railing (#2447)",
   "minTapir": "2.0.1",
+  "skipInLanguage": {
+    "GER": "the default Railing of this language's template has no rails, handrails, inner posts, baluster sets or pattern instances, and no Tapir command can add them (#3918)"
+  },
   "steps": [
     {
       "id": "a railing with three segments and a wall",
