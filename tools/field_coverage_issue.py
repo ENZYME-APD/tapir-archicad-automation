@@ -11,6 +11,9 @@ bot one issue at a time, and this script decides which fields an issue takes and
         and open issues: the fields a closed issue left without a key are skipped (a person
         looks at those), and so is every element type of a family an open issue works on
         (FAMILIES), so that two issues' pull requests never change the same commands at once.
+        An item of OPEN may be {"body": ..., "waiting": true} instead of a body: an issue whose pull
+        requests are all opened and only wait for a test or a person. It holds only the element
+        types of its fields that are still generic only, not their families (see HeldBy).
 
     python3 tools/field_coverage_issue.py left COVERAGE BODY
         The fields an issue named (BODY is the file with its body) that are still generic only,
@@ -101,14 +104,33 @@ def Family (struct):
     return struct
 
 
-def TypesOfOpenIssues (openBodies):
-    """The families of the element types the open issues work on."""
-    families = set ()
-    for body in openBodies:
+def TypesOfOpenIssues (openBodies, coverage=None):
+    """What the open issues hold back: a set of families and element types (see HeldBy). An issue the
+    bots still work on holds the families of all its element types, as its parts are still written.
+    One that only waits ({"waiting": true}: every part opened, each built and waiting for a test or a
+    person) holds only the element types of its fields that are still generic only: one stuck part of
+    the railing issue #3669, with its other five merged, held all 337 railing fields back, and the five
+    open issues together every field left, so no new issue opened for days."""
+    held = set ()
+    open_ = GenericOnly (coverage) if coverage is not None else None
+    for item in openBodies:
+        waiting = isinstance (item, dict) and bool (item.get ('waiting'))
+        body = item.get ('body') if isinstance (item, dict) else item
         match = MARKER.search (body or '')
-        if match:
-            families.update (Family (fieldId.split (':', 1)[0]) for fieldId in match.group (1).split ())
-    return families
+        if not match:
+            continue
+        for fieldId in match.group (1).split ():
+            struct = fieldId.split (':', 1)[0]
+            if not waiting or open_ is None:
+                held.add (Family (struct))
+            elif fieldId in open_:
+                held.add (struct)
+    return held
+
+
+def HeldBy (struct, held):
+    """Whether the open issues hold this element type back: its family, or the type itself."""
+    return Family (struct) in held or struct in held
 
 
 def PartsOf (count, batch):
@@ -152,7 +174,7 @@ def Choose (coverage, skip, batch, busyTypes=frozenset ()):
     as many as fit in MAX_PARTS parts (see Parts)."""
     byType = []
     for elementType in coverage['types']:
-        if Family (elementType['struct']) in busyTypes:
+        if HeldBy (elementType['struct'], busyTypes):
             continue
         fields = [field for field in elementType['fields']
                   if field['status'] == 'generic only' and not Refused (field)
@@ -241,14 +263,14 @@ def Body (coverage, chosen, batch, available):
 
 def Next (coverage, closedBodies, batch, openBodies=()):
     skip = LeftByEarlierIssues (closedBodies)
-    busyTypes = TypesOfOpenIssues (openBodies)
+    busyTypes = TypesOfOpenIssues (openBodies, coverage)
     available = len ([1 for elementType, field in GenericOnly (coverage).values ()
                       if not Refused (field) and FieldId (elementType['struct'], field['path']) not in skip
-                      and Family (elementType['struct']) not in busyTypes])
+                      and not HeldBy (elementType['struct'], busyTypes)])
     chosen = Choose (coverage, skip, batch, busyTypes)
     if not chosen:
         return ''
-    heldBack = any (Family (elementType['struct']) in busyTypes and not Refused (field)
+    heldBack = any (HeldBy (elementType['struct'], busyTypes) and not Refused (field)
                     and FieldId (elementType['struct'], field['path']) not in skip
                     for elementType, field in GenericOnly (coverage).values ())
     if heldBack and sum (len (fields) for _, fields in chosen) < MinimumFields (batch):

@@ -23,6 +23,13 @@ name: Baseline Failure Issues
 # review finds it when a pull request's test fails the same way. After such an
 # issue is closed, only results posted after the close count for that check.
 #
+# It also closes its own issues whose check passes on main again (--resolved):
+# in every Archicad version and language the issue's table names, each
+# trusted tester's latest result since the issue was opened that can tell
+# passes it, and two results pass it in all. A fix merged for another issue
+# or a change of the check often does that before the issue's own pull
+# request is merged, and nothing else closed such an issue.
+#
 # Runs when a result is posted on the baseline issue (issue_comment: the
 # runners post with the testers' own tokens, which start workflows), daily as
 # a fallback, and by hand. Checks out only tools/baseline_failures.py of main,
@@ -93,7 +100,7 @@ jobs:
           echo '[]' > issues.json
           for page in 1 2 3; do
             gh api "repos/$REPO/issues?labels=test-blocker&state=all&per_page=100&page=$page" \
-              --jq '[.[] | select(.pull_request | not) | {number, state, closed_at, title, body}]' > page.json
+              --jq '[.[] | select(.pull_request | not) | {number, state, created_at, closed_at, title, body}]' > page.json
             jq -s '.[0] + .[1]' issues.json page.json > all.json && mv all.json issues.json
             [ "$(jq length page.json)" -lt 100 ] && break
           done
@@ -117,6 +124,26 @@ jobs:
             opened="$opened $number"
           done
           echo "issues=${opened# }" >> "$GITHUB_OUTPUT"
+
+      - name: Close the issues whose check passes on main again
+        if: ${{ always () && steps.open.outcome != 'skipped' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TRUSTED_TESTERS: ${{ vars.TRUSTED_TESTERS }}
+        run: |
+          set -euo pipefail
+          if [ ! -s comments.json ] || [ ! -s issues.json ]; then echo "No results were read."; exit 0; fi
+          python3 -I tools/baseline_failures.py --resolved comments.json issues.json "${TRUSTED_TESTERS:-}" > closes.json
+          if [ "$(jq length closes.json)" -eq 0 ]; then echo "No open issue of this workflow passes on main yet."; exit 0; fi
+          for i in $(seq 0 $(( $(jq length closes.json) - 1 ))); do
+            number=$(jq -r ".[$i].number" closes.json)
+            case "$number" in ''|*[!0-9]*) echo "::error::Unexpected issue number '$number'."; exit 1 ;; esac
+            jq -r ".[$i].comment" closes.json > comment.md
+            gh api "repos/$REPO/issues/$number/comments" -F body=@comment.md --silent
+            gh api -X PATCH "repos/$REPO/issues/$number" -f state=closed -f state_reason=completed --silent
+            echo "Closed #$number: $(jq -r ".[$i].file" closes.json) passes on main again."
+          done
 
   triage:
     # An issue opened with GITHUB_TOKEN starts no workflow run, so start the
