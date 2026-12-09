@@ -312,6 +312,21 @@
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3843">#3843</a></td>
                         </tr>
 
+                        <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Leave openings smaller than a given size in the conditional surfaces of a wall, with the minimum opening size of the quantity calculation</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Set the opening sizes of the project&rsquo;s calculation rules in Archicad; the conditional values of <a href="../archicad-addon/#GetQuantitiesOfElements">GetQuantitiesOfElements</a> follow them. Given <code>minOpeningSize</code>, the command answers an error item for a wall whose conditional surfaces Archicad does not change by it.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>API_QuantityPar::minOpeningSize</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30) is the only input of <code>ACAPI_Element_GetQuantities</code> and <code>ACAPI_Element_GetMoreQuantities</code> for it. In Archicad 30 INT a wall&rsquo;s <code>surface1_cond</code> was 18 m&sup2; with 0 and with 2 for a 1.2 m&sup2; window, and 14 m&sup2; with 0 and with 10 for a 4 m&sup2; one; <code>surface2_cond</code> and <code>volume_cond</code> did not change either. The same check failed the same way in Archicad 26 and 30 German.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label">&ndash;</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Give one elbow of an MEP route its own radius factor, or any radius factor to a pipe elbow, in Archicad 30</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Set the elbow radius factor of the whole duct or cable carrier route with <code>routingNodeParameters</code> in <a href="../archicad-addon/#SetMEPRoutingParameters">SetMEPRoutingParameters</a>; with <code>elbowParameters</code> on a routing node it answers an error that says the node kept its factor.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>RoutingNode::Modifier::SetElbowDefaultParameters</code> and <code>RoutingNode::Modifier::Inject</code> with an <code>ElbowDefault</code> whose <code>SetFactorRadius</code> succeeded return no error, and <code>GetElbowDefaultParameters ().GetFactorRadius ()</code> reads the old value back, for a duct of the default cross section and a rectangular one (Archicad 30 INT); <code>Elbow</code> (<code>Modules/MEPAPI/ACAPI/MEPElbow.hpp</code>, AC30) has no modifier. For a pipe Archicad answers &ldquo;Factor radius is only available for Ducts and Cable Carriers&rdquo;, in Archicad 30 German too.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label">&ndash;</td>
+                        </tr>
+
                         <tr class="area"><th colspan="5" scope="colgroup" data-i18n>Design options</th></tr>
                         <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Read which design option, or the Main Model, is the default that new elements go to</td>
