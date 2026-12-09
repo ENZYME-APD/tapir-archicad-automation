@@ -7513,32 +7513,44 @@ GS::Optional<GS::UniString> CreateMEPPhysicalSystemsCommand::GetRawResponseSchem
 // The root element of a physical system that Archicad left out of it, read back after a change:
 // Archicad keeps only the elements of the physical system's MEP system category in it, so a root of
 // another category drops out (mep_system_groups_and_physical_systems.json, Archicad 30 GER and INT).
-static std::optional<ACAPI::MEP::UniqueID> FindRootLeftOutOfPhysicalSystem (const ACAPI::MEP::UniqueID& systemId)
+// What a read-back of the root's membership found.
+struct RootMembership {
+    bool readBack = false;                          // false when Archicad's answer could not be read
+    std::optional<ACAPI::MEP::UniqueID> leftOutRoot; // the root, when it is not in the system
+};
+
+static RootMembership ReadRootMembershipOfPhysicalSystem (const ACAPI::MEP::UniqueID& systemId)
 {
+    RootMembership membership;
     ACAPI::Result<PhysicalSystem> system = PhysicalSystem::Get (systemId);
     if (system.IsErr ()) {
-        return std::nullopt;
+        return membership;
     }
     const std::optional<ACAPI::MEP::UniqueID> root = system->GetRootElementId ();
     if (!root.has_value ()) {
-        return std::nullopt;
+        membership.readBack = true;
+        return membership;
     }
     ACAPI::Result<DistributionSystemsGraph> graph = CreateDistributionSystemsGraph ();
     if (graph.IsErr ()) {
-        return std::nullopt;
+        return membership;
     }
     const DistributionSystemsGraph& distributionGraph = *graph;
     ACAPI::Result<std::vector<std::vector<ACAPI::MEP::UniqueID>>> systemIds = PhysicalSystem::FindSystemIdsFromElementIds ({ root.value () }, &distributionGraph);
     if (systemIds.IsErr () || systemIds.Unwrap ().size () != 1) {
-        return std::nullopt;
+        return membership;
     }
+    membership.readBack = true;
     for (const ACAPI::MEP::UniqueID& id : systemIds.Unwrap ()[0]) {
         if (id.GetGuid () == systemId.GetGuid ()) {
-            return std::nullopt;
+            return membership;
         }
     }
-    return root;
+    membership.leftOutRoot = root;
+    return membership;
 }
+
+static const char* KeepsOnlyItsCategory = " Archicad keeps only the elements of the physical system's MEP system category (mepSystemId) in it.";
 #endif
 
 GS::ObjectState CreateMEPPhysicalSystemsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
@@ -7622,13 +7634,22 @@ GS::ObjectState CreateMEPPhysicalSystemsCommand::Execute (const GS::ObjectState&
                         "The root element or the MEP system could not be set, so the physical system was not created."));
                     continue;
                 }
-                const std::optional<ACAPI::MEP::UniqueID> leftOut = FindRootLeftOutOfPhysicalSystem (newSystemId.value ());
-                if (leftOut.has_value ()) {
-                    static_cast<void> (group->Modify ([&](SystemGroup::Modifier& modifier) {
-                        static_cast<void> (modifier.Remove (newSystemId.value ()));
-                    }, "Remove MEP Physical System"));
-                    physicalSystems (CreateErrorResponse (APIERR_GENERAL, "Archicad left the root element " + APIGuidToString (MEPUniqueIDToAPIGuid (leftOut.value ())) +
-                        " out of the new physical system, so it was not created: Archicad keeps only the elements of the physical system's MEP system category (mepSystemId) in it."));
+                const RootMembership membership = ReadRootMembershipOfPhysicalSystem (newSystemId.value ());
+                if (!membership.readBack || membership.leftOutRoot.has_value ()) {
+                    const GS::UniString why = membership.readBack
+                        ? "Archicad left the root element " + APIGuidToString (MEPUniqueIDToAPIGuid (membership.leftOutRoot.value ())) + " out of the new physical system." + KeepsOnlyItsCategory
+                        : GS::UniString ("Whether the root element is in the new physical system could not be read back.");
+                    std::optional<ACAPI::Error> removeError;
+                    ACAPI::Result<void> removeResult = group->Modify ([&](SystemGroup::Modifier& modifier) {
+                        ACAPI::Result<void> result = modifier.Remove (newSystemId.value ());
+                        if (result.IsErr ()) {
+                            removeError = result.UnwrapErr ();
+                        }
+                    }, "Remove MEP Physical System");
+                    const bool removed = !removeError.has_value () && removeResult.IsOk () && PhysicalSystem::Get (newSystemId.value ()).IsErr ();
+                    physicalSystems (CreateErrorResponse (APIERR_GENERAL, why + (removed
+                        ? GS::UniString (" So it was not created.")
+                        : " It could not be removed again: its id is " + APIGuidToString (MEPUniqueIDToAPIGuid (newSystemId.value ())) + ".")));
                     continue;
                 }
             }
@@ -7819,6 +7840,9 @@ GS::ObjectState ModifyMEPPhysicalSystemsCommand::Execute (const GS::ObjectState&
         }
 
         const GS::ObjectState* rootElementId = systemData.Get ("rootElementId");
+        const GS::UniString oldName = system->GetName ();
+        const std::optional<ACAPI::MEP::UniqueID> oldRoot = system->GetRootElementId ();
+        const API_AttributeIndex oldCategory = system->GetSystemCategory ();
         std::optional<GSErrCode> setError;
         ACAPI::Result<void> modifyResult = system->Modify ([&](PhysicalSystem::Modifier& modifier) {
             if (hasName) {
@@ -7843,13 +7867,37 @@ GS::ObjectState ModifyMEPPhysicalSystemsCommand::Execute (const GS::ObjectState&
             continue;
         }
         if (rootElementId != nullptr || mepSystemId != nullptr) {
-            const std::optional<ACAPI::MEP::UniqueID> leftOut = FindRootLeftOutOfPhysicalSystem (Adapter::UniqueID (GetGuidFromObjectState (*systemId)));
-            if (leftOut.has_value ()) {
-                const std::optional<ACAPI::MEP::UniqueID> route = GetRouteOfMEPElement (leftOut.value ());
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL,
-                    "Archicad changed the physical system, but left its root element " + APIGuidToString (MEPUniqueIDToAPIGuid (leftOut.value ())) +
-                    (route.has_value () ? " (of the route " + APIGuidToString (MEPUniqueIDToAPIGuid (route.value ())) + ")" : GS::UniString ()) +
-                    " out of it: Archicad keeps only the elements of the physical system's MEP system category (mepSystemId) in it."));
+            const ACAPI::MEP::UniqueID physicalSystemId = Adapter::UniqueID (GetGuidFromObjectState (*systemId));
+            const RootMembership membership = ReadRootMembershipOfPhysicalSystem (physicalSystemId);
+            if (!membership.readBack || membership.leftOutRoot.has_value ()) {
+                GS::UniString why;
+                if (membership.readBack) {
+                    const std::optional<ACAPI::MEP::UniqueID> route = GetRouteOfMEPElement (membership.leftOutRoot.value ());
+                    why = "Archicad left the root element " + APIGuidToString (MEPUniqueIDToAPIGuid (membership.leftOutRoot.value ())) +
+                        (route.has_value () ? " (of the route " + APIGuidToString (MEPUniqueIDToAPIGuid (route.value ())) + ")" : GS::UniString ()) +
+                        " out of the physical system." + KeepsOnlyItsCategory;
+                } else {
+                    why = "Whether the root element is still in the physical system could not be read back.";
+                }
+                // Put the old name, root and category back, and read them back before saying so.
+                ACAPI::Result<PhysicalSystem> changed = PhysicalSystem::Get (physicalSystemId);
+                if (changed.IsOk ()) {
+                    static_cast<void> (changed->Modify ([&](PhysicalSystem::Modifier& modifier) {
+                        static_cast<void> (modifier.SetName (oldName));
+                        if (oldRoot.has_value ()) {
+                            static_cast<void> (modifier.SetRootElement (oldRoot.value ()));
+                        }
+                        static_cast<void> (modifier.SetSystemCategory (oldCategory));
+                    }, "Put Back MEP Physical System"));
+                }
+                ACAPI::Result<PhysicalSystem> restored = PhysicalSystem::Get (physicalSystemId);
+                const std::optional<ACAPI::MEP::UniqueID> restoredRoot = restored.IsOk () ? restored->GetRootElementId () : std::nullopt;
+                const bool rootBack = restoredRoot.has_value () == oldRoot.has_value () &&
+                    (!oldRoot.has_value () || restoredRoot->GetGuid () == oldRoot->GetGuid ());
+                const bool putBack = restored.IsOk () && restored->GetName () == oldName && restored->GetSystemCategory () == oldCategory && rootBack;
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, why + (putBack
+                    ? GS::UniString (" The old name, root element and MEP system were put back.")
+                    : GS::UniString (" The old name, root element and MEP system could not all be put back: read the physical system with GetMEPSystemGroups."))));
                 continue;
             }
         }

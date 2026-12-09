@@ -369,16 +369,37 @@
         { "path": "executionResults[0].success", "eq": false, "name": "an error, as Archicad leaves the pipe out" },
         { "path": "executionResults[0].error.code", "eq": -2130313215, "name": "APIERR_GENERAL" },
         { "path": "executionResults[0].error.message", "contains": "${pipe}", "name": "names the pipe it left out" },
-        { "path": "executionResults[0].error.message", "contains": "left its root element", "name": "says Archicad left the root out" }
+        { "path": "executionResults[0].error.message", "contains": "left the root element", "name": "says Archicad left the root out" },
+        { "path": "executionResults[0].error.message", "contains": "were put back", "name": "and that the old values were put back" }
       ]
     },
     {
-      "id": "the pipe is no longer in it",
+      "id": "the pipe is still in it",
       "command": "GetMEPPhysicalSystemsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${pipe}" } } ] },
       "expect": [
-        { "path": "physicalSystemsOfElements[0].physicalSystemIds", "len": 0, "name": "what the error said" }
+        { "path": "physicalSystemsOfElements[0].physicalSystemIds[0].guid", "eq": "${ps3}", "name": "in the rooted one again" }
+      ]
+    },
+    {
+      "id": "its category after the refusal",
+      "command": "GetMEPSystemGroups",
+      "creates": false,
+      "params": {},
+      "save": { "ps3Category": "systemGroups[0].physicalSystems[0].mepSystemId.guid" },
+      "expect": [
+        { "path": "systemGroups[0].physicalSystems[0].name", "eq": "Tapir Check Rooted", "name": "old name" },
+        { "path": "systemGroups[0].physicalSystems[0].rootRoutingElementId.guid", "eq": "${pipe}", "name": "old root" }
+      ]
+    },
+    {
+      "id": "the category is the flow system again",
+      "command": "GetMEPSystems",
+      "creates": false,
+      "params": { "attributeIds": [ { "attributeId": { "guid": "${ps3Category}" } } ] },
+      "expect": [
+        { "path": "mepSystems[0].name", "eq": "Tapir Check Flow System", "name": "old category" }
       ]
     },
     {
@@ -391,6 +412,7 @@
       "expect": [
         { "path": "physicalSystems[0].error.code", "eq": -2130313215, "name": "an error: Archicad leaves the pipe out" },
         { "path": "physicalSystems[0].error.message", "contains": "out of the new physical system", "name": "says so" },
+        { "path": "physicalSystems[0].error.message", "contains": "So it was not created", "name": "and that it was removed again" },
         { "path": "physicalSystems[0].physicalSystemId", "exists": false, "name": "nothing created" }
       ]
     },
