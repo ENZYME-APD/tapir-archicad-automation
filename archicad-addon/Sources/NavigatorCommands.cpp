@@ -6472,6 +6472,12 @@ GS::ObjectState CreateAddOnViewpointsCommand::Execute (const GS::ObjectState& pa
             viewpoints (CreateErrorResponse (err, "Failed to create the add-on viewpoint."));
             continue;
         }
+        // Archicad answers NoError and creates nothing for a parent that is
+        // not an add-on viewpoint; the guid of the new item then stays null.
+        if (viewPointData.guid == APINULLGuid) {
+            viewpoints (CreateErrorResponse (APIERR_BADPARS, "Archicad did not create the add-on viewpoint; check that parentViewpointId is an existing add-on viewpoint."));
+            continue;
+        }
 
         viewpoints (CreateViewpointIdArrayItem (viewPointData.guid));
     }
