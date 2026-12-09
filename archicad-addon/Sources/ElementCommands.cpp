@@ -6973,7 +6973,7 @@ struct RequestedDrawingSettings {
     }
 };
 
-// Archicad 30 (and 26 for windows and doors) keeps a window, door, skylight or Opening on the layer of the element it is cut into:
+// Archicad (29 and 30 seen, 26 for windows and doors) keeps a window, door, skylight or Opening on the layer of the element it is cut into:
 // a new layer of the opening itself is not kept (a window's) or refused (an Opening's), and a new
 // layer of the wall moves its openings with it.
 static const char* const OpeningFollowsHostLayerNote = "This Archicad keeps a window, door, skylight or Opening on the layer of the element it is cut into; set the layer of that element instead.";
@@ -7933,7 +7933,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         message += ", because " + refusal;
                     } else if (requestedLayerIndex.HasValue () && (IsOpeningType (currentHead) || GetElemTypeId (currentHead) == API_OpeningID) &&
                                GetAttributeIndex (currentHead.layer) != *requestedLayerIndex) {
-                        // An Opening's new layer is refused this way in Archicad 30.
+                        // Archicad refuses an Opening's own new layer this way (seen in Archicad 29 and 30).
                         message += GS::UniString::Printf (" (its layerIndex %d was not applied; it stayed %d). ",
                             static_cast<int> (*requestedLayerIndex), static_cast<int> (GetAttributeIndex (currentHead.layer))) +
                             OpeningFollowsHostLayerNote;

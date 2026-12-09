@@ -1,15 +1,9 @@
 {
-  "title": "SetDetailsOfElements sets the id and the layer of an Opening placed with PlaceOpenings (Archicad 30 refuses its own layer and keeps it on the layer of its wall, which it follows), and GetDetailsOfElements reads them back and points to GetOpeningDetails for the rest (#2629)",
+  "title": "SetDetailsOfElements sets the id and the layer of an Opening placed with PlaceOpenings (Archicad refuses its own layer and keeps it on the layer of its wall, which it follows), and GetDetailsOfElements reads them back and points to GetOpeningDetails for the rest (#2629)",
   "minTapir": "2.0.1",
   "minArchicad": "29",
   "requiresEmpty": ["Wall", "Opening"],
   "steps": [
-    {
-      "id": "Archicad version",
-      "command": "API.GetProductInfo",
-      "creates": false,
-      "save": { "acVersion": "version" }
-    },
     {
       "id": "target layer",
       "command": "CreateLayers",
@@ -87,21 +81,12 @@
           { "elementId": { "guid": "${opening}" }, "details": { "id": "T-O1", "layerIndex": "${layerIndex}" } }
         ]
       },
-      "expectAny": [
-        {
-          "name": "id and layer set before Archicad 30; from Archicad 30 the layer refused, as Archicad keeps an Opening on the layer of its wall, with only the id set",
-          "cases": [
-            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "executionResults[0].success", "eq": true } ],
-            [
-              { "expr": "${acVersion}", "gt": 29.5 },
-              { "path": "executionResults[0].success", "eq": false },
-              { "path": "executionResults[0].error.code", "eq": -2130313115 },
-              { "path": "executionResults[0].error.message", "contains": "its layerIndex ${layerIndex} was not applied; it stayed ${wallLayerIndex}" },
-              { "path": "executionResults[0].error.message", "contains": "the layer of the element it is cut into" },
-              { "path": "executionResults[0].error.message", "contains": "only its id was set" }
-            ]
-          ]
-        }
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the Opening's own layer refused: Archicad keeps it on the layer of its wall" },
+        { "path": "executionResults[0].error.code", "eq": -2130313115, "name": "with Archicad's APIERR_BADID" },
+        { "path": "executionResults[0].error.message", "contains": "its layerIndex ${layerIndex} was not applied; it stayed ${wallLayerIndex}", "name": "the message names the layer it stayed on" },
+        { "path": "executionResults[0].error.message", "contains": "the layer of the element it is cut into", "name": "and why" },
+        { "path": "executionResults[0].error.message", "contains": "only its id was set", "name": "and that the id was set" }
       ]
     },
     {
@@ -115,16 +100,8 @@
       "expect": [
         { "path": "detailsOfElements[0].type", "eq": "Opening" },
         { "path": "detailsOfElements[0].id", "eq": "T-O1", "name": "id applied" },
-        { "path": "detailsOfElements[0].details.error", "contains": "GetOpeningDetails", "name": "points to GetOpeningDetails" }
-      ],
-      "expectAny": [
-        {
-          "name": "on the given layer before Archicad 30, still on the layer of its wall from Archicad 30",
-          "cases": [
-            [ { "expr": "${acVersion}", "lt": 30 }, { "expr": "${readLayerIndex} - ${layerIndex}", "approx": 0 } ],
-            [ { "expr": "${acVersion}", "gt": 29.5 }, { "expr": "${readLayerIndex} - ${wallLayerIndex}", "approx": 0 } ]
-          ]
-        }
+        { "path": "detailsOfElements[0].details.error", "contains": "GetOpeningDetails", "name": "points to GetOpeningDetails" },
+        { "expr": "${readLayerIndex} - ${wallLayerIndex}", "approx": 0, "name": "still on the layer of its wall" }
       ]
     },
     {

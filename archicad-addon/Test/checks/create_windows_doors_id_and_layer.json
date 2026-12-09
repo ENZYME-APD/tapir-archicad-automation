@@ -1,5 +1,5 @@
 {
-  "title": "CreateWindows and CreateDoors set the given id and layerIndex, and refuse a nonexistent layer (#2576)",
+  "title": "CreateWindows and CreateDoors set the given id and layerIndex, and refuse a nonexistent layer (#2576) and a layerIndex other than the wall's, which Archicad does not apply",
   "minTapir": "2.0.1",
   "requiresEmpty": [ "Wall", "Window", "Door" ],
   "steps": [
@@ -29,7 +29,7 @@
       ]
     },
     {
-      "id": "host wall on the layer (Archicad 30 keeps a window or door on the layer of its wall)",
+      "id": "host wall on the layer (Archicad keeps a window or door on the layer of its wall)",
       "command": "CreateWalls",
       "params": {
         "wallsData": [
@@ -119,6 +119,52 @@
         { "path": "detailsOfElements[1].type", "eq": "Door" },
         { "path": "detailsOfElements[1].id", "eq": "CHK-D-01", "name": "door id applied" },
         { "path": "detailsOfElements[1].layerIndex", "eq": "${layerIndex}", "name": "door layerIndex applied" }
+      ]
+    },
+    {
+      "id": "a wall on the Archicad layer",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 920.0, "y": 926.0 },
+            "endCoordinate": { "x": 929.0, "y": 926.0 },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3,
+            "layerIndex": 1
+          }
+        ]
+      },
+      "save": { "otherWall": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "a window with the layerIndex in the wall on the Archicad layer",
+      "command": "CreateWindows",
+      "params": {
+        "windowsData": [
+          {
+            "ownerWallId": { "guid": "${otherWall}" },
+            "centerOffset": 1.5,
+            "sillHeight": 0.9,
+            "width": 1.0,
+            "height": 1.2,
+            "layerIndex": "${layerIndex}"
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].error.code", "eq": -2130312311, "name": "refused with APIERR_REFUSEDPAR: Archicad keeps a window on the layer of its wall" },
+        { "path": "elements[0].error.message", "contains": "the layer of its wall (1), not on layerIndex ${layerIndex}, so it was not created", "name": "the refusal names the wall's layer and the layerIndex" }
+      ]
+    },
+    {
+      "id": "the refused window was not left behind",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "Window" },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "still only the first window" }
       ]
     }
   ],

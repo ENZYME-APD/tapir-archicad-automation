@@ -16472,7 +16472,7 @@ static GS::UniString WindowOrDoorIdAndLayerSchemaFields ()
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project. Where Archicad keeps a window or door on the layer of its wall (seen in Archicad 26 and 30), a layerIndex other than the wall's is refused and nothing is created."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project. Archicad keeps a window or door on the layer of its wall (seen in Archicad 26, 29 and 30), so a layerIndex other than the wall's is refused and nothing is created."
                         },)";
 }
 
@@ -16747,7 +16747,7 @@ static GS::ObjectState CreateWindowsOrDoors (const GS::ObjectState& parameters,
                 continue;
             }
 
-            // Archicad 26 and 30 were seen to put a new window or door on the layer of its wall, whatever layer it was
+            // Archicad (26, 29 and 30 seen) puts a new window or door on the layer of its wall, whatever layer it was
             // given (and keeps it there, see SetDetailsOfElements). A layerIndex that was not applied
             // leaves no window or door on another layer than asked for: the new one is deleted again.
             Int32 requestedLayerIndex = 0;
