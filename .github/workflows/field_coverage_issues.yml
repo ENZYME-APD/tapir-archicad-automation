@@ -22,10 +22,12 @@ name: Field Coverage Issues
 #     FIELD_COVERAGE_BATCH fields (repository variable, default 15), a larger
 #     type in several; fewer than a third of that waits while open issues'
 #     families hold other fields back (#3772, #3773); never a
-#     type of a family an open issue works on - railings, stairs and curtain
-#     walls with their parts, and the other FAMILIES of the script - so two
-#     issues' pull requests never change the same commands at once) and starts the issue bot (claude_issue_triage.yml)
-#     on it.
+#     type of a family an issue the bots still work on holds - railings, stairs and
+#     curtain walls with their parts, and the other FAMILIES of the script - so two
+#     issues' parts are not written side by side; an issue whose pull requests only
+#     wait for a test or a person holds only the types of its fields still without
+#     a key, as one stuck part of #3669 held all 337 railing fields back) and starts
+#     the issue bot (claude_issue_triage.yml) on it.
 #   - The issue bot gives each field a key in its element type's commands and
 #     a check that writes and reads it back, in one pull request or one per
 #     part as the issue's Part column says. The steward, the review, the testers' community test runners
@@ -210,9 +212,15 @@ jobs:
             # An issue that stays open. It takes one of the PARALLEL places only while the bots still
             # work on it ("busy", the default); one whose pull requests only wait for a test or a
             # person ("waiting") does not, so issues waiting for the testers never stop the loop.
+            # A waiting issue holds back only the element types of its fields still without a key,
+            # a busy one their families (tools/field_coverage_issue.py, TypesOfOpenIssues).
             keep() {
-              stillOpen=$(jq --rawfile b body.txt '. + [$b]' <<<"$stillOpen")
-              [ "${1:-busy}" = waiting ] || busy=$((busy + 1))
+              if [ "${1:-busy}" = waiting ]; then
+                stillOpen=$(jq --rawfile b body.txt '. + [{body: $b, waiting: true}]' <<<"$stillOpen")
+              else
+                stillOpen=$(jq --rawfile b body.txt '. + [$b]' <<<"$stillOpen")
+                busy=$((busy + 1))
+              fi
             }
             left=$(python3 -I "$script" left coverage.json body.txt)
             if [ "$left" = "?" ]; then

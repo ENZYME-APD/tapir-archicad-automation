@@ -1093,9 +1093,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   parts rarely change the same definition, small types sharing a part up to `FIELD_COVERAGE_BATCH` fields,
   default 15, a larger type in several of about equal size; an issue of fewer than a third of that waits
   while the open issues' families hold other fields back, as each part costs a whole round of the bots and a
-  test (#3772, #3773); never a type of a family an open
-  issue works on (railings, stairs and curtain walls with their parts, and the other `FAMILIES` of the
-  script), so two issues never change the same commands; fields the field round trip audit measured as
+  test (#3772, #3773); never a type of a family an issue the bots still work on holds (railings, stairs and
+  curtain walls with their parts, and the other `FAMILIES` of the script), so two issues' parts are not written
+  side by side, and of an issue whose pull requests only wait for a test or a person only the types of its fields
+  still without a key, as one stuck part of #3669 held all 337 railing fields back; fields the field round trip audit measured as
   refused by `SetElementFields` left out), opens an issue that asks for a key of their own in the type's
   commands with a check that writes and reads each back, and starts the issue bot on it. Its pull
   requests change `archicad-addon/Sources/` and add checks, so the steward labels them `needs-test`,
