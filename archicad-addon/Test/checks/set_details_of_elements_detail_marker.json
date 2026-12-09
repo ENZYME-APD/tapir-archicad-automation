@@ -1,5 +1,5 @@
 {
-  "title": "SetDetailsOfElements on a Detail or Worksheet marker refuses typeSpecificDetails (detailName, detailIdStr) instead of answering success, and still takes the Element ID without them (#1377)",
+  "title": "SetDetailsOfElements on a Detail or Worksheet marker refuses typeSpecificDetails (detailName, detailIdStr) instead of answering success, and refuses the Element ID, which Archicad does not keep for these markers (#1377, #3941)",
   "minTapir": "2.0.1",
   "requiresEmpty": [ "Detail", "Worksheet" ],
   "steps": [
@@ -86,7 +86,7 @@
       ]
     },
     {
-      "id": "set only the Element ID",
+      "id": "set only the Element ID: refused, as Archicad keeps no Element ID for a Detail marker (APIERR_BADELEMENTTYPE in Archicad 26 GER, 30 GER and 30 INT, #3941)",
       "command": "SetDetailsOfElements",
       "creates": false,
       "params": {
@@ -94,30 +94,20 @@
           { "elementId": { "guid": "${dm}" }, "details": { "id": "TapirCheck accepted" } }
         ]
       },
-      "expectAny": [
-        {
-          "name": "the common details are still accepted, or the Element ID is refused with Archicad's APIERR_BADELEMENTTYPE (Archicad 26 and 30 take no Element ID on a Detail marker, #3941)",
-          "cases": [
-            [ { "path": "executionResults[0].success", "eq": true } ],
-            [ { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.code", "eq": -2130313103 }, { "path": "executionResults[0].error.message", "contains": "Failed to set the id of the element" } ]
-          ]
-        }
-      ],
-      "save": { "idAccepted": "executionResults[0].success" }
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.code", "eq": -2130313103, "name": "with Archicad's APIERR_BADELEMENTTYPE" },
+        { "path": "executionResults[0].error.message", "contains": "ModifyDetailMarkers 'id'", "name": "pointing to the reference ID ModifyDetailMarkers writes" }
+      ]
     },
     {
-      "id": "the Element ID was applied",
+      "id": "the Element ID was not applied",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${dm}" } } ] },
-      "expectAny": [
-        {
-          "name": "Element ID applied when it was accepted, and not when it was refused",
-          "cases": [
-            [ { "expr": "${idAccepted}", "eq": 1 }, { "path": "detailsOfElements[0].id", "eq": "TapirCheck accepted" } ],
-            [ { "expr": "${idAccepted}", "eq": 0 }, { "path": "detailsOfElements[0].id", "ne": "TapirCheck accepted" } ]
-          ]
-        }
+      "expect": [
+        { "path": "detailsOfElements[0].id", "eq": "", "name": "Element ID still empty" },
+        { "path": "detailsOfElements[0].details.detailIdStr", "eq": "TSD-1", "name": "reference ID kept" }
       ]
     }
   ]

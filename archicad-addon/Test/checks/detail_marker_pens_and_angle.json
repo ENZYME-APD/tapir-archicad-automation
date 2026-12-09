@@ -1,14 +1,8 @@
 {
-  "title": "ModifyDetailMarkers writes the boundary pen and line type, the marker angle, always-horizontal and the marker symbol's pen of Detail and Worksheet markers (#2230)",
+  "title": "ModifyDetailMarkers writes the line type, the marker angle, always-horizontal and the marker symbol's pen of Detail and Worksheet markers, and refuses the boundary pen Archicad does not keep (#2230)",
   "minTapir": "1.8.1",
   "requiresEmpty": [ "Wall", "Slab", "Stair", "Roof", "Zone", "Detail", "Worksheet" ],
   "steps": [
-    {
-      "id": "Archicad version",
-      "command": "API.GetProductInfo",
-      "creates": false,
-      "save": { "acVersion": "version" }
-    },
     {
       "id": "floor plan, story 0",
       "command": "ChangeWindow",
@@ -78,7 +72,7 @@
       ]
     },
     {
-      "id": "the boundary pen of the detail marker: written before Archicad 30, refused from 30, where the marker reads the pen of its marker symbol",
+      "id": "the boundary pen of the detail marker is refused: Archicad reads the pen of the marker symbol as the marker's pen and keeps no other (Archicad 26 GER, 30 GER and 30 INT; ACAPI_Element_Change and ChangeParameters both answer NoError and do not keep it)",
       "command": "ModifyDetailMarkers",
       "creates": false,
       "params": {
@@ -86,14 +80,19 @@
           { "elementId": { "guid": "${dm}" }, "penIndex": 3 }
         ]
       },
-      "expectAny": [
-        {
-          "name": "applied before Archicad 30; from 30 refused, naming penIndex",
-          "cases": [
-            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "executionResults[0].success", "eq": true } ],
-            [ { "expr": "${acVersion}", "gt": 29.5 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "Archicad did not apply penIndex;" } ]
-          ]
-        }
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.code", "eq": -2130312311, "name": "APIERR_REFUSEDPAR" },
+        { "path": "executionResults[0].error.message", "contains": "Archicad did not apply penIndex;", "name": "naming penIndex" }
+      ]
+    },
+    {
+      "id": "the detail marker's pen is still its marker symbol's pen",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${dm}" } } ], "fields": [ "pen" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.pen", "eq": 5, "name": "pen reads the marker symbol's pen 5, not 3" }
       ]
     },
     {
@@ -109,12 +108,12 @@
       ]
     },
     {
-      "id": "an always horizontal marker on the worksheet marker",
+      "id": "an always horizontal marker and a marker symbol pen on the worksheet marker",
       "command": "ModifyDetailMarkers",
       "creates": false,
       "params": {
         "detailMarkersWithDetails": [
-          { "elementId": { "guid": "${wm}" }, "isHorizontalMarker": true }
+          { "elementId": { "guid": "${wm}" }, "isHorizontalMarker": true, "markerPenIndex": 6 }
         ]
       },
       "expect": [
@@ -122,7 +121,7 @@
       ]
     },
     {
-      "id": "the boundary pen of the worksheet marker: written before Archicad 30, refused from 30, where the marker reads the pen of its marker symbol",
+      "id": "the boundary pen of the worksheet marker is refused: Archicad reads the pen of the marker symbol as the marker's pen and keeps no other (Archicad 26 GER, 30 GER and 30 INT; ACAPI_Element_Change and ChangeParameters both answer NoError and do not keep it)",
       "command": "ModifyDetailMarkers",
       "creates": false,
       "params": {
@@ -130,14 +129,19 @@
           { "elementId": { "guid": "${wm}" }, "penIndex": 4 }
         ]
       },
-      "expectAny": [
-        {
-          "name": "applied before Archicad 30; from 30 refused, naming penIndex",
-          "cases": [
-            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "executionResults[0].success", "eq": true } ],
-            [ { "expr": "${acVersion}", "gt": 29.5 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "Archicad did not apply penIndex;" } ]
-          ]
-        }
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.code", "eq": -2130312311, "name": "APIERR_REFUSEDPAR" },
+        { "path": "executionResults[0].error.message", "contains": "Archicad did not apply penIndex;", "name": "naming penIndex" }
+      ]
+    },
+    {
+      "id": "the worksheet marker's pen is still its marker symbol's pen",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${wm}" } } ], "fields": [ "pen" ] },
+      "expect": [
+        { "path": "elementFields[0].fields.pen", "eq": 6, "name": "pen reads the marker symbol's pen 6, not 4" }
       ]
     },
     {

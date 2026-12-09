@@ -7895,6 +7895,14 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             const bool hasId = details->Get ("id", id);
             if (hasId) {
                 err = ChangeElementId (elem.header.guid, id);
+                if (err == APIERR_BADELEMENTTYPE && (GetElemTypeId (elem.header) == API_DetailID || GetElemTypeId (elem.header) == API_WorksheetID)) {
+                    // Archicad keeps no Element ID for these markers (ACAPI_Element_ChangeElementInfoString
+                    // answers APIERR_BADELEMENTTYPE, the elemInfoString memo part keeps nothing). Their
+                    // reference ID is detailIdStr, which ModifyDetailMarkers writes as 'id'.
+                    ACAPI_DisposeElemMemoHdls (&clipMemo);
+                    executionResults (CreateFailedExecutionResult (err, "Failed to set the id of the element, because Archicad keeps no Element ID for a Detail or Worksheet marker; its reference ID is set with ModifyDetailMarkers 'id'. No other details were changed"));
+                    continue;
+                }
                 if (err != NoError) {
                     ACAPI_DisposeElemMemoHdls (&clipMemo);
                     const GS::UniString refusal = DescribeElementEditRefusal (err, currentHead);

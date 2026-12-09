@@ -3,12 +3,6 @@
   "minTapir": "2.0.1",
   "steps": [
     {
-      "id": "Archicad version",
-      "command": "API.GetProductInfo",
-      "creates": false,
-      "save": {"acVersion": "version"}
-    },
-    {
       "id": "marker that creates a Change",
       "command": "CreateChangeMarkers",
       "params": {
@@ -98,30 +92,19 @@
         {"path": "detailsOfElements[0].details.polygon[2].y", "approx": 703},
         {"path": "detailsOfElements[1].details.changeId", "eq": "TAPIR-CHECK-2658", "name": "second marker linked to the same Change"},
         {"path": "detailsOfElements[1].details.markerComponent", "eq": "CloudOnly"},
-        {"path": "detailsOfElements[1].details.polygon", "len": 4, "name": "3 points and the closing point"}
-      ],
-      "expectAny": [
-        {
-          "name": "position defaults to the polygon's centre before Archicad 30; Archicad 30 keeps no position for a marker with a cloud (0, 0)",
-          "cases": [
-            [{"expr": "${acVersion}", "lt": 30}, {"path": "detailsOfElements[0].details.position.x", "approx": 702}, {"path": "detailsOfElements[0].details.position.y", "approx": 701.5}],
-            [{"expr": "${acVersion}", "gt": 29.5}, {"path": "detailsOfElements[0].details.position.x", "approx": 0}, {"path": "detailsOfElements[0].details.position.y", "approx": 0}]
-          ]
-        }
+        {"path": "detailsOfElements[1].details.polygon", "len": 4, "name": "3 points and the closing point"},
+        {"path": "detailsOfElements[0].details.position.x", "approx": 0, "name": "Archicad keeps no position for a marker with a cloud (x reads 0 in Archicad 26 GER, 30 GER and 30 INT, not the polygon's centre 702)"},
+        {"path": "detailsOfElements[0].details.position.y", "approx": 0, "name": "Archicad keeps no position for a marker with a cloud (y reads 0, not 701.5)"}
       ]
     },
     {
-      "id": "a position given with a cloud: kept before Archicad 30, refused from 30",
+      "id": "a position given with a cloud is refused, as Archicad does not keep it",
       "command": "CreateChangeMarkers",
       "params": {"changeMarkersData": [{"polygon": [{"x": 750, "y": 700}, {"x": 754, "y": 700}, {"x": 754, "y": 703}], "position": {"x": 751.5, "y": 701.25}, "markerPosition": {"x": 755, "y": 704}}]},
-      "expectAny": [
-        {
-          "name": "created before Archicad 30, refused and not left behind from 30",
-          "cases": [
-            [{"expr": "${acVersion}", "lt": 30}, {"path": "elements[0].elementId.guid", "exists": true}],
-            [{"expr": "${acVersion}", "gt": 29.5}, {"path": "elements[0].error.message", "contains": "did not keep the position"}, {"path": "elements[0].error.message", "contains": "so it was not created"}]
-          ]
-        }
+      "expect": [
+        {"path": "elements[0].error.code", "eq": -2130312311, "name": "APIERR_REFUSEDPAR"},
+        {"path": "elements[0].error.message", "contains": "did not keep the position", "name": "says why"},
+        {"path": "elements[0].error.message", "contains": "so it was not created", "name": "and that the marker was deleted again"}
       ]
     }
   ]
