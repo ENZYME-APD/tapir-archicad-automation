@@ -1780,6 +1780,40 @@ static GS::Optional<GS::UniString> GetMeasuredValueKeyword ()
     return {};
 }
 
+// Turns Archicad's autotext flag off while it lives, and on again afterwards when it was on, as
+// GetLevelDimensionTexts does for a level dimension: with the flag on, Archicad gives the notes of
+// a dimension's witness points with the measured value autotext resolved ("4,00 ok", #3914), and
+// writing such a memo back would keep that text instead of the autotext.
+class DimensionAutoTextKeysScope {
+public:
+    DimensionAutoTextKeysScope ()
+    {
+        if (ACAPI_AutoText_GetAutoTextFlag (&savedFlag) == NoError && savedFlag) {
+            bool keysFlag = false;
+            changed = ACAPI_AutoText_ChangeAutoTextFlag (&keysFlag) == NoError;
+        }
+    }
+    ~DimensionAutoTextKeysScope ()
+    {
+        if (changed) {
+            ACAPI_AutoText_ChangeAutoTextFlag (&savedFlag);
+        }
+    }
+    DimensionAutoTextKeysScope (const DimensionAutoTextKeysScope&) = delete;
+    DimensionAutoTextKeysScope& operator= (const DimensionAutoTextKeysScope&) = delete;
+
+private:
+    bool savedFlag = false;
+    bool changed = false;
+};
+
+// The witness points of a dimension (its memo), their notes with each autotext as its key.
+static GSErrCode GetDimensionMemoWithAutoTextKeys (const API_Guid& guid, API_ElementMemo& memo)
+{
+    const DimensionAutoTextKeysScope autoTextKeys;
+    return ACAPI_Element_GetMemo (guid, &memo);
+}
+
 // The text of a witness point's note, from contentUStr when Archicad filled it, else from content.
 static GS::UniString GetDimensionNoteText (const API_NoteType& note)
 {
@@ -2167,7 +2201,7 @@ void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
     if (element.header.hasMemo && element.dimension.nDimElem > 0) {
         API_ElementMemo memo = {};
         const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-        if (ACAPI_Element_GetMemo (element.header.guid, &memo) == NoError && memo.dimElems != nullptr && *memo.dimElems != nullptr) {
+        if (GetDimensionMemoWithAutoTextKeys (element.header.guid, memo) == NoError && memo.dimElems != nullptr && *memo.dimElems != nullptr) {
             const auto& witnessPointTexts = details.AddList<GS::ObjectState> ("witnessPointTexts");
             const GS::Optional<GS::UniString> measuredValueKeyword = GetMeasuredValueKeyword ();
             for (Int32 i = 0; i < element.dimension.nDimElem; ++i) {
@@ -20547,6 +20581,9 @@ GS::ObjectState ModifyAssociativeDimensionsCommand::Execute (const GS::ObjectSta
                 continue;
             }
 
+            // The witness points are read, written back and read again with the autotext flag off,
+            // so the custom texts of the other witness points keep their autotexts (#3914).
+            const DimensionAutoTextKeysScope autoTextKeys;
             API_ElementMemo memo = {};
             const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
             bool witnessPointsChanged = false;
@@ -25837,7 +25874,7 @@ GS::ObjectState GetDimensionDataCommand::Execute (const GS::ObjectState& paramet
 
         API_ElementMemo memo = {};
         const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-        err = ACAPI_Element_GetMemo (element.header.guid, &memo);
+        err = GetDimensionMemoWithAutoTextKeys (element.header.guid, memo);
         if (err != NoError) {
             dimensionsData (CreateErrorResponse (err, "Failed to get element memo"));
             continue;
