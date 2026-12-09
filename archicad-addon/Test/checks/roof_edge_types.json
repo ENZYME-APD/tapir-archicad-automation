@@ -61,7 +61,7 @@
       "save": { "trim3": "detailsOfElements[0].details.edgeTrims[3].trimType", "trimAngle3": "detailsOfElements[0].details.edgeTrims[3].angle" }
     },
     {
-      "id": "a custom cut on the second edge, a vertical one on the first (the Archicad 30 INT Roof tool has perpendicular ones)",
+      "id": "a custom cut on the second edge, a vertical one on the first (the INT template's Roof tool has perpendicular ones: AC29 and AC30 INT, #3814)",
       "command": "ModifyRoofs",
       "creates": false,
       "params": {

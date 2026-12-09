@@ -79,11 +79,11 @@
       },
       "expect": [
         { "path": "executionResults", "len": 3, "name": "one result per item" },
-        { "path": "executionResults[1].success", "eq": false, "name": "overridden edge without attributeId refused" },
-        { "path": "executionResults[2].success", "eq": false, "name": "unknown edge surface refused" },
         { "path": "executionResults[0].success", "eq": false, "name": "edges refused" },
         { "path": "executionResults[0].error.code", "eq": -2130312311, "name": "refusal code" },
-        { "path": "executionResults[0].error.message", "eq": "Archicad did not keep the shell's edge surfaces (edgeMaterials).", "name": "Archicad did not keep the edges" }
+        { "path": "executionResults[0].error.message", "eq": "Archicad did not keep the shell's edge surfaces (edgeMaterials).", "name": "Archicad did not keep the edges" },
+        { "path": "executionResults[1].success", "eq": false, "name": "overridden edge without attributeId refused" },
+        { "path": "executionResults[2].success", "eq": false, "name": "unknown edge surface refused" }
       ]
     },
     {
@@ -92,13 +92,13 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
       "expect": [
+        { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.overridden", "eq": false, "name": "begin profile edges not overridden (refused)" },
+        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": false, "name": "first side edge not overridden (refused)" },
         { "path": "detailsOfElements[0].details.edgeMaterials.endShapeEdge.overridden", "eq": false, "name": "end profile edges not overridden (refused item changed nothing)" },
         { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.overridden", "eq": false, "name": "last side edge not overridden (refused item changed nothing)" },
         { "path": "detailsOfElements[0].details.topMaterial.overridden", "eq": false, "name": "top surface not touched" },
         { "path": "detailsOfElements[0].details.sideMaterial.overridden", "eq": false, "name": "side surface not touched" },
-        { "path": "detailsOfElements[0].details.bottomMaterial.overridden", "eq": false, "name": "bottom surface not touched" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.overridden", "eq": false, "name": "begin profile edges not overridden (refused)" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": false, "name": "first side edge not overridden (refused)" }
+        { "path": "detailsOfElements[0].details.bottomMaterial.overridden", "eq": false, "name": "bottom surface not touched" }
       ]
     },
     {
@@ -124,9 +124,9 @@
       "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.overridden", "eq": false, "name": "begin profile edges cleared" },
+        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": false, "name": "first side edge still not overridden" },
         { "path": "detailsOfElements[0].details.edgeMaterials.endShapeEdge.overridden", "eq": false, "name": "end profile edges kept" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.overridden", "eq": false, "name": "last side edge kept" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": false, "name": "first side edge still not overridden" }
+        { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.overridden", "eq": false, "name": "last side edge kept" }
       ]
     },
     {
@@ -159,6 +159,8 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
       "expect": [
+        { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.attributeId.guid", "eq": "${surfA}", "name": "last side edge shows the side surface A (its own surface B was not kept)" },
+        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfA}", "name": "first side edge shows the side surface A" },
         { "path": "detailsOfElements[0].details.topMaterial.overridden", "eq": true, "name": "top surface overridden" },
         { "path": "detailsOfElements[0].details.topMaterial.attributeId.guid", "eq": "${surfA}", "name": "top surface written" },
         { "path": "detailsOfElements[0].details.sideMaterial.overridden", "eq": true, "name": "side surface overridden" },
@@ -166,9 +168,7 @@
         { "path": "detailsOfElements[0].details.bottomMaterial.overridden", "eq": true, "name": "bottom surface overridden" },
         { "path": "detailsOfElements[0].details.bottomMaterial.attributeId.guid", "eq": "${surfA}", "name": "bottom surface written" },
         { "path": "detailsOfElements[0].details.materialsChained", "eq": false, "name": "chaining written" },
-        { "path": "detailsOfElements[0].details.thickness", "approx": 0.2, "name": "thickness kept" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.attributeId.guid", "eq": "${surfA}", "name": "last side edge shows the side surface A (its own surface B was not kept)" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfA}", "name": "first side edge shows the side surface A" }
+        { "path": "detailsOfElements[0].details.thickness", "approx": 0.2, "name": "thickness kept" }
       ]
     }
   ]

@@ -117,7 +117,7 @@
       ]
     },
     {
-      "id": "vertical edge cuts on the plane roof, so a new thickness or angle keeps its outline (the Archicad 30 INT Roof tool has perpendicular ones)",
+      "id": "vertical edge cuts on the plane roof, so a new thickness or angle keeps its outline (the INT template's Roof tool has perpendicular ones: AC29 and AC30 INT, #3814)",
       "command": "ModifyRoofs",
       "creates": false,
       "params": { "roofsWithDetails": [ { "elementId": { "guid": "${r1}" }, "edgeTrims": [ { "trimType": "Vertical" }, { "trimType": "Vertical" }, { "trimType": "Vertical" }, { "trimType": "Vertical" } ] } ] },

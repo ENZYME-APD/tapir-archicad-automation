@@ -26829,22 +26829,12 @@ GS::ObjectState ModifySkylightsCommand::Execute (const GS::ObjectState& paramete
                 results.Push (CreateSuccessfulExecutionResult ());
                 continue;
             }
-            // A refused item puts back what it wrote, and says so only when the read-back shows it.
-            API_Element putBack = original;
-            GS::UniString putBackText = " The skylight could not be put back as it was.";
-            if (ACAPI_Element_Change (&putBack, &mask, nullptr, 0, true) == NoError) {
-                API_Element stored = {};
-                stored.header.guid = element.header.guid;
-                if (ACAPI_Element_Get (&stored) == NoError &&
-                    std::abs (stored.skylight.azimuthAngle - original.skylight.azimuthAngle) <= 1e-6 &&
-                    stored.skylight.openingBase.displayOption == original.skylight.openingBase.displayOption &&
-                    stored.skylight.openingBase.oSide == original.skylight.openingBase.oSide &&
-                    stored.skylight.openingBase.refSide == original.skylight.openingBase.refSide &&
-                    std::abs (stored.skylight.openingBase.width - original.skylight.openingBase.width) <= 1e-6 &&
-                    std::abs (stored.skylight.openingBase.height - original.skylight.openingBase.height) <= 1e-6) {
-                    putBackText = " The skylight was put back as it was.";
-                }
-            }
+            // A refused item puts back what it wrote and says so only when the whole skylight
+            // reads back as before (PutElementBack; API_SkylightType holds no pointers).
+            const GS::UniString notPutBack = PutElementBack (original, mask, nullptr, 0,
+                [] (const API_Element& before, const API_Element& after) { return CompareTypeBytes (before, after, sizeof (API_SkylightType)); });
+            const GS::UniString putBackText = notPutBack.IsEmpty () ? GS::UniString (" The skylight was put back as it was.") :
+                " The skylight was not put back as it was: " + notPutBack + ".";
             results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept + "." + putBackText));
         }
     });

@@ -79,7 +79,8 @@
         ]
       },
       "expect": [
-        { "path": "elements[0].error.message", "contains": "displayOption (it stored CutOnly)", "name": "Symbolic Cut refused, saying Archicad kept CutOnly" }
+        { "path": "elements[0].error.message", "contains": "displayOption (it stored CutOnly)", "name": "Symbolic Cut refused, saying Archicad kept CutOnly" },
+        { "path": "elements[0].error.code", "eq": -2130313215, "name": "Symbolic Cut refusal code (APIERR_GENERAL, which CreateSkylights answers for every setting Archicad did not keep)" }
       ]
     },
     {
