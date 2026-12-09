@@ -91,6 +91,47 @@ GS::Optional<GS::ObjectState> CheckParentSubtypeCanBeInherited (const char* pare
     return {};
 }
 
+GS::Optional<GS::ObjectState> GetSavedLibraryPart (Int32                savedIndex,
+                                                   const GS::UniString& name,
+                                                   const GS::UniString& fileName,
+                                                   const GS::UniString& savedPath,
+                                                   API_LibPart&         savedLibPart)
+{
+    savedLibPart = {};
+    GSErrCode err = APIERR_GENERAL;
+    if (savedIndex > 0) {
+        savedLibPart.index = savedIndex;
+        err = ACAPI_LibraryPart_Get (&savedLibPart);
+        delete savedLibPart.location;
+        savedLibPart.location = nullptr;
+    }
+
+    // Archicad 30 reported an index whose part had no unique ID for some parents (#3920),
+    // so the part is then looked for by its name, and by its file name when given.
+    if (err != NoError || savedLibPart.ownUnID[0] == '\0') {
+        savedLibPart = {};
+        const auto nameUStr = name.ToUStr ();
+        const GS::uchar_t* nameChars = nameUStr;
+        GS::ucsncpy (savedLibPart.docu_UName, nameChars, API_UniLongNameLen);
+        savedLibPart.docu_UName[API_UniLongNameLen - 1] = 0;
+        err = ACAPI_LibraryPart_Search (&savedLibPart, false, false);
+        delete savedLibPart.location;
+        savedLibPart.location = nullptr;
+        if (err == NoError && !fileName.IsEmpty () && !GS::UniString (savedLibPart.file_UName).IsEqual (fileName, GS::UniString::CaseInsensitive)) {
+            err = APIERR_BADNAME;
+        }
+    }
+
+    if (err != NoError || savedLibPart.ownUnID[0] == '\0') {
+        return CreateErrorResponse (err != NoError ? err : APIERR_GENERAL, GS::UniString::Printf (
+            "The library part was saved to '%T', but Archicad did not register it as a loaded library part with a unique ID, so it cannot be used. "
+            "Its parent may not be a subtype a new library part can derive from; the Model Element (parentName \"Model Element\") works. "
+            "Delete the file with DeleteEmbeddedLibraryItems.",
+            savedPath.ToPrintf ()));
+    }
+    return {};
+}
+
 namespace {
 
 GSErrCode SetLibPartOverwriteMode (bool overwriteOn)
@@ -817,19 +858,12 @@ GS::ObjectState CreateLibraryPartFromElementsCommand::Execute (const GS::ObjectS
         return CreateErrorResponse (saveErr, "Failed to save the library part.");
     }
 
-    // The registered library part, by the index Save reports, or by name when it reports none.
+    // The registered library part, with its unique ID.
     API_LibPart savedLibPart = {};
-    savedLibPart.index = libPart.index;
-    if (libPart.index > 0) {
-        err = ACAPI_LibraryPart_Get (&savedLibPart);
-    } else {
-        CopyToUCharBuffer (name, savedLibPart.docu_UName);
-        err = ACAPI_LibraryPart_Search (&savedLibPart, false, false);
-    }
-    delete savedLibPart.location;
-    savedLibPart.location = nullptr;
-    if (err != NoError) {
-        return CreateErrorResponse (err, "The library part was saved but could not be found among the loaded library parts.");
+    const GS::UniString savedFileName (libPart.file_UName);
+    const GS::Optional<GS::ObjectState> notRegistered = GetSavedLibraryPart (libPart.index, name, savedFileName, savedFileName.IsEmpty () ? name : savedFileName, savedLibPart);
+    if (notRegistered.HasValue ()) {
+        return *notRegistered;
     }
 
     GS::ObjectState response;

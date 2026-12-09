@@ -1028,20 +1028,15 @@ static GS::Optional<GS::ObjectState> CreateLibraryPart (const GS::ObjectState& l
         return CreateErrorResponse (saveErr, "Failed to save the library part.");
     }
 
-    // The registered library part, for its unique ID: by the index Save reports, or by
-    // name when it reports none.
+    // The registered library part, for its unique ID; an error item when Archicad saved the
+    // file but registered no library part with a unique ID (#3920).
+    IO::Name savedFileName;
+    outputFileLoc.GetLastLocalName (&savedFileName);
     API_LibPart savedLibPart = {};
-    savedLibPart.index = libPart.index;
-    if (libPart.index > 0) {
-        err = ACAPI_LibraryPart_Get (&savedLibPart);
-    } else {
-        CopyToUCharArray (name, savedLibPart.docu_UName);
-        err = ACAPI_LibraryPart_Search (&savedLibPart, false, false);
+    const GS::Optional<GS::ObjectState> notRegistered = GetSavedLibraryPart (libPart.index, name, savedFileName.ToString (), relativePath, savedLibPart);
+    if (notRegistered.HasValue ()) {
+        return notRegistered;
     }
-    if (err != NoError) {
-        return CreateErrorResponse (err, "The library part was saved but could not be found among the loaded library parts.");
-    }
-    delete savedLibPart.location;
 
     result.Add ("name", GS::UniString (savedLibPart.docu_UName));
     result.Add ("unId", GS::UniString (savedLibPart.ownUnID));

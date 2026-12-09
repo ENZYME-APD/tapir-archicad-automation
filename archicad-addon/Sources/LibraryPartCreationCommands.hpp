@@ -12,6 +12,16 @@ GSErrCode SetLibPartDetails (const API_LibPart* libPart, GSHandle paramHdl, cons
 // new library part, before the part is created; used by CreateLibraryParts too.
 GS::Optional<GS::ObjectState> CheckParentSubtypeCanBeInherited (const char* parentUnID);
 
+// Reads the library part ACAPI_LibraryPart_Save has just saved, for its unique ID: by the index
+// Save reported, else by its name (and file name, when given). Returns an error response when
+// Archicad has not registered it as a loaded library part with a unique ID (#3920); savedPath
+// names the file in that message. Used by CreateLibraryParts and CreateLibraryPartFromElements.
+GS::Optional<GS::ObjectState> GetSavedLibraryPart (Int32                savedIndex,
+                                                   const GS::UniString& name,
+                                                   const GS::UniString& fileName,
+                                                   const GS::UniString& savedPath,
+                                                   API_LibPart&         savedLibPart);
+
 class CreateLibraryPartFromElementsCommand : public CommandBase
 {
 public:

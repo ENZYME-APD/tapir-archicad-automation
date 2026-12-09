@@ -1,0 +1,89 @@
+{
+  "title": "CreateLibraryParts answers a library part with its unique ID and guid, or an error item, never a success with the null guid (#3920)",
+  "minTapir": "2.2.1",
+  "minArchicad": "29",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "[Model Element parent] CreateLibraryParts",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "TapirCheck3920 Model Element Child",
+            "parentName": "Model Element",
+            "type": "Object",
+            "path": "TapirCheck3920/TapirCheck3920 Model Element Child.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts[0].error", "exists": false, "name": "created" },
+        { "path": "libraryParts[0].unId", "ne": "", "name": "has its unique ID" },
+        { "path": "libraryParts[0].guid", "ne": "00000000-0000-0000-0000-000000000000", "name": "has its guid" }
+      ]
+    },
+    {
+      "id": "Opening tool's cut symbol",
+      "command": "GetOpeningDefault",
+      "creates": false,
+      "params": {},
+      "save": { "cutSymbol": "floorPlanParameters.cutSymbolLibPartId" }
+    },
+    {
+      "id": "[Opening symbol parent, the reported case] CreateLibraryParts",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "TapirCheck3920 Opening Symbol",
+            "parentId": "${cutSymbol}",
+            "type": "OpeningSymbol",
+            "path": "TapirCheck3920/TapirCheck3920 Opening Symbol.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "parameters": [
+              { "name": "testNote", "type": "String", "value": "x", "description": "Test Note" }
+            ]
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts", "len": 1, "name": "one item" }
+      ],
+      "expectAny": [
+        {
+          "name": "a registered part with its unique ID and guid, or an error item (was a success with the null guid and an empty unId)",
+          "cases": [
+            [
+              { "path": "libraryParts[0].error", "exists": false },
+              { "path": "libraryParts[0].unId", "ne": "" },
+              { "path": "libraryParts[0].guid", "ne": "00000000-0000-0000-0000-000000000000" }
+            ],
+            [
+              { "path": "libraryParts[0].error", "exists": true }
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteEmbeddedLibraryItems",
+      "params": {
+        "embeddedLibraryItems": [
+          { "path": "TapirCheck3920" }
+        ]
+      }
+    }
+  ]
+}
