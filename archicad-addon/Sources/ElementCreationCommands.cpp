@@ -3722,25 +3722,44 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     element.circle.begAng = 0.0;
     element.circle.endAng = 2.0 * 3.14159265358979323846;
     element.circle.whole = true;
+    // The Arc and the Circle share one tool, and its defaults can come back from
+    // ACAPI_Element_GetDefaults with the Arc type, which ACAPI_Element_Create then makes:
+    // setting whole and the angles still stored an Arc on AC30 (#3814). So the type is
+    // set again after the defaults were read, as the DevKit's Do_CreateCircle asks for it.
+#ifdef ServerMainVers_2600
+    element.header.type = API_CircleID;
+#else
+    element.header.typeID = API_CircleID;
+#endif
 
     // Checked here and written by ApplyLineCategoryAfterCreate, as for an Arc (#3671).
     short checkedDetermination = element.circle.determination;
     return SetLineFamilySettingsParameters (parameters, element.circle.linePen, element.circle.ltypeInd, element.circle.roomSeparator, checkedDetermination);
 }
 
-GSErrCode CreateCirclesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
+GSErrCode CreateCirclesCommand::AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
 {
     // A circle that Archicad stored as an Arc is no circle: it took arrowheads, and a favorite made
     // from it was an Arc favorite (#3814). An Arc is turned into a Circle as the DevKit's Do_Arc_Edit
     // toggles them, with ACAPI_Element_Change and whole in the mask, before the lineCategory is written.
+    // What Archicad stored and answered is kept for the error below, so a failed item says why.
     API_Element stored = {};
     stored.header.guid = newElementGuid;
-    if (ACAPI_Element_Get (&stored) == NoError && GetElemTypeId (stored.header) == API_ArcID) {
+    const GSErrCode storedErr = ACAPI_Element_Get (&stored);
+    const API_ElemTypeID createdType = storedErr == NoError ? GetElemTypeId (stored.header) : API_ZombieElemID;
+    GS::UniString changeText;
+    if (storedErr == NoError && createdType == API_ArcID) {
+        const bool createdWhole = stored.arc.whole;
+        const double createdBegAng = stored.arc.begAng;
+        const double createdEndAng = stored.arc.endAng;
         API_Element mask = {};
         ACAPI_ELEMENT_MASK_CLEAR (mask);
         ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, whole);
         stored.arc.whole = true;
-        ACAPI_Element_Change (&stored, &mask, nullptr, 0, true);
+        const GSErrCode changeErr = ACAPI_Element_Change (&stored, &mask, nullptr, 0, true);
+        changeText = "; it was created as an Arc (asked for " + GetElementTypeNonLocalizedName (GetElemTypeId (requestedElement.header)) +
+            GS::UniString::Printf (", whole %s, begAng %.4f, endAng %.4f) and setting whole answered error %d",
+                createdWhole ? "true" : "false", createdBegAng, createdEndAng, static_cast<int> (changeErr));
     }
 
     const GSErrCode err = ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
@@ -3756,7 +3775,7 @@ GSErrCode CreateCirclesCommand::AfterCreateWithReason (const API_Element& /*requ
         return headErr;
     }
     if (GetElemTypeId (head) != API_CircleID) {
-        failureReason = "Archicad stored it as " + GetElementTypeNonLocalizedName (GetElemTypeId (head)) + ", not as a Circle";
+        failureReason = "Archicad stored it as " + GetElementTypeNonLocalizedName (GetElemTypeId (head)) + ", not as a Circle" + changeText;
         return APIERR_GENERAL;
     }
     return NoError;
