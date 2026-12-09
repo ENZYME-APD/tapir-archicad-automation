@@ -69,9 +69,19 @@
           "name": "cuts one element, the wall"
         },
         {
-          "path": "openings[0].geometry.polygon",
-          "len": 4,
-          "name": "rectangle of four corners"
+          "path": "openings[0].extrusionParameters.shapeType",
+          "eq": "Rectangular",
+          "name": "a rectangle"
+        },
+        {
+          "path": "openings[0].extrusionParameters.width",
+          "approx": 0.8,
+          "name": "width as created"
+        },
+        {
+          "path": "openings[0].extrusionParameters.height",
+          "approx": 0.6,
+          "name": "height as created"
         }
       ]
     },
