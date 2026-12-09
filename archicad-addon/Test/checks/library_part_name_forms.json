@@ -1,6 +1,6 @@
 {
   "title": "Library part names: the commands that take a part's name find it with and without '.gsm' (#3511)",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "minArchicad": "28",
   "requiresEmpty": [],
   "steps": [

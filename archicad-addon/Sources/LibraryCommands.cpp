@@ -568,7 +568,7 @@ GS::ObjectState DeleteEmbeddedLibraryItemsCommand::Execute (const GS::ObjectStat
     }
     // After a folder of the embedded library is deleted (or a delete of it was tried), the Library
     // Manager's folder cache may still hold it, and the next library part Archicad saves
-    // (CreateLibraryParts) crashed Archicad 30 in LM::Folder::GetFolderId under
+    // (CreateLibraryParts) crashed Archicad (measured in 30) in LM::Folder::GetFolderId under
     // LibPartHandlerRegistry::RefreshFolderCache. Loading the libraries again rebuilds that cache.
     if (!foldersTried.IsEmpty ()) {
         const GSErrCode reloadErr = ACAPI_ProjectOperation_ReloadLibraries ();

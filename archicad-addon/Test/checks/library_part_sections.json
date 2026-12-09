@@ -1,6 +1,6 @@
 {
   "title": "CreateLibraryParts, GetLibraryPartSections, GetLibraryPartSection and UpdateLibraryPartSections on a new library part",
-  "minTapir": "1.8.1",
+  "minTapir": "2.2.1",
   "minArchicad": "27",
   "requiresEmpty": [],
   "steps": [

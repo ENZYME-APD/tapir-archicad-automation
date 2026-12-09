@@ -1,6 +1,6 @@
 {
   "title": "CreateLibraryPartFromElements makes an object of a drawn circle, GetLibraryPart2DPrimitives reads its symbol back and InterpretGDLScript3D runs its 3D script (#1950)",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "requiresEmpty": [ "Circle" ],
   "steps": [
     {
