@@ -1273,6 +1273,64 @@ API_ElemTypeID GetElemTypeIdOfElement (const API_Element& element)
     return typeId;
 }
 
+GS::UniString ComparePolygonMemo (const API_ElementMemo& before, const API_ElementMemo& after, bool withMeshParts)
+{
+    const auto count = [] (GSConstHandle handle, size_t itemSize) -> Int32 {
+        return handle == nullptr ? 0 : static_cast<Int32> (BMGetHandleSize (handle) / itemSize);
+    };
+    const auto isNear = [] (double a, double b) { return std::fabs (a - b) <= 1e-6; };
+    const Int32 nEnds = count (reinterpret_cast<GSConstHandle> (before.pends), sizeof (Int32));
+    if (nEnds != count (reinterpret_cast<GSConstHandle> (after.pends), sizeof (Int32)) ||
+        count (reinterpret_cast<GSConstHandle> (before.parcs), sizeof (API_PolyArc)) != count (reinterpret_cast<GSConstHandle> (after.parcs), sizeof (API_PolyArc))) {
+        return "its polygon";
+    }
+    const Int32 nCoordsBefore = count (reinterpret_cast<GSConstHandle> (before.coords), sizeof (API_Coord));
+    const Int32 nCoordsAfter = count (reinterpret_cast<GSConstHandle> (after.coords), sizeof (API_Coord));
+    const bool withZ = withMeshParts && before.meshPolyZ != nullptr;
+    if (withZ && after.meshPolyZ == nullptr) {
+        return "the heights of its corners";
+    }
+    for (Int32 j = 1; j < nEnds; ++j) {
+        const Int32 first = (*before.pends)[j - 1] + 1;
+        const Int32 last = (*before.pends)[j];
+        if ((*after.pends)[j - 1] + 1 != first || (*after.pends)[j] != last || last >= nCoordsBefore || last >= nCoordsAfter) {
+            return "its polygon";
+        }
+        const Int32 n = last - first; // corners without the closing point
+        bool same = n <= 0;
+        for (Int32 k = 0; !same && k < n; ++k) {
+            same = true;
+            for (Int32 i = 0; same && i < n; ++i) {
+                const API_Coord& b = (*before.coords)[first + i];
+                const API_Coord& a = (*after.coords)[first + (i + k) % n];
+                same = isNear (b.x, a.x) && isNear (b.y, a.y) &&
+                    (!withZ || isNear ((*before.meshPolyZ)[first + i], (*after.meshPolyZ)[first + (i + k) % n]));
+            }
+        }
+        if (!same) {
+            return withZ ? "its polygon or the heights of its corners" : "its polygon";
+        }
+    }
+    if (withMeshParts) {
+        const Int32 nLevel = count (reinterpret_cast<GSConstHandle> (before.meshLevelCoords), sizeof (API_MeshLevelCoord));
+        const Int32 nLevelEnds = count (reinterpret_cast<GSConstHandle> (before.meshLevelEnds), sizeof (Int32));
+        bool same = nLevel == count (reinterpret_cast<GSConstHandle> (after.meshLevelCoords), sizeof (API_MeshLevelCoord)) &&
+            nLevelEnds == count (reinterpret_cast<GSConstHandle> (after.meshLevelEnds), sizeof (Int32));
+        for (Int32 i = 0; same && i < nLevelEnds; ++i) {
+            same = (*before.meshLevelEnds)[i] == (*after.meshLevelEnds)[i];
+        }
+        for (Int32 i = 0; same && i < nLevel; ++i) {
+            const API_Coord3D& b = (*before.meshLevelCoords)[i].c;
+            const API_Coord3D& a = (*after.meshLevelCoords)[i].c;
+            same = isNear (b.x, a.x) && isNear (b.y, a.y) && isNear (b.z, a.z);
+        }
+        if (!same) {
+            return "its level lines";
+        }
+    }
+    return {};
+}
+
 GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, const GS::ObjectState& details)
 {
     GS::ObjectState coverFill;
@@ -1324,7 +1382,7 @@ GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, cons
     if (list.IsEmpty ()) {
         return {};
     }
-    return "Archicad did not apply " + list + " to the zone. The other details given were applied.";
+    return "Archicad did not apply " + list + " to the zone.";
 }
 
 void AddZoneSurface (const API_ZoneType& zone, GS::ObjectState& details)
@@ -2547,6 +2605,8 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
                 continue;
             }
 
+            // The zone as it was, to put it back when Archicad does not keep a cover fill origin or angle.
+            const API_Element original = element;
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             auto settingsError = ApplyZoneSettings (item, element, mask);
@@ -2588,6 +2648,13 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
                 memoMask = APIMemoMask_Polygon;
             }
 
+            API_ElementMemo originalMemo = {};
+            const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
+            if (memoMask != 0 && ACAPI_Element_GetMemo (element.header.guid, &originalMemo, memoMask) != NoError) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Failed to read the polygon of the zone before the change, so nothing was changed."));
+                continue;
+            }
+
             err = ACAPI_Element_Change (&element, &mask, memoMask != 0 ? &memo : nullptr, memoMask, true);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, geometry != nullptr ? "Failed to modify the zone or to change its polygon." : "Failed to modify the zone."));
@@ -2604,7 +2671,10 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
             }
             const GS::Optional<GS::UniString> unappliedError = GetUnappliedZoneSettings (element.header.guid, item);
             if (unappliedError.HasValue ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError));
+                const GS::UniString notPutBack = PutElementBack (original, mask, memoMask != 0 ? &originalMemo : nullptr, memoMask,
+                    [] (const API_Element& before, const API_Element& after) { return CompareTypeBytes (before, after, sizeof (API_ZoneType)); },
+                    [] (const API_ElementMemo& before, const API_ElementMemo& after) { return ComparePolygonMemo (before, after, false); });
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError + (notPutBack.IsEmpty () ? GS::UniString (" The zone was put back as it was.") : " The zone was not put back as it was: " + notPutBack + ".")));
                 continue;
             }
 

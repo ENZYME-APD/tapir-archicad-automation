@@ -1,6 +1,6 @@
 {
-  "title": "ModifyZones and SetDetailsOfElements apply a zone's cover fill origin and angle, or fail naming them (#3409)",
-  "minTapir": "2.1.1",
+  "title": "ModifyZones and SetDetailsOfElements apply a zone's cover fill origin and angle, or fail naming them and put the zone back (#3409); Archicad keeps those an existing zone has",
+  "minTapir": "2.2.1",
   "minArchicad": "27",
   "steps": [
     {
@@ -49,6 +49,18 @@
       ]
     },
     {
+      "id": "the orientation before step 2",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${z1}" } } ] },
+      "save": {
+        "oldUseLocalOrigo": "detailsOfElements[0].details.coverFill.useLocalOrigo",
+        "oldOrigoX": "detailsOfElements[0].details.coverFill.locOrigo.x",
+        "oldOrigoY": "detailsOfElements[0].details.coverFill.locOrigo.y",
+        "oldAngle": "detailsOfElements[0].details.coverFill.fillAngle"
+      }
+    },
+    {
       "id": "step 2 of the issue: origin and angle",
       "command": "ModifyZones",
       "creates": false,
@@ -61,7 +73,11 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "origin and angle applied (a failure must name coverFill.locOrigo / coverFill.fillAngle)" }
+        { "path": "executionResults[0].success", "eq": false, "name": "Archicad keeps the cover fill origin and angle of an existing zone, and the item says so" },
+        { "path": "executionResults[0].error.code", "eq": -2130313215 },
+        { "path": "executionResults[0].error.message", "contains": "coverFill.locOrigo", "name": "the error names coverFill.locOrigo" },
+        { "path": "executionResults[0].error.message", "contains": "coverFill.fillAngle", "name": "the error names coverFill.fillAngle" },
+        { "path": "executionResults[0].error.message", "contains": "The zone was put back as it was.", "name": "the error says the zone was put back" }
       ]
     },
     {
@@ -70,38 +86,41 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${z1}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.coverFill.useLocalOrigo", "eq": true, "name": "fill linked to the zone" },
-        { "path": "detailsOfElements[0].details.coverFill.locOrigo.x", "approx": 6131.0, "name": "origin x applied" },
-        { "path": "detailsOfElements[0].details.coverFill.locOrigo.y", "approx": 6001.0, "name": "origin y applied" },
-        { "path": "detailsOfElements[0].details.coverFill.fillAngle", "approx": 0.5, "name": "angle applied" },
+        { "path": "detailsOfElements[0].details.coverFill.useLocalOrigo", "eq": "${oldUseLocalOrigo}", "name": "the orientation put back (useLocalOrigo was written)" },
+        { "path": "detailsOfElements[0].details.coverFill.locOrigo.x", "approx": "${oldOrigoX}", "name": "origin x kept" },
+        { "path": "detailsOfElements[0].details.coverFill.locOrigo.y", "approx": "${oldOrigoY}", "name": "origin y kept" },
+        { "path": "detailsOfElements[0].details.coverFill.fillAngle", "approx": "${oldAngle}", "name": "angle kept" },
         { "path": "detailsOfElements[0].details.coverFill.fillId.guid", "eq": "${fill}", "name": "fill kept" }
       ]
     },
     {
-      "id": "only the y of the origin with SetDetailsOfElements",
+      "id": "a new y of the origin with SetDetailsOfElements (the schema takes a whole locOrigo)",
       "command": "SetDetailsOfElements",
       "creates": false,
       "params": {
         "elementsWithDetails": [
           {
             "elementId": { "guid": "${z1}" },
-            "details": { "typeSpecificDetails": { "coverFill": { "locOrigo": { "y": 6003.0 } } } }
+            "details": { "typeSpecificDetails": { "coverFill": { "locOrigo": { "x": 6131.0, "y": 6003.0 } } } }
           }
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "origin y applied by SetDetailsOfElements" }
+        { "path": "executionResults[0].success", "eq": false, "name": "Archicad keeps the origin, and SetDetailsOfElements says so" },
+        { "path": "executionResults[0].error.code", "eq": -2130313215 },
+        { "path": "executionResults[0].error.message", "contains": "coverFill.locOrigo", "name": "the error names coverFill.locOrigo" },
+        { "path": "executionResults[0].error.message", "contains": "The zone was put back as it was.", "name": "the error says the zone was put back" }
       ]
     },
     {
-      "id": "read the moved origin",
+      "id": "read the origin, put back as it was",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${z1}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.coverFill.locOrigo.x", "approx": 6131.0, "name": "origin x kept" },
-        { "path": "detailsOfElements[0].details.coverFill.locOrigo.y", "approx": 6003.0, "name": "origin y moved (it was not masked before #3409)" },
-        { "path": "detailsOfElements[0].details.coverFill.fillAngle", "approx": 0.5, "name": "angle kept" }
+        { "path": "detailsOfElements[0].details.coverFill.locOrigo.x", "approx": "${oldOrigoX}", "name": "origin x kept" },
+        { "path": "detailsOfElements[0].details.coverFill.locOrigo.y", "approx": "${oldOrigoY}", "name": "origin y kept" },
+        { "path": "detailsOfElements[0].details.coverFill.fillAngle", "approx": "${oldAngle}", "name": "angle kept" }
       ]
     }
   ]

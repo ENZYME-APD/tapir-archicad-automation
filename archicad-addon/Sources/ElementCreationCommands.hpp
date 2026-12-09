@@ -138,6 +138,12 @@ GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, cons
 // in Archicad 26, 29 and 30). This answers API_CircleID for such an arc, so a circle stays a Circle.
 API_ElemTypeID GetElemTypeIdOfElement (const API_Element& element);
 
+// Compares the polygon memo parts of a Zone or a Mesh given back to PutElementBack: the corners of
+// each contour in order (a start at another corner of the same contour counts as the same, as
+// Archicad may store it so), with the heights of a mesh's corners (meshPolyZ) and its level lines
+// when withMeshParts. Answers an empty text when they are the same, otherwise what differs.
+GS::UniString ComparePolygonMemo (const API_ElementMemo& before, const API_ElementMemo& after, bool withMeshParts);
+
 void AddZoneDisplayStampPenAndReduction (const API_ZoneType& zone, GS::ObjectState& details);
 GS::Optional<GS::UniString> ApplyZoneDisplayStampPenAndReduction (const GS::ObjectState& details, API_ZoneType& zone, API_Element* mask);
 

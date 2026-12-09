@@ -7179,6 +7179,8 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             // The header before the details are applied: a refusal is explained from the layer the
             // element is on, and from the requested layerIndex only as the target.
             const API_Elem_Head currentHead = elem.header;
+            // The element as it was, to put a zone back when Archicad does not keep its cover fill origin or angle.
+            const API_Element originalElem = elem;
 
             const GS::ObjectState* details = elementWithDetails.Get ("details");
             if (details == nullptr) {
@@ -7901,7 +7903,10 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             // failed id write leaves the element untouched.
             GS::UniString id;
             const bool hasId = details->Get ("id", id);
+            GS::UniString originalId;
+            bool originalIdRead = false;
             if (hasId) {
+                originalIdRead = GetElementId (elem.header.guid, originalId) == NoError;
                 err = ChangeElementId (elem.header.guid, id);
                 if (err != NoError) {
                     ACAPI_DisposeElemMemoHdls (&clipMemo);
@@ -7918,6 +7923,10 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             }
 
             constexpr bool withDel = true;
+            API_ElementMemo originalMemo = {};
+            const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
+            const bool originalMemoRead = !(hasMemoChanges && GetElemTypeId (elem.header) == API_ZoneID) ||
+                ACAPI_Element_GetMemo (elem.header.guid, &originalMemo, memoMask) == NoError;
             if (hasElementChanges || hasMemoChanges) {
                 err = ACAPI_Element_Change (&elem, &mask,
                                             hasMemoChanges ? &clipMemo : nullptr,
@@ -7947,7 +7956,19 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     // A cover fill origin or angle (#3409) or a home story link (#3773) Archicad did not keep.
                     const GS::Optional<GS::UniString> unappliedError = GetUnappliedZoneSettings (elem.header.guid, *typeSpecificDetails);
                     if (unappliedError.HasValue ()) {
-                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError));
+                        GS::UniString notPutBack;
+                        if (!originalMemoRead || (hasId && !originalIdRead)) {
+                            notPutBack = "it could not be read before the change";
+                        } else {
+                            notPutBack = PutElementBack (originalElem, mask, hasMemoChanges ? &originalMemo : nullptr, memoMask,
+                                [] (const API_Element& before, const API_Element& after) { return CompareTypeBytes (before, after, sizeof (API_ZoneType)); },
+                                [] (const API_ElementMemo& before, const API_ElementMemo& after) { return ComparePolygonMemo (before, after, false); });
+                            GS::UniString idBack;
+                            if (hasId && (ChangeElementId (elem.header.guid, originalId) != NoError || GetElementId (elem.header.guid, idBack) != NoError || idBack != originalId) && notPutBack.IsEmpty ()) {
+                                notPutBack = "its Element ID could not be put back";
+                            }
+                        }
+                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError + (notPutBack.IsEmpty () ? GS::UniString (" The zone was put back as it was.") : " The zone was not put back as it was: " + notPutBack + ".")));
                         continue;
                     }
                 }

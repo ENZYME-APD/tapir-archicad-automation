@@ -5822,6 +5822,53 @@ GS::Optional<GS::UniString> ApplyShellBaseFloorPlanAndSection (API_ShellBaseType
 
 } // namespace
 
+// Reads a changed mesh back and names each of floorFill.useLocalOrigin, localOrigin and angle given in
+// details that Archicad did not keep: Archicad (26, 29 and 30, at least) ignores the cover fill origin
+// and angle that ACAPI_Element_Change writes to an existing mesh. As GetUnappliedZoneSettings for a zone.
+static GS::Optional<GS::UniString> GetUnappliedMeshFillOrientation (const API_Guid& guid, const GS::ObjectState& details)
+{
+    GS::ObjectState floorFill;
+    if (!details.Get ("floorFill", floorFill)) {
+        return {};
+    }
+    bool useLocalOrigin = false;
+    const bool hasUseLocalOrigin = floorFill.Get ("useLocalOrigin", useLocalOrigin);
+    GS::ObjectState localOrigin;
+    const bool hasLocalOrigin = floorFill.Get ("localOrigin", localOrigin);
+    double angle = 0.0;
+    const bool hasAngle = floorFill.Get ("angle", angle);
+    if (!hasUseLocalOrigin && !hasLocalOrigin && !hasAngle) {
+        return {};
+    }
+
+    API_Element readBack = {};
+    readBack.header.guid = guid;
+    if (ACAPI_Element_Get (&readBack) != NoError) {
+        return GS::UniString ("The mesh was changed, but it could not be read back to check its cover fill origin and angle.");
+    }
+    const API_Coord requestedOrigin = hasLocalOrigin ? Get2DCoordinateFromObjectState (localOrigin) : readBack.mesh.locOrigo;
+    const API_MeshType& mesh = readBack.mesh;
+    GS::UniString list;
+    const auto add = [&list] (const GS::UniString& text) {
+        list += (list.IsEmpty () ? "" : ", ") + text;
+    };
+    if (hasUseLocalOrigin && mesh.useLocalOrigo != useLocalOrigin) {
+        add (GS::UniString ("floorFill.useLocalOrigin (it stayed ") + (mesh.useLocalOrigo ? "true" : "false") + ")");
+    }
+    if (hasLocalOrigin) {
+        if (GS::Abs (requestedOrigin.x - mesh.locOrigo.x) > 1e-6 || GS::Abs (requestedOrigin.y - mesh.locOrigo.y) > 1e-6) {
+            add (GS::UniString::Printf ("floorFill.localOrigin (it stayed %g, %g)", mesh.locOrigo.x, mesh.locOrigo.y));
+        }
+    }
+    if (hasAngle && !IsSameDirection (angle, mesh.fillAngle)) {
+        add (GS::UniString::Printf ("floorFill.angle (it stayed %g)", mesh.fillAngle));
+    }
+    if (list.IsEmpty ()) {
+        return {};
+    }
+    return "Archicad did not apply " + list + " to the mesh.";
+}
+
 GS::Optional<GS::UniString> ApplyMeshFloorPlanAndSection (API_Element& element, API_Element& mask, const GS::ObjectState& details, bool& changed)
 {
     // Checked before anything is written, so an unknown fill leaves the mesh as it was.
@@ -30275,6 +30322,8 @@ GS::ObjectState ModifyMeshesCommand::Execute (const GS::ObjectState& parameters,
                 executionResults (CreateFailedExecutionResult (APIERR_BADID, "Element is not a Mesh."));
                 continue;
             }
+            // The mesh as it was, to put it back when Archicad does not keep its cover fill origin or angle.
+            const API_Element originalElem = elem;
 
             const GS::ObjectState* meshData = meshEntry.Get ("meshData");
             if (meshData == nullptr) {
@@ -30453,6 +30502,13 @@ GS::ObjectState ModifyMeshesCommand::Execute (const GS::ObjectState& parameters,
                 }
             }
 
+            API_ElementMemo originalMemo = {};
+            const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
+            if (memoChangeMask != 0 && ACAPI_Element_GetMemo (elem.header.guid, &originalMemo, memoChangeMask) != NoError) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Failed to read the polygon of the mesh before the change, so nothing was changed."));
+                continue;
+            }
+
             err = ACAPI_Element_Change (&elem, &mask, memoChangeMask != 0 ? &memo : nullptr, memoChangeMask, true);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, "Failed to modify mesh"));
@@ -30485,6 +30541,14 @@ GS::ObjectState ModifyMeshesCommand::Execute (const GS::ObjectState& parameters,
             }
 
             changeReporter.MarkChanged (elem.header.guid);
+            const GS::Optional<GS::UniString> unappliedFill = GetUnappliedMeshFillOrientation (elem.header.guid, *meshData);
+            if (unappliedFill.HasValue ()) {
+                const GS::UniString notPutBack = PutElementBack (originalElem, mask, memoChangeMask != 0 ? &originalMemo : nullptr, memoChangeMask,
+                    [] (const API_Element& before, const API_Element& after) { return CompareTypeBytes (before, after, sizeof (API_MeshType)); },
+                    [] (const API_ElementMemo& before, const API_ElementMemo& after) { return ComparePolygonMemo (before, after, true); });
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, unappliedFill.Get () + (notPutBack.IsEmpty () ? GS::UniString (" The mesh was put back as it was.") : " The mesh was not put back as it was: " + notPutBack + ".")));
+                continue;
+            }
             executionResults (CreateSuccessfulExecutionResult ());
         }
 
