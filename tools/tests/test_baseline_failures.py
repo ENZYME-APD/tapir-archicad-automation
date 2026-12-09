@@ -179,6 +179,19 @@ class ResolvedTest (unittest.TestCase):
         # In a whole run a file the failures leave out passed, also when the list of files is cut.
         self.assertEqual (Resolved ([Result ('tester', '31 GER', 30), Result ('tester', '31 GER', 2)], [issue]), [(7, 'layers.json')])
 
+    def test_a_check_its_skip_key_took_out_is_no_pass_even_in_a_whole_run_with_a_cut_list(self):
+        issue = Opened ('layers.json', 40, ['31 GER'])
+        skip = {'check': 'Layers', 'step': '-', 'what': 'skip', 'ok': None, 'file': 'layers.json',
+                'detail': 'skipped until issue 3650 is fixed: makes Archicad quit'}
+        many = [Row (f'c{n:03}_with_a_long_name_to_fill_the_list.json', 1, True) for n in range (1500)]
+        comments = [Result ('tester', '31 GER', 30, extra=many + [skip]), Result ('tester', '31 GER', 2, extra=many + [skip])]
+        self.assertIn ('... and', comments[0]['body'])  # the list is cut, the skipped check still in it
+        parsed = baseline.Parse (comments[1])
+        self.assertTrue (parsed['whole'])
+        self.assertEqual (parsed['waiting'], {'layers.json'})
+        self.assertIsNone (baseline.Passes (parsed, 'layers.json'))
+        self.assertEqual (Resolved (comments, [issue]), [])
+
     def test_the_list_of_files_shows_a_pass_the_cut_failures_hide(self):
         result = Result ('tester', '31 GER', 2, passing=['layers.json'])
         result['body'] = result['body'].replace ('\n\nThe ', '\n\n... and 40 more failures, left out to fit in one comment.\n\nThe ', 1)

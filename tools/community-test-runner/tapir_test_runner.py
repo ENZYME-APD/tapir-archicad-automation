@@ -607,6 +607,14 @@ def close_dialogs_by_themselves(send: Callable[..., dict]) -> None:
     send("SetDialogAutoClose", {"enabled": True}, DEFAULT_TIMEOUT)
 
 
+def skipped_until(skip) -> str:
+    """The skip row's text for a check's "skip" key: the issue it waits for and why."""
+    if isinstance(skip, dict):
+        why = f": {skip['why']}" if skip.get("why") else ""
+        return f"skipped until issue {skip.get('issue', '?')} is fixed{why}"
+    return f"skipped: {skip}"
+
+
 def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Control = NO_CONTROL,
                close_dialogs: bool = False, done: Callable[[list[dict], str], None] | None = None,
                runner_started: bool = False) -> tuple[list[dict], str]:
@@ -649,6 +657,14 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
                        step=0, steps=len(spec.get("steps", [])))
         # Every row names its check file, so a combined build's result goes to the pull request whose
         # check it is (bundle_results).
+        # A check a maintainer took out until the issue it names is fixed ("skip": {"issue": n, "why": ...}),
+        # before the other skips, so a result names the issue. The pull request with the fix removes the key,
+        # so its own test runs the check again. "issue n", not "#n": a result puts no mention on the issue.
+        skip = spec.get("skip")
+        if skip:
+            rows.append({"check": name, "step": "-", "what": "skip", "ok": None, "file": path.name,
+                         "detail": skipped_until(skip)})
+            continue
         needed = spec.get("minTapir")
         if needed and version_tuple(version) < version_tuple(needed):
             rows.append({"check": name, "step": "-", "what": "minTapir", "ok": None, "file": path.name,
@@ -820,19 +836,22 @@ def checks_run(rows: list[dict], room: int) -> list[str]:
     files: dict[str, list[dict]] = {}
     for r in rows:
         files.setdefault(r.get("file") or r["check"], []).append(r)
-    items = []
+    items, waiting = [], []
     for file, own in files.items():
         scored = [r for r in own if r["ok"] is not None]
         skips = [r for r in own if r["ok"] is None and r["what"] not in NOTES]
         if not scored and skips:
-            why = str(skips[0]["detail"]).removeprefix("skipped: ")
-            items.append(f"- `{file}`: skipped ({why})")
+            why = str(skips[0]["detail"]).removeprefix("skipped: ").removeprefix("skipped ")
+            # A check taken out until its issue is fixed comes first, so a cut list never hides it:
+            # tools/baseline_failures.py must not read a whole run that leaves it out as its pass.
+            (waiting if skips[0]["what"] == "skip" else items).append(f"- `{file}`: skipped ({why})")
         else:
             passed = sum(1 for r in scored if r["ok"])
             note = "".join(f"; {r['detail']}" for r in own if r["what"] in NOTES)
             took = next((f", {duration(r['seconds'])}" for r in own
                          if isinstance(r.get("seconds"), (int, float)) and r["seconds"] >= LISTED_SECONDS), "")
             items.append(f"- `{file}`: {passed} of {len(scored)} rows passed{took}{note}")
+    items = waiting + items
     many = len(items) > 10
     title = f"The {len(items)} check file{'s' if len(items) != 1 else ''} it ran"
     head = ["", f"<details><summary>{title}</summary>", ""] if many else ["", f"{title}:", ""]
