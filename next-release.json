@@ -228,7 +228,8 @@
   "CreateAddOnViewpoints answers an error for an item whose parentViewpointId is not an existing add-on viewpoint, instead of a null guid as if it had been created.",
   "CreatePropertyDefinitions tells you to leave out nonLocalizedValue when Archicad refuses it on an option of a custom enum property, instead of only saying it failed to create the property.",
   "ChangeFavorite and CreateFavorite with conflictPolicy OverwriteExisting now really give the Favorite its new settings instead of reporting success and keeping the old ones.",
-  "CheckMEPPortConnectability answers false for ports of two domains in Archicad 30 too, instead of an answer without isConnectable."
+  "CheckMEPPortConnectability answers false for ports of two domains in Archicad 30 too, instead of an answer without isConnectable.",
+  "DeleteAndReplaceAttributes deletes a layer whose elements sit on layouts or master layouts even when the layer is hidden or locked in the Layout Book, instead of failing on every one of them."
  ],
  "newScripts": [],
  "newCommands": [
