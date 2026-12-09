@@ -725,9 +725,20 @@ jobs:
                     # the part waits for the other parts instead: once one of them
                     # is merged into main and not yet into this head, main is merged
                     # in for a new test.
-                    if ! siblings=$(gh api "repos/$REPO/pulls?state=all&sort=created&direction=desc&per_page=100" \
-                        --jq "[.[] | select((.head.ref | startswith(\"claude/issue-$own-part\")) and .number != $pr)
-                              | {number, state, merged_at, merge_commit_sha}]"); then
+                    # Its parts were opened after #own, so the pages go back, newest
+                    # first, until they reach pull requests older than #own.
+                    siblings='[]'; readOk=true
+                    for page in 1 2 3 4 5 6 7 8 9 10; do
+                      if ! batch=$(gh api "repos/$REPO/pulls?state=all&sort=created&direction=desc&per_page=100&page=$page" \
+                          --jq '[.[] | {number, state, merged_at, merge_commit_sha, ref: .head.ref}]'); then
+                        readOk=false; break
+                      fi
+                      siblings=$(jq -c --argjson b "$batch" --arg p "claude/issue-$own-part" --argjson pr "$pr" \
+                        '. + [$b[] | select((.ref | startswith($p)) and .number != $pr) | del(.ref)]' <<<"$siblings")
+                      [ "$(jq 'length' <<<"$batch")" -lt 100 ] && break
+                      [ "$(jq 'map(.number) | min' <<<"$batch")" -lt "$own" ] && break
+                    done
+                    if [ "$readOk" != true ]; then
                       echo "waits for the other parts of #$own (could not read them)"
                       echo "::endgroup::"; continue
                     fi
