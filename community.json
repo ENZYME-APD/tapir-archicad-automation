@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-09T03:24:46Z",
+ "generatedAt": "2026-12-09T16:36:15Z",
  "months": [
   {
    "month": "2022-07",
@@ -428,8 +428,8 @@
   }
  ],
  "totals": {
-  "commits": 1627,
-  "discordMessages": 13044,
+  "commits": 1642,
+  "discordMessages": 13118,
   "discordMembers": 733,
   "discordMembersChange": {
    "diff": 87,
@@ -441,8 +441,8 @@
   {
    "name": "archispatialist",
    "login": "archispatialist",
-   "commits": 248,
-   "reports": 298,
+   "commits": 249,
+   "reports": 299,
    "tests": 0,
    "since": "2026-11",
    "releases": 5,
@@ -511,12 +511,12 @@
    "login": "parikshit99",
    "commits": 156,
    "reports": 206,
-   "tests": 3,
+   "tests": 33,
    "since": "2026-10",
    "releases": 8,
    "commands": {
     "built": {
-     "count": 28,
+     "count": 29,
      "areas": [
       "MEP",
       "attributes",
@@ -564,9 +564,9 @@
     "tests",
     "addon"
    ],
-   "assisted": 93,
+   "assisted": 94,
    "pulls": {
-    "count": 251,
+    "count": 273,
     "largest": [
      {
       "number": 3555,
@@ -582,14 +582,15 @@
      }
     ]
    },
-   "role": "contributor"
+   "role": "maintainer",
+   "maintainerSince": "2026-11"
   },
   {
    "name": "weltmaister",
    "login": "weltmaister",
    "commits": 60,
    "reports": 27,
-   "tests": 255,
+   "tests": 265,
    "since": "2026-05",
    "releases": 14,
    "commands": {
@@ -620,6 +621,47 @@
      {
       "number": 388,
       "title": "feat(stairs): add CreateStairs command"
+     }
+    ]
+   },
+   "role": "contributor"
+  },
+  {
+   "name": "Ben Tristem",
+   "login": "BenTristem",
+   "commits": 136,
+   "reports": 31,
+   "tests": 0,
+   "since": "2026-10",
+   "releases": 5,
+   "commands": {
+    "built": {
+     "count": 3,
+     "areas": [
+      "Archicad and the add-on",
+      "MEP"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "tests",
+    "scripts"
+   ],
+   "pulls": {
+    "count": 40,
+    "largest": [
+     {
+      "number": 2710,
+      "title": "Add RebuildMEPRoutingElements: add or remove route nodes, purge, reset custom segments"
+     },
+     {
+      "number": 1750,
+      "title": "SetMEPRoutingParameters: make route preference table changes stick"
+     },
+     {
+      "number": 2817,
+      "title": "Modify a part of the embedded library in a temporary copy (SetLibraryPartScripts and the other Set commands)"
      }
     ]
    },
@@ -676,48 +718,7 @@
      }
     ]
    },
-   "role": "contributor"
-  },
-  {
-   "name": "Ben Tristem",
-   "login": "BenTristem",
-   "commits": 121,
-   "reports": 31,
-   "tests": 0,
-   "since": "2026-10",
-   "releases": 5,
-   "commands": {
-    "built": {
-     "count": 3,
-     "areas": [
-      "Archicad and the add-on",
-      "MEP"
-     ]
-    }
-   },
-   "parts": [
-    "addon",
-    "tests",
-    "scripts"
-   ],
-   "pulls": {
-    "count": 37,
-    "largest": [
-     {
-      "number": 2710,
-      "title": "Add RebuildMEPRoutingElements: add or remove route nodes, purge, reset custom segments"
-     },
-     {
-      "number": 1750,
-      "title": "SetMEPRoutingParameters: make route preference table changes stick"
-     },
-     {
-      "number": 2817,
-      "title": "Modify a part of the embedded library in a temporary copy (SetLibraryPartScripts and the other Set commands)"
-     }
-    ]
-   },
-   "role": "contributor"
+   "role": "maintainer"
   },
   {
    "name": "Cri5chan",
@@ -854,7 +855,16 @@
      }
     ]
    },
-   "role": "contributor"
+   "role": "maintainer",
+   "maintainerSince": "2026-11"
+  },
+  {
+   "name": "Ste-Fan-L",
+   "login": "Ste-Fan-L",
+   "commits": 0,
+   "reports": 0,
+   "tests": 112,
+   "role": "member"
   },
   {
    "name": "Aziz Nacer",
@@ -900,18 +910,10 @@
    "role": "contributor"
   },
   {
-   "name": "Ste-Fan-L",
-   "login": "Ste-Fan-L",
-   "commits": 0,
-   "reports": 0,
-   "tests": 85,
-   "role": "member"
-  },
-  {
    "name": "cmartif",
    "login": "cmartif",
-   "commits": 35,
-   "reports": 21,
+   "commits": 41,
+   "reports": 26,
    "tests": 0,
    "since": "2026-11",
    "releases": 4,
@@ -928,7 +930,7 @@
     "tests"
    ],
    "pulls": {
-    "count": 7,
+    "count": 8,
     "largest": [
      {
       "number": 3324,
@@ -1100,7 +1102,8 @@
      }
     ]
    },
-   "role": "contributor"
+   "role": "maintainer",
+   "maintainerSince": "2026-11"
   },
   {
    "name": "ooki-atsufumi",
@@ -1187,7 +1190,7 @@
      }
     ]
    },
-   "role": "contributor"
+   "role": "maintainer"
   },
   {
    "name": "fertegi",

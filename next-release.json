@@ -171,6 +171,10 @@
     {
      "text": "ModifyLabels moves a label with a leader line only as a whole (all three coordinates by one offset, or midCoordinate alone for the break point); an item that moves its begin point or its text alone now fails and leaves the label as it was, and MoveElements moves a whole label.",
      "highlight": false
+    },
+    {
+     "text": "GetElementTable's description now explains that each page without elements lists the whole project again, and that a large project is read much faster by calling GetAllElements once and passing its elements to GetElementTable in chunks of about 2000.",
+     "highlight": false
     }
    ],
    "count": 4
@@ -222,7 +226,9 @@
   "SetClassificationsOfElementDefaults says when Archicad refuses a classification item because it is not available for that element type, instead of a bare failure.",
   "DeleteNavigatorItems deletes the viewpoints made with CreateAddOnViewpoints (roots, groups and leaves) instead of failing on every one.",
   "CreateAddOnViewpoints answers an error for an item whose parentViewpointId is not an existing add-on viewpoint, instead of a null guid as if it had been created.",
-  "ChangeFavorite and CreateFavorite with conflictPolicy OverwriteExisting now really give the Favorite its new settings instead of reporting success and keeping the old ones."
+  "CreatePropertyDefinitions tells you to leave out nonLocalizedValue when Archicad refuses it on an option of a custom enum property, instead of only saying it failed to create the property.",
+  "ChangeFavorite and CreateFavorite with conflictPolicy OverwriteExisting now really give the Favorite its new settings instead of reporting success and keeping the old ones.",
+  "CheckMEPPortConnectability answers false for ports of two domains in Archicad 30 too, instead of an answer without isConnectable."
  ],
  "newScripts": [],
  "newCommands": [
