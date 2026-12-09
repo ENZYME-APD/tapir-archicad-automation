@@ -566,6 +566,12 @@ GS::Optional<GS::ObjectState> ApplyTextLabelPenAndAnchorFromStyle (const GS::Obj
 // The style fields of a Text label Archicad may not keep (angle, anchor, usedContour, contourPenIndex,
 // contourOffset, the label's own) that style gives and got does not hold as wanted has them, each as " style.<key>".
 GS::UniString TextLabelStyleFieldsNotKept (const GS::ObjectState& style, const API_LabelType& wanted, const API_LabelType& got);
+// The fields of a label ModifyLabels wrote (those in mask) that read back different from before, for
+// PutElementBack: lengths, angles and factors with a tolerance (the factors skipped with skipFactors,
+// as a content write resets them and they are written after it), the rest exactly.
+GS::UniString TextLabelPutBackDifferences (const API_Element& mask, const API_Element& before, const API_Element& after, bool skipFactors);
+// The text content (its text, paragraphs and run styles) that differs between two text memos.
+GS::UniString TextContentDifferences (const API_ElementMemo& before, const API_ElementMemo& after);
 // The style of a Text label as AddTextStyleDetails gives it, with the label's own frame offset.
 void AddTextLabelStyleDetails (GS::ObjectState& os, const API_LabelType& label, bool includeReadOnly);
 void AddLabelLeaderLineDetails (GS::ObjectState& os, const API_LabelType& label);
