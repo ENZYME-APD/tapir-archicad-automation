@@ -132,6 +132,12 @@ GS::Optional<GS::UniString> ApplyZoneContourAndCoverFill (const GS::ObjectState&
 // ACAPI_Element_Change returns NoError while it leaves them as they were (#3409), so ModifyZones
 // and SetDetailsOfElements fail the item instead of a success.
 GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, const GS::ObjectState& details);
+
+// The element type of an element read with ACAPI_Element_Get. Archicad can read a circle back as an Arc
+// (API_ArcID) whose whole flag is set, list it among the arcs too and make an Arc favorite of it (seen
+// in Archicad 26, 29 and 30). This answers API_CircleID for such an arc, so a circle stays a Circle.
+API_ElemTypeID GetElemTypeIdOfElement (const API_Element& element);
+
 void AddZoneDisplayStampPenAndReduction (const API_ZoneType& zone, GS::ObjectState& details);
 GS::Optional<GS::UniString> ApplyZoneDisplayStampPenAndReduction (const GS::ObjectState& details, API_ZoneType& zone, API_Element* mask);
 

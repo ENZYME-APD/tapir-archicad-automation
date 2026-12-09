@@ -30527,14 +30527,40 @@ GSErrCode ApplyFavoriteToElementDefaults (const GS::UniString& favoriteName, API
 #else
     const API_ElemTypeID favoriteTypeId = favorite.element.header.typeID;
 #endif
-    if (favoriteTypeId != expectedTypeId) {
+    // Archicad can make a favorite of a circle as an Arc favorite, as it reads the circle back as a whole
+    // Arc (GetElemTypeIdOfElement): its settings go to the Circle defaults, under their own header. The
+    // whole flag is only output and is cleared in a favorite; there the circle's begAng == endAng (both 0)
+    // tells it, which only counts for a favorite applied to the Circle defaults.
+    const bool circleFavoriteOfArc = expectedTypeId == API_CircleID && favoriteTypeId == API_ArcID &&
+        (favorite.element.arc.whole || std::fabs (favorite.element.arc.endAng - favorite.element.arc.begAng) < 1e-9);
+    if (favoriteTypeId != expectedTypeId && !circleFavoriteOfArc) {
         disposeFavoriteMemos ();
         return APIERR_REFUSEDPAR;
+    }
+    if (circleFavoriteOfArc) {
+        API_Element circleDefaults = {};
+#ifdef ServerMainVers_2600
+        circleDefaults.header.type = API_CircleID;
+#else
+        circleDefaults.header.typeID = API_CircleID;
+#endif
+        err = ACAPI_Element_GetDefaults (&circleDefaults, nullptr);
+        if (err != NoError) {
+            disposeFavoriteMemos ();
+            return err;
+        }
+        const API_Elem_Head circleHeader = circleDefaults.header;
+        circleDefaults.circle = favorite.element.arc;
+        circleDefaults.header = circleHeader;
+        circleDefaults.header.layer = favorite.element.header.layer;
+        circleDefaults.header.drwIndex = favorite.element.header.drwIndex;
+        circleDefaults.header.renovationStatus = favorite.element.header.renovationStatus;
+        favorite.element = circleDefaults;
     }
 
     API_Element mask;
     ACAPI_ELEMENT_MASK_SETFULL (mask);
-    err = ACAPI_Element_ChangeDefaults (&favorite.element, favorite.memo.GetPtr (), &mask);
+    err = ACAPI_Element_ChangeDefaults (&favorite.element, circleFavoriteOfArc ? nullptr : favorite.memo.GetPtr (), &mask);
     disposeFavoriteMemos ();
     if (err != NoError) {
         return err;

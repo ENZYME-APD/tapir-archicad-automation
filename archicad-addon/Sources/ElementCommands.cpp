@@ -1937,6 +1937,14 @@ static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& paramete
         if (skipSubElemObjects && subElemObjectChecker.IsSubElemObject (parentGuid)) {
             continue;
         }
+        // Archicad can list the circles among the arcs as well (GetElemTypeIdOfElement): they are Circles.
+        if (elemType == API_ArcID) {
+            API_Element arc = {};
+            arc.header.guid = elemGuid;
+            if (ACAPI_Element_Get (&arc) == NoError && GetElemTypeIdOfElement (arc) == API_CircleID) {
+                continue;
+            }
+        }
         if (!listedGuids.Contains (parentGuid)) {
             listedGuids.Add (parentGuid);
         }
@@ -5072,7 +5080,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             continue;
         }
 
-        const API_ElemTypeID typeID = GetElemTypeId (elem.header);
+        const API_ElemTypeID typeID = GetElemTypeIdOfElement (elem);
 
         if (!matchesFilter (elem.header)) {
             // A listed element keeps its place in the response, so the entries still line up with 'elements'.
@@ -7314,7 +7322,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         if (typeSpecificDetails->Get ("ratio", elem.arc.ratio)) {
                             ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, ratio);
                         }
-                        if (GetElemTypeId (elem.header) == API_ArcID) {
+                        if (GetElemTypeIdOfElement (elem) == API_ArcID) {
                             if (typeSpecificDetails->Get ("begAngle", elem.arc.begAng)) {
                                 ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, begAng);
                             }
@@ -7337,7 +7345,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                             continue;
                         }
                         if (requestedLineCategory.HasValue ()) ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, determination);
-                        if (GetElemTypeId (elem.header) == API_CircleID &&
+                        if (GetElemTypeIdOfElement (elem) == API_CircleID &&
                             (typeSpecificDetails->Contains ("startArrow") || typeSpecificDetails->Contains ("endArrow") || typeSpecificDetails->Contains ("linkedArrowAttributes"))) {
                             ACAPI_DisposeElemMemoHdls (&clipMemo);
                             executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "A Circle has no ends, so it takes no startArrow, endArrow or linkedArrowAttributes."));

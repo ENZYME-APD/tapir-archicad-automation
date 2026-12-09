@@ -1264,6 +1264,15 @@ GS::Optional<GS::UniString> ApplyZoneContourAndCoverFill (const GS::ObjectState&
     return {};
 }
 
+API_ElemTypeID GetElemTypeIdOfElement (const API_Element& element)
+{
+    const API_ElemTypeID typeId = GetElemTypeId (element.header);
+    if (typeId == API_ArcID && element.arc.whole) {
+        return API_CircleID;
+    }
+    return typeId;
+}
+
 GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, const GS::ObjectState& details)
 {
     GS::ObjectState coverFill;
@@ -3407,6 +3416,9 @@ GS::ObjectState ModifyPolylinesCommand::Execute (const GS::ObjectState& paramete
     return response;
 }
 
+// Shorter than this a line, or smaller a radius, is no element (CreateLineElements, CreateArcs, CreateCircles).
+static constexpr double DegenerateLengthTolerance = 1e-6;
+
 CreateLineElementsCommand::CreateLineElementsCommand () :
     CreateElementsCommandBase ("CreateLineElements", API_LineID, "linesData")
 {
@@ -3422,7 +3434,7 @@ GS::Optional<GS::UniString> CreateLineElementsCommand::GetInputParametersSchema 
             "description": "Array of data to create Lines.",
             "items": {
                 "type": "object",
-                "description": "The parameters of the new Line.",
+                "description": "The parameters of the new Line. A line whose begCoordinate and endCoordinate are the same point is refused.",
                 "properties": {
                     "favoriteName": {
                         "type": "string",
@@ -3485,6 +3497,10 @@ GS::Optional<GS::ObjectState> CreateLineElementsCommand::SetTypeSpecificParamete
     GS::ObjectState endCoordinate;
     parameters.Get ("endCoordinate", endCoordinate);
     element.line.endC = Get2DCoordinateFromObjectState (endCoordinate);
+    // Archicad (26 and 30, at least) creates a line whose ends coincide: it is refused here.
+    if (std::hypot (element.line.endC.x - element.line.begC.x, element.line.endC.y - element.line.begC.y) < DegenerateLengthTolerance) {
+        return CreateErrorResponse (APIERR_BADPARS, "The line was not created: begCoordinate and endCoordinate are the same point.");
+    }
 
     const GS::Optional<GS::ObjectState> settingsError = SetLineFamilySettingsParameters (parameters, element.line.linePen, element.line.ltypeInd, element.line.roomSeparator, element.line.determination);
     if (settingsError.HasValue ()) {
@@ -3539,7 +3555,8 @@ GS::Optional<GS::UniString> CreateArcsCommand::GetInputParametersSchema () const
                         "$ref": "#/Coordinate2D"
                     },
                     "radius": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Radius of the arc; an arc of radius 0 or less is refused."
                     },
                     "begAngle": {
                         "type": "number",
@@ -3598,6 +3615,10 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
     element.arc.origC = Get2DCoordinateFromObjectState (origin);
 
     parameters.Get ("radius", element.arc.r);
+    // Archicad (26 and 30, at least) creates an arc of radius 0 or less: it is refused here.
+    if (element.arc.r < DegenerateLengthTolerance) {
+        return CreateErrorResponse (APIERR_BADPARS, "The arc was not created: radius must be greater than 0.");
+    }
     element.arc.angle = 0.0;
     element.arc.ratio = 1.0;
     parameters.Get ("angle", element.arc.angle);
@@ -3662,7 +3683,8 @@ GS::Optional<GS::UniString> CreateCirclesCommand::GetInputParametersSchema () co
                         "$ref": "#/Coordinate2D"
                     },
                     "radius": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Radius of the circle; a circle of radius 0 or less is refused."
                     },)") + LineFamilySettingsSchemaProperties +R"(
                 },
                 "additionalProperties": false,
@@ -3698,6 +3720,10 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     element.circle.origC = Get2DCoordinateFromObjectState (origin);
 
     parameters.Get ("radius", element.circle.r);
+    // Archicad (26 and 30, at least) creates a circle of radius 0 or less: it is refused here.
+    if (element.circle.r < DegenerateLengthTolerance) {
+        return CreateErrorResponse (APIERR_BADPARS, "The circle was not created: radius must be greater than 0.");
+    }
     element.circle.angle = 0.0;
     element.circle.ratio = 1.0;
 
