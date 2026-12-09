@@ -20554,6 +20554,42 @@ static GS::UniString DimensionPutBackDifferences (const API_Element& mask, const
     return differs;
 }
 
+// Reads a dimension's witness points back after they were put back and names what differs from
+// memoAsRead (the memo read before the change): their count, base elements and locations, and the
+// texts and positions of their notes, lengths within 1e-6. Reads only values, never a pointer of a note.
+static GS::UniString WitnessPointsPutBackDifferences (const API_Guid& guid, const API_ElementMemo& memoAsRead)
+{
+    API_ElementMemo memoBack = {};
+    const GS::OnExit guard ([&memoBack] () { ACAPI_DisposeElemMemoHdls (&memoBack); });
+    if (ACAPI_Element_GetMemo (guid, &memoBack) != NoError || memoBack.dimElems == nullptr || *memoBack.dimElems == nullptr) {
+        return "its witness points could not be read back";
+    }
+    if (memoAsRead.dimElems == nullptr || *memoAsRead.dimElems == nullptr) {
+        return "its witness points were not read before the change";
+    }
+    const UIndex countBefore = static_cast<UIndex> (BMhGetSize (reinterpret_cast<GSHandle> (memoAsRead.dimElems)) / sizeof (API_DimElem));
+    const UIndex countAfter = static_cast<UIndex> (BMhGetSize (reinterpret_cast<GSHandle> (memoBack.dimElems)) / sizeof (API_DimElem));
+    if (countBefore != countAfter) {
+        return GS::UniString::Printf ("its witness point count (%u, was %u)", (unsigned) countAfter, (unsigned) countBefore);
+    }
+    const double tolerance = 1e-6;
+    GS::UniString differs;
+    for (UIndex i = 0; i < countBefore; ++i) {
+        const API_DimElem& a = (*memoAsRead.dimElems)[i];
+        const API_DimElem& b = (*memoBack.dimElems)[i];
+        const bool same = a.base.base.guid == b.base.base.guid && a.base.base.inIndex == b.base.base.inIndex && a.base.base.line == b.base.base.line &&
+            std::abs (a.base.loc.x - b.base.loc.x) < tolerance && std::abs (a.base.loc.y - b.base.loc.y) < tolerance &&
+            std::abs (a.base.loc3D.z - b.base.loc3D.z) < tolerance &&
+            a.note.contentType == b.note.contentType && std::strncmp (a.note.content, b.note.content, sizeof (a.note.content)) == 0 &&
+            a.note.fixPos == b.note.fixPos && std::abs (a.note.pos.x - b.note.pos.x) < tolerance && std::abs (a.note.pos.y - b.note.pos.y) < tolerance &&
+            a.note.effectBits == b.note.effectBits && a.witnessForm == b.witnessForm && std::abs (a.witnessVal - b.witnessVal) < tolerance;
+        if (!same) {
+            differs += GS::UniString::Printf ("%switness point %u", differs.IsEmpty () ? "" : ", ", (unsigned) i);
+        }
+    }
+    return differs;
+}
+
 // Puts a dimension ModifyAssociativeDimensions changed back as it was read before the change, with
 // its witness points (memoAsRead, read before the change) when they were written, and says whether
 // it reads back as before (PutElementBack).
@@ -20574,8 +20610,15 @@ static GS::UniString PutDimensionBack (const API_Element& dimensionAsRead, const
         }
     }
     // The witness point memo goes back with the mask the change used (0, as Execute writes it).
-    const GS::UniString why = PutElementBack (dimensionAsRead, mask, witnessPointsChanged ? memoAsRead : nullptr, 0,
+    GS::UniString why = PutElementBack (dimensionAsRead, mask, witnessPointsChanged ? memoAsRead : nullptr, 0,
         [&mask] (const API_Element& before, const API_Element& after) { return DimensionPutBackDifferences (mask, before, after); });
+    if (witnessPointsChanged) {
+        // PutElementBack compares no memo written with memo mask 0, so the witness points are read back here.
+        const GS::UniString points = WitnessPointsPutBackDifferences (dimensionAsRead.header.guid, *memoAsRead);
+        if (!points.IsEmpty ()) {
+            why += (why.IsEmpty () ? GS::UniString () : GS::UniString ("; ")) + points;
+        }
+    }
     return why.IsEmpty () ? GS::UniString ("The dimension was put back as it was.") : "The dimension was not put back as it was: " + why + ".";
 }
 
@@ -20684,7 +20727,7 @@ GS::ObjectState ModifyAssociativeDimensionsCommand::Execute (const GS::ObjectSta
             changed.header.guid = element.header.guid;
             err = ACAPI_Element_Get (&changed);
             if (err != NoError) {
-                results.Push (CreateFailedExecutionResult (err, "Failed to read the dimension back after the change."));
+                results.Push (CreateFailedExecutionResult (err, "Failed to read the dimension back after the change. " + PutDimensionBack (dimensionAsRead, mask, hasMemoAsRead ? &memoAsRead : nullptr, witnessPointsChanged)));
                 continue;
             }
             GS::UniString notApplied;
@@ -20765,8 +20808,13 @@ GS::ObjectState ModifyAssociativeDimensionsCommand::Execute (const GS::ObjectSta
             if (witnessPointsChanged) {
                 API_ElementMemo changedMemo = {};
                 const GS::OnExit changedMemoGuard ([&changedMemo] () { ACAPI_DisposeElemMemoHdls (&changedMemo); });
-                if (ACAPI_Element_GetMemo (changed.header.guid, &changedMemo) == NoError &&
-                    changedMemo.dimElems != nullptr && *changedMemo.dimElems != nullptr && changed.dimension.nDimElem > 0) {
+                const bool changedMemoRead = ACAPI_Element_GetMemo (changed.header.guid, &changedMemo) == NoError &&
+                    changedMemo.dimElems != nullptr && *changedMemo.dimElems != nullptr;
+                if (!changedMemoRead) {
+                    // Never taken as kept: the witness points written could not be read back.
+                    notApplied += " witness points (they could not be read back)";
+                }
+                if (changedMemoRead && changed.dimension.nDimElem > 0) {
                     const API_DimElem& firstPoint = (*changedMemo.dimElems)[0];
                     if (item.Contains ("textHeight") && std::abs (firstPoint.note.noteSize - element.dimension.defNote.noteSize) > tolerance) {
                         notApplied += " textHeight";

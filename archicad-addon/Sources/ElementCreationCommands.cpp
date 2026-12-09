@@ -6899,14 +6899,16 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
                     GS::UniString why = PutElementBack (labelAsRead, mask, contentChanged ? &restoreMemo : nullptr, TextContentMemoMask,
                         [&mask, contentChanged] (const API_Element& before, const API_Element& after) { return TextLabelDetails::TextLabelPutBackDifferences (mask, before, after, contentChanged); },
                         [] (const API_ElementMemo& before, const API_ElementMemo& after) { return TextLabelDetails::TextContentDifferences (before, after); });
-                    if (why.IsEmpty () && contentChanged) {
+                    // Written and read back whatever PutElementBack answered, so the factors are back too
+                    // when another field is not.
+                    if (contentChanged) {
                         API_Element factors = {};
                         factors.header.guid = element.header.guid;
                         if (TextLabelDetails::KeepTextFactors (element.header.guid, labelAsRead.label.u.text.widthFactor, labelAsRead.label.u.text.charSpaceFactor) != NoError ||
                             ACAPI_Element_Get (&factors) != NoError ||
                             std::abs (factors.label.u.text.widthFactor - labelAsRead.label.u.text.widthFactor) > 1e-6 ||
                             std::abs (factors.label.u.text.charSpaceFactor - labelAsRead.label.u.text.charSpaceFactor) > 1e-6) {
-                            why = "its width and character spacing factors were not put back";
+                            why += (why.IsEmpty () ? GS::UniString () : GS::UniString ("; ")) + "its width and character spacing factors were not put back";
                         }
                     }
                     return why;
@@ -10086,6 +10088,11 @@ GS::UniString TextLabelPutBackDifferences (const API_Element& mask, const API_El
     LBL_EQ (fillBgPen) LBL_EQ (effectsBits) LBL_EQ (pen) LBL_EQ (ltypeInd) LBL_APPROX (contourOffset) LBL_EQ (framed) LBL_EQ (hasLeaderLine)
     LBL_EQ (anchorPoint) LBL_EQ (leaderShape) LBL_APPROX (squareRootAngle) LBL_EQ (hideWithBaseElem)
     LBL_EQ (arrowData.arrowType) LBL_EQ (arrowData.arrowPen) LBL_APPROX (arrowData.arrowSize)
+#ifdef ServerMainVers_2900
+    LBL_EQ (arrowData.arrowVisibility)
+#else
+    LBL_EQ (arrowData.begArrow) LBL_EQ (arrowData.endArrow)
+#endif
     LBL_COORD (begC) LBL_COORD (midC) LBL_COORD (endC)
 #undef LBL_EQ
 #undef LBL_APPROX

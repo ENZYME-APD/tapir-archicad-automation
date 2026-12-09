@@ -1,6 +1,6 @@
 {
   "title": "Text style of a Text label (u.text.*) through 'style' in CreateLabels, ModifyLabels and GetDetailsOfElements (#3133)",
-  "minTapir": "2.0.2",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "[text label with a style]",

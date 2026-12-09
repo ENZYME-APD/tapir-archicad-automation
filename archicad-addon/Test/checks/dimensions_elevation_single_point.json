@@ -1,6 +1,6 @@
 {
   "title": "CreateAssociativeDimensions: an Elevation dimension with one witness point (a level mark), coordinate3D of a static point (a z the floor plan does not keep refused), and one point refused for a Linear dimension (#3551)",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "Elevation dimension with one static point",
