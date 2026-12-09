@@ -97,17 +97,16 @@
       ]
     },
     {
-      "id": "wall A with minOpeningSize 2 m2: the 1.2 m2 window is not subtracted from the conditional surface (the DevKit names the wall's surface, not its volume)",
+      "id": "[wall A with minOpeningSize 2 m2]: refused, as Archicad ignores it (the 1.2 m2 window stayed in the conditional surface with 0 and with 2)",
       "command": "GetQuantitiesOfElements",
       "creates": false,
       "params": {
         "elements": [ { "elementId": { "guid": "${wA}" } } ],
         "minOpeningSize": 2.0
       },
-      "save": { "aSurfaceCond2": "quantitiesOfElements[0].quantities.referenceSideSurfaceConditional" },
       "expect": [
-        { "expr": "${aSurfaceCond2} - ${aSurfaceCond0}", "gt": 0.5, "name": "conditional surface grows by the window" },
-        { "path": "quantitiesOfElements[0].quantities.grossVolume", "approx": 3.6, "name": "gross volume unchanged" }
+        { "path": "error.message", "contains": "Archicad ignores minOpeningSize", "name": "refused with an error that says so" },
+        { "path": "quantitiesOfElements", "exists": false, "name": "no quantities" }
       ]
     },
     {

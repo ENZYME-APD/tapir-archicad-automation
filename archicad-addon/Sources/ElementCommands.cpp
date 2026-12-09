@@ -17572,7 +17572,7 @@ GS::Optional<GS::UniString> GetQuantitiesOfElementsCommand::GetInputParametersSc
             "minOpeningSize": {
                 "type": "number",
                 "minimum": 0,
-                "description": "Optional minimum opening size in square meters. Openings smaller than this are not subtracted from the conditional surfaces of a Wall (referenceSideSurfaceConditional and oppositeSideSurfaceConditional). Archicad only uses it for walls; the conditional volume follows the project's calculation rules instead. Default value is 0, so every opening is subtracted."
+                "description": "Optional, 0 only. The minimum opening size of the API (API_QuantityPar), which Archicad ignores: the conditional values of a wall follow the opening sizes of the project's calculation rules, so a value above 0 is refused with an error. Default value is 0."
             },
             "calculateInOneCall": {
                 "type": "boolean",
@@ -17873,6 +17873,12 @@ GS::ObjectState GetQuantitiesOfElementsCommand::Execute (const GS::ObjectState& 
     API_QuantityPar quantityParams = {};
     quantityParams.minOpeningSize = 0.0;
     parameters.Get ("minOpeningSize", quantityParams.minOpeningSize);
+    // Archicad ignores it: a 1.2 m2 window was left in the conditional surface of a wall with
+    // minOpeningSize 0, a 4 m2 one was subtracted with minOpeningSize 10, and nothing else changed
+    // (AC26, AC28 and AC30 GER, AC30 INT; element_quantities.json). So it is refused, not passed on.
+    if (quantityParams.minOpeningSize > 0.0) {
+        return CreateErrorResponse (APIERR_BADPARS, "Archicad ignores minOpeningSize: the conditional values of a wall follow the opening sizes of the project's calculation rules. Leave minOpeningSize out, or give 0.");
+    }
 
     bool calculateInOneCall = false;
     parameters.Get ("calculateInOneCall", calculateInOneCall);
