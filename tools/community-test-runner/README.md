@@ -58,6 +58,11 @@ For each pull request and each Archicad version:
    Archicad test on some version (a failed `archicad-test/AC<version>` status, from anyone: one failure keeps
    it from merging, so its next commit is tested instead; a combined build leaves such a member out too;
    `test --retest` tests it all the same), or if its branch is in a fork you don't trust;
+   a check that fails on `main` too in your Archicad (an open `test-blocker` issue names it, with your
+   version and language, as `baseline_failures.py` and the review write them) does not fail a pull request
+   that only reaches it: its rows say "fails on main too (#n), not counted", and the result names them under
+   the counts. Never its own checks, the check of an issue it fixes, a crash or a project an earlier check
+   left (`excuse_known`);
 2. fetches the pull request's check files and the add-on the repository's **Archicad Add-On Build
    Check** built for that commit. The checks are its own (`archicad-addon/Test/checks/*.json` it adds or
    changes), which prove its change, and the related ones: the existing checks of the commands its

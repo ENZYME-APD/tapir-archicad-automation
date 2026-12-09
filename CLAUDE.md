@@ -381,7 +381,10 @@ python test_examples.py
   change no check reaches; a build from before the list runs as before (own checks, or every check
   when labelled without one). A runner tests a commit no further once it failed on one version (a failed `archicad-test/*`
   status, alone or as a member of a combined build: one failure keeps it from merging, so testers' time goes
-  to its next commit). A runner tests a PR only on the versions it needs, and numbers each result
+  to its next commit). A failure `main` has too in that Archicad (a check an open `test-blocker` issue names
+  for its version and language) does not fail a PR that only reaches it: the result says "fails on main too
+  (#n), not counted", so a PR no longer waits for each such fix; its own checks, the check of an issue it fixes,
+  a crash and a project an earlier check left still count (`excuse_known` in the runner). A runner tests a PR only on the versions it needs, and numbers each result
   among them ("1 of 2 versions"), so auto-merge waits for those alone: a version none of its checks runs on
   (`minArchicad`) or its build made no add-on for is left out, a PR that changes no add-on code (only checks,
   docs, examples) runs on the tester's first version only, as `main`'s daily baseline tests that add-on on

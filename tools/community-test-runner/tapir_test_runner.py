@@ -789,7 +789,7 @@ def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str
     first = report(rows, ac_version, tapir_version, sha).splitlines()[0] + place_note(place)
     scored = [r for r in rows if r["ok"] is not None]
     failures = [r for r in rows if r["ok"] is False]
-    skipped = sum(1 for r in rows if r["ok"] is None and r["what"] not in NOTES)
+    skipped = sum(1 for r in rows if r["ok"] is None and r["what"] not in NOTES and not r.get("known"))
     checks = list(dict.fromkeys(r["check"] for r in rows))
     failed_checks = list(dict.fromkeys(r["check"] for r in failures))
     counts = (f"{len(checks)} check{'s' if len(checks) != 1 else ''}, {len(scored) - len(failures)} of "
@@ -797,7 +797,7 @@ def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str
               (f"; {len(failed_checks)} check{'s' if len(failed_checks) != 1 else ''} with failures:" if failures
                else "."))
     foot = ["", posted_by(template=template)]
-    lines = [first, "", counts] + slowest_checks(rows)
+    lines = [first, "", counts] + known_failures_line(rows) + slowest_checks(rows)
     used = len("\n".join(lines + foot)) + 200
     shown = 0
     for name in failed_checks:
@@ -821,6 +821,20 @@ def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str
     if shown < len(failures):
         lines += ["", f"... and {len(failures) - shown} more failures, left out to fit in one comment."]
     return "\n".join(lines + checks_run(rows, limit - len("\n".join(lines + foot)) - 100) + foot)
+
+
+def known_failures_line(rows: list[dict]) -> list[str]:
+    """A line under the counts naming the checks whose failures main has too in this Archicad, not counted
+    (excuse_known), with their issues, so the review and a person see what the verdict left out."""
+    known: dict[str, tuple[int, int]] = {}
+    for r in rows:
+        if r.get("known"):
+            name = r.get("file") or r["check"]
+            known[name] = (r["known"], known.get(name, (0, 0))[1] + 1)
+    if not known:
+        return []
+    named = ", ".join(f"`{f}` ({n} row{'s' if n != 1 else ''}, #{i})" for f, (i, n) in known.items())
+    return ["", f"Not counted, as they fail on `main` too in this Archicad (open `test-blocker` issues): {named}."]
 
 
 SLOW_SECONDS = 60  # a check file slower than this is named in a result (slowest_checks)
@@ -859,8 +873,11 @@ def checks_run(rows: list[dict], room: int) -> list[str]:
     items, waiting = [], []
     for file, own in files.items():
         scored = [r for r in own if r["ok"] is not None]
-        skips = [r for r in own if r["ok"] is None and r["what"] not in NOTES]
-        if not scored and skips:
+        skips = [r for r in own if r["ok"] is None and r["what"] not in NOTES and not r.get("known")]
+        excused = [r for r in own if r.get("known")]
+        if not scored and excused:
+            items.append(f"- `{file}`: fails on main too (#{excused[0]['known']}), not counted")
+        elif not scored and skips:
             why = str(skips[0]["detail"]).removeprefix("skipped: ").removeprefix("skipped ")
             # A check taken out until its issue is fixed comes first, so a cut list never hides it:
             # tools/baseline_failures.py must not read a whole run that leaves it out as its pass.
@@ -870,7 +887,8 @@ def checks_run(rows: list[dict], room: int) -> list[str]:
             note = "".join(f"; {r['detail']}" for r in own if r["what"] in NOTES)
             took = next((f", {duration(r['seconds'])}" for r in own
                          if isinstance(r.get("seconds"), (int, float)) and r["seconds"] >= LISTED_SECONDS), "")
-            items.append(f"- `{file}`: {passed} of {len(scored)} rows passed{took}{note}")
+            more = f", {len(excused)} failing on main too (#{excused[0]['known']}) not counted" if excused else ""
+            items.append(f"- `{file}`: {passed} of {len(scored)} rows passed{more}{took}{note}")
     items = waiting + items
     many = len(items) > 10
     title = f"The {len(items)} check file{'s' if len(items) != 1 else ''} it ran"
@@ -2036,6 +2054,30 @@ class GitHub:
                 for i in self._request(f"issues?labels={BLOCKER_LABEL}&state=open&per_page=100")
                 if "pull_request" not in i}
 
+    def known_failures(self, label: str) -> dict[str, int]:
+        """The check files that fail on main itself in this Archicad ("30 GER", archicad_label), each with the
+        open test-blocker issue that says so (blocker_checks, failing_versions, blocker_languages): a pull
+        request's related checks that fail there do not fail it (excuse_known). {} when GitHub does not answer,
+        so nothing is excused then. Read once per ten minutes."""
+        version, _, language = str(label).partition(" ")
+        now = time.monotonic()
+        cached = getattr(self, "_blocker_issues", None)
+        if cached is None or now - cached[0] > 600:
+            try:
+                issues = [i for i in self._request(f"issues?labels={BLOCKER_LABEL}&state=open&per_page=100")
+                          if "pull_request" not in i]
+            except (OSError, ValueError, RuntimeError):
+                return {}
+            cached = self._blocker_issues = (now, issues)
+        known: dict[str, int] = {}
+        for issue in sorted(cached[1], key=lambda i: i["number"]):
+            versions, languages = failing_versions(issue), blocker_languages(issue)
+            if (versions and version not in versions) or (languages and language.upper() not in languages):
+                continue
+            for name in blocker_checks(issue):
+                known.setdefault(name, issue["number"])
+        return known
+
     def baseline_issue(self) -> dict | None:
         """The issue test_bundle.yml keeps open for the results of main itself (see test_baseline)."""
         return next((i for i in self._request(f"issues?labels={BASELINE_LABEL}&state=open&per_page=10")
@@ -2202,6 +2244,7 @@ def test_pull(gh: GitHub, cfg: dict, pull: dict, ac: dict, login: str, post: boo
         if build is None:
             return outcome(pull, ac, "skipped", why)
         rows, version, label = run_installed(ac, build, checks, control)
+    rows = excuse_known(rows, {Path(p).name for p in chosen["own"]}, gh.known_failures(label), fixed_issues(pull))
     if not any(r["ok"] is not None for r in rows):  # nothing scored: no verdict to post (it read "FAIL 0/0")
         reason = "; ".join(sorted({str(r["detail"]) for r in rows}) or ["no rows"])[:200]
         remember_untested(sha, ac["version"], reason)
@@ -2434,8 +2477,9 @@ def waits_for_bundle(gh: GitHub, cfg: dict, pull: dict, bundles: list[dict], sta
 
 
 def bundle_results(rows: list[dict], members: list[int], owners: dict[str, set[int]],
-                   whole: list[int]) -> dict[int, list[dict]]:
-    """The members the combined result passes, with their rows (see above)."""
+                   whole: list[int], excuse: Callable[[int, list[dict]], list[dict]] | None = None) -> dict[int, list[dict]]:
+    """The members the combined result passes, with their rows (see above). excuse: a member's rows with the
+    failures main has too taken out (excuse_known, with that member's own checks)."""
     own: dict[int, list[dict]] = {n: [] for n in members}
     unblamed = False
     for row in rows:
@@ -2447,6 +2491,8 @@ def bundle_results(rows: list[dict], members: list[int], owners: dict[str, set[i
         targets = (holders if row["ok"] is False else holders | set(whole)) if holders else set(whole)
         for n in targets:
             own[n].append(row)
+    if excuse is not None:
+        own = {n: excuse(n, rs) for n, rs in own.items()}
     # Only passes count: a member with a failure, one with a check that did not run (Archicad stopped too
     # often, see run_installed), or any member when a failure belongs to no check, is tested alone instead.
     # A check Archicad stopped in has the failed rows, and the checks after it ran in an Archicad started again.
@@ -2540,8 +2586,10 @@ def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login
     # (see selection) is in whole
     owners: dict[str, set[int]] = {}
     whole, related = [], set()
+    own_checks: dict[int, set[str]] = {}
     for n in members:
         chosen = selection(gh, cfg, labelled[n], folder)
+        own_checks[n] = {Path(p).name for p in chosen["own"]}
         if chosen["every"]:
             whole.append(n)
         for name in [Path(p).name for p in chosen["own"]] + chosen["related"]:
@@ -2584,7 +2632,9 @@ def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login
             ready = [n for n in members if n not in decided and (final or (n not in whole and holds[n] <= ran))]
             if not ready:
                 return
-            judged = bundle_results(rows, members, owners, whole)
+            known = gh.known_failures(label)
+            judged = bundle_results(rows, members, owners, whole,
+                                    lambda n, rs: excuse_known(rs, own_checks[n], known, fixed_issues(labelled[n])))
             for n in ready:
                 decided.add(n)
                 if n not in judged or n not in places:
@@ -2706,6 +2756,54 @@ def failing_versions(issue: dict) -> set[str]:
                      if text.strip() and not text.strip().startswith("<!--")), "")
         named = set(FAILS_IN.findall(line))
     return named
+
+
+# The check files a test-blocker issue says fail on main: the marker baseline_failures.py writes
+# (<!-- baseline-failure: x.json -->), and the bullets that start with a check file, as the review writes them
+# ("- `x.json`, step ...: ..."); a file named in a sentence (a check that passes, one of another issue) is not.
+BLOCKER_CHECK = re.compile(r"<!--\s*baseline-failure:\s*([\w.-]+\.json)\s*-->|^[ \t]*[-*][ \t]+`([\w.-]+\.json)`", re.M)
+LANGUAGE_IN = re.compile(r"\b(?:AC|Archicad[ \t]?)\d{2}[ \t]+([A-Z]{3})\b")
+
+
+def blocker_checks(issue: dict) -> set[str]:
+    """The check files a test-blocker issue names as failing (BLOCKER_CHECK)."""
+    return {a or b for a, b in BLOCKER_CHECK.findall(issue.get("body") or "")}
+
+
+def blocker_languages(issue: dict) -> set[str]:
+    """The Archicad languages a test-blocker issue fails in ("Archicad 30 GER", "AC30 GER"), read where
+    failing_versions reads the versions; empty when it names none, and then every language."""
+    named = set(LANGUAGE_IN.findall(issue.get("title") or ""))
+    if not named:
+        line = next((text for text in (issue.get("body") or "").splitlines()
+                     if text.strip() and not text.strip().startswith("<!--")), "")
+        named = set(LANGUAGE_IN.findall(line))
+    return named
+
+
+NEVER_EXCUSED = ("crash", "scratch project", NOT_RUN)  # Archicad stopped, or an earlier check left the project
+
+
+def excuse_known(rows: list[dict], own: set[str], known: dict[str, int], fixed=frozenset()) -> list[dict]:
+    """The rows with the failures main has too taken out of the verdict: a failed row of a check file an open
+    test-blocker issue names for this Archicad (GitHub.known_failures) becomes a row that is not scored, says
+    "fails on main too (#n)" and carries "known": n. Never a row of the pull request's own checks (own, file
+    names), which prove its change, nor of a check whose issue it fixes (fixed), nor a crash or a project an
+    earlier check left (NEVER_EXCUSED). Every pull request waited for the fix of each check that fails in the
+    testers' German Archicad, parked by the review, and the fixes waited in the same queue (9 Dec: 17 open
+    test-blocker issues, almost every pull request parked on one). A change that breaks a check main already
+    fails is not seen until that check is fixed; its own checks still have to pass."""
+    if not isinstance(known, dict):
+        known = {}
+    out = []
+    for row in rows:
+        name = row.get("file") or ""
+        issue = known.get(name)
+        if (row["ok"] is False and issue and issue not in fixed and name not in own
+                and row.get("what") not in NEVER_EXCUSED):
+            row = dict(row, ok=None, known=issue, detail=f"fails on main too (#{issue}), not counted: {row['detail']}")
+        out.append(row)
+    return out
 
 
 def fixed_issues(pull: dict) -> set[int]:
