@@ -1843,7 +1843,7 @@ static API_Guid GetOpeningMarkerGuid (const API_Element& element)
 // With allowChangeMarker a Change Marker is accepted too (#2930): its marker head is the
 // object element changeMarker.markerGuid names, which ACAPI_Element_ChangeExt takes as the
 // ChangeMarker's marker sub-element the way it takes an opening's marker. A Change Marker
-// without a head (markerComponent CloudOnly) has no marker.
+// without a head (markerComponent CloudOnly) has no marker, whatever markerGuid says.
 // With a non-null `hasMarker` an element without a marker is not an error (#3236): `hasMarker`
 // is set to false and `marker` is left empty.
 static GSErrCode GetWindowOrDoorWithMarker (const API_Guid& elemGuid, API_Element& element, API_ElementMemo& memo, API_SubElement& marker, GS::UniString& errMessage, bool allowChangeMarker = false, bool* hasMarker = nullptr)
@@ -1873,7 +1873,10 @@ static GSErrCode GetWindowOrDoorWithMarker (const API_Guid& elemGuid, API_Elemen
         return APIERR_BADELEMENTTYPE;
     }
 
-    const API_Guid markerGuid = isChangeMarker ? element.changeMarker.markerGuid : GetOpeningMarkerGuid (element);
+    // Archicad 28 and 30 keep a hidden marker head on a Change Marker that shows only its cloud
+    // (markerGuid is set), Archicad 29 none (#3882): the cloud-only marker has no head either way.
+    const bool isCloudOnly = isChangeMarker && element.changeMarker.markerComponent == APICMCT_CloudOnly;
+    const API_Guid markerGuid = isChangeMarker ? (isCloudOnly ? APINULLGuid : element.changeMarker.markerGuid) : GetOpeningMarkerGuid (element);
     if (markerGuid == APINULLGuid) {
         if (hasMarker != nullptr) {
             return NoError;
