@@ -1,0 +1,59 @@
+{
+  "title": "DeleteElements deletes a section while its own window is in front instead of ending Archicad, and Archicad still answers",
+  "minTapir": "2.2.1",
+  "requiresEmpty": [ "CutPlane" ],
+  "steps": [
+    {
+      "id": "floor plan, story 0",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "FloorPlan", "storyIndex": 0 }
+    },
+    {
+      "id": "a section",
+      "command": "CreateSections",
+      "params": { "sectionsData": [ { "startCoordinate": { "x": 910.0, "y": 900.0 }, "endCoordinate": { "x": 916.0, "y": 900.0 }, "name": "TapirCheck delete from its window", "floorIndex": 0 } ] },
+      "save": { "section": "elements[0].elementId.guid" },
+      "expect": [ { "path": "elements[0].elementId.guid", "exists": true, "name": "section created" } ]
+    },
+    {
+      "id": "its viewpoint",
+      "command": "GetDatabases",
+      "creates": false,
+      "params": { "types": [ "Section" ] },
+      "save": { "sectionDb": "databases[0].databaseId.guid" },
+      "expect": [ { "path": "databases[0].databaseId.guid", "exists": true } ]
+    },
+    {
+      "id": "the section's own window in front",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "databaseId": { "guid": "${sectionDb}" } },
+      "expect": [ { "path": "success", "eq": true, "name": "section window opened" } ]
+    },
+    {
+      "id": "delete the section from its own window (this ended Archicad)",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${section}" } } ] },
+      "expect": [ { "path": "executionResults[0].success", "eq": true, "name": "section deleted" } ]
+    },
+    {
+      "id": "Archicad still answers",
+      "command": "GetProjectInfo",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "isUntitled", "eq": true, "name": "Archicad still runs" } ]
+    },
+    {
+      "id": "the section is gone",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": { "elementType": "CutPlane" },
+      "expect": [ { "path": "elements", "len": 0, "name": "no section left" } ]
+    }
+  ],
+  "teardown": [
+    { "command": "ChangeWindow", "params": { "windowType": "FloorPlan", "storyIndex": 0 } }
+  ]
+}

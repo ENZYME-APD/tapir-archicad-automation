@@ -15994,6 +15994,57 @@ static API_Guid ShowByRenovationFilter (const GS::Array<API_Guid>& guids, const 
     return APINULLGuid;
 }
 
+// A viewpoint window (section, elevation, interior elevation, detail, worksheet, 3D document) in front
+// while elemGuids hold the marker of a viewpoint: brings the floor plan to the front and answers true
+// with the viewpoint window in window. See DeleteElementsCommand::Execute.
+static bool BringFloorPlanToFrontToDeleteMarkers (const GS::Array<API_Guid>& elemGuids, API_WindowInfo& window)
+{
+    if (ACAPI_Window_GetCurrentWindow (&window) != NoError) {
+        return false;
+    }
+    switch (window.typeID) {
+        case APIWind_SectionID:
+        case APIWind_ElevationID:
+        case APIWind_InteriorElevationID:
+        case APIWind_DetailID:
+        case APIWind_WorksheetID:
+        case APIWind_DocumentFrom3DID:
+            break;
+        default:
+            return false;
+    }
+    API_DatabaseInfo database = {};
+    bool hasMarker = false;
+    for (const API_Guid& elemGuid : elemGuids) {
+        API_Elem_Head head = {};
+        if (ChangeToContainingDatabase (elemGuid, database) != NoError || !LoadElementHeaderByGuid (elemGuid, head)) {
+            continue;
+        }
+        switch (GetElemTypeId (head)) {
+            case API_CutPlaneID:
+            case API_ElevationID:
+            case API_InteriorElevationID:
+            case API_DetailID:
+            case API_WorksheetID:
+                hasMarker = true;
+                break;
+            default:
+                break;
+        }
+        if (hasMarker) {
+            break;
+        }
+    }
+    API_DatabaseInfo front = window;
+    ACAPI_Database_ChangeCurrentDatabase (&front);
+    if (!hasMarker) {
+        return false;
+    }
+    API_WindowInfo floorPlan = {};
+    floorPlan.typeID = APIWind_FloorPlanID;
+    return ACAPI_Window_ChangeWindow (&floorPlan) == NoError;
+}
+
 GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elements;
@@ -16029,6 +16080,21 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
     // deleted neither (most likely the set takes its cameras with it, so a camera guid of
     // the call no longer exists, as in #749), while the camera and then the set, one by
     // one, were deleted.
+    //
+    // Deleting the marker of a section, elevation, interior elevation, detail or worksheet while
+    // a viewpoint window is in front ended Archicad inside ACAPI_Element_Delete (an
+    // ACCESS_VIOLATION after an assertion, tool_default_properties_in_section_window.json, whose
+    // section the runner deletes with its window still in front). Then the floor plan is brought to
+    // the front for the call, and the viewpoint window again afterwards when it is still there.
+    API_WindowInfo viewpointWindow = {};
+    const bool movedFromViewpointWindow = !dryRun && BringFloorPlanToFrontToDeleteMarkers (elemGuids, viewpointWindow);
+    const GS::OnExit restoreViewpointWindow ([&] () {
+        API_DatabaseInfo stillThere = viewpointWindow;
+        if (movedFromViewpointWindow && ACAPI_Window_GetDatabaseInfo (&stillThere) == NoError) {
+            ACAPI_Window_ChangeWindow (&viewpointWindow);
+        }
+    });
+
     API_DatabaseInfo startingDatabase = {};
     const bool hasStartingDatabase = ACAPI_Database_GetCurrentDatabase (&startingDatabase) == NoError;
     API_DatabaseInfo currentDatabase = startingDatabase;
