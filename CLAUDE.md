@@ -373,7 +373,13 @@ python test_examples.py
   baseline, on a new Archicad version (a `claude/devkit-` branch), on a change the list can only test
   with every check (`devkits.json`, the build files, a resource it cannot follow) and on a labelled
   change no check reaches; a build from before the list runs as before (own checks, or every check
-  when labelled without one).
+  when labelled without one). A runner tests a PR only on the versions it needs, and numbers each result
+  among them ("1 of 2 versions"), so auto-merge waits for those alone: a version none of its checks runs on
+  (`minArchicad`) or its build made no add-on for is left out, a PR that changes no add-on code (only checks,
+  docs, examples) runs on the tester's first version only, as `main`'s daily baseline tests that add-on on
+  every version (not one that fixes an open `test-blocker` issue, which may fail on one version only), and a `Test on: AC30` line in the PR body keeps it to the versions named, for a change only
+  they run (inside `#if ServerMainVers_3000`); the issue bot writes that line and the review blocks a wrong
+  one. A new Archicad version is tested on all (`plan_versions` in the runner).
 - A change no check can test (a dialog, the palette, a menu, a message Archicad shows, a script in
   `builtin-scripts/`) gets a "## Try it in Archicad" section in its pull request body, steps a
   tester can follow in an empty project, and the `needs-try` label (the steward sets it on a bot PR

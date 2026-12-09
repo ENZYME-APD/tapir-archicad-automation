@@ -72,8 +72,14 @@ For each pull request and each Archicad version:
    asks Archicad to quit, and puts your Tapir back;
 4. posts one comment whose first line can be read by a workflow:
    `tapir-test: AC28 GER PASS 12/12 build 1a2b3c4 tapir 1.7.1 (2 of 5 versions)` (Archicad version and
-   language, and where that version stands in the pass: a pass tests one version after the other, and
-   auto-merge merges a pull request your runner passed once its last version is in),
+   language, and where that version stands among the versions this pull request is tested on: a pass tests
+   one version after the other, and auto-merge merges a pull request your runner passed once its last
+   version is in). Not every pull request is tested on every version you have: a version none of its checks
+   runs on (`minArchicad`) or its build made no add-on for is left out, a pull request that changes no add-on
+   code (only checks, docs, examples) is tested on your first version only (unless it fixes an open
+   `test-blocker` issue, whose failure may be on one version only), and a `Test on: AC30` line in its
+   body (a change only that version runs) keeps it to the versions it names; a new Archicad version and
+   `--every-check` are tested on all,
    followed by the counts and only the failures, grouped by check, as they are what a fix needs, and
    then every check file it ran with its rows passed, so the result says which checks it tested (the
    window, `test` without `--post` and `trial` show every row).
