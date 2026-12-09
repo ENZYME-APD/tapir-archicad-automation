@@ -407,9 +407,23 @@ class CheckRun:
 SCRATCH_TYPES = ["Wall", "Slab", "Stair", "Roof", "Zone"]  # a check's requiresEmpty, when it names none
 
 
+def no_open_project(info: dict) -> dict | None:
+    """The error GetProjectInfo answered because no project is open, or None. Archicad answers 4001
+    "Invalid program status (no open project)" then."""
+    error = info.get("__envelopeError__")
+    if error is None:
+        return None
+    if error.get("code") == 4001 or "no open project" in str(error.get("message", "")).lower():
+        return error
+    return None
+
+
 def project_is_scratch(send: Callable[..., dict], spec: dict) -> tuple[bool, str]:
     """Checks may only run in an untitled project without the element types they could disturb."""
     info = send("GetProjectInfo", {}, DEFAULT_TIMEOUT)
+    closed = no_open_project(info)
+    if closed is not None:
+        return False, f"no project is open in Archicad ({closed.get('message') or json.dumps(closed)[:150]})"
     if not info.get("isUntitled"):
         name = info.get("projectName") or "?"
         return False, (f"the open project '{name}' is saved, so it is not untitled; open a new, empty project "
@@ -422,6 +436,8 @@ def project_is_scratch(send: Callable[..., dict], spec: dict) -> tuple[bool, str
 
 
 LEFT_BEHIND = "left behind"  # a note row (ok None) of the check that left elements, not a skipped one
+PROJECT_CLOSED = "project closed"  # a note row (ok None) of the check that closed the runner's project
+NOTES = (LEFT_BEHIND, PROJECT_CLOSED)  # rows that are neither scored nor skipped
 
 
 def elements_by_guid(send: Callable[..., dict], types: list[str]) -> dict[str, str]:
@@ -477,6 +493,23 @@ def clear_left_behind(send: Callable[..., dict], types: list[str], before: set[s
         return f"it left {counts} element(s) behind, which the runner {how} before the next check", set()
     return (f"it left {counts} element(s) behind, and the runner could not delete {len(remaining)} of them"
             + (f": {errors[0]}" if errors else ""), remaining)
+
+
+def replace_closed_project(send: Callable[..., dict], types: list[str]) -> tuple[str, set[str] | None]:
+    """Opens a new, untitled project after a check closed the runner's one, so the checks after it still
+    run: CloseProject closes Archicad's only project in Archicad 28 and 30 on Windows (close_project.json
+    expects it to stay open, as Archicad 29 on macOS keeps it, #2798), and every later check of a run
+    with every check stopped at 'scratch project' (about 600 of 650 in the combined build #3761 and in
+    main's baseline #3759). NewProject takes the template of Archicad's New Project settings, which
+    may not be the one the runner started Archicad with, so the note says so. Returns the note and the
+    elements of the new project, which stay like the template's (None when no untitled project opened)."""
+    answer = send("NewProject", {}, DEFAULT_TIMEOUT)
+    if not send("GetProjectInfo", {}, DEFAULT_TIMEOUT).get("isUntitled"):
+        error = answer.get("__envelopeError__") or answer.get("error") or {}
+        return ("it closed the runner's project, and NewProject did not open a new, untitled one"
+                + (f": {json.dumps(error)[:150]}" if error else ""), None)
+    return ("it closed the runner's project; the runner opened a new, untitled one with NewProject (the template "
+            "of Archicad's New Project settings) for the checks after it", set(elements_by_guid(send, types)))
 
 
 def version_tuple(text: str) -> tuple[int, ...]:
@@ -549,6 +582,11 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
                              "file": path.name})
                 continue
             rows.extend(dict(row, file=path.name) for row in CheckRun(send, spec, name, control).run())
+            if before is not None and no_open_project(send("GetProjectInfo", {}, DEFAULT_TIMEOUT)) is not None:
+                note, before = replace_closed_project(send, sweep)
+                rows.append({"check": name, "step": "-", "what": PROJECT_CLOSED, "ok": None, "detail": note,
+                             "file": path.name})
+                stuck.clear()  # they were in the closed project
             if before is not None:
                 note, remaining = clear_left_behind(send, sweep, before | set(stuck))
                 if note:
@@ -572,7 +610,7 @@ def report(rows: list[dict], ac_version: str, tapir_version: str, sha: str, temp
     lines = [f"{RESULT_MARKER} AC{ac_version} {verdict} {passed}/{len(scored)} build {sha[:7]} tapir {tapir_version}", "",
              "| check | step | expectation | result | detail |", "|---|---|---|---|---|"]
     for r in rows:
-        mark = ("note" if r["what"] == LEFT_BEHIND else "skipped") if r["ok"] is None else ("pass" if r["ok"] else "**FAIL**")
+        mark = ("note" if r["what"] in NOTES else "skipped") if r["ok"] is None else ("pass" if r["ok"] else "**FAIL**")
         detail = str(r["detail"]).replace("|", "\\|")
         lines.append(f"| {r['check']} | {r['step']} | `{r['what']}` | {mark} | {detail} |")
     lines += ["", posted_by(template=template)]
@@ -600,7 +638,7 @@ def comment_body(rows: list[dict], ac_version: str, tapir_version: str, sha: str
     first = report(rows, ac_version, tapir_version, sha).splitlines()[0] + place_note(place)
     scored = [r for r in rows if r["ok"] is not None]
     failures = [r for r in rows if r["ok"] is False]
-    skipped = sum(1 for r in rows if r["ok"] is None and r["what"] != LEFT_BEHIND)
+    skipped = sum(1 for r in rows if r["ok"] is None and r["what"] not in NOTES)
     checks = list(dict.fromkeys(r["check"] for r in rows))
     failed_checks = list(dict.fromkeys(r["check"] for r in failures))
     counts = (f"{len(checks)} check{'s' if len(checks) != 1 else ''}, {len(scored) - len(failures)} of "
@@ -645,13 +683,13 @@ def checks_run(rows: list[dict], room: int) -> list[str]:
     items = []
     for file, own in files.items():
         scored = [r for r in own if r["ok"] is not None]
-        skips = [r for r in own if r["ok"] is None and r["what"] != LEFT_BEHIND]
+        skips = [r for r in own if r["ok"] is None and r["what"] not in NOTES]
         if not scored and skips:
             why = str(skips[0]["detail"]).removeprefix("skipped: ")
             items.append(f"- `{file}`: skipped ({why})")
         else:
             passed = sum(1 for r in scored if r["ok"])
-            note = next((f"; {r['detail']}" for r in own if r["what"] == LEFT_BEHIND), "")
+            note = "".join(f"; {r['detail']}" for r in own if r["what"] in NOTES)
             items.append(f"- `{file}`: {passed} of {len(scored)} rows passed{note}")
     many = len(items) > 10
     title = f"The {len(items)} check file{'s' if len(items) != 1 else ''} it ran"
@@ -2447,10 +2485,15 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
                 log(format_outcome(result, as_brief))
                 return results
             except (RuntimeError, TapirError, urllib.error.URLError) as exc:
+                # This Archicad is in no state to test (a dialog it shows at start, such as the project
+                # recovery after a crash, #3850; an add-on it did not take back): the rest of its pull
+                # requests wait for the next pass, and the next Archicad version is tested. Ending the
+                # whole pass here left every result at "(1 of 3 versions)", and auto-merge waited
+                # BOT_TEST_LAST_VERSION_HOURS for versions that never came.
                 result = outcome(pull, ac, "error", f"stopped - {exc}")
                 results.append(result)
                 log(format_outcome(result, as_brief))
-                return results
+                break
             results.append(result)
             log(format_outcome(result, as_brief))
     return results
