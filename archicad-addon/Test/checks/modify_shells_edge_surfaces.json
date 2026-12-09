@@ -167,8 +167,8 @@
         { "path": "detailsOfElements[0].details.bottomMaterial.attributeId.guid", "eq": "${surfA}", "name": "bottom surface written" },
         { "path": "detailsOfElements[0].details.materialsChained", "eq": false, "name": "chaining written" },
         { "path": "detailsOfElements[0].details.thickness", "approx": 0.2, "name": "thickness kept" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.attributeId.guid", "eq": "${surfA }", "name": "last side edge shows the side surface A (its own surface B was not kept)" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfA }", "name": "first side edge shows the side surface A" }
+        { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.attributeId.guid", "eq": "${surfA}", "name": "last side edge shows the side surface A (its own surface B was not kept)" },
+        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfA}", "name": "first side edge shows the side surface A" }
       ]
     }
   ]
