@@ -1,6 +1,6 @@
 {
   "title": "SetDetailsOfElements on a Detail or Worksheet marker refuses typeSpecificDetails (detailName, detailIdStr) instead of answering success, and refuses the Element ID, which Archicad does not keep for these markers (#1377, #3941)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.2.1",
   "requiresEmpty": [ "Detail", "Worksheet" ],
   "steps": [
     {
@@ -79,6 +79,7 @@
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${dm}" } }, { "elementId": { "guid": "${wm}" } } ] },
+      "save": { "id0": "detailsOfElements[0].id" },
       "expect": [
         { "path": "detailsOfElements[0].details.detailName", "eq": "TapirCheck SetDetails Detail", "name": "detail name kept" },
         { "path": "detailsOfElements[0].id", "ne": "TapirCheck refused", "name": "Element ID of the refused item not applied" },
@@ -106,7 +107,7 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${dm}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].id", "eq": "", "name": "Element ID still empty" },
+        { "path": "detailsOfElements[0].id", "eq": "${id0}", "name": "Element ID as before the refused write" },
         { "path": "detailsOfElements[0].details.detailIdStr", "eq": "TSD-1", "name": "reference ID kept" }
       ]
     }
