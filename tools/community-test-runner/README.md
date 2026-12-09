@@ -39,7 +39,10 @@ Archicad, check 2 of 6, step 37 of 160, quitting, putting the add-on back) with 
 taken, and **Stop now** ends it at the next safe point: between two steps, or while it waits for
 Archicad. The Archicad the test started is asked to quit and closed by force if it has not after a
 minute (`stopQuitTimeout`, never an Archicad that ran before the test), the add-on is put back
-and nothing is posted.
+and nothing is posted. With a Tapir that has `ShowScriptProgress`, the Archicad under test shows the
+same progress in its Tapir Palette (when the palette is open): a ring with the share of check files done over the
+Run button, `Tapir check 2 of 6: <check>` in place of the script list, and a red Stop button that stops the test
+as **Stop now** does.
 
 The runner only works while the Archicad it tests is closed, and never touches an open one: close
 Archicad and the next pass runs.
