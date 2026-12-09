@@ -1,6 +1,6 @@
 {
   "title": "CreateGraphicOverrideCombinations creates a combination of rules in the given order on every Archicad version, Archicad 25 and 26 included",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "minArchicad": "25",
   "steps": [
     {

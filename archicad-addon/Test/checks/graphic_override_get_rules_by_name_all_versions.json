@@ -1,6 +1,6 @@
 {
   "title": "GetGraphicOverrideRulesByName finds a rule by its name on every Archicad version, Archicad 25 and 26 included, and gives an error for a name no rule has",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "minArchicad": "25",
   "steps": [
     {

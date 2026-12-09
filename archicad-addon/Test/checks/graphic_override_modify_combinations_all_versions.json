@@ -1,6 +1,6 @@
 {
   "title": "ModifyGraphicOverrideCombinations replaces the rules of a combination in the given order and keeps its name on every Archicad version, Archicad 25 and 26 included",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "minArchicad": "25",
   "steps": [
     {

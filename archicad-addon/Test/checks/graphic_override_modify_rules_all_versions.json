@@ -1,6 +1,6 @@
 {
   "title": "ModifyGraphicOverrideRules changes the name and style of a rule in place on every Archicad version, Archicad 25 and 26 included",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "minArchicad": "25",
   "steps": [
     {
