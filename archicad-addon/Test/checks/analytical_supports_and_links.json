@@ -112,7 +112,305 @@
       ]
     },
     {
-      "id": "point support at the start of the first beam, line support along the second, pin support at the column's end vertex as GetAnalyticalSupports returns it",
+      "id": "pin support at the column's end vertex, alone, with only its type and member",
+      "command": "CreateAnalyticalSupports",
+      "params": {
+        "supports": [
+          {
+            "supportSettings": {
+              "supportType": "SimplePoint",
+              "supportValues": {
+                "xType": "Rigid", "yType": "Rigid", "zType": "Rigid",
+                "rxType": "Free", "ryType": "Free", "rzType": "Free"
+              },
+              "coordinateSystem": "Global"
+            },
+            "supportedMemberPartRef": { "elemGuid": { "guid": "${c1}" }, "partRefType": "EndVertex" }
+          }
+        ]
+      },
+      "save": {
+        "s3short": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "pin support on the column created from its short form" }
+      ]
+    },
+    {
+      "id": "update after the short-form pin support",
+      "command": "UpdateAnalyticalModel",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "read the short-form pin support",
+      "command": "GetAnalyticalSupports",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${s3short}" } }
+        ]
+      },
+      "expect": [
+        { "path": "supports[0].support.supportedMemberPartRef.elemGuid.guid", "eq": "${c1}", "name": "short-form pin support on the column" },
+        { "path": "supports[0].support.supportedMemberPartRef.partRefType", "eq": "EndVertex" },
+        { "path": "supports[0].support.supportSettings.supportValues.rxType", "eq": "Free" }
+      ]
+    },
+    {
+      "id": "delete the short-form pin support, so the column's end vertex is free again",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${s3short}" } } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "short-form pin support deleted" }
+      ]
+    },
+    {
+      "id": "pin support at the column's end vertex, alone, as GetAnalyticalSupports returns it",
+      "command": "CreateAnalyticalSupports",
+      "params": {
+        "supports": [
+          {
+            "supportSettings": {
+              "supportType": "SimplePoint",
+              "supportValues": {
+                "xType": "Rigid", "xValue": 0, "yType": "Rigid", "yValue": 0, "zType": "Rigid", "zValue": 0,
+                "rxType": "Free", "rxValue": 0, "ryType": "Free", "ryValue": 0, "rzType": "Free", "rzValue": 0
+              },
+              "coordinateSystem": "Global"
+            },
+            "supportedMemberPartRef": {
+              "elemGuid": { "guid": "${c1}" },
+              "partRefType": "EndVertex",
+              "partId": { "contourIdx": 0, "edgeOrVertexIdx": 0, "edgeFragmentIndex": 0 },
+              "customVertexData": { "customVertexCoord": { "x": 0, "y": 0, "z": 0 } },
+              "ratioEdgeData": { "ratioStart": 0, "ratioEnd": 0 }
+            }
+          }
+        ]
+      },
+      "save": {
+        "s3": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "pin support on the column created (#3606)" }
+      ]
+    },
+    {
+      "id": "point support at the start of the first beam, alone, with a custom rotation stiffness",
+      "command": "CreateAnalyticalSupports",
+      "params": {
+        "supports": [
+          {
+            "supportSettings": {
+              "supportType": "SimplePoint",
+              "supportValues": {
+                "xType": "Rigid", "yType": "Rigid", "zType": "Rigid",
+                "rxType": "Free", "ryType": "Custom", "ryValue": 1500.0, "rzType": "Free"
+              },
+              "coordinateSystem": "Global"
+            },
+            "supportedMemberPartRef": { "elemGuid": { "guid": "${b1}" }, "partRefType": "BegVertex" }
+          }
+        ]
+      },
+      "save": {
+        "s1": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "point support created" }
+      ]
+    },
+    {
+      "id": "update after the point supports",
+      "command": "UpdateAnalyticalModel",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "read the point supports",
+      "command": "GetAnalyticalSupports",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${s1}" } },
+          { "elementId": { "guid": "${b1}" } },
+          { "elementId": { "guid": "${s3}" } }
+        ]
+      },
+      "expect": [
+        { "path": "supports[2].support.supportSettings.supportValues.zType", "eq": "Rigid", "name": "pin support fixed in z" },
+        { "path": "supports[2].support.supportSettings.supportValues.rxType", "eq": "Free", "name": "pin support free to rotate" },
+        { "path": "supports[2].support.supportedMemberPartRef.elemGuid.guid", "eq": "${c1}", "name": "pin support on the column" },
+        { "path": "supports[2].support.supportedMemberPartRef.partRefType", "eq": "EndVertex" },
+        { "path": "supports[0].support.supportSettings.supportType", "eq": "SimplePoint" },
+        { "path": "supports[0].support.supportSettings.supportValues.ryType", "eq": "Custom" },
+        { "path": "supports[0].support.supportSettings.supportValues.ryValue", "approx": 1500.0, "tol": 0.01 },
+        { "path": "supports[0].support.supportSettings.supportValues.rxType", "eq": "Free" },
+        { "path": "supports[0].support.supportSettings.coordinateSystem", "eq": "Global" },
+        { "path": "supports[0].support.supportedMemberPartRef.partRefType", "eq": "BegVertex" },
+        { "path": "supports[0].geometry.coordinates[0].x", "approx": 640.0, "tol": 0.01, "name": "point support at the beam's start x" },
+        { "path": "supports[0].geometry.coordinates[0].y", "approx": 600.0, "tol": 0.01, "name": "point support at the beam's start y" },
+        { "path": "supports[1].error.code", "exists": true, "name": "a beam is no support" }
+      ]
+    },
+    {
+      "id": "support along the second beam's edge as the DevKit's StructuralAnalyticalModel_Test makes its line support (type SimplePoint, Global)",
+      "command": "CreateAnalyticalSupports",
+      "params": {
+        "supports": [
+          {
+            "supportSettings": {
+              "supportType": "SimplePoint",
+              "supportValues": {
+                "xType": "Free", "yType": "Rigid", "zType": "Rigid",
+                "rxType": "Free", "ryType": "Free", "rzType": "Free"
+              },
+              "coordinateSystem": "Global"
+            },
+            "supportedMemberPartRef": { "elemGuid": { "guid": "${b2}" }, "partRefType": "Edge" }
+          }
+        ]
+      },
+      "save": {
+        "s2dk": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "edge support created as the DevKit makes it" }
+      ]
+    },
+    {
+      "id": "delete the DevKit-style edge support, so the second beam's edge is free again",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${s2dk}" } } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "DevKit-style edge support deleted" }
+      ]
+    },
+    {
+      "id": "line support along the second beam, alone, in the Global coordinate system",
+      "command": "CreateAnalyticalSupports",
+      "params": {
+        "supports": [
+          {
+            "supportSettings": {
+              "supportType": "SingleLine",
+              "supportValues": {
+                "xType": "Free", "yType": "Rigid", "zType": "Rigid",
+                "rxType": "Free", "ryType": "Free", "rzType": "Free"
+              },
+              "coordinateSystem": "Global"
+            },
+            "supportedMemberPartRef": { "elemGuid": { "guid": "${b2}" }, "partRefType": "Edge" }
+          }
+        ]
+      },
+      "save": {
+        "s2g": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "Global line support created" }
+      ]
+    },
+    {
+      "id": "delete the Global line support, so the second beam's edge is free again",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${s2g}" } } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "Global line support deleted" }
+      ]
+    },
+    {
+      "id": "line support along the second beam, alone, in its Local coordinate system as the baseline sent it",
+      "command": "CreateAnalyticalSupports",
+      "params": {
+        "supports": [
+          {
+            "supportSettings": {
+              "supportType": "SingleLine",
+              "supportValues": {
+                "xType": "Free", "yType": "Rigid", "zType": "Rigid",
+                "rxType": "Free", "ryType": "Free", "rzType": "Free"
+              },
+              "coordinateSystem": "Local"
+            },
+            "supportedMemberPartRef": { "elemGuid": { "guid": "${b2}" }, "partRefType": "Edge" }
+          }
+        ]
+      },
+      "save": {
+        "s2": "elements[0].elementId.guid"
+      },
+      "expect": [
+        { "path": "elements", "len": 1 },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "line support created" }
+      ]
+    },
+    {
+      "id": "update after the line support",
+      "command": "UpdateAnalyticalModel",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "read the line support",
+      "command": "GetAnalyticalSupports",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${s2}" } }
+        ]
+      },
+      "expect": [
+        { "path": "supports[0].support.supportSettings.supportType", "eq": "SingleLine" },
+        { "path": "supports[0].support.supportSettings.supportValues.xType", "eq": "Free" },
+        { "path": "supports[0].support.supportSettings.coordinateSystem", "eq": "Local" },
+        { "path": "supports[0].support.supportedMemberPartRef.elemGuid.guid", "eq": "${b2}" },
+        { "path": "supports[0].support.supportedMemberPartRef.partRefType", "eq": "Edge" }
+      ]
+    },
+    {
+      "id": "delete the single supports, so each member part is free for the batch",
+      "command": "DeleteElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${s1}" } },
+          { "elementId": { "guid": "${s2}" } },
+          { "elementId": { "guid": "${s3}" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "point support deleted" },
+        { "path": "executionResults[1].success", "eq": true, "name": "line support deleted" },
+        { "path": "executionResults[2].success", "eq": true, "name": "pin support deleted" }
+      ]
+    },
+    {
+      "id": "all three supports in one call, as the baseline sent them (#3842)",
       "command": "CreateAnalyticalSupports",
       "params": {
         "supports": [
@@ -158,14 +456,15 @@
         ]
       },
       "save": {
-        "s1": "elements[0].elementId.guid",
-        "s2": "elements[1].elementId.guid",
-        "s3": "elements[2].elementId.guid"
+        "t1": "elements[0].elementId.guid",
+        "t2": "elements[1].elementId.guid",
+        "t3": "elements[2].elementId.guid"
       },
       "expect": [
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "point support created" },
-        { "path": "elements[1].elementId.guid", "exists": true, "name": "line support created" },
-        { "path": "elements[2].elementId.guid", "exists": true, "name": "pin support on the column created (#3606)" }
+        { "path": "elements", "len": 3, "name": "one result per support" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "point support created in the batch" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "line support created in the batch" },
+        { "path": "elements[2].elementId.guid", "exists": true, "name": "pin support on the column created in the batch" }
       ]
     },
     {
@@ -260,35 +559,27 @@
       ]
     },
     {
-      "id": "read the supports",
+      "id": "read the supports made in one call",
       "command": "GetAnalyticalSupports",
       "creates": false,
       "params": {
         "elements": [
-          { "elementId": { "guid": "${s1}" } },
-          { "elementId": { "guid": "${s2}" } },
-          { "elementId": { "guid": "${b1}" } },
-          { "elementId": { "guid": "${s3}" } }
+          { "elementId": { "guid": "${t1}" } },
+          { "elementId": { "guid": "${t2}" } },
+          { "elementId": { "guid": "${t3}" } }
         ]
       },
       "expect": [
-        { "path": "supports[3].support.supportSettings.supportValues.zType", "eq": "Rigid", "name": "pin support fixed in z" },
-        { "path": "supports[3].support.supportSettings.supportValues.rxType", "eq": "Free", "name": "pin support free to rotate" },
-        { "path": "supports[3].support.supportedMemberPartRef.elemGuid.guid", "eq": "${c1}", "name": "pin support on the column" },
-        { "path": "supports[3].support.supportedMemberPartRef.partRefType", "eq": "EndVertex" },
-        { "path": "supports[0].support.supportSettings.supportType", "eq": "SimplePoint" },
-        { "path": "supports[0].support.supportSettings.supportValues.ryType", "eq": "Custom" },
+        { "path": "supports[0].support.supportSettings.supportType", "eq": "SimplePoint", "name": "batch point support read back" },
         { "path": "supports[0].support.supportSettings.supportValues.ryValue", "approx": 1500.0, "tol": 0.01 },
-        { "path": "supports[0].support.supportSettings.supportValues.rxType", "eq": "Free" },
-        { "path": "supports[0].support.supportSettings.coordinateSystem", "eq": "Global" },
+        { "path": "supports[0].support.supportedMemberPartRef.elemGuid.guid", "eq": "${b1}" },
         { "path": "supports[0].support.supportedMemberPartRef.partRefType", "eq": "BegVertex" },
-        { "path": "supports[0].geometry.coordinates[0].x", "approx": 640.0, "tol": 0.01, "name": "point support at the beam's start x" },
-        { "path": "supports[0].geometry.coordinates[0].y", "approx": 600.0, "tol": 0.01, "name": "point support at the beam's start y" },
-        { "path": "supports[1].support.supportSettings.supportType", "eq": "SingleLine" },
-        { "path": "supports[1].support.supportSettings.supportValues.xType", "eq": "Free" },
-        { "path": "supports[1].support.supportSettings.coordinateSystem", "eq": "Local" },
+        { "path": "supports[1].support.supportSettings.supportType", "eq": "SingleLine", "name": "batch line support read back" },
+        { "path": "supports[1].support.supportedMemberPartRef.elemGuid.guid", "eq": "${b2}" },
         { "path": "supports[1].support.supportedMemberPartRef.partRefType", "eq": "Edge" },
-        { "path": "supports[2].error.code", "exists": true, "name": "a beam is no support" }
+        { "path": "supports[2].support.supportedMemberPartRef.elemGuid.guid", "eq": "${c1}", "name": "batch pin support read back on the column" },
+        { "path": "supports[2].support.supportedMemberPartRef.partRefType", "eq": "EndVertex" },
+        { "path": "supports[2].support.supportSettings.supportValues.rxType", "eq": "Free" }
       ]
     },
     {
@@ -366,6 +657,12 @@
     { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] } },
     { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${s2}" } } ] } },
     { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${s3}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${s3short}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${s2dk}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${s2g}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${t1}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${t2}" } } ] } },
+    { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${t3}" } } ] } },
     { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${c1}" } } ] } },
     { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${b1}" } } ] } },
     { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${b2}" } } ] } }
