@@ -701,3 +701,29 @@ GSErrCode ChangeElementId (const API_Guid& elementGuid, const GS::UniString& id)
 // so the caller is never told that an existing element does not exist (#2632). Must be called
 // inside an undoable command. Defined in CommandBase.cpp.
 GS::UniString DeleteUnfinishedElement (const API_Guid& elementGuid);
+
+// The model lives in the floor plan database, which the 3D window shows: with a section,
+// elevation, worksheet or layout current, ACAPI_ModelAccess_GenerateModelWithSeparateComponents
+// and ACAPI_ModelAccess_Get3DInfo fail with APIERR_BADDATABASE (#3573), ACAPI_Element_Create
+// refuses a morph, and the MEP create calls put the new element in that database instead of the
+// model. So the current database (not the visible window) is the floor plan while the scope
+// lives, unless the floor plan or the 3D window is current already, and the previous one is put
+// back on every exit path. GetError is the error of making the floor plan current, or NoError.
+// The constructor and destructor are defined in CommandBase.cpp, where MigrationHelper.hpp gives
+// the database calls their names before Archicad 27.
+class ModelDatabaseScope
+{
+public:
+    ModelDatabaseScope ();
+    ~ModelDatabaseScope ();
+
+    ModelDatabaseScope (const ModelDatabaseScope&) = delete;
+    ModelDatabaseScope& operator= (const ModelDatabaseScope&) = delete;
+
+    GSErrCode GetError () const { return error; }
+
+private:
+    API_DatabaseInfo    previousDatabase = {};
+    bool                switched = false;
+    GSErrCode           error = NoError;
+};
