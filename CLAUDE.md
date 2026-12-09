@@ -1121,7 +1121,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   or co-wrote (by its author or `Co-authored-by:` trailer), the marketplace scripts they shared, their tests
   and reports, their `Release-highlight:` lines and the parts of the repository they worked in. Much of Tapir is
   written with AI assistants, so a profile says what a person brought, never that they are a programmer (no
-  "built in C++"). Above those come up to three lines the person wrote, in `docs/community/profiles.json` (read by the
+  "built in C++"). A small symbol after each name, explained by a key under the list, gives their role:
+  maintainer (GitHub's `author_association` of their newest issue or pull request is OWNER, MEMBER or
+  COLLABORATOR, the workflows' trusted testers; "Maintainer since" in the profile is the month of the first
+  "Merge pull request" commit they made), contributor (a commit or merged pull request credits them) or member
+  (they reported or tested). Above those come up to three lines the person wrote, in `docs/community/profiles.json` (read by the
   page itself, so a merge shows them at once; `tools/check_site_lists.py` checks its form): a pull request
   changes only its own author's login there, which the review checks. It reads only what
   changed since the last run, from `community-state.json` next to it (the counts so far, the issues

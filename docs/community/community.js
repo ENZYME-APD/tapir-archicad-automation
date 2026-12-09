@@ -62,6 +62,10 @@
    the Release-highlight lines of their commits, in English like the release notes; "parts", the parts
    of the repository they wrote commits in (PARTS); and links to their GitHub profile and pull
    requests. The profile of a person listed under two names joins both.
+   "role" (maintainer: the repository's owner, the organisation's members and the collaborators, who may
+   merge; contributor: work of theirs is merged; member: they reported or tested) gives a small symbol after
+   the name, explained by a key under the list (#contributor-roles), and "maintainerSince" (the month of the
+   first pull request they merged) a line "Maintainer since ..." in the profile.
    When the file cannot be read, or a part of it does not look right, that part stays hidden: a
    number that can't be read is left out, not shown wrong. Every text shown is in the page's HTML
    (data-change, data-commit(s), data-report(s), data-test(s), data-chart-label, data-months and
@@ -650,6 +654,16 @@
         tests: 'Tests in Archicad', automation: 'Build and bots', website: 'Website'
     };
     var PROFILES_URL = 'profiles.json';
+    // Where a person stands (community.json's "role"), highest first; a small symbol after the name says it.
+    var ROLES = ['maintainer', 'contributor', 'member'];
+    var SVG_PATHS = {
+        // A shield with a check: may review and merge.
+        maintainer: ['M12 3l7 3v5c0 4.5-3 8-7 9.5C8 19 5 15.5 5 11V6z', 'M9 12l2 2 4-4'],
+        // A commit on its line: their work is in Tapir.
+        contributor: ['M3 12h5.5', 'M15.5 12H21', 'M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z'],
+        // A person: reports problems, tests changes.
+        member: ['M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8z', 'M4.5 20.5c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6']
+    };
 
     function strings (list) {
         return Array.isArray (list) ? list.filter (function (item) { return typeof item === 'string' && item.trim (); }) : [];
@@ -687,6 +701,14 @@
         addUnique (person.scripts, strings (entry.scripts));
         addUnique (person.highlights, strings (entry.highlights), PROFILE_HIGHLIGHTS);
         addUnique (person.parts, strings (entry.parts).filter (function (part) { return PARTS.hasOwnProperty (part); }), PROFILE_PARTS);
+        // A person listed under two names keeps the higher role, and the earliest month as maintainer.
+        if (ROLES.indexOf (entry.role) >= 0 && (!person.role || ROLES.indexOf (entry.role) < ROLES.indexOf (person.role))) {
+            person.role = entry.role;
+        }
+        if (typeof entry.maintainerSince === 'string' && MONTH_IN_DATA.test (entry.maintainerSince) &&
+                (!person.maintainerSince || entry.maintainerSince < person.maintainerSince)) {
+            person.maintainerSince = entry.maintainerSince;
+        }
         if (isCount (entry.assisted) && entry.assisted <= 100) {
             person.assisted = Math.max (person.assisted || 0, entry.assisted);
         }
@@ -732,7 +754,8 @@
             var person = people[key] || (people[key] = {
                 name: name, login: null, commits: 0, reports: 0, tests: 0, shownBy: -1, since: null, releases: 0,
                 commands: { built: { count: 0, areas: [] }, asked: { count: 0, areas: [] } },
-                components: { built: 0, asked: 0 }, scripts: [], highlights: [], parts: [], merged: 0, largest: [], assisted: null });
+                components: { built: 0, asked: 0 }, scripts: [], highlights: [], parts: [], merged: 0, largest: [], assisted: null,
+                role: null, maintainerSince: null });
             addProfile (person, entry);
             var counts = {};
             CONTRIBUTIONS.forEach (function (kind) {
@@ -776,6 +799,22 @@
         } catch (e) {
             return month;
         }
+    }
+
+    // The role's symbol: an svg the label beside it or the name's title explains (aria-hidden).
+    function roleIcon (role) {
+        var svg = document.createElementNS (SVG_NS, 'svg');
+        svg.setAttribute ('viewBox', '0 0 24 24');
+        svg.setAttribute ('width', '14');
+        svg.setAttribute ('height', '14');
+        svg.setAttribute ('aria-hidden', 'true');
+        svg.setAttribute ('class', 'role-icon role-' + role);
+        SVG_PATHS[role].forEach (function (d) {
+            var path = document.createElementNS (SVG_NS, 'path');
+            path.setAttribute ('d', d);
+            svg.appendChild (path);
+        });
+        return svg;
     }
 
     function element (tag, className, text) {
@@ -846,6 +885,9 @@
         own.slice (0, OWN_LINES).forEach (function (text) {
             line (text, 'own', 'en');
         });
+        if (person.role === 'maintainer' && person.maintainerSince) {
+            line (format (list.getAttribute ('data-maintainer-since'), { month: monthText (person.maintainerSince) }));
+        }
         if (person.merged > 0) {
             line (counted (list, 'merged', person.merged));
         }
@@ -960,6 +1002,15 @@
         people.forEach (function (person) {
             var item = document.createElement ('li');
             var name = element ('span', 'name', person.name);
+            if (person.role) {
+                // The symbol after the name; its word is read out with the name and shown as a tooltip.
+                var label = list.getAttribute ('data-role-' + person.role);
+                var badge = element ('span', 'role');
+                badge.title = list.getAttribute ('data-role-' + person.role + '-title') || label;
+                badge.appendChild (roleIcon (person.role));
+                badge.appendChild (element ('span', 'visually-hidden', label));
+                name.appendChild (badge);
+            }
             // Each count above 0 on its own, never their sum.
             var counts = document.createElement ('span');
             counts.className = 'counts';
@@ -988,6 +1039,16 @@
             }
             list.appendChild (item);
         });
+        // The key to the symbols, for the roles the list shows, as a tooltip is no help on a phone.
+        var key = document.getElementById ('contributor-roles');
+        key.textContent = '';
+        ROLES.filter (function (role) { return people.some (function (person) { return person.role === role; }); }).forEach (function (role) {
+            var entry = element ('span', 'role-key');
+            entry.appendChild (roleIcon (role));
+            entry.appendChild (document.createTextNode (list.getAttribute ('data-role-' + role + '-title') || list.getAttribute ('data-role-' + role)));
+            key.appendChild (entry);
+        });
+        key.hidden = !key.childNodes.length;
         box.hidden = people.length === 0;
         document.getElementById ('momentum-figures').hidden = shown === 0;
         momentum.hidden = shown === 0 && people.length === 0;

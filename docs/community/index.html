@@ -190,6 +190,7 @@
                 <div class="contributors" id="top-contributors" hidden>
                     <h3 data-i18n>Top contributors</h3>
                     <p class="contributors-note" data-i18n>Counted: commits (co-authors included), issues they reported that a merged fix closed, and pull requests they tested in Archicad (passed or failed). Tap a name to see what their work brought to Tapir. Much of Tapir is written with AI assistants, and each profile says how much of a person's work one wrote.</p>
+                    <p class="contributor-roles" id="contributor-roles" hidden></p>
                     <ol class="contributor-list"
                         data-commit="{count} commit" data-commits="{count} commits"
                         data-report="{count} report" data-reports="{count} reports"
@@ -223,9 +224,14 @@
                         data-assisted="{percent}% of their commits were written with an AI assistant such as Claude Code."
                         data-highlight="Release highlight: {text}"
                         data-work="Worked on"
+                        data-role-maintainer="Maintainer" data-role-contributor="Contributor" data-role-member="Member"
+                        data-role-maintainer-title="Maintainer: reviews and merges changes"
+                        data-role-contributor-title="Contributor: work merged into Tapir"
+                        data-role-member-title="Member: reports problems and tests changes"
+                        data-maintainer-since="Maintainer since {month}."
                         data-github="GitHub profile"
                         data-pulls="Their pull requests"
-                        data-i18n-attrs="data-commit data-commits data-report data-reports data-test data-tests data-since data-releases-one data-releases-many data-built-commands-one data-built-commands-many data-built-commands-plain-one data-built-commands-plain-many data-asked-commands-one data-asked-commands-many data-asked-commands-plain-one data-asked-commands-plain-many data-built-components-one data-built-components-many data-asked-components-one data-asked-components-many data-scripts-one data-scripts-many data-more-one data-more-many data-tested-one data-tested-many data-reported-one data-reported-many data-merged-one data-merged-many data-largest data-assisted data-highlight data-work data-github data-pulls"></ol>
+                        data-i18n-attrs="data-role-maintainer data-role-contributor data-role-member data-role-maintainer-title data-role-contributor-title data-role-member-title data-maintainer-since data-commit data-commits data-report data-reports data-test data-tests data-since data-releases-one data-releases-many data-built-commands-one data-built-commands-many data-built-commands-plain-one data-built-commands-plain-many data-asked-commands-one data-asked-commands-many data-asked-commands-plain-one data-asked-commands-plain-many data-built-components-one data-built-components-many data-asked-components-one data-asked-components-many data-scripts-one data-scripts-many data-more-one data-more-many data-tested-one data-tested-many data-reported-one data-reported-many data-merged-one data-merged-many data-largest data-assisted data-highlight data-work data-github data-pulls"></ol>
                 </div>
             </section>
         </div>
