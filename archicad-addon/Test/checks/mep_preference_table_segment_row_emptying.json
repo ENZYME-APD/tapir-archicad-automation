@@ -1,0 +1,167 @@
+{
+  "title": "MEP preference tables: which way of emptying a pipe segment table row Archicad accepts (one of two rows by reference id, the only row by index, the only row by reference id) (#3874)",
+  "minTapir": "1.8.1",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "pipe reference set",
+      "command": "GetMEPPreferenceTables",
+      "creates": false,
+      "params": { "domain": "Piping" },
+      "save": { "ref0": "referenceSet.referenceIds[0]", "ref1": "referenceSet.referenceIds[1]" },
+      "expect": [
+        { "path": "referenceSet.referenceIds[0]", "exists": true, "name": "the reference set has a first reference id" },
+        { "path": "referenceSet.referenceIds[1]", "exists": true, "name": "the reference set has a second reference id" }
+      ]
+    },
+    {
+      "id": "case 1: add a segment table",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": {
+        "domain": "Piping",
+        "tablesToAdd": [ { "type": "Segment", "name": "Tapir check emptying two rows" } ]
+      },
+      "save": { "segTwo": "addedTables[0].guid" },
+      "expect": [
+        { "path": "addedTables[0].guid", "exists": true, "name": "table added" }
+      ]
+    },
+    {
+      "id": "case 1: set two rows",
+      "command": "SetMEPPreferenceTableRows",
+      "creates": false,
+      "params": {
+        "tableId": { "guid": "${segTwo}" },
+        "rows": [
+          { "key": { "referenceId": "${ref0}" }, "values": { "diameter": 0.05, "wallThickness": 0.003, "description": "Tapir check row 0" } },
+          { "key": { "referenceId": "${ref1}" }, "values": { "diameter": 0.07, "wallThickness": 0.004, "description": "Tapir check row 1" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true },
+        { "path": "executionResults[1].success", "eq": true }
+      ]
+    },
+    {
+      "id": "case 1: empty one of two rows by reference id",
+      "command": "DeleteMEPPreferenceTableRows",
+      "creates": false,
+      "params": { "tableId": { "guid": "${segTwo}" }, "keys": [ { "referenceId": "${ref1}" } ] },
+      "expect": [
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no error (the message if there is one)" },
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "case 1: read both rows",
+      "command": "GetMEPPreferenceTableRows",
+      "creates": false,
+      "params": { "tableId": { "guid": "${segTwo}" }, "keys": [ { "referenceId": "${ref0}" }, { "referenceId": "${ref1}" } ] },
+      "expect": [
+        { "path": "rows[0].valid", "eq": true, "name": "the other row is still valid" },
+        { "path": "rows[1].valid", "ne": true, "name": "the emptied row is no longer valid" }
+      ]
+    },
+    {
+      "id": "case 2: add a segment table",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": {
+        "domain": "Piping",
+        "tablesToAdd": [ { "type": "Segment", "name": "Tapir check emptying by index" } ]
+      },
+      "save": { "segIndex": "addedTables[0].guid" },
+      "expect": [
+        { "path": "addedTables[0].guid", "exists": true, "name": "table added" }
+      ]
+    },
+    {
+      "id": "case 2: set its only row",
+      "command": "SetMEPPreferenceTableRows",
+      "creates": false,
+      "params": {
+        "tableId": { "guid": "${segIndex}" },
+        "rows": [
+          { "key": { "referenceId": "${ref0}" }, "values": { "diameter": 0.05, "wallThickness": 0.003, "description": "Tapir check row" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "case 2: empty the only row by index",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": {
+        "domain": "Piping",
+        "tables": [ { "guid": "${segIndex}", "rows": [ { "index": 0, "delete": true } ] } ]
+      },
+      "expect": [
+        { "path": "tables[0].error.message", "exists": false, "name": "no error (the message if there is one)" },
+        { "path": "tables[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "case 2: read the row",
+      "command": "GetMEPPreferenceTableRows",
+      "creates": false,
+      "params": { "tableId": { "guid": "${segIndex}" }, "keys": [ { "referenceId": "${ref0}" } ] },
+      "expect": [
+        { "path": "rows[0].valid", "ne": true, "name": "the emptied row is no longer valid" }
+      ]
+    },
+    {
+      "id": "case 3 (reported): add a segment table",
+      "command": "ModifyMEPPreferenceTables",
+      "creates": false,
+      "params": {
+        "domain": "Piping",
+        "tablesToAdd": [ { "type": "Segment", "name": "Tapir check emptying the only row" } ]
+      },
+      "save": { "segOne": "addedTables[0].guid" },
+      "expect": [
+        { "path": "addedTables[0].guid", "exists": true, "name": "table added" }
+      ]
+    },
+    {
+      "id": "case 3 (reported): set its only row",
+      "command": "SetMEPPreferenceTableRows",
+      "creates": false,
+      "params": {
+        "tableId": { "guid": "${segOne}" },
+        "rows": [
+          { "key": { "referenceId": "${ref0}" }, "values": { "diameter": 0.05, "wallThickness": 0.003, "description": "Tapir check row" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "case 3 (reported): empty the only row by reference id",
+      "command": "DeleteMEPPreferenceTableRows",
+      "creates": false,
+      "params": { "tableId": { "guid": "${segOne}" }, "keys": [ { "referenceId": "${ref0}" } ] },
+      "expect": [
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no error (the message if there is one)" },
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "case 3 (reported): read the row",
+      "command": "GetMEPPreferenceTableRows",
+      "creates": false,
+      "params": { "tableId": { "guid": "${segOne}" }, "keys": [ { "referenceId": "${ref0}" } ] },
+      "expect": [
+        { "path": "rows[0].valid", "ne": true, "name": "the emptied row is no longer valid" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ModifyMEPPreferenceTables", "params": { "domain": "Piping", "tablesToDelete": [ "${segTwo}" ] } },
+    { "command": "ModifyMEPPreferenceTables", "params": { "domain": "Piping", "tablesToDelete": [ "${segIndex}" ] } },
+    { "command": "ModifyMEPPreferenceTables", "params": { "domain": "Piping", "tablesToDelete": [ "${segOne}" ] } }
+  ]
+}
