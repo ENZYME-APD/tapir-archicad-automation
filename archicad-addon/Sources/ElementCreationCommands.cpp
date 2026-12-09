@@ -6471,6 +6471,20 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetRawResponseSchema () const
     })";
 }
 
+// Moves the label's text or symbol, which sits at the end of the leader line.
+static void MoveLabelTextOrSymbol (API_LabelType& label, double dx, double dy, API_Element* mask)
+{
+    if (label.labelClass == APILblClass_Text) {
+        label.u.text.loc.x += dx;
+        label.u.text.loc.y += dy;
+        ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.text.loc);
+    } else {
+        label.u.symbol.pos.x += dx;
+        label.u.symbol.pos.y += dy;
+        ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.pos);
+    }
+}
+
 static void ShiftLabel (API_LabelType& label, double dx, double dy, API_Element* mask)
 {
     label.begC.x += dx;
@@ -6482,15 +6496,7 @@ static void ShiftLabel (API_LabelType& label, double dx, double dy, API_Element*
     ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, begC);
     ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, midC);
     ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, endC);
-    if (label.labelClass == APILblClass_Text) {
-        label.u.text.loc.x += dx;
-        label.u.text.loc.y += dy;
-        ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.text.loc);
-    } else {
-        label.u.symbol.pos.x += dx;
-        label.u.symbol.pos.y += dy;
-        ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.pos);
-    }
+    MoveLabelTextOrSymbol (label, dx, dy, mask);
 }
 
 // A label without a leader line sits at its begin point, but Archicad places it from its text or
@@ -6529,73 +6535,124 @@ static GS::Optional<GS::UniString> PlaceLabelWithoutLeaderLineAtBegC (const API_
 }
 
 // The points a label with a leader line must have after ModifyLabels: the given ones, the others as
-// they were. Archicad 30 (German template) laid such a label out again after the change: re-pointing
-// its begin moved the mid and end points with it, and moving all three left the mid and end off by
-// the label's end - begin vector, while answering NoError (#3868). The label is read back and, when a
-// point is off, set again once (the text or symbol moving with the end point, as in ModifyLabels); a
-// point Archicad still does not keep is an error. A square root leader line's mid point is Archicad's
-// own (it follows from squareRootAngle), so it is not compared.
+// they were. Archicad 30 (German template) laid such a label out again after the change, answering
+// NoError (#3868): re-pointing its begin alone moved the mid and end points with it, and every change
+// of all three points with the text or symbol moved (as ModifyLabels and the DevKit's Element_Test
+// move a label) stored the mid and end points off by the end - begin vector that was sent, also when
+// the same points were sent again (the AC30 German test of #3869). So the label is read back and,
+// while a point is off, set again in other ways, each read back: the three points without moving the
+// text or symbol; then one point per change, begin first; then once more with the text or symbol,
+// the mid and end points sent half the end - begin vector nearer, which that layout moves to where
+// they were wanted. A point Archicad still does not keep is an error. A square root leader line's
+// mid point is Archicad's own (it follows from squareRootAngle), so it is not compared.
 static GS::Optional<GS::UniString> KeepLabelLeaderLinePoints (const API_Guid& labelGuid, const API_Coord& wantedBegC, const API_Coord& wantedMidC, const API_Coord& wantedEndC)
 {
     const auto isAt = [] (const API_Coord& c, const API_Coord& wanted) {
         const double tolerance = 1e-5;
         return std::fabs (c.x - wanted.x) <= tolerance && std::fabs (c.y - wanted.y) <= tolerance;
     };
-    for (int attempt = 0; attempt < 2; ++attempt) {
+    bool hasLeaderLine = true;
+    bool begKept = false;
+    bool midKept = false;
+    bool endKept = false;
+    const auto readBack = [&] () -> GSErrCode {
         API_Element placed = {};
         placed.header.guid = labelGuid;
-        if (ACAPI_Element_Get (&placed) != NoError) {
-            return GS::UniString ("The label could not be read back after the change.");
+        const GSErrCode getErr = ACAPI_Element_Get (&placed);
+        if (getErr != NoError) {
+            return getErr;
         }
-        if (!placed.label.hasLeaderLine) {
-            return GS::NoValue;
-        }
-        const bool midIsArchicads = placed.label.leaderShape == API_SquareRoot;
-        const bool begKept = isAt (placed.label.begC, wantedBegC);
-        const bool midKept = midIsArchicads || isAt (placed.label.midC, wantedMidC);
-        const bool endKept = isAt (placed.label.endC, wantedEndC);
-        if (begKept && midKept && endKept) {
-            return GS::NoValue;
-        }
-        if (attempt == 1) {
-            GS::UniString points;
-            const auto addPoint = [&points] (bool kept, const char* name) {
-                if (!kept) {
-                    points += points.IsEmpty () ? "" : ", ";
-                    points += name;
-                }
-            };
-            addPoint (begKept, "begCoordinate");
-            addPoint (midKept, "midCoordinate");
-            addPoint (endKept, "endCoordinate");
-            return GS::UniString (GS::UniString ("Archicad did not keep the leader line's points where they were given (or, when not given, where they were): ") + points + " moved. The label's other changes were made.");
+        hasLeaderLine = placed.label.hasLeaderLine;
+        begKept = isAt (placed.label.begC, wantedBegC);
+        midKept = placed.label.leaderShape == API_SquareRoot || isAt (placed.label.midC, wantedMidC);
+        endKept = isAt (placed.label.endC, wantedEndC);
+        return NoError;
+    };
+    // Sets the points given (nullptr: left alone) in one change; the text or symbol moves with the end point when asked.
+    const auto setPoints = [&labelGuid] (const API_Coord* begC, const API_Coord* midC, const API_Coord* endC, bool moveTextOrSymbol) -> GSErrCode {
+        API_Element placed = {};
+        placed.header.guid = labelGuid;
+        const GSErrCode getErr = ACAPI_Element_Get (&placed);
+        if (getErr != NoError) {
+            return getErr;
         }
         API_Element mask = {};
         ACAPI_ELEMENT_MASK_CLEAR (mask);
-        const double dx = wantedEndC.x - placed.label.endC.x;
-        const double dy = wantedEndC.y - placed.label.endC.y;
-        placed.label.begC = wantedBegC;
-        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, begC);
-        if (!midIsArchicads) {
-            placed.label.midC = wantedMidC;
+        if (begC != nullptr) {
+            placed.label.begC = *begC;
+            ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, begC);
+        }
+        if (midC != nullptr && placed.label.leaderShape != API_SquareRoot) {
+            placed.label.midC = *midC;
             ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, midC);
         }
-        placed.label.endC = wantedEndC;
-        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, endC);
-        if (placed.label.labelClass == APILblClass_Text) {
-            placed.label.u.text.loc.x += dx;
-            placed.label.u.text.loc.y += dy;
-            ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, u.text.loc);
+        if (endC != nullptr) {
+            if (moveTextOrSymbol) {
+                MoveLabelTextOrSymbol (placed.label, endC->x - placed.label.endC.x, endC->y - placed.label.endC.y, &mask);
+            }
+            placed.label.endC = *endC;
+            ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, endC);
+        }
+        return ACAPI_Element_Change (&placed, &mask, nullptr, 0, true);
+    };
+
+    API_Coord half = {};
+    half.x = (wantedEndC.x - wantedBegC.x) / 2.0;
+    half.y = (wantedEndC.y - wantedBegC.y) / 2.0;
+    API_Coord compensatedMidC = {};
+    compensatedMidC.x = wantedMidC.x - half.x;
+    compensatedMidC.y = wantedMidC.y - half.y;
+    API_Coord compensatedEndC = {};
+    compensatedEndC.x = wantedBegC.x + half.x;
+    compensatedEndC.y = wantedBegC.y + half.y;
+
+    bool refused = false;
+    const int wayCount = 3;
+    for (int way = 0; way <= wayCount; ++way) {
+        if (readBack () != NoError) {
+            return GS::UniString ("The label could not be read back after the change.");
+        }
+        if (!hasLeaderLine || (begKept && midKept && endKept)) {
+            return GS::NoValue;
+        }
+        if (way == wayCount) {
+            break;
+        }
+        GSErrCode changeErr = NoError;
+        if (way == 0) {
+            changeErr = setPoints (&wantedBegC, &wantedMidC, &wantedEndC, false);
+        } else if (way == 1) {
+            changeErr = setPoints (&wantedBegC, nullptr, nullptr, false);
+            if (changeErr == NoError) {
+                changeErr = setPoints (nullptr, &wantedMidC, nullptr, false);
+            }
+            if (changeErr == NoError) {
+                changeErr = setPoints (nullptr, nullptr, &wantedEndC, false);
+            }
         } else {
-            placed.label.u.symbol.pos.x += dx;
-            placed.label.u.symbol.pos.y += dy;
-            ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, u.symbol.pos);
+            changeErr = setPoints (&wantedBegC, &compensatedMidC, &compensatedEndC, true);
         }
-        if (ACAPI_Element_Change (&placed, &mask, nullptr, 0, true) != NoError) {
-            return GS::UniString ("Archicad did not keep the leader line's points where they were given, and refused to set them again. The label's other changes were made.");
-        }
+        refused = refused || changeErr != NoError;
     }
-    return GS::NoValue;
+
+    GS::UniString points;
+    const auto addPoint = [&points] (bool kept, const char* name) {
+        if (!kept) {
+            points += points.IsEmpty () ? "" : ", ";
+            points += name;
+        }
+    };
+    addPoint (begKept, "begCoordinate");
+    addPoint (midKept, "midCoordinate");
+    addPoint (endKept, "endCoordinate");
+    GS::UniString message ("Archicad did not keep the leader line's points where they were given (or, when not given, where they were): ");
+    message += points;
+    message += " moved";
+    if (refused) {
+        message += ", and refused some of the changes that set them again";
+    }
+    message += ". The label's other changes were made.";
+    return message;
 }
 
 // Whether the label's arrowhead is shown: arrowVisibility from Archicad 29; before it the arrowhead
@@ -6725,15 +6782,7 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
                 const double dy = newEndC.y - element.label.endC.y;
                 element.label.endC = newEndC;
                 ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, endC);
-                if (element.label.labelClass == APILblClass_Text) {
-                    element.label.u.text.loc.x += dx;
-                    element.label.u.text.loc.y += dy;
-                    ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, u.text.loc);
-                } else {
-                    element.label.u.symbol.pos.x += dx;
-                    element.label.u.symbol.pos.y += dy;
-                    ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, u.symbol.pos);
-                }
+                MoveLabelTextOrSymbol (element.label, dx, dy, &mask);
             }
 
             API_ElementMemo memo = {};
