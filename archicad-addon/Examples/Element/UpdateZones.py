@@ -1,6 +1,6 @@
 """Updates the first zone of the project (geometry, Zone Stamp and connected elements) with UpdateZones.
 
-Changes the zone, as Design > Update Zones does. Archicad updates it right after the command has returned and clears the selection.
+Changes the zone, as Design > Update Zones does. Archicad updates it right after the command has returned; Archicad 30 may leave it selected.
 """
 import aclib
 
