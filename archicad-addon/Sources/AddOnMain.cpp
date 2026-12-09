@@ -25,6 +25,7 @@
 #include "ShareDialog.hpp"
 
 #include "ApplicationCommands.hpp"
+#include "AppCommandCommands.hpp"
 #include "BatchCommands.hpp"
 #include "ScriptUICommands.hpp"
 #include "DialogCommands.hpp"
@@ -357,13 +358,21 @@ GSErrCode Initialize (void)
             applicationCommands, "1.3.1",
             "Changes the current (active) window to the given window. A databaseId on its own is enough; the window type is taken from the database. The databaseId of a worksheet or detail whose window was never opened opens its Project Map item instead (from Archicad 27). With windowType 'FloorPlan' and a storyIndex it also activates that story on the floor plan. windowType 'Report' on its own opens the Session Report window (from Archicad 26); its text cannot be read through the Archicad API."
         );
+        err |= RegisterCommand<GetAppCommandsCommand> (
+            applicationCommands, "2.2.1",
+            "Lists Archicad's menu commands (its command table, the commands of add-ons included) with their id, menu text, category, whether they are enabled or ticked now and whether they open a dialog, optionally only those whose text contains a given text. ExecuteAppCommand runs one by its id."
+        );
+        err |= RegisterCommand<ExecuteAppCommandCommand> (
+            applicationCommands, "2.2.1",
+            "Runs one of Archicad's menu commands by the id GetAppCommands returns, as a click on its menu item would, e.g. Undo, Redo or Window > Close Tab (the current tab). Archicad runs it after answering, so the next call sees its result. Given the menu text GetAppCommands returned (e.g. 'Undo Create Morph'), it runs the command only while the text is still the same, so an Undo can't take back another script's step. A command that is not enabled now, or whose menu text ends with an ellipsis because it opens a dialog, is refused, and so are File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, Close Tab while the Floor Plan is current (its tab is the project window) and any command while a dialog is open: a modal dialog would stop Archicad answering any call until someone closes it."
+        );
         err |= RegisterCommand<GetContainingDatabasesCommand> (
             applicationCommands, "1.7.3",
             "Returns the database (window type, database id and name) that contains each of the given elements, from any database, not only the current one. Pass the windowType and databaseId to ChangeWindow to open it, for example to find an element placed on a layout."
         );
         err |= RegisterCommand<CloseWindowsCommand> (
             applicationCommands, "1.8.0",
-            "Closes the windows of the given databases (for example layouts, sections or details opened earlier with ChangeWindow), with one execution result per window; a window Archicad cannot close gets a failed result. Requires Archicad 27 or later."
+            "Closes the windows of the given databases, with one execution result per window. The Archicad API only closes the text and drawing windows an add-on opened itself, so the floor plan, 3D, section, elevation, detail, worksheet, layout and other Archicad windows (also those opened with ChangeWindow) get a failed result that says so; close those in Archicad. Requires Archicad 27 or later."
         );
         err |= RegisterCommand<RebuildCurrentDatabaseCommand> (
             applicationCommands, "1.8.0",
@@ -746,7 +755,7 @@ GSErrCode Initialize (void)
         CommandGroup elementCommands ("Element Commands");
         err |= RegisterCommand<GetSelectedElementsCommand> (
             elementCommands, "0.1.0",
-            "Gets the list of the currently selected elements."
+            "Gets the list of the currently selected elements, of every type, MEP elements among them: the built-in API.GetSelectedElements leaves MEP elements out (an empty list while only an MEP route is selected)."
         );
         err |= RegisterCommand<GetElementsByTypeCommand> (
             elementCommands, "1.0.7",
@@ -754,7 +763,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetAllElementsCommand> (
             elementCommands, "1.0.7",
-            "Returns the identifier of all elements on the plan. Use the optional filter parameter for filtering. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless the IncludeSubElemObjects filter is given. Without databases it lists the current database: in a section or elevation window the model elements that the window shows (and its own 2D elements); pass the floor plan's database (GetDatabases) to list every model element."
+            "Returns the identifier of all elements on the plan. Use the optional filter parameter for filtering. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless the IncludeSubElemObjects filter is given. Without databases it lists the current database: in a section or elevation window the model elements that the window shows (and its own 2D elements); pass the floor plan's database (GetDatabases) to list every model element. MEP elements are listed too, which the built-in API.GetAllElements leaves out."
         );
         err |= RegisterCommand<GetModelSummaryCommand> (
             elementCommands, "2.2.0",
@@ -1050,7 +1059,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetCollisionsCommand> (
             elementCommands, "1.2.2",
-            "Detect collisions between the given two groups of elements."
+            "Detect collisions between the given two groups of elements. The answer is the same from any window: it is computed in the floor plan under the first renovation filter of the project that shows every given element (with wall joins and priority-based cuts, which Archicad leaves out on a Layout and under a filter that hides one of the elements), and every window keeps its renovation filter; it fails when no filter of the project shows every element. With a Layout, Worksheet or Detail in front, or a section, elevation or 3D document that is not Auto-rebuild Model, the plan's filter can't be changed (Archicad opens a modal warning), so the answer is the plan's under its own filter, and the command fails when that filter hides one of the elements."
         );
         err |= RegisterCommand<HighlightElementsCommand> (
             elementCommands, "1.0.3",
@@ -1102,7 +1111,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<DeleteElementsCommand> (
             elementCommands, "1.2.1",
-            "Deletes elements, each in the database that contains it (the floor plan, a section, a worksheet, a layout, ...), whichever window is the current one; the current window stays. The zones of the call are deleted before all the other elements, so an automatic zone deleted together with its bounding walls is gone before its boundary is; deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found' dialog, which blocks the command until someone clicks it in Archicad. Returns an execution result for each input element: an element that could not be deleted (for example because its layer is locked) or a guid that is not in the project gets a failed execution result instead of being skipped silently, and does not stop the other elements from being deleted. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each element that passes the checks made before deleting gets wouldDelete, so a script can preview a deletion before making it."
+            "Deletes elements, each in the database that contains it (the floor plan, a section, a worksheet, a layout, ...), whichever window is the current one; the current window stays. An element the renovation filter of the current window hides (a New element on an existing-state plan), which Archicad would silently keep, is deleted under another of the project's renovation filters that shows it, and the window gets its own filter back; with none that shows it, or in a section, elevation or 3D document that does not rebuild itself, it gets a failed execution result that says so. The zones of the call are deleted before all the other elements, so an automatic zone deleted together with its bounding walls is gone before its boundary is; deleting the boundary of an automatic zone without the zone itself can open Archicad's modal 'No closed polygon found' dialog, which blocks the command until someone clicks it in Archicad. Returns an execution result for each input element: an element that could not be deleted (for example because its layer is locked) or a guid that is not in the project gets a failed execution result instead of being skipped silently, and does not stop the other elements from being deleted. With dryRun true nothing is deleted and no undo step is created: the response has dryRun set to true, and each element that passes the checks made before deleting gets wouldDelete, so a script can preview a deletion before making it."
         );
         err |= RegisterCommand<DeleteSelectedElementsCommand> (
             elementCommands, "1.7.3",
@@ -1626,7 +1635,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetModelExtentCommand> (
             elementCommands, "2.0.0",
-            "Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in Window would show. Archicad gives it from the 3D window; from other windows, such as the floor plan, the command reads it from the 3D model database without changing the visible window, and fails, saying so, when Archicad still refuses."
+            "Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in Window would show. Archicad gives it from the 3D window; from other windows, such as the floor plan, the command reads it from the 3D model database, or, where Archicad refuses that, opens the 3D window for the moment it reads it and then makes the previous window current again; it fails, saying so, when Archicad still refuses."
         );
         err |= RegisterCommand<AddElementNotificationClientCommand> (
             elementCommands, "1.2.8",
@@ -1747,8 +1756,9 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateFavoritesFromElementsCommand> (
             favoritesCommands, "1.1.2",
-            "Create favorites from the given elements. From Archicad 29 an MEP route (Duct, Pipe or Cable Carrier) "
-            "gives a Favorite of its settings too; its folder must exist."
+            "Create favorites from the given elements. From Archicad 29 also from MEP elements (routes, terminals, accessories, "
+            "equipment, fittings, flexible segments, branches and take-offs; from Archicad 30 also electrical panels and devices), "
+            "with the settings Pick Up Parameters takes from them, a route's with its segment and node settings; for those the folder must exist."
         );
         err |= RegisterCommand<ImportFavoritesCommand> (
             favoritesCommands, "1.5.0",
@@ -1787,7 +1797,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<UpdateFavoritesFromElementsCommand> (
             favoritesCommands, "1.5.4",
-            "Update existing favorites from the given elements."
+            "Update existing favorites from the given elements. From Archicad 29 also from MEP elements, as CreateFavoritesFromElements."
         );
         err |= RegisterCommand<RenameFavoritesCommand> (
             favoritesCommands, "1.5.4",
@@ -3718,7 +3728,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateAnalyticalLoadCombinationsCommand> (
             analyticalCommands, "1.8.0",
-            "Creates structural analysis load combinations, optionally with their load factors, in one undo step and returns their identifiers. The combination type is available from Archicad 27."
+            "Creates structural analysis load combinations, optionally with their load factors, in one undo step and returns their identifiers. The combination type is available from Archicad 27. nationalStandard is only accepted for the ANS category and type not for ANS and ALS, as Archicad keeps them only there. A combination is read back after it is created; when Archicad did not keep its nationalStandard or type, it is deleted again and its item is an error."
         );
         err |= RegisterCommand<DeleteAnalyticalLoadGroupsCommand> (
             analyticalCommands, "1.8.0",
@@ -3915,6 +3925,10 @@ GSErrCode Initialize (void)
         err |= RegisterCommand<GetAddOnStartupStatisticsCommand> (
             developerCommands, "2.2.0",
             "Returns how long Archicad took to load the add-on: its Initialize and, within it, the registration of the commands, during which Archicad reads the schemas of each. With measureSchemaLoading it also measures, in this Archicad, how long Archicad's JSON module takes to read the input schemas of every command written as builds before the compact schemas gave them to Archicad and as the compact text it gets now. It also returns what the palette's last download of its script repositories sent and got, and with measureScriptDownload downloads them twice into a scratch folder, to compare how long Archicad waited for the download before #3390 (every file, on the main thread) with how long it waits since #3395 (only what changed, on a thread of its own) and now that the add-on carries the built-in scripts (no request). It also returns how the built-in scripts were written out from the add-on when they were last listed, and the onlineChecks setting with what this start did online. Used by Tapir developers and the community test runner's checks."
+        );
+        err |= RegisterCommand<TestProgressRingCommand> (
+            developerCommands, "2.2.1",
+            "Counts for a few seconds while the Tapir Palette shows the count as a progress ring over its Run button, what runs over the script pop-up and a red Stop button over the star, so that a tester can see whether Archicad repaints the palette while a command keeps its main thread and whether Esc and the Stop button stop the command (#2193). Returns the steps counted and what stopped them. Used by Tapir developers and testers."
         );
         AddCommandGroup (developerCommands);
     }

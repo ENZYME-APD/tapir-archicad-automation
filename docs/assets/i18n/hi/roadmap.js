@@ -67,6 +67,8 @@
     '1 change': '1 बदलाव',
     '{count} changes': '{count} बदलाव',
     'The new commands': 'नए कमांड',
+    'Show 1 more': '1 और दिखाएँ',
+    'Show {count} more': '{count} और दिखाएँ',
     // Recently shipped
     'Recently shipped': 'हाल में release हुआ',
     'Already <em>here.</em>': 'पहले से <em>मौजूद।</em>',

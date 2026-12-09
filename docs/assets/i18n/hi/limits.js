@@ -64,6 +64,8 @@
     'Move the lines or the arc of an angle dimension': 'किसी angle dimension की lines या arc को खिसकाना',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'उसे हटाएँ और <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> से फिर से बनाएँ।',
+    'Give the texts of a level or radial dimension a leader line':
+        'किसी level या radial dimension के texts को leader line देना',
     'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
         'किसी linear dimension का Static dimension checkbox या layered element options (total, core, reference line) बदलना',
     'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
@@ -208,6 +210,10 @@
     'Read the text of the Session Report window': 'Session Report window का text पढ़ना',
     'Open the window for the user with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> and windowType \'Report\' (from Archicad 26).':
         'User के लिए window को <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> और windowType \'Report\' से खोलें (Archicad 26 से)।',
+    'Close a window or tab of Archicad, such as a layout, section or worksheet':
+        'Archicad की कोई window या tab बंद करना, जैसे layout, section या worksheet',
+    'Close it in Archicad. A script can switch to another window with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a>; <a href="../archicad-addon/#CloseWindows">CloseWindows</a> says the window cannot be closed.':
+        'उसे Archicad में बंद करें। Script <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> से दूसरी window पर जा सकता है; <a href="../archicad-addon/#CloseWindows">CloseWindows</a> बताता है कि window बंद नहीं की जा सकती।',
     'Get the outcome of an Action Center check': 'Action Center check का नतीजा पाना',
     'Run the check with <a href="../archicad-addon/#RunActionCenterChecks">RunActionCenterChecks</a>; Archicad shows the Action Center when it found an issue. For the hotlink check, read the state of each source with <a href="../archicad-addon/#GetHotlinkSourceStatus">GetHotlinkSourceStatus</a> (from Archicad 27).':
         'Check को <a href="../archicad-addon/#RunActionCenterChecks">RunActionCenterChecks</a> से चलाएँ; कोई समस्या मिलने पर Archicad Action Center दिखाता है। Hotlink check के लिए, हर source की स्थिति <a href="../archicad-addon/#GetHotlinkSourceStatus">GetHotlinkSourceStatus</a> से पढ़ें (Archicad 27 से)।',

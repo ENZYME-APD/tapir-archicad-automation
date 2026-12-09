@@ -2755,6 +2755,12 @@ GS::ObjectState CreateMEPRoutingElementsCommand::Execute (const GS::ObjectState&
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
     const Stories stories = GetStories ();
 
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create a routing element, so nothing was created.");
+    }
+
     ACAPI_CallUndoableCommand ("Create MEP Routing Elements", [&]() -> GSErrCode {
         for (const GS::ObjectState& routingElementData : routingElementsData) {
             GS::UniString domainStr;
@@ -3010,6 +3016,12 @@ GS::ObjectState CreateMEPElementsCommand::Execute (const GS::ObjectState& parame
     GS::ObjectState response;
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
     const Stories stories = GetStories ();
+
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create an MEP element, so nothing was created.");
+    }
 
     ACAPI_CallUndoableCommand ("Create MEP Elements", [&]() -> GSErrCode {
         for (const GS::ObjectState& elementData : elementsData) {
@@ -6135,6 +6147,12 @@ GS::ObjectState CreateElectricalPanelsCommand::Execute (const GS::ObjectState& p
     GS::ObjectState response;
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
 
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create an electrical panel, so nothing was created.");
+    }
+
     ACAPI_CallUndoableCommand ("Create Electrical Panels", [&]() -> GSErrCode {
         for (const GS::ObjectState& panelData : electricalPanelsData) {
             const GS::ObjectState* position = panelData.Get ("position");
@@ -6263,6 +6281,12 @@ GS::ObjectState CreateElectricalDevicesCommand::Execute (const GS::ObjectState& 
 
     GS::ObjectState response;
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
+
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create an electrical device, so nothing was created.");
+    }
 
     ACAPI_CallUndoableCommand ("Create Electrical Devices", [&]() -> GSErrCode {
         for (const GS::ObjectState& deviceData : electricalDevicesData) {
@@ -8017,10 +8041,72 @@ static GS::UniString GetMEPElementTypeNameOfElement (const API_Guid& elemGuid, G
     return GetMEPElementTypeName (header.type.classID);
 }
 
+template <typename ElementT>
+struct MEPElementTypeTag {
+    using Type = ElementT;
+};
+
+// Calls visit (MEPElementTypeTag<ElementT> {}, settingsName) with ElementT the ACAPI::MEP class of the
+// MEP element type typeName (as GetMEPElementTypeName names it) whose settings can be picked up and
+// injected, and settingsName its name in an undo step; nothing for any other type. Rigid segments,
+// elbows and transitions have PickUpDefault, but nothing can be injected into them.
+template <typename Visitor>
+static auto VisitMEPElementTypeWithSettings (const GS::UniString& typeName, Visitor&& visit)
+    -> std::optional<decltype (visit (MEPElementTypeTag<ACAPI::MEP::RoutingElement> {}, ""))>
+{
+    if (typeName == "RoutingElement") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::RoutingElement> {}, "MEP Routing Element");
+    }
+    if (typeName == "Terminal") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::Terminal> {}, "MEP Terminal");
+    }
+    if (typeName == "Accessory") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::Accessory> {}, "MEP Accessory");
+    }
+    if (typeName == "Equipment") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::Equipment> {}, "MEP Equipment");
+    }
+    if (typeName == "Fitting") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::Fitting> {}, "MEP Fitting");
+    }
+    if (typeName == "FlexibleSegment") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::FlexibleSegment> {}, "MEP Flexible Segment");
+    }
+    if (typeName == "Branch") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::Branch> {}, "MEP Branch");
+    }
+    if (typeName == "TakeOff") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::TakeOff> {}, "MEP Take-Off");
+    }
+#ifdef ServerMainVers_3000
+    if (typeName == "ElectricalPanel") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::ElectricalPanel> {}, "Electrical Panel");
+    }
+    if (typeName == "ElectricalDevice") {
+        return visit (MEPElementTypeTag<ACAPI::MEP::ElectricalDevice> {}, "Electrical Device");
+    }
+#endif
+    return std::nullopt;
+}
+
+std::optional<GSErrCode> WithPickedUpMEPSettings (const API_Guid& elemGuid, const std::function<GSErrCode (const ACAPI::ElementDefault&)>& func)
+{
+    GS::UniString domainName;
+    const GS::UniString typeName = GetMEPElementTypeNameOfElement (elemGuid, domainName);
+    return VisitMEPElementTypeWithSettings (typeName, [&] (auto tag, const char* /*settingsName*/) -> GSErrCode {
+        using ElementT = typename decltype (tag)::Type;
+        ACAPI::Result<ElementT> element = ElementT::Get (Adapter::UniqueID (elemGuid));
+        if (element.IsErr ()) {
+            return element.UnwrapErr ().kind;
+        }
+        return func (element->PickUpDefault ());
+    });
+}
+
 // Picks up the settings of the source element and injects them into each target, each target in
 // its own undo step. Each target has to be of the type and domain of the source.
 template <typename ElementT>
-static GS::ObjectState TransferMEPSettingsOfType (const API_Guid& sourceGuid, const GS::UniString& typeName, const GS::UniString& domainName, const GS::Array<API_Guid>& targetGuids, const char* undoString)
+static GS::ObjectState TransferMEPSettingsOfType (const API_Guid& sourceGuid, const GS::UniString& typeName, const GS::UniString& domainName, const GS::Array<API_Guid>& targetGuids, const GS::UniString& undoString)
 {
     ACAPI::Result<ElementT> source = ElementT::Get (Adapter::UniqueID (sourceGuid));
     if (source.IsErr ()) {
@@ -8263,39 +8349,13 @@ GS::ObjectState TransferMEPSettingsCommand::Execute (const GS::ObjectState& para
         targetGuids.Push (GetGuidFromElementsArrayItem (targetElement));
     }
 
-    if (typeName == "RoutingElement") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::RoutingElement> (sourceGuid, typeName, domainName, targetGuids, "Inject MEP Routing Element Settings");
+    const std::optional<GS::ObjectState> response = VisitMEPElementTypeWithSettings (typeName, [&] (auto tag, const char* settingsName) {
+        using ElementT = typename decltype (tag)::Type;
+        return TransferMEPSettingsOfType<ElementT> (sourceGuid, typeName, domainName, targetGuids, GS::UniString::Printf ("Inject %s Settings", settingsName));
+    });
+    if (response.has_value ()) {
+        return *response;
     }
-    if (typeName == "Terminal") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::Terminal> (sourceGuid, typeName, domainName, targetGuids, "Inject MEP Terminal Settings");
-    }
-    if (typeName == "Accessory") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::Accessory> (sourceGuid, typeName, domainName, targetGuids, "Inject MEP Accessory Settings");
-    }
-    if (typeName == "Equipment") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::Equipment> (sourceGuid, typeName, domainName, targetGuids, "Inject MEP Equipment Settings");
-    }
-    if (typeName == "Fitting") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::Fitting> (sourceGuid, typeName, domainName, targetGuids, "Inject MEP Fitting Settings");
-    }
-    if (typeName == "FlexibleSegment") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::FlexibleSegment> (sourceGuid, typeName, domainName, targetGuids, "Inject MEP Flexible Segment Settings");
-    }
-    if (typeName == "Branch") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::Branch> (sourceGuid, typeName, domainName, targetGuids, "Inject MEP Branch Settings");
-    }
-    if (typeName == "TakeOff") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::TakeOff> (sourceGuid, typeName, domainName, targetGuids, "Inject MEP Take-Off Settings");
-    }
-#ifdef ServerMainVers_3000
-    if (typeName == "ElectricalPanel") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::ElectricalPanel> (sourceGuid, typeName, domainName, targetGuids, "Inject Electrical Panel Settings");
-    }
-    if (typeName == "ElectricalDevice") {
-        return TransferMEPSettingsOfType<ACAPI::MEP::ElectricalDevice> (sourceGuid, typeName, domainName, targetGuids, "Inject Electrical Device Settings");
-    }
-#endif
-    // Rigid segments, elbows and transitions have PickUpDefault, but nothing can be injected into them.
     return CreateErrorResponse (APIERR_BADPARS, "The 'sourceElementId' is not an MEP element whose settings can be transferred.");
 #else
     UNUSED_PARAMETER (parameters);
@@ -8510,6 +8570,12 @@ GS::ObjectState CreateMEPFlexibleSegmentsCommand::Execute (const GS::ObjectState
 
     GS::ObjectState response;
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
+
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create a flexible segment, so nothing was created.");
+    }
 
     ACAPI_CallUndoableCommand ("Create MEP Flexible Segments", [&]() -> GSErrCode {
         for (const GS::ObjectState& flexibleSegmentData : flexibleSegmentsData) {
@@ -8748,6 +8814,12 @@ GS::ObjectState CreateMEPTakeOffsCommand::Execute (const GS::ObjectState& parame
 
     GS::ObjectState response;
     const auto& elements = response.AddList<GS::ObjectState> ("elements");
+
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create a take-off, so nothing was created.");
+    }
 
     ACAPI_CallUndoableCommand ("Create MEP Take-Offs", [&]() -> GSErrCode {
         for (const GS::ObjectState& takeOffData : takeOffsData) {

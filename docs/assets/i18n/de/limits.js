@@ -64,6 +64,8 @@
     'Move the lines or the arc of an angle dimension': 'Die Linien oder den Bogen einer Winkelbemaßung verschieben',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Löschen Sie sie und erstellen Sie sie mit <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> neu.',
+    'Give the texts of a level or radial dimension a leader line':
+        'Den Texten einer Höhenkote oder Radiusbemaßung eine Hinweislinie geben',
     'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
         'Das Kontrollkästchen „Statische Bemaßung“ oder die Optionen für mehrschichtige Bauteile (gesamt, Kern, Referenzlinie) einer Linearbemaßung ändern',
     'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
@@ -210,6 +212,10 @@
     'Read the text of the Session Report window': 'Den Text des Fensters Session Report lesen',
     'Open the window for the user with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> and windowType \'Report\' (from Archicad 26).':
         'Öffnen Sie das Fenster für den Nutzer mit <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> und windowType \'Report\' (ab Archicad 26).',
+    'Close a window or tab of Archicad, such as a layout, section or worksheet':
+        'Ein Fenster oder einen Tab von Archicad schließen, etwa ein Layout, einen Schnitt oder ein Arbeitsblatt',
+    'Close it in Archicad. A script can switch to another window with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a>; <a href="../archicad-addon/#CloseWindows">CloseWindows</a> says the window cannot be closed.':
+        'Schließen Sie es in Archicad. Ein Skript kann mit <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> zu einem anderen Fenster wechseln; <a href="../archicad-addon/#CloseWindows">CloseWindows</a> meldet, dass das Fenster nicht geschlossen werden kann.',
     'Get the outcome of an Action Center check': 'Das Ergebnis einer Prüfung im Action Center erhalten',
     'Run the check with <a href="../archicad-addon/#RunActionCenterChecks">RunActionCenterChecks</a>; Archicad shows the Action Center when it found an issue. For the hotlink check, read the state of each source with <a href="../archicad-addon/#GetHotlinkSourceStatus">GetHotlinkSourceStatus</a> (from Archicad 27).':
         'Starten Sie die Prüfung mit <a href="../archicad-addon/#RunActionCenterChecks">RunActionCenterChecks</a>; Archicad zeigt das Action Center, wenn es ein Problem gefunden hat. Für die Hotlink-Prüfung lesen Sie den Zustand jeder Quelle mit <a href="../archicad-addon/#GetHotlinkSourceStatus">GetHotlinkSourceStatus</a> (ab Archicad 27).',

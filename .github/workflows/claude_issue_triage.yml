@@ -185,9 +185,11 @@ jobs:
   # An issue too large for one pull request is split: the run posts a split
   # plan (at most six parts) and opens the pull request of part 1, and the
   # `next-part` job below dispatches this job again for the next part, one part
-  # per run, as long as each run adds one. When a part is merged,
-  # claude_split_next_part.yml dispatches it too, for a chain that stopped
-  # because its next part waited for that merge. A script for marketplace/ is
+  # per run, as long as each run adds one and the next part waits for no open
+  # part (the plan's claude-split-after line: an earlier part it needs or that
+  # changes the same commands, so the two never conflict). When a part is
+  # merged, claude_split_next_part.yml dispatches it too, for a chain that
+  # stopped because its next part waited for that merge. A script for marketplace/ is
   # never split: it is tested in Archicad as a whole, so it is one pull request.
   #
   # The issue number comes from the event, or from the dispatch input when
@@ -465,6 +467,15 @@ jobs:
             untitled project, and what they should see. The steward then labels
             it needs-try, and a tester tries it by hand before it is merged.
 
+            A change that only matters on some Archicad versions - code inside
+            `#if ServerMainVers_3000` or another version guard, a workaround
+            for one version's DevKit - says so in the pull request body with a
+            line `Test on: AC30` (or `Test on: AC29, AC30`). The testers'
+            runners then test it on those versions only, and auto-merge waits
+            for no other. Leave the line out when the change reaches code
+            every version runs, which is most changes: a wrong line lets a
+            break on another version through, and the review blocks it.
+
             What happens next, which the pull request body should say in its
             first paragraph: the build checks and the review start
             automatically; failures and blocking findings are fixed by the
@@ -526,11 +537,22 @@ jobs:
               Actions bot containing `<!-- claude-split-plan: parts=N -->`),
               post one comment with the plan: at most six numbered parts, in
               the order they should be built and merged, each one line saying
-              what it delivers and which earlier part it needs, if any. Each
+              what it delivers and which earlier part it waits for, if any. Each
               part must be reviewable on its own and must leave main building
-              and working once merged (after the part it needs). End the
-              comment with the line `<!-- claude-split-plan: parts=N -->`, N
-              being the number of parts. Then build part 1 in this run.
+              and working once merged (after the parts it waits for). A part
+              waits for an earlier part it needs, and also for one that changes
+              the same commands, functions or schema definitions: built side by
+              side, the second conflicts with main as soon as the first is
+              merged, and every new head is tested in Archicad again from the
+              start (#3674 and #3676 both changed symbolStyle in the same
+              three commands). Parts on different commands or element types
+              wait for none. End the comment with the line
+              `<!-- claude-split-plan: parts=N -->`, N being the number of
+              parts, and, when a part waits, the line
+              `<!-- claude-split-after: K=J ... -->`, one K=J for each part K
+              that waits, J being the earlier parts it waits for, separated by
+              commas (`<!-- claude-split-after: 2=1 3=1 5=1,4 -->`). Then build
+              part 1 in this run.
             - If a plan of yours exists, do not post another: build the
               lowest-numbered part that has no pull request yet, open or
               closed (gh pr list --state all ... on branches
@@ -538,11 +560,13 @@ jobs:
               post nothing and stop.
             - Build exactly ONE part per run; the next run starts by itself
               once this one has opened its pull request.
-            - Branch: claude/issue-<issue number>-part<k>-<short-slug>. Start
-              it from origin/main, or, when the part needs an earlier part
-              that is not merged yet, from that part's branch - and say so in
-              the pull request body (its diff includes the earlier part until
-              that one is merged).
+            - A part that waits for an earlier part (the claude-split-after
+              line of the plan) is built only once that part is merged: while
+              a part it waits for has an open pull request, build nothing,
+              post nothing and stop - the merge starts the next run
+              (claude_split_next_part.yml).
+            - Branch: claude/issue-<issue number>-part<k>-<short-slug>, started
+              from origin/main.
             - The pull request title starts with `[<k>/<N>]`, and the body
               contains the line `Part <k> of <N> of #<issue number>` and NOT
               `Fixes #<issue number>`, so the issue stays open until every part
@@ -717,7 +741,10 @@ jobs:
   # model started (parts_before, a job output set in an early step, which a
   # failing job still passes on) is compared as for a successful run. A run
   # that failed before counting has no count and ends the chain, and a
-  # cancelled run never continues it. A dispatch sent with GITHUB_TOKEN does
+  # cancelled run never continues it. Nor does it start a part the plan's
+  # `<!-- claude-split-after: K=J,... -->` line says waits for a part whose
+  # pull request is still open: claude_split_next_part.yml starts that one when
+  # the part it waits for is merged. A dispatch sent with GITHUB_TOKEN does
   # start a run.
   next-part:
     needs: [fix, reply]
@@ -772,8 +799,22 @@ jobs:
             echo "This run opened no part, so the chain stops here."
             exit 0
           fi
+          # A part that waits for an earlier one (the plan's claude-split-after line) starts once
+          # that one is merged: claude_split_next_part.yml starts it then.
+          after=$(gh api --paginate "repos/$REPO/issues/$ISSUE_NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]") | .body' \
+            | grep -oE 'claude-split-after:[ 0-9=,]*' | tail -n 1 || true)
+          next=$((count + 1))
+          for wanted in $(tr ' ' '\n' <<<"${after#claude-split-after:}" | sed -n "s/^${next}=\([0-9,]*\)$/\1/p" | tr ',' ' '); do
+            open=$(gh pr list --repo "$REPO" --state open --limit 200 --json number,headRefName \
+              --jq "[.[] | select(.headRefName | startswith(\"claude/issue-${ISSUE_NUMBER}-part${wanted}-\")) | .number] | first // empty")
+            if [ -n "$open" ]; then
+              echo "Part $next waits for part $wanted (#$open) to be merged; its merge starts it."
+              exit 0
+            fi
+          done
           gh workflow run claude_issue_triage.yml --repo "$REPO" --ref main -f issue_number="$ISSUE_NUMBER"
-          echo "Started the run for part $((count + 1)) of $planned."
+          echo "Started the run for part $next of $planned."
 
   # A pull request this workflow opens or pushes to starts no workflow runs on
   # its own (a GITHUB_TOKEN push starts none), so start the steward now rather
@@ -1058,6 +1099,16 @@ jobs:
                then labels it needs-try, and a tester tries it by hand before
                it is merged.
 
+               A change that only matters on some Archicad versions - code
+               inside `#if ServerMainVers_3000` or another version guard, a
+               workaround for one version's DevKit - says so in the pull
+               request body with a line `Test on: AC30` (or `Test on: AC29,
+               AC30`). The testers' runners then test it on those versions
+               only, and auto-merge waits for no other. Leave the line out when
+               the change reaches code every version runs, which is most
+               changes: a wrong line lets a break on another version through,
+               and the review blocks it.
+
                What happens next, which the pull request body should say in
                its first paragraph: the build checks and the review start
                automatically; failures and blocking findings are fixed by the
@@ -1122,16 +1173,22 @@ jobs:
               script, because it is tested in Archicad as a whole. Without a split plan of
               yours on the issue yet, your one comment is the plan: at most
               six numbered parts in build and merge order, one line each
-              saying what it delivers and which earlier part it needs, ending
-              with the line `<!-- claude-split-plan: parts=N -->` (N = number
-              of parts), plus the link to part 1, which you build in this run.
+              saying what it delivers and which earlier part it waits for: one
+              it needs, or one that changes the same commands, functions or
+              schema definitions (built side by side they conflict, and each
+              new head is tested again from the start). End it with the line
+              `<!-- claude-split-plan: parts=N -->` (N = number of parts) and,
+              when a part waits, `<!-- claude-split-after: K=J ... -->` (part K
+              waits for the earlier parts J, separated by commas, e.g.
+              `2=1 5=1,4`), plus the link to part 1, which you build in this run.
               With a plan already there, build the lowest-numbered part that
               has no pull request yet, open or closed (gh pr list --state all,
               branches claude/issue-<issue number>-part<k>-...), and post
               nothing if every part has one. One part per run - the next run
-              starts by itself. Branch claude/issue-<issue number>-part<k>-<short-slug>,
-              from origin/main or from the branch of an unmerged part it
-              needs (say so in the body). Title starts with `[<k>/<N>]`; the
+              starts by itself. A part whose claude-split-after parts are not
+              all merged is not built: build nothing, post nothing and stop -
+              the merge starts the next run. Branch
+              claude/issue-<issue number>-part<k>-<short-slug>, from origin/main. Title starts with `[<k>/<N>]`; the
               body has the line `Part <k> of <N> of #<issue number>` and NOT
               `Fixes #<issue number>`; otherwise it is opened like a single
               fix (ready for review, "what happens next" first). A split part never reuses

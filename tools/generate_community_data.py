@@ -14,7 +14,8 @@ docs/community/community.js; this script writes:
                           "commands": {"built": {"count": 37, "areas": ["elements", ...]}, "asked": {...}},
                           "components": {"built": 3, "asked": 1}, "scripts": [...], "highlights": [...],
                           "parts": ["addon", "grasshopper", ...], "assisted": 85,
-                          "pulls": {"count": 24, "largest": [{"number": 2968, "title": "..."}, ...]}}, ...],
+                          "pulls": {"count": 24, "largest": [{"number": 2968, "title": "..."}, ...]},
+                          "role": "maintainer" | "contributor" | "member", "maintainerSince": "2025-03"}, ...],
      "memberHistory": [{"date": "2026-11-06", "members": 637}, ...]}
 
 Sources, each optional: a series that cannot be read is left out of every month, so the page
@@ -584,8 +585,9 @@ def github_pages (repo, path):
 def read_items (repo, previous=None, since=None):
     """{number: item} of every issue and pull request, the few fields the counts need:
     {"created", "login"} and, only when they are true or not empty, "pull", "closed", "merged" (when
-    a pull request was merged) and "fixes" (the issues of this repository a merged pull request
-    names after a closing keyword in its body). With the items of the previous run, only those
+    a pull request was merged), "fixes" (the issues of this repository a merged pull request
+    names after a closing keyword in its body) and "association" (GitHub's author_association of
+    its author when it was read: OWNER, MEMBER, COLLABORATOR, CONTRIBUTOR, ...). With the items of the previous run, only those
     updated since `since` (an ISO time) are read again."""
     items = dict (previous or {})
     path = 'issues?state=all&sort=updated&direction=asc' + (f'&since={since}' if since else '')
@@ -599,7 +601,8 @@ def read_items (repo, previous=None, since=None):
                 if not other or other.lower () == repo.lower ():
                     fixes.add (int (number))
         entry = {'created': item['created_at'], 'login': (item.get ('user') or {}).get ('login') or '',
-                 'pull': bool (pull), 'closed': item.get ('state') == 'closed', 'merged': merged, 'fixes': sorted (fixes)}
+                 'pull': bool (pull), 'closed': item.get ('state') == 'closed', 'merged': merged, 'fixes': sorted (fixes),
+                 'association': item.get ('author_association') or ''}
         items[str (item['number'])] = {key: value for key, value in entry.items () if value}
     return items
 
@@ -666,7 +669,35 @@ def commit_logins (repo, samples, known=None):
     return logins, answers
 
 
-def top_contributors (credits, addresses, logins, reports, tests, count=40, brought=None, scripts=None):
+# Who may merge, as the workflows count it (archicad_test_status.yml, auto_merge.sh, baseline_failures.py):
+# the repository's owner, the organisation's members and the collaborators.
+MAINTAINER_ASSOCIATIONS = ('OWNER', 'MEMBER', 'COLLABORATOR')
+
+
+def associations (items):
+    """{login, lowercase: author_association} from each person's newest issue or pull request that
+    carries one (read_items): GitHub gives where they stand at the time it was read."""
+    found = {}
+    for item in sorted (items.values (), key=lambda i: i.get ('created', '')):
+        if item.get ('login') and item.get ('association'):
+            found[item['login'].lower ()] = item['association']
+    return found
+
+
+def pull_merges ():
+    """[(month, address key)] of the "Merge pull request #N" commits, oldest first: who merged a pull
+    request (GitHub writes the merge with the merging person as its author), for "maintainer since".
+    Auto-merge's merges are the Actions bot's, so they name no one."""
+    merges = []
+    for line in git_lines ('log', '--merges', '--reverse', '--grep=^Merge pull request #', '--format=%aI%x09%aE').splitlines ():
+        date, _, email = line.partition ('\t')
+        if email_key (email) and not BOT_COAUTHOR.search (email):
+            merges.append ((date[:7], email_key (email)))
+    return merges
+
+
+def top_contributors (credits, addresses, logins, reports, tests, count=40, brought=None, scripts=None,
+                      roles=None, merges=None):
     """[{"name", "login", "commits", "reports", "tests", and their profile}] of the count people with the
     most of the three together. A name gets the login its addresses link to; names on one login are one
     person, shown under the name with the most commits, and their profile joins what each name brought.
@@ -682,7 +713,13 @@ def top_contributors (credits, addresses, logins, reports, tests, count=40, brou
     of the commits they wrote that an AI assistant wrote or co-wrote (with 3 commits or more); and "pulls", {"count":
     their merged pull requests, "largest": [{"number", "title"}] of the PROFILE_PULLS with the most lines}.
     What a pull request brought is its opener's (achievements), so brought is looked up by each name
-    and by "@<login>"."""
+    and by "@<login>".
+
+    And "role": "maintainer" when their GitHub association (roles, from associations) is one of
+    MAINTAINER_ASSOCIATIONS, with "maintainerSince", the month of the first pull request they merged
+    (merges, from pull_merges: by the addresses of their names and their login's no-reply
+    address); else "contributor" when a commit or a merged pull request credits them; else "member"
+    (they reported or tested). Without roles (GitHub not read) no person has a role."""
     people = {}
 
     def person (key, name):
@@ -722,8 +759,21 @@ def top_contributors (credits, addresses, logins, reports, tests, count=40, brou
         keys = p['names'] + (['@' + one_account (p['login']).lower ()] if p['login'] else [])
         entry.update (profile_of ([(brought or {}).get (key) for key in keys], p['since'],
                                   (scripts or {}).get ((p['login'] or '').lower ())))
+        if roles is not None:
+            entry.update (role_of (p, entry, roles, merges or [], addresses))
         top.append (entry)
     return top
+
+
+def role_of (person, entry, roles, merges, addresses):
+    """{"role"} and, for a maintainer who merged a pull request, {"maintainerSince"} (see top_contributors)."""
+    logins = {one_account (person['login']).lower ()} if person['login'] else set ()
+    logins |= {login for login, value in roles.items () if person['login'] and one_account (login).lower () in logins}
+    if any (roles.get (login) in MAINTAINER_ASSOCIATIONS for login in logins):
+        keys = {'github:' + login for login in logins} | {key for name in person['names'] for key in addresses.get (name, ())}
+        months = [month for month, key in merges if key in keys]
+        return {'role': 'maintainer', **({'maintainerSince': months[0]} if months else {})}
+    return {'role': 'contributor' if person['commits'] > 0 or entry.get ('pulls') else 'member'}
 
 
 def profile_of (found, since, scripts):
@@ -945,7 +995,7 @@ def read_messages (guild, token, newest=None, archived_since=None, keep=None):
 
 # ---- the state of the last run ----
 
-STATE_VERSION = 1
+STATE_VERSION = 2   # 2: items carry their author's association, so the first run reads everything again
 # A run reads everything again when the last full read is older than this, so what reading only
 # what changed cannot see (a deleted message or issue, a comment edited to a test result, an
 # address linked to an account later) is put right within a month.
@@ -1102,8 +1152,13 @@ def main ():
                                                           if i.get ('merged') and i.get ('login')})
             except (OSError, subprocess.CalledProcessError, ValueError) as error:
                 print (f'What the pull requests brought not read: {error}', file=sys.stderr)
+        try:
+            merges = pull_merges ()
+        except (OSError, subprocess.CalledProcessError) as error:
+            print (f'Merges not read: {error}', file=sys.stderr)
+            merges = []
         top = top_contributors (credits, addresses, logins, reports, {login: len (n) for login, n in tested.items ()},
-                                brought=brought, scripts=scripts)
+                                brought=brought, scripts=scripts, roles=associations (items), merges=merges)
         if 'github' not in new_state:
             values = stamped (github, stamp, {'items': items, 'tests': tested, 'logins': answers}, complete)
             if values:

@@ -251,7 +251,11 @@ def CheckStep (path, step, commands, definitions, sourceNames):
 
     output = commands[command]['output']
     # A rule with exists false asserts the field is absent, so the path is not expected to resolve.
-    paths = [(rule.get ('path', ''), 'expect path') for rule in step.get ('expect', []) or []
+    rules = list (step.get ('expect', []) or [])
+    for either in step.get ('expectAny', []) or []:
+        for case in either.get ('cases', []) or []:
+            rules += case
+    paths = [(rule.get ('path', ''), 'expect path') for rule in rules
              if 'expr' not in rule and rule.get ('exists') is not False]
     paths += [(path, 'save path') for path in (step.get ('save') or {}).values ()]
     for path, kind in paths:

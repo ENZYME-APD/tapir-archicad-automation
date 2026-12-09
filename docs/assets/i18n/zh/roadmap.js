@@ -66,6 +66,8 @@
     '1 change': '1 项更改',
     '{count} changes': '{count} 项更改',
     'The new commands': '新命令',
+    'Show 1 more': '再显示 1 条',
+    'Show {count} more': '再显示 {count} 条',
     // Recently shipped
     'Recently shipped': '最近发布',
     'Already <em>here.</em>': '已经<em>实现。</em>',

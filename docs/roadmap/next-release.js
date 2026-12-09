@@ -8,7 +8,9 @@
         "newCommands": [{"group", "names": [name, ...]}, ...]}
    next is the version the release will carry, worked out as the release does (null when it cannot be told):
    the section names it in its eyebrow and its text. One card per group (its counts: new scripts, components
-   or commands and its lines; its title and its lines, the highlights in bold), one for the fixes. The
+   or commands and its lines; its title and its lines, the highlights in bold and first), one for the fixes;
+   a card shows SHOWN lines and folds the rest under "Show 25 more" (a details.reveal), and the cards flow
+   down two columns (.two.cascade), so a long card leaves no gap beside a short one. The
    lines are the release notes' own, in English; every text around them is in the page's HTML and translated
    like the rest of the page (assets/i18n/README.md), so the section is filled once the translation is
    applied (TapirI18n.ready). Anything missing or not as expected leaves the section hidden; a file with no
@@ -21,6 +23,9 @@
     var COUNT_WORD = { scripts: 'script', grasshopper: 'component', commands: 'command' };
     var DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
     var VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
+    // The lines a card shows; the rest are folded under "Show 25 more", so a week of many changes stays a
+    // page to read. A single line more is shown rather than folded.
+    var SHOWN = 5;
 
     function byId (id) { return document.getElementById (id); }
     function isString (value) { return typeof value === 'string' && value.length > 0; }
@@ -59,22 +64,40 @@
         heading.textContent = title;
         article.appendChild (tagline);
         article.appendChild (heading);
-        if (items.length) {
-            var list = document.createElement ('ul');
-            items.forEach (function (item) {
-                var line = document.createElement ('li');
-                if (item.highlight) {
-                    var strong = document.createElement ('strong');
-                    strong.textContent = item.text;
-                    line.appendChild (strong);
-                } else {
-                    line.textContent = item.text;
-                }
-                list.appendChild (line);
-            });
-            article.appendChild (list);
+        // The highlights first, so the bold lines are never the folded ones.
+        items = items.filter (function (item) { return item.highlight; }).concat (items.filter (function (item) { return !item.highlight; }));
+        var shown = items.length > SHOWN + 1 ? items.slice (0, SHOWN) : items;
+        if (shown.length) {
+            article.appendChild (lines (shown));
+        }
+        if (shown.length < items.length) {
+            var details = document.createElement ('details');
+            details.className = 'reveal';
+            var summary = document.createElement ('summary');
+            var label = document.createElement ('span');
+            label.textContent = counted (byId ('next-groups'), 'more', items.length - shown.length);
+            summary.appendChild (label);
+            details.appendChild (summary);
+            details.appendChild (lines (items.slice (shown.length)));
+            article.appendChild (details);
         }
         return article;
+    }
+
+    function lines (items) {
+        var list = document.createElement ('ul');
+        items.forEach (function (item) {
+            var line = document.createElement ('li');
+            if (item.highlight) {
+                var strong = document.createElement ('strong');
+                strong.textContent = item.text;
+                line.appendChild (strong);
+            } else {
+                line.textContent = item.text;
+            }
+            list.appendChild (line);
+        });
+        return list;
     }
 
     function show (data) {

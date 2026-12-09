@@ -6487,15 +6487,15 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetInputParametersSchema () con
                         },
                         "begCoordinate": {
                             "$ref": "#/Coordinate2D",
-                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). Only the leader line's begin moves; the label's text or symbol stays where it is. A label without a leader line sits at this point, so there the whole label moves to it."
+                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). A label without a leader line sits at this point, so the whole label moves to it. On a label with a leader line Archicad moves the whole label with its begin point, so the begin point is not moved apart from the text or symbol: it must move by the same offset as endCoordinate (or stay where it is when endCoordinate is not given), else the item fails without changing the label (#3234). When Archicad does not put a given coordinate where it was asked for, the label is left where it was and the item fails."
                         },
                         "midCoordinate": {
                             "$ref": "#/Coordinate2D",
-                            "description": "The new mid coordinate of the leader line (its break point)."
+                            "description": "The new mid coordinate of the leader line (its break point). Given without endCoordinate, only the break point moves. A label without a leader line has its mid and end points laid out by Archicad: it moves by as much as begCoordinate moves (or endCoordinate, when begCoordinate is not given), and its mid point is not set on its own; an item that gives such a label only midCoordinate fails."
                         },
                         "endCoordinate": {
                             "$ref": "#/Coordinate2D",
-                            "description": "The new end coordinate of the leader line, where the label's text or symbol sits: the text or symbol moves by as much as this point moves. To move the whole label, give all three coordinates moved by the same offset. GetDetailsOfElements returns the current ones."
+                            "description": "The new end coordinate of the leader line, where the label's text or symbol sits. On a label with a leader line the whole label moves by as much as this point moves, so its begin and mid points, when given, must be moved by the same offset: the text or symbol is not moved apart from them, as Archicad does not keep them in place, and such an item fails without changing the label. To move only the leader line's break point, give midCoordinate without endCoordinate; MoveElements also moves a label by an offset. GetDetailsOfElements returns the current ones."
                         }
                     },
                     "additionalProperties": false,
@@ -6520,61 +6520,182 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetRawResponseSchema () const
     })";
 }
 
-static void ShiftLabel (API_LabelType& label, double dx, double dy, API_Element* mask)
+static bool IsSameLabelPoint (const API_Coord& c1, const API_Coord& c2)
 {
-    label.begC.x += dx;
-    label.begC.y += dy;
-    label.midC.x += dx;
-    label.midC.y += dy;
-    label.endC.x += dx;
-    label.endC.y += dy;
-    ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, begC);
-    ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, midC);
-    ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, endC);
-    if (label.labelClass == APILblClass_Text) {
-        label.u.text.loc.x += dx;
-        label.u.text.loc.y += dy;
-        ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.text.loc);
-    } else {
-        label.u.symbol.pos.x += dx;
-        label.u.symbol.pos.y += dy;
-        ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.pos);
-    }
+    return std::fabs (c1.x - c2.x) <= 1e-5 && std::fabs (c1.y - c2.y) <= 1e-5;
 }
 
-// A label without a leader line sits at its begin point, but Archicad places it from its text or
-// symbol position and lays the hidden leader line out again from there: moving all three
-// coordinates of such a label by one offset left it off by its own end - begin vector (#3234).
-// The label is read back and, when its begin point is not the one asked for, the whole label is
-// moved by the difference, which Archicad keeps; a begin point it still does not take is an error.
-static GS::Optional<GS::UniString> PlaceLabelWithoutLeaderLineAtBegC (const API_Guid& labelGuid, const API_Coord& wantedBegC)
+// Sets the begin and mid points of a label with a leader line, nothing else.
+static GSErrCode ChangeLabelBegAndMidC (const API_Guid& labelGuid, const API_Coord& begC, const API_Coord& midC)
 {
-    const double tolerance = 1e-6;
-    for (int attempt = 0; attempt < 2; ++attempt) {
-        API_Element placed = {};
-        placed.header.guid = labelGuid;
-        if (ACAPI_Element_Get (&placed) != NoError) {
-            return GS::UniString ("The label could not be read back after the change.");
-        }
-        if (placed.label.hasLeaderLine) {
-            return GS::NoValue;
-        }
-        const double dx = wantedBegC.x - placed.label.begC.x;
-        const double dy = wantedBegC.y - placed.label.begC.y;
-        if (std::fabs (dx) <= tolerance && std::fabs (dy) <= tolerance) {
-            return GS::NoValue;
-        }
-        if (attempt == 1) {
-            break;
-        }
-        API_Element mask = {};
-        ACAPI_ELEMENT_MASK_CLEAR (mask);
-        ShiftLabel (placed.label, dx, dy, &mask);
-        if (ACAPI_Element_Change (&placed, &mask, nullptr, 0, true) != NoError) {
-            break;
+    API_Element element = {};
+    element.header.guid = labelGuid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return err;
+    }
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    bool changed = false;
+    if (!IsSameLabelPoint (element.label.begC, begC)) {
+        element.label.begC = begC;
+        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, begC);
+        changed = true;
+    }
+    if (!IsSameLabelPoint (element.label.midC, midC)) {
+        element.label.midC = midC;
+        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, midC);
+        changed = true;
+    }
+    if (!changed) {
+        return NoError;
+    }
+    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
+// A label with a leader line can be moved whole (all its points by one offset, a drag), and its mid
+// point can be set without endCoordinate, but its begin point and its text or symbol cannot be
+// moved apart: writing endC and the text position with ACAPI_Element_Change, or dragging and then
+// writing begC and midC back, left the label off in Archicad 26 and 27, and writing begC alone
+// moved the whole label with it in Archicad 27 and 30 (#3234). Such an item is refused before
+// anything is changed.
+static GS::Optional<GS::UniString> RefuseLabelPointsMovedApart (const API_LabelType& label, const GS::ObjectState* begCOS, const GS::ObjectState* midCOS, const GS::ObjectState* endCOS)
+{
+    if (!label.hasLeaderLine) {
+        return GS::NoValue;
+    }
+    double dx = 0.0;
+    double dy = 0.0;
+    if (endCOS != nullptr) {
+        const API_Coord wantedEndC = Get2DCoordinateFromObjectState (*endCOS);
+        dx = wantedEndC.x - label.endC.x;
+        dy = wantedEndC.y - label.endC.y;
+    }
+    const bool dragged = std::fabs (dx) > 1e-9 || std::fabs (dy) > 1e-9;
+    API_Coord draggedBegC = label.begC;
+    draggedBegC.x += dx;
+    draggedBegC.y += dy;
+    API_Coord draggedMidC = label.midC;
+    draggedMidC.x += dx;
+    draggedMidC.y += dy;
+    const API_Coord wantedBegC = begCOS != nullptr ? Get2DCoordinateFromObjectState (*begCOS) : label.begC;
+    const API_Coord wantedMidC = midCOS != nullptr ? Get2DCoordinateFromObjectState (*midCOS) : label.midC;
+    if (IsSameLabelPoint (wantedBegC, draggedBegC) && (!dragged || IsSameLabelPoint (wantedMidC, draggedMidC))) {
+        return GS::NoValue;
+    }
+    return GS::UniString ("The begin point and the text or symbol of a label with a leader line cannot be moved apart: Archicad moves the whole label with its begin point and does not keep the points where they are (#3234). To move the whole label, give all three coordinates moved by the same offset, or use MoveElements; to move only the leader line's break point, give midCoordinate alone. The label was not changed.");
+}
+
+// Moves or re-points a label to the given begCoordinate, midCoordinate and endCoordinate (#2666).
+// Writing begC, midC, endC and the text or symbol position with ACAPI_Element_Change moved a
+// label by an extra offset of its own end - begin vector, with or without a leader line (#3234),
+// so the label is dragged as MoveElements does, which moves all its points by one vector: by the
+// move of endCoordinate (where the text or symbol sits) or, for a label without a leader line,
+// which sits at its begin point, by the move of begCoordinate. Then only the mid point of a leader
+// line is set on its own where it must differ from the dragged one (midCoordinate alone); a begin
+// point that would need to be set apart from the drag was refused by RefuseLabelPointsMovedApart.
+// The label is read back, and when a
+// given point is not where it was asked for, the label is put back where it was and the error is returned. moved tells whether
+// the label is in another place afterwards.
+static GS::Optional<GS::UniString> MoveLabelToCoordinates (const API_Guid& labelGuid, const GS::ObjectState* begCOS, const GS::ObjectState* midCOS, const GS::ObjectState* endCOS, bool& moved)
+{
+    moved = false;
+    API_Element original = {};
+    original.header.guid = labelGuid;
+    if (ACAPI_Element_Get (&original) != NoError) {
+        return GS::UniString ("The label could not be read before moving it.");
+    }
+    const API_LabelType& label = original.label;
+
+    API_Vector3D moveVector = {};
+    if (!label.hasLeaderLine && begCOS != nullptr) {
+        const API_Coord wantedBegC = Get2DCoordinateFromObjectState (*begCOS);
+        moveVector.x = wantedBegC.x - label.begC.x;
+        moveVector.y = wantedBegC.y - label.begC.y;
+    } else if (endCOS != nullptr) {
+        const API_Coord wantedEndC = Get2DCoordinateFromObjectState (*endCOS);
+        moveVector.x = wantedEndC.x - label.endC.x;
+        moveVector.y = wantedEndC.y - label.endC.y;
+    }
+    const bool dragged = std::fabs (moveVector.x) > 1e-9 || std::fabs (moveVector.y) > 1e-9;
+    if (dragged && MoveElement (labelGuid, moveVector, false) != NoError) {
+        return GS::UniString ("Archicad did not move the label.");
+    }
+
+    API_Coord draggedBegC = label.begC;
+    API_Coord draggedMidC = label.midC;
+    bool pointsChanged = false;
+    GSErrCode err = NoError;
+    if (label.hasLeaderLine) {
+        API_Element draggedLabel = {};
+        draggedLabel.header.guid = labelGuid;
+        err = ACAPI_Element_Get (&draggedLabel);
+        if (err == NoError) {
+            draggedBegC = draggedLabel.label.begC;
+            draggedMidC = draggedLabel.label.midC;
+            const API_Coord wantedBegC = begCOS != nullptr ? Get2DCoordinateFromObjectState (*begCOS) : label.begC;
+            const API_Coord wantedMidC = midCOS != nullptr ? Get2DCoordinateFromObjectState (*midCOS) : label.midC;
+            pointsChanged = !IsSameLabelPoint (draggedBegC, wantedBegC) || !IsSameLabelPoint (draggedMidC, wantedMidC);
+            if (pointsChanged) {
+                err = ChangeLabelBegAndMidC (labelGuid, wantedBegC, wantedMidC);
+            }
         }
     }
-    return GS::UniString ("Archicad did not place the label (without a leader line) at the given begCoordinate.");
+
+    // On a label with a leader line all three points are checked, the ones not given against where
+    // they must have stayed: writing begC alone moved the whole label in Archicad 27 and 30 (#3234).
+    // Archicad lays out the hidden leader line of a label without one itself, so there only the
+    // point the label was moved by is checked.
+    bool placed = false;
+    if (err == NoError) {
+        API_Element result = {};
+        result.header.guid = labelGuid;
+        if (ACAPI_Element_Get (&result) == NoError) {
+            if (label.hasLeaderLine) {
+                API_Coord expectedEndC = label.endC;
+                expectedEndC.x += moveVector.x;
+                expectedEndC.y += moveVector.y;
+                const API_Coord expectedBegC = begCOS != nullptr ? Get2DCoordinateFromObjectState (*begCOS) : label.begC;
+                const API_Coord expectedMidC = midCOS != nullptr ? Get2DCoordinateFromObjectState (*midCOS) : label.midC;
+                placed = IsSameLabelPoint (result.label.begC, expectedBegC) &&
+                    IsSameLabelPoint (result.label.midC, expectedMidC) &&
+                    IsSameLabelPoint (result.label.endC, expectedEndC);
+            } else {
+                placed = (begCOS == nullptr || IsSameLabelPoint (result.label.begC, Get2DCoordinateFromObjectState (*begCOS))) &&
+                    (endCOS == nullptr || begCOS != nullptr || IsSameLabelPoint (result.label.endC, Get2DCoordinateFromObjectState (*endCOS)));
+            }
+        }
+    }
+    if (placed) {
+        moved = dragged || pointsChanged;
+        return GS::NoValue;
+    }
+
+    // Put the label back: the points set on their own first, then the drag undone.
+    bool putBack = true;
+    if (pointsChanged && ChangeLabelBegAndMidC (labelGuid, draggedBegC, draggedMidC) != NoError) {
+        putBack = false;
+    }
+    if (dragged) {
+        API_Vector3D backVector = {};
+        backVector.x = -moveVector.x;
+        backVector.y = -moveVector.y;
+        if (MoveElement (labelGuid, backVector, false) != NoError) {
+            putBack = false;
+        }
+    }
+    // The put-back is read back too: a drag Archicad applied only in part is not reported as undone.
+    if (putBack) {
+        API_Element restored = {};
+        restored.header.guid = labelGuid;
+        putBack = ACAPI_Element_Get (&restored) == NoError &&
+            IsSameLabelPoint (restored.label.begC, label.begC) &&
+            (!label.hasLeaderLine || (IsSameLabelPoint (restored.label.midC, label.midC) && IsSameLabelPoint (restored.label.endC, label.endC)));
+    }
+    moved = !putBack;
+    return putBack ?
+        GS::UniString ("Archicad did not place the label at the given coordinates, so it was left where it was. To move the whole label, MoveElements moves it by a vector.") :
+        GS::UniString ("Archicad did not place the label at the given coordinates, and the label could not be put back where it was.");
 }
 
 // Whether the label's arrowhead is shown: arrowVisibility from Archicad 29; before it the arrowhead
@@ -6683,36 +6804,23 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
                 continue;
             }
 
-            // Moving or re-pointing the label (#2666). The text or symbol sits at the end of the
-            // leader line, so it moves with endC; the DevKit's Element_Test moves a label the same
-            // way (UpdateOneLabel in Element_Tools.cpp: begC, midC, endC and u.text.loc or
-            // u.symbol.pos, changed together with one mask).
+            // Moving or re-pointing the label (#2666) is done after the other changes, see
+            // MoveLabelToCoordinates.
             const GS::ObjectState* begCOS = item.Get ("begCoordinate");
-            if (begCOS != nullptr) {
-                element.label.begC = Get2DCoordinateFromObjectState (*begCOS);
-                ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, begC);
-            }
             const GS::ObjectState* midCOS = item.Get ("midCoordinate");
-            if (midCOS != nullptr) {
-                element.label.midC = Get2DCoordinateFromObjectState (*midCOS);
-                ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, midC);
-            }
             const GS::ObjectState* endCOS = item.Get ("endCoordinate");
-            if (endCOS != nullptr) {
-                const API_Coord newEndC = Get2DCoordinateFromObjectState (*endCOS);
-                const double dx = newEndC.x - element.label.endC.x;
-                const double dy = newEndC.y - element.label.endC.y;
-                element.label.endC = newEndC;
-                ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, endC);
-                if (element.label.labelClass == APILblClass_Text) {
-                    element.label.u.text.loc.x += dx;
-                    element.label.u.text.loc.y += dy;
-                    ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, u.text.loc);
-                } else {
-                    element.label.u.symbol.pos.x += dx;
-                    element.label.u.symbol.pos.y += dy;
-                    ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, u.symbol.pos);
-                }
+            const bool coordinatesGiven = begCOS != nullptr || midCOS != nullptr || endCOS != nullptr;
+
+            // Archicad lays out the mid point of a label without a leader line itself, so a
+            // midCoordinate alone would move nothing: refused, not answered with success.
+            if (!element.label.hasLeaderLine && midCOS != nullptr && begCOS == nullptr && endCOS == nullptr) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "A label without a leader line has no mid point of its own: move it with begCoordinate or endCoordinate."));
+                continue;
+            }
+            const GS::Optional<GS::UniString> pointsMovedApart = RefuseLabelPointsMovedApart (element.label, begCOS, midCOS, endCOS);
+            if (pointsMovedApart.HasValue ()) {
+                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, *pointsMovedApart));
+                continue;
             }
 
             API_ElementMemo memo = {};
@@ -6778,13 +6886,20 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
             const double widthFactor = element.label.u.text.widthFactor;
             const double charSpaceFactor = element.label.u.text.charSpaceFactor;
 
-            // withdel=true required - see ModifyTexts.
-            err = ACAPI_Element_Change (&element, &mask, contentChanged ? &memo : nullptr, contentChanged ? TextContentMemoMask : 0, true);
-            if (err == NoError && contentChanged) {
-                err = TextLabelDetails::KeepTextFactors (element.header.guid, widthFactor, charSpaceFactor);
-            }
-            if (err == NoError) {
-                changeReporter.MarkChanged (element.header.guid);
+            // An item that only moves the label changes nothing else.
+            API_Element emptyMask = {};
+            ACAPI_ELEMENT_MASK_CLEAR (emptyMask);
+            const bool otherChanges = contentChanged || std::memcmp (&mask, &emptyMask, sizeof (API_Element)) != 0 || !coordinatesGiven;
+
+            if (otherChanges) {
+                // withdel=true required - see ModifyTexts.
+                err = ACAPI_Element_Change (&element, &mask, contentChanged ? &memo : nullptr, contentChanged ? TextContentMemoMask : 0, true);
+                if (err == NoError && contentChanged) {
+                    err = TextLabelDetails::KeepTextFactors (element.header.guid, widthFactor, charSpaceFactor);
+                }
+                if (err == NoError) {
+                    changeReporter.MarkChanged (element.header.guid);
+                }
             }
             if (err == NoError) {
                 const GS::Optional<GS::UniString> arrowErr = CheckLabelArrowVisibleKept (element.header.guid, leaderLineOS);
@@ -6793,10 +6908,18 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
                     continue;
                 }
             }
-            if (err == NoError && begCOS != nullptr) {
-                const GS::Optional<GS::UniString> placeErr = PlaceLabelWithoutLeaderLineAtBegC (element.header.guid, Get2DCoordinateFromObjectState (*begCOS));
-                if (placeErr.HasValue ()) {
-                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *placeErr));
+            if (err == NoError && coordinatesGiven) {
+                bool moved = false;
+                const GS::Optional<GS::UniString> moveErr = MoveLabelToCoordinates (element.header.guid, begCOS, midCOS, endCOS, moved);
+                if (moved) {
+                    changeReporter.MarkChanged (element.header.guid);
+                }
+                if (moveErr.HasValue ()) {
+                    GS::UniString message = *moveErr;
+                    if (otherChanges) {
+                        message.Append (" The other given changes were made.");
+                    }
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, message));
                     continue;
                 }
             }
@@ -7860,6 +7983,24 @@ static bool ReplaceCWPatternArray (T*& array, const GS::Array<T>& values)
         array[i] = values[i];
     }
     return true;
+}
+
+// Archicad 25 and 26 give the memo.coords of a flipped vertical curtain wall back with y negated
+// (measured by curtain_walls_modify_flip_offset.json, #3791: a reference line at y 940 read -940,
+// drawn at y 940, and coordinates written at y 942 were drawn at y 942 but read -942; after flipping
+// back it read 942). They take written coordinates on the floor plan, so only reading is mapped.
+// A slanted curtain wall and Archicad 27 and later give them as they are.
+API_Coord CurtainWallMemoToFloorPlan (const API_CurtainWallType& curtainWall, const API_Coord& coord)
+{
+#ifdef ServerMainVers_2700
+    (void) curtainWall;
+    return coord;
+#else
+    if (!curtainWall.flipped || std::fabs (curtainWall.angle - 90.0) > 1e-6) {
+        return coord;
+    }
+    return API_Coord { coord.x, -coord.y };
+#endif
 }
 
 // Rewrites the column (primary) or row (secondary) pattern of the segment from the "sizes",
@@ -11010,7 +11151,7 @@ static const char* AngleDimensionSettingsSchemaProperties = R"(
                     },
                     "textBox": {
                         "$ref": "#/DimensionNote",
-                        "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. Optional parameter."
+                        "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. The DevKit attaches a leader line to the end of the text only on a text with a leader line (API_NoteType useLeaderLine), which these settings do not set: on Archicad 28 and 30 an angle dimension kept no anchorAtTextEnd, and the item fails naming it (#3852). Optional parameter."
                     })";
 
 GS::Optional<GS::UniString> CreateAngleDimensionsCommand::GetInputParametersSchema () const

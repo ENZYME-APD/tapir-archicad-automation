@@ -66,6 +66,8 @@
     '1 change': '変更 1 件',
     '{count} changes': '変更 {count} 件',
     'The new commands': '新しいコマンド',
+    'Show 1 more': 'さらに 1 件を表示',
+    'Show {count} more': 'さらに {count} 件を表示',
     // Recently shipped
     'Recently shipped': '最近のリリース',
     'Already <em>here.</em>': 'もう<em>あります。</em>',
