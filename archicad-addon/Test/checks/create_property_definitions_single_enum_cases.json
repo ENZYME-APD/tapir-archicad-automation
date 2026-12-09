@@ -1,6 +1,6 @@
 {
-  "title": "CreatePropertyDefinitions single enum cases: which part of the enum of property_groups_and_definitions does Archicad refuse in AC30 GER (#3877)",
-  "minTapir": "1.8.1",
+  "title": "CreatePropertyDefinitions single enum cases: an enum option's nonLocalizedValue is stored, or refused with an error that names it (#3877, #3954)",
+  "minTapir": "2.2.1",
   "requiresEmpty": [],
   "steps": [
     {
@@ -90,10 +90,10 @@
       },
       "expectAny": [
         {
-          "name": "created, or refused with an error item (AC29 and AC30 GER refuse a nonlocalized enum value on a custom property, #3877), never an envelope error",
+          "name": "created, or refused with an error that names nonLocalizedValue (Archicad 25-30 refused it on a custom property, #3877, #3954)",
           "cases": [
             [ { "path": "propertyIds[0].propertyId.guid", "exists": true } ],
-            [ { "path": "propertyIds[0].error.code", "exists": true } ]
+            [ { "path": "propertyIds[0].error.message", "contains": "nonLocalizedValue" } ]
           ]
         }
       ]
@@ -146,10 +146,10 @@
       },
       "expectAny": [
         {
-          "name": "created, or refused with an error item (AC29 and AC30 GER refuse a nonlocalized enum value on a custom property, #3877), never an envelope error",
+          "name": "created, or refused with an error that names nonLocalizedValue (Archicad 25-30 refused it on a custom property, #3877, #3954)",
           "cases": [
             [ { "path": "propertyIds[0].propertyId.guid", "exists": true } ],
-            [ { "path": "propertyIds[0].error.code", "exists": true } ]
+            [ { "path": "propertyIds[0].error.message", "contains": "nonLocalizedValue" } ]
           ]
         }
       ]
