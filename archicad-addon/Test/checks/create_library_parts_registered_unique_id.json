@@ -5,16 +5,16 @@
   "requiresEmpty": [],
   "steps": [
     {
-      "id": "[Model Element parent] CreateLibraryParts",
+      "id": "[General Object parent, by its guid] CreateLibraryParts",
       "command": "CreateLibraryParts",
       "creates": false,
       "params": {
         "libraryParts": [
           {
-            "name": "TapirCheck3920 Model Element Child",
-            "parentName": "Model Element",
+            "name": "TapirCheck3920 Object Child",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "type": "Object",
-            "path": "TapirCheck3920/TapirCheck3920 Model Element Child.gsm",
+            "path": "TapirCheck3920/TapirCheck3920 Object Child.gsm",
             "a": 1.0,
             "b": 0.5,
             "script2D": "RECT2 0, 0, A, B"
