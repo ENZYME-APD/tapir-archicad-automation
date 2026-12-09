@@ -1,0 +1,168 @@
+{
+  "title": "ModifyCurtainWallClasses: thickness, inner, edge and outer surface of a panel class each written alone and read back; a refusal names what Archicad did not keep (#3895)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a new surface to assign, which no template's panel class has already",
+      "command": "CreateSurfaces",
+      "creates": false,
+      "params": {
+        "surfaceDataArray": [
+          {
+            "name": "Tapir check curtain wall panel class surface 3895",
+            "materialType": "Glass",
+            "ambientReflection": 40,
+            "diffuseReflection": 60,
+            "specularReflection": 30,
+            "transparency": 50,
+            "shine": 1500,
+            "transparencyAttenuation": 200,
+            "emissionAttenuation": 0,
+            "surfaceColor": { "red": 0.3, "green": 0.5, "blue": 0.7 },
+            "specularColor": { "red": 1.0, "green": 1.0, "blue": 1.0 },
+            "emissionColor": { "red": 0.0, "green": 0.0, "blue": 0.0 }
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "save": { "surf": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "the surface is created" }
+      ]
+    },
+    {
+      "id": "create a one-segment curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [
+              { "x": 980.0, "y": 980.0 },
+              { "x": 986.0, "y": 980.0 }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0,
+            "offset": 0.0,
+            "primaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" }
+          }
+        ]
+      },
+      "save": { "cw": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "its first panel class as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses[0].classIndex", "eq": 1, "name": "the curtain wall has panel class 1" },
+        { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "gt": 0.0, "name": "with a thickness" }
+      ]
+    },
+    {
+      "id": "case 1: thickness alone",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": {
+        "curtainWallsWithClasses": [
+          { "elementId": { "guid": "${cw}" }, "panelClasses": [ { "classIndex": 1, "thickness": 0.031 } ] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "thickness accepted and read back" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal of the thickness (shows what Archicad did not keep when refused)" }
+      ]
+    },
+    {
+      "id": "case 1 read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.031, "name": "panel class is 31 mm thick" }
+      ]
+    },
+    {
+      "id": "case 2: inner surface alone",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": {
+        "curtainWallsWithClasses": [
+          { "elementId": { "guid": "${cw}" }, "panelClasses": [ { "classIndex": 1, "innerSurfaceId": { "guid": "${surf}" } } ] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "inner surface accepted and read back" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal of the inner surface (shows what Archicad did not keep when refused)" }
+      ]
+    },
+    {
+      "id": "case 2 read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses[0].innerSurfaceId.guid", "eq": "${surf}", "name": "panel class has the inner surface" },
+        { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.031, "name": "its thickness is kept" }
+      ]
+    },
+    {
+      "id": "case 3: edge surface alone",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": {
+        "curtainWallsWithClasses": [
+          { "elementId": { "guid": "${cw}" }, "panelClasses": [ { "classIndex": 1, "edgeSurfaceId": { "guid": "${surf}" } } ] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "edge surface accepted and read back" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal of the edge surface (shows what Archicad did not keep when refused)" }
+      ]
+    },
+    {
+      "id": "case 3 read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses[0].edgeSurfaceId.guid", "eq": "${surf}", "name": "panel class has the edge surface" }
+      ]
+    },
+    {
+      "id": "case 4 (reported): outer surface alone",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": {
+        "curtainWallsWithClasses": [
+          { "elementId": { "guid": "${cw}" }, "panelClasses": [ { "classIndex": 1, "outerSurfaceId": { "guid": "${surf}" } } ] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "outer surface accepted and read back" },
+        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal of the outer surface (shows what Archicad did not keep when refused)" }
+      ]
+    },
+    {
+      "id": "case 4 read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses[0].outerSurfaceId.guid", "eq": "${surf}", "name": "panel class has the outer surface" },
+        { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.031, "name": "its thickness is still kept" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "Surface", "attributeId": { "attributeId": { "guid": "${surf}" } } } ] }
+    }
+  ]
+}

@@ -1,0 +1,288 @@
+{
+  "title": "SetDetailsOfElements writes a Drawing's title text and pen settings (preview mode, uniform text format, font, style, text pen and size, flipped, uniform symbol pens, pen), and GetDetailsOfElements reads them back with the drawing's read-only sort index, parent scale and page fields (#3693)",
+  "minTapir": "2.2.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "Layout Book before: the Layout Map root holds the Layout Book item, which holds the subsets",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "navigatorMapId": "LayoutBook" },
+      "save": {
+        "bookRoot": "navigatorItemTree.children[0].navigatorItem.navigatorItemId.guid",
+        "bookFirst": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+      },
+      "expect": [
+        { "path": "navigatorItemTree.children[0].navigatorItem.type", "eq": "BookItem", "name": "the Layout Book item" }
+      ]
+    },
+    {
+      "id": "subset for the layout",
+      "command": "CreateLayoutSubset",
+      "creates": false,
+      "params": { "subsetsData": [ { "name": "Tapir check drawing title" } ] },
+      "save": { "subset": "navigatorItems[0].navigatorItemId.guid" }
+    },
+    {
+      "id": "subset second in the Layout Book",
+      "command": "MoveNavigatorItem",
+      "creates": false,
+      "params": {
+        "navigatorItemIdToMove": { "guid": "${subset}" },
+        "parentNavigatorItemId": { "guid": "${bookRoot}" },
+        "previousNavigatorItemId": { "guid": "${bookFirst}" }
+      },
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "source worksheet",
+      "command": "CreateWorksheets",
+      "creates": false,
+      "params": {
+        "worksheetsData": [
+          { "name": "Tapir check drawing title source", "referenceId": "TCDT1" }
+        ]
+      },
+      "save": {
+        "wsDb": "databases[0].databaseId.guid",
+        "ws": "databases[0].navigatorItemId.guid"
+      }
+    },
+    {
+      "id": "content in the worksheet",
+      "command": "CreatePolylines",
+      "params": {
+        "databaseId": { "guid": "${wsDb}" },
+        "polylinesData": [ { "layerIndex": 1, "lineTypeIndex": 1, "linePenIndex": 1, "coordinates": [ { "x": 0, "y": 0 }, { "x": 2, "y": 0 }, { "x": 2, "y": 1 } ] } ]
+      },
+      "expect": [
+        { "path": "elements[0].error", "exists": false, "name": "no error item (its message, if any)" },
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "layout in the subset",
+      "command": "CreateLayout",
+      "creates": false,
+      "params": {
+        "layoutsData": [
+          {
+            "layoutName": "Tapir check drawing title layout",
+            "masterLayoutName": "Tapir check drawing title master",
+            "parentNavigatorItemId": { "guid": "${subset}" },
+            "paperWidth": 420,
+            "paperHeight": 297
+          }
+        ]
+      },
+      "save": { "layoutDb": "databases[0].databaseId.guid" }
+    },
+    {
+      "id": "the layout in the Layout Book",
+      "command": "GetNavigatorItemTree",
+      "creates": false,
+      "params": { "navigatorMapId": "LayoutBook" },
+      "save": { "layout": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.navigatorItemId.guid" },
+      "expect": [
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.navigatorItemId.guid", "eq": "${subset}", "name": "the moved subset" },
+        { "path": "navigatorItemTree.children[0].navigatorItem.children[1].navigatorItem.children[0].navigatorItem.name", "contains": "Tapir check drawing title layout" }
+      ]
+    },
+    {
+      "id": "master of the layout",
+      "command": "GetLayoutSettings",
+      "creates": false,
+      "params": { "layoutDatabaseIds": [ { "databaseId": { "guid": "${layoutDb}" } } ] },
+      "save": { "master": "layoutSettings[0].masterNavigatorItemId.guid" }
+    },
+    {
+      "id": "Drawing of the worksheet on the layout",
+      "command": "CreateDrawings",
+      "params": {
+        "drawingsData": [
+          {
+            "navigatorItemId": { "guid": "${ws}" },
+            "layoutDatabaseId": { "guid": "${layoutDb}" },
+            "position": { "x": 0.1, "y": 0.08 },
+            "scale": 1,
+            "angle": 0
+          }
+        ]
+      },
+      "save": { "drawing": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true }
+      ]
+    },
+    {
+      "id": "the title settings and read-only fields are read",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${drawing}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].type", "eq": "Drawing" },
+        { "path": "detailsOfElements[0].details.titlePreviewMode", "exists": true },
+        { "path": "detailsOfElements[0].details.titleUseUniformTextFormat", "exists": true },
+        { "path": "detailsOfElements[0].details.titleFontIndex", "exists": true },
+        { "path": "detailsOfElements[0].details.titleBold", "exists": true },
+        { "path": "detailsOfElements[0].details.titleItalic", "exists": true },
+        { "path": "detailsOfElements[0].details.titleUnderline", "exists": true },
+        { "path": "detailsOfElements[0].details.titleTextPenIndex", "exists": true },
+        { "path": "detailsOfElements[0].details.titleTextSize", "exists": true },
+        { "path": "detailsOfElements[0].details.titleFlipped", "exists": true },
+        { "path": "detailsOfElements[0].details.titleUseUniformSymbolPens", "exists": true },
+        { "path": "detailsOfElements[0].details.titlePenIndex", "exists": true },
+        { "path": "detailsOfElements[0].details.sortIndex", "exists": true },
+        { "path": "detailsOfElements[0].details.parentOriginalScale", "exists": true },
+        { "path": "detailsOfElements[0].details.isScheduleAdjusted", "eq": false, "name": "a worksheet drawing is not adjusted by a schedule" },
+        { "path": "detailsOfElements[0].details.isMultiPageDrawing", "eq": false, "name": "a worksheet drawing is one page" },
+        { "path": "detailsOfElements[0].details.pageNumberX", "exists": false, "name": "page counts only for a multi-page drawing" }
+      ]
+    },
+    {
+      "id": "title only, uniform format, bold italic underlined, pens 7 and 5, size 3.5, flipped",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": { "guid": "${drawing}" },
+            "details": {
+              "typeSpecificDetails": {
+                "titlePreviewMode": "TitleOnly",
+                "titleUseUniformTextFormat": true,
+                "titleBold": true,
+                "titleItalic": true,
+                "titleUnderline": true,
+                "titleTextPenIndex": 7,
+                "titleTextSize": 3.5,
+                "titleFlipped": true,
+                "titleUseUniformSymbolPens": true,
+                "titlePenIndex": 5
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "read the first title settings back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${drawing}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.titlePreviewMode", "eq": "TitleOnly" },
+        { "path": "detailsOfElements[0].details.titleUseUniformTextFormat", "eq": true },
+        { "path": "detailsOfElements[0].details.titleBold", "eq": true },
+        { "path": "detailsOfElements[0].details.titleItalic", "eq": true },
+        { "path": "detailsOfElements[0].details.titleUnderline", "eq": true },
+        { "path": "detailsOfElements[0].details.titleTextPenIndex", "eq": 7 },
+        { "path": "detailsOfElements[0].details.titleTextSize", "approx": 3.5, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.titleFlipped", "eq": true },
+        { "path": "detailsOfElements[0].details.titleUseUniformSymbolPens", "eq": true },
+        { "path": "detailsOfElements[0].details.titlePenIndex", "eq": 5 }
+      ]
+    },
+    {
+      "id": "drawing with title, own format, plain, pens 3 and 2, size 2.5, not flipped",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": { "guid": "${drawing}" },
+            "details": {
+              "typeSpecificDetails": {
+                "titlePreviewMode": "DrawingWithTitle",
+                "titleUseUniformTextFormat": false,
+                "titleBold": false,
+                "titleItalic": false,
+                "titleUnderline": false,
+                "titleTextPenIndex": 3,
+                "titleTextSize": 2.5,
+                "titleFlipped": false,
+                "titleUseUniformSymbolPens": false,
+                "titlePenIndex": 2
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "read the second title settings back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${drawing}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.titlePreviewMode", "eq": "DrawingWithTitle" },
+        { "path": "detailsOfElements[0].details.titleUseUniformTextFormat", "eq": false },
+        { "path": "detailsOfElements[0].details.titleBold", "eq": false },
+        { "path": "detailsOfElements[0].details.titleItalic", "eq": false },
+        { "path": "detailsOfElements[0].details.titleUnderline", "eq": false },
+        { "path": "detailsOfElements[0].details.titleTextPenIndex", "eq": 3 },
+        { "path": "detailsOfElements[0].details.titleTextSize", "approx": 2.5, "tol": 1e-6 },
+        { "path": "detailsOfElements[0].details.titleFlipped", "eq": false },
+        { "path": "detailsOfElements[0].details.titleUseUniformSymbolPens", "eq": false },
+        { "path": "detailsOfElements[0].details.titlePenIndex", "eq": 2 }
+      ]
+    },
+    {
+      "id": "the title font by name",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": { "guid": "${drawing}" },
+            "details": { "typeSpecificDetails": { "titleFontName": "Arial" } }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true }
+      ]
+    },
+    {
+      "id": "read the title font back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${drawing}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.titleFontName", "contains": "Arial" }
+      ]
+    },
+    {
+      "id": "an unknown title font is refused",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": { "guid": "${drawing}" },
+            "details": { "typeSpecificDetails": { "titleFontName": "No Such Font Tapir 3693" } }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false },
+        { "path": "executionResults[0].error.message", "contains": "titleFontName" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ChangeWindow", "params": { "windowType": "FloorPlan" } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${layout}" } } ] } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${master}" } } ] } },
+    { "command": "DeleteNavigatorItems", "params": { "navigatorItemIds": [ { "navigatorItemId": { "guid": "${ws}" } } ] } }
+  ]
+}

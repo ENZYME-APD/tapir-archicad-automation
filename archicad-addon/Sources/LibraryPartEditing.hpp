@@ -9,6 +9,10 @@ bool HasGsmExtension (const GS::UniString& name);
 // when name has no extension; 0 when there is none.
 Int32 FindLibPartIndexByFileOrDocumentName (const GS::UniString& name);
 
+// The loaded library part with the document name name, of any type, or else the one
+// FindLibPartIndexByFileOrDocumentName finds; libPart.location is freed and left nullptr.
+GSErrCode SearchLibPartByFileOrDocumentName (const GS::UniString& name, API_LibPart& libPart);
+
 #ifdef ServerMainVers_2800
 #include "ACAPI/Result.hpp"
 #include "ACAPI/Library/LibraryManager.hpp"

@@ -1,7 +1,7 @@
 {
   "title": "CreateCircles without roomSeparator keeps the Zone Boundary setting of the favorite, and roomSeparator false overrides it (#3580)",
   "minTapir": "2.1.1",
-  "requiresEmpty": [ "Circle" ],
+  "requiresEmpty": [ "Arc", "Circle" ],
   "steps": [
     {
       "id": "a zone boundary circle, the source of the favorite",

@@ -1712,6 +1712,23 @@ static bool DrawingColorModeFromString (const GS::UniString& str, API_ColorModeV
     return false;
 }
 
+// Drawing Settings > Title: preview the title with the drawing or alone (API_TitlePreviewModes).
+static GS::UniString DrawingTitlePreviewModeToString (API_TitlePreviewModes mode)
+{
+    switch (mode) {
+        case APITitlePreviewMode_TitleOnly:        return "TitleOnly";
+        default:
+        case APITitlePreviewMode_DrawingWithTitle: return "DrawingWithTitle";
+    }
+}
+
+static bool DrawingTitlePreviewModeFromString (const GS::UniString& str, API_TitlePreviewModes& mode)
+{
+    if (str == "DrawingWithTitle") { mode = APITitlePreviewMode_DrawingWithTitle; return true; }
+    if (str == "TitleOnly")        { mode = APITitlePreviewMode_TitleOnly;        return true; }
+    return false;
+}
+
 static bool DrawingAnchorPointFromString (const GS::UniString& str, API_AnchorID& anchor)
 {
     // AnchorIdFromString falls back to its default for an unknown name; MM is its own "Center".
@@ -6282,6 +6299,32 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     // element via this id, e.g. with Get/SetGDLParametersOfElements.
                     typeSpecificDetails.Add ("titleElementId", CreateGuidObjectState (elem.drawing.title.guid));
                 }
+                // Drawing Settings > Title: the text and pen settings the drawing gives its title (#3693).
+                typeSpecificDetails.Add ("titlePreviewMode", DrawingTitlePreviewModeToString (elem.drawing.title.previewMode));
+                typeSpecificDetails.Add ("titleUseUniformTextFormat", elem.drawing.title.useUniformTextFormat);
+                typeSpecificDetails.Add ("titleFontIndex", (Int32) elem.drawing.title.font);
+                const GS::Optional<GS::UniString> titleFontName = GetFontNameFromIndex (elem.drawing.title.font);
+                if (titleFontName.HasValue ()) {
+                    typeSpecificDetails.Add ("titleFontName", *titleFontName);
+                }
+                typeSpecificDetails.Add ("titleBold", (elem.drawing.title.faceBits & APIFace_Bold) != 0);
+                typeSpecificDetails.Add ("titleItalic", (elem.drawing.title.faceBits & APIFace_Italic) != 0);
+                typeSpecificDetails.Add ("titleUnderline", (elem.drawing.title.faceBits & APIFace_Underline) != 0);
+                typeSpecificDetails.Add ("titleTextPenIndex", (Int32) elem.drawing.title.textPen);
+                typeSpecificDetails.Add ("titleTextSize", elem.drawing.title.textSize);
+                typeSpecificDetails.Add ("titleFlipped", elem.drawing.title.flipped);
+                typeSpecificDetails.Add ("titleUseUniformSymbolPens", elem.drawing.title.useUniformSymbolPens);
+                typeSpecificDetails.Add ("titlePenIndex", (Int32) elem.drawing.title.pen);
+                // Read-only: what Archicad keeps about the drawing's source and pages (#3693).
+                typeSpecificDetails.Add ("sortIndex",           (Int32) elem.drawing.sortIndex);
+                typeSpecificDetails.Add ("parentOriginalScale", elem.drawing.parentOriginalScale);
+                typeSpecificDetails.Add ("isScheduleAdjusted",  elem.drawing.isScheduleAdjusted);
+                typeSpecificDetails.Add ("isMultiPageDrawing",  elem.drawing.isMultiPageDrawing);
+                if (elem.drawing.isMultiPageDrawing) {
+                    typeSpecificDetails.Add ("pageOffset",  Create2DCoordinateObjectState (elem.drawing.pageOffset));
+                    typeSpecificDetails.Add ("pageNumberX", (Int32) elem.drawing.pageNumberX);
+                    typeSpecificDetails.Add ("pageNumberY", (Int32) elem.drawing.pageNumberY);
+                }
             } break;
 
             case API_MorphID:
@@ -6936,12 +6979,25 @@ struct RequestedDrawingSettings {
     GS::Optional<double>                      rasterizeDPI;
     GS::Optional<bool>                        useOwnOrigoAsAnchor;
     GS::Optional<bool>                        manualUpdate;
+    // Drawing Settings > Title (#3693).
+    GS::Optional<API_TitlePreviewModes>       titlePreviewMode;
+    GS::Optional<bool>                        titleUseUniformTextFormat;
+    GS::Optional<short>                       titleFont;
+    GS::Optional<unsigned short>              titleFaceBits;
+    GS::Optional<short>                       titleTextPen;
+    GS::Optional<double>                      titleTextSize;
+    GS::Optional<bool>                        titleFlipped;
+    GS::Optional<bool>                        titleUseUniformSymbolPens;
+    GS::Optional<short>                       titlePen;
 
     bool HasValue () const
     {
         return penTableUsageMode.HasValue () || penTableIndex.HasValue () || colorMode.HasValue () ||
             isTransparentBk.HasValue () || rasterizeDPI.HasValue () || useOwnOrigoAsAnchor.HasValue () ||
-            manualUpdate.HasValue ();
+            manualUpdate.HasValue () || titlePreviewMode.HasValue () || titleUseUniformTextFormat.HasValue () ||
+            titleFont.HasValue () || titleFaceBits.HasValue () || titleTextPen.HasValue () ||
+            titleTextSize.HasValue () || titleFlipped.HasValue () || titleUseUniformSymbolPens.HasValue () ||
+            titlePen.HasValue ();
     }
 
     // The names of the given settings the drawing does not have, comma separated; empty when all were taken.
@@ -6962,6 +7018,24 @@ struct RequestedDrawingSettings {
             names.Push ("useOwnOriginAsAnchor");
         if (manualUpdate.HasValue () && drawing.manualUpdate != *manualUpdate)
             names.Push ("manualUpdate");
+        if (titlePreviewMode.HasValue () && drawing.title.previewMode != *titlePreviewMode)
+            names.Push ("titlePreviewMode");
+        if (titleUseUniformTextFormat.HasValue () && drawing.title.useUniformTextFormat != *titleUseUniformTextFormat)
+            names.Push ("titleUseUniformTextFormat");
+        if (titleFont.HasValue () && drawing.title.font != *titleFont)
+            names.Push ("titleFontIndex");
+        if (titleFaceBits.HasValue () && drawing.title.faceBits != *titleFaceBits)
+            names.Push ("titleBold, titleItalic or titleUnderline");
+        if (titleTextPen.HasValue () && drawing.title.textPen != *titleTextPen)
+            names.Push ("titleTextPenIndex");
+        if (titleTextSize.HasValue () && GS::Abs (drawing.title.textSize - *titleTextSize) > 1e-6)
+            names.Push ("titleTextSize");
+        if (titleFlipped.HasValue () && drawing.title.flipped != *titleFlipped)
+            names.Push ("titleFlipped");
+        if (titleUseUniformSymbolPens.HasValue () && drawing.title.useUniformSymbolPens != *titleUseUniformSymbolPens)
+            names.Push ("titleUseUniformSymbolPens");
+        if (titlePen.HasValue () && drawing.title.pen != *titlePen)
+            names.Push ("titlePenIndex");
 
         GS::UniString result;
         for (const GS::UniString& name : names) {
@@ -7337,7 +7411,8 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                             continue;
                         }
                         if (requestedLineCategory.HasValue ()) ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, determination);
-                        if (GetElemTypeId (elem.header) == API_CircleID &&
+                        // Archicad keeps a full circle as an Arc with whole set (#3814): it has no ends either.
+                        if ((GetElemTypeId (elem.header) == API_CircleID || elem.arc.whole) &&
                             (typeSpecificDetails->Contains ("startArrow") || typeSpecificDetails->Contains ("endArrow") || typeSpecificDetails->Contains ("linkedArrowAttributes"))) {
                             ACAPI_DisposeElemMemoHdls (&clipMemo);
                             executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "A Circle has no ends, so it takes no startArrow, endArrow or linkedArrowAttributes."));
@@ -7503,6 +7578,72 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         }
                         if (typeSpecificDetails->Get ("titleLibraryPartIndex", elem.drawing.title.libInd)) {
                             ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, title.libInd);
+                        }
+                        // Drawing Settings > Title: the title's text and pen settings (#3693).
+                        GS::UniString titlePreviewModeStr;
+                        if (typeSpecificDetails->Get ("titlePreviewMode", titlePreviewModeStr) &&
+                            DrawingTitlePreviewModeFromString (titlePreviewModeStr, elem.drawing.title.previewMode)) {
+                            ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, title.previewMode);
+                            requestedDrawingSettings.titlePreviewMode = elem.drawing.title.previewMode;
+                        }
+                        if (typeSpecificDetails->Get ("titleUseUniformTextFormat", elem.drawing.title.useUniformTextFormat)) {
+                            ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, title.useUniformTextFormat);
+                            requestedDrawingSettings.titleUseUniformTextFormat = elem.drawing.title.useUniformTextFormat;
+                        }
+                        GS::UniString titleFontName;
+                        short titleFont = 0;
+                        if (typeSpecificDetails->Get ("titleFontName", titleFontName)) {
+                            const GS::Optional<short> foundFont = GetFontIndexFromName (titleFontName);
+                            if (!foundFont.HasValue ()) {
+                                ACAPI_DisposeElemMemoHdls (&clipMemo);
+                                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString ("No loaded font is named '") + titleFontName + "' (titleFontName)."));
+                                continue;
+                            }
+                            elem.drawing.title.font = *foundFont;
+                            ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, title.font);
+                            requestedDrawingSettings.titleFont = elem.drawing.title.font;
+                        } else if (typeSpecificDetails->Get ("titleFontIndex", titleFont)) {
+                            elem.drawing.title.font = titleFont;
+                            ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, title.font);
+                            requestedDrawingSettings.titleFont = elem.drawing.title.font;
+                        }
+                        bool titleBold      = (elem.drawing.title.faceBits & APIFace_Bold) != 0;
+                        bool titleItalic    = (elem.drawing.title.faceBits & APIFace_Italic) != 0;
+                        bool titleUnderline = (elem.drawing.title.faceBits & APIFace_Underline) != 0;
+                        const bool hasTitleBold      = typeSpecificDetails->Get ("titleBold", titleBold);
+                        const bool hasTitleItalic    = typeSpecificDetails->Get ("titleItalic", titleItalic);
+                        const bool hasTitleUnderline = typeSpecificDetails->Get ("titleUnderline", titleUnderline);
+                        if (hasTitleBold || hasTitleItalic || hasTitleUnderline) {
+                            // Only these three bits change; any other face bit the title has stays.
+                            const unsigned short otherBits = elem.drawing.title.faceBits & ~static_cast<unsigned short> (APIFace_Bold | APIFace_Italic | APIFace_Underline);
+                            elem.drawing.title.faceBits = static_cast<unsigned short> (otherBits |
+                                (titleBold ? APIFace_Bold : 0) | (titleItalic ? APIFace_Italic : 0) | (titleUnderline ? APIFace_Underline : 0));
+                            ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, title.faceBits);
+                            requestedDrawingSettings.titleFaceBits = elem.drawing.title.faceBits;
+                        }
+                        short titleTextPen = 0;
+                        if (typeSpecificDetails->Get ("titleTextPenIndex", titleTextPen)) {
+                            elem.drawing.title.textPen = titleTextPen;
+                            ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, title.textPen);
+                            requestedDrawingSettings.titleTextPen = elem.drawing.title.textPen;
+                        }
+                        if (typeSpecificDetails->Get ("titleTextSize", elem.drawing.title.textSize)) {
+                            ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, title.textSize);
+                            requestedDrawingSettings.titleTextSize = elem.drawing.title.textSize;
+                        }
+                        if (typeSpecificDetails->Get ("titleFlipped", elem.drawing.title.flipped)) {
+                            ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, title.flipped);
+                            requestedDrawingSettings.titleFlipped = elem.drawing.title.flipped;
+                        }
+                        if (typeSpecificDetails->Get ("titleUseUniformSymbolPens", elem.drawing.title.useUniformSymbolPens)) {
+                            ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, title.useUniformSymbolPens);
+                            requestedDrawingSettings.titleUseUniformSymbolPens = elem.drawing.title.useUniformSymbolPens;
+                        }
+                        short titlePen = 0;
+                        if (typeSpecificDetails->Get ("titlePenIndex", titlePen)) {
+                            elem.drawing.title.pen = titlePen;
+                            ACAPI_ELEMENT_MASK_SET (mask, API_DrawingType, title.pen);
+                            requestedDrawingSettings.titlePen = elem.drawing.title.pen;
                         }
                         // Drawing Settings > Pens and Colors (#2230).
                         GS::UniString penTableUsageModeStr;
@@ -13854,12 +13995,13 @@ GS::ObjectState Get3DBoundingBoxesCommand::Execute (const GS::ObjectState& param
                 boundingBoxes3D (CreateErrorResponse (APIERR_GENERAL, "Archicad's 3D model of the element has no solid body (it may be trimmed away entirely), so there is no 3D bounding box"));
                 continue;
             }
-        } else if (typeID == API_WallID) {
+        } else if (typeID == API_WallID || typeID == API_ObjectID || typeID == API_LampID) {
             // ACAPI_Element_CalcBounds measures a Wall along its reference line, so it leaves
             // out what the wall connections add: at an L or T corner the 3D body reaches up to
-            // half the wall thickness beyond the end of the reference line. The solid bodies
-            // give the Wall as the 3D model shows it. A Wall without a solid body (e.g. filtered
-            // out of the 3D model) keeps the old answer.
+            // half the wall thickness beyond the end of the reference line. An Object or Lamp
+            // may build a body of another size than its A, B and height from its 3D script
+            // (#3928). The solid bodies give the element as the 3D model shows it. One without
+            // a solid body (e.g. filtered out of the 3D model) keeps the old answer.
             err = CalculateSolidBodyBounds (elemHead, box3D);
             if (err != NoError) {
                 err = ACAPI_Element_CalcBounds (&elemHead, &box3D);

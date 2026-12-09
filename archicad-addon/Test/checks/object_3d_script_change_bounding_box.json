@@ -1,0 +1,161 @@
+{
+  "title": "Get3DBoundingBoxes measures a placed Object on the body its 3D script builds, and after SetLibraryPartScripts changes that script, RefreshElements gives the new body, with and without ReloadLibraries first (#3928)",
+  "minTapir": "2.2.1",
+  "minArchicad": "28",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "parts in the embedded library",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          { "name": "TapirCheckScriptTall", "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0", "type": "Object",
+            "path": "TapirCheckLibScriptBox/TapirCheckScriptTall.gsm", "a": 1.0, "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B", "script3D": "BLOCK A, B, 1.5" },
+          { "name": "TapirCheckScriptReload", "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0", "type": "Object",
+            "path": "TapirCheckLibScriptBox/TapirCheckScriptReload.gsm", "a": 1.0, "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B", "script3D": "BLOCK A, B, 0.5" },
+          { "name": "TapirCheckScriptRefresh", "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0", "type": "Object",
+            "path": "TapirCheckLibScriptBox/TapirCheckScriptRefresh.gsm", "a": 1.0, "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B", "script3D": "BLOCK A, B, 0.5",
+            "parameterScript": "PARAMETERS tapirDerived = A * 2",
+            "parameters": [{ "name": "tapirDerived", "type": "Length", "value": 0.0, "description": "Derived" }] }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts[0].error", "exists": false, "name": "tall part created" },
+        { "path": "libraryParts[1].error", "exists": false, "name": "reload part created" },
+        { "path": "libraryParts[2].error", "exists": false, "name": "refresh part created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "objects placed, each 0.5 m high",
+      "command": "CreateObjects",
+      "params": {
+        "objectsData": [
+          { "libraryPartName": "TapirCheckScriptTall", "coordinates": { "x": 970, "y": 970, "z": 0 }, "dimensions": { "x": 1.0, "y": 0.5, "z": 0.5 }, "useFixSize": false, "angle": 0.0, "reflected": false },
+          { "libraryPartName": "TapirCheckScriptReload", "coordinates": { "x": 975, "y": 970, "z": 0 }, "dimensions": { "x": 1.0, "y": 0.5, "z": 0.5 }, "useFixSize": false, "angle": 0.0, "reflected": false },
+          { "libraryPartName": "TapirCheckScriptRefresh", "coordinates": { "x": 980, "y": 970, "z": 0 }, "dimensions": { "x": 1.0, "y": 0.5, "z": 0.5 }, "useFixSize": false, "angle": 0.0, "reflected": false }
+        ]
+      },
+      "save": { "tall": "elements[0].elementId.guid", "reload": "elements[1].elementId.guid", "refresh": "elements[2].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "tall object placed" },
+        { "path": "elements[1].elementId.guid", "exists": true, "name": "reload object placed" },
+        { "path": "elements[2].elementId.guid", "exists": true, "name": "refresh object placed" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "box of an object whose 3D script builds 1.5 m, placed 0.5 m high",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${tall}" } }] },
+      "save": { "tallMin": "boundingBoxes3D[0].boundingBox3D.zMin", "tallMax": "boundingBoxes3D[0].boundingBox3D.zMax" },
+      "expect": [
+        { "expr": "${tallMax} - ${tallMin}", "approx": 1.5, "tol": 0.01, "name": "1.5 m high, the body of the 3D script (0.5 means the box is the object's height, not its body)" }
+      ]
+    },
+    {
+      "id": "boxes before the script changes",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${reload}" } }, { "elementId": { "guid": "${refresh}" } }] },
+      "save": {
+        "reloadMin": "boundingBoxes3D[0].boundingBox3D.zMin", "reloadMax": "boundingBoxes3D[0].boundingBox3D.zMax",
+        "refreshMin": "boundingBoxes3D[1].boundingBox3D.zMin", "refreshMax": "boundingBoxes3D[1].boundingBox3D.zMax"
+      },
+      "expect": [
+        { "expr": "${reloadMax} - ${reloadMin}", "approx": 0.5, "tol": 0.01, "name": "reload object 0.5 m high" },
+        { "expr": "${refreshMax} - ${refreshMin}", "approx": 0.5, "tol": 0.01, "name": "refresh object 0.5 m high" }
+      ]
+    },
+    {
+      "id": "3D scripts changed to 1.0 m",
+      "command": "SetLibraryPartScripts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          { "name": "TapirCheckScriptReload.gsm", "scripts": { "3d": "BLOCK A, B, 1.0" } },
+          { "name": "TapirCheckScriptRefresh.gsm", "scripts": { "3d": "BLOCK A, B, 1.0", "parameter": "PARAMETERS tapirDerived = A * 3" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "reload part's script set" },
+        { "path": "executionResults[1].success", "eq": true, "name": "refresh part's scripts set" }
+      ]
+    },
+    {
+      "id": "case ReloadLibraries: libraries reloaded",
+      "command": "ReloadLibraries",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": true, "name": "reloaded" }
+      ]
+    },
+    {
+      "id": "case ReloadLibraries: object refreshed",
+      "command": "RefreshElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${reload}" } }] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "refreshed" }
+      ]
+    },
+    {
+      "id": "case ReloadLibraries: box after the refresh",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${reload}" } }] },
+      "save": { "reloadMin2": "boundingBoxes3D[0].boundingBox3D.zMin", "reloadMax2": "boundingBoxes3D[0].boundingBox3D.zMax" },
+      "expect": [
+        { "expr": "${reloadMax2} - ${reloadMin2}", "approx": 1.0, "tol": 0.01, "name": "1.0 m high, the new 3D script" }
+      ]
+    },
+    {
+      "id": "case reported: parameter script run with the new script",
+      "command": "RunParameterScriptOfElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${refresh}" } }] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "parameter script run" }
+      ]
+    },
+    {
+      "id": "case reported: object refreshed with force, without ReloadLibraries",
+      "command": "RefreshElements",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${refresh}" } }], "force": true },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "refreshed" }
+      ]
+    },
+    {
+      "id": "case reported: box after the refresh",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": { "elements": [{ "elementId": { "guid": "${refresh}" } }] },
+      "save": { "refreshMin2": "boundingBoxes3D[0].boundingBox3D.zMin", "refreshMax2": "boundingBoxes3D[0].boundingBox3D.zMax" },
+      "expect": [
+        { "expr": "${refreshMax2} - ${refreshMin2}", "approx": 1.0, "tol": 0.01, "name": "1.0 m high, the new 3D script" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteEmbeddedLibraryItems",
+      "params": {
+        "embeddedLibraryItems": [
+          { "path": "TapirCheckLibScriptBox/TapirCheckScriptTall.gsm" },
+          { "path": "TapirCheckLibScriptBox/TapirCheckScriptReload.gsm" },
+          { "path": "TapirCheckLibScriptBox/TapirCheckScriptRefresh.gsm" },
+          { "path": "TapirCheckLibScriptBox" }
+        ]
+      }
+    }
+  ]
+}

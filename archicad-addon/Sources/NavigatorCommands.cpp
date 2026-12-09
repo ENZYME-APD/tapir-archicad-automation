@@ -5139,6 +5139,16 @@ static bool IsProjectMapWorksheetOrDetail (const API_Guid& guid, const API_Navig
 static GS::UniString NavigatorItemTypeToString (API_NavigatorItemTypeID t);
 static bool GetNavigatorChildren (const API_Guid& parentGuid, GS::Array<API_NavigatorItem>& children);
 
+#ifdef ServerMainVers_2700
+static bool IsAddOnViewpoint (const API_Guid& guid)
+{
+    // The struct owns its data handle and disposes of it.
+    API_NavigatorAddOnViewPointData viewPointData;
+    viewPointData.guid = guid;
+    return ACAPI_Navigator_GetNavigatorVPItem (&viewPointData) == NoError;
+}
+#endif
+
 GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     // Flush any pending navigator state from a preceding Create/Rename before walking the
@@ -5167,6 +5177,28 @@ GS::ObjectState DeleteNavigatorItemsCommand::Execute (const GS::ObjectState& par
             executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "navigatorItemId is corrupt or missing."));
             continue;
         }
+
+#ifdef ServerMainVers_2700
+        // The viewpoints of CreateAddOnViewpoints are not in the navigator trees that
+        // GetNavigatorItemOfGuid searches, so they are recognised and deleted here (#3926).
+        if (IsAddOnViewpoint (guid)) {
+            if (dryRun) {
+                executionResults (CreateSuccessfulExecutionResult ());
+                continue;
+            }
+            const GSErrCode vpErr = ACAPI_Navigator_DeleteNavigatorVPItem (&guid);
+            if (vpErr == APIERR_NOACCESSRIGHT) {
+                executionResults (CreateFailedExecutionResult (vpErr, "Roots and groups of add-on viewpoints can't be deleted in a Teamwork project."));
+            } else if (vpErr != NoError) {
+                executionResults (CreateFailedExecutionResult (vpErr, "Failed to delete the add-on viewpoint."));
+            } else if (IsAddOnViewpoint (guid)) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The add-on viewpoint was not deleted, because Archicad refused to delete it."));
+            } else {
+                executionResults (CreateSuccessfulExecutionResult ());
+            }
+            continue;
+        }
+#endif
 
         API_NavigatorItem navItem = {};
         const GSErrCode getErr = GetNavigatorItemOfGuid (guid, navItem);
@@ -6470,6 +6502,12 @@ GS::ObjectState CreateAddOnViewpointsCommand::Execute (const GS::ObjectState& pa
         }
         if (err != NoError) {
             viewpoints (CreateErrorResponse (err, "Failed to create the add-on viewpoint."));
+            continue;
+        }
+        // Archicad answers NoError and creates nothing for a parent that is
+        // not an add-on viewpoint; the guid of the new item then stays null.
+        if (viewPointData.guid == APINULLGuid) {
+            viewpoints (CreateErrorResponse (APIERR_BADPARS, "Archicad did not create the add-on viewpoint; check that parentViewpointId is an existing add-on viewpoint."));
             continue;
         }
 

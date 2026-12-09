@@ -7,7 +7,7 @@
       "command": "CreateLevelDimensions",
       "params": {
         "levelDimensionsData": [
-          { "position": { "x": 840.0, "y": 800.0 }, "level": 0.5, "floorIndex": 0, "customText": "FBOK" }
+          { "position": { "x": 840.0, "y": 800.0 }, "level": 0.5, "floorIndex": 0, "dimForm": 8, "customText": "FBOK" }
         ]
       },
       "save": { "l": "elements[0].elementId.guid" },
@@ -22,6 +22,7 @@
       "params": { "elements": [ { "elementId": { "guid": "${l}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].type", "eq": "LevelDimension", "name": "a level dimension" },
+        { "path": "detailsOfElements[0].details.dimForm", "eq": 8, "name": "a marker type with a second text" },
         { "path": "detailsOfElements[0].details.textContent", "eq": "Custom", "name": "custom content as created" },
         { "path": "detailsOfElements[0].details.customText", "eq": "FBOK", "name": "custom text as created" },
         { "path": "detailsOfElements[0].details.level", "approx": 0.5, "name": "static level kept" }

@@ -1780,6 +1780,40 @@ static GS::Optional<GS::UniString> GetMeasuredValueKeyword ()
     return {};
 }
 
+// Turns Archicad's autotext flag off while it lives, and on again afterwards when it was on, as
+// GetLevelDimensionTexts does for a level dimension: with the flag on, Archicad gives the notes of
+// a dimension's witness points with the measured value autotext resolved ("4,00 ok", #3914), and
+// writing such a memo back would keep that text instead of the autotext.
+class DimensionAutoTextKeysScope {
+public:
+    DimensionAutoTextKeysScope ()
+    {
+        if (ACAPI_AutoText_GetAutoTextFlag (&savedFlag) == NoError && savedFlag) {
+            bool keysFlag = false;
+            changed = ACAPI_AutoText_ChangeAutoTextFlag (&keysFlag) == NoError;
+        }
+    }
+    ~DimensionAutoTextKeysScope ()
+    {
+        if (changed) {
+            ACAPI_AutoText_ChangeAutoTextFlag (&savedFlag);
+        }
+    }
+    DimensionAutoTextKeysScope (const DimensionAutoTextKeysScope&) = delete;
+    DimensionAutoTextKeysScope& operator= (const DimensionAutoTextKeysScope&) = delete;
+
+private:
+    bool savedFlag = false;
+    bool changed = false;
+};
+
+// The witness points of a dimension (its memo), their notes with each autotext as its key.
+static GSErrCode GetDimensionMemoWithAutoTextKeys (const API_Guid& guid, API_ElementMemo& memo)
+{
+    const DimensionAutoTextKeysScope autoTextKeys;
+    return ACAPI_Element_GetMemo (guid, &memo);
+}
+
 // The text of a witness point's note, from contentUStr when Archicad filled it, else from content.
 static GS::UniString GetDimensionNoteText (const API_NoteType& note)
 {
@@ -2167,7 +2201,7 @@ void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
     if (element.header.hasMemo && element.dimension.nDimElem > 0) {
         API_ElementMemo memo = {};
         const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-        if (ACAPI_Element_GetMemo (element.header.guid, &memo) == NoError && memo.dimElems != nullptr && *memo.dimElems != nullptr) {
+        if (GetDimensionMemoWithAutoTextKeys (element.header.guid, memo) == NoError && memo.dimElems != nullptr && *memo.dimElems != nullptr) {
             const auto& witnessPointTexts = details.AddList<GS::ObjectState> ("witnessPointTexts");
             const GS::Optional<GS::UniString> measuredValueKeyword = GetMeasuredValueKeyword ();
             for (Int32 i = 0; i < element.dimension.nDimElem; ++i) {
@@ -20243,7 +20277,13 @@ GS::ObjectState CreateAssociativeDimensionsOnSectionCommand::Execute (const GS::
 
             elements.Push (CreateElementIdObjectState (element.header.guid));
         }
-    });
+    },
+    // As in CreateAssociativeDimensions (#2505), Archicad can remove a section dimension when the
+    // command ends, after the check above passed: a WallCompositeFaces dimension with a vertical
+    // direction, whose points all lie at the same height, was gone once the command returned (#3922).
+    "Archicad removed the dimension right after creating it, because it could not keep its witness points. "
+    "This happens when the witness points do not spread along the dimension direction, e.g. WallCompositeFaces "
+    "with a vertical direction: give a direction along which the points lie apart.");
 }
 
 CreateWallThicknessDimensionsCommand::CreateWallThicknessDimensionsCommand () :
@@ -20547,6 +20587,9 @@ GS::ObjectState ModifyAssociativeDimensionsCommand::Execute (const GS::ObjectSta
                 continue;
             }
 
+            // The witness points are read, written back and read again with the autotext flag off,
+            // so the custom texts of the other witness points keep their autotexts (#3914).
+            const DimensionAutoTextKeysScope autoTextKeys;
             API_ElementMemo memo = {};
             const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
             bool witnessPointsChanged = false;
@@ -23577,7 +23620,40 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
         const API_CWPanelType& expected = memo.cWallPanelDefaults[position];
         const API_CWPanelType& actual = checkMemo.cWallPanelDefaults[position];
         if (!panelApplied (actual, expected, panelClassItems[k])) {
-            return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad accepted the change but did not apply it to the panel class '") + GS::UniString (expected.className) + GS::UniString ("'."));
+            // What did not stick comes first, as reports shorten the message (#3895): the German
+            // templates keep the thickness of a panel class but not its outer surface.
+            const GS::ObjectState& classItem = panelClassItems[k];
+            GS::UniString notKept;
+            const auto addNotKept = [&notKept] (const GS::UniString& what) {
+                notKept += (notKept.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + what;
+            };
+            if (differs (actual.thickness, expected.thickness)) {
+                addNotKept (GS::UniString::Printf ("thickness (reads %.4f)", actual.thickness));
+            }
+            const struct { const char* fieldName; const char* label; const API_OverriddenAttribute* actualSurface; const API_OverriddenAttribute* expectedSurface; } surfaceChecks[] = {
+                { "outerSurfaceId", "outer surface", &actual.outerSurfaceMaterial, &expected.outerSurfaceMaterial },
+                { "innerSurfaceId", "inner surface", &actual.innerSurfaceMaterial, &expected.innerSurfaceMaterial },
+                { "edgeSurfaceId",  "edge surface",  &actual.cutSurfaceMaterial,   &expected.cutSurfaceMaterial }
+            };
+            for (const auto& surfaceCheck : surfaceChecks) {
+                if (!classItem.Contains (surfaceCheck.fieldName)) {
+                    continue;
+                }
+                // Name only the surfaces Archicad did not keep.
+                API_AttributeIndex expectedSurface = ACAPI_CreateAttributeIndex (0);
+                if (GetOverriddenAttribute (*surfaceCheck.expectedSurface, expectedSurface) && IsSameOverriddenAttribute (*surfaceCheck.actualSurface, expectedSurface)) {
+                    continue;
+                }
+                API_AttributeIndex actualSurface = ACAPI_CreateAttributeIndex (0);
+                if (!GetOverriddenAttribute (*surfaceCheck.actualSurface, actualSurface)) {
+                    addNotKept (GS::UniString (surfaceCheck.label) + GS::UniString (" (reads not overridden)"));
+                } else {
+                    addNotKept (GS::UniString (surfaceCheck.label) + GS::UniString::Printf (" (reads surface %d)", static_cast<int> (GetAttributeIndex (actualSurface))));
+                }
+            }
+            const GS::UniString panelKind = (actual.objectType == APICWPaObjectType_GDL || actual.hasSymbol) ? GS::UniString ("a GDL object panel") : GS::UniString ("a generic panel");
+            return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Panel class '") + GS::UniString (expected.className) + GS::UniString ("' (") + panelKind +
+                GS::UniString (") did not keep its ") + notKept + GS::UniString (": Archicad accepted the change but did not apply it."));
         }
     }
 
@@ -25837,7 +25913,7 @@ GS::ObjectState GetDimensionDataCommand::Execute (const GS::ObjectState& paramet
 
         API_ElementMemo memo = {};
         const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-        err = ACAPI_Element_GetMemo (element.header.guid, &memo);
+        err = GetDimensionMemoWithAutoTextKeys (element.header.guid, memo);
         if (err != NoError) {
             dimensionsData (CreateErrorResponse (err, "Failed to get element memo"));
             continue;
@@ -30521,7 +30597,10 @@ GSErrCode ApplyFavoriteToElementDefaults (const GS::UniString& favoriteName, API
 #else
     const API_ElemTypeID favoriteTypeId = favorite.element.header.typeID;
 #endif
-    if (favoriteTypeId != expectedTypeId) {
+    // The Arc and the Circle are one tool, and Archicad keeps a full circle as an Arc, so a favorite
+    // made from a circle is an Arc favorite (#3814): it serves CreateCircles as well as CreateArcs.
+    const auto isArcOrCircle = [] (API_ElemTypeID typeId) { return typeId == API_ArcID || typeId == API_CircleID; };
+    if (favoriteTypeId != expectedTypeId && !(isArcOrCircle (favoriteTypeId) && isArcOrCircle (expectedTypeId))) {
         disposeFavoriteMemos ();
         return APIERR_REFUSEDPAR;
     }

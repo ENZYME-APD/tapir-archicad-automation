@@ -132,13 +132,14 @@
         "elements": [ { "elementId": { "guid": "${c1}" } }, { "elementId": { "guid": "${c2}" } } ]
       },
       "expect": [
-        { "path": "detailsOfElements[0].type", "eq": "Circle" },
+        { "path": "detailsOfElements[0].type", "eq": "Arc", "name": "Archicad keeps a full circle as an Arc with whole set (#3814)" },
         { "path": "detailsOfElements[0].details.origin.x", "approx": 640.0, "name": "origin x kept" },
         { "path": "detailsOfElements[0].details.origin.y", "approx": 600.0, "name": "origin y kept" },
         { "path": "detailsOfElements[0].details.radius", "approx": 1.5, "name": "radius kept" },
         { "path": "detailsOfElements[0].details.ratio", "approx": 1.0, "name": "circular, not elliptic" },
         { "path": "detailsOfElements[0].details.linePenIndex", "eq": 3, "name": "pen 3 applied" },
         { "path": "detailsOfElements[0].floorIndex", "eq": 0 },
+        { "path": "detailsOfElements[1].type", "eq": "Arc", "name": "the second circle too is kept as a whole Arc" },
         { "path": "detailsOfElements[1].details.radius", "approx": 0.75, "name": "second radius kept" },
         { "path": "detailsOfElements[1].details.linePenIndex", "eq": 6, "name": "pen 6 applied" },
         { "path": "detailsOfElements[1].details.roomSeparator", "eq": true, "name": "roomSeparator applied" },
@@ -239,18 +240,16 @@
       "expect": [ { "path": "elements", "len": 2 } ]
     },
     {
-      "id": "only the valid arc was created",
+      "id": "only the valid arc and circles were created",
       "command": "GetElementsByType",
       "creates": false,
       "params": { "elementType": "Arc" },
-      "expect": [ { "path": "elements", "len": 1 } ]
-    },
-    {
-      "id": "only the valid circles were created",
-      "command": "GetElementsByType",
-      "creates": false,
-      "params": { "elementType": "Circle" },
-      "expect": [ { "path": "elements", "len": 2 } ]
+      "expect": [
+        { "path": "elements", "len": 3, "name": "the arc and the two circles, which Archicad keeps as whole Arcs (#3814)" },
+        { "path": "elements[*].elementId.guid", "contains": "${a1}", "name": "the arc" },
+        { "path": "elements[*].elementId.guid", "contains": "${c1}", "name": "the first circle" },
+        { "path": "elements[*].elementId.guid", "contains": "${c2}", "name": "the second circle" }
+      ]
     }
   ],
   "teardown": [

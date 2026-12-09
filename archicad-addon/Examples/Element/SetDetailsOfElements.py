@@ -2,7 +2,8 @@
 
 Needs at least one editable Wall. The keys of typeSpecificDetails depend on the element type, for
 example a Drawing takes {'penTableUsageMode': 'ModelPenTable', 'colorMode': 'Grayscale',
-'isTransparentBackground': True, 'anchorPoint': 'BottomLeft'}; the command's description lists them
+'isTransparentBackground': True, 'anchorPoint': 'BottomLeft', 'titleFontName': 'Arial',
+'titleTextSize': 3.5}; the command's description lists them
 for every type. GetDetailsOfElements returns the same keys.
 """
 import aclib

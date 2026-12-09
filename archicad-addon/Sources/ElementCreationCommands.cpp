@@ -1,6 +1,8 @@
 #include "ElementCreationCommands.hpp"
 #include "ExtendedElementCommands.hpp"
 #include "LibraryPartParameters.hpp"
+#include "LibraryCommands.hpp"
+#include "LibraryPartEditing.hpp"
 #include "ObjectState.hpp"
 #include "MigrationHelper.hpp"
 #include "NotificationCommands.hpp"
@@ -3486,6 +3488,11 @@ GS::Optional<GS::ObjectState> CreateLineElementsCommand::SetTypeSpecificParamete
     parameters.Get ("endCoordinate", endCoordinate);
     element.line.endC = Get2DCoordinateFromObjectState (endCoordinate);
 
+    // Archicad created a line whose ends coincide and answered success (#3814).
+    if (std::hypot (element.line.endC.x - element.line.begC.x, element.line.endC.y - element.line.begC.y) < 1e-6) {
+        return CreateErrorResponse (APIERR_BADPARS, "The line was not created: its begCoordinate and endCoordinate are the same point.");
+    }
+
     const GS::Optional<GS::ObjectState> settingsError = SetLineFamilySettingsParameters (parameters, element.line.linePen, element.line.ltypeInd, element.line.roomSeparator, element.line.determination);
     if (settingsError.HasValue ()) {
         return settingsError;
@@ -3539,7 +3546,8 @@ GS::Optional<GS::UniString> CreateArcsCommand::GetInputParametersSchema () const
                         "$ref": "#/Coordinate2D"
                     },
                     "radius": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Radius of the arc. An item with a radius of 0 or less is refused and creates nothing."
                     },
                     "begAngle": {
                         "type": "number",
@@ -3598,6 +3606,10 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
     element.arc.origC = Get2DCoordinateFromObjectState (origin);
 
     parameters.Get ("radius", element.arc.r);
+    // Archicad created an arc of radius 0 and answered success (#3814).
+    if (element.arc.r <= 0.0) {
+        return CreateErrorResponse (APIERR_BADPARS, "The arc was not created: its radius must be greater than 0.");
+    }
     element.arc.angle = 0.0;
     element.arc.ratio = 1.0;
     parameters.Get ("angle", element.arc.angle);
@@ -3662,7 +3674,8 @@ GS::Optional<GS::UniString> CreateCirclesCommand::GetInputParametersSchema () co
                         "$ref": "#/Coordinate2D"
                     },
                     "radius": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Radius of the circle. An item with a radius of 0 or less is refused and creates nothing. The new element is read back, and the item fails when Archicad did not store a full circle. Archicad keeps a full circle as an Arc whose whole flag is set, so GetDetailsOfElements may give its type as Arc."
                     },)") + LineFamilySettingsSchemaProperties +R"(
                 },
                 "additionalProperties": false,
@@ -3698,8 +3711,27 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     element.circle.origC = Get2DCoordinateFromObjectState (origin);
 
     parameters.Get ("radius", element.circle.r);
+    // Archicad created a circle of a negative radius and answered success (#3814).
+    if (element.circle.r <= 0.0) {
+        return CreateErrorResponse (APIERR_BADPARS, "The circle was not created: its radius must be greater than 0.");
+    }
     element.circle.angle = 0.0;
     element.circle.ratio = 1.0;
+    // Arcs and circles share one element structure, and Archicad keeps a full circle as an Arc
+    // with whole set, as the DevKit's Interface_Functions example makes its circles: an item asked
+    // for as a Circle, with whole and these angles, was stored as an Arc with whole true on AC29
+    // and AC30 (#3814). The angles span a full turn, so the circle is not cut to the angles of the
+    // Arc/Circle tool defaults, and the type is set again after the defaults, as Do_CreateCircle asks.
+    // whole is "output only" (APIdefs_Elements.h): it is set as Interface_Functions does, but it is
+    // the angles that make the full circle; the read-back below checks what Archicad stored.
+    element.circle.begAng = 0.0;
+    element.circle.endAng = 2.0 * 3.14159265358979323846;
+    element.circle.whole = true;
+#ifdef ServerMainVers_2600
+    element.header.type = API_CircleID;
+#else
+    element.header.typeID = API_CircleID;
+#endif
 
     // Checked here and written by ApplyLineCategoryAfterCreate, as for an Arc (#3671).
     short checkedDetermination = element.circle.determination;
@@ -3708,7 +3740,26 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
 
 GSErrCode CreateCirclesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
 {
-    return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
+    const GSErrCode err = ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
+    if (err != NoError) {
+        return err;
+    }
+    // The item fails instead of answering success when Archicad stored no full circle: a Circle,
+    // or an Arc with whole set, which is how Archicad keeps a full circle (#3814).
+    API_Element stored = {};
+    stored.header.guid = newElementGuid;
+    const GSErrCode storedErr = ACAPI_Element_Get (&stored);
+    if (storedErr != NoError) {
+        failureReason = "it could not be read back";
+        return storedErr;
+    }
+    const API_ElemTypeID storedType = GetElemTypeId (stored.header);
+    if (storedType != API_CircleID && !(storedType == API_ArcID && stored.arc.whole)) {
+        failureReason = "Archicad stored it as " + GetElementTypeNonLocalizedName (storedType) + ", not as a full circle" +
+            GS::UniString::Printf (" (begAng %.4f, endAng %.4f)", stored.arc.begAng, stored.arc.endAng);
+        return APIERR_GENERAL;
+    }
+    return NoError;
 }
 
 CreateHotspotsCommand::CreateHotspotsCommand () :
@@ -8522,11 +8573,11 @@ GS::Optional<GS::UniString> CreateLabelsCommand::GetInputParametersSchema () con
                     },
                     "labelClass": {
                         "$ref": "#/LabelClass",
-                        "description": "Optional; if omitted, inherits the current Label tool default (which may silently resolve to either class - explicitly setting this avoids ambiguity), or is 'Symbol' when libraryPartName is given. 'Symbol' starts from the Symbol label settings of the Label tool default or of the favorite given in favoriteName: when those are a Text label, the item fails instead of placing a label without content."
+                        "description": "Optional; if omitted, inherits the current Label tool default (which may silently resolve to either class - explicitly setting this avoids ambiguity), or is 'Symbol' when libraryPartName is given. 'Symbol' starts from the Symbol label settings of the Label tool default or of the favorite given in favoriteName: when those are a Text label, the Symbol settings are built from the Object tool defaults and the part of libraryPartName, and without libraryPartName the item fails instead of placing a label without content."
                     },
                     "libraryPartName": {
                         "type": "string",
-                        "description": "Optional name of the label library part of a Symbol label, as shown in the library (e.g. 'Flexi_Zone_Label'); without it the part of the Label tool default or of the favorite is used. The label gets the part's own default GDL parameters. It makes a Symbol label, so labelClass must be omitted or 'Symbol', and the Label tool default or the favorite must be a Symbol label (its other settings are kept). To switch the part of an existing label, use ChangeLibraryPartOfElements."
+                        "description": "Optional name of the label library part of a Symbol label, as shown in the library (e.g. 'Flexi_Zone_Label'); without it the part of the Label tool default or of the favorite is used. The label gets the part's own default GDL parameters. It makes a Symbol label, so labelClass must be omitted or 'Symbol'. When the Label tool default or the favorite is a Symbol label, its other settings are kept; when it is a Text label, the symbol settings (pens, line type, size, mirroring) start from the Object tool defaults, and the label keeps its layer, leader line and frame. To switch the part of an existing label, use ChangeLibraryPartOfElements."
                     },
                     "text": {
                         "type": "string",
@@ -10006,6 +10057,36 @@ static void KeepTextContentWithStyle (API_ElementMemo& memo, const API_TextType&
     }
 }
 
+// Symbol label settings for Label tool defaults (or a favorite) of a Text label, whose u.symbol only
+// holds bytes of u.text (#3690). The Object tool defaults are a valid API_ObjectType, so they become
+// u.symbol; the label keeps its own header (u.symbol.head is element.header) and every label-level
+// field (coordinates, leader line, arrow, frame, labelClass), which lie outside the union. The memo of
+// a Text label holds its text content, which a Symbol label has none of: it is emptied, and the
+// caller fills libInd and memo.params from the library part.
+static GS::Optional<GS::ObjectState> ResetSymbolLabelSettingsFromObjectDefaults (API_Element& element, API_ElementMemo& memo)
+{
+    API_Element objectDefaults = {};
+#ifdef ServerMainVers_2600
+    objectDefaults.header.type   = API_ObjectID;
+#else
+    objectDefaults.header.typeID = API_ObjectID;
+#endif
+    API_ElementMemo objectDefaultsMemo = {};
+    const GSErrCode err = ACAPI_Element_GetDefaults (&objectDefaults, &objectDefaultsMemo);
+    ACAPI_DisposeElemMemoHdls (&objectDefaultsMemo);
+    if (err != NoError) {
+        return CreateErrorResponse (err, "Failed to read the Object tool defaults, which a Symbol label is built from when the Label tool default is a Text label.");
+    }
+
+    const API_Elem_Head labelHead = element.header;
+    element.label.u.symbol = objectDefaults.object;
+    element.header = labelHead;
+
+    ACAPI_DisposeElemMemoHdls (&memo);
+    memo = {};
+    return {};
+}
+
 GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories&, const GS::ObjectState& parameters) const
 {
     const GS::Optional<GS::ObjectState> layerError = ApplyLayerIndexFromParameters (parameters, element);
@@ -10157,34 +10238,50 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
             return err;
         }
     } else {
-        const GS::ObjectState* symbolStyleOS = parameters.Get ("symbolStyle");
-        if (symbolStyleOS != nullptr) {
-            auto symbolStyleErr = TextLabelDetails::ApplyLabelSymbolStyleSettableDetails (*symbolStyleOS, element.label, nullptr);
-            if (symbolStyleErr.HasValue ()) {
-                return symbolStyleErr;
-            }
-        }
-
         // u.symbol shares its storage with u.text: when the defaults are a Text label, every u.symbol
         // field (libInd, but also its pens, line type, surface and fill indices) holds bytes of the
-        // text settings, which may by chance be valid indices of something unrelated. Setting
-        // libInd alone from libraryPartName would leave the rest of them as that garbage, so refuse
-        // instead of placing a label from it (or nothing, as it did before).
+        // text settings, which may by chance be valid indices of something unrelated. With
+        // libraryPartName the symbol settings are built from the Object tool defaults instead (#3690),
+        // and libInd and the parameters come from that part below. Without it there is no part to
+        // build from, so the item is refused rather than placing a label from those bytes.
         if (defaultLabelClass != APILblClass_Symbol) {
-            GS::UniString favoriteName;
-            const bool fromFavorite = parameters.Get ("favoriteName", favoriteName) && !favoriteName.IsEmpty ();
-            return CreateErrorResponse (APIERR_BADPARS, GS::UniString ("A Symbol label needs Symbol label settings to start from, but the ") + (fromFavorite ? "favorite '" + favoriteName + "'" : GS::UniString ("Label tool default")) + " is a Text label - apply a Symbol label favorite (favoriteName) or set the Label tool to a symbol label first. libraryPartName then chooses the library part.");
+            if (!hasLibraryPartName) {
+                GS::UniString favoriteName;
+                const bool fromFavorite = parameters.Get ("favoriteName", favoriteName) && !favoriteName.IsEmpty ();
+                return CreateErrorResponse (APIERR_BADPARS, GS::UniString ("A Symbol label needs a library part, but the ") + (fromFavorite ? "favorite '" + favoriteName + "'" : GS::UniString ("Label tool default")) + " is a Text label and names none - give libraryPartName (the label library part to place), or apply a Symbol label favorite (favoriteName).");
+            }
+            auto resetErr = ResetSymbolLabelSettingsFromObjectDefaults (element, memo);
+            if (resetErr.HasValue ()) {
+                return resetErr;
+            }
         }
 
         if (hasLibraryPartName) {
             // The named part replaces the one of the defaults, with its own parameter list: the
-            // defaults' list belongs to their part. Only label library parts are searched.
+            // defaults' list belongs to their part. A placeable part of the label type is searched
+            // first. A label part a check had just made with CreateLibraryParts was not found that
+            // way, and Archicad reports it as an Object (GetLibPartTypeId, #3690), so the name is
+            // then resolved the way GetLibraryPartTypeDetails resolves it (any part, by document or
+            // file name), and a part reported as a Label or an Object is accepted; a part of another
+            // tool (a window, a door, a zone stamp, ...) is refused.
             API_LibPart libPart = {};
             libPart.typeID = APILib_LabelID;
             const USize maxNameLength = sizeof (libPart.docu_UName) / sizeof (libPart.docu_UName[0]) - 1;
             GS::ucscpy (libPart.docu_UName, libraryPartName.ToUStr (0, GS::Min (libraryPartName.GetLength (), maxNameLength)).Get ());
             GSErrCode err = ACAPI_LibraryPart_Search (&libPart, false, true);
             delete libPart.location;
+            libPart.location = nullptr;
+            if (err != NoError) {
+                API_LibPart namedPart = {};
+                err = SearchLibPartByFileOrDocumentName (libraryPartName, namedPart);
+                if (err == NoError) {
+                    const API_LibTypeID namedPartType = GetLibPartTypeId (namedPart);
+                    if (namedPartType != APILib_LabelID && namedPartType != APILib_ObjectID) {
+                        return CreateErrorResponse (APIERR_BADPARS, "Failed to resolve 'libraryPartName': the library part '" + libraryPartName + "' is a " + LibPartTypeIdToString (namedPartType) + " part, not a label part.");
+                    }
+                }
+                libPart = namedPart;
+            }
             if (err != NoError) {
                 return CreateErrorResponse (err, "Failed to resolve 'libraryPartName': no label library part with the name '" + libraryPartName + "' in the loaded libraries.");
             }
@@ -10197,13 +10294,24 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
                 if (addPars != nullptr) {
                     ACAPI_DisposeAddParHdl (&addPars);
                 }
-                return CreateErrorResponse (err != NoError ? err : APIERR_BADINDEX, "Failed to read the parameters of the 'libraryPartName' library part.");
+                return CreateErrorResponse (err != NoError ? err : APIERR_BADINDEX, err != NoError ?
+                    GS::UniString ("Failed to read the parameters of the 'libraryPartName' library part.") :
+                    "The 'libraryPartName' library part '" + libraryPartName + "' has no parameter list, which a Symbol label needs: give the part parameters of its own besides A and B.");
             }
             if (memo.params != nullptr) {
                 ACAPI_DisposeAddParHdl (&memo.params);
             }
             memo.params = addPars;
             element.label.u.symbol.libInd = libPart.index;
+        }
+
+        // After the reset above, so the keys a caller gives are kept.
+        const GS::ObjectState* symbolStyleOS = parameters.Get ("symbolStyle");
+        if (symbolStyleOS != nullptr) {
+            auto symbolStyleErr = TextLabelDetails::ApplyLabelSymbolStyleSettableDetails (*symbolStyleOS, element.label, nullptr);
+            if (symbolStyleErr.HasValue ()) {
+                return symbolStyleErr;
+            }
         }
 
         // A Symbol label is a library part instance, so ACAPI_Element_Create needs the library
