@@ -2526,7 +2526,7 @@ static bool IsAutoRebuild (API_CutPlanePlanConn currPlanConn, API_CutPlanePlanCo
 // or suppress it, so such a window is refused up front, as CreateZones (#822) and
 // DeleteElements (#901) refuse their dialogs. Returns the kind of the window when it is such a
 // viewpoint, nothing otherwise (also when its status cannot be read).
-static GS::Optional<GS::UniString> GetNonAutoRebuildViewpointOfCurrentWindow ()
+GS::Optional<GS::UniString> GetNonAutoRebuildViewpointOfCurrentWindow ()
 {
     API_DatabaseInfo dbInfo = {};
     if (ACAPI_Database_GetCurrentDatabase (&dbInfo) != NoError) {
@@ -5924,6 +5924,15 @@ GS::Optional<GS::UniString> SetMasterLayoutContextCommand::GetRawResponseSchema 
     })";
 }
 
+void ReleaseMasterLayoutContext ()
+{
+#ifdef ServerMainVers_2700
+    // Without a database it drops the context a previous call set (as the DevKit's
+    // Element_Test SetMasterLayoutOnLayoutGuard does); with none set it does nothing.
+    ACAPI_Navigator_SetMasterLayoutOnLayout (nullptr);
+#endif
+}
+
 // ACAPI_Navigator_SetMasterLayoutOnLayout does not assign a master layout to a
 // layout. Its DevKit remark: when the current database is a master layout, it
 // sets the layout whose values (autotexts, etc.) the master layout shows.
@@ -5953,6 +5962,8 @@ GS::ObjectState SetMasterLayoutContextCommand::Execute (const GS::ObjectState& p
         return CreateFailedExecutionResult (APIERR_BADPARS, "layoutDatabaseId is not the database of a layout.");
     }
 
+    // While a context is set, Archicad answers NoError to another one but keeps the first: drop it first.
+    ReleaseMasterLayoutContext ();
     API_DatabaseUnId layoutDatabaseUnId = layoutDb.databaseUnId;
     err = ACAPI_Navigator_SetMasterLayoutOnLayout (&layoutDatabaseUnId);
     if (err != NoError) {

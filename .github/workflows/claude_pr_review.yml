@@ -505,6 +505,21 @@ jobs:
                or squashed history, which the bots may not do; and once such a
                commit is there, the wrong line is settled.
 
+            9. The versions it is tested on. A `Test on: AC30` line in the
+               body (or `Test on: AC29, AC30`) makes the testers' runners test
+               it on those Archicad versions only, and auto-merge waits for no
+               other. It is right only when every change it makes to
+               archicad-addon/Sources/ runs on those versions alone: inside a
+               `#if ServerMainVers_...` guard, or code only those versions
+               reach. When the change also reaches code another version runs,
+               or names a version the guard leaves out, that is a blocking
+               finding: name the version it also reaches, and ask for the line
+               to name it too or to be removed. A pull request that changes
+               no add-on code (only checks, docs or examples) needs no line:
+               the runner tests it on one version by itself, except when it
+               fixes an open `test-blocker` issue, which it tests on every
+               version its checks run on (the failure may be on one only).
+
             Post inline comments on the specific lines, and exactly one summary
             comment, written once when the review is finished. Do not post a
             comment when you start, do not post progress updates, and do not
@@ -885,7 +900,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      pull-requests: read
+      pull-requests: write   # say on the pull request that its own check failed: with read, that comment got a 403 and the step stopped before the claude-review status (#3797, #3465)
       statuses: write        # the claude-review status, and steward-fix "waits for #N"
       actions: write         # start claude_bot_pr_steward.yml, claude_auto_merge.yml and the issue bot
       issues: write          # open a test-blocker issue and say so on the pull request
@@ -1063,10 +1078,10 @@ jobs:
             echo "No trusted tester's test of $HEAD_SHA failed - nothing to park."
             exit 0
           fi
+          # The label and the comments go through the REST issues API (`gh pr
+          # comment` / `gh pr edit` use GraphQL). A comment on a pull request
+          # needs pull-requests: write even there, hence the job's permission.
           # Earlier parks: "#<issue> <head>" each. A head parked already stays
-          # The label and the comments go through the REST issues API: this job's
-          # token has pull-requests: read, and `gh pr comment` / `gh pr edit` use
-          # GraphQL mutations that need pull-requests: write.
           # so (another tester's failure of it changes nothing); the cap counts
           # the different issues it waited for.
           parked=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
@@ -1111,7 +1126,32 @@ jobs:
           gh api "repos/$REPO/statuses/$HEAD_SHA" -f state=pending -f context=steward-fix \
             -f description="waits for #$issue" \
             -f target_url="https://github.com/$REPO/issues/$issue" >/dev/null
-          gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" >/dev/null -f body="This pull request waits for #$issue: its community test failed for a reason outside this change (see the review above), so there is nothing to fix here. Once #$issue is closed as fixed, the steward merges main into this branch and the testers test it again; if #$issue is closed without a fix, a maintainer takes over.
+          # The steward may have handed this pull request over before this review: for a failed test
+          # no review had traced or parked yet, or for a fix run that found nothing to change. This park
+          # is that trace, but the steward leaves a pull request labelled needs-maintainer alone, so it
+          # would never merge main in once #N is fixed (#3795 sat so after #3899 was closed as fixed).
+          # Only those two hand-overs, and only when the automation set the label: one a person set, or
+          # one for spent fix rounds, stays. The parks per pull request are capped above, so this hands
+          # it back at most twice.
+          lifted=""
+          lastLabel=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/events?per_page=100" \
+            --jq '.[] | select((.event == "labeled" or .event == "unlabeled") and .label.name == "needs-maintainer") | "\(.created_at) \(.event) \(.actor.login)"' \
+            | sort | tail -n 1) || lastLabel=""
+          if [[ "$lastLabel" == *" labeled github-actions[bot]" ]]; then
+            handover=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" \
+              --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("The automation stopped working on this pull request:"))) | .body | @base64' \
+              | tail -n 1 | base64 -d) || handover=""
+            case "$handover" in
+              *"a community test of its latest commit failed"*|*"its fix run pushed nothing"*)
+                if gh api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/needs-maintainer" >/dev/null; then
+                  lifted=" The automation had handed this pull request to a maintainer before this review found where the failure belongs, so it takes it back: \`needs-maintainer\` is removed."
+                  echo "Took back the steward's hand-over of #$PR_NUMBER."
+                else
+                  echo "::warning::could not remove needs-maintainer from #$PR_NUMBER"
+                fi ;;
+            esac
+          fi
+          gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" >/dev/null -f body="This pull request waits for #$issue: its community test failed for a reason outside this change (see the review above), so there is nothing to fix here. Once #$issue is closed as fixed, the steward merges main into this branch and the testers test it again; if #$issue is closed without a fix, a maintainer takes over.$lifted
           <!-- test-blocker-park: #$issue ${HEAD_SHA} -->"
 
       - name: Start the steward

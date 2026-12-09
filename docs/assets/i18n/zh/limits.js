@@ -64,6 +64,8 @@
     'Move the lines or the arc of an angle dimension': '移动角度标注的线或弧',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         '删除它，然后用 <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> 重新创建。',
+    'Give the texts of a level or radial dimension a leader line':
+        '为标高标注或半径标注的文字添加引线',
     'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
         '更改线性标注的“静态标注”复选框或多层构件选项（总厚度、核心、参考线）',
     'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
@@ -203,6 +205,10 @@
     'Read the text of the Session Report window': '读取 Session Report 窗口中的文本',
     'Open the window for the user with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> and windowType \'Report\' (from Archicad 26).':
         '用 <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> 并设置 windowType \'Report\' 为用户打开该窗口（Archicad 26 起）。',
+    'Close a window or tab of Archicad, such as a layout, section or worksheet':
+        '关闭 Archicad 的窗口或标签页，例如图册布局、剖面图或工作表',
+    'Close it in Archicad. A script can switch to another window with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a>; <a href="../archicad-addon/#CloseWindows">CloseWindows</a> says the window cannot be closed.':
+        '请在 Archicad 中关闭它。脚本可以用 <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> 切换到其他窗口；<a href="../archicad-addon/#CloseWindows">CloseWindows</a> 会说明该窗口无法关闭。',
     'Get the outcome of an Action Center check': '获取 Action Center 检查的结果',
     'Run the check with <a href="../archicad-addon/#RunActionCenterChecks">RunActionCenterChecks</a>; Archicad shows the Action Center when it found an issue. For the hotlink check, read the state of each source with <a href="../archicad-addon/#GetHotlinkSourceStatus">GetHotlinkSourceStatus</a> (from Archicad 27).':
         '用 <a href="../archicad-addon/#RunActionCenterChecks">RunActionCenterChecks</a> 运行检查；发现问题时 Archicad 会显示 Action Center。对于热链接检查，用 <a href="../archicad-addon/#GetHotlinkSourceStatus">GetHotlinkSourceStatus</a> 读取每个源的状态（Archicad 27 起）。',

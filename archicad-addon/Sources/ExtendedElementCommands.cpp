@@ -65,12 +65,17 @@ struct AssociativeDimensionPoint {
     short nodeType = 0;
     short nodeStatus = 0;
     UInt32 nodeId = 0;
+    bool hasLevel = false;              // level known before creation (a slab's top or bottom face, #3261)
+    double level = 0.0;                 // its height in the project
 };
 
 enum class SectionAssociativeDimensionPreset {
     WallCompositeFaces,
     WallSkinBorders,
     SlabCompositeFaces,
+    SlabTopFace,
+    SlabBottomFace,
+    SlabOuterFaces,
     SlabSkinBorders,
     BeamOrColumnRefLineEndPoints,
     BeamOrColumnBoundingBoxCorners,
@@ -3518,6 +3523,12 @@ GS::Optional<GS::UniString> ParseSectionAssociativeDimensionPreset (
         preset = SectionAssociativeDimensionPreset::WallSkinBorders;
     } else if (presetName == "SlabCompositeFaces") {
         preset = SectionAssociativeDimensionPreset::SlabCompositeFaces;
+    } else if (presetName == "SlabTopFace") {
+        preset = SectionAssociativeDimensionPreset::SlabTopFace;
+    } else if (presetName == "SlabBottomFace") {
+        preset = SectionAssociativeDimensionPreset::SlabBottomFace;
+    } else if (presetName == "SlabOuterFaces") {
+        preset = SectionAssociativeDimensionPreset::SlabOuterFaces;
     } else if (presetName == "SlabSkinBorders") {
         preset = SectionAssociativeDimensionPreset::SlabSkinBorders;
     } else if (presetName == "BeamOrColumnRefLineEndPoints") {
@@ -3648,17 +3659,40 @@ GS::Optional<GS::UniString> AppendSectionAssociativeDimensionPoints (
             break;
         }
 
-        case SectionAssociativeDimensionPreset::SlabCompositeFaces: {
-            auto error = requireParentType ({API_SlabID}, "The 'SlabCompositeFaces' preset requires a slab section element.");
+        // Of the points of SlabCompositeFaces, the one with node status 1024 is the slab's top face
+        // and the one with 256 its bottom face: a dimension snapped to them by hand in Archicad 30
+        // stores them as node type 430 with these statuses, as Archicad stores the 130 points this
+        // preset sends (#3261). SlabTopFace, SlabBottomFace and SlabOuterFaces send only those, and
+        // both get the level of their face, worked out from the slab, for mergeCoincidentPoints.
+        case SectionAssociativeDimensionPreset::SlabCompositeFaces:
+        case SectionAssociativeDimensionPreset::SlabTopFace:
+        case SectionAssociativeDimensionPreset::SlabBottomFace:
+        case SectionAssociativeDimensionPreset::SlabOuterFaces: {
+            auto error = requireParentType ({API_SlabID}, "The 'SlabCompositeFaces', 'SlabTopFace', 'SlabBottomFace' and 'SlabOuterFaces' presets require a slab section element.");
             if (error.HasValue ()) {
                 return error;
             }
             defaultDirection = {0.0, 1.0};
-            AddSectionAssociativePoint (points, sectionElement.header.guid, true, 130, 256, 0);
-            AddSectionAssociativePoint (points, sectionElement.header.guid, true, 130, 1024, 0);
-            AddSectionAssociativePoint (points, sectionElement.header.guid, true, 130, 512, 0);
-            AddSectionAssociativePoint (points, sectionElement.header.guid, true, 130, 768, 0);
-            AddSectionAssociativePoint (points, sectionElement.header.guid, true, 131, 0, 0);
+            // offsetFromTop is the distance of the reference level (level) below the top face.
+            const double topLevel = GetZPos (parentElement.header.floorInd, parentElement.slab.level, GetStories ()) + std::abs (parentElement.slab.offsetFromTop);
+            const double bottomLevel = topLevel - parentElement.slab.thickness;
+            const auto addFace = [&] (short nodeStatus, double level) {
+                AddSectionAssociativePoint (points, sectionElement.header.guid, true, 130, nodeStatus, 0);
+                points.GetLast ().hasLevel = true;
+                points.GetLast ().level = level;
+            };
+            const bool composite = preset == SectionAssociativeDimensionPreset::SlabCompositeFaces;
+            if (composite || preset == SectionAssociativeDimensionPreset::SlabBottomFace || preset == SectionAssociativeDimensionPreset::SlabOuterFaces) {
+                addFace (256, bottomLevel);
+            }
+            if (composite || preset == SectionAssociativeDimensionPreset::SlabTopFace || preset == SectionAssociativeDimensionPreset::SlabOuterFaces) {
+                addFace (1024, topLevel);
+            }
+            if (composite) {
+                AddSectionAssociativePoint (points, sectionElement.header.guid, true, 130, 512, 0);
+                AddSectionAssociativePoint (points, sectionElement.header.guid, true, 130, 768, 0);
+                AddSectionAssociativePoint (points, sectionElement.header.guid, true, 131, 0, 0);
+            }
             break;
         }
 
@@ -3826,6 +3860,28 @@ GS::Optional<GS::UniString> BuildSectionAssociativeDimensionPoints (
     }
 
     return {};
+}
+
+// mergeCoincidentPoints (#3261): of the points whose level is known before creation (a slab's top
+// and bottom faces), keeps the first at each level, within 1 mm, so an Elevation dimension does not
+// draw one level mark on top of another, e.g. for the top of a slab and the bottom of the slab on it.
+// Points without a known level are all kept.
+static void MergeSectionDimensionPointsAtSameLevel (GS::Array<AssociativeDimensionPoint>& points)
+{
+    GS::Array<AssociativeDimensionPoint> kept;
+    for (const AssociativeDimensionPoint& point : points) {
+        bool same = false;
+        for (const AssociativeDimensionPoint& other : kept) {
+            if (point.hasLevel && other.hasLevel && std::abs (point.level - other.level) < 0.001) {
+                same = true;
+                break;
+            }
+        }
+        if (!same) {
+            kept.Push (point);
+        }
+    }
+    points = kept;
 }
 
 GS::ObjectState CreateElementListResponse (const GS::Array<GS::ObjectState>& elementResults)
@@ -16337,7 +16393,8 @@ GS::Optional<GS::UniString> RecreateCurtainWallsCommand::GetRawResponseSchema ()
 // vertex more than the segments, as GetDetailsOfElements reads referenceLine. CreateCurtainWalls
 // passes a slanted curtain wall's points in its plane, but Archicad gives them back on the floor plan
 // (the check create_curtain_walls_angle reads the given points back on Archicad 29), so they are taken
-// as they are, for vertical and slanted curtain walls alike.
+// as they are, for vertical and slanted curtain walls alike, except a vertical one flipped on Archicad
+// 25 or 26 (CurtainWallMemoToFloorPlan, #3791).
 static GS::Optional<GS::UniString> GetCurtainWallReferenceLine (const API_Element& curtainWall, GS::Array<GS::ObjectState>& coordinates)
 {
     API_ElementMemo memo = {};
@@ -16351,7 +16408,7 @@ static GS::Optional<GS::UniString> GetCurtainWallReferenceLine (const API_Elemen
         return GS::UniString ("The reference line of the curtain wall could not be read; give coordinates.");
     }
     for (Int32 i = 1; i <= nVertices; ++i) {
-        coordinates.Push (Create2DCoordinateObjectState ((*memo.coords)[i]));
+        coordinates.Push (Create2DCoordinateObjectState (CurtainWallMemoToFloorPlan (curtainWall.curtainWall, (*memo.coords)[i])));
     }
     return {};
 }
@@ -19239,6 +19296,12 @@ GS::ObjectState CreateMorphsCommand::Execute (const GS::ObjectState& parameters,
         return CreateErrorResponse (APIERR_BADPARS, error.Get ());
     }
 
+    // Created in the model whatever window is in front (ModelDatabaseScope).
+    const ModelDatabaseScope modelDatabase;
+    if (modelDatabase.GetError () != NoError) {
+        return CreateErrorResponse (modelDatabase.GetError (), "Failed to make the floor plan the current database, which is needed to create a morph, so nothing was created.");
+    }
+
     const Stories stories = GetStories ();
 
     return ExecuteCreateWithElements ("Create Morphs", [&](GS::Array<GS::ObjectState>& elements) {
@@ -20098,6 +20161,9 @@ GS::Optional<GS::UniString> CreateAssociativeDimensionsOnSectionCommand::GetInpu
                                 "WallCompositeFaces",
                                 "WallSkinBorders",
                                 "SlabCompositeFaces",
+                                "SlabTopFace",
+                                "SlabBottomFace",
+                                "SlabOuterFaces",
                                 "SlabSkinBorders",
                                 "BeamOrColumnRefLineEndPoints",
                                 "BeamOrColumnBoundingBoxCorners",
@@ -20105,7 +20171,11 @@ GS::Optional<GS::UniString> CreateAssociativeDimensionsOnSectionCommand::GetInpu
                                 "DoorWindowModelHotspots",
                                 "OpeningEdges"
                             ],
-                            "description": "OpeningEdges puts fixed points, not associated ones, at the edges of an Opening tool element as the section draws it: left and right for a horizontal direction, bottom and top for a vertical one. Archicad does not associate dimensions with openings in sections."
+                            "description": "SlabTopFace, SlabBottomFace and SlabOuterFaces use, of the points of SlabCompositeFaces, only the one on the top face, on the bottom face or both of each slab, e.g. to mark only the finished floor level with an Elevation dimension. They stay associative. A dimension that is not an Elevation dimension needs at least two points, so SlabTopFace and SlabBottomFace on a single slab need appearance Elevation. OpeningEdges puts fixed points, not associated ones, at the edges of an Opening tool element as the section draws it: left and right for a horizontal direction, bottom and top for a vertical one. Archicad does not associate dimensions with openings in sections."
+                        },
+                        "mergeCoincidentPoints": {
+                            "type": "boolean",
+                            "description": "Optional. When true, of the slab top and bottom face points (the Slab presets except SlabSkinBorders) that lie at the same level within 1 mm only the first is sent, worked out from the slabs before the dimension is created. It applies to an Elevation dimension and to one with a vertical direction. An Elevation dimension otherwise draws one level mark on top of another, e.g. for the top of a slab and the bottom of the slab on it. Default: true for an Elevation dimension, false otherwise."
                         },
                         "direction": { "$ref": "#/Coordinate2D" },
                         "skinBorderIndices": {
@@ -20206,10 +20276,27 @@ GS::ObjectState CreateAssociativeDimensionsOnSectionCommand::Execute (const GS::
             }
             UseArchicadLayerForMissingDefaultLayer (element.header, &data);
 
-            auto error = PopulateAssociativeDimensionMemo (witnessPoints, element, memo);
+            // mergeCoincidentPoints (#3261): only the slab faces' levels are known, so it applies to
+            // an Elevation dimension and to one along the section's vertical, where points at the
+            // same level would give a zero-length segment.
+            const bool elevation = element.dimension.dimAppear == APIApp_Elev;
+            bool mergeCoincidentPoints = elevation;
+            data.Get ("mergeCoincidentPoints", mergeCoincidentPoints);
+            const bool vertical = std::abs (directionCoord.x) <= 1e-9 * std::abs (directionCoord.y);
+            if (mergeCoincidentPoints && (elevation || vertical)) {
+                MergeSectionDimensionPointsAtSameLevel (witnessPoints);
+            }
+            // SlabTopFace or SlabBottomFace on one slab: one point.
+            if (witnessPoints.GetSize () == 1 && witnessPoints[0].hasLevel && !elevation) {
+                elements.Push (CreateErrorResponse (APIERR_BADPARS,
+                    "Only one witness point is given, and a dimension that is not an Elevation dimension needs at least two. "
+                    "Use appearance Elevation, or give more section elements in sectionElementIds."));
+                continue;
+            }
 
-            if (error.HasValue ()) {
-                elements.Push (CreateErrorResponse (APIERR_MEMFULL, error.Get ()));
+            auto populateError = PopulateAssociativeDimensionMemo (witnessPoints, element, memo);
+            if (populateError.HasValue ()) {
+                elements.Push (CreateErrorResponse (APIERR_MEMFULL, populateError.Get ()));
                 continue;
             }
             // The witness extension line is kept by every witness point (#3133).
@@ -22580,6 +22667,7 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
             return CreateFailedExecutionResult (APIERR_MEMFULL, "Failed to allocate memory for the reference line.");
         }
         for (UIndex i = 0; i < nCoords; ++i) {
+            // On the floor plan, also for a flipped curtain wall on Archicad 25 and 26 (#3791).
             (*memo.coords)[i + 1] = Get2DCoordinateFromObjectState (coordinates[i]);
         }
         ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, nSegments);
@@ -22685,7 +22773,7 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
             const UInt32 nReadBackCoords = static_cast<UInt32> (BMGetHandleSize (reinterpret_cast<GSHandle> (readBackMemo.coords)) / sizeof (API_Coord));
             bool applied = readBack.curtainWall.nSegments + 1 == nCoords && nReadBackCoords >= nCoords + 1;
             for (UIndex i = 0; applied && i < nCoords; ++i) {
-                applied = IsSame2DCoordinate ((*readBackMemo.coords)[i + 1], Get2DCoordinateFromObjectState (coordinates[i]));
+                applied = IsSame2DCoordinate (CurtainWallMemoToFloorPlan (readBack.curtainWall, (*readBackMemo.coords)[i + 1]), Get2DCoordinateFromObjectState (coordinates[i]));
             }
             if (!applied) {
                 return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply the coordinates to the reference line of the curtain wall.");

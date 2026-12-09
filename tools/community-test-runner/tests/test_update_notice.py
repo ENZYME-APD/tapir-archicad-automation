@@ -203,5 +203,78 @@ class SelfUpdateTest(UpdateRunnerTest):
         self.assertNotIn("newer runner", r.posted_by())
 
 
+
+class SkillRefreshTest(unittest.TestCase):
+    """The Claude Code skill setup copied to ~/.claude/skills follows main's, as update_runner replaces only
+    the runner folder's own files: an assistant kept the rules of the day setup ran."""
+
+    OLD, NEW = b"old rules\n", b"new rules: let the runner post\n"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.folder = Path(self.tmp.name, "repo", "tools", "community-test-runner")
+        (self.folder / "claude-skill" / "tapir-pr-test").mkdir(parents=True)
+        (self.folder / r.SKILL_PATH).write_bytes(self.OLD)
+        self.installed = Path(self.tmp.name, "home", ".claude", "skills", "tapir-pr-test", "SKILL.md")
+        self.installed.parent.mkdir(parents=True)
+        self.installed.write_bytes(self.OLD)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def github(self, served: bytes, sha: bytes | None = None):
+        entry = {"type": "file", "sha": r.git_blob_sha(self.NEW if sha is None else sha), "download_url": "https://raw/SKILL.md"}
+        asked = []
+
+        def request(_self, url, data=None, raw=False):
+            asked.append(url)
+            return served if raw else entry
+        return mock.patch.object(r.GitHub, "_request", request), asked
+
+    def refresh(self, served=None, sha=None, cfg=None):
+        patch, asked = self.github(self.NEW if served is None else served, sha)
+        with patch, mock.patch.object(r, "get_token", return_value=""):
+            changed = r.refresh_skill(cfg or {}, self.folder, self.installed)
+        return changed, asked
+
+    def test_both_copies_get_main_s_skill(self):
+        changed, asked = self.refresh()
+        self.assertTrue(changed)
+        self.assertEqual(asked[0], f"contents/{r.RUNNER_FOLDER}/{r.SKILL_PATH}?ref=main")
+        self.assertEqual(self.installed.read_bytes(), self.NEW)
+        self.assertEqual((self.folder / r.SKILL_PATH).read_bytes(), self.NEW)
+
+    def test_up_to_date_downloads_nothing(self):
+        self.installed.write_bytes(self.NEW)
+        (self.folder / r.SKILL_PATH).write_bytes(self.NEW)
+        changed, asked = self.refresh()
+        self.assertFalse(changed)
+        self.assertEqual(len(asked), 1)
+
+    def test_a_skill_never_installed_is_not_installed(self):
+        self.installed.unlink()
+        self.assertTrue(self.refresh()[0])
+        self.assertFalse(self.installed.exists())
+
+    def test_a_broken_download_changes_nothing(self):
+        changed, _ = self.refresh(served=b"tampered\n")
+        self.assertFalse(changed)
+        self.assertEqual(self.installed.read_bytes(), self.OLD)
+
+    def test_off_without_autoupdate_and_in_a_git_checkout(self):
+        self.assertEqual(self.refresh(cfg={"autoUpdate": False}), (False, []))
+        Path(self.tmp.name, "repo", ".git").mkdir()
+        self.assertEqual(self.refresh(), (False, []))
+        self.assertEqual(self.installed.read_bytes(), self.OLD)
+
+    def test_a_refused_request_changes_nothing(self):
+        def refuse(_self, url, data=None, raw=False):
+            raise RuntimeError("403")
+        with mock.patch.object(r.GitHub, "_request", refuse), mock.patch.object(r, "get_token", return_value=""):
+            self.assertFalse(r.refresh_skill({}, self.folder, self.installed))
+        self.assertEqual(self.installed.read_bytes(), self.OLD)
+
+
+
 if __name__ == "__main__":
     unittest.main()

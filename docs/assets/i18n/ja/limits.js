@@ -64,6 +64,8 @@
     'Move the lines or the arc of an angle dimension': '角度寸法の線または円弧を移動する',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         '削除してから、<a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> で作成し直してください。',
+    'Give the texts of a level or radial dimension a leader line':
+        'レベル寸法または半径寸法のテキストに引出線を付ける',
     'Change the Static dimension checkbox or the layered element options (total, core, reference line) of a linear dimension':
         '直線寸法の「静的寸法」チェックボックスまたは複層要素のオプション（全体、コア、基準線）を変更する',
     'For a static dimension, give coordinates as its witness points in <a href="../archicad-addon/#CreateAssociativeDimensions">CreateAssociativeDimensions</a>; for an associative one, give elements. Change the layered element options in Archicad, in the Dimension Settings of the selected dimensions.':
@@ -206,6 +208,10 @@
     'Read the text of the Session Report window': 'Session Report ウィンドウのテキストを読み取る',
     'Open the window for the user with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> and windowType \'Report\' (from Archicad 26).':
         '<a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> に windowType \'Report\' を指定して、ユーザーのためにウィンドウを開きます（Archicad 26 以降）。',
+    'Close a window or tab of Archicad, such as a layout, section or worksheet':
+        'レイアウト、断面図、ワークシートなど、Archicad のウィンドウやタブを閉じる',
+    'Close it in Archicad. A script can switch to another window with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a>; <a href="../archicad-addon/#CloseWindows">CloseWindows</a> says the window cannot be closed.':
+        'Archicad で閉じてください。スクリプトは <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> で別のウィンドウに切り替えられます。<a href="../archicad-addon/#CloseWindows">CloseWindows</a> はそのウィンドウを閉じられないことを返します。',
     'Get the outcome of an Action Center check': 'Action Center のチェック結果を取得する',
     'Run the check with <a href="../archicad-addon/#RunActionCenterChecks">RunActionCenterChecks</a>; Archicad shows the Action Center when it found an issue. For the hotlink check, read the state of each source with <a href="../archicad-addon/#GetHotlinkSourceStatus">GetHotlinkSourceStatus</a> (from Archicad 27).':
         '<a href="../archicad-addon/#RunActionCenterChecks">RunActionCenterChecks</a> でチェックを実行します。問題が見つかると Archicad が Action Center を表示します。ホットリンクのチェックでは、<a href="../archicad-addon/#GetHotlinkSourceStatus">GetHotlinkSourceStatus</a> で各ソースの状態を読み取れます（Archicad 27 以降）。',

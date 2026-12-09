@@ -133,6 +133,8 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
   releaseFix=false
   passedTests=""
   firstPass=""
+  placedPass=0
+  waitingTesters=""
   pj=$(jq -c --argjson n "$pr" 'first(.[] | select(.number == $n))' <<<"$prs")
   case "$EXCLUDE" in
     *" $pr "*) echo "skip: left out by the person who started the run"; echo "::endgroup::"; continue ;;
@@ -258,6 +260,18 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     # waits BOT_TEST_SETTLE_MINUTES after it for the others (below).
     firstPass=$(jq -r '[.[] | select(.__typename == "StatusContext" and (.context | startswith("archicad-test/"))
                        and .state == "SUCCESS" and ((.description // "") | endswith(", trusted tester"))) | .createdAt // empty] | min // ""' <<<"$contexts")
+    # Where each trusted pass stands in its tester's pass: the runner ends its
+    # result with "(2 of 5 versions)", which archicad_test_status.yml writes
+    # as "tested by <login>, version 2 of 5" into the description. A tester
+    # whose runner said where it stands but has not posted its last version
+    # is still testing the others (each version of a combined build takes
+    # about 40 minutes), so the merge waits for that tester's last version.
+    placed=$(jq -c '[.[] | select(.__typename == "StatusContext" and (.context | startswith("archicad-test/"))
+                    and .state == "SUCCESS") | (.description // "")
+                    | capture("tested by (?<who>[^,]+), version (?<k>[0-9]+) of (?<m>[0-9]+), trusted tester$")]' <<<"$contexts")
+    placedPass=$(jq -r 'length' <<<"$placed")
+    waitingTesters=$(jq -r 'group_by(.who) | map(select(all(.[]; .k != .m)) | .[0].who
+                            + " (" + (map(.k) | sort | join(", ")) + " of " + .[0].m + ")") | join(", ")' <<<"$placed")
   fi
 
   # Gate 2: every check has to have passed. Pending, failing or
@@ -314,7 +328,9 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     #     community test of the head passed. The steward labels both
     #     needs-test; the runners run the pull request's own checks and
     #     those of the commands its change reaches (every check on a new
-    #     Archicad version, or when no check reaches the change);
+    #     Archicad version, or when no check reaches the change); a fix
+    #     of an open test-blocker issue on its first trusted pass, the
+    #     others once the tester's last version is in;
     #   - one labelled needs-try (a dialog, the palette, a menu, which no
     #     check reaches; the steward labels a change to builtin-scripts/
     #     and a pull request with a "## Try it in Archicad" section): a
@@ -435,17 +451,69 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       fi
       # The first version's pass is not the tester's last word: the runner
       # tests its other Archicad versions next, and a failure there blocks
-      # (gate 1). So the merge waits BOT_TEST_SETTLE_MINUTES (default 10)
-      # after the first trusted pass; archicad_test_status.yml starts this
-      # workflow again once that time is up. #3783 merged on AC27's pass
-      # while AC25 and AC26 were still being tested, and failed there.
-      if [ -n "$passedTests" ] && [ -n "$firstPass" ]; then
-        settle=${BOT_TEST_SETTLE_MINUTES:-10}
-        case "$settle" in ''|*[!0-9]*) settle=10 ;; esac
+      # (gate 1). #3783 merged on AC27's pass while AC25 and AC26 were still
+      # being tested. A runner that says where each result stands in its pass
+      # ("version 2 of 5") is waited for until it posted its last version (at
+      # most BOT_TEST_LAST_VERSION_HOURS, default 6, after the first trusted
+      # pass, for a runner that stopped partway); archicad_test_status.yml
+      # starts this workflow after that last version. A runner that does not
+      # say it gets BOT_TEST_SETTLE_MINUTES (default 10) after the first
+      # trusted pass, and archicad_test_status.yml starts this workflow then.
+      # A fix of an open test-blocker issue (the issue named by its claude/issue-<n>-
+      # branch carries the label) is merged on its first trusted pass on a version
+      # the issue fails on, without waiting for the tester's other versions: what
+      # fails on main holds every other pull request's test, and the runner tests
+      # such a fix only on those versions (target_versions in the runner). The
+      # versions are read as the runner reads them (failing_versions): those the
+      # title names, else those of the body's first line of text; an issue that
+      # names none takes a pass on any version.
+      blockerFix=""
+      if [ -n "$passedTests" ] && [[ "$headName" =~ ^claude/issue-([0-9]+)- ]]; then
+        blocker=${BASH_REMATCH[1]}
+        failsIn=$(gh api "repos/$REPO/issues/$blocker" --jq 'select(.state == "open" and .pull_request == null and ([.labels[].name] | index("test-blocker")))
+                   | [(.title // "") | scan("(?i)\\b(?:AC|Archicad[ \\t]?)([0-9]{2})\\b") | .[0]] as $title
+                   | (if ($title | length) > 0 then $title
+                      else [(.body // "") | split("\n") | map(select(test("\\S") and (test("^\\s*<!--") | not)))
+                            | (.[0] // "") | scan("(?i)\\b(?:AC|Archicad[ \\t]?)([0-9]{2})\\b") | .[0]] end)
+                   | "versions:" + (unique | join(" "))' 2>/dev/null || true)
+        case "$failsIn" in
+          versions:*)
+            failsIn=${failsIn#versions:}
+            if [ -z "$failsIn" ]; then
+              blockerFix=$blocker
+            else
+              for v in $failsIn; do
+                if grep -qw "archicad-test/AC$v" <<<"$passedTests"; then blockerFix=$blocker; fi
+              done
+              if [ -z "$blockerFix" ]; then
+                echo "it fixes the open test-blocker issue #$blocker, which fails in AC${failsIn// /, AC}: no trusted pass there yet, so it waits as the others do"
+              fi
+            fi
+            ;;
+        esac
+      fi
+      if [ -n "$passedTests" ] && [ -n "$firstPass" ] && [ -n "$blockerFix" ]; then
+        echo "it fixes the open test-blocker issue #$blockerFix: merged on its first trusted pass where it fails, without waiting for the tester's other versions"
+      elif [ -n "$passedTests" ] && [ -n "$firstPass" ]; then
+        if [ -n "$waitingTesters" ]; then
+          cap=${BOT_TEST_LAST_VERSION_HOURS:-6}
+          case "$cap" in ''|*[!0-9]*) cap=6 ;; esac
+          wait=$(( cap * 3600 ))
+          why="until the last Archicad version of $waitingTesters is in"
+        elif [ "$(wc -w <<<"$passedTests")" -gt "${placedPass:-0}" ]; then
+          # a trusted pass without a place: an older runner's, whose other
+          # versions may still come
+          settle=${BOT_TEST_SETTLE_MINUTES:-10}
+          case "$settle" in ''|*[!0-9]*) settle=10 ;; esac
+          wait=$(( settle * 60 ))
+          why="for the tester's other Archicad versions"
+        else
+          wait=0   # every trusted pass says where it stands, and each tester's last version is in
+        fi
         passAge=$(( $(date -u +%s) - $(date -u -d "$firstPass" +%s) ))
-        if [ "$passAge" -lt $(( settle * 60 )) ]; then
-          until=$(date -u -d "@$(( $(date -u -d "$firstPass" +%s) + settle * 60 ))" +%H:%M)
-          echo "skip: a trusted tester passed it ($passedTests); waiting until $until UTC for the tester's other Archicad versions"
+        if [ "$passAge" -lt "$wait" ]; then
+          until=$(date -u -d "@$(( $(date -u -d "$firstPass" +%s) + wait ))" +"%d %b %H:%M")
+          echo "skip: a trusted tester passed it ($passedTests); waiting $why (at most until $until UTC)"
           echo "::endgroup::"; continue
         fi
       fi
@@ -453,7 +521,7 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
         echo "skip: waiting for a trusted tester to try $headOid by hand (needs-try)"
         echo "::endgroup::"; continue
       fi
-      [ -z "$passedTests" ] || tested="a trusted tester passed its checks ($passedTests)"
+      [ -z "$passedTests" ] || tested="a trusted tester passed its checks ($passedTests)${blockerFix:+, fixes test-blocker #$blockerFix}"
       if [ -n "$worksBy" ]; then
         tested="${tested:+$tested; }a trusted tester tried it by hand (by$worksBy)"
       fi

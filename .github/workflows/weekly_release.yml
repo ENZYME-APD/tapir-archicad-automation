@@ -6,6 +6,11 @@ name: Weekly Release
 #
 #   1. Skip when nothing changed since the last release tag, or when the
 #      previous release went out less than MIN_RELEASE_INTERVAL_SECONDS ago.
+#      A scheduled run also skips while the repository variable
+#      RELEASE_SKIP_UNTIL holds a later date (YYYY-MM-DD, UTC): set it to
+#      the Tuesday after a Monday to skip that week's release; the next
+#      Monday releases again by itself. A run a person starts ("Run
+#      workflow") still releases.
 #   2. Pick the release type, which decides the version number, by what
 #      the release changes (semantic versioning, release_notes.py
 #      --release-type). main carries the next patch version (1.6.1 after
@@ -190,8 +195,29 @@ jobs:
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_SKIP_UNTIL: ${{ vars.RELEASE_SKIP_UNTIL }}
+          EVENT: ${{ github.event_name }}
         run: |
           set -eu
+          # RELEASE_SKIP_UNTIL (see the header): only the schedule is held, so a
+          # person can still release by hand. A value that is not a date skips
+          # too, as whoever set it meant a skip; the summary says what is wrong.
+          # Checked first, so a skipped week touches nothing (not even a stale tag).
+          SKIP_REASON=''
+          if [ "$EVENT" = schedule ] && [ -n "$RELEASE_SKIP_UNTIL" ]; then
+            TODAY=$(date -u +%F)
+            if ! echo "$RELEASE_SKIP_UNTIL" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' \
+                || ! date -u -d "$RELEASE_SKIP_UNTIL" +%F > /dev/null 2>&1; then
+              SKIP_REASON="The repository variable RELEASE_SKIP_UNTIL is '$RELEASE_SKIP_UNTIL', not a date (YYYY-MM-DD), so this scheduled release is skipped. Correct or delete it."
+            elif [ "$TODAY" \< "$RELEASE_SKIP_UNTIL" ]; then
+              SKIP_REASON="Releases are skipped until $RELEASE_SKIP_UNTIL (repository variable RELEASE_SKIP_UNTIL), so this week's release is skipped. Run this workflow by hand to release anyway."
+            fi
+          fi
+          if [ -n "$SKIP_REASON" ]; then
+            echo "$SKIP_REASON" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           VERSION=$(python3 -c "import json; print(json.load(open('tools/package_info.json'))['version'])")
           # Checked before anything irreversible happens: the bump step's
           # major.minor.patch split would otherwise only fail after the
