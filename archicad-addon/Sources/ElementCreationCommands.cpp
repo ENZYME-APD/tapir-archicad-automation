@@ -3720,6 +3720,8 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     // for as a Circle, with whole and these angles, was stored as an Arc with whole true on AC29
     // and AC30 (#3814). The angles span a full turn, so the circle is not cut to the angles of the
     // Arc/Circle tool defaults, and the type is set again after the defaults, as Do_CreateCircle asks.
+    // whole is "output only" (APIdefs_Elements.h): it is set as Interface_Functions does, but it is
+    // the angles that make the full circle; the read-back below checks what Archicad stored.
     element.circle.begAng = 0.0;
     element.circle.endAng = 2.0 * 3.14159265358979323846;
     element.circle.whole = true;
