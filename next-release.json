@@ -179,7 +179,8 @@
   "CreateAnalyticalLoadCombinations answers an error instead of success when it is given a nationalStandard for a category other than ANS, or a type for ANS or ALS, which Archicad does not keep.",
   "CreateAnalyticalLoadGroups refuses a load group without a name and CreateAnalyticalLoadCombinations a load factor whose load case does not exist, instead of creating them.",
   "SaveProject's error after a cancelled \"earlier version\" alert now names that cause, and its description says to save a project from an older Archicad to a new path first, as a save in place waits on that alert.",
-  "GetCollisions gives the same answer from any window, instead of reporting joined walls as colliding with a Layout in front or under a renovation filter that hides one of them."
+  "GetCollisions gives the same answer from any window, instead of reporting joined walls as colliding with a Layout in front or under a renovation filter that hides one of them.",
+  "SetAnalyticalReleases says that the release of a beam or column needs a description for each of its ends when Archicad refuses one without them, instead of only that it failed."
  ],
  "newScripts": [],
  "newCommands": [

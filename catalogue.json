@@ -38,7 +38,7 @@
           "date": "2026-11-12"
         }
       ],
-      "downloads": 0
+      "downloads": 12
     },
     {
       "slug": "building-material-property-audit",
@@ -78,7 +78,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 7
     },
     {
       "slug": "bulk-view-renamer",
@@ -169,7 +169,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 2
+      "downloads": 11
     },
     {
       "slug": "classification-overview",
@@ -208,7 +208,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 7
     },
     {
       "slug": "contour-mesh",
@@ -242,7 +242,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 6
     },
     {
       "slug": "copy-settings-to-selection",
@@ -281,7 +281,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 5
     },
     {
       "slug": "distribution-board-schedule",
@@ -322,7 +322,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 6
     },
     {
       "slug": "door-window-numbering-by-zone",
@@ -377,7 +377,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 8
     },
     {
       "slug": "drawing-status-report",
@@ -467,7 +467,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 6
     },
     {
       "slug": "electrical-plumbing-check",
@@ -508,7 +508,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 2
+      "downloads": 7
     },
     {
       "slug": "hatch-to-3d",
@@ -545,7 +545,7 @@
           "date": "2026-12-03"
         }
       ],
-      "downloads": 0
+      "downloads": 5
     },
     {
       "slug": "label-finder",
@@ -580,7 +580,7 @@
           "date": "2026-11-30"
         }
       ],
-      "downloads": 5
+      "downloads": 11
     },
     {
       "slug": "material-take-off",
@@ -620,7 +620,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 11
     },
     {
       "slug": "missing-library-parts",
@@ -661,7 +661,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 5
     },
     {
       "slug": "object-counter",
@@ -704,7 +704,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 7
     },
     {
       "slug": "place-symbols-in-rooms",
@@ -745,7 +745,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 6
     },
     {
       "slug": "property-value-exporter",
@@ -784,7 +784,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 10
     },
     {
       "slug": "property-value-importer",
@@ -823,7 +823,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 8
     },
     {
       "slug": "reduce-polyline-points",
@@ -864,7 +864,7 @@
           "date": "2026-11-26"
         }
       ],
-      "downloads": 0
+      "downloads": 6
     },
     {
       "slug": "relink-drawing-keep-placement",
@@ -902,7 +902,7 @@
           "date": "2026-11-18"
         }
       ],
-      "downloads": 0
+      "downloads": 5
     },
     {
       "slug": "room-finishes-from-zones",
@@ -1009,7 +1009,7 @@
           "changelog": "First version: floor finishes and ceilings."
         }
       ],
-      "downloads": 0
+      "downloads": 6
     },
     {
       "slug": "room-finishes-schedule",
@@ -1049,7 +1049,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 8
     },
     {
       "slug": "run-lengths",
@@ -1108,7 +1108,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 6
     },
     {
       "slug": "sheet-index-export",
@@ -1147,7 +1147,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 5
     },
     {
       "slug": "stories-to-stl",
@@ -1187,7 +1187,7 @@
           "date": "2026-11-24"
         }
       ],
-      "downloads": 0
+      "downloads": 5
     },
     {
       "slug": "story-level-keep-model",
@@ -1228,7 +1228,7 @@
           "date": "2026-12-03"
         }
       ],
-      "downloads": 0
+      "downloads": 8
     },
     {
       "slug": "story-setup",
@@ -1268,7 +1268,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 5
     },
     {
       "slug": "symbol-legend",
@@ -1309,7 +1309,7 @@
           "date": "2026-11-08"
         }
       ],
-      "downloads": 0
+      "downloads": 9
     },
     {
       "slug": "symbol-numbering-by-circuit-and-zone",
@@ -1352,7 +1352,7 @@
           "date": "2026-11-08"
         }
       ],
-      "downloads": 0
+      "downloads": 6
     },
     {
       "slug": "tapir-note",
@@ -1391,7 +1391,7 @@
           "date": "2026-11-20"
         }
       ],
-      "downloads": 0
+      "downloads": 5
     },
     {
       "slug": "text-find-replace",
@@ -1430,7 +1430,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 6
     },
     {
       "slug": "wall-clearance",
@@ -1471,7 +1471,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 6
     },
     {
       "slug": "zone-area-check",
@@ -1545,7 +1545,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 3
+      "downloads": 11
     },
     {
       "slug": "zone-area-dashboard",
@@ -1638,7 +1638,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 3
     },
     {
       "slug": "zones-to-walls-and-slabs",
@@ -1766,7 +1766,7 @@
           "date": "2026-11-07"
         }
       ],
-      "downloads": 0
+      "downloads": 5
     }
   ]
 }
