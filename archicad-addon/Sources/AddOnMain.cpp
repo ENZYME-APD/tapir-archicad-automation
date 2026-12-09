@@ -372,7 +372,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CloseWindowsCommand> (
             applicationCommands, "1.8.0",
-            "Closes the windows of the given databases (for example layouts, sections or details opened earlier with ChangeWindow), with one execution result per window; a window Archicad cannot close gets a failed result. Requires Archicad 27 or later."
+            "Closes the windows of the given databases, with one execution result per window. The Archicad API only closes the text and drawing windows an add-on opened itself, so the floor plan, 3D, section, elevation, detail, worksheet, layout and other Archicad windows (also those opened with ChangeWindow) get a failed result that says so; close those in Archicad. Requires Archicad 27 or later."
         );
         err |= RegisterCommand<RebuildCurrentDatabaseCommand> (
             applicationCommands, "1.8.0",
@@ -1635,7 +1635,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetModelExtentCommand> (
             elementCommands, "2.0.0",
-            "Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in Window would show. Archicad gives it from the 3D window; from other windows, such as the floor plan, the command reads it from the 3D model database without changing the visible window, and fails, saying so, when Archicad still refuses."
+            "Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in Window would show. Archicad gives it from the 3D window; from other windows, such as the floor plan, the command reads it from the 3D model database, or, where Archicad refuses that, opens the 3D window for the moment it reads it and then makes the previous window current again; it fails, saying so, when Archicad still refuses."
         );
         err |= RegisterCommand<AddElementNotificationClientCommand> (
             elementCommands, "1.2.8",
@@ -1756,8 +1756,9 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateFavoritesFromElementsCommand> (
             favoritesCommands, "1.1.2",
-            "Create favorites from the given elements. From Archicad 29 an MEP route (Duct, Pipe or Cable Carrier) "
-            "gives a Favorite of its settings too; its folder must exist."
+            "Create favorites from the given elements. From Archicad 29 also from MEP elements (routes, terminals, accessories, "
+            "equipment, fittings, flexible segments, branches and take-offs; from Archicad 30 also electrical panels and devices), "
+            "with the settings Pick Up Parameters takes from them, a route's with its segment and node settings; for those the folder must exist."
         );
         err |= RegisterCommand<ImportFavoritesCommand> (
             favoritesCommands, "1.5.0",
@@ -1796,7 +1797,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<UpdateFavoritesFromElementsCommand> (
             favoritesCommands, "1.5.4",
-            "Update existing favorites from the given elements."
+            "Update existing favorites from the given elements. From Archicad 29 also from MEP elements, as CreateFavoritesFromElements."
         );
         err |= RegisterCommand<RenameFavoritesCommand> (
             favoritesCommands, "1.5.4",

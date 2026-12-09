@@ -268,6 +268,20 @@ def CheckStep (path, step, commands, definitions, sourceNames):
     return errors, notes
 
 
+def CheckSkip (path, check):
+    """The errors of a check's "skip" key, which takes the check out until the issue it names is fixed:
+    {"issue": <number>, "why": "<what goes wrong>"}, so every skipped check can be found by its issue."""
+    skip = check.get ('skip')
+    if skip is None:
+        return []
+    name = os.path.basename (path)
+    if (not isinstance (skip, dict) or not isinstance (skip.get ('issue'), int) or isinstance (skip.get ('issue'), bool)
+            or skip['issue'] <= 0 or not isinstance (skip.get ('why'), str) or not skip['why'].strip ()
+            or set (skip) - {'issue', 'why'}):
+        return ['%s: "skip" must be {"issue": <number of the open issue it waits for>, "why": "<what goes wrong>"}' % name]
+    return []
+
+
 def main ():
     parser = argparse.ArgumentParser (description = __doc__.split ('\n')[0])
     parser.add_argument ('-v', '--verbose', action = 'store_true', help = 'also list the steps that passed')
@@ -285,9 +299,13 @@ def main ():
     allNotes = []
     steps = 0
     refusals = 0
+    skipped = []
     for path in paths:
         with open (path, encoding='utf-8-sig') as f:
             check = json.load (f)
+        allErrors.extend (CheckSkip (path, check))
+        if isinstance (check.get ('skip'), dict):
+            skipped.append ('%s (until issue %s is fixed)' % (os.path.basename (path), check['skip'].get ('issue')))
         for step in list (check.get ('steps', [])) + (check.get ('teardown') or []):
             steps += 1
             if ExpectsRefusal (step):
@@ -308,6 +326,8 @@ def main ():
     for error in allErrors:
         print ('error: ' + error, file = sys.stderr)
 
+    for name in skipped:
+        print ('skipped: ' + name)
     print ('%d step(s) in %d check(s) checked against %d command schemas: %d error(s), %d note(s), '
            '%d step(s) refused on purpose and not validated.' % (
         steps, len (paths), len (commands), len (allErrors), len (allNotes), refusals))

@@ -703,11 +703,11 @@
       },
       "creates": false,
       "save": {
-        "navItem": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
+        "navItem": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
       },
       "expect": [
         {
-          "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.type",
+          "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.type",
           "eq": "StoryItem",
           "name": "a story of the Stories folder (ChangeWindow refuses the folder itself)"
         }

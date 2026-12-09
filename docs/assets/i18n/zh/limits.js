@@ -205,6 +205,10 @@
     'Read the text of the Session Report window': '读取 Session Report 窗口中的文本',
     'Open the window for the user with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> and windowType \'Report\' (from Archicad 26).':
         '用 <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> 并设置 windowType \'Report\' 为用户打开该窗口（Archicad 26 起）。',
+    'Close a window or tab of Archicad, such as a layout, section or worksheet':
+        '关闭 Archicad 的窗口或标签页，例如图册布局、剖面图或工作表',
+    'Close it in Archicad. A script can switch to another window with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a>; <a href="../archicad-addon/#CloseWindows">CloseWindows</a> says the window cannot be closed.':
+        '请在 Archicad 中关闭它。脚本可以用 <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> 切换到其他窗口；<a href="../archicad-addon/#CloseWindows">CloseWindows</a> 会说明该窗口无法关闭。',
     'Get the outcome of an Action Center check': '获取 Action Center 检查的结果',
     'Run the check with <a href="../archicad-addon/#RunActionCenterChecks">RunActionCenterChecks</a>; Archicad shows the Action Center when it found an issue. For the hotlink check, read the state of each source with <a href="../archicad-addon/#GetHotlinkSourceStatus">GetHotlinkSourceStatus</a> (from Archicad 27).':
         '用 <a href="../archicad-addon/#RunActionCenterChecks">RunActionCenterChecks</a> 运行检查；发现问题时 Archicad 会显示 Action Center。对于热链接检查，用 <a href="../archicad-addon/#GetHotlinkSourceStatus">GetHotlinkSourceStatus</a> 读取每个源的状态（Archicad 27 起）。',

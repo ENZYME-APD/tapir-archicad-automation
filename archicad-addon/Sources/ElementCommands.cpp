@@ -17234,8 +17234,32 @@ GS::ObjectState GetModelExtentCommand::Execute (const GS::ObjectState& /*paramet
         extent3D = {};
         err = ACAPI_Element_GetExtent3D (&extent3D);
     }
+
+    // Archicad 28 and 30 still refuse it with only the current database switched (#3853): they
+    // give the extent only while the 3D window is the current window. So, as a last try, the 3D
+    // window is made current for the call and the previous window is made current again on
+    // every exit path (before the database is put back, as the destructors run in reverse).
+    API_WindowInfo previousWindow = {};
+    bool windowSwitched = false;
+    const GS::OnExit restoreWindow ([&] () {
+        if (windowSwitched) {
+            ACAPI_Window_ChangeWindow (&previousWindow);
+        }
+    });
+    if (err != NoError &&
+        ACAPI_Window_GetCurrentWindow (&previousWindow) == NoError &&
+        previousWindow.typeID != APIWind_3DModelID)
+    {
+        API_WindowInfo modelWindow = {};
+        modelWindow.typeID = APIWind_3DModelID;
+        windowSwitched = ACAPI_Window_ChangeWindow (&modelWindow) == NoError;
+        if (windowSwitched) {
+            extent3D = {};
+            err = ACAPI_Element_GetExtent3D (&extent3D);
+        }
+    }
     if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to get the model extent. Archicad only gives it with the 3D window as the current window: open the 3D window (Window > 3D Window, or ChangeWindow with windowType 3DModel) and run the command again.");
+        return CreateErrorResponse (err, "Failed to get the model extent. Archicad only gives it with the 3D window as the current window, and the command could not open it: open the 3D window (Window > 3D Window, or ChangeWindow with windowType 3DModel) and run the command again.");
     }
 
     return GS::ObjectState ("xMin", extent3D.xMin,

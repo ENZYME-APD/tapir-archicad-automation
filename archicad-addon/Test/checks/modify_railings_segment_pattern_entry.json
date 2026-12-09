@@ -1,6 +1,9 @@
 {
   "title": "ModifyRailings writes the pattern entry of a segment (baluster spacing, panel symbolId), the neighbouring segments keep theirs, and an unknown panel symbol is refused (#2447)",
   "minTapir": "2.0.2",
+  "skipInLanguage": {
+    "GER": "the default Railing of this language's template has no rails, handrails, inner posts, baluster sets or pattern instances, and no Tapir command can add them (#3918)"
+  },
   "steps": [
     {
       "id": "a railing with three segments",
