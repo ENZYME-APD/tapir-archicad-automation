@@ -381,7 +381,14 @@ python test_examples.py
   change no check reaches; a build from before the list runs as before (own checks, or every check
   when labelled without one). A runner tests a commit no further once it failed on one version (a failed `archicad-test/*`
   status, alone or as a member of a combined build: one failure keeps it from merging, so testers' time goes
-  to its next commit). A runner tests a PR only on the versions it needs, and numbers each result
+  to its next commit), except that an INT runner still tests a commit that failed only in another language
+  (below). The international Archicad decides: a trusted tester's INT pass of a version outweighs a failure
+  there in another language's Archicad (GER, FRA, ...), whose template and names differ.
+  `archicad_test_status.yml` puts the language in the status (`FAIL 3/5 GER, tested by ...`), leaves a trusted
+  INT pass standing when another language fails, replaces such a failure with a trusted INT pass (and starts a
+  fresh review when the head's `claude-review` failed), and the review neither blocks nor parks on such a failure.
+  A failure the tester's Archicad language causes (a translated name, a default its template lacks) the review
+  calls a German (or that language's) version issue and opens no new `test-blocker` issue for it. A runner tests a PR only on the versions it needs, and numbers each result
   among them ("1 of 2 versions"), so auto-merge waits for those alone: a version none of its checks runs on
   (`minArchicad`) or its build made no add-on for is left out, a PR that changes no add-on code (only checks,
   docs, examples) runs on the tester's first version only, as `main`'s daily baseline tests that add-on on
@@ -928,7 +935,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   them), as what fails on `main` holds every other pull request's test; for one labelled `needs-try` or changing
   `builtin-scripts/`, a trusted tester's `tapir-try: … WORKS` comment for the head (read from the
   comments, picked up by the next run); a PR that is both needs both. Anyone can post a result, so
-  anyone else's pass counts for nothing, and anyone's failure, or `tapir-try: … PROBLEM`, blocks.
+  anyone else's pass counts for nothing, and anyone's failure, or `tapir-try: … PROBLEM`, blocks, except a
+  failure in another language's Archicad on a version a trusted tester passed in INT Archicad (*Testing the Add-On*).
   A PR that changes only `docs/`, `branding/`, `archicad-addon/Examples/` and `*.md` is merged
   `BOT_AUTO_MERGE_DELAY_HOURS` (default 72) after its review passed, as nothing in it runs in
   Archicad. Any other bot PR no tester can run (a Grasshopper component, a marketplace script, a
