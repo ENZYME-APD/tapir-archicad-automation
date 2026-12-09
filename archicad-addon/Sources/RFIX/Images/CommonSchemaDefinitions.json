@@ -8510,7 +8510,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Optional layer of the instance. Defaults to the hotlink tool's current default layer, or to the built-in Archicad layer when that layer has been deleted. A layerIndex that is not a layer of the project is refused."
+                "description": "Optional layer of the instance. Defaults to the hotlink tool's current default layer; when that layer has been deleted, the instance is refused with an error that names it. A layerIndex that is not a layer of the project is refused."
             },
             "skipNested": {
                 "type": "boolean",

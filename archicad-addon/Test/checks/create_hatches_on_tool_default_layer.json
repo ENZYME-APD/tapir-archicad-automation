@@ -1,5 +1,5 @@
 {
-  "title": "CreateHatches without layerIndex puts the hatch on the layer of the Fill tool defaults, which the check sets to a layer of its own so every template gives the same result: a hatch on another layer first, then one with the default layer's layerIndex, the reported hatch without layerIndex, pen or fill last (#3735)",
+  "title": "CreateHatches without layerIndex puts the hatch on the layer of the Fill tool defaults, which the check sets to a layer of its own so every template gives the same result: a hatch on another layer first, then one with the default layer's layerIndex, the reported hatch without layerIndex, pen or fill last (#3735). The Fill tool defaults are put back on their layer at the end; in a template whose Fill tool defaults name a layer the project does not have, that layer can be neither read nor put back, so the check stops at the step that reads it.",
   "minTapir": "2.2.1",
   "steps": [
     {
@@ -9,6 +9,16 @@
       "params": { "windowType": "FloorPlan", "storyIndex": 0 },
       "expect": [
         { "path": "success", "eq": true }
+      ]
+    },
+    {
+      "id": "the layer of the Fill tool defaults before, put back at the end",
+      "command": "GetLayerOfElementDefaults",
+      "creates": false,
+      "params": { "elementTypes": [ "Hatch" ] },
+      "save": { "prevHatch": "layersOfElementDefaults[0].layerId.guid" },
+      "expect": [
+        { "path": "layersOfElementDefaults[0].error", "exists": false, "name": "the Fill tool defaults are on a layer of the project, so the check can put them back" }
       ]
     },
     {
@@ -53,16 +63,6 @@
       "expect": [
         { "path": "elements[0].error.message", "exists": false, "name": "no error (an error names each index of the hatch the project lacks)" },
         { "path": "elements[0].elementId.guid", "exists": true, "name": "hatch created" }
-      ]
-    },
-    {
-      "id": "the Archicad Layer, for the teardown",
-      "command": "GetAttributesByType",
-      "creates": false,
-      "params": { "attributeType": "Layer" },
-      "save": { "archicadLayer": "attributes[0].attributeId.guid" },
-      "expect": [
-        { "path": "attributes[0].index", "eq": 1, "name": "the first layer is the Archicad Layer" }
       ]
     },
     {
@@ -143,7 +143,7 @@
   "teardown": [
     {
       "command": "SetLayerOfElementDefaults",
-      "params": { "layersOfElementDefaults": [ { "elementType": "Hatch", "layerId": { "guid": "${archicadLayer}" } } ] }
+      "params": { "layersOfElementDefaults": [ { "elementType": "Hatch", "layerId": { "guid": "${prevHatch}" } } ] }
     },
     {
       "command": "DeleteAttributes",

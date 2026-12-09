@@ -2556,7 +2556,7 @@ GSErrCode GetLayerChangeError (const API_AttributeIndex& layer, GS::UniString& r
 GS::Optional<GS::ObjectState> GetMissingDefaultLayerError (const API_Elem_Head& header, const GS::ObjectState* item, bool takesLayerIndex)
 {
     Int32 requestedLayer = 0;
-    if (item != nullptr && item->Get ("layerIndex", requestedLayer) && requestedLayer > 0) {
+    if (takesLayerIndex && item != nullptr && item->Get ("layerIndex", requestedLayer) && requestedLayer > 0) {
         return GS::NoValue;
     }
     // Layer 0 is no layer: some defaults leave it so (windows and doors before they are placed),

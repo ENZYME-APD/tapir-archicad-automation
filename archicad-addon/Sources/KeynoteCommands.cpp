@@ -1132,7 +1132,7 @@ GS::ObjectState CreateKeynoteLabelsCommand::Execute (const GS::ObjectState& para
                 ACAPI_DisposeElemMemoHdls (&memo);
                 continue;
             }
-            const GS::Optional<GS::ObjectState> missingLayer = GetMissingDefaultLayerError (element.header, &labelData, false);
+            const GS::Optional<GS::ObjectState> missingLayer = GetMissingDefaultLayerError (element.header, nullptr, false);
             if (missingLayer.HasValue ()) {
                 elements (*missingLayer);
                 ACAPI_DisposeElemMemoHdls (&memo);
