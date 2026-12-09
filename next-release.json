@@ -159,6 +159,10 @@
     {
      "text": "CreateFavoritesFromElements and UpdateFavoritesFromElements make and update a Favorite from any MEP element (terminal, accessory, equipment, fitting, flexible segment, branch or take-off), not only from a route.",
      "highlight": false
+    },
+    {
+     "text": "ModifyLabels moves a label with a leader line only as a whole (all three coordinates by one offset, or midCoordinate alone for the break point); an item that moves its begin point or its text alone now fails and leaves the label as it was, and MoveElements moves a whole label.",
+     "highlight": false
     }
    ],
    "count": 3
@@ -200,7 +204,8 @@
   "CreateDrawings places a clipped Drawing of a view that stores its zoom with the view's origin at the given position also at a scale other than 1, instead of off to the side.",
   "Archicad no longer crashes on quitting after SetMasterLayoutContext, and calling it again for another layout now takes the new layout.",
   "GetAnalyticalVisibilitySettings always answers loadVisibilityMode, as Unknown when Archicad holds a mode the API has no name for, instead of leaving it out.",
-  "SetAnalyticalVisibilitySettings reports a load visibility mode Archicad did not keep, naming the value it reads back when the API has no name for it."
+  "SetAnalyticalVisibilitySettings reports a load visibility mode Archicad did not keep, naming the value it reads back when the API has no name for it.",
+  "ModifyLabels moves a label by the offset given to its coordinates, without an extra shift by its own size, and leaves a label it cannot place where it was."
  ],
  "newScripts": [],
  "newCommands": [
