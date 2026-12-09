@@ -397,6 +397,11 @@ A pull request adds a JSON file to `archicad-addon/Test/checks/`. Example:
   MEP domain (`availableDomains` of `GetProductVersionInfo`, Archicad 29 or later), as Archicad refuses
   them there. `"requiresDomain": "MEP"` asks for it without those commands, `"requiresDomain": []` runs
   the check anyway, for one that expects the refusal.
+- `"skip": {"issue": 3650, "why": "..."}` takes a check out until that issue is fixed, when it makes
+  Archicad quit and the checks after it never run. Every run lists it first ("skipped (until issue
+  3650 is fixed: ...)"), the build check (`tools/check_contracts.py`) prints it, and its issue carries
+  the `skipped-check` label. Only a maintainer adds it. The pull request with the fix removes it, so
+  its own test runs the check again.
 
 `checks/` holds examples taken from the October 2026 verification of #747-#753.
 

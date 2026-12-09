@@ -276,7 +276,12 @@ by hand.
    check runs `tools/check_contracts.py`, which validates a check's steps against the schemas of the
    commands they call - the parameters they send and the response paths they expect - so a typo or a
    field the command does not have fails the pull request instead of the tester. A step that asserts
-   a refusal sends invalid parameters on purpose and is left alone.
+   a refusal sends invalid parameters on purpose and is left alone. A check that makes Archicad quit,
+   so the checks after it never run, can be taken out until its issue is fixed with
+   `"skip": {"issue": <n>, "why": "..."}`. Only a maintainer adds it, and that issue gets the
+   `skipped-check` label. Find these checks with that label, `grep -l '"skip"' archicad-addon/Test/checks`
+   or the `skipped:` lines of `check_contracts.py`. A bot never adds one. The pull request that fixes the
+   issue removes the key, so its test runs the check.
 6. Docs at <https://archicad-api.com/...> are generated from the registered
    descriptions and schemas by `python tools/generate_addon_docs.py` (no Archicad
    needed; same output as the `GenerateDocumentation` developer command). The weekly

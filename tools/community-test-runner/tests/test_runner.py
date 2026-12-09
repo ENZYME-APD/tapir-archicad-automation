@@ -258,6 +258,19 @@ class EngineTest(unittest.TestCase):
         rows, _ = r.run_checks(FakeArchicad(archicad=27), [spec])
         self.assertNotIn("minArchicad", [row["what"] for row in rows])
 
+    def test_skips_a_check_taken_out_until_its_issue_is_fixed(self):
+        spec = Path(tempfile.mkdtemp()) / "crashes.json"
+        spec.write_text(json.dumps({"title": "t", "skip": {"issue": 3650, "why": "makes Archicad quit"},
+                                    "steps": [{"command": "CreateWalls", "params": {"wallsData": [{}]}}]}),
+                        encoding="utf-8")
+        fake = FakeArchicad()
+        rows, _ = r.run_checks(fake, [spec])
+        self.assertEqual([(row["what"], row["ok"]) for row in rows], [("skip", None)])
+        self.assertEqual(rows[0]["detail"], "skipped until issue 3650 is fixed: makes Archicad quit")
+        self.assertNotIn("CreateWalls", fake.calls)
+        self.assertIn("- `crashes.json`: skipped (until issue 3650 is fixed: makes Archicad quit)",
+                      r.checks_run(rows, 10000))
+
     def test_dialogs_close_by_themselves_in_every_check_of_the_runners_archicad(self):
         # A check may turn the auto close off in its teardown: it is on again before the next check.
         folder = Path(tempfile.mkdtemp())
