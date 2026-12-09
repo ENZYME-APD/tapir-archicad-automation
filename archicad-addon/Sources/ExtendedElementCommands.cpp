@@ -12929,7 +12929,6 @@ GSErrCode CreateSkylightsCommand::AfterCreate (const API_Element& requestedEleme
         ACAPI_ELEMENT_MASK_SET (mask, API_SkylightType, openingBase.refSide);
         differs = true;
     }
-    // Archicad 29 keeps CutOnly whatever displayOption the creation sends (recreate_skylights.json).
     if (hasDisplayOption && stored.displayOption != requested.displayOption) {
         stored.displayOption = requested.displayOption;
         ACAPI_ELEMENT_MASK_SET (mask, API_SkylightType, openingBase.displayOption);
@@ -19545,7 +19544,21 @@ GS::ObjectState CreateMorphsCommand::Execute (const GS::ObjectState& parameters,
                     API_Element materialMask = {};
                     ACAPI_ELEMENT_MASK_CLEAR (materialMask);
                     ACAPI_ELEMENT_MASK_SET (materialMask, API_MorphType, material);
-                    ACAPI_Element_Change (&changedMorph, &materialMask, nullptr, 0, true);
+                    err = ACAPI_Element_Change (&changedMorph, &materialMask, nullptr, 0, true);
+                    API_Element keptMorph = {};
+                    keptMorph.header.guid = element.header.guid;
+                    if (err == NoError) {
+                        err = ACAPI_Element_Get (&keptMorph);
+                    }
+#ifdef ServerMainVers_2700
+                    if (err != NoError || keptMorph.morph.material.value != element.morph.material.value) {
+#else
+                    if (err != NoError || keptMorph.morph.material.attributeIndex != element.morph.material.attributeIndex) {
+#endif
+                        elements.Push (CreateErrorResponse (err != NoError ? err : APIERR_REFUSEDPAR,
+                            "Archicad did not keep the whole-morph surfaceId together with the surfaces of the faces, " + DeleteUnfinishedElement (element.header.guid) + "."));
+                        continue;
+                    }
                 }
                 // A morph whose body was written again casts a shadow again (#2470), so the shadow
                 // settings it was created with are written again when Archicad did not keep them.
@@ -21339,13 +21352,14 @@ static GS::Optional<GS::UniString> ApplyPolygonEdgeSideMaterials (API_ElementMem
 static GS::Array<Int32> GetPolygonEdgeIndices (const API_ElementMemo& memo);
 static bool OverridesWithSurface (const API_OverriddenAttribute& material);
 
-// As for a roof (ModifyRoofs): Archicad works a slab's side surface out from its edges when the
-// polygon memo is written, and drops the override when the edges' surfaces differ (seen in
-// Archicad 26 GER and 30 INT and GER, modify_slabs_edge_trims.json). Written again, the side
-// surface `slab` has goes to the edges without a custom surface (which then read back overridden
-// with it), and the custom ones keep theirs. After new edge surfaces (`always`) it is written
-// again in every case, as ModifyRoofs does, so those edges read back the same in every version;
-// after a new polygon only when Archicad dropped it.
+// Archicad works a slab's side surface out from its edges when the polygon memo is written, and
+// drops the override when the edges' surfaces differ (modify_slabs_edge_trims.json: seen in
+// Archicad 26 GER and 30 INT and GER). Written again with ACAPI_Element_Change, the side surface
+// `slab` has goes to the edges without a custom surface, which then read back overridden with it
+// and follow a later side surface, and the custom ones keep theirs. Written together with the
+// polygon memo, Archicad drops it again (Archicad 30 INT). After new edge surfaces (`always`) it
+// is written again in every case, as ModifyRoofs does, so the edges read back the same in every
+// version; after a new polygon only when Archicad dropped it.
 static GSErrCode KeepSlabSideMaterial (const API_Element& slab, bool always)
 {
     if (!OverridesWithSurface (slab.slab.sideMat)) {

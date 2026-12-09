@@ -10,10 +10,11 @@
       "params": { "attributeType": "Surface" },
       "save": {
         "surfA": "attributes[0].attributeId.guid",
-        "surfB": "attributes[1].attributeId.guid"
+        "surfB": "attributes[1].attributeId.guid",
+        "surfC": "attributes[2].attributeId.guid"
       },
       "expect": [
-        { "path": "attributes[1].attributeId.guid", "exists": true, "name": "the project has two surfaces" }
+        { "path": "attributes[2].attributeId.guid", "exists": true, "name": "the project has three surfaces" }
       ]
     },
     {
@@ -157,10 +158,31 @@
         { "path": "detailsOfElements[0].details.edgeTrims[2].angle", "approx": 1.2, "tol": 0.0001, "name": "edge 2 kept its angle" },
         { "path": "detailsOfElements[0].details.edgeSideMaterials[2].overridden", "eq": true, "name": "edge 2 has a custom surface" },
         { "path": "detailsOfElements[0].details.edgeSideMaterials[2].attributeId.guid", "eq": "${surfB}", "name": "edge 2 surface" },
-        { "path": "detailsOfElements[0].details.sideMaterial.attributeId.guid", "eq": "${surfA}", "name": "slab side surface kept" },
-        { "path": "detailsOfElements[0].details.edgeSideMaterials[0].overridden", "eq": true, "name": "edge 0, given no custom surface, shows the slab's side surface (written to the edges again after their surfaces, as ModifyRoofs does)" },
+        { "path": "detailsOfElements[0].details.edgeSideMaterials[0].overridden", "eq": true, "name": "edge 0, given no custom surface, shows the slab's side surface (Archicad keeps the slab's side surface only on its edges: the side surface is written to them again)" },
         { "path": "detailsOfElements[0].details.edgeSideMaterials[0].attributeId.guid", "eq": "${surfA}", "name": "edge 0 has the slab's side surface" },
+        { "path": "detailsOfElements[0].details.sideMaterial.attributeId.guid", "eq": "${surfA}", "name": "slab side surface kept" },
         { "path": "detailsOfElements[0].details.polygonOutline", "len": 5, "name": "outline kept: four corners and the closing point" }
+      ]
+    },
+    {
+      "id": "a new side surface for the slab",
+      "command": "ModifySlabs",
+      "creates": false,
+      "params": { "slabsWithDetails": [ { "elementId": { "guid": "${s1}" }, "sideMaterial": { "overridden": true, "attributeId": { "guid": "${surfC}" } } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "side surface written" }
+      ]
+    },
+    {
+      "id": "edge 0 follows the new side surface, edge 2 keeps its own",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.sideMaterial.attributeId.guid", "eq": "${surfC}", "name": "slab side surface changed" },
+        { "path": "detailsOfElements[0].details.edgeSideMaterials[0].attributeId.guid", "eq": "${surfC}", "name": "edge 0 has no custom surface: it follows the side surface" },
+        { "path": "detailsOfElements[0].details.edgeSideMaterials[5].attributeId.guid", "eq": "${surfC}", "name": "a hole edge follows the side surface too" },
+        { "path": "detailsOfElements[0].details.edgeSideMaterials[2].attributeId.guid", "eq": "${surfB}", "name": "edge 2 keeps its custom surface" }
       ]
     }
   ]

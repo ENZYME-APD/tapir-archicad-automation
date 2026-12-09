@@ -76,6 +76,24 @@
       ]
     },
     {
+      "id": "a skylight created with Symbolic Cut: created before Archicad 30 (CreateSkylights reads the display option back); Archicad 30 puts CutOnly, so the item fails and no skylight is left",
+      "command": "CreateSkylights",
+      "params": {
+        "skylightsData": [
+          { "ownerId": { "guid": "${roof}" }, "anchorPosition": { "x": 2004, "y": 1006 }, "displayOption": "CutAll" }
+        ]
+      },
+      "expectAny": [
+        {
+          "name": "created with Symbolic Cut before Archicad 30; refused from Archicad 30, saying it kept CutOnly",
+          "cases": [
+            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "elements[0].elementId.guid", "exists": true } ],
+            [ { "expr": "${acVersion}", "gt": 29.5 }, { "path": "elements[0].error.message", "contains": "displayOption (it stored CutOnly)" } ]
+          ]
+        }
+      ]
+    },
+    {
       "id": "modify the skylight",
       "command": "ModifySkylights",
       "creates": false,
