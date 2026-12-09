@@ -705,11 +705,23 @@
       "save": {
         "navItem": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.navigatorItemId.guid"
       },
-      "expect": [
+      "expectAny": [
         {
-          "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.type",
-          "eq": "StoryItem",
-          "name": "a story of the Stories folder (ChangeWindow refuses the folder itself)"
+          "name": "a story two or three levels down (the depth of the Stories folder depends on the template: AC30 GER and FRA put it under the project item, #3877)",
+          "cases": [
+            [
+              {
+                "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.type",
+                "eq": "StoryItem"
+              }
+            ],
+            [
+              {
+                "path": "navigatorItemTree.children[0].navigatorItem.children[0].navigatorItem.children[0].navigatorItem.type",
+                "eq": "StoryItem"
+              }
+            ]
+          ]
         }
       ]
     },
