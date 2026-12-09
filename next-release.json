@@ -155,6 +155,10 @@
     {
      "text": "ModifyRailings now says why the default node of a railing that is not placed on an element stays static when you ask for isStatic false.",
      "highlight": false
+    },
+    {
+     "text": "CreateFavoritesFromElements and UpdateFavoritesFromElements make and update a Favorite from any MEP element (terminal, accessory, equipment, fitting, flexible segment, branch or take-off), not only from a route.",
+     "highlight": false
     }
    ],
    "count": 3
@@ -193,7 +197,10 @@
   "CloseWindows now says that Archicad cannot close its floor plan, 3D, section, layout and other windows through its API, instead of a bare \"Failed to close the window.\"",
   "GetKeynoteAutoTexts and CreateKeynoteLabels answer with an error for a keynote item that does not exist, instead of returning tokens or placing a label for it.",
   "DeleteAndReplaceAttributes, ReindexAttributes and the unused and missing attribute lists no longer warn that a new 3D Document that was never opened could not be checked.",
-  "CreateDrawings places a clipped Drawing of a view that stores its zoom with the view's origin at the given position also at a scale other than 1, instead of off to the side."
+  "CreateDrawings places a clipped Drawing of a view that stores its zoom with the view's origin at the given position also at a scale other than 1, instead of off to the side.",
+  "Archicad no longer crashes on quitting after SetMasterLayoutContext, and calling it again for another layout now takes the new layout.",
+  "GetAnalyticalVisibilitySettings always answers loadVisibilityMode, as Unknown when Archicad holds a mode the API has no name for, instead of leaving it out.",
+  "SetAnalyticalVisibilitySettings reports a load visibility mode Archicad did not keep, naming the value it reads back when the API has no name for it."
  ],
  "newScripts": [],
  "newCommands": [
