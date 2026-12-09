@@ -4195,7 +4195,7 @@ GS::Optional<GS::UniString> SaveAsModuleFileCommand::GetInputParametersSchema ()
         "properties": {
             "moduleFilePath": {
                 "type": "string",
-                "description": "Absolute path of the .mod file to write. An existing file is overwritten, unless overwrite is false. The current window must be a floor plan, section, elevation or detail."
+                "description": "Absolute path of the .mod file to write. An existing file is overwritten, unless overwrite is false. The current window must be a floor plan, section, elevation or detail, or the 3D window, from which the floor plan is used (the front window stays as it is)."
             },
             "overwrite": {
                 "type": "boolean",
@@ -4254,9 +4254,33 @@ GS::ObjectState SaveAsModuleFileCommand::Execute (const GS::ObjectState& paramet
     if (!overwriteRefusal.IsEmpty ()) {
         return CreateFailedExecutionResult (APIERR_BADPARS, overwriteRefusal);
     }
+    // ACAPI_ProjectOperation_SaveAsModuleFile needs the current database to be a floor plan, section,
+    // elevation or detail (APIERR_BADDATABASE otherwise, ACAPI_Automate.h). The 3D window shows the
+    // floor plan's model, but its database is the 3D model's: with the 3D window in front the save
+    // answered APIERR_BADDATABASE (AC30 INT, merge_file after the 3D window checks). So there the
+    // floor plan database is made current for the save (not the front window) and put back.
+    API_DatabaseInfo currentDatabase = {};
+    const bool hasCurrentDatabase = ACAPI_Database_GetCurrentDatabase (&currentDatabase) == NoError;
+    API_DatabaseInfo previousDatabase = {};
+    bool switched = false;
+    if (hasCurrentDatabase && currentDatabase.typeID == APIWind_3DModelID) {
+        const GSErrCode switchErr = SwitchCurrentDatabaseToFloorPlan (previousDatabase, switched);
+        if (switchErr != NoError) {
+            return CreateFailedExecutionResult (switchErr, "Failed to save the module file: the 3D window is in front, and the floor plan, which Archicad saves a module from, could not be made the current database. Nothing was written.");
+        }
+    }
     const GSErrCode err = ACAPI_ProjectOperation_SaveAsModuleFile (&location, heads.IsEmpty () ? nullptr : &heads);
+    if (switched) {
+        ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+    }
+    if (err == APIERR_BADDATABASE) {
+        return CreateFailedExecutionResult (err, "Failed to save the module file: Archicad saves a module only from a floor plan, section, elevation or detail, and the current window is none of these. Change to one of them (ChangeWindow), or use the 3D window, from which the floor plan is used.");
+    }
+    if (err == APIERR_BADINDEX) {
+        return CreateFailedExecutionResult (err, "Failed to save the module file: no element to save (none of the given elements, or nothing selected).");
+    }
     if (err != NoError) {
-        return CreateFailedExecutionResult (err, "Failed to save the module file: no elements to save (nothing selected?), the current window is not a model window, or the file cannot be written.");
+        return CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to save the module file (error code %d): the file cannot be written, or Archicad refused the save.", static_cast<int> (err)));
     }
     return CreateSuccessfulExecutionResult ();
 }
