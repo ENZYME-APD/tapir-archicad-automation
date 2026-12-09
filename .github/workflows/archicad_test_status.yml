@@ -74,6 +74,7 @@ jobs:
       blocker_fix: ${{ steps.set.outputs.blocker_fix }}
       last_version: ${{ steps.set.outputs.last_version }}
       placed: ${{ steps.set.outputs.placed }}
+      overrode: ${{ steps.set.outputs.overrode }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
@@ -97,6 +98,8 @@ jobs:
             exit 0
           fi
           version=${BASH_REMATCH[1]}
+          language=${BASH_REMATCH[2]% }
+          language=${language^^}
           verdict=${BASH_REMATCH[3]}
           passed=${BASH_REMATCH[4]}
           scored=${BASH_REMATCH[5]}
@@ -138,9 +141,32 @@ jobs:
           for login in "${testers[@]}"; do
             if [ "${login,,}" = "${AUTHOR,,}" ]; then trusted=true; fi
           done
-          description="$verdict $passed/$scored, tested by $AUTHOR"
+          description="$verdict $passed/$scored${language:+ $language}, tested by $AUTHOR"
           if [ -n "$place" ]; then description+=", $place"; fi
           if [ "$trusted" = true ]; then description+=", trusted tester"; fi
+          # The international Archicad (INT) decides: a trusted tester's INT pass of a version
+          # outweighs a failure there in another language's Archicad, whose template and names
+          # differ (the maintainer's rule, 9 Dec 2026). So such a failure leaves an INT pass
+          # standing, and an INT pass replaces such a failure (the newest status of a context
+          # is the one auto-merge reads), whichever comes first.
+          previous=$(gh api "repos/$REPO/commits/$head/statuses?per_page=100" \
+            --jq "[.[] | select(.context == \"archicad-test/AC$version\")] | max_by(.id) // {} | \"\\(.state // \"\")\t\\(.description // \"\")\"" \
+            2>/dev/null || true)
+          previousState=${previous%%$'\t'*}
+          previousDescription=${previous#*$'\t'}
+          int_re='^PASS [0-9]+/[0-9]+ INT, .*trusted tester$'
+          if [ "$status" = failure ] && [ -n "$language" ] && [ "$language" != INT ] \
+             && [ "$previousState" = success ] && [[ "$previousDescription" =~ $int_re ]]; then
+            echo "A trusted tester's INT pass of AC$version stands on $head ($previousDescription): a failure in $language Archicad does not undo it."
+            exit 0
+          fi
+          lang_fail_re='^FAIL [0-9]+/[0-9]+ [A-Z]+, '
+          if [ "$status" = success ] && [ "$trusted" = true ] && [ "$language" = INT ] \
+             && [ "$previousState" = failure ] && [[ "$previousDescription" =~ $lang_fail_re ]] \
+             && ! [[ "$previousDescription" =~ ^FAIL\ [0-9]+/[0-9]+\ INT, ]]; then
+            echo "overrode=true" >> "$GITHUB_OUTPUT"
+            echo "This INT pass replaces the failure in another language's Archicad on AC$version ($previousDescription)."
+          fi
           gh api "repos/$REPO/statuses/$head" -f state="$status" -f context="archicad-test/AC$version" \
             -f description="$description" \
             -f target_url="$COMMENT_URL" >/dev/null
@@ -179,6 +205,38 @@ jobs:
               esac
             fi
           fi
+
+  review_again:
+    # A trusted INT pass that replaced another language's failure (above): the review that
+    # failure started may have blocked, and a PASS starts no review, so claude-review would
+    # hold the pull request for a failure that no longer counts. Start a fresh one, which
+    # reads the statuses (claude_pr_review.yml); only when the head's claude-review failed.
+    needs: status
+    if: needs.status.outputs.overrode == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write         # start claude_pr_review.yml
+      statuses: read
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - name: Review again when the review blocked
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.head.sha')
+          review=$(gh api "repos/$REPO/commits/$head/status?per_page=100" \
+            --jq '[.statuses[] | select(.context == "claude-review")][0].state // ""')
+          if [ "$review" != failure ]; then
+            echo "claude-review of $head is '${review:-not set}': nothing to undo."
+            exit 0
+          fi
+          gh workflow run claude_pr_review.yml --repo "$REPO" --ref main -f pr_number="$PR_NUMBER" \
+            || echo "::warning::could not start claude_pr_review.yml"
+          echo "claude-review of $head failed: a fresh review of #$PR_NUMBER started."
 
   start_auto_merge:
     # claude_auto_merge.yml merges a head once the trusted tester's runner
