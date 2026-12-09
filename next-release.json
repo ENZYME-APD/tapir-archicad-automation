@@ -213,7 +213,8 @@
   "SetMarkerLibraryPartOfElements gives a skylight a window marker also where the skylight tool has a marker library part of its own, instead of refusing it.",
   "SetClassificationsOfElementDefaults says when Archicad refuses a classification item because it is not available for that element type, instead of a bare failure.",
   "DeleteNavigatorItems deletes the viewpoints made with CreateAddOnViewpoints (roots, groups and leaves) instead of failing on every one.",
-  "CreateAddOnViewpoints answers an error for an item whose parentViewpointId is not an existing add-on viewpoint, instead of a null guid as if it had been created."
+  "CreateAddOnViewpoints answers an error for an item whose parentViewpointId is not an existing add-on viewpoint, instead of a null guid as if it had been created.",
+  "ChangeFavorite and CreateFavorite with conflictPolicy OverwriteExisting now really give the Favorite its new settings instead of reporting success and keeping the old ones."
  ],
  "newScripts": [],
  "newCommands": [
