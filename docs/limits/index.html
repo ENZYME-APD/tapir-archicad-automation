@@ -319,6 +319,13 @@
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3417">#3417</a></td>
                         </tr>
                         <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Give a Detail or Worksheet marker an Element ID</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">A marker&rsquo;s reference ID (<code>detailIdStr</code>) is written by <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a>. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> and <a href="../archicad-addon/#SetElementInfoStrings">SetElementInfoStrings</a> answer Archicad&rsquo;s APIERR_BADELEMENTTYPE for the Element ID.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>ACAPI_Element_ChangeElementInfoString</code> (<code>ACAPinc.h</code>; <code>APIDb_ChangeElementInfoStringID</code> before AC27) answers APIERR_BADELEMENTTYPE for an <code>API_DetailID</code> or <code>API_WorksheetID</code> element, and the <code>elemInfoString</code> memo part written with <code>ACAPI_Element_ChangeMemo</code> keeps nothing (the ID reads back empty): in Archicad 26 and 30 German (#3759), 29.2.1 and 30 INT on macOS (#3814) and 30 INT on Windows.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3941">#3941</a></td>
+                        </tr>
+                        <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Classify a Line, Arc, Polyline, Fill (Hatch) or Text, or their tool defaults</td>
                             <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Classify the model elements. <a href="../archicad-addon/#SetClassificationsOfElementDefaults">SetClassificationsOfElementDefaults</a> and <a href="../archicad-addon/#SetClassificationsOfElements">SetClassificationsOfElements</a> answer Archicad&rsquo;s APIERR_BADCLASSIFICATION for them.</td>
