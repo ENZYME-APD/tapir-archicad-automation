@@ -746,7 +746,7 @@ GSErrCode Initialize (void)
         CommandGroup elementCommands ("Element Commands");
         err |= RegisterCommand<GetSelectedElementsCommand> (
             elementCommands, "0.1.0",
-            "Gets the list of the currently selected elements."
+            "Gets the list of the currently selected elements, of every type, MEP elements among them: the built-in API.GetSelectedElements leaves MEP elements out (an empty list while only an MEP route is selected)."
         );
         err |= RegisterCommand<GetElementsByTypeCommand> (
             elementCommands, "1.0.7",
@@ -754,7 +754,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<GetAllElementsCommand> (
             elementCommands, "1.0.7",
-            "Returns the identifier of all elements on the plan. Use the optional filter parameter for filtering. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless the IncludeSubElemObjects filter is given. Without databases it lists the current database: in a section or elevation window the model elements that the window shows (and its own 2D elements); pass the floor plan's database (GetDatabases) to list every model element."
+            "Returns the identifier of all elements on the plan. Use the optional filter parameter for filtering. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless the IncludeSubElemObjects filter is given. Without databases it lists the current database: in a section or elevation window the model elements that the window shows (and its own 2D elements); pass the floor plan's database (GetDatabases) to list every model element. MEP elements are listed too, which the built-in API.GetAllElements leaves out."
         );
         err |= RegisterCommand<GetModelSummaryCommand> (
             elementCommands, "2.2.0",
