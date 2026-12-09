@@ -24,7 +24,9 @@ name: Archicad Test Status
 # this starts claude_auto_merge.yml once the tester's other Archicad versions
 # are in: after the result that says it is the last of the pass ("5 of 5
 # versions"), or BOT_TEST_SETTLE_MINUTES (default 10) after a pass that does
-# not say where it stands. Trusted: the repository's owner, members and collaborators
+# not say where it stands; a fix of an open test-blocker issue at once after
+# its first trusted pass on a version the issue fails on, which auto-merge
+# merges without waiting for the tester's other versions. Trusted: the repository's owner, members and collaborators
 # (the comment's author_association) and the logins in the TRUSTED_TESTERS
 # repository variable (separated by spaces or commas). Anyone else's pass is
 # recorded the same way but leaves the head untested: everyone can post a
@@ -65,11 +67,14 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      issues: read           # whether the branch's issue is an open test-blocker
       statuses: write        # the archicad-test/AC<version> status
     outputs:
       trusted_pass: ${{ steps.set.outputs.trusted_pass }}
+      blocker_fix: ${{ steps.set.outputs.blocker_fix }}
       last_version: ${{ steps.set.outputs.last_version }}
       placed: ${{ steps.set.outputs.placed }}
+      overrode: ${{ steps.set.outputs.overrode }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
@@ -93,6 +98,8 @@ jobs:
             exit 0
           fi
           version=${BASH_REMATCH[1]}
+          language=${BASH_REMATCH[2]% }
+          language=${language^^}
           verdict=${BASH_REMATCH[3]}
           passed=${BASH_REMATCH[4]}
           scored=${BASH_REMATCH[5]}
@@ -106,7 +113,7 @@ jobs:
             if [ "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ]; then last=true; fi
           fi
 
-          info=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json state,headRefOid)
+          info=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json state,headRefOid,headRefName)
           state=$(jq -r '.state' <<<"$info")
           head=$(jq -r '.headRefOid' <<<"$info")
           if [ "$state" != "OPEN" ]; then
@@ -134,9 +141,64 @@ jobs:
           for login in "${testers[@]}"; do
             if [ "${login,,}" = "${AUTHOR,,}" ]; then trusted=true; fi
           done
-          description="$verdict $passed/$scored, tested by $AUTHOR"
+          description="$verdict $passed/$scored${language:+ $language}, tested by $AUTHOR"
           if [ -n "$place" ]; then description+=", $place"; fi
           if [ "$trusted" = true ]; then description+=", trusted tester"; fi
+          # The language of a result: in its status's description, or, for a status set before the
+          # language was put in it ("FAIL 11/12, tested by ..."), in the first line of the result
+          # comment it links ("tapir-test: AC30 GER FAIL ..."). Nothing when neither says.
+          lang_of () {
+            if [[ "$1" =~ ^(PASS|FAIL)\ [0-9]+/[0-9]+\ ([A-Z]{2,8}), ]]; then
+              echo "${BASH_REMATCH[2]}"
+            elif [[ "$1" =~ ^(PASS|FAIL)\ [0-9]+/[0-9]+, ]] && [[ "$2" =~ \#issuecomment-([0-9]+)$ ]]; then
+              { gh api "repos/$REPO/issues/comments/${BASH_REMATCH[1]}" --jq '.body | split("\n")[0]' 2>/dev/null || true; } \
+                | sed -nE 's/^tapir-test: AC[0-9]+ ([A-Za-z_-]{2,8}) (PASS|FAIL) .*/\1/p' | tr '[:lower:]' '[:upper:]'
+            fi
+          }
+          # A failure in another language's Archicad that an INT pass outweighs: no longer a failure
+          # (so auto-merge, the steward, the review, the combined build and the runners pass it by),
+          # and no pass either (its description does not end ", trusted tester").
+          outweighed () {  # description, language, versions of the INT pass
+            local score who
+            score=$(sed -nE 's/^FAIL ([0-9]+\/[0-9]+).*/\1/p' <<<"$1")
+            who=$(sed -nE 's/.*tested by ([^,]+).*/\1/p' <<<"$1")
+            echo "FAIL $score $2, tested by $who; outweighed by the INT pass of AC${3// /, AC}" | cut -c1-140
+          }
+          # The international Archicad (INT) decides (the maintainer's rule, 9 Dec 2026): a trusted
+          # tester's INT pass of the head outweighs every failure in another language's Archicad
+          # (GER, FRA, ...), whose template, names and licence differ, on its own version and on the
+          # versions no INT runner tested. On its own version the INT pass stays the newest status;
+          # on the others such a failure is set as outweighed, whichever came first.
+          newest=$( { gh api --paginate "repos/$REPO/commits/$head/statuses?per_page=100" \
+              --jq '.[] | select(.context | startswith("archicad-test/")) | {id, context, state, description, target_url}' \
+              2>/dev/null || true; } | jq -c -s '[group_by(.context)[] | max_by(.id)]') || newest='[]'
+          intPassed=$(jq -r '[.[] | select(.state == "success" and ((.description // "") | test("^PASS [0-9]+/[0-9]+ INT, .*trusted tester$")))
+                             | .context | sub("archicad-test/AC"; "")] | join(" ")' <<<"$newest")
+          if [ "$status" = failure ] && [ -n "$language" ] && [ "$language" != INT ] && [ -n "$intPassed" ]; then
+            if [[ " $intPassed " == *" $version "* ]]; then
+              echo "A trusted tester's INT pass of AC$version stands on $head: a failure in $language Archicad does not undo it."
+              exit 0
+            fi
+            status=success
+            description=$(outweighed "$description" "$language" "$intPassed")
+            echo "The trusted INT pass of AC$intPassed outweighs this failure in $language Archicad on AC$version."
+          fi
+          if [ "$status" = success ] && [ "$trusted" = true ] && [ "$language" = INT ]; then
+            intPassed=$(tr ' ' '\n' <<<"$intPassed $version" | sort -u | grep . | tr '\n' ' '); intPassed=${intPassed% }
+            while IFS=$'\t' read -r context desc url; do
+              [ -n "$context" ] || continue
+              lang=$(lang_of "$desc" "$url")
+              if [ -z "$lang" ] || [ "$lang" = INT ]; then continue; fi
+              echo "overrode=true" >> "$GITHUB_OUTPUT"
+              if [ "$context" = "archicad-test/AC$version" ]; then
+                echo "This INT pass replaces the failure in $lang Archicad on AC$version ($desc)."
+                continue
+              fi
+              gh api "repos/$REPO/statuses/$head" -f state=success -f context="$context" \
+                -f description="$(outweighed "$desc" "$lang" "$intPassed")" -f target_url="$url" >/dev/null
+              echo "$context: the failure in $lang Archicad ($desc) is outweighed by this INT pass."
+            done < <(jq -r '.[] | select(.state == "failure") | [.context, (.description // ""), (.target_url // "")] | @tsv' <<<"$newest")
+          fi
           gh api "repos/$REPO/statuses/$head" -f state="$status" -f context="archicad-test/AC$version" \
             -f description="$description" \
             -f target_url="$COMMENT_URL" >/dev/null
@@ -152,7 +214,61 @@ jobs:
             echo "trusted_pass=true" >> "$GITHUB_OUTPUT"
             echo "last_version=$last" >> "$GITHUB_OUTPUT"
             if [ -n "$place" ]; then echo "placed=true" >> "$GITHUB_OUTPUT"; fi
+            # A fix of an open test-blocker issue merges on its first trusted pass
+            # on a version the issue fails on (auto_merge.sh, which reads them the
+            # same way), so auto-merge is started at once for such a pass.
+            branch=$(jq -r '.headRefName' <<<"$info")
+            if [[ "$branch" =~ ^claude/issue-([0-9]+)- ]]; then
+              blocker=${BASH_REMATCH[1]}
+              failsIn=$(gh api "repos/$REPO/issues/$blocker" --jq 'select(.state == "open" and .pull_request == null and ([.labels[].name] | index("test-blocker")))
+                         | [(.title // "") | scan("(?i)\\b(?:AC|Archicad[ \\t]?)([0-9]{2})\\b") | .[0]] as $title
+                         | (if ($title | length) > 0 then $title
+                            else [(.body // "") | split("\n") | map(select(test("\\S") and (test("^\\s*<!--") | not)))
+                                  | (.[0] // "") | scan("(?i)\\b(?:AC|Archicad[ \\t]?)([0-9]{2})\\b") | .[0]] end)
+                         | "versions:" + (unique | join(" "))' 2>/dev/null || true)
+              case "$failsIn" in
+                versions:*)
+                  failsIn=${failsIn#versions:}
+                  if [ -z "$failsIn" ] || grep -qw "$version" <<<"$failsIn"; then
+                    echo "blocker_fix=true" >> "$GITHUB_OUTPUT"
+                    echo "#$PR_NUMBER fixes the open test-blocker issue #$blocker (fails in: ${failsIn:-any version}): auto-merge starts now."
+                  fi
+                  ;;
+              esac
+            fi
           fi
+
+  review_again:
+    # A trusted INT pass that replaced or outweighed another language's failure (above): the
+    # review that failure started may have blocked, and a PASS starts no review, so claude-review would
+    # hold the pull request for a failure that no longer counts. Start a fresh one, which
+    # reads the statuses (claude_pr_review.yml); only when the head's claude-review failed.
+    needs: status
+    if: needs.status.outputs.overrode == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write         # start claude_pr_review.yml
+      statuses: read
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - name: Review again when the review blocked
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.head.sha')
+          review=$(gh api "repos/$REPO/commits/$head/status?per_page=100" \
+            --jq '[.statuses[] | select(.context == "claude-review")][0].state // ""')
+          if [ "$review" != failure ]; then
+            echo "claude-review of $head is '${review:-not set}': nothing to undo."
+            exit 0
+          fi
+          gh workflow run claude_pr_review.yml --repo "$REPO" --ref main -f pr_number="$PR_NUMBER" \
+            || echo "::warning::could not start claude_pr_review.yml"
+          echo "claude-review of $head failed: a fresh review of #$PR_NUMBER started."
 
   start_auto_merge:
     # claude_auto_merge.yml merges a head once the trusted tester's runner
@@ -166,9 +282,10 @@ jobs:
     # waits that long first. A status set with
     # GITHUB_TOKEN starts no workflow, so nothing else would. Every pass waits
     # from its own time; the first one's wake is the one that merges, the
-    # later ones find nothing to do or a run already waiting.
+    # later ones find nothing to do or a run already waiting. A fix of an open
+    # test-blocker issue is merged on its first trusted pass, so it starts at once.
     needs: status
-    if: needs.status.outputs.trusted_pass == 'true' && (needs.status.outputs.placed != 'true' || needs.status.outputs.last_version == 'true')
+    if: needs.status.outputs.trusted_pass == 'true' && (needs.status.outputs.placed != 'true' || needs.status.outputs.last_version == 'true' || needs.status.outputs.blocker_fix == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 70
     permissions:
@@ -178,13 +295,16 @@ jobs:
       REPO: ${{ github.repository }}
       SETTLE: ${{ vars.BOT_TEST_SETTLE_MINUTES || '10' }}
       LAST_VERSION: ${{ needs.status.outputs.last_version }}
+      BLOCKER_FIX: ${{ needs.status.outputs.blocker_fix }}
     steps:
       - name: Start auto-merge once the other versions had their time
         run: |
           set -euo pipefail
           case "$SETTLE" in ''|*[!0-9]*) SETTLE=10 ;; esac
           if [ "$SETTLE" -gt 60 ]; then SETTLE=60; fi
-          if [ "$LAST_VERSION" = true ]; then
+          if [ "$BLOCKER_FIX" = true ]; then
+            echo "A fix of an open test-blocker issue: merged on its first trusted pass, no wait."
+          elif [ "$LAST_VERSION" = true ]; then
             echo "The last version of the tester's pass is in: no wait."
           elif [ "$SETTLE" -gt 0 ]; then
             echo "Waiting $SETTLE minutes for the tester's other Archicad versions."

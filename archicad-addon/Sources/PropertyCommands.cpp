@@ -3453,6 +3453,27 @@ static bool StillEditableAfterAskingFalse (const API_Guid& propertyGuid)
     return readBack.canValueBeEditable;
 }
 
+// Archicad 25-30 refused (APIERR_BADPARS) a custom enum property whose options carry a
+// nonLocalizedValue, and accepted the same property without it (#3877, #3954). Whether that is
+// why it refused this one is told by trying it again without them: when Archicad then accepts
+// it, the property is taken out again and the error says what to leave out.
+static GS::UniString ExplainRefusedPropertyDefinition (const API_PropertyDefinition& refused)
+{
+    API_PropertyDefinition withoutNonLocalized = refused;
+    bool hadNonLocalized = false;
+    for (API_SingleEnumerationVariant& option : withoutNonLocalized.possibleEnumValues) {
+        if (option.nonLocalizedValue.HasValue ()) {
+            option.nonLocalizedValue.Clear ();
+            hadNonLocalized = true;
+        }
+    }
+    if (hadNonLocalized && ACAPI_Property_CreatePropertyDefinition (withoutNonLocalized) == NoError) {
+        ACAPI_Property_DeletePropertyDefinition (withoutNonLocalized.guid);
+        return "Archicad does not accept a nonLocalizedValue on the options of a custom property: leave nonLocalizedValue out";
+    }
+    return "failed to create the property";
+}
+
 CreatePropertyDefinitionsCommand::CreatePropertyDefinitionsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -3621,7 +3642,7 @@ GS::ObjectState CreatePropertyDefinitionsCommand::Execute (const GS::ObjectState
 
             GSErrCode err = ACAPI_Property_CreatePropertyDefinition (apiPropertyDefinition);
             if (err != NoError) {
-                propertyIds (CreateErrorResponse (err, "failed to create the property"));
+                propertyIds (CreateErrorResponse (err, ExplainRefusedPropertyDefinition (apiPropertyDefinition)));
                 continue;
             }
 

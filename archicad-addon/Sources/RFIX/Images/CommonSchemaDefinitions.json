@@ -34938,11 +34938,12 @@
     },
     "AnalyticalLoadVisibilityMode": {
         "type": "string",
-        "description": "Which loads are shown: filtered by the active settings, none or all.",
+        "description": "Which loads are shown: filtered by the active settings, none or all. Unknown is answered when Archicad holds a mode the Archicad API has no name for (seen in new projects of Archicad 28 and 30 German); it cannot be set.",
         "enum": [
             "FilterByActive",
             "HideAll",
-            "ShowAll"
+            "ShowAll",
+            "Unknown"
         ]
     },
     "AnalyticalPointLoadGeometry": {

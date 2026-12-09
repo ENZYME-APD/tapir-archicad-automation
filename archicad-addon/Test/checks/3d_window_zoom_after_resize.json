@@ -1,0 +1,148 @@
+{
+  "title": "Set3DWindowSettings keeps the zoom of the 3D window when it resizes it, read back in a later call (#3831)",
+  "minTapir": "1.8.1",
+  "steps": [
+    {
+      "id": "3D window",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "3DModel"
+      }
+    },
+    {
+      "id": "the settings before",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "save": {
+        "h0": "hSize",
+        "v0": "vSize",
+        "zx0": "zoomScaleX",
+        "zy0": "zoomScaleY",
+        "dx0": "zoomDispX",
+        "dy0": "zoomDispY"
+      },
+      "expect": [
+        { "path": "hSize", "gt": 0, "name": "the 3D window has a width" }
+      ]
+    },
+    {
+      "id": "setup: the window 640 x 480",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": {
+        "hSize": 640,
+        "vSize": 480
+      },
+      "expect": [
+        { "path": "hSize", "eq": 640 },
+        { "path": "vSize", "eq": 480 }
+      ]
+    },
+    {
+      "id": "case 1: the zoom set in a call after the resize",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": {
+        "zoomScaleX": 0.5,
+        "zoomScaleY": 0.5,
+        "zoomDispX": 0.25,
+        "zoomDispY": -0.25
+      },
+      "expect": [
+        { "path": "zoomScaleX", "approx": 0.5, "tol": 1e-6, "name": "answer: zoomScaleX" }
+      ]
+    },
+    {
+      "id": "case 1: read the zoom in the next call",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "hSize", "eq": 640 },
+        { "path": "zoomScaleX", "approx": 0.5, "tol": 1e-6, "name": "zoomScaleX kept" },
+        { "path": "zoomScaleY", "approx": 0.5, "tol": 1e-6, "name": "zoomScaleY kept" },
+        { "path": "zoomDispX", "approx": 0.25, "tol": 1e-6, "name": "zoomDispX kept" },
+        { "path": "zoomDispY", "approx": -0.25, "tol": 1e-6, "name": "zoomDispY kept" }
+      ]
+    },
+    {
+      "id": "case 2: the same size again",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": {
+        "hSize": 640,
+        "vSize": 480
+      },
+      "expect": [
+        { "path": "zoomDispX", "approx": 0.25, "tol": 1e-6, "name": "answer: zoomDispX kept" }
+      ]
+    },
+    {
+      "id": "case 2: read the zoom in the next call",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "zoomScaleX", "approx": 0.5, "tol": 1e-6, "name": "zoomScaleX kept" },
+        { "path": "zoomDispX", "approx": 0.25, "tol": 1e-6, "name": "zoomDispX kept" },
+        { "path": "zoomDispY", "approx": -0.25, "tol": 1e-6, "name": "zoomDispY kept" }
+      ]
+    },
+    {
+      "id": "case 3 (reported): the zoom set again",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": {
+        "zoomScaleX": 0.5,
+        "zoomScaleY": 0.5,
+        "zoomDispX": 0.25,
+        "zoomDispY": -0.25
+      },
+      "expect": [
+        { "path": "zoomDispX", "approx": 0.25, "tol": 1e-6, "name": "answer: zoomDispX" }
+      ]
+    },
+    {
+      "id": "case 3 (reported): a new size 720 x 540",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": {
+        "hSize": 720,
+        "vSize": 540
+      },
+      "expect": [
+        { "path": "hSize", "eq": 720, "name": "answer: hSize" },
+        { "path": "zoomDispX", "approx": 0.25, "tol": 1e-6, "name": "answer: zoomDispX kept" }
+      ]
+    },
+    {
+      "id": "case 3 (reported): read the zoom in the next call",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "hSize", "eq": 720 },
+        { "path": "vSize", "eq": 540 },
+        { "path": "zoomScaleX", "approx": 0.5, "tol": 1e-6, "name": "zoomScaleX kept after the resize" },
+        { "path": "zoomScaleY", "approx": 0.5, "tol": 1e-6, "name": "zoomScaleY kept after the resize" },
+        { "path": "zoomDispX", "approx": 0.25, "tol": 1e-6, "name": "zoomDispX kept after the resize" },
+        { "path": "zoomDispY", "approx": -0.25, "tol": 1e-6, "name": "zoomDispY kept after the resize" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "Set3DWindowSettings",
+      "params": {
+        "hSize": "${h0}",
+        "vSize": "${v0}",
+        "zoomScaleX": "${zx0}",
+        "zoomScaleY": "${zy0}",
+        "zoomDispX": "${dx0}",
+        "zoomDispY": "${dy0}"
+      }
+    }
+  ]
+}

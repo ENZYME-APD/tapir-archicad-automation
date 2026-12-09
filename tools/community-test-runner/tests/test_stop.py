@@ -197,6 +197,7 @@ class RunInstalledTest(unittest.TestCase):
                 mock.patch.object(r, "crash_reporter_running", return_value=False), \
                 mock.patch.object(r, "archicad_running", side_effect=lambda exe: state["running"]), \
                 mock.patch.object(r, "archicad_label", return_value="26 INT"), \
+                mock.patch.object(r, "remember_language"), \
                 mock.patch.object(r, "run_checks", return_value=([], "2.0.3")), \
                 mock.patch.object(r.Installation, "__init__", lambda self, ac, addon_list=None: setattr(self, "ac", ac)), \
                 mock.patch.object(r.Installation, "install"), \
@@ -224,6 +225,7 @@ class RunInstalledTest(unittest.TestCase):
         cfg = {"repo": "o/r", "archicads": [{"version": "26", "archicadExe": "Archicad.exe"}]}
         with mock.patch.object(r, "get_token", return_value="t"), \
                 mock.patch.object(r.GitHub, "login", return_value="me"), \
+                mock.patch.object(r.GitHub, "pull", side_effect=OSError("offline")), \
                 mock.patch.object(r, "restore_all", return_value=0), \
                 mock.patch.object(r, "select_pulls", return_value=pulls), \
                 mock.patch.object(r, "archicad_running", return_value=False), \

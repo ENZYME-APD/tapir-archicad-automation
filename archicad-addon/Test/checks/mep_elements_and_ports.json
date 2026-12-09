@@ -140,6 +140,7 @@
         ]
       },
       "expect": [
+        { "path": "results[0].error", "exists": false, "name": "the pair of two domains gives no error item" },
         { "path": "results[0].isConnectable", "eq": false, "name": "a ventilation port does not connect to a piping port" },
         { "path": "results[1].error.code", "exists": true, "name": "unknown port gives an error item" }
       ]
