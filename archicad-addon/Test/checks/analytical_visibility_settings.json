@@ -49,8 +49,8 @@
         }
       },
       "expect": [
-        { "path": "success", "eq": true },
-        { "path": "error.message", "exists": false, "name": "read back: HideAll kept, not a mode the API has no name for (#3843)" }
+        { "path": "success", "eq": false, "name": "not kept: Archicad holds a load mode the API has no name for (#3843, limits page)" },
+        { "path": "error.message", "contains": "loadVisibilityMode is Unknown (value ", "name": "the error names the raw value Archicad kept" }
       ]
     },
     {
@@ -61,7 +61,7 @@
       "expect": [
         { "path": "visibilitySettings.areNodesVisible", "eq": true },
         { "path": "visibilitySettings.areReleasesVisible", "eq": false },
-        { "path": "visibilitySettings.loadVisibilityMode", "eq": "HideAll" }
+        { "path": "visibilitySettings.loadVisibilityMode", "eq": "Unknown", "name": "load mode still one the API has no name for" }
       ]
     },
     {
@@ -85,7 +85,7 @@
       "expect": [
         { "path": "visibilitySettings.areNodesVisible", "eq": false },
         { "path": "visibilitySettings.areReleasesVisible", "eq": false, "name": "releases kept" },
-        { "path": "visibilitySettings.loadVisibilityMode", "eq": "HideAll", "name": "load mode kept" }
+        { "path": "visibilitySettings.loadVisibilityMode", "eq": "Unknown", "name": "load mode kept" }
       ]
     },
     {
@@ -113,8 +113,8 @@
         }
       },
       "expect": [
-        { "path": "success", "eq": true },
-        { "path": "error.message", "exists": false, "name": "read back: ShowAll kept, not a mode the API has no name for (#3843)" }
+        { "path": "success", "eq": false, "name": "not kept: Archicad holds a load mode the API has no name for (#3843, limits page)" },
+        { "path": "error.message", "contains": "loadVisibilityMode is Unknown (value ", "name": "the error names the raw value Archicad kept" }
       ]
     },
     {
@@ -126,7 +126,7 @@
         { "path": "visibilitySettings.visibilityMode", "eq": "AnalyticalModelWithinEntireModel" },
         { "path": "visibilitySettings.areReleasesVisible", "eq": true },
         { "path": "visibilitySettings.areLocalCoordSystemsVisible", "eq": true },
-        { "path": "visibilitySettings.loadVisibilityMode", "eq": "ShowAll" },
+        { "path": "visibilitySettings.loadVisibilityMode", "eq": "Unknown", "name": "load mode still one the API has no name for" },
         { "path": "visibilitySettings.areNodesVisible", "eq": false, "name": "nodes kept" }
       ]
     },
@@ -151,7 +151,7 @@
       "expect": [
         { "path": "visibilitySettings.visibilityMode", "eq": "AnalyticalModelOnly" },
         { "path": "visibilitySettings.areReleasesVisible", "eq": true, "name": "releases kept" },
-        { "path": "visibilitySettings.loadVisibilityMode", "eq": "ShowAll", "name": "load mode kept" }
+        { "path": "visibilitySettings.loadVisibilityMode", "eq": "Unknown", "name": "load mode kept" }
       ]
     },
     {
@@ -191,7 +191,7 @@
       "expect": [
         { "path": "visibilitySettings.areNodesVisible", "eq": false, "name": "nodes still off" },
         { "path": "visibilitySettings.visibilityMode", "eq": "AnalyticalModelOnly" },
-        { "path": "visibilitySettings.loadVisibilityMode", "eq": "ShowAll", "name": "load mode unchanged" }
+        { "path": "visibilitySettings.loadVisibilityMode", "eq": "Unknown", "name": "load mode unchanged" }
       ]
     }
   ],
