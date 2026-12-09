@@ -1,0 +1,171 @@
+{
+  "title": "Frame and anchor of a Text label's style, with and without the label's own frame and leader line settings (#3887)",
+  "minTapir": "2.0.2",
+  "steps": [
+    {
+      "id": "[frame by the style and leaderLine.framed]",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          { "labelClass": "Text", "text": "Tapir frame 1", "textWay": "General",
+            "leaderLine": { "framed": true },
+            "style": { "usedContour": true, "contourPenIndex": 7, "contourOffset": 1.5 },
+            "begCoordinate": { "x": 900, "y": 900 }, "midCoordinate": { "x": 901, "y": 901 }, "endCoordinate": { "x": 903, "y": 901 } }
+        ]
+      },
+      "save": { "l1": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one result per label" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "text label created" }
+      ]
+    },
+    {
+      "id": "read the label framed both ways",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${l1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.leaderLine.framed", "eq": true, "name": "framed both ways: the label's frame (framed)" },
+        { "path": "detailsOfElements[0].details.style.usedContour", "eq": true, "name": "framed both ways: the text's frame (u.text.usedContour)" },
+        { "path": "detailsOfElements[0].details.style.contourPenIndex", "eq": 7, "name": "framed both ways: frame pen (u.text.contourPen)" },
+        { "path": "detailsOfElements[0].details.style.contourOffset", "approx": 1.5, "tol": 0.001, "name": "framed both ways: frame offset (u.text.contourOffset)" }
+      ]
+    },
+    {
+      "id": "[anchor and angle with a segmented leader line]",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          { "labelClass": "Text", "text": "Tapir anchor 2", "textWay": "General",
+            "leaderLine": { "hasLeaderLine": true, "leaderShape": "Segmented" },
+            "style": { "anchor": "MiddleMiddle", "angle": 0.25, "fixedAngle": true },
+            "begCoordinate": { "x": 920, "y": 900 }, "midCoordinate": { "x": 921, "y": 901 }, "endCoordinate": { "x": 923, "y": 901 } }
+        ]
+      },
+      "save": { "l2": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "text label created" }
+      ]
+    },
+    {
+      "id": "read the label with a segmented leader line",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${l2}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.hasLeaderLine", "eq": true, "name": "segmented leader: has a leader line" },
+        { "path": "detailsOfElements[0].details.leaderLine.leaderShape", "eq": "Segmented", "name": "segmented leader: the given shape" },
+        { "path": "detailsOfElements[0].details.style.anchor", "eq": "MiddleMiddle", "name": "segmented leader: anchor (u.text.anchor)" },
+        { "path": "detailsOfElements[0].details.style.angle", "approx": 0.25, "tol": 0.001, "name": "segmented leader: angle (u.text.angle)" }
+      ]
+    },
+    {
+      "id": "[anchor and angle without a leader line]",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          { "labelClass": "Text", "text": "Tapir anchor 3", "textWay": "General",
+            "leaderLine": { "hasLeaderLine": false },
+            "style": { "anchor": "MiddleMiddle", "angle": 0.25, "fixedAngle": true },
+            "begCoordinate": { "x": 940, "y": 900 }, "midCoordinate": { "x": 941, "y": 901 }, "endCoordinate": { "x": 943, "y": 901 } }
+        ]
+      },
+      "save": { "l3": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "text label created" }
+      ]
+    },
+    {
+      "id": "read the label without a leader line",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${l3}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.hasLeaderLine", "eq": false, "name": "no leader: no leader line" },
+        { "path": "detailsOfElements[0].details.style.anchor", "eq": "MiddleMiddle", "name": "no leader: anchor (u.text.anchor)" },
+        { "path": "detailsOfElements[0].details.style.angle", "approx": 0.25, "tol": 0.001, "name": "no leader: angle (u.text.angle)" }
+      ]
+    },
+    {
+      "id": "[frame pen and offset changed with leaderLine.framed]",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          { "elementId": { "guid": "${l1}" },
+            "leaderLine": { "framed": true },
+            "style": { "usedContour": true, "contourPenIndex": 8, "contourOffset": 0.5 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result per label" },
+        { "path": "executionResults[0].success", "eq": true, "name": "frame changed" }
+      ]
+    },
+    {
+      "id": "read the frame changed with leaderLine.framed",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${l1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.style.usedContour", "eq": true, "name": "modified both ways: still framed" },
+        { "path": "detailsOfElements[0].details.style.contourPenIndex", "eq": 8, "name": "modified both ways: frame pen" },
+        { "path": "detailsOfElements[0].details.style.contourOffset", "approx": 0.5, "tol": 0.001, "name": "modified both ways: frame offset" }
+      ]
+    },
+    {
+      "id": "[frame pen and offset changed by the style alone]",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          { "elementId": { "guid": "${l1}" },
+            "style": { "contourPenIndex": 9, "contourOffset": 0.75 } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result per label" },
+        { "path": "executionResults[0].success", "eq": true, "name": "frame changed" }
+      ]
+    },
+    {
+      "id": "read the frame changed by the style alone",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${l1}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.style.usedContour", "eq": true, "name": "modified by style: still framed" },
+        { "path": "detailsOfElements[0].details.style.contourPenIndex", "eq": 9, "name": "modified by style: frame pen" },
+        { "path": "detailsOfElements[0].details.style.contourOffset", "approx": 0.75, "tol": 0.001, "name": "modified by style: frame offset" }
+      ]
+    },
+    {
+      "id": "[reported: frame, anchor and angle by the style alone]",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          { "labelClass": "Text", "text": "Tapir reported 4", "textWay": "General",
+            "style": { "usedContour": true, "contourPenIndex": 7, "contourOffset": 1.5, "anchor": "MiddleMiddle", "angle": 0.25, "fixedAngle": true },
+            "begCoordinate": { "x": 960, "y": 900 }, "midCoordinate": { "x": 961, "y": 901 }, "endCoordinate": { "x": 963, "y": 901 } }
+        ]
+      },
+      "save": { "l4": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "text label created" }
+      ]
+    },
+    {
+      "id": "read the label styled by the style alone",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${l4}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.style.usedContour", "eq": true, "name": "style alone: frame (u.text.usedContour)" },
+        { "path": "detailsOfElements[0].details.style.contourPenIndex", "eq": 7, "name": "style alone: frame pen" },
+        { "path": "detailsOfElements[0].details.style.contourOffset", "approx": 1.5, "tol": 0.001, "name": "style alone: frame offset" },
+        { "path": "detailsOfElements[0].details.style.anchor", "eq": "MiddleMiddle", "name": "style alone: anchor" },
+        { "path": "detailsOfElements[0].details.style.angle", "approx": 0.25, "tol": 0.001, "name": "style alone: angle" }
+      ]
+    }
+  ]
+}
