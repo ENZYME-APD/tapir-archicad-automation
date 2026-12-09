@@ -237,14 +237,13 @@
       ]
     },
     {
-      "id": "ModifyStairs: finishes off, tread, riser and structure settings",
+      "id": "ModifyStairs: tread, riser and structure settings",
       "command": "ModifyStairs",
       "creates": false,
       "params": {
         "stairsWithDetails": [
           {
             "elementId": { "guid": "${s}" },
-            "finishVisible": false,
             "treads": [
               { "role": "Run", "thickness": 0.06, "nosingType": "ByValue", "nosingValue": 0.03 }
             ],
@@ -258,7 +257,22 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "finish, tread, riser and structure change accepted" }
+        { "path": "executionResults[0].success", "eq": true, "name": "tread, riser and structure change accepted" }
+      ]
+    },
+    {
+      "id": "ModifyStairs: finishes off",
+      "command": "ModifyStairs",
+      "creates": false,
+      "params": {
+        "stairsWithDetails": [
+          { "elementId": { "guid": "${s}" }, "finishVisible": false }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused: Archicad (AC26 GER, AC29 INT, AC30 INT and GER) keeps finishVisible true" },
+        { "path": "executionResults[0].error.code", "eq": -2130313215, "name": "with APIERR_GENERAL" },
+        { "path": "executionResults[0].error.message", "eq": "Archicad did not apply every stair flag: finishVisible is true. The stair was put back as it was.", "name": "naming the finishVisible flag, the stair put back" }
       ]
     },
     {
@@ -267,7 +281,11 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${s}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.finishVisible", "eq": false, "name": "finishes hidden" },
+        { "path": "detailsOfElements[0].details.finishVisible", "eq": true, "name": "finishVisible kept true by Archicad, as created" },
+        { "path": "detailsOfElements[0].details.treads[0].visible", "eq": true, "name": "flight treads shown, put back" },
+        { "path": "detailsOfElements[0].details.risers[0].visible", "eq": true, "name": "flight risers shown, put back" },
+        { "path": "detailsOfElements[0].details.treads[0].thickness", "approx": 0.06, "name": "tread thickness of the change before kept" },
+        { "path": "detailsOfElements[0].details.risers[0].thickness", "approx": 0.02, "name": "riser thickness of the change before kept" },
         { "path": "detailsOfElements[0].details.totalHeight", "approx": 3.15, "name": "total height unchanged" },
         { "path": "detailsOfElements[0].details.flightWidth", "approx": 1.5, "name": "flight width unchanged" },
         { "path": "detailsOfElements[0].details.baseLinePoints[0].x", "approx": 720.0, "name": "baseline start x kept" }
@@ -303,7 +321,8 @@
         { "path": "detailsOfElements[0].details.height", "approx": 1.25, "name": "railing height unchanged" },
         { "path": "detailsOfElements[0].details.bottomOffset", "approx": 0.4, "name": "railing bottom offset unchanged" },
         { "path": "detailsOfElements[1].details.flightWidth", "approx": 1.5, "name": "stair flight width unchanged" },
-        { "path": "detailsOfElements[1].details.finishVisible", "eq": false, "name": "stair finishes still hidden" }
+        { "path": "detailsOfElements[1].details.finishVisible", "eq": true, "name": "stair finishVisible unchanged" },
+        { "path": "detailsOfElements[1].details.treads[0].visible", "eq": true, "name": "stair treads still shown" }
       ]
     }
   ]

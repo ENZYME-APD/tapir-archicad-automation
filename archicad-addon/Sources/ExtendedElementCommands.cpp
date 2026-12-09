@@ -11244,7 +11244,7 @@ static const char* StairSettingsSchemaProperties = R"(
                         },
                         "structureVisibilityOnStories": {
                             "type": "array",
-                            "description": "Which structure symbols are shown on which of the stair's relevant stories, per view (FloorPlan, CeilingPlan), with the keys GetDetailsOfElements returns: whether one representation is used on every story, and per story range the visible structures, fills and monolithic parts. Only the given fields of the given items are changed; ModifyStairs reads them back and reports one Archicad did not apply as an error.",
+                            "description": "Which structure symbols are shown on which of the stair's relevant stories, per view (FloorPlan, CeilingPlan), with the keys GetDetailsOfElements returns: whether one representation is used on every story, and per story range the visible structures, fills and monolithic parts. Archicad uses the story items of a view only while uniformSymbolRepresentationEnabled is false, so give false with them. Only the given fields of the given items are changed; CreateStairs and ModifyStairs read them back and report one Archicad did not apply as an error.",
                             "items": { "$ref": "#/StairStructureVisibilitySettings" }
                         },
                         "treads": {
@@ -11468,13 +11468,6 @@ GS::Optional<GS::UniString> CreateStairsCommand::GetInputParametersSchema () con
     })";
 }
 
-// A new stair that did not keep the given walking direction or walking line is deleted again and
-// the item fails, naming what Archicad made of it (#2940), as ModifyStairs reports it.
-GS::UniString CreateStairsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
-{
-    return CheckStairDirectionAndWalkingLineApplied (newElementGuid, requestedElement.stair,
-        parameters.Contains ("inputDirection"), parameters.Contains ("walkingLinePosition"), parameters.Contains ("walkingLineOffset"));
-}
 
 // Archicad answers a stair it cannot lay out with a bare APIERR_GENERAL and names no limit, and
 // the API has no function that gives the allowed walking line offsets or winder counts of a
@@ -14435,6 +14428,7 @@ static GS::UniString CheckStairStructureVisibilityOnStoriesApplied (const API_El
         if (given.uniformSymbolRepresentationEnabled && got.uniformSymbolRepresentationEnabled != want.uniformSymbolRepresentationEnabled) {
             notApplied += GS::UniString (" ") + viewWhere + ".uniformSymbolRepresentationEnabled is " + StairVisibleText (got.uniformSymbolRepresentationEnabled) + ".";
         }
+        const USize viewStart = notApplied.GetLength ();
         for (Int32 stories = 0; stories < API_StairStructSymbRelevantStoriesNum; ++stories) {
             const API_StairStructureComponentSettingsVisibilityOnStory& wantStory = want.structureVisibilityOnStories[stories];
             const API_StairStructureComponentSettingsVisibilityOnStory& gotStory = got.structureVisibilityOnStories[stories];
@@ -14459,8 +14453,54 @@ static GS::UniString CheckStairStructureVisibilityOnStoriesApplied (const API_El
                 }
             }
         }
+        // Archicad keeps the story items of a view that uses one representation on every story.
+        if (notApplied.GetLength () > viewStart && got.uniformSymbolRepresentationEnabled) {
+            notApplied += GS::UniString (" ") + viewWhere + " uses one representation on every story (uniformSymbolRepresentationEnabled true): give uniformSymbolRepresentationEnabled false with its story items.";
+        }
     }
     return notApplied;
+}
+
+static GS::UniString CheckStairDisplayApplied (const API_Element& wanted, const API_Element& mask, StairReadBack& readBack);
+static GS::UniString CheckStairFlagsApplied (const API_Element& wanted, const API_Element& mask, StairReadBack& readBack);
+
+// A new stair that did not keep the given walking direction or walking line is deleted again and
+// the item fails, naming what Archicad made of it (#2940), as ModifyStairs reports it. The same for
+// the given structureVisibilityOnStories (#2848): Archicad keeps the story items of a view that
+// uses one representation on every story (uniformSymbolRepresentationEnabled true) without an error;
+// for finishVisible (#3408), which Archicad keeps true, and for the reflected ceiling plan
+// showNumbering and showUpDownText (#3425), which it keeps false.
+GS::UniString CreateStairsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    GS::UniString notKept = CheckStairDirectionAndWalkingLineApplied (newElementGuid, requestedElement.stair,
+        parameters.Contains ("inputDirection"), parameters.Contains ("walkingLinePosition"), parameters.Contains ("walkingLineOffset"));
+    // The given fields, marked the way ModifyStairs marks them; requestedElement already holds
+    // the values ApplyStairSettings wrote, so the copy only yields the mask.
+    API_Element given = requestedElement;
+    API_Element givenMask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (givenMask);
+    if (ApplyStairSettings (parameters, given, givenMask).HasValue ()) {
+        return notKept;
+    }
+    StairReadBack readBack (newElementGuid);
+    if (parameters.Contains ("structureVisibilityOnStories")) {
+        notKept += CheckStairStructureVisibilityOnStoriesApplied (requestedElement, givenMask.stair, readBack);
+    }
+    API_Element checkedMask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (checkedMask);
+    if (ACAPI_ELEMENT_MASK_CHECK (givenMask, API_StairType, finishVisible)) {
+        ACAPI_ELEMENT_MASK_SET (checkedMask, API_StairType, finishVisible);
+    }
+    notKept += CheckStairFlagsApplied (requestedElement, checkedMask, readBack);
+    ACAPI_ELEMENT_MASK_CLEAR (checkedMask);
+    if (ACAPI_ELEMENT_MASK_CHECK (givenMask, API_StairType, rcpdLayout.showNumbering)) {
+        ACAPI_ELEMENT_MASK_SET (checkedMask, API_StairType, rcpdLayout.showNumbering);
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (givenMask, API_StairType, rcpdLayout.showUpDownText)) {
+        ACAPI_ELEMENT_MASK_SET (checkedMask, API_StairType, rcpdLayout.showUpDownText);
+    }
+    notKept += CheckStairDisplayApplied (requestedElement, checkedMask, readBack);
+    return notKept;
 }
 
 // The stringer data of one side stair structure (#2866), in the StairSideStructureSettings shape:
@@ -15292,6 +15332,29 @@ static GS::UniString CheckStairFlagsApplied (const API_Element& wanted, const AP
     return notApplied;
 }
 
+// Compares a stair as it was with the stair read back after ModifyStairs put it back (#3408).
+// API_StairType and its member structs hold no pointers (APIdefs_Elements.h, AC25-AC30), so the
+// stair after its header, with its tread[], riser[] and structure[][] settings, is compared byte by
+// byte, except the API_Elem_Head of each tread, riser and structure: Archicad gives those
+// sub-elements a new modification stamp on every change (Archicad 30 INT: the bytes at offset 48 of
+// each of them differed and nothing else did).
+static GS::UniString CompareStairPutBack (const API_Element& before, const API_Element& after)
+{
+    API_Element beforeCopy = before;
+    API_Element afterCopy = after;
+    for (int role = 0; role < API_StairPartRoleNum; ++role) {
+        beforeCopy.stair.tread[role].head = {};
+        afterCopy.stair.tread[role].head = {};
+        beforeCopy.stair.riser[role].head = {};
+        afterCopy.stair.riser[role].head = {};
+        for (int side = 0; side < API_StairStructureSideNum; ++side) {
+            beforeCopy.stair.structure[role][side].head = {};
+            afterCopy.stair.structure[role][side].head = {};
+        }
+    }
+    return CompareTypeBytes (beforeCopy, afterCopy, sizeof (API_StairType));
+}
+
 GS::ObjectState ModifyStairsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> stairsWithDetails;
@@ -15325,6 +15388,9 @@ GS::ObjectState ModifyStairsCommand::Execute (const GS::ObjectState& parameters,
 
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
+            // The stair as it was, to put it back when Archicad did not apply every given setting.
+            const API_Element originalElement = element;
+            const API_StairRulesData originalRules = element.stair.rules;
             auto treadDepth = GetOptionalDouble (item, "treadDepth");
             if (treadDepth.HasValue ()) {
                 // Archicad lays the steps out from the stair rules, not from the plain treadDepth field
@@ -15418,65 +15484,117 @@ GS::ObjectState ModifyStairsCommand::Execute (const GS::ObjectState& parameters,
                 SetAllMaskBytes (mask.stair.fpdLayout);
             }
 
+            // Every given setting is read back (the floor plan display #2530, the rules #2531, the
+            // structure symbols and their visibility #2848, the structures #2866, the headroom #2857,
+            // the walking direction and line #2940, the flags #3408): Archicad may keep its own value
+            // without an error. Empty when wanted is what the stair holds; otherwise the first group
+            // that differs, named.
+            const auto findNotApplied = [&] (const API_Element& wanted, StairReadBack& readBack) -> GS::UniString {
+                // The floor plan display is read back (#2530): Archicad may keep its own value for a
+                // display setting without an error, which would otherwise be reported as a success.
+                const GS::UniString notApplied = CheckStairDisplayApplied (wanted, givenDisplayMask, readBack);
+                if (!notApplied.IsEmpty ()) {
+                    return GS::UniString ("Archicad did not apply every floor plan display setting:") + notApplied;
+                }
+                // The same for the rules (#2531), which Archicad ignored without an error.
+                const GS::UniString rulesNotApplied = CheckStairRulesApplied (wanted, givenRulesMask, readBack);
+                if (!rulesNotApplied.IsEmpty ()) {
+                    return GS::UniString ("Archicad did not apply every rule:") + rulesNotApplied;
+                }
+                // And for the structure symbols (#2848).
+                const GS::UniString symbolsNotApplied = CheckStairStructureSymbolsApplied (wanted, givenSymbolMask, readBack);
+                if (!symbolsNotApplied.IsEmpty ()) {
+                    return GS::UniString ("Archicad did not apply every structure symbol setting:") + symbolsNotApplied;
+                }
+                const GS::UniString visibilityNotApplied = CheckStairStructureVisibilityOnStoriesApplied (wanted, givenSymbolMask, readBack);
+                if (!visibilityNotApplied.IsEmpty ()) {
+                    return GS::UniString ("Archicad did not apply every structure visibility setting:") + visibilityNotApplied;
+                }
+                // The same for the monolith and side stair data of the structures (#2866).
+                const GS::UniString structuresNotApplied = CheckStairStructuresApplied (wanted, mask, readBack);
+                if (!structuresNotApplied.IsEmpty ()) {
+                    return GS::UniString ("Archicad did not apply every structure setting:") + structuresNotApplied;
+                }
+                // And for the headroom (#2857).
+                const GS::UniString headroomNotApplied = CheckStairHeadroomApplied (wanted, givenHeadroomMask, readBack);
+                if (!headroomNotApplied.IsEmpty ()) {
+                    return GS::UniString ("Archicad did not apply every headroom setting:") + headroomNotApplied;
+                }
+                // And for the walking direction and the walking line (#2940).
+                const GS::UniString directionNotApplied = CheckStairDirectionAndWalkingLineApplied (wanted.header.guid, wanted.stair,
+                    ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, inputDirection),
+                    ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, walkingLinePosition),
+                    ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, walkingLineOffset));
+                if (!directionNotApplied.IsEmpty ()) {
+                    return GS::UniString ("Archicad did not apply every walking direction and walking line setting:") + directionNotApplied;
+                }
+                // And for finishVisible and the uniform* flags (#3408).
+                const GS::UniString flagsNotApplied = CheckStairFlagsApplied (wanted, mask, readBack);
+                if (!flagsNotApplied.IsEmpty ()) {
+                    return GS::UniString ("Archicad did not apply every stair flag:") + flagsNotApplied;
+                }
+                return {};
+            };
+            // Puts the stair back as it was (the fields of changeMask written from originalElement)
+            // and compares the whole stair read back with it (PutElementBack): "put back" is said
+            // only when everything reads as before, otherwise what did not.
+            const auto putStairBack = [&] (const API_Element& changeMask) -> GS::UniString {
+                // API_StairType and its member structs hold no pointers (APIdefs_Elements.h, AC25-AC30),
+                // so the whole stair, its tread[] and riser[] arrays among it, is compared byte by byte.
+                // ModifyStairs writes no memo part.
+                const GS::UniString notPutBack = PutElementBack (originalElement, changeMask, nullptr, 0,
+                    CompareStairPutBack);
+                if (!notPutBack.IsEmpty ()) {
+                    return " The stair was not put back as it was: " + notPutBack + ".";
+                }
+                return " The stair was put back as it was.";
+            };
+
+            // A going below the stair's minimum going: Archicad (26 GER, 29.2.1 INT, 30 INT and GER) kept the
+            // old treadDepthMaxValue (without an error) when both limits were lowered in one change
+            // below the old minimum, while it took the same limits written one after the other
+            // (#2525). So the minimum is lowered first, on its own; the change below then writes the
+            // pinned going, and puts the old minimum back if it fails.
+            const bool minimumGoingLowered = treadDepth.HasValue () && treadDepth.Get () < originalRules.treadDepthMinValue;
+            if (minimumGoingLowered) {
+                API_Element lowered = {};
+                lowered.header.guid = element.header.guid;
+                err = ACAPI_Element_Get (&lowered);
+                if (err == NoError) {
+                    lowered.stair.rules.treadDepthMinValue = treadDepth.Get ();
+                    API_Element loweredMask = {};
+                    ACAPI_ELEMENT_MASK_CLEAR (loweredMask);
+                    SetAllMaskBytes (loweredMask.stair.rules);
+                    err = ACAPI_Element_Change (&lowered, &loweredMask, nullptr, 0, true);
+                }
+                if (err != NoError) {
+                    executionResults (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to lower the minimum going of the stair.", err, element.header)));
+                    continue;
+                }
+            }
+
             // No memo is passed, so the baseline and the position of the stair are kept.
             err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
             if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify the stair.", err, element.header)));
+                GS::UniString failure = AddElementEditRefusal ("Failed to modify the stair.", err, element.header);
+                if (minimumGoingLowered) {
+                    // Only the lowered minimum going was written: it is put back and read back.
+                    API_Element rulesMask = {};
+                    ACAPI_ELEMENT_MASK_CLEAR (rulesMask);
+                    SetAllMaskBytes (rulesMask.stair.rules);
+                    failure += putStairBack (rulesMask);
+                }
+                executionResults (CreateFailedExecutionResult (err, failure));
                 continue;
             }
             changeReporter.MarkChanged (element.header.guid);
 
-            // The checks below share one read-back of the stair.
             StairReadBack readBack (element.header.guid);
-            // The floor plan display is read back (#2530): Archicad may keep its own value for a
-            // display setting without an error, which would otherwise be reported as a success.
-            const GS::UniString notApplied = CheckStairDisplayApplied (element, givenDisplayMask, readBack);
-            if (!notApplied.IsEmpty ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply every floor plan display setting:" + notApplied));
-                continue;
-            }
-            // The same for the rules (#2531), which Archicad ignored without an error.
-            const GS::UniString rulesNotApplied = CheckStairRulesApplied (element, givenRulesMask, readBack);
-            if (!rulesNotApplied.IsEmpty ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply every rule:" + rulesNotApplied));
-                continue;
-            }
-            // And for the structure symbols (#2848).
-            const GS::UniString symbolsNotApplied = CheckStairStructureSymbolsApplied (element, givenSymbolMask, readBack);
-            if (!symbolsNotApplied.IsEmpty ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply every structure symbol setting:" + symbolsNotApplied));
-                continue;
-            }
-            const GS::UniString visibilityNotApplied = CheckStairStructureVisibilityOnStoriesApplied (element, givenSymbolMask, readBack);
-            if (!visibilityNotApplied.IsEmpty ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply every structure visibility setting:" + visibilityNotApplied));
-                continue;
-            }
-            // The same for the monolith and side stair data of the structures (#2866).
-            const GS::UniString structuresNotApplied = CheckStairStructuresApplied (element, mask, readBack);
-            if (!structuresNotApplied.IsEmpty ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply every structure setting:" + structuresNotApplied));
-                continue;
-            }
-            // And for the headroom (#2857).
-            const GS::UniString headroomNotApplied = CheckStairHeadroomApplied (element, givenHeadroomMask, readBack);
-            if (!headroomNotApplied.IsEmpty ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply every headroom setting:" + headroomNotApplied));
-                continue;
-            }
-            // And for the walking direction and the walking line (#2940).
-            const GS::UniString directionNotApplied = CheckStairDirectionAndWalkingLineApplied (element.header.guid, element.stair,
-                ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, inputDirection),
-                ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, walkingLinePosition),
-                ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, walkingLineOffset));
-            if (!directionNotApplied.IsEmpty ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply every walking direction and walking line setting:" + directionNotApplied));
-                continue;
-            }
-            // And for finishVisible and the uniform* flags (#3408).
-            const GS::UniString flagsNotApplied = CheckStairFlagsApplied (element, mask, readBack);
-            if (!flagsNotApplied.IsEmpty ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply every stair flag:" + flagsNotApplied));
+            GS::UniString notAppliedText = findNotApplied (element, readBack);
+            if (!notAppliedText.IsEmpty ()) {
+                // A refused change puts the stair back as it was (the given fields, read back).
+                notAppliedText += putStairBack (mask);
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, notAppliedText));
                 continue;
             }
 

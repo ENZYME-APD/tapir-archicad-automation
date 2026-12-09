@@ -427,6 +427,31 @@ double GetZPos (const short floorIndex, const double offset, const Stories& stor
 // guess that can land on the wrong floor for a Z value shared by more than one story.
 GS::Pair<short, double> ResolveFloorIndexAndOffset (const GS::ObjectState& parameters, const char* floorIndexFieldName, const double zPos, const Stories& stories);
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID);
+
+// Compares an element as it was with the element as read back; answers an empty text when the
+// fields that matter are the same, otherwise the names of those that differ (with both values).
+using ElementCompare = std::function<GS::UniString (const API_Element& before, const API_Element& after)>;
+// Compares the memo parts given back (same contract as ElementCompare).
+using ElementMemoCompare = std::function<GS::UniString (const API_ElementMemo& before, const API_ElementMemo& after)>;
+
+// Puts an element back after Tapir changed it and then refused the item: writes original (the
+// element as ACAPI_Element_Get read it before the change) with the mask of that change, and
+// originalMemo with memoMask when the change wrote memo parts, then reads the element (and those
+// memo parts) back and compares them with compare / compareMemo. Answers an empty text only when
+// the layer, the story and everything the comparers check are as before; otherwise why not. A
+// failed write or read-back is never taken as put back. originalMemo must be a memo that was read
+// successfully before the change (never an empty one standing in for a failed read).
+GS::UniString PutElementBack (const API_Element& original, const API_Element& mask,
+                              const API_ElementMemo* originalMemo, UInt64 memoMask,
+                              const ElementCompare& compare, const ElementMemoCompare& compareMemo = nullptr);
+
+// For pointer-free type structs only (e.g. API_ZoneType, API_MeshType, API_StairType if it holds no
+// pointers — check the DevKit header): compares the typeSize bytes after the header. Doubles are
+// compared bitwise and fields Archicad recomputes make it answer "differs", so prefer a per-field
+// comparer where either applies.
+GS::UniString CompareTypeBytes (const API_Element& before, const API_Element& after, size_t typeSize);
+
+
 API_ElemTypeID GetElementTypeFromNonLocalizedName (const GS::UniString& typeStr);
 
 // The server-side element filter of #/ElementTypeFloorLayerFilter (types, floorIndices,
