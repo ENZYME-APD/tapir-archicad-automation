@@ -397,6 +397,11 @@ A pull request adds a JSON file to `archicad-addon/Test/checks/`. Example:
   MEP domain (`availableDomains` of `GetProductVersionInfo`, Archicad 29 or later), as Archicad refuses
   them there. `"requiresDomain": "MEP"` asks for it without those commands, `"requiresDomain": []` runs
   the check anyway, for one that expects the refusal.
+- `"skipInLanguage": {"GER": "why"}` skips the check in an Archicad of that language (`languageCode` of
+  `API.GetProductInfo`), whose template lacks what the check needs and no Tapir command can add: the
+  default Railing of the GER template has no rails, inner posts or baluster sets (#3918). The row says
+  "skipped in Archicad 30 GER: why". Never for a value a template shifts (send it, or compare
+  differences), nor for an element a check can make itself.
 - `"skip": {"issue": 3650, "why": "..."}` takes a check out until that issue is fixed, when it makes
   Archicad quit and the checks after it never run. Every run lists it first ("skipped (until issue
   3650 is fixed: ...)"), the build check (`tools/check_contracts.py`) prints it, and its issue carries

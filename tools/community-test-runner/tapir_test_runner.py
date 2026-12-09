@@ -607,6 +607,20 @@ def close_dialogs_by_themselves(send: Callable[..., dict]) -> None:
     send("SetDialogAutoClose", {"enabled": True}, DEFAULT_TIMEOUT)
 
 
+def skipped_in_language(spec: dict, language: str) -> str | None:
+    """Why a check is skipped in an Archicad of this language ("GER"), from its "skipInLanguage" ({"GER": why});
+    None when it runs. Each language brings its own template, and some templates lack what a check needs
+    and no Tapir command can add (the GER template's default Railing has no rails, inner posts or baluster
+    sets, #3918). Only for that: a check that can make what it needs makes it."""
+    reasons = spec.get("skipInLanguage") or {}
+    if not isinstance(reasons, dict) or not language:
+        return None
+    for key, why in reasons.items():
+        if str(key).upper() == language.upper():
+            return str(why or "its template lacks what this check needs")
+    return None
+
+
 def skipped_until(skip) -> str:
     """The skip row's text for a check's "skip" key: the issue it waits for and why."""
     if isinstance(skip, dict):
@@ -626,7 +640,8 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
     (clear_template), and when a check closed the project and no new one opened the caller starts Archicad
     again (ProjectGone). Otherwise, in the tester's own Archicad, those checks stop at 'scratch project'."""
     version = send("GetAddOnVersion", {}, DEFAULT_TIMEOUT).get("version", "?")
-    ac = archicad_version(send)
+    product = send("API.GetProductInfo", {}, DEFAULT_TIMEOUT)
+    ac, language = str(product.get("version", "?")), str(product.get("languageCode") or "")
     rows: list[dict] = []
     # What the template brought stays, but for the types a check needs gone in an Archicad the runner started
     # (clear_template); what a check leaves behind is deleted after it (clear_left_behind).
@@ -674,6 +689,11 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
         if needed and version_tuple(ac) < version_tuple(str(needed)):
             rows.append({"check": name, "step": "-", "what": "minArchicad", "ok": None, "file": path.name,
                          "detail": f"skipped: needs Archicad {needed}, running {ac}"})
+            continue
+        why = skipped_in_language(spec, language)
+        if why is not None:
+            rows.append({"check": name, "step": "-", "what": "skipInLanguage", "ok": None, "file": path.name,
+                         "detail": f"skipped in Archicad {ac} {language}: {why}"})
             continue
         needed = needed_domains(spec)
         if needed:

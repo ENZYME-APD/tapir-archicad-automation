@@ -258,6 +258,32 @@ class EngineTest(unittest.TestCase):
         rows, _ = r.run_checks(FakeArchicad(archicad=27), [spec])
         self.assertNotIn("minArchicad", [row["what"] for row in rows])
 
+    def test_skips_a_check_in_a_language_whose_template_lacks_what_it_needs(self):
+        spec = Path(tempfile.mkdtemp()) / "railing.json"
+        spec.write_text(json.dumps({"title": "t", "skipInLanguage": {"ger": "no rails in the default railing"},
+                                    "steps": [{"command": "GetStories", "creates": False,
+                                               "expect": [{"path": "actStory", "eq": 0}]}]}), encoding="utf-8")
+        fake = FakeArchicad(archicad=30)  # answers languageCode GER
+        rows, _ = r.run_checks(fake, [spec])
+        self.assertEqual([(row["what"], row["ok"]) for row in rows], [("skipInLanguage", None)])
+        self.assertEqual(rows[0]["detail"], "skipped in Archicad 30 GER: no rails in the default railing")
+        self.assertNotIn("GetStories", fake.calls)
+
+        def english(command, params=None, timeout=None):
+            if command == "API.GetProductInfo":
+                return {"version": 30, "buildNumber": 7006, "languageCode": "INT"}
+            return fake(command, params, timeout)
+        rows, _ = r.run_checks(english, [spec])
+        self.assertEqual([(row["what"], row["ok"]) for row in rows], [("actStory", True)])
+
+    def test_skipped_in_language(self):
+        spec = {"skipInLanguage": {"GER": "why", "AUT": ""}}
+        self.assertEqual(r.skipped_in_language(spec, "GER"), "why")
+        self.assertEqual(r.skipped_in_language(spec, "aut"), "its template lacks what this check needs")
+        self.assertIsNone(r.skipped_in_language(spec, "INT"))
+        self.assertIsNone(r.skipped_in_language(spec, ""))  # an Archicad that does not say: run it
+        self.assertIsNone(r.skipped_in_language({"skipInLanguage": ["GER"]}, "GER"))  # not the form: run it
+
     def test_skips_a_check_taken_out_until_its_issue_is_fixed(self):
         spec = Path(tempfile.mkdtemp()) / "crashes.json"
         spec.write_text(json.dumps({"title": "t", "skip": {"issue": 3650, "why": "makes Archicad quit"},
