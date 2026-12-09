@@ -25492,7 +25492,7 @@ GS::Optional<GS::UniString> ModifyShellsCommand::GetInputParametersSchema () con
                         },
                         "isFlipped": {
                             "type": "boolean",
-                            "description": "The side of the reference surface the thickness is applied to, as CreateShells takes it and GetDetailsOfElements returns it. Changing it keeps the reference surface in place and moves the body to its other side. It is read back after the change: a flip Archicad did not apply fails the item."
+                            "description": "The side of the reference surface the thickness is applied to, as CreateShells takes it and GetDetailsOfElements returns it. Changing it keeps the reference surface in place and moves the body to its other side. It is read back after the change: Archicad 30 does not apply it to an existing shell (#3950), and a flip Archicad did not apply fails the item (its other settings are still written). CreateShells applies it."
                         },
                         "contour": {
                             "$ref": "#/ShellCutPolygon",
@@ -25710,16 +25710,6 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                 element.shell.isFlipped = isFlipped;
                 ACAPI_ELEMENT_MASK_SET (mask, API_ShellType, isFlipped);
                 changed = true;
-                // Archicad 30 ignores isFlipped when the change carries no memo (#3950), as the field
-                // round trip audit measured: the shell's own polygons go with it, as with a new profile.
-                if (!memoLoaded) {
-                    err = ACAPI_Element_GetMemo (element.header.guid, &memo, APIMemoMask_Polygon);
-                    if (err != NoError) {
-                        results.Push (CreateFailedExecutionResult (err, "Failed to load the polygons of the shell to flip it."));
-                        continue;
-                    }
-                    memoLoaded = true;
-                }
             }
 
             error = ApplyShellJunctionOrder (element, &mask, item, changed);
@@ -25761,12 +25751,14 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
                     continue;
                 }
             }
-            // The Flip, read back (#3950): a flip Archicad did not apply is not reported as done.
+            // The Flip, read back (#3950): Archicad 30 keeps an existing shell's flip whatever the change
+            // sends (alone, with the polygon memo, the profile or a new thickness, all tested), so a flip
+            // it did not apply is not reported as done.
             if (flipGiven) {
                 API_Element stored = {};
                 stored.header.guid = element.header.guid;
                 if (ACAPI_Element_Get (&stored) != NoError || stored.shell.isFlipped != isFlipped) {
-                    results.Push (CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not apply isFlipped ") + (isFlipped ? "true" : "false") + " to the shell; it is still " + (isFlipped ? "false" : "true") + "."));
+                    results.Push (CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not apply isFlipped ") + (isFlipped ? "true" : "false") + " to the shell; it is still " + (isFlipped ? "false" : "true") + ". This Archicad does not change the flip of an existing shell through its API; the item's other settings were written. Create the shell with 'isFlipped' instead."));
                     continue;
                 }
             }

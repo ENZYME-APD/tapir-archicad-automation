@@ -82,10 +82,22 @@
           { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }, "isFlipped": true }
         ]
       },
+      "save": { "aOk": "executionResults[0].success" },
       "expect": [
         { "path": "executionResults", "len": 2, "name": "one result per item" },
-        { "path": "executionResults[0].success", "eq": true, "name": "shell flipped" },
         { "path": "executionResults[1].success", "eq": false, "name": "nonexistent shell refused" }
+      ],
+      "expectAny": [
+        {
+          "name": "shell flipped, or refused with the reason (Archicad 30 keeps an existing shell's flip, #3950)",
+          "cases": [
+            [ { "path": "executionResults[0].success", "eq": true } ],
+            [
+              { "path": "executionResults[0].success", "eq": false },
+              { "path": "executionResults[0].error.message", "contains": "did not apply isFlipped" }
+            ]
+          ]
+        }
       ]
     },
     {
@@ -94,10 +106,18 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${a}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.isFlipped", "eq": true, "name": "now flipped" },
         { "path": "detailsOfElements[0].details.thickness", "approx": 0.2, "name": "thickness kept" },
         { "path": "detailsOfElements[0].details.shellClass", "eq": "Extruded", "name": "shell class kept" },
         { "path": "detailsOfElements[0].details.structureType", "eq": "Basic", "name": "structure kept" }
+      ],
+      "expectAny": [
+        {
+          "name": "flipped exactly when ModifyShells said so",
+          "cases": [
+            [ { "expr": "${aOk}", "approx": 1, "tol": 0.001 }, { "path": "detailsOfElements[0].details.isFlipped", "eq": true } ],
+            [ { "expr": "${aOk}", "approx": 0, "tol": 0.001 }, { "path": "detailsOfElements[0].details.isFlipped", "eq": false } ]
+          ]
+        }
       ]
     },
     {
@@ -111,12 +131,29 @@
         "aZMin1": "boundingBoxes3D[0].boundingBox3D.zMin", "aZMax1": "boundingBoxes3D[0].boundingBox3D.zMax"
       },
       "expect": [
-        { "expr": "${aXMin1} - ${bXMin0}", "approx": -20, "tol": 0.001, "name": "xMin as the flipped shell's, 20 m away" },
-        { "expr": "${aXMax1} - ${bXMax0}", "approx": -20, "tol": 0.001, "name": "xMax as the flipped shell's, 20 m away" },
         { "expr": "${aYMin1} - ${bYMin0}", "approx": 0, "tol": 0.001, "name": "yMin as the flipped shell's" },
-        { "expr": "${aYMax1} - ${bYMax0}", "approx": 0, "tol": 0.001, "name": "yMax as the flipped shell's" },
-        { "expr": "${aZMin1} - ${bZMin0}", "approx": 0, "tol": 0.001, "name": "zMin as the flipped shell's" },
-        { "expr": "${aZMax1} - ${bZMax0}", "approx": 0, "tol": 0.001, "name": "zMax as the flipped shell's" }
+        { "expr": "${aYMax1} - ${bYMax0}", "approx": 0, "tol": 0.001, "name": "yMax as the flipped shell's" }
+      ],
+      "expectAny": [
+        {
+          "name": "the body is the flipped shell's, 20 m away, exactly when ModifyShells said it flipped, else where it was",
+          "cases": [
+            [
+              { "expr": "${aOk}", "approx": 1, "tol": 0.001 },
+              { "expr": "${aXMin1} - ${bXMin0}", "approx": -20, "tol": 0.001 },
+              { "expr": "${aXMax1} - ${bXMax0}", "approx": -20, "tol": 0.001 },
+              { "expr": "${aZMin1} - ${bZMin0}", "approx": 0, "tol": 0.001 },
+              { "expr": "${aZMax1} - ${bZMax0}", "approx": 0, "tol": 0.001 }
+            ],
+            [
+              { "expr": "${aOk}", "approx": 0, "tol": 0.001 },
+              { "expr": "${aXMin1} - ${aXMin0}", "approx": 0, "tol": 0.001 },
+              { "expr": "${aXMax1} - ${aXMax0}", "approx": 0, "tol": 0.001 },
+              { "expr": "${aZMin1} - ${aZMin0}", "approx": 0, "tol": 0.001 },
+              { "expr": "${aZMax1} - ${aZMax0}", "approx": 0, "tol": 0.001 }
+            ]
+          ]
+        }
       ]
     },
     {
@@ -124,8 +161,18 @@
       "command": "ModifyShells",
       "creates": false,
       "params": { "shellsWithDetails": [ { "elementId": { "guid": "${b}" }, "isFlipped": false } ] },
-      "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "shell unflipped" }
+      "save": { "bOk": "executionResults[0].success" },
+      "expectAny": [
+        {
+          "name": "shell unflipped, or refused with the reason (#3950)",
+          "cases": [
+            [ { "path": "executionResults[0].success", "eq": true } ],
+            [
+              { "path": "executionResults[0].success", "eq": false },
+              { "path": "executionResults[0].error.message", "contains": "did not apply isFlipped" }
+            ]
+          ]
+        }
       ]
     },
     {
@@ -137,10 +184,24 @@
         "bXMin1": "boundingBoxes3D[0].boundingBox3D.xMin",
         "bZMin1": "boundingBoxes3D[0].boundingBox3D.zMin", "bZMax1": "boundingBoxes3D[0].boundingBox3D.zMax"
       },
-      "expect": [
-        { "expr": "${bXMin1} - ${aXMin0}", "approx": 20, "tol": 0.001, "name": "xMin as the unflipped shell's, 20 m away" },
-        { "expr": "${bZMin1} - ${aZMin0}", "approx": 0, "tol": 0.001, "name": "zMin as the unflipped shell's" },
-        { "expr": "${bZMax1} - ${aZMax0}", "approx": 0, "tol": 0.001, "name": "zMax as the unflipped shell's" }
+      "expectAny": [
+        {
+          "name": "the body is the unflipped shell's, 20 m away, exactly when ModifyShells said it unflipped, else where it was",
+          "cases": [
+            [
+              { "expr": "${bOk}", "approx": 1, "tol": 0.001 },
+              { "expr": "${bXMin1} - ${aXMin0}", "approx": 20, "tol": 0.001 },
+              { "expr": "${bZMin1} - ${aZMin0}", "approx": 0, "tol": 0.001 },
+              { "expr": "${bZMax1} - ${aZMax0}", "approx": 0, "tol": 0.001 }
+            ],
+            [
+              { "expr": "${bOk}", "approx": 0, "tol": 0.001 },
+              { "expr": "${bXMin1} - ${bXMin0}", "approx": 0, "tol": 0.001 },
+              { "expr": "${bZMin1} - ${bZMin0}", "approx": 0, "tol": 0.001 },
+              { "expr": "${bZMax1} - ${bZMax0}", "approx": 0, "tol": 0.001 }
+            ]
+          ]
+        }
       ]
     },
     {
@@ -148,8 +209,14 @@
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${b}" } } ] },
-      "expect": [
-        { "path": "detailsOfElements[0].details.isFlipped", "eq": false, "name": "second shell no longer flipped" }
+      "expectAny": [
+        {
+          "name": "no longer flipped exactly when ModifyShells said so",
+          "cases": [
+            [ { "expr": "${bOk}", "approx": 1, "tol": 0.001 }, { "path": "detailsOfElements[0].details.isFlipped", "eq": false } ],
+            [ { "expr": "${bOk}", "approx": 0, "tol": 0.001 }, { "path": "detailsOfElements[0].details.isFlipped", "eq": true } ]
+          ]
+        }
       ]
     }
   ]

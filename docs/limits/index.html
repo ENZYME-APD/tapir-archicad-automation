@@ -130,6 +130,13 @@
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3693">#3693</a></td>
                         </tr>
                         <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Flip an existing shell, so its thickness goes to the other side of its reference surface</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill chg" data-i18n>Workaround</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Create the shell flipped with <code>isFlipped</code> of <a href="../archicad-addon/#CreateShells">CreateShells</a>, or flip it in the Shell Settings dialog. In Archicad 30 <a href="../archicad-addon/#ModifyShells">ModifyShells</a> answers with an error when the flip was not applied.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label">The only setting is <code>API_ShellType::isFlipped</code> (<code>APIdefs_Elements.h</code>, AC27&ndash;AC30); <code>ACAPinc.h</code> (AC30) has no flip function. In Archicad 30 (INT 30.3001, the field round trip audit, and GER) <code>ACAPI_Element_Change</code> with its mask kept the old flip and moved nothing, alone, with the shell's polygon memo, with its profile and with a new thickness.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3950">#3950</a></td>
+                        </tr>
+                        <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Read or set the joint type (Vertical Cut and the others) and the dx offset of a stair structure</td>
                             <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Nothing yet</td>
