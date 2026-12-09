@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-08 19:01 UTC",
+ "generatedAt": "2026-12-09 09:41 UTC",
  "versions": [
   25,
   26,
@@ -3613,7 +3613,16 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3917,
+     "title": "[1/2] Dimension texts: witness point autotexts read as keys; level dimension checks for the German template"
+    },
+    {
+     "number": 3904,
+     "title": "Combined test build"
+    }
+   ],
    "issues": []
   },
   {
@@ -3682,7 +3691,16 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3917,
+     "title": "[1/2] Dimension texts: witness point autotexts read as keys; level dimension checks for the German template"
+    },
+    {
+     "number": 3904,
+     "title": "Combined test build"
+    }
+   ],
    "issues": []
   },
   {
@@ -4030,7 +4048,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3847,
+     "title": "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails"
+    }
+   ],
    "issues": [
     {
      "number": 1820,
@@ -4577,7 +4600,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3927,
+     "title": "ConvertUnitValues with WorkModel does not follow the Working Units set with SetProjectPreferences"
+    }
+   ]
   },
   {
    "id": "ACAPI_CurtainWall_GetCWAbsoluteBottom",
@@ -4691,7 +4719,16 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3904,
+     "title": "Combined test build"
+    },
+    {
+     "number": 3898,
+     "title": "GetCutPolygonsOfElements: empty cut instead of an error when the plane misses an element (AC25-27)"
+    }
+   ],
    "issues": []
   },
   {
@@ -4756,22 +4793,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3818,
-     "title": "[4/5] Skip the database of a deleted 3D Document in the attribute scans"
-    },
-    {
-     "number": 3761,
-     "title": "Combined test build"
-    },
-    {
-     "number": 3751,
-     "title": "Create morphs and MEP elements in the model from any window"
-    },
-    {
-     "number": 3750,
-     "title": "GetCollisions: give the same answer from any window"
-    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -4892,14 +4913,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3751,
-     "title": "Create morphs and MEP elements in the model from any window"
-    },
-    {
-     "number": 3750,
-     "title": "GetCollisions: give the same answer from any window"
-    },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
@@ -5786,16 +5799,16 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3904,
+     "title": "Combined test build"
+    },
+    {
      "number": 3821,
      "title": "CreateLabels: make a Symbol label from libraryPartName when the Label tool default is a Text label"
     },
     {
      "number": 3795,
      "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
-    },
-    {
-     "number": 3761,
-     "title": "Combined test build"
     },
     {
      "number": 3696,
@@ -6748,16 +6761,12 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3869,
+     "title": "ModifyLabels keeps a leader line's points where they were given"
+    },
+    {
      "number": 3795,
      "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
-    },
-    {
-     "number": 3761,
-     "title": "Combined test build"
-    },
-    {
-     "number": 3593,
-     "title": "ModifyLabels: move a label by dragging it, and put it back when a point misses (#3234)"
     }
    ],
    "issues": [
@@ -6986,15 +6995,15 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3751,
-     "title": "Create morphs and MEP elements in the model from any window"
-    },
-    {
-     "number": 3660,
-     "title": "Create analytical supports, links and loads from an empty element, as the DevKit example does"
+     "number": 3847,
+     "title": "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails"
     }
    ],
    "issues": [
+    {
+     "number": 3922,
+     "title": "CreateAssociativeDimensionsOnSection returns element ids of dimensions that do not exist"
+    },
     {
      "number": 3650,
      "title": "CreateAnalyticalLoads crashes Archicad 29 and 30 for a point or an edge load on a beam's curve member (Tapir 2.1.1)"
@@ -7065,12 +7074,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3750,
-     "title": "GetCollisions: give the same answer from any window"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7156,16 +7160,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3761,
-     "title": "Combined test build"
-    },
-    {
-     "number": 3593,
-     "title": "ModifyLabels: move a label by dragging it, and put it back when a point misses (#3234)"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7254,12 +7249,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3750,
-     "title": "GetCollisions: give the same answer from any window"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7282,16 +7272,16 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    },
-    {
-     "number": 3795,
-     "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
-    },
-    {
-     "number": 3761,
+     "number": 3904,
      "title": "Combined test build"
+    },
+    {
+     "number": 3869,
+     "title": "ModifyLabels keeps a leader line's points where they were given"
+    },
+    {
+     "number": 3816,
+     "title": "[2/5] CreateCircles makes Circles; zero-length lines and zero radii refused"
     },
     {
      "number": 3676,
@@ -7302,10 +7292,6 @@
      "title": "[1/5] Labels: symbolStyle keys for the pens and attributes of a Symbol label"
     },
     {
-     "number": 3593,
-     "title": "ModifyLabels: move a label by dragging it, and put it back when a point misses (#3234)"
-    },
-    {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
     },
@@ -7314,7 +7300,12 @@
      "title": "CreateBeams, CreateColumns: take the floor plan display settings"
     }
    ],
-   "issues": []
+   "issues": [
+    {
+     "number": 3922,
+     "title": "CreateAssociativeDimensionsOnSection returns element ids of dimensions that do not exist"
+    }
+   ]
   },
   {
    "id": "ACAPI_Element_GetActualOverrideStyle",
@@ -7439,12 +7430,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3750,
-     "title": "GetCollisions: give the same answer from any window"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7532,16 +7518,16 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3821,
-     "title": "CreateLabels: make a Symbol label from libraryPartName when the Label tool default is a Text label"
-    },
-    {
-     "number": 3761,
+     "number": 3904,
      "title": "Combined test build"
     },
     {
-     "number": 3660,
-     "title": "Create analytical supports, links and loads from an empty element, as the DevKit example does"
+     "number": 3847,
+     "title": "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails"
+    },
+    {
+     "number": 3821,
+     "title": "CreateLabels: make a Symbol label from libraryPartName when the Label tool default is a Text label"
     }
    ],
    "issues": [
@@ -7817,12 +7803,12 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3816,
-     "title": "[2/5] CreateCircles makes Circles; zero-length lines and zero radii refused"
+     "number": 3862,
+     "title": "GetMEPPorts: say \"The element is not an MEP element.\" for an Object, a wall and so on"
     },
     {
-     "number": 3761,
-     "title": "Combined test build"
+     "number": 3847,
+     "title": "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails"
     },
     {
      "number": 3129,
@@ -7871,6 +7857,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3917,
+     "title": "[1/2] Dimension texts: witness point autotexts read as keys; level dimension checks for the German template"
+    },
+    {
+     "number": 3904,
+     "title": "Combined test build"
+    },
     {
      "number": 3795,
      "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
@@ -9235,7 +9229,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3925,
+     "title": "ChangeFavorite (and CreateFavorite with OverwriteExisting) report success but the Favorite keeps its old settings"
+    }
+   ]
   },
   {
    "id": "ACAPI_Favorite_Create",
@@ -11874,8 +11873,26 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
-   "issues": []
+   "pullRequests": [
+    {
+     "number": 3930,
+     "title": "CreateLibraryParts: answer an error, not a null guid, when the new part is not registered"
+    },
+    {
+     "number": 3904,
+     "title": "Combined test build"
+    },
+    {
+     "number": 3821,
+     "title": "CreateLabels: make a Symbol label from libraryPartName when the Label tool default is a Text label"
+    }
+   ],
+   "issues": [
+    {
+     "number": 3920,
+     "title": "CreateLibraryParts returns a success item with a null guid (and an empty unId) for some parents"
+    }
+   ]
   },
   {
    "id": "ACAPI_LibraryPart_GetActParameters",
@@ -12495,8 +12512,18 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
-   "issues": []
+   "pullRequests": [
+    {
+     "number": 3930,
+     "title": "CreateLibraryParts: answer an error, not a null guid, when the new part is not registered"
+    }
+   ],
+   "issues": [
+    {
+     "number": 3920,
+     "title": "CreateLibraryParts returns a success item with a null guid (and an empty unId) for some parents"
+    }
+   ]
   },
   {
    "id": "ACAPI_LibraryPart_Search",
@@ -12515,6 +12542,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3930,
+     "title": "CreateLibraryParts: answer an error, not a null guid, when the new part is not registered"
+    },
+    {
+     "number": 3904,
+     "title": "Combined test build"
+    },
     {
      "number": 3821,
      "title": "CreateLabels: make a Symbol label from libraryPartName when the Label tool default is a Text label"
@@ -13279,8 +13314,18 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
-   "issues": []
+   "pullRequests": [
+    {
+     "number": 3932,
+     "title": "TriangulatePolygonsOfElements: never answer an empty convexPolygons list as success (#3921)"
+    }
+   ],
+   "issues": [
+    {
+     "number": 3921,
+     "title": "TriangulatePolygonsOfElements with convex: true returns empty convexPolygons and no error"
+    }
+   ]
   },
   {
    "id": "ACAPI_ModelAccess_GenerateModelWithSeparateComponents",
@@ -13297,12 +13342,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3751,
-     "title": "Create morphs and MEP elements in the model from any window"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -13327,15 +13367,20 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3751,
-     "title": "Create morphs and MEP elements in the model from any window"
+     "number": 3932,
+     "title": "TriangulatePolygonsOfElements: never answer an empty convexPolygons list as success (#3921)"
     },
     {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
    ],
-   "issues": []
+   "issues": [
+    {
+     "number": 3921,
+     "title": "TriangulatePolygonsOfElements with convex: true returns empty convexPolygons and no error"
+    }
+   ]
   },
   {
    "id": "ACAPI_ModelAccess_GetBuildingMaterial",
@@ -13377,11 +13422,20 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3932,
+     "title": "TriangulatePolygonsOfElements: never answer an empty convexPolygons list as success (#3921)"
+    },
+    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
    ],
-   "issues": []
+   "issues": [
+    {
+     "number": 3921,
+     "title": "TriangulatePolygonsOfElements with convex: true returns empty convexPolygons and no error"
+    }
+   ]
   },
   {
    "id": "ACAPI_ModelAccess_GetConnectionTable",
@@ -13781,7 +13835,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3919,
+     "title": "CreateAddOnViewpoints answers a null guid instead of an error item when the parent does not exist"
+    }
+   ]
   },
   {
    "id": "ACAPI_Navigator_CreateSubSet",
@@ -13826,8 +13885,22 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
-   "issues": []
+   "pullRequests": [
+    {
+     "number": 3933,
+     "title": "DeleteNavigatorItems: delete the viewpoints of CreateAddOnViewpoints"
+    },
+    {
+     "number": 3904,
+     "title": "Combined test build"
+    }
+   ],
+   "issues": [
+    {
+     "number": 3926,
+     "title": "DeleteNavigatorItems cannot delete the viewpoints created by CreateAddOnViewpoints"
+    }
+   ]
   },
   {
    "id": "ACAPI_Navigator_DeleteNavigatorView",
@@ -14045,7 +14118,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3926,
+     "title": "DeleteNavigatorItems cannot delete the viewpoints created by CreateAddOnViewpoints"
+    }
+   ]
   },
   {
    "id": "ACAPI_Navigator_GetNavigatorParentItem",
@@ -14136,7 +14214,16 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3933,
+     "title": "DeleteNavigatorItems: delete the viewpoints of CreateAddOnViewpoints"
+    },
+    {
+     "number": 3904,
+     "title": "Combined test build"
+    }
+   ],
    "issues": []
   },
   {
@@ -16847,12 +16934,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3750,
-     "title": "GetCollisions: give the same answer from any window"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -16898,12 +16980,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3750,
-     "title": "GetCollisions: give the same answer from any window"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -16949,12 +17026,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3750,
-     "title": "GetCollisions: give the same answer from any window"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -17338,7 +17410,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3929,
+     "title": "ShowElementsIn3D: GetSelectedElements is empty while the 3D window is in front. Is the selection per window?"
+    }
+   ]
   },
   {
    "id": "ACAPI_Selection_GetSelectedElement",
@@ -17384,7 +17461,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3929,
+     "title": "ShowElementsIn3D: GetSelectedElements is empty while the 3D window is in front. Is the selection per window?"
+    }
+   ]
   },
   {
    "id": "ACAPI_Selection_SetMarquee",
@@ -19590,12 +19672,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3835,
-     "title": "Set3DWindowSettings: keep the zoom after a resize in Archicad 30"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -19732,7 +19809,12 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": []
+   "issues": [
+    {
+     "number": 3929,
+     "title": "ShowElementsIn3D: GetSelectedElements is empty while the 3D window is in front. Is the selection per window?"
+    }
+   ]
   },
   {
    "id": "ACAPI_View_StoreViewSettings",
@@ -19984,12 +20066,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3835,
-     "title": "Set3DWindowSettings: keep the zoom after a resize in Archicad 30"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25242,6 +25319,14 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3904,
+     "title": "Combined test build"
+    },
+    {
+     "number": 3864,
+     "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
+    },
+    {
      "number": 3795,
      "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
     },
@@ -25252,10 +25337,6 @@
     {
      "number": 3678,
      "title": "[2/6] Railing default node: the two handrail end models"
-    },
-    {
-     "number": 3675,
-     "title": "[1/6] Railing default node: flags, post model and rail end model"
     },
     {
      "number": 3568,
@@ -25354,7 +25435,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3864,
+     "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
+    }
+   ],
    "issues": []
   },
   {
@@ -25456,7 +25542,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3864,
+     "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
+    }
+   ],
    "issues": []
   },
   {
@@ -26391,7 +26482,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3864,
+     "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
+    }
+   ],
    "issues": []
   },
   {
@@ -26693,6 +26789,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3935,
+     "title": "ChangeFavorite and CreateFavorite OverwriteExisting: really change the Favorite's settings"
+    },
+    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -26730,7 +26830,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3935,
+     "title": "ChangeFavorite and CreateFavorite OverwriteExisting: really change the Favorite's settings"
+    }
+   ],
    "issues": []
   },
   {
@@ -26832,7 +26937,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3935,
+     "title": "ChangeFavorite and CreateFavorite OverwriteExisting: really change the Favorite's settings"
+    }
+   ],
    "issues": []
   },
   {
@@ -26849,7 +26959,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3935,
+     "title": "ChangeFavorite and CreateFavorite OverwriteExisting: really change the Favorite's settings"
+    }
+   ],
    "issues": []
   },
   {
@@ -26934,12 +27049,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -26958,8 +27068,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3935,
+     "title": "ChangeFavorite and CreateFavorite OverwriteExisting: really change the Favorite's settings"
     }
    ],
    "issues": []
@@ -26995,7 +27105,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3935,
+     "title": "ChangeFavorite and CreateFavorite OverwriteExisting: really change the Favorite's settings"
+    }
+   ],
    "issues": []
   },
   {
@@ -27082,8 +27197,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3935,
+     "title": "ChangeFavorite and CreateFavorite OverwriteExisting: really change the Favorite's settings"
     }
    ],
    "issues": []
@@ -27221,7 +27336,12 @@
    "olderNames": [],
    "status": "skipped",
    "reason": "RenameFavorites stays on the C API on purpose (8dbbe7b9)",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3935,
+     "title": "ChangeFavorite and CreateFavorite OverwriteExisting: really change the Favorite's settings"
+    }
+   ],
    "issues": []
   },
   {
@@ -27255,12 +27375,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -30617,8 +30732,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -30639,7 +30754,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3878,
+     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
+    }
+   ],
    "issues": []
   },
   {
@@ -30677,7 +30797,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -30696,12 +30821,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -30824,7 +30944,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -30877,6 +31002,22 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3904,
+     "title": "Combined test build"
+    },
+    {
+     "number": 3870,
+     "title": "ModifyCurtainWallClasses: find where a panel class's outer surface is lost (#3867)"
+    },
+    {
+     "number": 3864,
+     "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
+    },
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    },
+    {
      "number": 3795,
      "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
     },
@@ -30887,14 +31028,6 @@
     {
      "number": 3776,
      "title": "[2/6] GetDetailsOfElements: a curtain wall junction's pen, library part and clamped frame orientations"
-    },
-    {
-     "number": 3761,
-     "title": "Combined test build"
-    },
-    {
-     "number": 3750,
-     "title": "GetCollisions: give the same answer from any window"
     },
     {
      "number": 3696,
@@ -30959,7 +31092,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -30991,7 +31129,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -31044,8 +31187,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -31123,7 +31266,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3878,
+     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
+    }
+   ],
    "issues": []
   },
   {
@@ -31233,7 +31381,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -31252,12 +31405,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -31314,8 +31462,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -31371,7 +31519,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -31409,8 +31562,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -31500,7 +31653,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -31695,7 +31853,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -32605,8 +32768,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -33003,7 +33166,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -33483,7 +33651,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -33521,8 +33694,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -33696,7 +33869,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -33714,7 +33892,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -34125,7 +34308,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -34163,8 +34351,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -34372,7 +34560,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -34390,7 +34583,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -34731,7 +34929,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -34769,8 +34972,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -34860,7 +35063,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -35055,7 +35263,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -35091,8 +35304,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -35298,7 +35511,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -35575,7 +35793,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -35598,8 +35821,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -35622,7 +35845,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3878,
+     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
+    }
+   ],
    "issues": []
   },
   {
@@ -35810,12 +36038,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -35923,7 +36146,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -35975,8 +36203,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -36426,7 +36654,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -36444,8 +36677,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -36623,7 +36856,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -36639,12 +36877,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -36726,8 +36959,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -37065,7 +37298,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -37081,12 +37319,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -37184,8 +37417,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -37411,7 +37644,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -37432,20 +37670,24 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3904,
+     "title": "Combined test build"
+    },
+    {
+     "number": 3864,
+     "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
+    },
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    },
+    {
      "number": 3821,
      "title": "CreateLabels: make a Symbol label from libraryPartName when the Label tool default is a Text label"
     },
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    },
-    {
      "number": 3795,
      "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
-    },
-    {
-     "number": 3761,
-     "title": "Combined test build"
     },
     {
      "number": 3696,
@@ -37458,10 +37700,6 @@
     {
      "number": 3676,
      "title": "[2/5] Labels: symbolStyle keys for a Symbol label's placement and size"
-    },
-    {
-     "number": 3675,
-     "title": "[1/6] Railing default node: flags, post model and rail end model"
     },
     {
      "number": 3674,
@@ -37746,7 +37984,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3878,
+     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
+    }
+   ],
    "issues": []
   },
   {
@@ -38109,7 +38352,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -38166,8 +38414,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -38207,7 +38455,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -38226,12 +38479,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -38307,8 +38555,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -38329,7 +38577,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3878,
+     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
+    }
+   ],
    "issues": []
   },
   {
@@ -38367,7 +38620,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -38386,12 +38644,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -38467,8 +38720,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -38508,7 +38761,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3878,
+     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
+    }
+   ],
    "issues": []
   },
   {
@@ -38677,7 +38935,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -38696,12 +38959,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -38969,7 +39227,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -39141,7 +39404,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -39701,8 +39969,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -39844,7 +40112,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -39897,8 +40170,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -40036,7 +40309,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -40074,8 +40352,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -40472,7 +40750,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -40952,7 +41235,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -40990,8 +41278,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -41199,7 +41487,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -41217,7 +41510,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -41558,7 +41856,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -41596,8 +41899,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -41771,7 +42074,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -41789,7 +42097,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -42200,7 +42513,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -42236,8 +42554,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -42443,7 +42761,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -42715,7 +43038,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -42736,8 +43064,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -42934,7 +43262,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -43092,7 +43425,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -43113,8 +43451,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -43208,7 +43546,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3878,
+     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
+    }
+   ],
    "issues": []
   },
   {
@@ -43555,7 +43898,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -43589,7 +43937,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3878,
+     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
+    }
+   ],
    "issues": []
   },
   {
@@ -43749,7 +44102,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -44090,7 +44448,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -44108,7 +44471,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -44164,6 +44532,22 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3904,
+     "title": "Combined test build"
+    },
+    {
+     "number": 3870,
+     "title": "ModifyCurtainWallClasses: find where a panel class's outer surface is lost (#3867)"
+    },
+    {
+     "number": 3864,
+     "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
+    },
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    },
+    {
      "number": 3795,
      "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
     },
@@ -44174,14 +44558,6 @@
     {
      "number": 3776,
      "title": "[2/6] GetDetailsOfElements: a curtain wall junction's pen, library part and clamped frame orientations"
-    },
-    {
-     "number": 3761,
-     "title": "Combined test build"
-    },
-    {
-     "number": 3750,
-     "title": "GetCollisions: give the same answer from any window"
     },
     {
      "number": 3696,
@@ -44196,7 +44572,12 @@
      "title": "Sample surface elevations at XY points in one call"
     }
    ],
-   "issues": []
+   "issues": [
+    {
+     "number": 3859,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (only deleting them is possible)"
+    }
+   ]
   },
   {
    "id": "ACAPI::MEP::ReferenceSetBase::Modifier::Delete",
@@ -44249,7 +44630,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -44287,8 +44673,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -44309,7 +44695,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3878,
+     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
+    }
+   ],
    "issues": []
   },
   {
@@ -44423,12 +44814,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -44536,8 +44922,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     },
     {
      "number": 2729,
@@ -44597,7 +44983,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3878,
+     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
+    }
+   ],
    "issues": []
   },
   {
@@ -45037,7 +45428,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -45056,12 +45452,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -45115,7 +45506,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3878,
+     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
+    }
+   ],
    "issues": []
   },
   {
@@ -45385,7 +45781,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -45461,8 +45862,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     },
     {
      "number": 2729,
@@ -45521,7 +45922,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3878,
+     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
+    }
+   ],
    "issues": []
   },
   {
@@ -45817,7 +46223,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -45836,12 +46247,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -45877,7 +46283,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3878,
+     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
+    }
+   ],
    "issues": []
   },
   {
@@ -46028,7 +46439,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -46085,8 +46501,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     },
     {
      "number": 2729,
@@ -46241,7 +46657,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3878,
+     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
+    }
+   ],
    "issues": []
   },
   {
@@ -46667,7 +47088,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -46686,12 +47112,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -46821,7 +47242,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3878,
+     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
+    }
+   ],
    "issues": []
   },
   {
@@ -47171,7 +47597,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -47277,8 +47708,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -47350,6 +47781,22 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3904,
+     "title": "Combined test build"
+    },
+    {
+     "number": 3870,
+     "title": "ModifyCurtainWallClasses: find where a panel class's outer surface is lost (#3867)"
+    },
+    {
+     "number": 3864,
+     "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
+    },
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    },
+    {
      "number": 3795,
      "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
     },
@@ -47360,14 +47807,6 @@
     {
      "number": 3776,
      "title": "[2/6] GetDetailsOfElements: a curtain wall junction's pen, library part and clamped frame orientations"
-    },
-    {
-     "number": 3761,
-     "title": "Combined test build"
-    },
-    {
-     "number": 3750,
-     "title": "GetCollisions: give the same answer from any window"
     },
     {
      "number": 3696,
@@ -47432,7 +47871,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -47452,8 +47896,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -47473,7 +47917,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3878,
+     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
+    }
+   ],
    "issues": []
   },
   {
@@ -47545,7 +47994,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -47563,12 +48017,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -47643,8 +48092,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -47665,7 +48114,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3878,
+     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
+    }
+   ],
    "issues": []
   },
   {
@@ -47703,7 +48157,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -47722,12 +48181,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -47803,8 +48257,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -47844,7 +48298,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3878,
+     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
+    }
+   ],
    "issues": []
   },
   {
@@ -48048,7 +48507,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -48067,12 +48531,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -48216,7 +48675,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -48273,8 +48737,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3801,
-     "title": "Create/UpdateFavoritesFromElements: take every MEP element"
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
     }
    ],
    "issues": []
@@ -48401,7 +48865,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {
@@ -48559,7 +49028,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3863,
+     "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
+    }
+   ],
    "issues": []
   },
   {

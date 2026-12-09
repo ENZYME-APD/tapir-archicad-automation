@@ -1,4 +1,4 @@
-**3064 of 3662** fields of the Archicad element types that a command can write or read have a command key of their own (84 %; 3906 fields in all): ✏️ 1985 key, written, 👁️ 1079 key, read, 🔧 598 generic only, ➖ 135 not needed, 🔒 109 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
+**3060 of 3662** fields of the Archicad element types that a command can write or read have a command key of their own (84 %; 3906 fields in all): ✏️ 1981 key, written, 👁️ 1079 key, read, 🔧 602 generic only, ➖ 135 not needed, 🔒 109 read only. On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.
 
 **Measured** on Archicad 30 3001 by `archicad-addon/Test/FieldAudit/field_round_trip_audit.py`: of the 104 fields written through their own key, 95 took effect (91 %) and 5 silently did not (success without a warning); through SetElementFields, 651 of 883 took effect (74 %).
 
@@ -11,7 +11,7 @@
 | [`API_RailingNodeType`](#api_railingnodetype) | 8 % | 133 | 8 | 1 | 108 |  | 16 |
 | [`API_AngleDimensionType`](#api_angledimensiontype) | 100 % | 113 | 59 | 14 |  | 36 | 4 |
 | [`API_RoofType`](#api_rooftype) | 99 % | 108 | 79 | 28 | 1 |  |  |
-| [`API_LabelType`](#api_labeltype) | 45 % | 107 | 47 |  | 58 |  | 2 |
+| [`API_LabelType`](#api_labeltype) | 41 % | 107 | 43 |  | 62 |  | 2 |
 | [`API_InteriorElevationType`](#api_interiorelevationtype) | 95 % | 102 | 21 | 71 | 5 |  | 5 |
 | [`API_DimensionType`](#api_dimensiontype) | 84 % | 101 | 68 | 8 | 15 | 9 | 1 |
 | [`API_CutPlaneType`](#api_cutplanetype) | 94 % | 99 | 72 | 20 | 6 |  | 1 |
@@ -72,4 +72,4 @@
 | [`API_RailingFinishType`](#api_railingfinishtype) | 100 % | 2 |  | 2 |  |  |  |
 | [`API_ExternalElemType`](#api_externalelemtype) | 0 % | 1 |  |  | 1 |  |  |
 
-Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-08 19:02 UTC.
+Fields of the Archicad 30 DevKit; an estimate read from the code, updated 2026-12-09 09:43 UTC.

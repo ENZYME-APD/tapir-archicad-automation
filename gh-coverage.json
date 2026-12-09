@@ -1,7 +1,8 @@
 {
- "generatedAt": "2026-12-08 19:01 UTC",
+ "generatedAt": "2026-12-09 09:41 UTC",
  "counts": {
   "done": 840,
+  "open": 2,
   "not applicable": 3
  },
  "parameters": {
@@ -537,6 +538,36 @@
    "issues": []
   },
   {
+   "id": "GetAppCommands",
+   "group": "Application Commands",
+   "version": "2.2.1",
+   "brief": "Lists Archicad's menu commands (its command table, the commands of add-ons included) with their id, menu text, category, whether they are enabled or ticked now and whether they open a dialog, optionally only those whose text contains a given text. ExecuteAppCommand runs one by its id.",
+   "status": "open",
+   "reason": "",
+   "components": [],
+   "parameters": null,
+   "parameterCount": 1,
+   "coveredParameters": [],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
+  },
+  {
+   "id": "ExecuteAppCommand",
+   "group": "Application Commands",
+   "version": "2.2.1",
+   "brief": "Runs one of Archicad's menu commands by the id GetAppCommands returns, as a click on its menu item would, e.g. Undo, Redo or Window > Close Tab (the current tab). Archicad runs it after answering, so the next call sees its result. Given the menu text GetAppCommands returned (e.g. 'Undo Create Morph'), it runs the command only while the text is still the same, so an Undo can't take back another script's step. A command that is not enabled now, or whose menu text ends with an ellipsis because it opens a dialog, is refused, and so are File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, Close Tab while the Floor Plan is current (its tab is the project window) and any command while a dialog is open: a modal dialog would stop Archicad answering any call until someone closes it.",
+   "status": "open",
+   "reason": "",
+   "components": [],
+   "parameters": null,
+   "parameterCount": 2,
+   "coveredParameters": [],
+   "missingParameters": [],
+   "pullRequests": [],
+   "issues": []
+  },
+  {
    "id": "GetContainingDatabases",
    "group": "Application Commands",
    "version": "1.7.3",
@@ -562,7 +593,7 @@
    "id": "CloseWindows",
    "group": "Application Commands",
    "version": "1.8.0",
-   "brief": "Closes the windows of the given databases (for example layouts, sections or details opened earlier with ChangeWindow), with one execution result per window; a window Archicad cannot close gets a failed result. Requires Archicad 27 or later.",
+   "brief": "Closes the windows of the given databases, with one execution result per window. The Archicad API only closes the text and drawing windows an add-on opened itself, so the floor plan, 3D, section, elevation, detail, worksheet, layout and other Archicad windows (also those opened with ChangeWindow) get a failed result that says so; close those in Archicad. Requires Archicad 27 or later.",
    "status": "done",
    "reason": "",
    "components": [
@@ -2615,7 +2646,7 @@
    "id": "GetSelectedElements",
    "group": "Element Commands",
    "version": "0.1.0",
-   "brief": "Gets the list of the currently selected elements.",
+   "brief": "Gets the list of the currently selected elements, of every type, MEP elements among them: the built-in API.GetSelectedElements leaves MEP elements out (an empty list while only an MEP route is selected).",
    "status": "done",
    "reason": "",
    "components": [
@@ -2663,7 +2694,7 @@
    "id": "GetAllElements",
    "group": "Element Commands",
    "version": "1.0.7",
-   "brief": "Returns the identifier of all elements on the plan. Use the optional filter parameter for filtering. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless the IncludeSubElemObjects filter is given. Without databases it lists the current database: in a section or elevation window the model elements that the window shows (and its own 2D elements); pass the floor plan's database (GetDatabases) to list every model element.",
+   "brief": "Returns the identifier of all elements on the plan. Use the optional filter parameter for filtering. Objects that belong to another element (zone stamps, the parts of stairs and railings) are left out unless the IncludeSubElemObjects filter is given. Without databases it lists the current database: in a section or elevation window the model elements that the window shows (and its own 2D elements); pass the floor plan's database (GetDatabases) to list every model element. MEP elements are listed too, which the built-in API.GetAllElements leaves out.",
    "status": "done",
    "reason": "",
    "components": [
@@ -4633,7 +4664,7 @@
    "id": "GetCollisions",
    "group": "Element Commands",
    "version": "1.2.2",
-   "brief": "Detect collisions between the given two groups of elements.",
+   "brief": "Detect collisions between the given two groups of elements. The answer is the same from any window: it is computed in the floor plan under the first renovation filter of the project that shows every given element (with wall joins and priority-based cuts, which Archicad leaves out on a Layout and under a filter that hides one of the elements), and every window keeps its renovation filter; it fails when no filter of the project shows every element. With a Layout, Worksheet or Detail in front, or a section, elevation or 3D document that is not Auto-rebuild Model, the plan's filter can't be changed (Archicad opens a modal warning), so the answer is the plan's under its own filter, and the command fails when that filter hides one of the elements.",
    "status": "done",
    "reason": "",
    "components": [
@@ -9418,7 +9449,7 @@
    "id": "GetModelExtent",
    "group": "Element Commands",
    "version": "2.0.0",
-   "brief": "Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in Window would show. Archicad gives it from the 3D window; from other windows, such as the floor plan, the command reads it from the 3D model database without changing the visible window, and fails, saying so, when Archicad still refuses.",
+   "brief": "Returns the 3D extent (xMin, yMin, zMin, xMax, yMax, zMax) of the current database, the region Archicad's Fit in Window would show. Archicad gives it from the 3D window; from other windows, such as the floor plan, the command reads it from the 3D model database, or, where Archicad refuses that, opens the 3D window for the moment it reads it and then makes the previous window current again; it fails, saying so, when Archicad still refuses.",
    "status": "done",
    "reason": "",
    "components": [
@@ -10036,7 +10067,7 @@
    "id": "CreateFavoritesFromElements",
    "group": "Favorites Commands",
    "version": "1.1.2",
-   "brief": "Create favorites from the given elements. From Archicad 29 an MEP route (Duct, Pipe or Cable Carrier) gives a Favorite of its settings too; its folder must exist.",
+   "brief": "Create favorites from the given elements. From Archicad 29 also from MEP elements (routes, terminals, accessories, equipment, fittings, flexible segments, branches and take-offs; from Archicad 30 also electrical panels and devices), with the settings Pick Up Parameters takes from them, a route's with its segment and node settings; for those the folder must exist.",
    "status": "done",
    "reason": "",
    "components": [
@@ -10142,7 +10173,7 @@
    "id": "UpdateFavoritesFromElements",
    "group": "Favorites Commands",
    "version": "1.5.4",
-   "brief": "Update existing favorites from the given elements.",
+   "brief": "Update existing favorites from the given elements. From Archicad 29 also from MEP elements, as CreateFavoritesFromElements.",
    "status": "done",
    "reason": "",
    "components": [

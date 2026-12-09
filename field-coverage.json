@@ -1,12 +1,12 @@
 {
- "generatedAt": "2026-12-08 19:02 UTC",
+ "generatedAt": "2026-12-09 09:43 UTC",
  "devkit": 30,
  "counts": {
-  "key, written": 1985,
+  "key, written": 1981,
   "key, read": 1079,
   "not needed": 135,
   "read only": 109,
-  "generic only": 598
+  "generic only": 602
  },
  "types": [
   {
@@ -10657,14 +10657,14 @@
      "kind": "Real",
      "readOnly": false,
      "variant": "u.text",
-     "status": "key, written"
+     "status": "generic only"
     },
     {
      "path": "u.text.loc.y",
      "kind": "Real",
      "readOnly": false,
      "variant": "u.text",
-     "status": "key, written"
+     "status": "generic only"
     },
     {
      "path": "u.text.width",
@@ -11028,14 +11028,14 @@
      "kind": "Real",
      "readOnly": false,
      "variant": "u.symbol",
-     "status": "key, written"
+     "status": "generic only"
     },
     {
      "path": "u.symbol.pos.y",
      "kind": "Real",
      "readOnly": false,
      "variant": "u.symbol",
-     "status": "key, written"
+     "status": "generic only"
     },
     {
      "path": "u.symbol.lookId",
@@ -11284,8 +11284,8 @@
     }
    ],
    "counts": {
-    "generic only": 58,
-    "key, written": 47,
+    "generic only": 62,
+    "key, written": 43,
     "read only": 2
    }
   },
