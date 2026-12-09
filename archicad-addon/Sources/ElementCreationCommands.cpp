@@ -2,6 +2,7 @@
 #include "ExtendedElementCommands.hpp"
 #include "LibraryPartParameters.hpp"
 #include "LibraryCommands.hpp"
+#include "LibraryPartEditing.hpp"
 #include "ObjectState.hpp"
 #include "MigrationHelper.hpp"
 #include "NotificationCommands.hpp"
@@ -10085,10 +10086,12 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
 
         if (hasLibraryPartName) {
             // The named part replaces the one of the defaults, with its own parameter list: the
-            // defaults' list belongs to their part. Only label library parts are accepted: Archicad
-            // reports most parts as Objects (GetLibPartTypeId), so a search with the label typeID
-            // did not find a label part a check had just made (#3690); a part the name search finds
-            // then counts when its placing tool is the Label tool.
+            // defaults' list belongs to their part. A placeable part of the label type is searched
+            // first. A label part a check had just made with CreateLibraryParts was not found that
+            // way, and Archicad reports it as an Object (GetLibPartTypeId, #3690), so the name is
+            // then resolved the way GetLibraryPartTypeDetails resolves it (any part, by document or
+            // file name), and a part reported as a Label or an Object is accepted; a part of another
+            // tool (a window, a door, a zone stamp, ...) is refused.
             API_LibPart libPart = {};
             libPart.typeID = APILib_LabelID;
             const USize maxNameLength = sizeof (libPart.docu_UName) / sizeof (libPart.docu_UName[0]) - 1;
@@ -10099,11 +10102,24 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
             if (err != NoError) {
                 API_LibPart namedPart = {};
                 GS::ucscpy (namedPart.docu_UName, libraryPartName.ToUStr (0, GS::Min (libraryPartName.GetLength (), maxNameLength)).Get ());
-                err = ACAPI_LibraryPart_Search (&namedPart, false, true);
+                err = ACAPI_LibraryPart_Search (&namedPart, false, false);
                 delete namedPart.location;
                 namedPart.location = nullptr;
-                if (err == NoError && GetLibPartTypeId (namedPart) != APILib_LabelID) {
-                    return CreateErrorResponse (APIERR_BADPARS, "Failed to resolve 'libraryPartName': the library part '" + libraryPartName + "' is a " + LibPartTypeIdToString (GetLibPartTypeId (namedPart)) + " part, not a label part.");
+                if (err != NoError) {
+                    const Int32 foundIndex = FindLibPartIndexByFileOrDocumentName (libraryPartName);
+                    if (foundIndex > 0) {
+                        namedPart = {};
+                        namedPart.index = foundIndex;
+                        err = ACAPI_LibraryPart_Get (&namedPart);
+                        delete namedPart.location;
+                        namedPart.location = nullptr;
+                    }
+                }
+                if (err == NoError) {
+                    const API_LibTypeID namedPartType = GetLibPartTypeId (namedPart);
+                    if (namedPartType != APILib_LabelID && namedPartType != APILib_ObjectID) {
+                        return CreateErrorResponse (APIERR_BADPARS, "Failed to resolve 'libraryPartName': the library part '" + libraryPartName + "' is a " + LibPartTypeIdToString (namedPartType) + " part, not a label part.");
+                    }
                 }
                 libPart = namedPart;
             }

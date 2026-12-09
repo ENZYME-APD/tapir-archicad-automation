@@ -52,7 +52,7 @@
       "params": { "libraryParts": [ { "name": "Tapir Check Symbol Label 3690" } ] },
       "expect": [
         { "path": "libraryParts[0].error", "exists": false, "name": "the new part is loaded under its name" },
-        { "path": "libraryParts[0].typeId", "eq": "Label", "name": "as a label part" }
+        { "path": "libraryParts[0].name", "eq": "Tapir Check Symbol Label 3690", "name": "with that name" }
       ]
     },
     {
