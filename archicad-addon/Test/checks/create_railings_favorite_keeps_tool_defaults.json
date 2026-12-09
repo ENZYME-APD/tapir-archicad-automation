@@ -337,6 +337,7 @@
       "command": "DeleteFavorites",
       "params": {
         "favorites": [
+          "Tapir check railing favorite keeps defaults 1",
           "Tapir check railing favorite keeps defaults 2"
         ]
       }

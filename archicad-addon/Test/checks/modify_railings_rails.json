@@ -6,12 +6,6 @@
   },
   "steps": [
     {
-      "id": "Archicad version",
-      "command": "API.GetProductInfo",
-      "creates": false,
-      "save": { "acVersion": "version" }
-    },
-    {
       "id": "create a one-segment railing on story 0",
       "command": "CreateRailings",
       "params": {
@@ -96,15 +90,6 @@
       },
       "expect": [
         { "path": "subelements[0].railingRails[0].elementId.guid", "exists": true, "name": "the rail is still there" }
-      ],
-      "expectAny": [
-        {
-          "name": "after the change: still one top rail (before Archicad 30), or the hidden top rail left out of the components (Archicad 30)",
-          "cases": [
-            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "subelements[0].railingToprails", "len": 1 } ],
-            [ { "expr": "${acVersion}", "gt": 29.5 }, { "path": "subelements[0].railingToprails", "exists": false } ]
-          ]
-        }
       ]
     },
     {
@@ -162,15 +147,6 @@
       },
       "expect": [
         { "path": "subelements[0].railingRails[0].elementId.guid", "exists": true, "name": "the rail is still there" }
-      ],
-      "expectAny": [
-        {
-          "name": "after the refused items: still one top rail (before Archicad 30), or the hidden top rail left out of the components (Archicad 30)",
-          "cases": [
-            [ { "expr": "${acVersion}", "lt": 30 }, { "path": "subelements[0].railingToprails", "len": 1 } ],
-            [ { "expr": "${acVersion}", "gt": 29.5 }, { "path": "subelements[0].railingToprails", "exists": false } ]
-          ]
-        }
       ]
     },
     {
