@@ -629,9 +629,43 @@ def skipped_until(skip) -> str:
     return f"skipped: {skip}"
 
 
+PROGRESS_TIMEOUT = 10  # seconds; ShowScriptProgress only draws the palette
+
+
+def show_palette_progress(send: Callable[..., dict], text: str, done: int, total: int) -> bool:
+    """Shows the test's progress in the Tapir Palette of the Archicad under test (ShowScriptProgress, #2193): a ring
+    with the share of check files done and the check's name, so a person watching sees how far it is. Returns True
+    once they clicked the palette's Stop button. A build without the command answers with an error, and an Archicad
+    that does not answer is the check's to report: both change nothing here."""
+    try:
+        answer = send("ShowScriptProgress", {"text": text, "done": done, "total": total}, PROGRESS_TIMEOUT)
+    except TapirError:
+        return False
+    return bool(answer.get("stopRequested"))
+
+
+def end_palette_progress(send: Callable[..., dict]) -> None:
+    """Gives the Tapir Palette its buttons back after the checks (ShowScriptProgress with end)."""
+    try:
+        send("ShowScriptProgress", {"end": True}, PROGRESS_TIMEOUT)
+    except TapirError:
+        pass
+
+
 def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Control = NO_CONTROL,
                close_dialogs: bool = False, done: Callable[[list[dict], str], None] | None = None,
                runner_started: bool = False) -> tuple[list[dict], str]:
+    """Runs the check files (_run_checks) with their progress in the Tapir Palette, which is put back after them
+    however they ended."""
+    try:
+        return _run_checks(send, spec_files, control, close_dialogs, done, runner_started)
+    finally:
+        end_palette_progress(send)
+
+
+def _run_checks(send: Callable[..., dict], spec_files: list[Path], control: Control = NO_CONTROL,
+                close_dialogs: bool = False, done: Callable[[list[dict], str], None] | None = None,
+                runner_started: bool = False) -> tuple[list[dict], str]:
     """close_dialogs: in an Archicad the runner started, see close_dialogs_by_themselves; never in the
     tester's own Archicad ('check'), where the tester answers them. done: called with the rows so far and the
     Tapir version each time a check file has finished, so a combined build posts a member's result once its
@@ -670,6 +704,10 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
         name = spec.get("title", path.stem)
         control.report(phase="checks", file=number, files=len(spec_files), check=path.name,
                        step=0, steps=len(spec.get("steps", [])))
+        # The palette's Stop button stops the test as the runner's own Stop now does: nothing is posted.
+        if show_palette_progress(send, f"Tapir check {number} of {len(spec_files)}: {path.stem}", number - 1,
+                                 len(spec_files)):
+            raise Stopped("stopped with the Stop button of the Tapir Palette")
         # Every row names its check file, so a combined build's result goes to the pull request whose
         # check it is (bundle_results).
         # A check a maintainer took out until the issue it names is fixed ("skip": {"issue": n, "why": ...}),
@@ -1923,8 +1961,29 @@ class GitHub:
             return []
         return sorted((s["context"].split("/", 1)[1] for s in statuses
                        if str(s.get("context", "")).startswith("archicad-test/") and s.get("state") == "failure"
-                       and not (language.upper() == INT_DECIDES and other_language_failure(s.get("description")))),
+                       and not (language.upper() == INT_DECIDES and self.other_language_status(s))),
                       key=lambda v: int(re.sub(r"\D", "", v) or 0))
+
+    def other_language_status(self, status: dict) -> bool:
+        """Whether a failed archicad-test status is a failure in another language's Archicad than INT_DECIDES.
+        A status set before the language was in its description (9 Dec 2026, "FAIL 11/12, tested by ...") is
+        read from the result comment it links to, whose first line names the language."""
+        description = str(status.get("description") or "")
+        if re.match(r"FAIL \d+/\d+ [A-Z]{2,8},", description):
+            return other_language_failure(description)
+        m = re.search(r"#issuecomment-(\d+)$", str(status.get("target_url") or ""))
+        if not m:
+            return False
+        cache = self.__dict__.setdefault("_result_languages", {})
+        if m.group(1) not in cache:
+            try:
+                body = str(self._request(f"issues/comments/{m.group(1)}").get("body") or "")
+            except (OSError, ValueError, RuntimeError):
+                return False  # unknown: counted, as before
+            first = re.match(r"tapir-test: AC\d+ (?:([A-Za-z_-]{2,8}) )?(?:PASS|FAIL) ", body)
+            cache[m.group(1)] = (first.group(1) or "").upper() if first else ""
+        language = cache[m.group(1)]
+        return bool(language) and language != INT_DECIDES
 
     def login(self) -> str:
         return self._request("https://api.github.com/user")["login"]

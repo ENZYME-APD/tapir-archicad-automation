@@ -39,7 +39,10 @@ Archicad, check 2 of 6, step 37 of 160, quitting, putting the add-on back) with 
 taken, and **Stop now** ends it at the next safe point: between two steps, or while it waits for
 Archicad. The Archicad the test started is asked to quit and closed by force if it has not after a
 minute (`stopQuitTimeout`, never an Archicad that ran before the test), the add-on is put back
-and nothing is posted.
+and nothing is posted. With a Tapir that has `ShowScriptProgress`, the Archicad under test shows the
+same progress in its Tapir Palette (when the palette is open): a ring with the share of check files done over the
+Run button, `Tapir check 2 of 6: <check>` in place of the script list, and a red Stop button that stops the test
+as **Stop now** does.
 
 The runner only works while the Archicad it tests is closed, and never touches an open one: close
 Archicad and the next pass runs.
@@ -58,8 +61,9 @@ For each pull request and each Archicad version:
    Archicad test on some version (a failed `archicad-test/AC<version>` status, from anyone: one failure keeps
    it from merging, so its next commit is tested instead; a combined build leaves such a member out too;
    `test --retest` tests it all the same; an international (INT) Archicad still tests a commit that failed
-   only in another language's Archicad, as a trusted tester's INT pass of a version replaces such a failure,
-   and the runner remembers each Archicad's language from its last start), or if its branch is in a fork you don't trust;
+   only in another language's Archicad, as a trusted tester's INT pass outweighs such failures, on every version,
+   and the runner remembers each Archicad's language from its last start; a status from before the language
+   was in it is read from the result comment it links), or if its branch is in a fork you don't trust;
 2. fetches the pull request's check files and the add-on the repository's **Archicad Add-On Build
    Check** built for that commit. The checks are its own (`archicad-addon/Test/checks/*.json` it adds or
    changes), which prove its change, and the related ones: the existing checks of the commands its

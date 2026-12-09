@@ -502,7 +502,8 @@
         "overwriteExisting": true
       },
       "expect": [
-        { "path": "libraryParts[0].path", "exists": true, "name": "library part created" }
+        { "path": "libraryParts[0].path", "exists": true, "name": "library part created" },
+        { "path": "libraryParts[0].name", "eq": "Tapir Check Read Back Object", "name": "registered under the name CreateObjects looks for" }
       ]
     },
     {

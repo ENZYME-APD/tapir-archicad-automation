@@ -30,6 +30,8 @@ class FakeArchicad:
         self.stories = [{"index": 0, "name": "S0", "level": 0.0}]
         self.act = 0
         self.calls: list[str] = []
+        self.progress: list[dict] = []  # what ShowScriptProgress was sent, in order
+        self.stop_clicked = False       # the palette's Stop button was clicked: ShowScriptProgress answers it
 
     def _new(self, kind, **data):
         guid = next(self.ids)
@@ -45,6 +47,9 @@ class FakeArchicad:
             return {"version": self.archicad, "buildNumber": 7006, "languageCode": "GER"}
         if command == "GetProjectInfo":
             return {"isUntitled": self.untitled}
+        if command == "ShowScriptProgress":
+            self.progress.append(dict(p))
+            return {"shown": True, "stopRequested": self.stop_clicked and not p.get("end")}
         if command == "SetDialogAutoClose":
             self.auto_close = p["enabled"]
             return {"success": True}
@@ -244,6 +249,32 @@ class EngineTest(unittest.TestCase):
         self.assertFalse(rows[0]["ok"])
         self.assertIn("not untitled", rows[0]["detail"])
         self.assertIn("File > New", rows[0]["detail"])  # says how to get a project it runs in
+
+    def test_shows_its_progress_in_the_palette(self):
+        fake = FakeArchicad()
+        specs = CHECKS[:2]
+        r.run_checks(fake, specs)
+        counted = [p for p in fake.progress if not p.get("end")]
+        self.assertEqual([(p["done"], p["total"]) for p in counted], [(0, 2), (1, 2)])
+        self.assertIn(specs[0].stem, counted[0]["text"])
+        self.assertEqual(fake.progress[-1], {"end": True})  # the palette gets its buttons back
+
+    def test_the_palettes_stop_button_stops_the_test(self):
+        fake = FakeArchicad()
+        fake.stop_clicked = True
+        with self.assertRaises(r.Stopped):
+            r.run_checks(fake, CHECKS[:2])
+        self.assertEqual(fake.progress[-1], {"end": True})  # put back also when stopped
+
+    def test_a_tapir_without_the_progress_command_runs_as_before(self):
+        class OlderTapir(FakeArchicad):
+            def __call__(self, command, params=None, timeout=None):
+                if command == "ShowScriptProgress":
+                    return {"__envelopeError__": {"code": 4010, "message": "no such command"}}
+                return super().__call__(command, params, timeout)
+        rows, _ = r.run_checks(OlderTapir(), CHECKS[:1])
+        rows_before, _ = r.run_checks(FakeArchicad(), CHECKS[:1])
+        self.assertEqual([row["ok"] for row in rows], [row["ok"] for row in rows_before])
 
     def test_skips_checks_for_newer_tapir(self):
         rows, _ = r.run_checks(FakeArchicad(version="1.5.9"), [c for c in CHECKS if "story_index" in c.name])
