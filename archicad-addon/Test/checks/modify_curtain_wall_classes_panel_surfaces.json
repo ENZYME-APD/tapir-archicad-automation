@@ -59,9 +59,11 @@
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "save": { "gdl": "detailsOfElements[0].details.panelClasses[0].isGdlObjectPanel" },
       "expect": [
         { "path": "detailsOfElements[0].details.panelClasses[0].classIndex", "eq": 1, "name": "the curtain wall has panel class 1" },
-        { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "gt": 0.0, "name": "with a thickness" }
+        { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "gt": 0.0, "name": "with a thickness" },
+        { "path": "detailsOfElements[0].details.panelClasses[0].isGdlObjectPanel", "exists": true, "name": "it says whether it is a GDL object panel (shows which in the report)" }
       ]
     },
     {
@@ -95,13 +97,12 @@
           { "elementId": { "guid": "${cw}" }, "panelClasses": [ { "classIndex": 1, "innerSurfaceId": { "guid": "${surf}" } } ] }
         ]
       },
-      "save": { "innerOk": "executionResults[0].success" },
       "expectAny": [
         {
-          "name": "inner surface accepted and read back, or refused as a GDL object panel's",
+          "name": "a generic panel class takes the inner surface and reads it back; a GDL object panel class is refused for it",
           "cases": [
-            [ { "path": "executionResults[0].success", "eq": true } ],
-            [ { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "is a GDL object panel" } ]
+            [ { "expr": "${gdl}", "eq": 0 }, { "path": "executionResults[0].success", "eq": true } ],
+            [ { "expr": "${gdl}", "eq": 1 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "is a GDL object panel" } ]
           ]
         }
       ]
@@ -113,10 +114,10 @@
       "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
       "expectAny": [
         {
-          "name": "the panel class has the inner surface when it was accepted, and not when it was refused",
+          "name": "a generic panel class has the inner surface; a GDL object panel class does not",
           "cases": [
-            [ { "expr": "${innerOk}", "eq": 1 }, { "path": "detailsOfElements[0].details.panelClasses[0].innerSurfaceId.guid", "eq": "${surf}" } ],
-            [ { "expr": "${innerOk}", "eq": 0 }, { "path": "detailsOfElements[0].details.panelClasses[0].innerSurfaceId.guid", "ne": "${surf}" } ]
+            [ { "expr": "${gdl}", "eq": 0 }, { "path": "detailsOfElements[0].details.panelClasses[0].innerSurfaceId.guid", "eq": "${surf}" } ],
+            [ { "expr": "${gdl}", "eq": 1 }, { "path": "detailsOfElements[0].details.panelClasses[0].innerSurfaceId.guid", "ne": "${surf}" } ]
           ]
         }
       ],
@@ -133,13 +134,12 @@
           { "elementId": { "guid": "${cw}" }, "panelClasses": [ { "classIndex": 1, "edgeSurfaceId": { "guid": "${surf}" } } ] }
         ]
       },
-      "save": { "edgeOk": "executionResults[0].success" },
       "expectAny": [
         {
-          "name": "edge surface accepted and read back, or refused as a GDL object panel's",
+          "name": "a generic panel class takes the edge surface and reads it back; a GDL object panel class is refused for it",
           "cases": [
-            [ { "path": "executionResults[0].success", "eq": true } ],
-            [ { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "is a GDL object panel" } ]
+            [ { "expr": "${gdl}", "eq": 0 }, { "path": "executionResults[0].success", "eq": true } ],
+            [ { "expr": "${gdl}", "eq": 1 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "is a GDL object panel" } ]
           ]
         }
       ]
@@ -151,10 +151,10 @@
       "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
       "expectAny": [
         {
-          "name": "the panel class has the edge surface when it was accepted, and not when it was refused",
+          "name": "a generic panel class has the edge surface; a GDL object panel class does not",
           "cases": [
-            [ { "expr": "${edgeOk}", "eq": 1 }, { "path": "detailsOfElements[0].details.panelClasses[0].edgeSurfaceId.guid", "eq": "${surf}" } ],
-            [ { "expr": "${edgeOk}", "eq": 0 }, { "path": "detailsOfElements[0].details.panelClasses[0].edgeSurfaceId.guid", "ne": "${surf}" } ]
+            [ { "expr": "${gdl}", "eq": 0 }, { "path": "detailsOfElements[0].details.panelClasses[0].edgeSurfaceId.guid", "eq": "${surf}" } ],
+            [ { "expr": "${gdl}", "eq": 1 }, { "path": "detailsOfElements[0].details.panelClasses[0].edgeSurfaceId.guid", "ne": "${surf}" } ]
           ]
         }
       ]
@@ -168,13 +168,12 @@
           { "elementId": { "guid": "${cw}" }, "panelClasses": [ { "classIndex": 1, "thickness": 0.045, "outerSurfaceId": { "guid": "${surf}" } } ] }
         ]
       },
-      "save": { "outerOk": "executionResults[0].success" },
       "expectAny": [
         {
-          "name": "outer surface and thickness accepted and read back, or refused as a GDL object panel's",
+          "name": "a generic panel class takes the outer surface and thickness and reads them back; a GDL object panel class is refused for it",
           "cases": [
-            [ { "path": "executionResults[0].success", "eq": true } ],
-            [ { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "is a GDL object panel" } ]
+            [ { "expr": "${gdl}", "eq": 0 }, { "path": "executionResults[0].success", "eq": true } ],
+            [ { "expr": "${gdl}", "eq": 1 }, { "path": "executionResults[0].success", "eq": false }, { "path": "executionResults[0].error.message", "contains": "is a GDL object panel" } ]
           ]
         }
       ]
@@ -186,15 +185,15 @@
       "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
       "expectAny": [
         {
-          "name": "accepted: the panel class has the outer surface and is 45 mm thick; refused: nothing was written, it is still 31 mm thick",
+          "name": "generic: the panel class has the outer surface and is 45 mm thick; GDL object panel: nothing was written, it is still 31 mm thick",
           "cases": [
             [
-              { "expr": "${outerOk}", "eq": 1 },
+              { "expr": "${gdl}", "eq": 0 },
               { "path": "detailsOfElements[0].details.panelClasses[0].outerSurfaceId.guid", "eq": "${surf}" },
               { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.045 }
             ],
             [
-              { "expr": "${outerOk}", "eq": 0 },
+              { "expr": "${gdl}", "eq": 1 },
               { "path": "detailsOfElements[0].details.panelClasses[0].outerSurfaceId.guid", "ne": "${surf}" },
               { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.031 }
             ]

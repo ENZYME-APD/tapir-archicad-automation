@@ -4233,7 +4233,8 @@ static void AddCurtainWallClasses (const API_Element& elem, GS::ObjectState& typ
                 "classIndex", static_cast<Int32> (APICWPanelClass_FirstCustomClass + i),
                 "className", GS::UniString (panelClass.className),
                 "thickness", panelClass.thickness,
-                "isDefault", panelClass.defaultSubElem);
+                "isDefault", panelClass.defaultSubElem,
+                "isGdlObjectPanel", panelClass.objectType == APICWPaObjectType_GDL);
             const auto addSurface = [&panelClassOS] (const char* key, const API_OverriddenAttribute& surface) {
                 API_AttributeIndex index = ACAPI_CreateAttributeIndex (0);
                 if (GetOverriddenAttribute (surface, index)) {

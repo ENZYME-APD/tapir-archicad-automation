@@ -18697,6 +18697,10 @@
                 "type": "boolean",
                 "description": "Whether this is the default panel class of the curtain wall (API_CWPanelType::defaultSubElem). Read only."
             },
+            "isGdlObjectPanel": {
+                "type": "boolean",
+                "description": "Whether the panels of the class are GDL object panels (API_CWPanelType::objectType is APICWPaObjectType_GDL) rather than generic panels. Their surfaces come from the library part, so ModifyCurtainWallClasses refuses a surface for such a class. Read only."
+            },
             "outerSurfaceId": {
                 "$ref": "#/AttributeId",
                 "description": "The surface on the outer side of the panels (API_CWPanelType::outerSurfaceMaterial). Omitted when the class does not override it, so the panels show the surface of their building material."

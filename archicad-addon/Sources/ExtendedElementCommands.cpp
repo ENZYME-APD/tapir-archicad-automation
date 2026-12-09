@@ -23261,7 +23261,7 @@ GS::Optional<GS::UniString> ModifyCurtainWallClassesCommand::GetInputParametersS
                         },
                         "panelClasses": {
                             "type": "array",
-                            "description": "Panel classes to change, each picked by classIndex or className (when both are given they must name the same class). The surfaces of a panel class that is a GDL object panel come from its library part: Archicad does not keep a surface set on it, so a surface for such a class is refused before anything is written; its thickness can still be changed.",
+                            "description": "Panel classes to change, each picked by classIndex or className (when both are given they must name the same class). The surfaces of a panel class that is a GDL object panel (isGdlObjectPanel in GetDetailsOfElements) come from its library part: Archicad does not keep a surface set on it, so a surface for such a class is refused before anything is written; its thickness can still be changed.",
                             "items": {
                                 "type": "object",
                                 "properties": {
@@ -23460,8 +23460,9 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
         };
         // A GDL object panel takes its surfaces from its library part: Archicad accepts a surface
         // override on its class but keeps none of them (#3895, the German templates' 'Glasscheibe'),
-        // so it is refused before anything is written.
-        if (panelClass.objectType == APICWPaObjectType_GDL || panelClass.hasSymbol) {
+        // so it is refused before anything is written. Only objectType tells: hasSymbol is set for a
+        // generic panel class too, as every panel class has a library part.
+        if (panelClass.objectType == APICWPaObjectType_GDL) {
             for (const auto& field : surfaceFields) {
                 if (classItem.Contains (field.fieldName)) {
                     return CreateFailedExecutionResult (APIERR_BADPARS, GS::UniString::Printf ("panelClasses[%u]: ", k) + GS::UniString ("panel class '") + GS::UniString (panelClass.className) +
@@ -23614,7 +23615,7 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
                     addNotKept (GS::UniString (surfaceCheck.label) + GS::UniString::Printf (" (reads surface %d)", static_cast<int> (GetAttributeIndex (actualSurface))));
                 }
             }
-            const GS::UniString panelKind = (actual.objectType == APICWPaObjectType_GDL || actual.hasSymbol) ? GS::UniString ("a GDL object panel") : GS::UniString ("a generic panel");
+            const GS::UniString panelKind = actual.objectType == APICWPaObjectType_GDL ? GS::UniString ("a GDL object panel") : GS::UniString ("a generic panel");
             return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Panel class '") + GS::UniString (expected.className) + GS::UniString ("' (") + panelKind +
                 GS::UniString (") did not keep its ") + notKept + GS::UniString (": Archicad accepted the change but did not apply it."));
         }
