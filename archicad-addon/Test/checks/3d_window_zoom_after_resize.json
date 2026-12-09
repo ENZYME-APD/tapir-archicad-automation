@@ -1,5 +1,5 @@
 {
-  "title": "Set3DWindowSettings keeps the zoom of the 3D window when it resizes it, read back in a later call (#3831)",
+  "title": "Set3DWindowSettings: the zoom of the 3D window after a resize, read back in a later call; Get3DWindowSettings does not change the window (#3831)",
   "minTapir": "1.8.1",
   "steps": [
     {
@@ -91,20 +91,6 @@
       ]
     },
     {
-      "id": "case 3 (reported): the zoom set again",
-      "command": "Set3DWindowSettings",
-      "creates": false,
-      "params": {
-        "zoomScaleX": 0.5,
-        "zoomScaleY": 0.5,
-        "zoomDispX": 0.25,
-        "zoomDispY": -0.25
-      },
-      "expect": [
-        { "path": "zoomDispX", "approx": 0.25, "tol": 1e-6, "name": "answer: zoomDispX" }
-      ]
-    },
-    {
       "id": "case 3 (reported): a new size 720 x 540",
       "command": "Set3DWindowSettings",
       "creates": false,
@@ -114,11 +100,57 @@
       },
       "expect": [
         { "path": "hSize", "eq": 720, "name": "answer: hSize" },
-        { "path": "zoomDispX", "approx": 0.25, "tol": 1e-6, "name": "answer: zoomDispX kept" }
+        { "path": "zoomDispX", "approx": 0.25, "tol": 1e-6, "name": "answer: zoomDispX kept in the call" }
       ]
     },
     {
-      "id": "case 3 (reported): read the zoom in the next call",
+      "id": "case 3: Get3DWindowSettings does not change the window: two reads give the same zoom",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "save": {
+        "zx3": "zoomScaleX",
+        "dx3": "zoomDispX",
+        "dy3": "zoomDispY"
+      },
+      "expect": [
+        { "path": "hSize", "eq": 720 },
+        { "path": "vSize", "eq": 540 }
+      ]
+    },
+    {
+      "id": "case 3: the second read",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "save": {
+        "zx3b": "zoomScaleX",
+        "dx3b": "zoomDispX",
+        "dy3b": "zoomDispY"
+      },
+      "expect": [
+        { "expr": "${zx3b} - ${zx3}", "approx": 0, "tol": 1e-9, "name": "zoomScaleX as the first read" },
+        { "expr": "${dx3b} - ${dx3}", "approx": 0, "tol": 1e-9, "name": "zoomDispX as the first read" },
+        { "expr": "${dy3b} - ${dy3}", "approx": 0, "tol": 1e-9, "name": "zoomDispY as the first read" }
+      ]
+    },
+    {
+      "id": "case 3: Archicad resets the zoom after a resize has answered (AC25-AC30, docs/limits), so the zoom is set in a call of its own",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": {
+        "zoomScaleX": 0.5,
+        "zoomScaleY": 0.5,
+        "zoomDispX": 0.25,
+        "zoomDispY": -0.25
+      },
+      "expect": [
+        { "path": "hSize", "eq": 720, "name": "answer: hSize kept" },
+        { "path": "zoomDispX", "approx": 0.25, "tol": 1e-6, "name": "answer: zoomDispX" }
+      ]
+    },
+    {
+      "id": "case 3: read the zoom in the next call",
       "command": "Get3DWindowSettings",
       "creates": false,
       "params": {},

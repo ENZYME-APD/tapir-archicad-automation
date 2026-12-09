@@ -95,6 +95,30 @@
       "params": {},
       "expect": [
         { "path": "hSize", "eq": 640 },
+        { "path": "vSize", "eq": 480 }
+      ]
+    },
+    {
+      "id": "the zoom set again in a call of its own after the resize (Archicad resets it after a resize has answered, AC25-AC30, see docs/limits)",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": {
+        "zoomScaleX": 0.5,
+        "zoomScaleY": 0.5,
+        "zoomDispX": 0.5,
+        "zoomDispY": -0.25
+      },
+      "expect": [
+        { "path": "zoomDispX", "approx": 0.5, "tol": 1e-6, "name": "answer: zoomDispX" }
+      ]
+    },
+    {
+      "id": "read the zoom after the resize",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "hSize", "eq": 640 },
         { "path": "vSize", "eq": 480 },
         { "path": "zoomDispX", "approx": 0.5, "tol": 1e-6, "name": "zoom kept" },
         { "path": "zoomDispY", "approx": -0.25, "tol": 1e-6, "name": "zoomDispY kept after the resize" },

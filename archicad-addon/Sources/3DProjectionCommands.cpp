@@ -1,7 +1,6 @@
 #include "3DProjectionCommands.hpp"
 #include "MigrationHelper.hpp"
 
-#include <chrono>
 #include <cmath>
 #include <cstring>
 
@@ -1734,70 +1733,19 @@ static GS::ObjectState Create3DWindowSettingsObjectState (const API_3DWindowInfo
         "zoomDispY", windowInfo.zoomDispY);
 }
 
-// Archicad resets the zoom of a resized 3D window only after Set3DWindowSettings returned (seen
-// in Archicad 28 and 30): the zoom it applied again after the resize was answered, but the next call read it back reset
-// (#3831), while a zoom set in a later call stays. So Set3DWindowSettings remembers the size and
-// the zoom of its resize, and the next Get3DWindowSettings or Set3DWindowSettings applies that
-// zoom again once, while the window still has that size. Only a call that follows the resize
-// within PendingWindow3DZoomLifetime does, so a zoom a user makes by hand later is never
-// replaced, and a call that finds the zoom kept writes nothing to the window.
-static constexpr std::chrono::seconds PendingWindow3DZoomLifetime (5);
-
-struct PendingWindow3DZoom {
-    bool   pending = false;
-    std::chrono::steady_clock::time_point resized;
-    short  hSize = 0;
-    short  vSize = 0;
-    double zoomScaleX = 0.0;
-    double zoomScaleY = 0.0;
-    double zoomDispX = 0.0;
-    double zoomDispY = 0.0;
-};
-
-static PendingWindow3DZoom pendingWindow3DZoom;
-
-static void RememberWindow3DZoomOfResize (const API_3DWindowInfo& windowInfo)
+// Archicad 28 and 30 reset the zoom of a resized 3D window after Set3DWindowSettings has
+// answered (#3831): the zoom the command applies again after the resize reads back kept in the
+// same call, and the next call reads it reset (the scale fitted to the window). ACAPI_View_Rebuild
+// (5b096ff86) or ACAPI_View_Redraw after the resize did not change that (AC30). Tapir does not write the zoom again in a
+// later call (Get3DWindowSettings never changes the window); the schema tells to set the zoom in a
+// call of its own after a resize, and docs/limits has the row.
+static bool SameWindow3DValue (double a, double b)
 {
-    pendingWindow3DZoom.pending = true;
-    pendingWindow3DZoom.resized = std::chrono::steady_clock::now ();
-    pendingWindow3DZoom.hSize = windowInfo.hSize;
-    pendingWindow3DZoom.vSize = windowInfo.vSize;
-    pendingWindow3DZoom.zoomScaleX = windowInfo.zoomScaleX;
-    pendingWindow3DZoom.zoomScaleY = windowInfo.zoomScaleY;
-    pendingWindow3DZoom.zoomDispX = windowInfo.zoomDispX;
-    pendingWindow3DZoom.zoomDispY = windowInfo.zoomDispY;
-}
-
-// Applies the remembered zoom to windowInfo (the current settings) and to the 3D window.
-static GSErrCode ApplyPendingWindow3DZoom (API_3DWindowInfo& windowInfo)
-{
-    if (!pendingWindow3DZoom.pending) {
-        return NoError;
+    double scale = std::fabs (a) > std::fabs (b) ? std::fabs (a) : std::fabs (b);
+    if (scale < 1.0) {
+        scale = 1.0;
     }
-    pendingWindow3DZoom.pending = false;
-    if (std::chrono::steady_clock::now () - pendingWindow3DZoom.resized > PendingWindow3DZoomLifetime) {
-        return NoError;
-    }
-    if (windowInfo.hSize != pendingWindow3DZoom.hSize || windowInfo.vSize != pendingWindow3DZoom.vSize) {
-        return NoError;
-    }
-    if (windowInfo.zoomScaleX == pendingWindow3DZoom.zoomScaleX && windowInfo.zoomScaleY == pendingWindow3DZoom.zoomScaleY &&
-        windowInfo.zoomDispX == pendingWindow3DZoom.zoomDispX && windowInfo.zoomDispY == pendingWindow3DZoom.zoomDispY) {
-        return NoError;
-    }
-
-    API_3DWindowInfo zoomInfo = windowInfo;
-    zoomInfo.setWindowSize = false;
-    zoomInfo.setZoom = true;
-    zoomInfo.zoomScaleX = pendingWindow3DZoom.zoomScaleX;
-    zoomInfo.zoomScaleY = pendingWindow3DZoom.zoomScaleY;
-    zoomInfo.zoomDispX = pendingWindow3DZoom.zoomDispX;
-    zoomInfo.zoomDispY = pendingWindow3DZoom.zoomDispY;
-    GSErrCode err = ACAPI_View_Change3DWindowSets (&zoomInfo);
-    if (err != NoError) {
-        return err;
-    }
-    return ACAPI_View_Get3DWindowSets (&windowInfo);
+    return std::fabs (a - b) <= 1e-6 * scale;
 }
 
 Get3DWindowSettingsCommand::Get3DWindowSettingsCommand () :
@@ -1820,10 +1768,6 @@ GS::ObjectState Get3DWindowSettingsCommand::Execute (const GS::ObjectState& /*pa
     GSErrCode err = ACAPI_View_Get3DWindowSets (&windowInfo);
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to get the 3D window settings.");
-    }
-    err = ApplyPendingWindow3DZoom (windowInfo);
-    if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to apply again the zoom the last resize of the 3D window reset.");
     }
 
     return Create3DWindowSettingsObjectState (windowInfo);
@@ -1893,10 +1837,6 @@ GS::ObjectState Set3DWindowSettingsCommand::Execute (const GS::ObjectState& para
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to get the current 3D window settings.");
     }
-    err = ApplyPendingWindow3DZoom (windowInfo);
-    if (err != NoError) {
-        return CreateErrorResponse (err, "Failed to apply again the zoom the last resize of the 3D window reset.");
-    }
     windowInfo.setWindowSize = false;
     windowInfo.setZoom = false;
 
@@ -1956,8 +1896,6 @@ GS::ObjectState Set3DWindowSettingsCommand::Execute (const GS::ObjectState& para
         }
         windowInfo.setWindowSize = false;
         windowInfo.setZoom = true;
-        // See PendingWindow3DZoom: the next call applies this zoom again.
-        RememberWindow3DZoomOfResize (windowInfo);
     }
 
     err = ACAPI_View_Change3DWindowSets (&windowInfo);
@@ -1969,6 +1907,35 @@ GS::ObjectState Set3DWindowSettingsCommand::Execute (const GS::ObjectState& para
     err = ACAPI_View_Get3DWindowSets (&newWindowInfo);
     if (err != NoError) {
         return CreateErrorResponse (err, "The 3D window settings were changed, but reading them back failed.");
+    }
+
+    // Read back every value that was given: one Archicad did not keep is an error, not success.
+    GS::Array<GS::UniString> notKept;
+    const auto checkSize = [&] (const char* name, short read) {
+        Int32 value = 0;
+        if (parameters.Get (name, value) && value != read) {
+            notKept.Push (GS::UniString::Printf ("%s (set %d, read back %d)", name, static_cast<int> (value), static_cast<int> (read)));
+        }
+    };
+    const auto checkZoom = [&] (const char* name, double read) {
+        double value = 0.0;
+        if (parameters.Get (name, value) && !SameWindow3DValue (value, read)) {
+            notKept.Push (GS::UniString::Printf ("%s (set %g, read back %g)", name, value, read));
+        }
+    };
+    checkSize ("hSize", newWindowInfo.hSize);
+    checkSize ("vSize", newWindowInfo.vSize);
+    checkZoom ("zoomScaleX", newWindowInfo.zoomScaleX);
+    checkZoom ("zoomScaleY", newWindowInfo.zoomScaleY);
+    checkZoom ("zoomDispX", newWindowInfo.zoomDispX);
+    checkZoom ("zoomDispY", newWindowInfo.zoomDispY);
+    if (!notKept.IsEmpty ()) {
+        GS::UniString message ("Archicad did not keep these 3D window settings:");
+        for (UIndex i = 0; i < notKept.GetSize (); ++i) {
+            message += (i == 0 ? " " : ", ") + notKept[i];
+        }
+        message += ".";
+        return CreateErrorResponse (APIERR_GENERAL, message);
     }
 
     return Create3DWindowSettingsObjectState (newWindowInfo);
