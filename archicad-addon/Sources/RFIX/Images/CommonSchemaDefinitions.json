@@ -30352,7 +30352,11 @@
             },
             "parentId": {
                 "type": "string",
-                "description": "The parent subtype of the new library part: its unique ID ('{main}-{revision}') or its main GUID, as GetAvailableLibraryParts reports it. Either parentId or parentName is required. The General GDL Object (the root subtype) cannot be the parent: use the Model Element or one of its subtypes."
+                "description": "The parent subtype of the new library part: its unique ID ('{main}-{revision}') or its main GUID, as GetAvailableLibraryParts reports it. Either parentId or parentName is required. The General GDL Object (the root subtype) cannot be the parent: use the Model Element or one of its subtypes. The parent must be a subtype template (isSubtype): a part below another part is saved without a unique ID, so it is refused."
+            },
+            "isSubtype": {
+                "type": "boolean",
+                "description": "Optional, false by default. When true, the new library part is a subtype template, so other library parts can be made below it (parentId or parentName) (a parent must be one)."
             },
             "parentName": {
                 "type": "string",

@@ -104,6 +104,11 @@ const LibraryPartScriptSection* FindLibraryPartScriptSection (const GS::UniStrin
 // " (<text of the error>)", or empty when the error has no text.
 GS::UniString GetResultErrorText (const ACAPI::Error& error);
 
+// Whether a GSMObject read failed because the file of the library part has no such section (Archicad
+// answers "The .gsm file doesn't contain ..." with APIERR_NOLIB or APIERR_NOLIBSECT, measured in
+// Archicad 29 and 30).
+bool IsMissingLibraryPartSectionError (const ACAPI::Error& error);
+
 // The loaded library part with the file name name. GetLibPartByName needs the file extension; a name
 // without it (the library part name GetGDLParametersOfLibraryParts takes) is also found as name + ".gsm",
 // and name is then set to that file name. Failing that, a part whose file name or document name is name

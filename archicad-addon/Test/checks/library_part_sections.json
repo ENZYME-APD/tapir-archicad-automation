@@ -12,7 +12,7 @@
         "libraryParts": [
           {
             "name": "TapirCheckSections",
-            "parentName": "Model Element",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "path": "TapirCheckLibSections/TapirCheckSections.gsm",
             "a": 0.6,
             "b": 0.4,
@@ -49,7 +49,7 @@
         "libraryParts": [
           {
             "name": "TapirCheckSections",
-            "parentName": "Model Element",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "path": "TapirCheckLibSections/TapirCheckSections.gsm",
             "masterScript": "tapirMaster = 99"
           }
@@ -147,10 +147,18 @@
       ]
     },
     {
+      "id": "the part after the update, by its name: the update loads the libraries again, which can change its index",
+      "command": "GetLibraryPartTypeDetails",
+      "creates": false,
+      "params": { "libraryParts": [{ "name": "TapirCheckSections" }] },
+      "save": { "idxUpdated": "libraryParts[0].index" },
+      "expect": [{ "path": "libraryParts[0].fileName", "eq": "TapirCheckSections.gsm", "name": "found by its name" }]
+    },
+    {
       "id": "master script after the update",
       "command": "GetLibraryPartSection",
       "creates": false,
-      "params": { "index": "${idx}", "sectionType": "1DSC" },
+      "params": { "index": "${idxUpdated}", "sectionType": "1DSC" },
       "expect": [
         { "path": "content", "contains": "tapirMaster = 2", "name": "new master script" }
       ]
@@ -159,7 +167,7 @@
       "id": "3D script after the update",
       "command": "GetLibraryPartSection",
       "creates": false,
-      "params": { "index": "${idx}", "sectionType": "3DSC" },
+      "params": { "index": "${idxUpdated}", "sectionType": "3DSC" },
       "expect": [
         { "path": "content", "contains": "BLOCK A, B, 2", "name": "new 3D script" }
       ]
@@ -168,7 +176,7 @@
       "id": "2D script after the update",
       "command": "GetLibraryPartSection",
       "creates": false,
-      "params": { "index": "${idx}", "sectionType": "2DSC" },
+      "params": { "index": "${idxUpdated}", "sectionType": "2DSC" },
       "expect": [
         { "path": "content", "contains": "RECT2 0, 0, A, B", "name": "2D script not given, so unchanged" }
       ]
@@ -177,7 +185,7 @@
       "id": "UI script after the update",
       "command": "GetLibraryPartSection",
       "creates": false,
-      "params": { "index": "${idx}", "sectionType": "UISC" },
+      "params": { "index": "${idxUpdated}", "sectionType": "UISC" },
       "expect": [
         { "path": "error", "exists": true, "name": "the refused UI script was not added" }
       ]
@@ -204,7 +212,7 @@
         "libraryParts": [
           {
             "name": "TapirCheckSections",
-            "parentName": "Model Element",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "path": "TapirCheckLibSections/TapirCheckSections.gsm",
             "masterScript": "tapirMaster = 3"
           }

@@ -2565,6 +2565,13 @@ GS::Optional<GS::UniString> GetGDLParametersOfLibraryPartsCommand::GetInputParam
             "items": {
                 "$ref": "#/LibraryPartGDLParameterQuery"
             }
+        },
+        "parameterNames": {
+            "type": "array",
+            "description": "Optional. Only the parameters with these GDL variable names are returned (case-insensitive), in the order of the library part, as GetGDLParametersOfElements does. A name a library part does not have is left out. All parameters are returned when it is not given, the ones a subtype inherits from its parents included.",
+            "items": {
+                "type": "string"
+            }
         }
     },
     "additionalProperties": false,
@@ -2609,6 +2616,8 @@ GS::ObjectState GetGDLParametersOfLibraryPartsCommand::Execute (const GS::Object
 {
     GS::Array<GS::ObjectState> libraryParts;
     parameters.Get ("libraryParts", libraryParts);
+    GS::Array<GS::UniString> requestedNames;
+    const GS::Array<GS::UniString>* parameterNames = parameters.Get ("parameterNames", requestedNames) ? &requestedNames : nullptr;
 
     GS::ObjectState response;
     const auto& libPartParametersListAdder = response.AddList<GS::ObjectState> ("gdlParametersOfLibraryParts");
@@ -2670,7 +2679,7 @@ GS::ObjectState GetGDLParametersOfLibraryPartsCommand::Execute (const GS::Object
         const auto& parameterListAdder = libPartParameters.AddList<GS::ObjectState> ("parameters");
         for (GSIndex ii = 0; ii < nParams; ++ii) {
             const API_AddParType& libPartParam = (*addPars)[ii];
-            if (libPartParam.typeID == APIParT_Separator) {
+            if (libPartParam.typeID == APIParT_Separator || !IsRequestedParameter (parameterNames, libPartParam.name)) {
                 continue;
             }
 

@@ -359,6 +359,11 @@ GS::ObjectState GetLibraryPartPicturesCommand::Execute (const GS::ObjectState& p
         // A GDL picture section that cannot be read does not lose the pictures that could be read:
         // its list is left out and the error is returned next to the other pictures.
         const auto AddPicturesOrError = [&] (const auto& pictures, const char* key, const char* errorKey, const GS::UniString& what) {
+            if (pictures.IsErr () && IsMissingLibraryPartSectionError (pictures.UnwrapErr ())) {
+                // A part without GDL pictures: Archicad says its file has no such section.
+                response.AddList<GS::UniString> (key);
+                return;
+            }
             if (pictures.IsErr ()) {
                 const GS::UniString errorText (pictures.UnwrapErr ().text.c_str ());
                 response.Add (errorKey, GS::UniString ("Failed to get the " + what + " of the library part '" + name + "'" + (errorText.IsEmpty () ? GS::UniString () : GS::UniString (" (" + errorText + ")")) + "."));
@@ -817,13 +822,17 @@ GS::ObjectState CreateLibraryPartCommand::Execute (const GS::ObjectState& parame
         return CreateErrorResponse (APIERR_BADPARS, "The folder of the given path does not exist.");
     }
 
-    return WithGSMObject (ancestorSubtype, false, [&] (auto& ancestorObject) -> GS::ObjectState {
+    // The libraries are loaded again only after WithGSMObject returned, when the GSM object of the
+    // ancestor it holds is released.
+    bool created = false;
+    bool isLoaded = false;
+    GS::ObjectState response = WithGSMObject (ancestorSubtype, false, [&] (auto& ancestorObject) -> GS::ObjectState {
         auto libraryManager = ACAPI::Library::GetLibraryManager ();
         if (libraryManager.IsErr ()) {
             return CreateErrorResponse (libraryManager.UnwrapErr ().kind, "Failed to get the Library Manager.");
         }
 
-        GS::ObjectState response;
+        GS::ObjectState result;
         ACAPI_CallUndoableCommand ("Create Library Part", [&]() -> GSErrCode {
             auto newObject = GSMObject::CreateNew (fileLocation, ancestorObject.Unwrap ());
             if (newObject.IsErr ()) {
@@ -833,46 +842,52 @@ GS::ObjectState CreateLibraryPartCommand::Execute (const GS::ObjectState& parame
                     errorMessage += " (" + errorText + ")";
                 }
                 errorMessage += ". The ancestorSubtype must be a subtype.";
-                response = CreateErrorResponse (newObject.UnwrapErr ().kind, errorMessage);
+                result = CreateErrorResponse (newObject.UnwrapErr ().kind, errorMessage);
                 return NoError;
             }
-
-            const bool isLoaded = !libraryManager->GetLibPartByGSMObject (newObject.Unwrap ()).IsErr ();
-            response.Add ("isLoaded", isLoaded);
-            if (!isLoaded) {
-                return NoError;
-            }
-
-            // The index, name and guid are read with the C API, finding the part by its file location.
-            Int32 partCount = 0;
-            if (ACAPI_LibraryPart_GetNum (&partCount) != NoError) {
-                return NoError;
-            }
-            for (Int32 i = partCount; i >= 1; --i) {
-                API_LibPart libPart = {};
-                libPart.index = i;
-                if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
-                    continue;
-                }
-                const bool found = libPart.location != nullptr && *libPart.location == fileLocation;
-                if (found) {
-                    response.Add ("libraryPart", GS::ObjectState (
-                        "guid", GS::UnID (libPart.ownUnID).GetMainGuid ().ToUniString (),
-                        "index", static_cast<Int32> (libPart.index),
-                        "documentName", GS::UniString (libPart.docu_UName),
-                        "fileName", GS::UniString (libPart.file_UName)));
-                }
-                delete libPart.location;
-                libPart.location = nullptr;
-                if (found) {
-                    break;
-                }
-            }
+            created = true;
+            isLoaded = !libraryManager->GetLibPartByGSMObject (newObject.Unwrap ()).IsErr ();
             return NoError;
         });
-
-        return response;
+        return result;
     });
+    if (!created) {
+        return response;
+    }
+
+    // Archicad does not load a file made in a loaded library folder (the embedded library, too) until
+    // the libraries are loaded again (measured in Archicad 30).
+    if (!isLoaded) {
+        ACAPI_ProjectOperation_ReloadLibraries ();
+    }
+
+    // The index, name and guid are read with the C API, finding the part by its file location.
+    Int32 partCount = 0;
+    if (ACAPI_LibraryPart_GetNum (&partCount) == NoError) {
+        for (Int32 i = partCount; i >= 1; --i) {
+            API_LibPart libPart = {};
+            libPart.index = i;
+            if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
+                continue;
+            }
+            const bool found = libPart.location != nullptr && *libPart.location == fileLocation;
+            if (found) {
+                isLoaded = true;
+                response.Add ("libraryPart", GS::ObjectState (
+                    "guid", GS::UnID (libPart.ownUnID).GetMainGuid ().ToUniString (),
+                    "index", static_cast<Int32> (libPart.index),
+                    "documentName", GS::UniString (libPart.docu_UName),
+                    "fileName", GS::UniString (libPart.file_UName)));
+            }
+            delete libPart.location;
+            libPart.location = nullptr;
+            if (found) {
+                break;
+            }
+        }
+    }
+    response.Add ("isLoaded", isLoaded);
+    return response;
 #else
     UNUSED_PARAMETER (parameters);
     return CreateErrorResponse (APIERR_NOTSUPPORTED, "This command requires Archicad 28 or newer.");
