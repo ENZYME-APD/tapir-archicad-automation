@@ -18734,7 +18734,7 @@ GS::Optional<GS::UniString> SetOpeningDetailsCommand::GetInputParametersSchema (
                         },
                         "transformation": {
                             "type": "array",
-                            "description": "A transformation applied to the opening's geometry: a 3x4 matrix of 12 numbers, row by row, the 4th, 8th and 12th numbers being the translation along X, Y and Z. For example [1,0,0,1, 0,1,0,0, 0,0,1,0] is a translation by 1 along X. The matrix goes to Archicad as it is, and Archicad refuses a 3x3 part that is not orthogonal or that scales with the error 'Can transform only with ortogonal matrix with no scaling.' Archicad 29 has also been reported to refuse a pure translation with that error (#2957); the cause is not known yet.",
+                            "description": "A transformation applied to the opening's geometry: a 3x4 matrix of 12 numbers, row by row, the 4th, 8th and 12th numbers being the translation along X, Y and Z. For example [1,0,0,1, 0,1,0,0, 0,0,1,0] is a translation by 1 along X. The matrix goes to Archicad as it is, and Archicad refuses a 3x3 part that is not orthogonal or that scales with the error 'Can transform only with ortogonal matrix with no scaling.'",
                             "items": { "type": "number" },
                             "minItems": 12,
                             "maxItems": 12
@@ -18993,8 +18993,11 @@ static GS::ObjectState SetOpeningDetails (const GS::ObjectState& data)
     }
 
     std::optional<API_Tranmat> transformation;
+    // Read with GetDoubleList: ObjectState::Get into GS::Array<double> takes the bit pattern of an
+    // integer item (the 1 and 0 of a matrix written by hand) as a double, so Archicad was given
+    // 4.9e-324 for 1 and refused even a pure translation as not orthogonal (#2957, #3947).
     GS::Array<double> transformationValues;
-    if (data.Get ("transformation", transformationValues)) {
+    if (GetDoubleList (data, "transformation", transformationValues)) {
         if (transformationValues.GetSize () != 12) {
             return CreateFailedExecutionResult (APIERR_BADPARS, "The 'transformation' must have 12 numbers.");
         }
