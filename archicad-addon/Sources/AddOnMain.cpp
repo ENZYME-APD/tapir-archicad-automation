@@ -3873,6 +3873,10 @@ GSErrCode Initialize (void)
             scriptUICommands, "1.5.4",
             "Retrieves and clears the result last submitted from a Script UI window's page (via window.ACAPI.SubmitResult), if any, and reports whether the window is still open, so a waiting script can stop when the user closes it. The window is picked by uiId or scriptId; without them the first window is used."
         );
+        err |= RegisterCommand<ShowScriptProgressCommand> (
+            scriptUICommands, "2.2.1",
+            "Shows a script's progress in the Tapir Palette between its commands: a ring with the percentage of done out of total (spinning without a total) over the Run button, the given text in place of the script pop-up, and a red Stop button over the star. It answers stopRequested once the user clicks Stop, so the script can stop at a safe point; end puts the palette's buttons back. Nothing is shown while the palette is closed. A long Tapir command the script runs shows its own progress in the same ring and gives it back."
+        );
         err |= RegisterCommand<OpenSettingsDialogCommand> (
             scriptUICommands, "2.0.0",
             "Opens Archicad's settings dialog of the selected elements or the current tool (Archicad 28 and later), or the default settings dialog of the given element type, waits for the user and reports whether the dialog was closed with OK or Cancel."

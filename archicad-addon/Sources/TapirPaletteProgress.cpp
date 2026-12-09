@@ -59,7 +59,8 @@ public:
 protected:
     virtual void UserItemUpdate (const DG::UserItemUpdateEvent& ev) override
     {
-        const CommandProgressState& state = palette.commandProgress;
+        // A running command's progress covers the script's while the command runs.
+        const CommandProgressState& state = palette.commandProgress.shown ? palette.commandProgress : palette.scriptProgress;
         NewDisplay::UserItemUpdateNativeContext context (ev);
         if (ev.GetSource () == &palette.progressTextItem) {
             const float width = palette.progressTextItem.GetClientWidth ();
@@ -106,6 +107,29 @@ protected:
         }
     }
 
+    // A click while no command runs: on the Stop button of a script's progress it asks the script to stop (the next
+    // ShowScriptProgress answers stopRequested). A progress no script updated for a minute is left over from a script
+    // that ended without saying so, so Stop then takes it away at once.
+    virtual void UserItemMouseDown (const DG::UserItemMouseDownEvent& ev, bool* processed) override
+    {
+        if (ev.GetSource () != &palette.progressRingItem || palette.commandProgress.shown || !palette.scriptProgress.shown) {
+            return;
+        }
+        if (ev.GetMouseOffset ().GetX () < palette.progressRingItem.GetClientWidth () / 2) {
+            return;   // the ring, not the Stop button
+        }
+        if (processed != nullptr) {
+            *processed = true;
+        }
+        constexpr std::chrono::seconds LeftOver (60);
+        if (std::chrono::steady_clock::now () - palette.scriptProgressUpdated > LeftOver) {
+            EndScriptProgress ();
+            return;
+        }
+        palette.scriptProgress.stopped = true;
+        palette.progressRingItem.Redraw ();
+    }
+
 private:
     TapirPalette& palette;
 };
@@ -142,11 +166,7 @@ bool TapirPalette::ShowCommandProgress (const GS::UniString& text, double fracti
     ++state.spinStep;
     if (!state.shown) {
         state.shown = true;
-        palette.scriptSelectionPopUp.Hide ();
-        palette.runScriptButton.Hide ();
-        palette.favouriteButton.Hide ();
-        palette.progressTextItem.Show ();
-        palette.progressRingItem.Show ();
+        palette.ShowProgressItems ();
     }
     palette.progressTextItem.Redraw (true, true);
     palette.progressRingItem.Redraw (true, true);
@@ -165,11 +185,69 @@ void TapirPalette::EndCommandProgress ()
     }
     state = CommandProgressState ();
     palette.commandProgressEnded = std::chrono::steady_clock::now ();
-    palette.progressTextItem.Hide ();
-    palette.progressRingItem.Hide ();
-    palette.scriptSelectionPopUp.Show ();
-    palette.runScriptButton.Show ();
-    palette.favouriteButton.Show ();
+    if (palette.scriptProgress.shown) {
+        // Back to the script's progress, which the command covered.
+        palette.progressTextItem.Redraw ();
+        palette.progressRingItem.Redraw ();
+    } else {
+        palette.RestoreProgressItems ();
+    }
+}
+
+void TapirPalette::ShowProgressItems ()
+{
+    scriptSelectionPopUp.Hide ();
+    runScriptButton.Hide ();
+    favouriteButton.Hide ();
+    progressTextItem.Show ();
+    progressRingItem.Show ();
+}
+
+void TapirPalette::RestoreProgressItems ()
+{
+    progressTextItem.Hide ();
+    progressRingItem.Hide ();
+    scriptSelectionPopUp.Show ();
+    runScriptButton.Show ();
+    favouriteButton.Show ();
+}
+
+bool TapirPalette::ShowScriptProgress (const GS::UniString& text, double fraction, bool& stopRequested)
+{
+    stopRequested = false;
+    if (!HasInstance () || !instance->IsVisible ()) {
+        return false;
+    }
+    TapirPalette& palette = *instance;
+    CommandProgressState& state = palette.scriptProgress;
+    stopRequested = state.shown && state.stopped;
+    state.text = text;
+    state.fraction = fraction;
+    ++state.spinStep;
+    palette.scriptProgressUpdated = std::chrono::steady_clock::now ();
+    if (!state.shown) {
+        state.shown = true;
+        state.stopped = false;
+        if (!palette.commandProgress.shown) {
+            palette.ShowProgressItems ();
+        }
+    }
+    // No command keeps the main thread between a script's commands, so a normal repaint follows at once.
+    palette.progressTextItem.Redraw ();
+    palette.progressRingItem.Redraw ();
+    return true;
+}
+
+void TapirPalette::EndScriptProgress ()
+{
+    if (!HasInstance () || !instance->scriptProgress.shown) {
+        return;
+    }
+    TapirPalette& palette = *instance;
+    palette.scriptProgress = CommandProgressState ();
+    if (!palette.commandProgress.shown) {
+        palette.RestoreProgressItems ();
+    }
 }
 
 bool TapirPalette::GetStopButtonScreenRect (double& left, double& top, double& right, double& bottom)
