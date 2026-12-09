@@ -9159,14 +9159,16 @@ GSSize GetRailingMemoCount (const ComponentType* components)
 
 // The components of a memo array owned by the segment itself or by one of the given patterns of
 // the segment: the DevKit names the segment as the owner of a panel, and a pattern as the owner of
-// an inner post and a baluster set, so both are accepted.
+// an inner post and a baluster set, so both are accepted. Where Archicad gives the railing itself
+// in the owner field (Archicad 30), the component's parent in the hierarchy is asked instead.
 template <typename ComponentType>
 GS::Array<GS::ObjectState> GetRailingSegmentComponents (const ComponentType* components, const API_Guid& segmentGuid, const GS::HashSet<API_Guid>& segmentPatterns)
 {
     GS::Array<GS::ObjectState> ids;
     const GSSize count = GetRailingMemoCount (components);
     for (GSSize i = 0; i < count; ++i) {
-        if (components[i].owner == segmentGuid || segmentPatterns.Contains (components[i].owner)) {
+        const API_Guid owner = GetRailingComponentOwner (components[i].head, components[i].owner);
+        if (owner == segmentGuid || segmentPatterns.Contains (owner)) {
             ids.Push (CreateElementIdObjectState (components[i].head.guid));
         }
     }
