@@ -323,16 +323,18 @@ jobs:
             fi
             # Open pull requests from this repository's branches labelled needs-test, as
             # test_bundle.yml takes them, whose head the combined build neither holds nor left out.
+            # With no combined build open (a person closed it, 9 Dec 2026), every one of them waits
+            # outside it: the runners hold their heads for the next combined build, which would
+            # otherwise come only with the 13-hour fallback above.
             pulls=$(gh api "repos/$REPO/pulls?state=open&per_page=100") || { echo "::warning::could not read the open pull requests"; exit 0; }
             outside=$(jq -r --arg repo "$REPO" '
               ([.[] | select(.head.ref == "test-bundle" and .user.login == "github-actions[bot]" and .head.repo.full_name == $repo)
                     | (.body // "") | capture("<!-- test-bundle: (?<m>[{].*?[}]) -->"; "s").m | fromjson][0]) as $bundle
-              | if $bundle == null then empty else
-                  .[] | select((.draft | not) and .head.repo.full_name == $repo and .head.ref != "test-bundle"
+              | ($bundle // {members: {}, left: []}) as $bundle
+              | .[] | select((.draft | not) and .head.repo.full_name == $repo and .head.ref != "test-bundle"
                                and ([.labels[].name] | index("needs-test")))
                       | .number as $n | select(($bundle.members[$n | tostring] // "") != .head.sha and (($bundle.left // []) | index($n) | not))
-                      | "\(.number) \(.head.sha)"
-                end' <<<"$pulls") || outside=""
+                      | "\(.number) \(.head.sha)"' <<<"$pulls") || outside=""
             waiting=""
             while read -r n sha; do
               [ -n "$n" ] || continue
