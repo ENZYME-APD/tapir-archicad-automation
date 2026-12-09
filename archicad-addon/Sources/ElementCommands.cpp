@@ -4204,6 +4204,21 @@ static void AddCurtainWallReferenceLine (const API_Element& elem, GS::ObjectStat
     }
 }
 
+// The surfaces a curtain wall panel or panel class overrides, as outerSurfaceId, innerSurfaceId and
+// edgeSurfaceId; one it does not override is left out.
+static void AddCurtainWallPanelSurfaces (const API_CWPanelType& panel, GS::ObjectState& os)
+{
+    const auto addSurface = [&os] (const char* key, const API_OverriddenAttribute& surface) {
+        API_AttributeIndex index = ACAPI_CreateAttributeIndex (0);
+        if (GetOverriddenAttribute (surface, index)) {
+            os.Add (key, CreateGuidObjectState (GetAttributeGuidFromIndex (API_MaterialID, index)));
+        }
+    };
+    addSurface ("outerSurfaceId", panel.outerSurfaceMaterial);
+    addSurface ("innerSurfaceId", panel.innerSurfaceMaterial);
+    addSurface ("edgeSurfaceId", panel.cutSurfaceMaterial);
+}
+
 // The custom frame classes and the panel classes of a curtain wall (cWallFrameDefaults and
 // cWallPanelDefaults), numbered as the frames, the panels and ModifyCurtainWallClasses number them.
 static void AddCurtainWallClasses (const API_Element& elem, GS::ObjectState& typeSpecificDetails)
@@ -4233,16 +4248,9 @@ static void AddCurtainWallClasses (const API_Element& elem, GS::ObjectState& typ
                 "classIndex", static_cast<Int32> (APICWPanelClass_FirstCustomClass + i),
                 "className", GS::UniString (panelClass.className),
                 "thickness", panelClass.thickness,
-                "isDefault", panelClass.defaultSubElem);
-            const auto addSurface = [&panelClassOS] (const char* key, const API_OverriddenAttribute& surface) {
-                API_AttributeIndex index = ACAPI_CreateAttributeIndex (0);
-                if (GetOverriddenAttribute (surface, index)) {
-                    panelClassOS.Add (key, CreateGuidObjectState (GetAttributeGuidFromIndex (API_MaterialID, index)));
-                }
-            };
-            addSurface ("outerSurfaceId", panelClass.outerSurfaceMaterial);
-            addSurface ("innerSurfaceId", panelClass.innerSurfaceMaterial);
-            addSurface ("edgeSurfaceId", panelClass.cutSurfaceMaterial);
+                "isDefault", panelClass.defaultSubElem,
+                "hasLibraryPart", panelClass.hasSymbol);
+            AddCurtainWallPanelSurfaces (panelClass, panelClassOS);
             panelClasses (panelClassOS);
         }
     }
@@ -6106,6 +6114,9 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("segmentIndex", elem.cwPanel.segmentID);
                 typeSpecificDetails.Add ("className", GS::UniString (elem.cwPanel.className));
                 typeSpecificDetails.Add ("classIndex", elem.cwPanel.classID == APICWPanelClass_Customized ? -1 : static_cast<Int32> (elem.cwPanel.classID));
+                typeSpecificDetails.Add ("thickness", elem.cwPanel.thickness);
+                typeSpecificDetails.Add ("hasLibraryPart", elem.cwPanel.hasSymbol);
+                AddCurtainWallPanelSurfaces (elem.cwPanel, typeSpecificDetails);
                 AddCurtainWallHomeStoryLevel (elem.cwPanel.owner, stories, typeSpecificDetails);
             } break;
 

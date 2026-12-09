@@ -23554,13 +23554,32 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
             return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad accepted the change but did not apply the frame contour of the frame class '") + GS::UniString (expected.className) + GS::UniString ("'."));
         }
     }
-    // Whether a panel or panel class has the thickness and the surfaces the item of its class set.
-    const auto panelApplied = [&differs] (const API_CWPanelType& actual, const API_CWPanelType& expected, const GS::ObjectState& classItem) {
-        API_AttributeIndex expectedSurface = ACAPI_CreateAttributeIndex (0);
-        return !differs (actual.thickness, expected.thickness) &&
-            (!classItem.Contains ("outerSurfaceId") || (GetOverriddenAttribute (expected.outerSurfaceMaterial, expectedSurface) && IsSameOverriddenAttribute (actual.outerSurfaceMaterial, expectedSurface))) &&
-            (!classItem.Contains ("innerSurfaceId") || (GetOverriddenAttribute (expected.innerSurfaceMaterial, expectedSurface) && IsSameOverriddenAttribute (actual.innerSurfaceMaterial, expectedSurface))) &&
-            (!classItem.Contains ("edgeSurfaceId") || (GetOverriddenAttribute (expected.cutSurfaceMaterial, expectedSurface) && IsSameOverriddenAttribute (actual.cutSurfaceMaterial, expectedSurface)));
+    // What of the thickness and the surfaces the item of its class set a panel or panel class does not
+    // have, as "the thickness, the outer surface"; empty when it has them all (#3867).
+    const auto panelNotApplied = [&differs] (const API_CWPanelType& actual, const API_CWPanelType& expected, const GS::ObjectState& classItem) {
+        GS::UniString missing;
+        const auto add = [&missing] (const char* what) {
+            if (!missing.IsEmpty ()) {
+                missing.Append (", ");
+            }
+            missing.Append (what);
+        };
+        if (differs (actual.thickness, expected.thickness)) {
+            add ("the thickness");
+        }
+        const struct { const char* fieldName; const char* what; const API_OverriddenAttribute& actualSurface; const API_OverriddenAttribute& expectedSurface; } surfaces[] = {
+            { "outerSurfaceId", "the outer surface", actual.outerSurfaceMaterial, expected.outerSurfaceMaterial },
+            { "innerSurfaceId", "the inner surface", actual.innerSurfaceMaterial, expected.innerSurfaceMaterial },
+            { "edgeSurfaceId",  "the edge surface",  actual.cutSurfaceMaterial,   expected.cutSurfaceMaterial }
+        };
+        for (const auto& surface : surfaces) {
+            API_AttributeIndex expectedSurface = ACAPI_CreateAttributeIndex (0);
+            if (classItem.Contains (surface.fieldName) &&
+                !(GetOverriddenAttribute (surface.expectedSurface, expectedSurface) && IsSameOverriddenAttribute (surface.actualSurface, expectedSurface))) {
+                add (surface.what);
+            }
+        }
+        return missing;
     };
     const UInt32 nCheckPanelClasses = checkMemo.cWallPanelDefaults != nullptr ? static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (checkMemo.cWallPanelDefaults)) / sizeof (API_CWPanelType)) : 0;
     for (UIndex k = 0; k < changedPanelClasses.GetSize (); ++k) {
@@ -23570,8 +23589,10 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
         }
         const API_CWPanelType& expected = memo.cWallPanelDefaults[position];
         const API_CWPanelType& actual = checkMemo.cWallPanelDefaults[position];
-        if (!panelApplied (actual, expected, panelClassItems[k])) {
-            return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad accepted the change but did not apply it to the panel class '") + GS::UniString (expected.className) + GS::UniString ("'."));
+        const GS::UniString notApplied = panelNotApplied (actual, expected, panelClassItems[k]);
+        if (!notApplied.IsEmpty ()) {
+            return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad accepted the change but the panel class '") + GS::UniString (expected.className) +
+                GS::UniString ("' did not keep ") + notApplied + GS::UniString (actual.hasSymbol ? " (its panels are library part objects)." : " (its panels are generic panels)."));
         }
     }
 
@@ -23598,7 +23619,7 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
                 continue;
             }
             const UInt32 position = panel.classID - APICWPanelClass_FirstCustomClass;
-            if (!panelApplied (panel, memo.cWallPanelDefaults[position], panelClassItems[changedPanelClasses.FindFirst (position)])) {
+            if (!panelNotApplied (panel, memo.cWallPanelDefaults[position], panelClassItems[changedPanelClasses.FindFirst (position)]).IsEmpty ()) {
                 ++nOldPanels;
             }
         }

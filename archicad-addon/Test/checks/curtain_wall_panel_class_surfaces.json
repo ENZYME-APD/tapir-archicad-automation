@@ -1,0 +1,223 @@
+{
+  "title": "ModifyCurtainWallClasses: the thickness and each surface of a panel class, one at a time, read back from the class and from a panel of it (#3867)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a new surface to assign",
+      "command": "CreateSurfaces",
+      "creates": false,
+      "params": {
+        "surfaceDataArray": [
+          {
+            "name": "Tapir check 3867 panel class surface",
+            "materialType": "Glass",
+            "ambientReflection": 40,
+            "diffuseReflection": 60,
+            "specularReflection": 30,
+            "transparency": 50,
+            "shine": 1500,
+            "transparencyAttenuation": 200,
+            "emissionAttenuation": 0,
+            "surfaceColor": { "red": 0.7, "green": 0.3, "blue": 0.5 },
+            "specularColor": { "red": 1.0, "green": 1.0, "blue": 1.0 },
+            "emissionColor": { "red": 0.0, "green": 0.0, "blue": 0.0 }
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "save": { "surf": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "the surface is created" }
+      ]
+    },
+    {
+      "id": "create a one-segment curtain wall",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [
+              { "x": 1010.0, "y": 1010.0 },
+              { "x": 1016.0, "y": 1010.0 }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0,
+            "primaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" },
+            "secondaryPattern": { "sizes": [ 1.5 ], "logic": "FixedSizes", "origin": "StartWithPattern" }
+          }
+        ]
+      },
+      "save": { "cw": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "curtain wall created" }
+      ]
+    },
+    {
+      "id": "its panels",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "save": { "p": "subelements[0].cWallPanels[0].elementId.guid" },
+      "expect": [
+        { "path": "subelements[0].cWallPanels[0].elementId.guid", "exists": true, "name": "the curtain wall has panels" }
+      ]
+    },
+    {
+      "id": "put a panel in panel class 1",
+      "command": "ModifyCurtainWallPanels",
+      "creates": false,
+      "params": {
+        "panelsWithDetails": [
+          { "panelId": { "guid": "${p}" }, "classIndex": 1 }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "the panel is in class 1" }
+      ]
+    },
+    {
+      "id": "panel class 1 as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses[0].classIndex", "eq": 1, "name": "the first panel class is class 1" },
+        { "path": "detailsOfElements[0].details.panelClasses[0].hasLibraryPart", "exists": true, "name": "whether its panels are library parts (the value tells)" }
+      ]
+    },
+    {
+      "id": "thickness: panel class 1 to 30 mm",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": {
+        "curtainWallsWithClasses": [
+          { "elementId": { "guid": "${cw}" }, "panelClasses": [ { "classIndex": 1, "thickness": 0.03 } ] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "thickness accepted and read back" }
+      ]
+    },
+    {
+      "id": "thickness: the class read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.03, "name": "the class is 30 mm thick" }
+      ]
+    },
+    {
+      "id": "thickness: its panel read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${p}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.classIndex", "eq": 1, "name": "the panel is still in class 1" },
+        { "path": "detailsOfElements[0].details.thickness", "approx": 0.03, "name": "the panel is 30 mm thick" },
+        { "path": "detailsOfElements[0].details.hasLibraryPart", "exists": true, "name": "whether the panel is a library part (the value tells)" }
+      ]
+    },
+    {
+      "id": "inner surface: set on panel class 1",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": {
+        "curtainWallsWithClasses": [
+          { "elementId": { "guid": "${cw}" }, "panelClasses": [ { "classIndex": 1, "innerSurfaceId": { "guid": "${surf}" } } ] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "inner surface accepted and read back" }
+      ]
+    },
+    {
+      "id": "inner surface: the class read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses[0].innerSurfaceId.guid", "eq": "${surf}", "name": "the class has the inner surface" }
+      ]
+    },
+    {
+      "id": "inner surface: its panel read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${p}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.innerSurfaceId.guid", "eq": "${surf}", "name": "the panel has the inner surface" }
+      ]
+    },
+    {
+      "id": "edge surface: set on panel class 1",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": {
+        "curtainWallsWithClasses": [
+          { "elementId": { "guid": "${cw}" }, "panelClasses": [ { "classIndex": 1, "edgeSurfaceId": { "guid": "${surf}" } } ] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "edge surface accepted and read back" }
+      ]
+    },
+    {
+      "id": "edge surface: the class read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses[0].edgeSurfaceId.guid", "eq": "${surf}", "name": "the class has the edge surface" }
+      ]
+    },
+    {
+      "id": "edge surface: its panel read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${p}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.edgeSurfaceId.guid", "eq": "${surf}", "name": "the panel has the edge surface" }
+      ]
+    },
+    {
+      "id": "outer surface (the reported case): set on panel class 1",
+      "command": "ModifyCurtainWallClasses",
+      "creates": false,
+      "params": {
+        "curtainWallsWithClasses": [
+          { "elementId": { "guid": "${cw}" }, "panelClasses": [ { "classIndex": 1, "outerSurfaceId": { "guid": "${surf}" } } ] }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "outer surface accepted and read back" }
+      ]
+    },
+    {
+      "id": "outer surface: the class read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${cw}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.panelClasses[0].outerSurfaceId.guid", "eq": "${surf}", "name": "the class has the outer surface" },
+        { "path": "detailsOfElements[0].details.panelClasses[0].thickness", "approx": 0.03, "name": "the class is still 30 mm thick" }
+      ]
+    },
+    {
+      "id": "outer surface: its panel read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${p}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.outerSurfaceId.guid", "eq": "${surf}", "name": "the panel has the outer surface" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteAttributes",
+      "params": { "attributesToDelete": [ { "attributeType": "Surface", "attributeId": { "attributeId": { "guid": "${surf}" } } } ] }
+    }
+  ]
+}

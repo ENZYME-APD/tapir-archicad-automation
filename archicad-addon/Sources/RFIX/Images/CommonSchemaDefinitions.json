@@ -18697,6 +18697,10 @@
                 "type": "boolean",
                 "description": "Whether this is the default panel class of the curtain wall (API_CWPanelType::defaultSubElem). Read only."
             },
+            "hasLibraryPart": {
+                "type": "boolean",
+                "description": "Whether the panels of the class are GDL objects of a library part rather than generic panels (API_CWPanelType::hasSymbol). Read only."
+            },
             "outerSurfaceId": {
                 "$ref": "#/AttributeId",
                 "description": "The surface on the outer side of the panels (API_CWPanelType::outerSurfaceMaterial). Omitted when the class does not override it, so the panels show the surface of their building material."
@@ -18877,6 +18881,26 @@
             "classIndex": {
                 "type": "integer",
                 "description": "The panel class of the panel, numbered as in the cells of CreateCurtainWalls and in ModifyCurtainWallPanels: 0 is a deleted panel, 1 the first panel class of the curtain wall, 2 the second and so on. -1 is a panel whose settings were customized apart from its class."
+            },
+            "thickness": {
+                "type": "number",
+                "description": "The thickness of the panel (API_CWPanelType::thickness)."
+            },
+            "hasLibraryPart": {
+                "type": "boolean",
+                "description": "Whether the panel is a GDL object of a library part rather than a generic panel (API_CWPanelType::hasSymbol). Read only."
+            },
+            "outerSurfaceId": {
+                "$ref": "#/AttributeId",
+                "description": "The surface on the outer side of the panel (API_CWPanelType::outerSurfaceMaterial). Omitted when the panel does not override it, so it shows the surface of its building material."
+            },
+            "innerSurfaceId": {
+                "$ref": "#/AttributeId",
+                "description": "The surface on the inner side of the panel (API_CWPanelType::innerSurfaceMaterial). Omitted when the panel does not override it."
+            },
+            "edgeSurfaceId": {
+                "$ref": "#/AttributeId",
+                "description": "The surface of the edges of the panel (API_CWPanelType::cutSurfaceMaterial). Omitted when the panel does not override it."
             },
             "frames": {
                 "type": "array",
