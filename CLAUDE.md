@@ -122,6 +122,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          Archicad version list reader and updater (devkits.py),
                          the test-blocker issues for checks that fail on main itself
                          (baseline_failures.py),
+                         where Archicad stopped in the recent combined test builds, so the next
+                         leaves out the member whose own check stopped it (bundle_stops.py),
                          Community page data (generate_community_data.py),
                          release downloads and their daily history (generate_download_data.py),
                          the test runner's download for the website (package_test_runner.py),
@@ -932,8 +934,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   scheduled runs) or, at most once per `TEST_BUNDLE_REMAKE_MINUTES` (default 60), when a pull request labelled
   `needs-test` with a green build and no failed test has a head it neither holds nor left out (the runners hold
   such a head for the next combined build), it merges every open, non-draft pull request of this repository labelled `needs-test`
-  (oldest first; left out: a failed `archicad-test/*` status on its head, no green add-on build, a change
-  under `.github/`, a conflict with those before it, more than `TEST_BUNDLE_MAX`, default 40) into `main`,
+  (oldest first; left out: a failed `archicad-test/*` status on its head, Archicad stopping (a crash, or no
+  answer) in one of its own check files in a recent combined build that held the same head, read from trusted
+  testers' results by `tools/bundle_stops.py` and the `#<number> <head sha>` lines of that build's commit
+  message, no green add-on build, a change under `.github/`, a conflict with those before it, more than
+  `TEST_BUNDLE_MAX`, default 40) into `main`,
   pushes the result as one commit with `main` as its only parent to the `test-bundle` branch, keeps one
   pull request open for it (*Combined test build*, labelled `needs-test` and `do-not-merge`, its body a
   `<!-- test-bundle: {...} -->` manifest naming its commit, members and left-out ones), vouches for that
