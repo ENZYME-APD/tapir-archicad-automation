@@ -6,6 +6,8 @@
 #include "MissingIndices.hpp"
 
 #include <cmath>
+#include <cstring>
+#include <functional>
 
 constexpr double EPS = 0.001;
 constexpr const char* CommandNamespace = "TapirCommand";
@@ -1827,6 +1829,70 @@ void SetLineArrowsMask (const LineArrows& maskArrows)
 #endif
 }
 
+GS::UniString PutElementBack (const API_Element& original, const API_Element& mask,
+                              const API_ElementMemo* originalMemo, UInt64 memoMask,
+                              const ElementCompare& compare, const ElementMemoCompare& compareMemo)
+{
+    API_Element restored = original;
+    API_ElementMemo memoCopy = {};
+    if (originalMemo != nullptr) {
+        memoCopy = *originalMemo;
+    }
+    GSErrCode err = ACAPI_Element_Change (&restored, const_cast<API_Element*> (&mask),
+                                          originalMemo != nullptr ? &memoCopy : nullptr,
+                                          originalMemo != nullptr ? memoMask : 0, true);
+    if (err != NoError) {
+        return GS::UniString::Printf ("Archicad refused to put it back (error %d)", static_cast<int> (err));
+    }
+    API_Element readBack = {};
+    readBack.header.guid = original.header.guid;
+    err = ACAPI_Element_Get (&readBack);
+    if (err != NoError) {
+        return GS::UniString::Printf ("it could not be read back after it was put back (error %d)", static_cast<int> (err));
+    }
+    GS::UniString differs;
+    if (readBack.header.layer != original.header.layer) {
+        differs += "layer";
+    }
+    if (readBack.header.floorInd != original.header.floorInd) {
+        differs += differs.IsEmpty () ? "story" : ", story";
+    }
+    if (compare != nullptr) {
+        const GS::UniString fields = compare (original, readBack);
+        if (!fields.IsEmpty ()) {
+            differs += differs.IsEmpty () ? fields : ", " + fields;
+        }
+    }
+    if (originalMemo != nullptr && memoMask != 0 && compareMemo != nullptr) {
+        API_ElementMemo memoBack = {};
+        err = ACAPI_Element_GetMemo (original.header.guid, &memoBack, memoMask);
+        if (err != NoError) {
+            ACAPI_DisposeElemMemoHdls (&memoBack);
+            return GS::UniString::Printf ("its memo could not be read back after it was put back (error %d)", static_cast<int> (err));
+        }
+        const GS::UniString memoFields = compareMemo (*originalMemo, memoBack);
+        ACAPI_DisposeElemMemoHdls (&memoBack);
+        if (!memoFields.IsEmpty ()) {
+            differs += differs.IsEmpty () ? memoFields : ", " + memoFields;
+        }
+    }
+    if (!differs.IsEmpty ()) {
+        return "it read back different from before after it was put back (" + differs + ")";
+    }
+    return {};
+}
+
+GS::UniString CompareTypeBytes (const API_Element& before, const API_Element& after, size_t typeSize)
+{
+    const size_t headSize = sizeof (API_Elem_Head);
+    if (typeSize <= headSize) {
+        return {};
+    }
+    return std::memcmp (reinterpret_cast<const char*> (&after) + headSize,
+                        reinterpret_cast<const char*> (&before) + headSize, typeSize - headSize) == 0
+        ? GS::UniString () : GS::UniString ("its settings");
+}
+
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID)
 {
     switch (typeID) {
@@ -2553,17 +2619,30 @@ GSErrCode GetLayerChangeError (const API_AttributeIndex& layer, GS::UniString& r
     return NoError;
 }
 
-bool UseArchicadLayerForMissingDefaultLayer (API_Elem_Head& header, const GS::ObjectState* item)
+GS::Optional<GS::ObjectState> GetMissingDefaultLayerError (const API_Elem_Head& header, const GS::ObjectState* item, bool takesLayerIndex)
 {
     Int32 requestedLayer = 0;
-    if (item != nullptr && item->Get ("layerIndex", requestedLayer) && requestedLayer > 0) {
-        return false;
+    if (takesLayerIndex && item != nullptr && item->Get ("layerIndex", requestedLayer) && requestedLayer > 0) {
+        return GS::NoValue;
     }
-    if (AttributeIndexExists (API_LayerID, GetAttributeIndex (header.layer))) {
-        return false;
+    // Layer 0 is no layer: some defaults leave it so (windows and doors before they are placed),
+    // and Archicad then picks the layer itself, as it did before #3738.
+    const Int32 layer = GetAttributeIndex (header.layer);
+    if (layer == 0 || AttributeIndexExists (API_LayerID, layer)) {
+        return GS::NoValue;
     }
-    header.layer = ACAPI_CreateAttributeIndex (1);
-    return true;
+    const GS::UniString typeName = GetElementTypeNonLocalizedName (GetElemTypeId (header));
+    GS::UniString favoriteName;
+    const bool hasFavorite = item != nullptr && item->Get ("favoriteName", favoriteName) && !favoriteName.IsEmpty ();
+    const GS::UniString source = hasFavorite ? "the favorite '" + favoriteName + "'" : "the " + typeName + " tool defaults";
+    GS::UniString message = "Failed to create new " + typeName + GS::UniString::Printf (": its layer %d (header.layer, from ", static_cast<int> (layer)) +
+        source + ") is not in this project, so it was not created.";
+    if (takesLayerIndex) {
+        message += " Pass layerIndex to place it on a layer of the project.";
+    } else {
+        message += " Put " + source + " on a layer of the project (SetLayerOfElementDefaults for the tool defaults).";
+    }
+    return CreateErrorResponse (APIERR_BADINDEX, message);
 }
 
 

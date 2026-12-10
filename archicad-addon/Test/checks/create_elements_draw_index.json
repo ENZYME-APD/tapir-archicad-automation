@@ -9,6 +9,7 @@
       "params": {
         "hatchesData": [
           {
+            "layerIndex": 1,
             "floorInd": 0,
             "drawIndex": 8,
             "coordinates": [

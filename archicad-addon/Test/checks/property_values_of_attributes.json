@@ -1,6 +1,6 @@
 {
   "title": "Property definitions and values of attributes: read, write, built-in values, add and remove (#1921)",
-  "minTapir": "1.8.1",
+  "minTapir": "2.2.1",
   "requiresEmpty": [],
   "steps": [
     {
@@ -391,7 +391,19 @@
       ]
     },
     {
-      "id": "SetBuiltInPropertyValuesOfAttributes [1: custom property]",
+      "id": "Description of material 1 as created (the built-in Description property by its GUID, the same in every language; #3954)",
+      "command": "GetPropertyValuesOfAttributes",
+      "creates": false,
+      "params": {
+        "attributeIds": [ { "attributeId": { "guid": "${bm1}" } } ],
+        "properties": [ { "propertyId": { "guid": "68947382-7220-449A-AE47-F6F8CB47DE49" } } ]
+      },
+      "expect": [
+        { "path": "propertyValuesForAttributes[0].propertyValues[0].propertyValue.value", "eq": "Tapir check description 1", "name": "the description given to CreateBuildingMaterials" }
+      ]
+    },
+    {
+      "id": "SetBuiltInPropertyValuesOfAttributes [1: Description, 1: custom property, nonexistent: Description]",
       "command": "SetBuiltInPropertyValuesOfAttributes",
       "creates": false,
       "params": {
@@ -399,14 +411,25 @@
           {
             "attributeId": { "guid": "${bm1}" },
             "properties": [
+              { "propertyId": { "guid": "68947382-7220-449A-AE47-F6F8CB47DE49" }, "propertyValue": { "value": "Changed by the check" } },
               { "propertyId": { "guid": "${prop}" }, "propertyValue": { "value": "Must not be written" } }
+            ]
+          },
+          {
+            "attributeId": { "guid": "00000000-0000-0000-0000-00000000BEEF" },
+            "properties": [
+              { "propertyId": { "guid": "68947382-7220-449A-AE47-F6F8CB47DE49" }, "propertyValue": { "value": "Must not be written" } }
             ]
           }
         ]
       },
       "expect": [
-        { "path": "executionResults", "len": 1, "name": "one result per value" },
-        { "path": "executionResults[0].success", "eq": false, "name": "custom property: refused" }
+        { "path": "executionResults", "len": 3, "name": "one result per value" },
+        { "path": "executionResults[0].success", "eq": false, "name": "Description: refused, as Archicad defines it as not editable (propertyIsEditable false; #3957)" },
+        { "path": "executionResults[0].error.code", "eq": -2130312310, "name": "Description: Archicad's error code" },
+        { "path": "executionResults[0].error.message", "contains": "this built-in property is read-only", "name": "Description: the error says it is read-only" },
+        { "path": "executionResults[1].success", "eq": false, "name": "custom property: refused" },
+        { "path": "executionResults[2].success", "eq": false, "name": "nonexistent attribute: failed" }
       ]
     },
     {
@@ -415,10 +438,14 @@
       "creates": false,
       "params": {
         "attributeIds": [ { "attributeId": { "guid": "${bm1}" } } ],
-        "properties": [ { "propertyId": { "guid": "${prop}" } } ]
+        "properties": [
+          { "propertyId": { "guid": "68947382-7220-449A-AE47-F6F8CB47DE49" } },
+          { "propertyId": { "guid": "${prop}" } }
+        ]
       },
       "expect": [
-        { "path": "propertyValuesForAttributes[0].propertyValues[0].propertyValue.value", "eq": "Shared value", "name": "the custom property is unchanged" }
+        { "path": "propertyValuesForAttributes[0].propertyValues[0].propertyValue.value", "eq": "Tapir check description 1", "name": "the description is unchanged" },
+        { "path": "propertyValuesForAttributes[0].propertyValues[1].propertyValue.value", "eq": "Shared value", "name": "the custom property is unchanged" }
       ]
     }
   ],

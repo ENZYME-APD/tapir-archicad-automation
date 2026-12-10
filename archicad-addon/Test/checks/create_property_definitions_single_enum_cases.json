@@ -1,6 +1,6 @@
 {
-  "title": "CreatePropertyDefinitions single enum cases: which part of the enum of property_groups_and_definitions does Archicad refuse in AC30 GER (#3877)",
-  "minTapir": "1.8.1",
+  "title": "CreatePropertyDefinitions single enum cases: Archicad refuses an enum option's nonLocalizedValue on a custom property, and the error says to leave it out (#3877, #3954)",
+  "minTapir": "2.2.1",
   "requiresEmpty": [],
   "steps": [
     {
@@ -88,14 +88,10 @@
           }
         ]
       },
-      "expectAny": [
-        {
-          "name": "created, or refused with an error item (AC29 and AC30 GER refuse a nonlocalized enum value on a custom property, #3877), never an envelope error",
-          "cases": [
-            [ { "path": "propertyIds[0].propertyId.guid", "exists": true } ],
-            [ { "path": "propertyIds[0].error.code", "exists": true } ]
-          ]
-        }
+      "expect": [
+        { "path": "propertyIds[0].propertyId", "exists": false, "name": "not created: Archicad 25-30 refuse a nonLocalizedValue on an option of a custom enum property (INT and GER, #3877, #3954)" },
+        { "path": "propertyIds[0].error.code", "eq": -2130313112, "name": "Archicad's APIERR_BADPARS" },
+        { "path": "propertyIds[0].error.message", "contains": "leave nonLocalizedValue out", "name": "the error says to leave nonLocalizedValue out" }
       ]
     },
     {
@@ -144,14 +140,10 @@
           }
         ]
       },
-      "expectAny": [
-        {
-          "name": "created, or refused with an error item (AC29 and AC30 GER refuse a nonlocalized enum value on a custom property, #3877), never an envelope error",
-          "cases": [
-            [ { "path": "propertyIds[0].propertyId.guid", "exists": true } ],
-            [ { "path": "propertyIds[0].error.code", "exists": true } ]
-          ]
-        }
+      "expect": [
+        { "path": "propertyIds[0].propertyId", "exists": false, "name": "not created: Archicad 25-30 refuse a nonLocalizedValue on an option of a custom enum property (INT and GER, #3877, #3954)" },
+        { "path": "propertyIds[0].error.code", "eq": -2130313112, "name": "Archicad's APIERR_BADPARS" },
+        { "path": "propertyIds[0].error.message", "contains": "leave nonLocalizedValue out", "name": "the error says to leave nonLocalizedValue out" }
       ]
     }
   ],

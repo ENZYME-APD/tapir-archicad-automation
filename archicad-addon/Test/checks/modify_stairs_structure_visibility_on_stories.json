@@ -47,6 +47,7 @@
               },
               {
                 "view": "CeilingPlan",
+                "uniformSymbolRepresentationEnabled": false,
                 "stories": [
                   {
                     "relevantStories": "BelowRelevant",
@@ -81,6 +82,7 @@
         { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[1].drainingVisible", "eq": true, "name": "hidden draining shown on the top story" },
         { "path": "detailsOfElements[0].details.structureVisibilityOnStories[0].stories[4].monolithParts[1].landingLineVisible", "eq": false, "name": "hidden landing line not shown on the top story" },
         { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].view", "eq": "CeilingPlan", "name": "item 1 is the RCP" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].uniformSymbolRepresentationEnabled", "eq": false, "name": "RCP not uniform, so its story items are used" },
         { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].relevantStories", "eq": "BelowRelevant", "name": "story item 1 is below the relevant stories" },
         { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].structures[3].structure", "eq": "Monolith", "name": "structure item 3 is the monolith" },
         { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[1].structures[3].visible", "eq": true, "name": "visible monolith shown below in the RCP" },
@@ -109,6 +111,7 @@
               },
               {
                 "view": "CeilingPlan",
+                "uniformSymbolRepresentationEnabled": false,
                 "stories": [
                   {
                     "relevantStories": "BelowRelevant",
@@ -217,6 +220,7 @@
             "structureVisibilityOnStories": [
               {
                 "view": "CeilingPlan",
+                "uniformSymbolRepresentationEnabled": false,
                 "stories": [
                   {
                     "relevantStories": "AboveRelevant",
@@ -251,6 +255,7 @@
             "structureVisibilityOnStories": [
               {
                 "view": "CeilingPlan",
+                "uniformSymbolRepresentationEnabled": false,
                 "stories": [
                   {
                     "relevantStories": "AboveRelevant",
@@ -281,6 +286,8 @@
         { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].fills[2].part", "eq": "Hidden", "name": "fill item 2 is the hidden part" },
         { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].fills[2].structureType", "eq": "UnderStructure", "name": "fill item 2 is the under structure" },
         { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].stories[5].fills[2].visible", "eq": true, "name": "created with the hidden under structure fill shown" },
+        { "path": "detailsOfElements[0].details.structureVisibilityOnStories[1].uniformSymbolRepresentationEnabled", "eq": false, "name": "created with the RCP not uniform" },
+        { "path": "detailsOfElements[1].details.structureVisibilityOnStories[1].uniformSymbolRepresentationEnabled", "eq": false, "name": "the second created with the RCP not uniform" },
         { "path": "detailsOfElements[1].details.structureVisibilityOnStories[1].stories[5].structures[6].visible", "eq": false, "name": "created with the hidden stringer not shown" },
         { "path": "detailsOfElements[1].details.structureVisibilityOnStories[1].stories[5].fills[2].visible", "eq": false, "name": "created with the hidden under structure fill not shown" }
       ]
