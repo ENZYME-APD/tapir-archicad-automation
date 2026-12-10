@@ -266,6 +266,62 @@ jobs:
         name: Tapir related checks
         path: related-checks.json
 
+  # Checks: never weaken to pass (CLAUDE.md). On 7-9 Dec 2026 the bots merged pull requests whose
+  # checks were made to pass instead of the command being fixed. tools/check_guardrails.py fails a
+  # pull request that, in an existing file of archicad-addon/Test/checks/, has fewer assertion
+  # rows, adds an expectAny or a version or language gate, widens a tolerance or removes a step,
+  # or that changes the docs the weekly release generates; each finding names the file and row.
+  # Labelled `check-change-approved` (a maintainer sets it, with the evidence; then re-run this
+  # job, as a label starts no run) it passes and prints the findings as a notice. The script is
+  # main's copy, so a pull request cannot loosen its own guardrail; it falls back to the branch's
+  # copy only while main has none. Pull requests and the steward's dispatches only.
+  guardrails:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+    - name: Checkout the head
+      uses: actions/checkout@v6
+      with:
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Compare the checks with the base
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        EVENT_NUMBER: ${{ github.event.pull_request.number }}
+        BRANCH: ${{ github.ref_name }}
+      run: |
+        set -euo pipefail
+        number=$EVENT_NUMBER
+        if [ -z "$number" ]; then
+          number=$(gh api "repos/$REPO/pulls?state=open&head=${REPO%/*}:$BRANCH" --jq '.[0].number // empty')
+        fi
+        if [ -z "$number" ]; then
+          echo "No open pull request for $BRANCH: nothing to compare."
+          exit 0
+        fi
+        # The labels as they are now, so a re-run after the label is set passes.
+        pull=$(gh api "repos/$REPO/pulls/$number")
+        baseRef=$(jq -r '.base.ref' <<<"$pull")
+        approved=$(jq -r '[.labels[].name] | index("check-change-approved") != null' <<<"$pull")
+        git fetch -q origin "$baseRef"
+        script="$RUNNER_TEMP/check_guardrails.py"
+        git show "origin/main:tools/check_guardrails.py" > "$script" 2>/dev/null || cp tools/check_guardrails.py "$script"
+        args=(--base "origin/$baseRef" --head HEAD)
+        if [ "$approved" = "true" ]; then args+=(--approved); fi
+        status=0
+        python3 -I "$script" "${args[@]}" > guardrails.txt || status=$?
+        cat guardrails.txt
+        if [ -s guardrails.txt ]; then
+          { echo "### Checks: never weaken to pass"; echo; echo '```'; sed 's/^::[a-z]*:://' guardrails.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit "$status"
+
   # The Archicad versions to build, from archicad-addon/devkits.json (the one
   # list of supported versions; tools/devkits.py validates it). Windows builds
   # every version everywhere. The Mac add-on is built for every version on
