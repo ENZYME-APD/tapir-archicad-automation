@@ -6834,5 +6834,21 @@ namespace TapirGrasshopperPlugin.Properties
                 return ((System.Drawing.Bitmap) (obj));
             }
         }
+
+        internal static System.Drawing.Bitmap ToolSettings
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ToolSettings", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
+
+        internal static System.Drawing.Bitmap ReadToolSettings
+        {
+            get {
+                object obj = ResourceManager.GetObject ("ReadToolSettings", resourceCulture);
+                return ((System.Drawing.Bitmap) (obj));
+            }
+        }
     }
 }

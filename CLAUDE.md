@@ -553,6 +553,11 @@ twin); new work on an element tool follows these rules:
   the Grasshopper guide (`docs/grasshopper/index.html`, "One per Archicad tool"), with the
   translations of any new text. `tools/check_site_lists.py` fails the build check otherwise and
   names the row to add or change.
+- **Settings and Read Settings** (`ToolSettingsComponentBase`): one dialog panel of any tool as plain inputs
+  (Settings, out the panel's `_JSON`) or outputs (Read Settings, from it), one per setting of the table, named by
+  its label (else its API name); the tool and panel are picked in the menu. The kind of each value comes from the
+  "settings" of `Resources/InputOptions.json` (`generate_gh_input_options.py`), and `OptionsKey` gives the options
+  lists the API key behind each label. A label added to a table reaches them, and the tool components, at once.
 - A `<Tool>_API` twin with the raw API names may exist for testing.
 - The old per-command components stay until the tool component reaches parity, then get
   `Exposure` `GH_Exposure.hidden` for one release and are removed in the next. Keep a component's

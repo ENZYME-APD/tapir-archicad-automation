@@ -1,4 +1,4 @@
-using Newtonsoft.Json.Linq;
+﻿using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -36,6 +36,10 @@ namespace TapirGrasshopperPlugin.Types.ToolSettings
     {
         public string Tool { get; private set; }
         public string ElementType { get; private set; }
+
+        // The tool's Create command (CreateWalls), from the table's "commands";
+        // null when the table names none.
+        public string CreateCommand { get; private set; }
         public List<ToolSettingsField> Fields { get; } = new List<ToolSettingsField>();
 
         // The groups in the order of the table, i.e. of the dialog.
@@ -82,6 +86,12 @@ namespace TapirGrasshopperPlugin.Types.ToolSettings
                 Tool = json["tool"]?.ToString(),
                 ElementType = json["elementType"]?.ToString()
             };
+            var create = json["commands"]?["create"]?.ToString();
+            if (!string.IsNullOrEmpty(create) && create.EndsWith("Command"))
+            {
+                create = create.Substring(0, create.Length - "Command".Length);
+            }
+            table.CreateCommand = string.IsNullOrEmpty(create) ? null : create;
 
             foreach (var item in json["fields"] as JArray ?? new JArray())
             {
@@ -148,18 +158,34 @@ namespace TapirGrasshopperPlugin.Types.ToolSettings
             string key,
             string nameWithoutLabel)
         {
-            ToolSettingsTable table;
+            var label = Get(tool).Find(key)?.Label;
+            return string.IsNullOrEmpty(label) ? nameWithoutLabel : label;
+        }
+
+        // The table of a tool, loaded once.
+        public static ToolSettingsTable Get(
+            string tool)
+        {
             lock (LoadedTables)
             {
-                if (!LoadedTables.TryGetValue(tool, out table))
+                if (!LoadedTables.TryGetValue(tool, out var table))
                 {
                     table = Load(tool);
                     LoadedTables[tool] = table;
                 }
+                return table;
             }
+        }
 
-            var label = table.Find(key)?.Label;
-            return string.IsNullOrEmpty(label) ? nameWithoutLabel : label;
+        // The tools with a table embedded in the plugin, by name (Wall, Slab, ...).
+        public static List<string> Tools()
+        {
+            const string prefix = "ToolSettings.";
+            return typeof(ToolSettingsTable).Assembly.GetManifestResourceNames()
+                .Where(n => n.StartsWith(prefix) && n.EndsWith(".json"))
+                .Select(n => n.Substring(prefix.Length, n.Length - prefix.Length - ".json".Length))
+                .OrderBy(n => n, StringComparer.Ordinal)
+                .ToList();
         }
 
         public IEnumerable<ToolSettingsField> FieldsOf(
