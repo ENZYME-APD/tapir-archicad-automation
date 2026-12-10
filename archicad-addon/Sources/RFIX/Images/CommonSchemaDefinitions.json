@@ -27754,7 +27754,11 @@
             },
             "rootElementId": {
                 "$ref": "#/ElementId",
-                "description": "The element the system starts from. Missing when not set, or when Archicad cleared it because the element is not part of an MEP network."
+                "description": "The element the system starts from. Missing when not set, or when Archicad cleared it because the element is not part of an MEP network. Archicad keeps a rigid segment of the route given as the root (its type in GetMEPElementDetails), not the route itself."
+            },
+            "rootRoutingElementId": {
+                "$ref": "#/ElementId",
+                "description": "The MEP routing element (route) the root element belongs to, which GetMEPRoutingElements reads. Missing when the root is not part of a route."
             },
             "mepSystemId": {
                 "$ref": "#/AttributeId",

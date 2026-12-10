@@ -68,7 +68,7 @@
       "creates": false,
       "params": {
         "physicalSystemsData": [
-          { "systemGroupId": { "guid": "${grp}" }, "name": "Tapir Check Flow", "mepSystemId": { "guid": "${sysA}" } },
+          { "systemGroupId": { "guid": "${grp}" }, "name": "Tapir Check Flow", "mepSystemId": { "guid": "${sysB}" } },
           { "systemGroupId": { "guid": "${grp}" }, "name": "Tapir Check Spare" },
           { "systemGroupId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }, "name": "Tapir Check Nowhere" }
         ]
@@ -109,7 +109,7 @@
       ]
     },
     {
-      "id": "rename, root and recategorize the first, and a physical system that does not exist",
+      "id": "rename, root and recategorize the first to the pipe's own MEP system (Archicad 29 and 30 keep only elements of the physical system's category in it, #3814), and a physical system that does not exist",
       "command": "ModifyMEPPhysicalSystems",
       "creates": false,
       "params": {
@@ -118,7 +118,7 @@
             "physicalSystemId": { "guid": "${ps1}" },
             "name": "Tapir Check Flow 2",
             "rootElementId": { "guid": "${pipe}" },
-            "mepSystemId": { "guid": "${sysB}" }
+            "mepSystemId": { "guid": "${sysA}" }
           },
           { "physicalSystemId": { "guid": "00000000-0000-0000-0000-00000000BEEF" }, "name": "Tapir Check Nothing" }
         ]
@@ -231,9 +231,12 @@
       "creates": false,
       "params": {},
       "save": {
-        "psRoot": "systemGroups[0].physicalSystems[0].rootElementId.guid",
+        "psRoot": "systemGroups[0].physicalSystems[0].rootRoutingElementId.guid",
         "psCategory": "systemGroups[0].physicalSystems[0].mepSystemId.guid"
-      }
+      },
+      "expect": [
+        { "path": "systemGroups[0].physicalSystems[0].rootRoutingElementId.guid", "eq": "${pipe}", "name": "the route of the root (Archicad keeps one of its rigid segments as the root) is the pipe" }
+      ]
     },
     {
       "id": "the root is the pipe",
@@ -246,12 +249,12 @@
       ]
     },
     {
-      "id": "the category is the return system",
+      "id": "the category is the flow system",
       "command": "GetMEPSystems",
       "creates": false,
       "params": { "attributeIds": [ { "attributeId": { "guid": "${psCategory}" } } ] },
       "expect": [
-        { "path": "mepSystems[0].name", "eq": "Tapir Check Return System", "name": "changed by ModifyMEPPhysicalSystems" }
+        { "path": "mepSystems[0].name", "eq": "Tapir Check Flow System", "name": "changed by ModifyMEPPhysicalSystems" }
       ]
     },
     {
@@ -353,6 +356,73 @@
       "params": { "attributeIds": [ { "attributeId": { "guid": "${dsSystem}" } } ] },
       "expect": [
         { "path": "mepSystems[0].name", "eq": "Tapir Check Flow System" }
+      ]
+    },
+    {
+      "id": "[recategorize the rooted one to the return system, which the pipe is not in]",
+      "command": "ModifyMEPPhysicalSystems",
+      "creates": false,
+      "params": {
+        "physicalSystemsData": [ { "physicalSystemId": { "guid": "${ps3}" }, "mepSystemId": { "guid": "${sysB}" } } ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "an error, as Archicad leaves the pipe out" },
+        { "path": "executionResults[0].error.code", "eq": -2130313215, "name": "APIERR_GENERAL" },
+        { "path": "executionResults[0].error.message", "contains": "${pipe}", "name": "names the pipe it left out" },
+        { "path": "executionResults[0].error.message", "contains": "left the root element", "name": "says Archicad left the root out" },
+        { "path": "executionResults[0].error.message", "contains": "were put back", "name": "and that the old values were put back" }
+      ]
+    },
+    {
+      "id": "the pipe is still in it",
+      "command": "GetMEPPhysicalSystemsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${pipe}" } } ] },
+      "expect": [
+        { "path": "physicalSystemsOfElements[0].physicalSystemIds[0].guid", "eq": "${ps3}", "name": "in the rooted one again" }
+      ]
+    },
+    {
+      "id": "its category after the refusal",
+      "command": "GetMEPSystemGroups",
+      "creates": false,
+      "params": {},
+      "save": { "ps3Category": "systemGroups[0].physicalSystems[0].mepSystemId.guid" },
+      "expect": [
+        { "path": "systemGroups[0].physicalSystems[0].name", "eq": "Tapir Check Rooted", "name": "old name" },
+        { "path": "systemGroups[0].physicalSystems[0].rootRoutingElementId.guid", "eq": "${pipe}", "name": "old root" }
+      ]
+    },
+    {
+      "id": "the category is the flow system again",
+      "command": "GetMEPSystems",
+      "creates": false,
+      "params": { "attributeIds": [ { "attributeId": { "guid": "${ps3Category}" } } ] },
+      "expect": [
+        { "path": "mepSystems[0].name", "eq": "Tapir Check Flow System", "name": "old category" }
+      ]
+    },
+    {
+      "id": "[create one rooted on the pipe in the return system, which the pipe is not in]",
+      "command": "CreateMEPPhysicalSystems",
+      "creates": false,
+      "params": {
+        "physicalSystemsData": [ { "systemGroupId": { "guid": "${grp}" }, "name": "Tapir Check Other Category", "rootElementId": { "guid": "${pipe}" }, "mepSystemId": { "guid": "${sysB}" } } ]
+      },
+      "expect": [
+        { "path": "physicalSystems[0].error.code", "eq": -2130313215, "name": "an error: Archicad leaves the pipe out" },
+        { "path": "physicalSystems[0].error.message", "contains": "out of the new physical system", "name": "says so" },
+        { "path": "physicalSystems[0].error.message", "contains": "So it was not created", "name": "and that it was removed again" },
+        { "path": "physicalSystems[0].physicalSystemId", "exists": false, "name": "nothing created" }
+      ]
+    },
+    {
+      "id": "only the rooted one is in the group",
+      "command": "GetMEPSystemGroups",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "systemGroups[0].physicalSystems", "len": 1, "name": "the refused one was removed again" }
       ]
     }
   ],

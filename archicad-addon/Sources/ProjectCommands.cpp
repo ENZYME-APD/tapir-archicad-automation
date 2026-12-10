@@ -1823,6 +1823,14 @@ GS::ObjectState CreateProjectInfoGroupsCommand::Execute (const GS::ObjectState& 
                 continue;
             }
 
+            // Archicad 30 puts a new group first, so the groups of one call came out in reverse order
+            // before the template's; the command puts it at the end of the list, as documented.
+            const GSErrCode moveErr = ACAPI_ProjectInfo_MoveGroup (groupGuid, std::nullopt);
+            if (moveErr != NoError) {
+                projectInfoGroupIdsOrErrors (CreateProjectInfoErrorResponse (moveErr, "The Project Info group was created first in the list, but could not be moved to the end"));
+                continue;
+            }
+
             projectInfoGroupIdsOrErrors (CreateIdObjectState ("projectInfoGroupId", groupGuid));
         }
         return NoError;
