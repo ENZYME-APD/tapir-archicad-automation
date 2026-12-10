@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-10 03:36 UTC",
+ "generatedAt": "2026-12-10 12:02 UTC",
  "versions": [
   25,
   26,
@@ -3615,6 +3615,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    },
+    {
      "number": 3917,
      "title": "[1/2] Dimension texts: witness point autotexts read as keys; level dimension checks for the German template"
     }
@@ -3688,6 +3692,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    },
     {
      "number": 3917,
      "title": "[1/2] Dimension texts: witness point autotexts read as keys; level dimension checks for the German template"
@@ -4042,8 +4050,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3943,
-     "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
+     "number": 3995,
+     "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
     },
     {
      "number": 3847,
@@ -4646,7 +4654,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3992,
+     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
+    }
+   ],
    "issues": []
   },
   {
@@ -5791,6 +5804,18 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    },
+    {
+     "number": 3993,
+     "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
+    },
+    {
+     "number": 3992,
+     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
+    },
+    {
      "number": 3932,
      "title": "TriangulatePolygonsOfElements: never answer an empty convexPolygons list as success (#3921)"
     },
@@ -6076,7 +6101,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    }
+   ],
    "issues": []
   },
   {
@@ -6753,6 +6783,26 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    },
+    {
+     "number": 3996,
+     "title": "Railings field coverage: nodes, segments, patterns and baluster sets, refusals put back"
+    },
+    {
+     "number": 3995,
+     "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
+    },
+    {
+     "number": 3992,
+     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
+    },
+    {
+     "number": 3991,
+     "title": "Labels field coverage: every API_LabelType field has a key, refusals put back, Symbol labels from a Text-label default"
+    },
+    {
      "number": 3795,
      "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
     }
@@ -6872,6 +6922,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    },
+    {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
     }
@@ -6960,7 +7014,20 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    },
+    {
+     "number": 3995,
+     "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
+    },
+    {
+     "number": 3991,
+     "title": "Labels field coverage: every API_LabelType field has a key, refusals put back, Symbol labels from a Text-label default"
+    }
+   ],
    "issues": []
   },
   {
@@ -6982,6 +7049,14 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    },
+    {
+     "number": 3991,
+     "title": "Labels field coverage: every API_LabelType field has a key, refusals put back, Symbol labels from a Text-label default"
+    },
     {
      "number": 3847,
      "title": "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails"
@@ -7058,7 +7133,16 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    },
+    {
+     "number": 3993,
+     "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
+    }
+   ],
    "issues": []
   },
   {
@@ -7144,7 +7228,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    }
+   ],
    "issues": []
   },
   {
@@ -7255,6 +7344,26 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    },
+    {
+     "number": 3995,
+     "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
+    },
+    {
+     "number": 3994,
+     "title": "Line arrowheads field coverage: every arrowhead field read back, circle arrowheads and pen weights refused"
+    },
+    {
+     "number": 3992,
+     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
+    },
+    {
+     "number": 3991,
+     "title": "Labels field coverage: every API_LabelType field has a key, refusals put back, Symbol labels from a Text-label default"
+    },
     {
      "number": 3676,
      "title": "[2/5] Labels: symbolStyle keys for a Symbol label's placement and size"
@@ -7484,6 +7593,10 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3991,
+     "title": "Labels field coverage: every API_LabelType field has a key, refusals put back, Symbol labels from a Text-label default"
+    },
     {
      "number": 3990,
      "title": "Fix CreateAnalyticalLoads making Archicad quit (#3650); loads on their member's layer"
@@ -7770,6 +7883,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3993,
+     "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
+    },
+    {
      "number": 3990,
      "title": "Fix CreateAnalyticalLoads making Archicad quit (#3650); loads on their member's layer"
     },
@@ -7828,6 +7945,18 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    },
+    {
+     "number": 3993,
+     "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
+    },
+    {
+     "number": 3992,
+     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
+    },
     {
      "number": 3917,
      "title": "[1/2] Dimension texts: witness point autotexts read as keys; level dimension checks for the German template"
@@ -7903,12 +8032,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3217,
-     "title": "Refine API schemas following Tapir 2.0.2: openings, markers and GDL"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -9067,7 +9191,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    }
+   ],
    "issues": []
   },
   {
@@ -9088,7 +9217,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    }
+   ],
    "issues": []
   },
   {
@@ -9109,7 +9243,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    }
+   ],
    "issues": []
   },
   {
@@ -9945,7 +10084,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3943,
+     "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
+    }
+   ],
    "issues": []
   },
   {
@@ -10133,7 +10277,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3943,
+     "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
+    }
+   ],
    "issues": []
   },
   {
@@ -10152,7 +10301,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3943,
+     "title": "Graphic override rules and combinations: create, modify and delete on Archicad 25 and 26"
+    }
+   ],
    "issues": []
   },
   {
@@ -11882,6 +12036,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3996,
+     "title": "Railings field coverage: nodes, segments, patterns and baluster sets, refusals put back"
+    },
+    {
      "number": 3821,
      "title": "CreateLabels: make a Symbol label from libraryPartName when the Label tool default is a Text label"
     }
@@ -11982,7 +12140,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3996,
+     "title": "Railings field coverage: nodes, segments, patterns and baluster sets, refusals put back"
+    }
+   ],
    "issues": []
   },
   {
@@ -12159,7 +12322,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3996,
+     "title": "Railings field coverage: nodes, segments, patterns and baluster sets, refusals put back"
+    }
+   ],
    "issues": []
   },
   {
@@ -12605,7 +12773,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    }
+   ],
    "issues": []
   },
   {
@@ -21701,7 +21874,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    }
+   ],
    "issues": []
   },
   {
@@ -25276,6 +25454,26 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    },
+    {
+     "number": 3995,
+     "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
+    },
+    {
+     "number": 3994,
+     "title": "Line arrowheads field coverage: every arrowhead field read back, circle arrowheads and pen weights refused"
+    },
+    {
+     "number": 3993,
+     "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
+    },
+    {
+     "number": 3992,
+     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
+    },
     {
      "number": 3949,
      "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
@@ -30959,6 +31157,22 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3996,
+     "title": "Railings field coverage: nodes, segments, patterns and baluster sets, refusals put back"
+    },
+    {
+     "number": 3995,
+     "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
+    },
+    {
+     "number": 3993,
+     "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
+    },
+    {
+     "number": 3992,
+     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
+    },
     {
      "number": 3949,
      "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
@@ -37621,6 +37835,26 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3998,
+     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
+    },
+    {
+     "number": 3995,
+     "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
+    },
+    {
+     "number": 3993,
+     "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
+    },
+    {
+     "number": 3992,
+     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
+    },
+    {
+     "number": 3991,
+     "title": "Labels field coverage: every API_LabelType field has a key, refusals put back, Symbol labels from a Text-label default"
+    },
     {
      "number": 3949,
      "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
@@ -44463,6 +44697,22 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3996,
+     "title": "Railings field coverage: nodes, segments, patterns and baluster sets, refusals put back"
+    },
+    {
+     "number": 3995,
+     "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
+    },
+    {
+     "number": 3993,
+     "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
+    },
+    {
+     "number": 3992,
+     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
+    },
+    {
      "number": 3949,
      "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
     },
@@ -47680,6 +47930,22 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
+    {
+     "number": 3996,
+     "title": "Railings field coverage: nodes, segments, patterns and baluster sets, refusals put back"
+    },
+    {
+     "number": 3995,
+     "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
+    },
+    {
+     "number": 3993,
+     "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
+    },
+    {
+     "number": 3992,
+     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
+    },
     {
      "number": 3949,
      "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"

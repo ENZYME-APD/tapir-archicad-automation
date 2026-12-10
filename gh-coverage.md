@@ -34,7 +34,7 @@ Parameters of the 840 used commands: 🟢 757 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  | 1 | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2026-12-10 03:36 UTC.
+Updated 2026-12-10 12:02 UTC.
 
 | | Status |
 |---|---|
@@ -276,7 +276,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetGDLParametersOfElements` 🟠 1/3 parameters – `GetGDLParametersComponent`<br><sub>no input: `includePossibleValues`, `parameterNames`</sub>
 - ✅ `SetGDLParametersOfElements` 🟢 4/4 parameters – `SetGDLParametersComponent`
 - ✅ `GetMarkerParametersOfElements` 🟢 1/1 parameters – `GetMarkerParametersComponent`
-- ✅ `SetMarkerParametersOfElements` 🟢 6/6 parameters – `SetMarkerParametersComponent`
+- ✅ `SetMarkerParametersOfElements` 🟢 1/1 parameters – `SetMarkerParametersComponent`
 - ✅ `GetURLReferencesOfElements` 🟢 1/1 parameters – `GetURLReferencesOfElementsComponent`
 - ✅ `SetURLReferencesOfElements` 🟢 1/1 parameters – `SetURLReferencesOfElementsComponent`
 - ✅ `ChangeLibraryPartOfElements` 🟢 1/1 parameters – `ChangeLibraryPartOfElementsComponent`
@@ -296,14 +296,14 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `CreateDoors` 🟡 30/38 parameters – `DoorsComponent`<br><sub>no input: `doorsData.directionType`, `doorsData.fixPoint`, `doorsData.revealDepthLocation`, `doorsData.subFloorThickness`, `doorsData.surfaceId`, `doorsData.useObjectMaterials`, `doorsData.verticalLink`, `doorsData.verticalLinkStoryIndex`</sub>
 - ✅ `CreateOpenings` 🟢 5/5 parameters – `CreateOpeningsComponent`
 - ✅ `GetOpeningDefault` 🟢 0/0 parameters – `GetOpeningDefaultComponent`
-- ✅ `SetOpeningDefault` 🟢 43/43 parameters – `SetOpeningDefaultComponent`
-- ✅ `PlaceOpenings` 🟢 46/46 parameters – `PlaceOpeningsComponent`
+- ✅ `SetOpeningDefault` 🟢 2/2 parameters – `SetOpeningDefaultComponent`
+- ✅ `PlaceOpenings` 🟢 5/5 parameters – `PlaceOpeningsComponent`
 - ✅ `GetOpeningFloorPlanParameters` 🟢 1/1 parameters – `GetOpeningFloorPlanParametersComponent`
-- ✅ `SetOpeningFloorPlanParameters` 🟢 29/29 parameters – `SetOpeningFloorPlanParametersComponent`
+- ✅ `SetOpeningFloorPlanParameters` 🟢 1/1 parameters – `SetOpeningFloorPlanParametersComponent`
 - ✅ `GetOpeningSymbolParameters` 🟢 1/1 parameters – `GetOpeningSymbolParametersComponent`
-- ✅ `SetOpeningSymbolParameters` 🟢 8/8 parameters – `SetOpeningSymbolParametersComponent`
+- ✅ `SetOpeningSymbolParameters` 🟢 1/1 parameters – `SetOpeningSymbolParametersComponent`
 - ✅ `GetOpeningDetails` 🟢 1/1 parameters – `GetOpeningDetailsComponent`
-- ✅ `SetOpeningDetails` 🟢 23/23 parameters – `SetOpeningDetailsComponent`
+- ✅ `SetOpeningDetails` 🟢 1/1 parameters – `SetOpeningDetailsComponent`
 - ✅ `CreateMorphs` 🟢 41/41 parameters – `CreateMorphsComponent`, `MorphsComponent`
 - ✅ `CreateRoofs` 🟡 17/18 parameters – `CreateRoofsComponent`, `RoofsComponent`<br><sub>no input: `roofsData.fitSkylightToCurve`</sub>
 - ✅ `CreateShells` 🟡 13/35 parameters – `CreateShellsComponent`<br><sub>no input: `shellsData.axis`, `shellsData.basePlane`, `shellsData.begPlaneTilt`, `shellsData.begShapeEdgeTrim`, `shellsData.begSideEdgeTrim`, `shellsData.beginAngle`, `shellsData.contour`, `shellsData.distortionAngle`, `shellsData.drawIndex`, `shellsData.endPlaneTilt`, `shellsData.endShapeEdgeTrim`, `shellsData.endSideEdgeTrim`, `shellsData.extrusionStart`, `shellsData.favoriteName`, `shellsData.id`, `shellsData.junctionOrder`, `shellsData.morphingRule`, `shellsData.profilePlane`, `shellsData.secondProfile`, `shellsData.secondProfilePlane`, `shellsData.segmentsByCircle`, `shellsData.shapePlaneTilt`</sub>
@@ -624,7 +624,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `UpdateLibraryPartSections` 🟢 2/2 parameters – `UpdateLibraryPartSectionsComponent`
 - ✅ `GetLibraryPart2DPrimitives` 🟢 3/3 parameters – `GetLibraryPart2DPrimitivesComponent`
 - ✅ `SetLibraryPartPictureImages` 🟢 5/5 parameters – `SetLibraryPartPictureImagesComponent`
-- ✅ `SetLibraryPartParameters` 🟢 8/8 parameters – `SetLibraryPartParametersComponent`
+- ✅ `SetLibraryPartParameters` 🟢 1/1 parameters – `SetLibraryPartParametersComponent`
 - ✅ `GetLibraryPartScripts` 🟢 5/5 parameters – `GetLibraryPartScriptsComponent`
 - ✅ `GetLibraryPartFileInfo` 🟠 3/4 parameters – `GetLibraryPartFileInfoComponent`<br><sub>no input: `includeParameters`</sub>
 - ✅ `CopyLibraryParts` 🟢 1/1 parameters – `CopyLibraryPartsComponent`
