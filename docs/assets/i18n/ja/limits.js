@@ -287,5 +287,13 @@
     'Turn a straight or trapezoid wall into a polygonal one, or back':
         '直線または台形の壁を多角形の壁に変える、またはその逆',
     'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
-        '<a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> と <code>polygonOutline</code>）で新しい壁を作成し、古い壁を <a href="../archicad-addon/#DeleteElements">DeleteElements</a> で削除します。すでに多角形の壁の輪郭は <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> で変更できます。'
+        '<a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> と <code>polygonOutline</code>）で新しい壁を作成し、古い壁を <a href="../archicad-addon/#DeleteElements">DeleteElements</a> で削除します。すでに多角形の壁の輪郭は <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> で変更できます。',
+    'Give a line, arc, circle, spline or polyline a pen weight of its own, overriding the weight of its pen':
+        '線、円弧、円、スプライン、ポリラインに、ペンの太さに代わる独自のペンの太さを付ける',
+    'Give it a pen that has the weight wanted, with <code>linePenIndex</code> of <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> or of the commands that create it; the weight of each pen is set in the project’s pen set. <a href="../archicad-addon/#CreatePolylines">CreatePolylines</a> fails a polyline given a <code>penWeightMm</code> Archicad does not keep.':
+        '<a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> または作成コマンドの <code>linePenIndex</code> で、目的の太さのペンを付けてください。各ペンの太さはプロジェクトのペンセットで設定します。<a href="../archicad-addon/#CreatePolylines">CreatePolylines</a> は、Archicad が保持しない <code>penWeightMm</code> を指定したポリラインを失敗にします。',
+    'Arrowheads on a circle':
+        '円に矢印を付ける',
+    'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
+        '矢印付きの円弧を <a href="../archicad-addon/#CreateArcs">CreateArcs</a> で、またはポリラインで描いてください。円には端がありません。<a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> は、Archicad が保持しなかった <code>startArrow</code>, <code>endArrow</code> または <code>linkedArrowAttributes</code> を指定した円にエラーを返し、円を元に戻します。'
 });

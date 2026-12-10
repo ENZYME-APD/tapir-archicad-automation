@@ -2980,7 +2980,7 @@ GS::Optional<GS::UniString> CreatePolylinesCommand::GetInputParametersSchema () 
 )") + PolylineSettingsSchemaProperties + LineArrowsSchemaProperties + R"(
                     "penWeightMm": {
                         "type": "number",
-                        "description": "Optional pen weight override in mm, greater than 0; -1 uses the weight of the pen."
+                        "description": "Optional pen weight override in mm, greater than 0; -1 uses the weight of the pen. The new polyline is read back, and a pen weight Archicad did not keep fails the item (the polyline is not made): Archicad keeps no pen weight override written through the API."
                     },
                     "coordinates": {
                         "type": "array",
@@ -3150,7 +3150,7 @@ static GS::Optional<GS::ObjectState> ApplyPolylineSettings (const GS::ObjectStat
         return CreateErrorResponse (APIERR_BADPARS, arrowsError.Get ());
     }
     if (arrowsChanged && mask != nullptr) {
-        SetLineArrowsMask (GetLineArrows (mask->polyLine));
+        SetLineArrowsMask (mask->polyLine);
     }
 
     return {};
@@ -3187,9 +3187,43 @@ GS::Optional<GS::ObjectState> CreatePolylinesCommand::SetTypeSpecificParameters 
     return {};
 }
 
+// The arrowheads (and for CreatePolylines the pen weight) given to a new Line, PolyLine, Arc or
+// Spline that Archicad did not keep, read back from the new element, each with both values.
+static GS::UniString GetLineSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters)
+{
+    const bool arrowsGiven = parameters.Contains ("startArrow") || parameters.Contains ("endArrow") || parameters.Contains ("linkedArrowAttributes");
+    const bool penWeightGiven = parameters.Contains ("penWeightMm");
+    if (!arrowsGiven && !penWeightGiven) {
+        return {};
+    }
+    API_Element kept = {};
+    kept.header.guid = newElementGuid;
+    if (ACAPI_Element_Get (&kept) != NoError) {
+        return " it could not be read back.";
+    }
+    GS::UniString notKept;
+    if (arrowsGiven) {
+        const GS::UniString arrows = CompareLineArrows (parameters, requestedElement, kept);
+        if (!arrows.IsEmpty ()) {
+            notKept += " the arrowheads (" + arrows + ").";
+        }
+    }
+    // -1 (API_DefPenWeigth) asks for the weight of the pen, which the polyline then has whatever it reads back.
+    if (penWeightGiven && GetElemTypeId (kept.header) == API_PolyLineID && std::abs (requestedElement.polyLine.penWeight - API_DefPenWeigth) > 1e-9 &&
+        std::abs (kept.polyLine.penWeight - requestedElement.polyLine.penWeight) > 1e-6) {
+        notKept += GS::UniString::Printf (" penWeightMm (it is %g, not %g).", kept.polyLine.penWeight, requestedElement.polyLine.penWeight);
+    }
+    return notKept;
+}
+
 GSErrCode CreatePolylinesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
 {
     return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
+}
+
+GS::UniString CreatePolylinesCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    return GetLineSettingsNotKept (requestedElement, newElementGuid, parameters);
 }
 
 // The optional databaseId of ModifyPolylines, ModifyHatches and ModifyPictures, handled as
@@ -3287,33 +3321,6 @@ static GS::Optional<GS::UniString> CheckOutlineArcs (const GS::Array<GS::ObjectS
         }
     }
     return {};
-}
-
-// Whether the arrowheads read back (kept) are those written (given): the same visibility of both ends,
-// and the same type, size and pen of a shown arrowhead. Archicad 29 (29.0.0 5101) normalizes a hidden
-// arrowhead (a hidden start arrowhead that the change did not touch read back EmptyCircle, size 0 and
-// pen 1), so its type, size and pen are not compared while it is hidden.
-static bool IsSameLineArrows (const LineArrows& kept, const LineArrows& given)
-{
-#ifdef ServerMainVers_2900
-    const auto isSame = [] (const API_ArrowData& keptData, const API_ArrowData& givenData) {
-        if (keptData.arrowVisibility != givenData.arrowVisibility) {
-            return false;
-        }
-        return !givenData.arrowVisibility ||
-               (keptData.arrowType == givenData.arrowType && keptData.arrowPen == givenData.arrowPen &&
-                std::abs (keptData.arrowSize - givenData.arrowSize) < 1e-6);
-    };
-    return isSame (kept.start, given.start) && isSame (kept.end, given.end);
-#else
-    // Before Archicad 29 both ends share one type, size and pen: compared when either end is shown.
-    if (kept.data.begArrow != given.data.begArrow || kept.data.endArrow != given.data.endArrow) {
-        return false;
-    }
-    return (!given.data.begArrow && !given.data.endArrow) ||
-           (kept.data.arrowType == given.data.arrowType && kept.data.arrowPen == given.data.arrowPen &&
-            std::abs (kept.data.arrowSize - given.data.arrowSize) < 1e-6);
-#endif
 }
 
 // Whether a pen read back is the pen written: the same pen index, and no color override of another
@@ -3508,7 +3515,7 @@ static GS::ObjectState ModifyOnePolyline (const GS::ObjectState& item)
     if (item.Contains ("drawSegmentMode") && kept.drawSegmentMode != given.drawSegmentMode) {
         notApplied += " drawSegmentMode";
     }
-    if ((item.Contains ("startArrow") || item.Contains ("endArrow")) && !IsSameLineArrows (GetLineArrows (changed.polyLine), GetLineArrows (element.polyLine))) {
+    if ((item.Contains ("startArrow") || item.Contains ("endArrow") || item.Contains ("linkedArrowAttributes")) && !CompareLineArrows (item, element, changed).IsEmpty ()) {
         notApplied += " arrowheads";
     }
     if (hasCoordinates) {
@@ -3659,6 +3666,11 @@ GSErrCode CreateLineElementsCommand::AfterCreateWithReason (const API_Element& /
     return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
 }
 
+GS::UniString CreateLineElementsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    return GetLineSettingsNotKept (requestedElement, newElementGuid, parameters);
+}
+
 CreateArcsCommand::CreateArcsCommand () :
     CreateElementsCommandBase ("CreateArcs", API_ArcID, "arcsData")
 {
@@ -3785,6 +3797,11 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
 GSErrCode CreateArcsCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
 {
     return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
+}
+
+GS::UniString CreateArcsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    return GetLineSettingsNotKept (requestedElement, newElementGuid, parameters);
 }
 
 CreateCirclesCommand::CreateCirclesCommand () :
@@ -5116,6 +5133,11 @@ GS::Optional<GS::ObjectState> CreateSplinesCommand::SetTypeSpecificParameters (A
 GSErrCode CreateSplinesCommand::AfterCreateWithReason (const API_Element& /*requestedElement*/, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
 {
     return ApplyLineCategoryAfterCreate (newElementGuid, parameters, failureReason);
+}
+
+GS::UniString CreateSplinesCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    return GetLineSettingsNotKept (requestedElement, newElementGuid, parameters);
 }
 
 // Shared schema builder for CreateObjects and CreateLamps.
