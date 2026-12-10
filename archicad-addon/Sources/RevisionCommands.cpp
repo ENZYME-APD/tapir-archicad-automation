@@ -901,7 +901,7 @@ GS::Optional<GS::UniString> CreateChangeMarkersCommand::GetInputParametersSchema
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the marker on. It must be an existing, unlocked layer. When omitted the marker gets the layer of the Change Marker tool defaults, or the Archicad layer when that layer is not in the project."
+                            "description": "Optional layer attribute index to place the marker on. It must be an existing, unlocked layer. When omitted the marker gets the layer of the Change Marker tool defaults."
                         }
                     },
                     "additionalProperties": false,
@@ -1009,7 +1009,10 @@ static GS::ObjectState CreateOneChangeMarker (const GS::ObjectState& data)
     if (layerError.HasValue ()) {
         return layerError.Get ();
     }
-    UseArchicadLayerForMissingDefaultLayer (element.header, &data);
+    const GS::Optional<GS::ObjectState> missingLayer = GetMissingDefaultLayerError (element.header, &data, true);
+    if (missingLayer.HasValue ()) {
+        return missingLayer.Get ();
+    }
 
     // A new marker is linked to no Change and shows its head and its cloud, unless the item says otherwise.
     element.changeMarker.changeId[0] = 0;

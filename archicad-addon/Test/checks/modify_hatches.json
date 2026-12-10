@@ -52,6 +52,7 @@
       "params": {
         "hatchesData": [
           {
+            "layerIndex": 1,
             "coordinates": [ { "x": 1040.0, "y": 900.0 }, { "x": 1044.0, "y": 900.0 }, { "x": 1044.0, "y": 904.0 }, { "x": 1040.0, "y": 904.0 } ],
             "fillId": { "guid": "${fill}" },
             "contourPenIndex": 1,

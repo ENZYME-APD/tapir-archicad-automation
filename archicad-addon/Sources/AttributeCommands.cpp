@@ -10302,6 +10302,59 @@ GSErrCode SetLayerFlags (const API_AttributeIndex& index, LayerFlags flags)
     return ACAPI_Attribute_Modify (&layer, nullptr);
 }
 
+// A layer that ShowAndUnlockLayersInDatabases showed or unlocked in one database, with the flags it had there.
+struct LayerFlagsInDatabase {
+    API_DatabaseInfo   database;
+    API_AttributeIndex index;
+    LayerFlags         flags;
+};
+
+// Shows and unlocks the layers in every database that holds one of the elements, and adds what it changed to changed.
+// Archicad keeps the hidden and locked flags per window, and the Layout Book (layouts and master layouts) has its own:
+// a layer shown and unlocked in the floor plan can still be hidden for the elements of a layout, which then cannot be
+// changed ("its layer is hidden", #3967).
+void ShowAndUnlockLayersInDatabases (const GS::Array<ElementInDatabase>& elements, const GS::Array<API_AttributeIndex>& layers, GS::Array<LayerFlagsInDatabase>& changed)
+{
+    GS::Array<API_DatabaseInfo> databases;
+    for (const ElementInDatabase& element : elements) {
+        AddDatabaseOnce (databases, element.database);
+    }
+    for (const API_DatabaseInfo& listed : databases) {
+        API_DatabaseInfo database = listed;
+        if (ACAPI_Database_ChangeCurrentDatabase (&database) != NoError) {
+            continue;
+        }
+        for (const API_AttributeIndex& index : layers) {
+            GS::UniString name;
+            API_Attribute layer = {};
+            layer.header.index = index;
+            if (GetLayer (layer, name) != NoError || WithoutHiddenAndLocked (layer.header.flags) == layer.header.flags) {
+                continue;
+            }
+            if (SetLayerFlags (index, WithoutHiddenAndLocked (layer.header.flags)) == NoError) {
+                changed.Push ({ listed, index, layer.header.flags });
+            }
+        }
+    }
+}
+
+// Puts back the flags ShowAndUnlockLayersInDatabases changed, last first, except those of the layer skipped (a deleted
+// one), and empties changed.
+void RestoreLayerFlagsInDatabases (GS::Array<LayerFlagsInDatabase>& changed, const GS::Optional<API_AttributeIndex>& skipped = GS::NoValue)
+{
+    for (UIndex i = changed.GetSize (); i > 0; --i) {
+        const LayerFlagsInDatabase& entry = changed[i - 1];
+        if (skipped.HasValue () && entry.index == skipped.Get ()) {
+            continue;
+        }
+        API_DatabaseInfo database = entry.database;
+        if (ACAPI_Database_ChangeCurrentDatabase (&database) == NoError) {
+            SetLayerFlags (entry.index, entry.flags);
+        }
+    }
+    changed.Clear ();
+}
+
 GSErrCode DeleteLayer (const API_AttributeIndex& index)
 {
     API_Attr_Head head = {};
@@ -12482,7 +12535,12 @@ GS::ObjectState DeleteAndReplaceLayer (const GS::Array<API_DatabaseInfo>& databa
             return CreateErrorResponse (err, "Failed to show and unlock the replacement layer for the move, so the layer was not deleted.");
         }
     }
+    // The Layout Book keeps flags of its own, so both layers are also shown and unlocked in each view and layout
+    // that holds an element (#3967), and put back there afterwards.
+    GS::Array<LayerFlagsInDatabase> flagsInDatabases;
+    ShowAndUnlockLayersInDatabases (elements, { oldIndex, replacementIndex }, flagsInDatabases);
     const auto restoreReplacementFlags = [&] () {
+        RestoreLayerFlagsInDatabases (flagsInDatabases, oldIndex);
         ACAPI_Database_ChangeCurrentDatabase (&floorPlan);
         if (replacementFlagsChanged) {
             SetLayerFlags (replacementIndex, replacementFlags);
@@ -12495,20 +12553,34 @@ GS::ObjectState DeleteAndReplaceLayer (const GS::Array<API_DatabaseInfo>& databa
         for (const ElementInDatabase& element : moved) {
             SetLayerOfElementInDatabase (element, oldIndex);
         }
+        RestoreLayerFlagsInDatabases (flagsInDatabases);
         restoreReplacementFlags ();
         SetLayerFlags (oldIndex, oldFlags);
         return CreateErrorResponse (failErr, message);
     };
 
+    // Why each of the first elements could not be moved, with the view or layout it is in.
+    GS::UniString reasons;
     for (const ElementInDatabase& element : elements) {
-        if (SetLayerOfElementInDatabase (element, replacementIndex) == NoError) {
+        const GSErrCode moveErr = SetLayerOfElementInDatabase (element, replacementIndex);
+        if (moveErr == NoError) {
             moved.Push (element);
-        } else {
-            notMoved.Push (element);
+            continue;
+        }
+        notMoved.Push (element);
+        if (notMoved.GetSize () <= 3) {
+            API_Elem_Head head = {};
+            head.guid = element.guid;
+            ACAPI_Element_GetHeader (&head);
+            GS::UniString reason = DescribeElementEditRefusal (moveErr, head, replacementIndex);
+            if (reason.IsEmpty ()) {
+                reason = GS::UniString::Printf ("error %d", (int) moveErr);
+            }
+            reasons += GS::UniString::Printf (" %T in '%T': %T.", APIGuidToString (element.guid).ToPrintf (), GS::UniString (element.database.name).ToPrintf (), reason.ToPrintf ());
         }
     }
     if (!notMoved.IsEmpty ()) {
-        return fail (APIERR_GENERAL, GS::UniString::Printf ("The layer was not deleted: %u of its elements could not be moved to the replacement layer (they may be locked, or not reserved in Teamwork): %T.", notMoved.GetSize (), ListElementGuids (notMoved).ToPrintf ()));
+        return fail (APIERR_GENERAL, GS::UniString::Printf ("The layer was not deleted: %u of its elements could not be moved to the replacement layer: %T.%T", notMoved.GetSize (), ListElementGuids (notMoved).ToPrintf (), reasons.ToPrintf ()));
     }
     GS::Array<ElementInDatabase> left;
     err = CollectElementsOnLayer (databases, oldIndex, left);

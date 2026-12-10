@@ -53,6 +53,8 @@
         "Cuántas veces se <em>descarga.</em>",
     "Every file of every release since 2022, as GitHub counts them. A download is not a person: the Add-On's update downloads each new release again, and GitHub counts how often a file was fetched, never by whom.":
         "Cada archivo de cada versión desde 2022, tal como los cuenta GitHub. Una descarga no es una persona: la actualización del Add-On vuelve a descargar cada nueva versión, y GitHub cuenta cuántas veces se obtuvo un archivo, nunca quién.",
+    "<strong class=\"callout-label\"><span aria-hidden=\"true\">⚠</span> Since 7 December 2026</strong> Many Mac Add-On files are fetched automatically, around the clock and with hardly any installer downloads, most likely by an office's own script that installs Tapir again and again. They are counted like any other download, and no count is removed. If it is your script, see <a href=\"#office\">how to install it for a whole office</a>.":
+        "<strong class=\"callout-label\"><span aria-hidden=\"true\">⚠</span> Desde el 7 de diciembre de 2026</strong> Muchos archivos del Add-On para Mac se descargan de forma automática, a todas horas y casi sin descargas del instalador, muy probablemente por un script propio de una oficina que instala Tapir una y otra vez. Se cuentan como cualquier otra descarga y no se quita ningún recuento. Si el script es suyo, vea <a href=\"#office\">cómo instalarlo para toda una oficina</a>.",
     "On Windows, the rest on a Mac":
         "En Windows, el resto en Mac",
     "<i class=\"swatch win\"></i>Windows":

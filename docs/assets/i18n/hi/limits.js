@@ -49,6 +49,10 @@
         '<a href="../archicad-addon/#RemoveElementTrims">RemoveElementTrims</a> से trim हटाएँ, जो दोनों दिशाएँ हटाता है, फिर दूसरी दिशा को <a href="../archicad-addon/#TrimElements">TrimElements</a> से दोबारा trim करें।',
     'Read which slab or stair edge a railing is linked to, or link a railing to one':
         'पढ़ना कि railing किस slab या stair के किनारे से जुड़ी है, या railing को किसी किनारे से जोड़ना',
+    'List the hidden top rail of a railing segment with the segment’s other components':
+        'Railing segment की छिपी हुई top rail को segment के बाकी components के साथ सूची में दिखाना',
+    'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
+        'Top rail को छिपाने से पहले <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> से उसकी id रख लें: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> और <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> उस id को अब भी लेते हैं।',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
         'रेलिंग की स्वचालित स्टोरी दृश्यता बंद करना, ताकि वे स्टोरी तय की जा सकें जिन पर वह दिखती है',
     'Set the Floor Plan Display, Show Projection, uncut and overhead lines or the cut line type of a mesh':
@@ -93,6 +97,14 @@
         'किसी stair की बाईं और दाईं boundaries या walking line तय करना (अपनी outline, या flight के बीच से हटी walking line)',
     'Archicad lays them out from the baseline and the flight width: change the baseline with <a href="../archicad-addon/#RecreateStairs">RecreateStairs</a> or the flight width with <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a>. The walking line stays in the middle of the flight. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'Archicad इन्हें baseline और flight width से बनाता है: baseline <a href="../archicad-addon/#RecreateStairs">RecreateStairs</a> से या flight width <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> से बदलें। walking line flight के बीच में ही रहती है। <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> इन्हें पढ़ता है।',
+    'Show the stair numbering or the UP/DOWN text in the reflected ceiling plan display of a stair':
+        'सीढ़ी के रिफ्लेक्टेड सीलिंग प्लान प्रदर्शन में उसकी नंबरिंग या UP/DOWN टेक्स्ट दिखाना',
+    'Set them in the stair settings in Archicad. <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> answers an error that names the setting Archicad kept and puts the stair back as it was, and <a href="../archicad-addon/#CreateStairs">CreateStairs</a> refuses such a new stair; the break line and the floor plan display are written.':
+        'इन्हें Archicad में सीढ़ी की सेटिंग में सेट करें। <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> एक त्रुटि देता है जो उस सेटिंग का नाम बताती है जिसे Archicad ने नहीं बदला, और सीढ़ी को पहले जैसा कर देता है; ब्रेक लाइन और फ़्लोर प्लान प्रदर्शन लिखे जाते हैं। <a href="../archicad-addon/#CreateStairs">CreateStairs</a> ऐसी नई सीढ़ी को अस्वीकार करता है।',
+    'Turn off the finishes of a stair (finishVisible false)':
+        'सीढ़ी की फ़िनिश बंद करना (finishVisible false)',
+    'Hide the treads and risers of each part with visible false in treads and risers of <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a>; the stair keeps finishVisible true. <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> with finishVisible false answers an error and puts the stair back as it was, and <a href="../archicad-addon/#CreateStairs">CreateStairs</a> refuses such a new stair.':
+        'हर भाग के ट्रेड और राइज़र को <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> के treads और risers में visible false से छिपाएँ; सीढ़ी finishVisible true रखती है। finishVisible false के साथ <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> एक त्रुटि देता है और सीढ़ी को पहले जैसा कर देता है। <a href="../archicad-addon/#CreateStairs">CreateStairs</a> ऐसी नई सीढ़ी को अस्वीकार करता है।',
     'Set a label’s optimised position, “use text pen as uniform pen” of a symbol label, or a perpendicular text direction':
         'किसी label की optimised position, symbol label का “use text pen as uniform pen”, या perpendicular text direction सेट करना',
     'Set the text direction (parallel, horizontal, vertical or a custom angle) with textWay in <a href="../archicad-addon/#CreateLabels">CreateLabels</a> and <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a>. When the symbol label’s library part has a parameter for the other two, set it with <a href="../archicad-addon/#SetGDLParametersOfElements">SetGDLParametersOfElements</a>; otherwise set them in the Label tool settings or a favorite, and create the labels with favoriteName.':

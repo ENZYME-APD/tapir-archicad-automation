@@ -1,5 +1,5 @@
 {
-  "title": "GetCurrentViewImage returns the 3D window as a base64 png by default and as a jpg when asked, with the same size in pixels, read from the encoded image (#3752)",
+  "title": "GetCurrentViewImage returns the 3D window as a base64 png by default and as a jpg when asked, with its size in pixels as the encoded image's header gives it: the window's size in points times the screen's resolution factor (#3752)",
   "minTapir": "1.7.3",
   "minArchicad": "30",
   "steps": [
@@ -36,6 +36,20 @@
       "expect": [ { "path": "success", "eq": true, "name": "3D window opened" } ]
     },
     {
+      "id": "the 3D window's size and zoom before",
+      "command": "Get3DWindowSettings",
+      "creates": false,
+      "params": {},
+      "save": { "h0": "hSize", "v0": "vSize", "zx0": "zoomScaleX", "zy0": "zoomScaleY", "dx0": "zoomDispX", "dy0": "zoomDispY" }
+    },
+    {
+      "id": "the 3D window 640 x 480 points",
+      "command": "Set3DWindowSettings",
+      "creates": false,
+      "params": { "hSize": 640, "vSize": 480 },
+      "expect": [ { "path": "hSize", "eq": 640 }, { "path": "vSize", "eq": 480 } ]
+    },
+    {
       "id": "the 3D window is the current one (gives Archicad a turn to draw it)",
       "command": "GetCurrentWindowType",
       "creates": false,
@@ -51,6 +65,20 @@
         { "path": "image", "contains": "iVBORw0KGgo", "name": "a base64 png: its signature" },
         { "path": "width", "gt": 0, "name": "with a width in pixels" },
         { "path": "height", "gt": 0, "name": "and a height in pixels" }
+      ],
+      "expectAny": [
+        {
+          "name": "width and height are the size the png's own header gives, the window's 640 x 480 points times one factor (1 on a 100% Windows screen, 2 on a Retina Mac, where the window's points were reported before #3752)",
+          "cases": [
+            [ { "path": "width", "eq": 640 }, { "path": "height", "eq": 480 }, { "path": "image", "contains": "iVBORw0KGgoAAAANSUhEUgAAAoAAAAHg" } ],
+            [ { "path": "width", "eq": 800 }, { "path": "height", "eq": 600 }, { "path": "image", "contains": "iVBORw0KGgoAAAANSUhEUgAAAyAAAAJY" } ],
+            [ { "path": "width", "eq": 960 }, { "path": "height", "eq": 720 }, { "path": "image", "contains": "iVBORw0KGgoAAAANSUhEUgAAA8AAAALQ" } ],
+            [ { "path": "width", "eq": 1120 }, { "path": "height", "eq": 840 }, { "path": "image", "contains": "iVBORw0KGgoAAAANSUhEUgAABGAAAANI" } ],
+            [ { "path": "width", "eq": 1280 }, { "path": "height", "eq": 960 }, { "path": "image", "contains": "iVBORw0KGgoAAAANSUhEUgAABQAAAAPA" } ],
+            [ { "path": "width", "eq": 1600 }, { "path": "height", "eq": 1200 }, { "path": "image", "contains": "iVBORw0KGgoAAAANSUhEUgAABkAAAASw" } ],
+            [ { "path": "width", "eq": 1920 }, { "path": "height", "eq": 1440 }, { "path": "image", "contains": "iVBORw0KGgoAAAANSUhEUgAAB4AAAAWg" } ]
+          ]
+        }
       ]
     },
     {
@@ -76,5 +104,9 @@
       ]
     }
   ],
-  "teardown": [ { "command": "ChangeWindow", "params": { "windowType": "FloorPlan", "storyIndex": 0 } } ]
+  "teardown": [
+    { "command": "Set3DWindowSettings", "params": { "hSize": "${h0}", "vSize": "${v0}" } },
+    { "command": "Set3DWindowSettings", "params": { "zoomScaleX": "${zx0}", "zoomScaleY": "${zy0}", "zoomDispX": "${dx0}", "zoomDispY": "${dy0}" } },
+    { "command": "ChangeWindow", "params": { "windowType": "FloorPlan", "storyIndex": 0 } }
+  ]
 }

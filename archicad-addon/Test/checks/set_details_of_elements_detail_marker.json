@@ -4,6 +4,12 @@
   "requiresEmpty": [ "Detail", "Worksheet" ],
   "steps": [
     {
+      "id": "Archicad version",
+      "command": "API.GetProductInfo",
+      "creates": false,
+      "save": { "acVersion": "version" }
+    },
+    {
       "id": "floor plan, story 0",
       "command": "ChangeWindow",
       "creates": false,
