@@ -1,10 +1,7 @@
 {
-  "title": "Built-in Description property of a Building Material: found, read and written with SetBuiltInPropertyValuesOfAttributes (#1921, #3954)",
-  "minTapir": "2.0.0",
+  "title": "Built-in Description property of a Building Material (by its built-in GUID, the same in every language: Archicad 30 no longer finds it by its nonlocalized name), read and written with SetBuiltInPropertyValuesOfAttributes (#1921, #3954)",
+  "minTapir": "2.2.1",
   "requiresEmpty": [],
-  "skipInLanguage": {
-    "GER": "the check finds the built-in Description property by its English name and group, as Archicad 30 no longer finds it by its nonlocalized name (#3954)"
-  },
   "steps": [
     {
       "id": "building material",
@@ -20,39 +17,12 @@
       "save": { "bm": "attributeIds[0].attributeId.guid" }
     },
     {
-      "id": "every built-in Description property",
-      "command": "SearchProperties",
-      "creates": false,
-      "params": { "query": "Description", "propertyType": "StaticBuiltIn" },
-      "expect": [
-        { "path": "properties[*].propertyGroupName", "contains": "Building Material", "name": "one of them is in the Building Material group" }
-      ]
-    },
-    {
-      "id": "built-in Description property of Building Materials",
-      "command": "SearchProperties",
-      "creates": false,
-      "params": {
-        "query": "Description",
-        "propertyGroup": "Building Material",
-        "propertyType": "StaticBuiltIn",
-        "valueType": "String",
-        "collectionType": "Single"
-      },
-      "save": { "description": "properties[0].propertyId.guid" },
-      "expect": [
-        { "path": "properties", "len": 1, "name": "exactly one" },
-        { "path": "properties[0].propertyName", "eq": "Description", "name": "its name" },
-        { "path": "properties[0].propertyGroupName", "eq": "Building Material", "name": "its group" }
-      ]
-    },
-    {
       "id": "Description of the material as created",
       "command": "GetPropertyValuesOfAttributes",
       "creates": false,
       "params": {
         "attributeIds": [ { "attributeId": { "guid": "${bm}" } } ],
-        "properties": [ { "propertyId": { "guid": "${description}" } } ]
+        "properties": [ { "propertyId": { "guid": "68947382-7220-449A-AE47-F6F8CB47DE49" } } ]
       },
       "expect": [
         { "path": "propertyValuesForAttributes[0].propertyValues[0].propertyValue.value", "eq": "Tapir check built-in description 1", "name": "the description given to CreateBuildingMaterials" }
@@ -67,20 +37,22 @@
           {
             "attributeId": { "guid": "${bm}" },
             "properties": [
-              { "propertyId": { "guid": "${description}" }, "propertyValue": { "value": "Changed by the check" } }
+              { "propertyId": { "guid": "68947382-7220-449A-AE47-F6F8CB47DE49" }, "propertyValue": { "value": "Changed by the check" } }
             ]
           },
           {
             "attributeId": { "guid": "00000000-0000-0000-0000-00000000BEEF" },
             "properties": [
-              { "propertyId": { "guid": "${description}" }, "propertyValue": { "value": "Must not be written" } }
+              { "propertyId": { "guid": "68947382-7220-449A-AE47-F6F8CB47DE49" }, "propertyValue": { "value": "Must not be written" } }
             ]
           }
         ]
       },
       "expect": [
         { "path": "executionResults", "len": 2, "name": "one result per value" },
-        { "path": "executionResults[0].success", "eq": true, "name": "Description: success" },
+        { "path": "executionResults[0].success", "eq": false, "name": "Description: refused, as Archicad defines it as not editable (propertyIsEditable false; #3957)" },
+        { "path": "executionResults[0].error.code", "eq": -2130312310, "name": "Description: Archicad's error code" },
+        { "path": "executionResults[0].error.message", "contains": "this built-in property is read-only", "name": "Description: the error says it is read-only" },
         { "path": "executionResults[1].success", "eq": false, "name": "nonexistent attribute: failed" }
       ]
     },
@@ -90,10 +62,10 @@
       "creates": false,
       "params": {
         "attributeIds": [ { "attributeId": { "guid": "${bm}" } } ],
-        "properties": [ { "propertyId": { "guid": "${description}" } } ]
+        "properties": [ { "propertyId": { "guid": "68947382-7220-449A-AE47-F6F8CB47DE49" } } ]
       },
       "expect": [
-        { "path": "propertyValuesForAttributes[0].propertyValues[0].propertyValue.value", "eq": "Changed by the check", "name": "the new description" }
+        { "path": "propertyValuesForAttributes[0].propertyValues[0].propertyValue.value", "eq": "Tapir check built-in description 1", "name": "the description is unchanged" }
       ]
     }
   ],

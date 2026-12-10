@@ -1823,6 +1823,14 @@ GS::ObjectState CreateProjectInfoGroupsCommand::Execute (const GS::ObjectState& 
                 continue;
             }
 
+            // Archicad 30 puts a new group first, so the groups of one call came out in reverse order
+            // before the template's; the command puts it at the end of the list, as documented.
+            const GSErrCode moveErr = ACAPI_ProjectInfo_MoveGroup (groupGuid, std::nullopt);
+            if (moveErr != NoError) {
+                projectInfoGroupIdsOrErrors (CreateProjectInfoErrorResponse (moveErr, "The Project Info group was created first in the list, but could not be moved to the end"));
+                continue;
+            }
+
             projectInfoGroupIdsOrErrors (CreateIdObjectState ("projectInfoGroupId", groupGuid));
         }
         return NoError;
@@ -8598,10 +8606,14 @@ GS::ObjectState CreateHotlinkInstancesCommand::Execute (const GS::ObjectState& p
                     elements (CreateErrorResponse (APIERR_BADINDEX, NotALayerMessage (layerIndex)));
                     continue;
                 }
-            } else if (!LayerExists (element.header.layer)) {
-                // The hotlink tool's default layer was deleted: every placement failed with
-                // APIERR_BADINDEX. Use the built-in Archicad layer instead, which cannot be deleted.
-                element.header.layer = ACAPI_CreateAttributeIndex (1);
+            } else {
+                // The hotlink tool's default layer can be deleted, and Archicad refuses the placement
+                // with APIERR_BADINDEX: name that layer instead of placing the instance on another one.
+                const GS::Optional<GS::ObjectState> missingLayer = GetMissingDefaultLayerError (element.header, &instanceData, true);
+                if (missingLayer.HasValue ()) {
+                    elements (*missingLayer);
+                    continue;
+                }
             }
             Int32 floorIndex;
             if (instanceData.Get ("floorIndex", floorIndex)) {

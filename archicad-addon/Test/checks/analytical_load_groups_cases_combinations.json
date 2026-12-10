@@ -3,6 +3,13 @@
   "minTapir": "2.2.1",
   "steps": [
     {
+      "id": "whether dialogs close themselves now",
+      "command": "GetDialogAutoClose",
+      "creates": false,
+      "params": {},
+      "save": { "autoClose0": "enabled" }
+    },
+    {
       "id": "dialogs close themselves with their default button (#3698)",
       "command": "SetDialogAutoClose",
       "creates": false,
@@ -487,6 +494,7 @@
     { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case3}" } } ] } },
     { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case2}" } } ] } },
     { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case1}" } } ] } },
-    { "command": "DeleteAnalyticalLoadGroups", "params": { "loadGroupIds": [ { "loadGroupId": { "guid": "${group}" } } ] } }
+    { "command": "DeleteAnalyticalLoadGroups", "params": { "loadGroupIds": [ { "loadGroupId": { "guid": "${group}" } } ] } },
+    { "id": "the dialog auto close as it was before this check (#3699: it no longer carries into the checks after it)", "command": "SetDialogAutoClose", "params": { "enabled": "${autoClose0}" } }
   ]
 }

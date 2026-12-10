@@ -1,14 +1,8 @@
 {
-  "title": "The Element ID of a Detail or Worksheet marker is written by SetElementInfoStrings and by SetDetailsOfElements and read back by GetDetailsOfElements; Archicad 26 refuses it on both markers, with a message (#3941)",
+  "title": "Archicad keeps no Element ID on a Detail or Worksheet marker: SetElementInfoStrings and SetDetailsOfElements answer its APIERR_BADELEMENTTYPE and the markers keep the Element ID they had (#3941; AC26 and AC30 GER, AC29 and AC30 INT)",
   "minTapir": "2.0.1",
   "requiresEmpty": [ "Detail", "Worksheet" ],
   "steps": [
-    {
-      "id": "Archicad version",
-      "command": "API.GetProductInfo",
-      "creates": false,
-      "save": { "acVersion": "version" }
-    },
     {
       "id": "floor plan, story 0",
       "command": "ChangeWindow",
@@ -72,6 +66,7 @@
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${dmA}" } }, { "elementId": { "guid": "${dmB}" } }, { "elementId": { "guid": "${wm}" } } ] },
+      "save": { "idA0": "detailsOfElements[0].id", "idB0": "detailsOfElements[1].id", "idW0": "detailsOfElements[2].id" },
       "expect": [
         { "path": "detailsOfElements[0].id", "exists": true, "name": "first detail marker has an Element ID field" },
         { "path": "detailsOfElements[0].details.detailIdStr", "eq": "TEI-1", "name": "the reference ID is not the Element ID" },
@@ -87,21 +82,10 @@
           { "elementId": { "guid": "${wm}" }, "details": { "id": "TapirCheck worksheet id" } }
         ]
       },
-      "expectAny": [
-        {
-          "name": "worksheet marker Element ID accepted, or refused with Archicad's reason in Archicad 26 and older",
-          "cases": [
-            [
-              { "path": "executionResults[0].success", "eq": true },
-              { "path": "executionResults[0].error.message", "exists": false }
-            ],
-            [
-              { "expr": "${acVersion}", "lt": 26.5 },
-              { "path": "executionResults[0].success", "eq": false },
-              { "path": "executionResults[0].error.message", "exists": true }
-            ]
-          ]
-        }
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "worksheet marker Element ID refused: Archicad keeps no Element ID on a Detail or Worksheet marker (#3941)" },
+        { "path": "executionResults[0].error.code", "eq": -2130313103, "name": "worksheet marker: Archicad's APIERR_BADELEMENTTYPE" },
+        { "path": "executionResults[0].error.message", "contains": "Failed to set the id of the element", "name": "worksheet marker: the error says the id was not set" }
       ]
     },
     {
@@ -113,21 +97,10 @@
           { "elementId": { "guid": "${dmA}" }, "infoString": "TapirCheck info string" }
         ]
       },
-      "expectAny": [
-        {
-          "name": "the Element ID call accepts a detail marker, or refuses it with Archicad's reason in Archicad 26 and older",
-          "cases": [
-            [
-              { "path": "executionResults[0].success", "eq": true },
-              { "path": "executionResults[0].error.message", "exists": false }
-            ],
-            [
-              { "expr": "${acVersion}", "lt": 26.5 },
-              { "path": "executionResults[0].success", "eq": false },
-              { "path": "executionResults[0].error.message", "exists": true }
-            ]
-          ]
-        }
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the Element ID call refuses a detail marker" },
+        { "path": "executionResults[0].error.code", "eq": -2130313103, "name": "SetElementInfoStrings: Archicad's APIERR_BADELEMENTTYPE" },
+        { "path": "executionResults[0].error.message", "contains": "Failed to change the info string of the element", "name": "SetElementInfoStrings: the error says so" }
       ]
     },
     {
@@ -139,21 +112,10 @@
           { "elementId": { "guid": "${dmB}" }, "details": { "id": "TapirCheck detail id" } }
         ]
       },
-      "expectAny": [
-        {
-          "name": "detail marker Element ID accepted, or refused with Archicad's reason in Archicad 26 and older",
-          "cases": [
-            [
-              { "path": "executionResults[0].success", "eq": true },
-              { "path": "executionResults[0].error.message", "exists": false }
-            ],
-            [
-              { "expr": "${acVersion}", "lt": 26.5 },
-              { "path": "executionResults[0].success", "eq": false },
-              { "path": "executionResults[0].error.message", "exists": true }
-            ]
-          ]
-        }
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "detail marker Element ID refused" },
+        { "path": "executionResults[0].error.code", "eq": -2130313103, "name": "detail marker: Archicad's APIERR_BADELEMENTTYPE" },
+        { "path": "executionResults[0].error.message", "contains": "Failed to set the id of the element", "name": "detail marker: the error says the id was not set" }
       ]
     },
     {
@@ -162,30 +124,10 @@
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${dmA}" } }, { "elementId": { "guid": "${dmB}" } }, { "elementId": { "guid": "${wm}" } } ] },
       "expect": [
+        { "path": "detailsOfElements[0].id", "eq": "${idA0}", "name": "the detail marker keeps the Element ID it had after SetElementInfoStrings" },
+        { "path": "detailsOfElements[1].id", "eq": "${idB0}", "name": "the detail marker keeps the Element ID it had after SetDetailsOfElements" },
+        { "path": "detailsOfElements[2].id", "eq": "${idW0}", "name": "the worksheet marker keeps the Element ID it had" },
         { "path": "detailsOfElements[1].details.detailIdStr", "eq": "TEI-2", "name": "the reference ID is left alone" }
-      ],
-      "expectAny": [
-        {
-          "name": "SetElementInfoStrings' Element ID kept on the detail marker, or not in Archicad 26 and older, which refused it",
-          "cases": [
-            [ { "path": "detailsOfElements[0].id", "eq": "TapirCheck info string" } ],
-            [ { "expr": "${acVersion}", "lt": 26.5 }, { "path": "detailsOfElements[0].id", "ne": "TapirCheck info string" } ]
-          ]
-        },
-        {
-          "name": "SetDetailsOfElements' Element ID kept on the detail marker, or not in Archicad 26 and older, which refused it",
-          "cases": [
-            [ { "path": "detailsOfElements[1].id", "eq": "TapirCheck detail id" } ],
-            [ { "expr": "${acVersion}", "lt": 26.5 }, { "path": "detailsOfElements[1].id", "ne": "TapirCheck detail id" } ]
-          ]
-        },
-        {
-          "name": "SetDetailsOfElements' Element ID kept on the worksheet marker, or not in Archicad 26 and older, which refused it",
-          "cases": [
-            [ { "path": "detailsOfElements[2].id", "eq": "TapirCheck worksheet id" } ],
-            [ { "expr": "${acVersion}", "lt": 26.5 }, { "path": "detailsOfElements[2].id", "ne": "TapirCheck worksheet id" } ]
-          ]
-        }
       ]
     }
   ]

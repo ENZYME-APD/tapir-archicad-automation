@@ -1,14 +1,8 @@
 {
-  "title": "SetAnalyticalVisibilitySettings changes only the given fields, GetAnalyticalVisibilitySettings reads them back with the load mode always answered (#3843), and an unknown mode is refused",
+  "title": "SetAnalyticalVisibilitySettings changes only the given fields, GetAnalyticalVisibilitySettings reads them back with the load mode always answered; a load mode Archicad does not keep (every version tested) is refused with the mode it still holds (#3843), and an unknown mode is refused",
   "minTapir": "2.2.1",
   "minArchicad": "26",
   "steps": [
-    {
-      "id": "Archicad version",
-      "command": "API.GetProductInfo",
-      "creates": false,
-      "save": { "acVersion": "version" }
-    },
     {
       "id": "settings before",
       "command": "GetAnalyticalVisibilitySettings",
@@ -54,9 +48,10 @@
           "loadVisibilityMode": "HideAll"
         }
       },
-      "save": { "loadsHiddenOk": "success" },
       "expect": [
-        { "path": "success", "exists": true, "name": "answered: success where HideAll was kept, an error naming the mode Archicad holds where not (#3843)" }
+        { "path": "success", "eq": false, "name": "refused: Archicad keeps no load mode it is given (AC26 GER, AC29 and AC30 INT, AC28 and AC30 GER; #3843)" },
+        { "path": "error.code", "eq": -2130313215, "name": "APIERR_GENERAL of the read-back" },
+        { "path": "error.message", "contains": "Archicad did not keep every given visibility setting: loadVisibilityMode is", "name": "the error names the load mode Archicad holds" }
       ]
     },
     {
@@ -64,22 +59,10 @@
       "command": "GetAnalyticalVisibilitySettings",
       "creates": false,
       "params": {},
-      "save": {
-        "loadsHidden": "visibilitySettings.loadVisibilityMode"
-      },
       "expect": [
         { "path": "visibilitySettings.areNodesVisible", "eq": true },
         { "path": "visibilitySettings.areReleasesVisible", "eq": false },
-        { "path": "visibilitySettings.loadVisibilityMode", "ne": "ShowAll", "name": "load mode HideAll (or Unknown where Archicad holds a mode the API has no name for, #3843), not ShowAll" }
-      ],
-      "expectAny": [
-        {
-          "name": "load mode HideAll (or Unknown), not FilterByActive; only in Archicad 26, which reads FilterByActive back after HideAll was written (#3969), FilterByActive with the set answering no success",
-          "cases": [
-            [ { "path": "visibilitySettings.loadVisibilityMode", "ne": "FilterByActive" } ],
-            [ { "expr": "${acVersion}", "eq": 26 }, { "path": "visibilitySettings.loadVisibilityMode", "eq": "FilterByActive" }, { "expr": "${loadsHiddenOk}", "eq": 0 } ]
-          ]
-        }
+        { "path": "visibilitySettings.loadVisibilityMode", "eq": "${loads0}", "name": "the load mode it had before" }
       ]
     },
     {
@@ -103,7 +86,7 @@
       "expect": [
         { "path": "visibilitySettings.areNodesVisible", "eq": false },
         { "path": "visibilitySettings.areReleasesVisible", "eq": false, "name": "releases kept" },
-        { "path": "visibilitySettings.loadVisibilityMode", "eq": "${loadsHidden}", "name": "load mode kept" }
+        { "path": "visibilitySettings.loadVisibilityMode", "eq": "${loads0}", "name": "load mode kept" }
       ]
     },
     {
@@ -130,9 +113,10 @@
           "loadVisibilityMode": "ShowAll"
         }
       },
-      "save": { "loadsShownOk": "success" },
       "expect": [
-        { "path": "success", "exists": true, "name": "answered: success where ShowAll was kept, an error naming the mode Archicad holds where not (#3843)" }
+        { "path": "success", "eq": false, "name": "refused: Archicad keeps no load mode it is given (AC26 GER, AC29 and AC30 INT, AC28 and AC30 GER; #3843)" },
+        { "path": "error.code", "eq": -2130313215, "name": "APIERR_GENERAL of the read-back" },
+        { "path": "error.message", "contains": "Archicad did not keep every given visibility setting: loadVisibilityMode is", "name": "the error names the load mode Archicad holds" }
       ]
     },
     {
@@ -140,24 +124,12 @@
       "command": "GetAnalyticalVisibilitySettings",
       "creates": false,
       "params": {},
-      "save": {
-        "loadsShown": "visibilitySettings.loadVisibilityMode"
-      },
       "expect": [
         { "path": "visibilitySettings.visibilityMode", "eq": "AnalyticalModelWithinEntireModel" },
         { "path": "visibilitySettings.areReleasesVisible", "eq": true },
         { "path": "visibilitySettings.areLocalCoordSystemsVisible", "eq": true },
-        { "path": "visibilitySettings.loadVisibilityMode", "ne": "HideAll", "name": "load mode ShowAll (or Unknown where Archicad holds a mode the API has no name for, #3843), not HideAll" },
-        { "path": "visibilitySettings.areNodesVisible", "eq": false, "name": "nodes kept" }
-      ],
-      "expectAny": [
-        {
-          "name": "load mode ShowAll (or Unknown), not FilterByActive; only in Archicad 26, which reads FilterByActive back after ShowAll was written (#3969), FilterByActive with the set answering no success",
-          "cases": [
-            [ { "path": "visibilitySettings.loadVisibilityMode", "ne": "FilterByActive" } ],
-            [ { "expr": "${acVersion}", "eq": 26 }, { "path": "visibilitySettings.loadVisibilityMode", "eq": "FilterByActive" }, { "expr": "${loadsShownOk}", "eq": 0 } ]
-          ]
-        }
+        { "path": "visibilitySettings.areNodesVisible", "eq": false, "name": "nodes kept" },
+        { "path": "visibilitySettings.loadVisibilityMode", "eq": "${loads0}", "name": "the load mode it had before" }
       ]
     },
     {
@@ -181,7 +153,7 @@
       "expect": [
         { "path": "visibilitySettings.visibilityMode", "eq": "AnalyticalModelOnly" },
         { "path": "visibilitySettings.areReleasesVisible", "eq": true, "name": "releases kept" },
-        { "path": "visibilitySettings.loadVisibilityMode", "eq": "${loadsShown}", "name": "load mode kept" }
+        { "path": "visibilitySettings.loadVisibilityMode", "eq": "${loads0}", "name": "load mode kept" }
       ]
     },
     {
@@ -221,7 +193,7 @@
       "expect": [
         { "path": "visibilitySettings.areNodesVisible", "eq": false, "name": "nodes still off" },
         { "path": "visibilitySettings.visibilityMode", "eq": "AnalyticalModelOnly" },
-        { "path": "visibilitySettings.loadVisibilityMode", "eq": "${loadsShown}", "name": "load mode unchanged" }
+        { "path": "visibilitySettings.loadVisibilityMode", "eq": "${loads0}", "name": "load mode unchanged" }
       ]
     }
   ],
