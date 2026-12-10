@@ -1,0 +1,199 @@
+{
+  "title": "SetOpeningDetails gives a polygonal Opening an arched outline with polygonArcs, and GetOpeningDetails reads the arc back (#3860)",
+  "minTapir": "2.2.1",
+  "minArchicad": "29",
+  "requiresEmpty": ["Wall", "Opening"],
+  "steps": [
+    {
+      "id": "host wall",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": { "x": 40.0, "y": -40.0 },
+            "endCoordinate": { "x": 46.0, "y": -40.0 },
+            "zCoordinate": 0.0,
+            "height": 3.0,
+            "thickness": 0.3
+          }
+        ]
+      },
+      "save": {
+        "wall": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "opening",
+      "command": "CreateOpenings",
+      "params": {
+        "openingsData": [
+          {
+            "ownerElementId": { "guid": "${wall}" },
+            "basePoint": { "x": 42.0, "y": -40.0, "z": 0.5 },
+            "width": 1.0,
+            "height": 1.0
+          }
+        ]
+      },
+      "save": {
+        "opening": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "opening created"
+        }
+      ]
+    },
+    {
+      "id": "straight square polygon",
+      "command": "SetOpeningDetails",
+      "creates": false,
+      "params": {
+        "openingsWithDetails": [
+          {
+            "elementId": { "guid": "${opening}" },
+            "polygon": [
+              { "x": 0.0, "y": 0.0 },
+              { "x": 1.0, "y": 0.0 },
+              { "x": 1.0, "y": 1.0 },
+              { "x": 0.0, "y": 1.0 }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "read the straight polygon",
+      "command": "GetOpeningDetails",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${opening}" } } ]
+      },
+      "expect": [
+        {
+          "path": "openings[0].geometry.polygon",
+          "len": 4,
+          "name": "the square's four corners"
+        },
+        {
+          "path": "openings[0].geometry.polygonArcs",
+          "len": 0,
+          "name": "no arcs on a straight polygon"
+        }
+      ]
+    },
+    {
+      "id": "[arc on no edge, arcs without polygon]",
+      "command": "SetOpeningDetails",
+      "creates": false,
+      "params": {
+        "openingsWithDetails": [
+          {
+            "elementId": { "guid": "${opening}" },
+            "polygon": [
+              { "x": 0.0, "y": 0.0 },
+              { "x": 1.0, "y": 0.0 },
+              { "x": 1.0, "y": 1.0 },
+              { "x": 0.0, "y": 1.0 }
+            ],
+            "polygonArcs": [ { "begIndex": 0, "endIndex": 2, "arcAngle": 3.141592653589793 } ]
+          },
+          {
+            "elementId": { "guid": "${opening}" },
+            "polygonArcs": [ { "begIndex": 2, "endIndex": 3, "arcAngle": 3.141592653589793 } ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "an arc between two vertices that are not neighbours is refused"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": false,
+          "name": "polygonArcs without a polygon is refused"
+        }
+      ]
+    },
+    {
+      "id": "still straight after the refusals",
+      "command": "GetOpeningDetails",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${opening}" } } ]
+      },
+      "expect": [
+        {
+          "path": "openings[0].geometry.polygonArcs",
+          "len": 0,
+          "name": "the refused arcs changed nothing"
+        }
+      ]
+    },
+    {
+      "id": "semicircular head",
+      "command": "SetOpeningDetails",
+      "creates": false,
+      "params": {
+        "openingsWithDetails": [
+          {
+            "elementId": { "guid": "${opening}" },
+            "polygon": [
+              { "x": 0.0, "y": 0.0 },
+              { "x": 1.0, "y": 0.0 },
+              { "x": 1.0, "y": 1.0 },
+              { "x": 0.0, "y": 1.0 }
+            ],
+            "polygonArcs": [ { "begIndex": 2, "endIndex": 3, "arcAngle": 3.141592653589793 } ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "the arched outline is set"
+        }
+      ]
+    },
+    {
+      "id": "read the arched polygon",
+      "command": "GetOpeningDetails",
+      "creates": false,
+      "params": {
+        "elements": [ { "elementId": { "guid": "${opening}" } } ]
+      },
+      "save": {
+        "angle": "openings[0].geometry.polygonArcs[0].arcAngle"
+      },
+      "expect": [
+        {
+          "path": "openings[0].geometry.polygon",
+          "len": 4,
+          "name": "still four vertices"
+        },
+        {
+          "path": "openings[0].geometry.polygonArcs",
+          "len": 1,
+          "name": "one curved edge"
+        },
+        {
+          "expr": "${angle} * ${angle}",
+          "approx": 9.8696,
+          "tol": 0.01,
+          "name": "the arc is a half circle (arcAngle of pi in size)"
+        }
+      ]
+    }
+  ]
+}
