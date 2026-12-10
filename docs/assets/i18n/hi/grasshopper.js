@@ -23,6 +23,8 @@
         '<b>प्रोजेक्ट</b><strong>फ़ाइल का बाक़ी हिस्सा</strong><span>Stories, attributes, navigator views, layouts, issues, favorites और libraries।</span>',
     'Which Tapir commands have a component, and which settings each covers, is on the <a href="../gh-coverage/">Grasshopper coverage</a> page.':
         'किन Tapir कमांड का component है, और हर एक कौन-सी settings cover करता है, यह <a href="../gh-coverage/">Grasshopper कवरेज</a> पेज पर है।',
+    'A component that changes elements, such as MoveElements or SetClassifications, hands the elements it got on in its last output. Wire that into the next component that changes them: Grasshopper then runs the two in that order.':
+        'जो component elements बदलता है, जैसे MoveElements या SetClassifications, वह मिले हुए elements को अपने आख़िरी output से आगे देता है। उसे अगले component से जोड़ें जो उन्हें बदलता है: तब Grasshopper दोनों को इसी क्रम में चलाता है।',
 
     // Tool components
     'Tool components': 'Tool के components',

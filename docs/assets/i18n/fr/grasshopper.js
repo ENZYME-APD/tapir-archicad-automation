@@ -23,6 +23,8 @@
         '<b>Projet</b><strong>Le reste du fichier</strong><span>Étages, attributs, vues du navigateur, mises en page, annotations, favoris et bibliothèques.</span>',
     'Which Tapir commands have a component, and which settings each covers, is on the <a href="../gh-coverage/">Grasshopper coverage</a> page.':
         'Les commandes Tapir qui ont un composant, et les paramètres que couvre chacun, sont sur la page <a href="../gh-coverage/">Couverture Grasshopper</a>.',
+    'A component that changes elements, such as MoveElements or SetClassifications, hands the elements it got on in its last output. Wire that into the next component that changes them: Grasshopper then runs the two in that order.':
+        'Un composant qui modifie des éléments, comme MoveElements ou SetClassifications, transmet les éléments reçus par sa dernière sortie. Reliez-la au composant suivant qui les modifie : Grasshopper exécute alors les deux dans cet ordre.',
 
     // Tool components
     'Tool components': 'Composants d\'outil',
