@@ -189,12 +189,18 @@ private:
     bool saved = false;
 };
 
-// The numbers of rails and handrails of a railing favorite. The Archicad API gives them out nowhere: the favorite
-// is exported as XML into a temporary folder and its XMLTag_NRails and XMLTag_NHandrails are read.
-static bool GetRailingFavoriteRailCounts (const GS::UniString& favoriteName, int& nRails, int& nHandrails)
+// The numbers of the parts of a railing favorite. The Archicad API gives them out nowhere: the favorite is exported
+// as XML into a temporary folder and its XMLTag_N... counts are read. A count the export does not have stays -1.
+struct RailingFavoritePartCounts {
+    int nRails = -1;
+    int nHandrails = -1;
+    int nInnerPosts = -1;
+    int nPanels = -1;
+};
+
+static bool GetRailingFavoritePartCounts (const GS::UniString& favoriteName, RailingFavoritePartCounts& counts)
 {
-    nRails = -1;
-    nHandrails = -1;
+    counts = {};
     const ACAPI::Favorite::FavoriteManager manager = ACAPI::Favorite::GetFavoriteManager ();
     const auto favorite = manager.GetFavoriteByName (favoriteName);
     if (favorite.IsErr ()) {
@@ -236,12 +242,14 @@ static bool GetRailingFavoriteRailCounts (const GS::UniString& favoriteName, int
                 const size_t pos = text.find (open);
                 return pos == std::string::npos ? -1 : std::atoi (text.c_str () + pos + open.size ());
             };
-            nRails = readCount ("XMLTag_NRails");
-            nHandrails = readCount ("XMLTag_NHandrails");
+            counts.nRails = readCount ("XMLTag_NRails");
+            counts.nHandrails = readCount ("XMLTag_NHandrails");
+            counts.nInnerPosts = readCount ("XMLTag_NInnerPosts");
+            counts.nPanels = readCount ("XMLTag_NRailingPanels");
         });
     }
     IO::fileSystem.Delete (folder);
-    return nRails >= 0 && nHandrails >= 0;
+    return counts.nRails >= 0 && counts.nHandrails >= 0;
 }
 
 template <typename T>
@@ -256,21 +264,26 @@ static GSSize GetRailingMemoArraySize (const T* ptr)
 // the parameters of each kind of part through ACAPI_Element_GetDefaultsExt, but it crashes when it is asked for a
 // kind the default has none of (confirmed live: an inner post of a glass railing, a handrail of a metal one), so
 // only the kinds the favorite has are asked for: posts when the default post has a library part, the top rail when
-// it is visible, rails and handrails by the numbers of the favorite, and inner posts, panels and balusters by the
-// subelement arrays of the defaults memo. A part kind that answers no parameters is left out. The caller disposes
-// the memos of the returned subelements.
-static GS::Array<API_SubElement> GetRailingPartDefaults (const API_Element& element, const API_ElementMemo& memo, int nRails, int nHandrails)
+// it is visible, rails and handrails by the numbers of the favorite, and inner posts and panels by the subelement
+// arrays of the defaults memo, at most as many as the favorite has (#4012: a favorite with no panels and one inner
+// post crashed Archicad 29 in ACAPI_Element_GetDefaultsExt, the memo arrays alone do not tell what the favorite
+// has). Balusters are not asked for: ACAPI_Element_CreateExt does not take them (#3165), so asking only risked the
+// crash. A part kind that answers no parameters is left out. The caller disposes the memos of the returned
+// subelements.
+static GS::Array<API_SubElement> GetRailingPartDefaults (const API_Element& element, const API_ElementMemo& memo, const RailingFavoritePartCounts& counts)
 {
     const API_RailingType& railing = element.railing;
+    const auto countOf = [] (GSSize inMemo, int inFavorite) -> GSSize {
+        return inFavorite > 0 ? std::min (inMemo, static_cast<GSSize> (inFavorite)) : 0;
+    };
     struct PartKind { API_SubElementType subType; API_ElemTypeID typeId; GSSize count; };
     const PartKind kinds[] = {
         { APISubElement_RailingPost,      API_RailingPostID,      railing.defNode.defPost.symbID != APINULLGuid ? 1 : 0 },
         { APISubElement_RailingToprail,   API_RailingToprailID,   railing.defSegment.defToprail.visible ? 1 : 0 },
-        { APISubElement_RailingHandrail,  API_RailingHandrailID,  nHandrails > 0 ? 1 : 0 },
-        { APISubElement_RailingRail,      API_RailingRailID,      nRails > 0 ? 1 : 0 },
-        { APISubElement_RailingInnerPost, API_RailingInnerPostID, GetRailingMemoArraySize (memo.railingInnerPosts) },
-        { APISubElement_RailingPanel,     API_RailingPanelID,     GetRailingMemoArraySize (memo.railingPanels) },
-        { APISubElement_RailingBaluster,  API_RailingBalusterID,  GetRailingMemoArraySize (memo.railingBalusters) },
+        { APISubElement_RailingHandrail,  API_RailingHandrailID,  counts.nHandrails > 0 ? 1 : 0 },
+        { APISubElement_RailingRail,      API_RailingRailID,      counts.nRails > 0 ? 1 : 0 },
+        { APISubElement_RailingInnerPost, API_RailingInnerPostID, countOf (GetRailingMemoArraySize (memo.railingInnerPosts), counts.nInnerPosts) },
+        { APISubElement_RailingPanel,     API_RailingPanelID,     countOf (GetRailingMemoArraySize (memo.railingPanels), counts.nPanels) },
     };
     GS::Array<API_SubElement> partDefaults;
     for (const PartKind& kind : kinds) {
@@ -300,12 +313,11 @@ static GS::Array<API_SubElement> GetRailingPartDefaults (const API_Element& elem
 // refuses the parameters, it is created as ACAPI_Element_Create creates it.
 static GSErrCode CreateRailingFromFavoriteDefaults (const GS::UniString& favoriteName, API_Element& element, API_ElementMemo& memo)
 {
-    int nRails = 0;
-    int nHandrails = 0;
-    if (!GetRailingFavoriteRailCounts (favoriteName, nRails, nHandrails)) {
+    RailingFavoritePartCounts counts;
+    if (!GetRailingFavoritePartCounts (favoriteName, counts)) {
         return ACAPI_Element_Create (&element, &memo);
     }
-    GS::Array<API_SubElement> partDefaults = GetRailingPartDefaults (element, memo, nRails, nHandrails);
+    GS::Array<API_SubElement> partDefaults = GetRailingPartDefaults (element, memo, counts);
     const GS::OnExit disposePartDefaults ([&partDefaults] () {
         for (API_SubElement& part : partDefaults) {
             ACAPI_DisposeElemMemoHdls (&part.memo);
@@ -7968,7 +7980,7 @@ static GS::Optional<GS::ObjectState> ApplyRailingTemplate (const GS::ObjectState
 }
 
 // A railing made from a favorite on Archicad 29 and later is created with the GDL parameters of its
-// posts, rails, panels and balusters (CreateRailingFromFavoriteDefaults); every other railing as the
+// posts, rails and panels (CreateRailingFromFavoriteDefaults); every other railing as the
 // other Create commands make their elements.
 GS::Optional<GS::ObjectState> CreateRailingsCommand::CreateElement (API_Element& element, API_ElementMemo& memo, const GS::ObjectState& parameters) const
 {
