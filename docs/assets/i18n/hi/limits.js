@@ -146,6 +146,10 @@
         'Dimension standard बनाना, बदलना या import करना (Options &gt; Project Preferences &gt; Dimensions)',
     'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
         'Dimension standards को <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> से पढ़ें (Archicad 27 से) और उन्हें Archicad में हाथ से बनाएँ। कोई view किसी मौजूदा standard को उसके नाम से <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> के ज़रिए लेता है।',
+    'Change the name, ID or settings of one segment of an Interior Elevation of several segments':
+        'कई segments वाले Interior Elevation के सिर्फ़ एक segment का नाम, ID या settings बदलना',
+    'Change the segment in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> changes the segment of an Interior Elevation of one segment, and the settings of the Interior Elevation itself.':
+        'Segment को Archicad की Interior Elevation Settings में बदलें। <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> एक segment वाले Interior Elevation का segment, और Interior Elevation की अपनी settings बदलता है।',
     'Make a 3D style the current one': 'किसी 3D style को current style बनाना',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         '<a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) से किसी view को वह 3D style दें और <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, Archicad 27 से) से वह view खोलें।',
@@ -289,5 +293,9 @@
     'Turn a straight or trapezoid wall into a polygonal one, or back':
         'सीधी या ट्रेपेज़ॉइड दीवार को बहुभुज दीवार में बदलना, या वापस',
     'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
-        'नई दीवार <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> और <code>polygonOutline</code>) से बनाएँ और पुरानी को <a href="../archicad-addon/#DeleteElements">DeleteElements</a> से हटाएँ। जो दीवार पहले से बहुभुज है, उसकी रूपरेखा <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> बदलता है।'
+        'नई दीवार <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> और <code>polygonOutline</code>) से बनाएँ और पुरानी को <a href="../archicad-addon/#DeleteElements">DeleteElements</a> से हटाएँ। जो दीवार पहले से बहुभुज है, उसकी रूपरेखा <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> बदलता है।',
+    'Change the pen, font, size, text size or visibility of an Interior Elevation\'s common marker':
+        'किसी इंटीरियर एलिवेशन के कॉमन मार्कर का पेन, फ़ॉन्ट, आकार, टेक्स्ट आकार या दृश्यता बदलना',
+    'Set them in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them; <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> refuses a change of them and puts the Interior Elevation back as it was.':
+        'इन्हें Archicad में इंटीरियर एलिवेशन सेटिंग्स में सेट करें। <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> इन्हें पढ़ता है; <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> इनका बदलाव अस्वीकार करता है और इंटीरियर एलिवेशन को पहले जैसा कर देता है।',
 });
