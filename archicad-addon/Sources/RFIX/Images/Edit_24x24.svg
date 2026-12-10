@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg version="1.1" viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg">
 <!-- Open the script's code in an editor -->
-<path d="M 8,7 L 3.5,12 L 8,17 M 16,7 L 20.5,12 L 16,17" fill="none" stroke="#263238" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M 13.5,5 L 10.5,19" fill="none" stroke="#06A647" stroke-width="1.5" stroke-linecap="round" />
+<path d="M 8,6.5 L 3,12 L 8,17.5 M 16,6.5 L 21,12 L 16,17.5" fill="none" stroke="#263238" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M 14,3.5 L 10,20.5" fill="none" stroke="#06A647" stroke-width="1.5" stroke-linecap="round" />
 </svg>
