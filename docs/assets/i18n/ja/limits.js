@@ -41,6 +41,10 @@
         '<a href="../archicad-addon/#RemoveElementTrims">RemoveElementTrims</a> でトリムを削除し（両方向が削除されます）、もう一方の方向を <a href="../archicad-addon/#TrimElements">TrimElements</a> で再びトリムしてください。',
     'Read which slab or stair edge a railing is linked to, or link a railing to one':
         '手すりがどのスラブまたは階段のエッジに関連付けられているかを読み取る、または手すりをエッジに関連付ける',
+    'List the hidden top rail of a railing segment with the segment’s other components':
+        '手すりセグメントの非表示のトップレールを、セグメントの他の構成要素と一緒に一覧にする',
+    'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
+        'トップレールを非表示にする前に、<a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> でその id を控えておいてください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> と <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> はその id を引き続き受け付けます。',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
         '手すりのフロア表示の自動設定をオフにして、表示するフロアを指定できるようにする',
     'Set the Floor Plan Display, Show Projection, uncut and overhead lines or the cut line type of a mesh':

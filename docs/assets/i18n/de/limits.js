@@ -41,6 +41,10 @@
         'Entfernen Sie den Trimm mit <a href="../archicad-addon/#RemoveElementTrims">RemoveElementTrims</a>, das beide Richtungen entfernt, und trimmen Sie die andere Richtung danach erneut mit <a href="../archicad-addon/#TrimElements">TrimElements</a>.',
     'Read which slab or stair edge a railing is linked to, or link a railing to one':
         'Auslesen, mit welcher Decken- oder Treppenkante ein Geländer verknüpft ist, oder ein Geländer mit einer verknüpfen',
+    'List the hidden top rail of a railing segment with the segment’s other components':
+        'Den ausgeblendeten Handlauf oben eines Geländersegments mit den übrigen Bauteilen des Segments auflisten',
+    'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
+        'Merken Sie sich die ID des oberen Handlaufs aus <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a>, bevor Sie ihn ausblenden: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> und <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> nehmen diese ID weiterhin an.',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
         'Die automatische Geschosssichtbarkeit eines Geländers ausschalten, damit sich die Geschosse festlegen lassen, auf denen es gezeigt wird',
     'Set the Floor Plan Display, Show Projection, uncut and overhead lines or the cut line type of a mesh':

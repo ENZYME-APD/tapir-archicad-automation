@@ -41,6 +41,10 @@
         '<a href="../archicad-addon/#RemoveElementTrims">RemoveElementTrims</a> से trim हटाएँ, जो दोनों दिशाएँ हटाता है, फिर दूसरी दिशा को <a href="../archicad-addon/#TrimElements">TrimElements</a> से दोबारा trim करें।',
     'Read which slab or stair edge a railing is linked to, or link a railing to one':
         'पढ़ना कि railing किस slab या stair के किनारे से जुड़ी है, या railing को किसी किनारे से जोड़ना',
+    'List the hidden top rail of a railing segment with the segment’s other components':
+        'Railing segment की छिपी हुई top rail को segment के बाकी components के साथ सूची में दिखाना',
+    'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
+        'Top rail को छिपाने से पहले <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> से उसकी id रख लें: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> और <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> उस id को अब भी लेते हैं।',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
         'रेलिंग की स्वचालित स्टोरी दृश्यता बंद करना, ताकि वे स्टोरी तय की जा सकें जिन पर वह दिखती है',
     'Set the Floor Plan Display, Show Projection, uncut and overhead lines or the cut line type of a mesh':

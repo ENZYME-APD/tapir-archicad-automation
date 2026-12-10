@@ -41,6 +41,10 @@
         '用 <a href="../archicad-addon/#RemoveElementTrims">RemoveElementTrims</a> 删除修剪（会删除两个方向），然后用 <a href="../archicad-addon/#TrimElements">TrimElements</a> 重新修剪另一个方向。',
     'Read which slab or stair edge a railing is linked to, or link a railing to one':
         '读取栏杆关联到哪个楼板或楼梯的边缘，或将栏杆关联到某个边缘',
+    'List the hidden top rail of a railing segment with the segment’s other components':
+        '列出栏杆段中已隐藏的顶部扶手以及该段的其他构件',
+    'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
+        '在隐藏顶部扶手之前，用 <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> 记下它的 id：<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 和 <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> 仍然接受这个 id。',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
         '关闭栏杆的自动楼层可见性，以便设置它显示在哪些楼层',
     'Set the Floor Plan Display, Show Projection, uncut and overhead lines or the cut line type of a mesh':

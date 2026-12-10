@@ -41,6 +41,10 @@
         'Rimuovete il taglio con <a href="../archicad-addon/#RemoveElementTrims">RemoveElementTrims</a>, che rimuove entrambe le direzioni, poi tagliate di nuovo l\'altra direzione con <a href="../archicad-addon/#TrimElements">TrimElements</a>.',
     'Read which slab or stair edge a railing is linked to, or link a railing to one':
         'Leggere a quale bordo di solaio o scala è collegato un parapetto, o collegare un parapetto a uno di essi',
+    'List the hidden top rail of a railing segment with the segment’s other components':
+        'Elencare il corrimano superiore nascosto di un segmento di ringhiera con gli altri componenti del segmento',
+    'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
+        'Conservate l’id del corrimano superiore letto con <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> prima di nasconderlo: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> e <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> accettano ancora quell’id.',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
         'Disattivare la visibilità automatica sui piani di un parapetto, per poter scegliere i piani su cui è mostrato',
     'Set the Floor Plan Display, Show Projection, uncut and overhead lines or the cut line type of a mesh':
