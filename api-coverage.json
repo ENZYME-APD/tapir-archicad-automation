@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-10 18:40 UTC",
+ "generatedAt": "2026-12-10 23:30 UTC",
  "versions": [
   25,
   26,
@@ -7058,7 +7058,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4013,
+     "title": "CreateRailings: ask Archicad only for the railing parts the favorite has (#4012)"
+    }
+   ],
    "issues": []
   },
   {
@@ -7589,7 +7594,12 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4013,
+     "title": "CreateRailings: ask Archicad only for the railing parts the favorite has (#4012)"
+    }
+   ],
    "issues": []
   },
   {
@@ -11406,8 +11416,18 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
-   "issues": []
+   "pullRequests": [
+    {
+     "number": 4011,
+     "title": "SetLibraryPartScripts: keep the change of an embedded library part after save and reopen"
+    }
+   ],
+   "issues": [
+    {
+     "number": 4010,
+     "title": "SetLibraryPartScripts on an embedded library part: success, but the change is gone after save and reopen (the overwrite with CopyFilesIntoLibrary is not saved in the .pln)"
+    }
+   ]
   },
   {
    "id": "ACAPI_LibraryManagement_CreateCopyOfGdlUserGlobalsHandle",
@@ -11452,7 +11472,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4011,
+     "title": "SetLibraryPartScripts: keep the change of an embedded library part after save and reopen"
+    }
+   ],
    "issues": []
   },
   {
@@ -11475,7 +11500,12 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4011,
+     "title": "SetLibraryPartScripts: keep the change of an embedded library part after save and reopen"
+    }
+   ],
    "issues": []
   },
   {
