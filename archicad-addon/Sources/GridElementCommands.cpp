@@ -337,7 +337,7 @@ GS::Optional<GS::UniString> CreateGridElementsCommand::GetInputParametersSchema 
                             "type": "array",
                             "description": "GDL parameters to set by name (read the names with GetGridElementDefaults). The value is a number, a boolean or a string. Unknown names and wrong value types are reported in warnings and skipped. The tool defaults can look different from a grid drawn with the Grid Tool (for example a short line with a leader to the bubble); to get the same look, copy the parameters of such a grid (GetGridElements with includeParameters).",
                             "items": {
-                                "$ref": "#/GridParameter"
+                                "$ref": "#/ElementGDLParameterData"
                             }
                         }
                     },

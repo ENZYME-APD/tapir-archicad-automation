@@ -2367,23 +2367,6 @@
             "sun"
         ]
     },
-    "GridParameter": {
-        "type": "object",
-        "properties": {
-            "name": {
-                "type": "string"
-            },
-            "value": {
-                "description": "A number or a boolean for a numeric parameter, a string for a String or Title parameter."
-            }
-        },
-        "additionalProperties": false,
-        "required": [
-            "name",
-            "value"
-        ],
-        "description": "A grid library part parameter used when creating a grid element."
-    },
     "GridParameterDetails": {
         "type": "object",
         "properties": {
@@ -2611,17 +2594,6 @@
             "ambientIntensity"
         ]
     },
-    "PhotoRenderFormat": {
-        "type": "string",
-        "description": "The format of a rendered image file.",
-        "enum": [
-            "png",
-            "jpg",
-            "bmp",
-            "tiff",
-            "gif"
-        ]
-    },
     "Filter3DMode": {
         "type": "string",
         "enum": [
@@ -2629,7 +2601,7 @@
             "FilterBySelection",
             "FilterByMarqueeAndRules"
         ],
-        "description": "How elements are selected for the 3D window."
+        "description": "How the elements shown in a 3D view or a 3D Document are selected (API_3DFilterModeID)."
     },
     "ElementTypeVisibility": {
         "type": "object",
@@ -2924,7 +2896,8 @@
         "description": "The fields to change, named as in the response of GetViewOptions. Fields not given keep their current value. Without an index, the window then uses Custom model view options (index 0), also when only on-screen view options are given. To keep the combination, give its index as well. The options are read back, and a given field Archicad did not keep fails the call with the value it kept.",
         "properties": {
             "modelViewOptions": {
-                "$ref": "#/ModelViewOptions"
+                "$ref": "#/ModelViewOptions",
+                "description": "The model view options to change. In railing, the ones left out keep their value; Archicad 29 does not keep the railing2DDisplayComp* fields, which SetViewOptions then reports."
             },
             "onScreenViewOptions": {
                 "type": "object",
@@ -31807,7 +31780,7 @@
             "name",
             "value"
         ],
-        "description": "A GDL parameter value used when placing a library part instance."
+        "description": "A GDL parameter of a library part to set by name when an element is created."
     },
     "LibraryPartGDLParameters": {
         "type": "object",

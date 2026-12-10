@@ -196,7 +196,7 @@ GS::Optional<GS::UniString> PhotoRenderCommand::GetInputParametersSchema () cons
                 "description": "Optional, true by default. false refuses to render when a file already exists at imageFilePath, and writes nothing."
             },
             "format": {
-                "$ref": "#/PhotoRenderFormat",
+                "$ref": "#/ImageFormat",
                 "description": "Optional. When omitted, inferred from the extension of imageFilePath (.png, .jpg or .jpeg, .bmp, .tif or .tiff, .gif)."
             },
             "sceneName": {
