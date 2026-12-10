@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-09 11:57 UTC",
+ "generatedAt": "2026-12-10 03:36 UTC",
  "versions": [
   25,
   26,
@@ -10,10 +10,10 @@
  ],
  "counts": {
   "not applicable": 563,
-  "done": 2283,
-  "skipped": 31,
-  "open": 1,
-  "merged": 1
+  "done": 2281,
+  "skipped": 30,
+  "open": 3,
+  "merged": 2
  },
  "items": [
   {
@@ -3617,10 +3617,6 @@
     {
      "number": 3917,
      "title": "[1/2] Dimension texts: witness point autotexts read as keys; level dimension checks for the German template"
-    },
-    {
-     "number": 3904,
-     "title": "Combined test build"
     }
    ],
    "issues": []
@@ -3695,10 +3691,6 @@
     {
      "number": 3917,
      "title": "[1/2] Dimension texts: witness point autotexts read as keys; level dimension checks for the German template"
-    },
-    {
-     "number": 3904,
-     "title": "Combined test build"
     }
    ],
    "issues": []
@@ -4724,10 +4716,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3904,
-     "title": "Combined test build"
-    },
     {
      "number": 3898,
      "title": "GetCutPolygonsOfElements: empty cut instead of an error when the plane misses an element (AC25-27)"
@@ -5803,8 +5791,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3904,
-     "title": "Combined test build"
+     "number": 3932,
+     "title": "TriangulatePolygonsOfElements: never answer an empty convexPolygons list as success (#3921)"
     },
     {
      "number": 3821,
@@ -6765,10 +6753,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3869,
-     "title": "ModifyLabels keeps a leader line's points where they were given"
-    },
-    {
      "number": 3795,
      "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
     }
@@ -7272,18 +7256,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3904,
-     "title": "Combined test build"
-    },
-    {
-     "number": 3869,
-     "title": "ModifyLabels keeps a leader line's points where they were given"
-    },
-    {
-     "number": 3816,
-     "title": "[2/5] CreateCircles makes Circles; zero-length lines and zero radii refused"
-    },
-    {
      "number": 3676,
      "title": "[2/5] Labels: symbolStyle keys for a Symbol label's placement and size"
     },
@@ -7513,8 +7485,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3904,
-     "title": "Combined test build"
+     "number": 3990,
+     "title": "Fix CreateAnalyticalLoads making Archicad quit (#3650); loads on their member's layer"
     },
     {
      "number": 3847,
@@ -7798,6 +7770,10 @@
    "reason": "",
    "pullRequests": [
     {
+     "number": 3990,
+     "title": "Fix CreateAnalyticalLoads making Archicad quit (#3650); loads on their member's layer"
+    },
+    {
      "number": 3862,
      "title": "GetMEPPorts: say \"The element is not an MEP element.\" for an Object, a wall and so on"
     },
@@ -7855,10 +7831,6 @@
     {
      "number": 3917,
      "title": "[1/2] Dimension texts: witness point autotexts read as keys; level dimension checks for the German template"
-    },
-    {
-     "number": 3904,
-     "title": "Combined test build"
     },
     {
      "number": 3795,
@@ -9224,12 +9196,7 @@
    "status": "done",
    "reason": "",
    "pullRequests": [],
-   "issues": [
-    {
-     "number": 3925,
-     "title": "ChangeFavorite (and CreateFavorite with OverwriteExisting) report success but the Favorite keeps its old settings"
-    }
-   ]
+   "issues": []
   },
   {
    "id": "ACAPI_Favorite_Create",
@@ -11440,7 +11407,7 @@
    "olderNames": [
     "APIEnv_DeleteEmbeddedLibItemsID"
    ],
-   "status": "done",
+   "status": "open",
    "reason": "",
    "pullRequests": [],
    "issues": []
@@ -11914,14 +11881,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3930,
-     "title": "CreateLibraryParts: answer an error, not a null guid, when the new part is not registered"
-    },
-    {
-     "number": 3904,
-     "title": "Combined test build"
-    },
     {
      "number": 3821,
      "title": "CreateLabels: make a Symbol label from libraryPartName when the Label tool default is a Text label"
@@ -12552,12 +12511,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3930,
-     "title": "CreateLibraryParts: answer an error, not a null guid, when the new part is not registered"
-    }
-   ],
+   "pullRequests": [],
    "issues": [
     {
      "number": 3920,
@@ -12582,14 +12536,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3930,
-     "title": "CreateLibraryParts: answer an error, not a null guid, when the new part is not registered"
-    },
-    {
-     "number": 3904,
-     "title": "Combined test build"
-    },
     {
      "number": 3821,
      "title": "CreateLabels: make a Symbol label from libraryPartName when the Label tool default is a Text label"
@@ -13920,12 +13866,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3904,
-     "title": "Combined test build"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -14235,12 +14176,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3904,
-     "title": "Combined test build"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -24591,12 +24527,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -24630,12 +24561,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -24703,12 +24629,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -24725,12 +24646,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25367,10 +25283,6 @@
     {
      "number": 3940,
      "title": "[1/6] Railing nodes: the post and rail end models of each node"
-    },
-    {
-     "number": 3904,
-     "title": "Combined test build"
     },
     {
      "number": 3864,
@@ -26879,10 +26791,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3935,
-     "title": "ChangeFavorite and CreateFavorite OverwriteExisting: really change the Favorite's settings"
-    },
-    {
      "number": 3129,
      "title": "Sample surface elevations at XY points in one call"
     }
@@ -26920,12 +26828,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3935,
-     "title": "ChangeFavorite and CreateFavorite OverwriteExisting: really change the Favorite's settings"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -27027,12 +26930,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3935,
-     "title": "ChangeFavorite and CreateFavorite OverwriteExisting: really change the Favorite's settings"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -27049,12 +26947,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3935,
-     "title": "ChangeFavorite and CreateFavorite OverwriteExisting: really change the Favorite's settings"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -27137,7 +27030,7 @@
     30
    ],
    "olderNames": [],
-   "status": "done",
+   "status": "open",
    "reason": "",
    "pullRequests": [],
    "issues": []
@@ -27156,12 +27049,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3935,
-     "title": "ChangeFavorite and CreateFavorite OverwriteExisting: really change the Favorite's settings"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -27195,12 +27083,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3935,
-     "title": "ChangeFavorite and CreateFavorite OverwriteExisting: really change the Favorite's settings"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -27285,12 +27168,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3935,
-     "title": "ChangeFavorite and CreateFavorite OverwriteExisting: really change the Favorite's settings"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -27424,14 +27302,9 @@
     30
    ],
    "olderNames": [],
-   "status": "skipped",
-   "reason": "RenameFavorites stays on the C API on purpose (8dbbe7b9)",
-   "pullRequests": [
-    {
-     "number": 3935,
-     "title": "ChangeFavorite and CreateFavorite OverwriteExisting: really change the Favorite's settings"
-    }
-   ],
+   "status": "merged",
+   "reason": "",
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -30844,12 +30717,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3878,
-     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -31092,12 +30960,12 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3940,
-     "title": "[1/6] Railing nodes: the post and rail end models of each node"
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
     },
     {
-     "number": 3904,
-     "title": "Combined test build"
+     "number": 3940,
+     "title": "[1/6] Railing nodes: the post and rail end models of each node"
     },
     {
      "number": 3870,
@@ -31360,12 +31228,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3878,
-     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -31595,12 +31458,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -35944,12 +35802,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3878,
-     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -37777,10 +37630,6 @@
      "title": "[1/6] Railing nodes: the post and rail end models of each node"
     },
     {
-     "number": 3904,
-     "title": "Combined test build"
-    },
-    {
      "number": 3864,
      "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
     },
@@ -38091,12 +37940,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3878,
-     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -38684,12 +38528,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3878,
-     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -38868,12 +38707,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3878,
-     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -38986,12 +38820,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -39028,12 +38857,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -43663,12 +43487,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3878,
-     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -43939,12 +43758,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -44001,12 +43815,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -44064,12 +43873,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3878,
-     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -44211,12 +44015,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -44664,12 +44463,12 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3940,
-     "title": "[1/6] Railing nodes: the post and rail end models of each node"
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
     },
     {
-     "number": 3904,
-     "title": "Combined test build"
+     "number": 3940,
+     "title": "[1/6] Railing nodes: the post and rail end models of each node"
     },
     {
      "number": 3870,
@@ -44831,12 +44630,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3878,
-     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -45119,12 +44913,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3878,
-     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -45642,12 +45431,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3878,
-     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -46058,12 +45842,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3878,
-     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -46419,12 +46198,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3878,
-     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -46793,12 +46567,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3878,
-     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -47378,12 +47147,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3878,
-     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -47917,12 +47681,12 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3940,
-     "title": "[1/6] Railing nodes: the post and rail end models of each node"
+     "number": 3949,
+     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
     },
     {
-     "number": 3904,
-     "title": "Combined test build"
+     "number": 3940,
+     "title": "[1/6] Railing nodes: the post and rail end models of each node"
     },
     {
      "number": 3870,
@@ -48057,12 +47821,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3878,
-     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -48254,12 +48013,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3878,
-     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -48438,12 +48192,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3878,
-     "title": "CheckMEPPortConnectability: ports of two domains are not connectable in Archicad 30 either"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -49132,12 +48881,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3949,
-     "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
