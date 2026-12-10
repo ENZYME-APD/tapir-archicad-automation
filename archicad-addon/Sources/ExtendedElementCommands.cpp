@@ -722,6 +722,23 @@ void FillDimensionDefaults (API_Element& element, const API_Coord& referencePoin
     element.dimension.direction = direction;
 }
 
+// Gives a new witness point the dimension's default text and witness line. From Archicad 30 each
+// point also has its own witness extension line, which a cleared point would have with pen 0 and
+// line type 0: the DevKit's Element_Test copies these from the defaults too (#4006).
+void SetWitnessPointDefaults (const API_DimensionType& dimension, API_DimElem& dimElem)
+{
+    dimElem.note = dimension.defNote;
+    dimElem.witnessVal = dimension.defWitnessVal;
+    dimElem.witnessForm = dimension.defWitnessForm;
+#ifdef ServerMainVers_3000
+    dimElem.witnessExtensionLinePen = dimension.defWitnessExtensionLinePen;
+    dimElem.witnessExtensionLineType = dimension.defWitnessExtensionLineType;
+    dimElem.witnessExtensionGap = dimension.defWitnessExtensionGap;
+    dimElem.witnessExtensionGapSize = dimension.defWitnessExtensionGapSize;
+    dimElem.witnessOverrideExtension = dimension.defWitnessOverrideExtension;
+#endif
+}
+
 static bool ParseDimensionAppearanceString (const GS::UniString& appearance, API_AppearID& result)
 {
     if (appearance == "Linear") {
@@ -3426,9 +3443,7 @@ GS::Optional<GS::UniString> PopulateAssociativeDimensionMemo (
         if (point.hasCoordinate3D) {
             dimElem.base.loc3D = point.coordinate3D;
         }
-        dimElem.note = element.dimension.defNote;
-        dimElem.witnessVal = element.dimension.defWitnessVal;
-        dimElem.witnessForm = element.dimension.defWitnessForm;
+        SetWitnessPointDefaults (element.dimension, dimElem);
     }
 
     return {};
@@ -20221,7 +20236,15 @@ GS::ObjectState CreateAssociativeDimensionsCommand::Execute (const GS::ObjectSta
 
             GSErrCode err = ACAPI_Element_Create (&element, &memo);
             if (err != NoError) {
-                elements.Push (CreateErrorResponse (err, "Failed to create associative dimension. Points on wall faces (line true) need a dimension direction perpendicular to the faces."));
+                // The hint about wall faces only where a point is on one: it misled on wall
+                // reference line end points (inIndex 1 and 2 without line, #4006).
+                bool hasLinePoint = false;
+                for (const AssociativeDimensionPoint& point : witnessPoints) {
+                    hasLinePoint = hasLinePoint || point.line;
+                }
+                elements.Push (CreateErrorResponse (err, hasLinePoint
+                    ? "Failed to create associative dimension. Points on wall faces (line true) need a dimension direction perpendicular to the faces."
+                    : "Failed to create associative dimension: Archicad refused its witness points."));
                 continue;
             }
 
@@ -20632,9 +20655,7 @@ GS::ObjectState CreateWallThicknessDimensionsCommand::Execute (const GS::ObjectS
                 dimElem.base.base.node_id = 0;
                 dimElem.base.base.node_status = 0;
                 dimElem.base.base.node_typ = 0;
-                dimElem.note = element.dimension.defNote;
-                dimElem.witnessVal = element.dimension.defWitnessVal;
-                dimElem.witnessForm = element.dimension.defWitnessForm;
+                SetWitnessPointDefaults (element.dimension, dimElem);
             }
             // The witness extension line is kept by every witness point (#3133).
             ApplyDimensionSettingsToWitnessPoints (data, element, memo);
