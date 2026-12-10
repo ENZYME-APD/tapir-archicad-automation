@@ -17236,6 +17236,9 @@
             },
             "defaultNode": {
                 "$ref": "#/RailingDefaultNode"
+            },
+            "defaultSegment": {
+                "$ref": "#/RailingDefaultSegment"
             }
         },
         "additionalProperties": false,
@@ -17252,7 +17255,8 @@
             "isAutoOnStoryVisibility",
             "referenceLinePen",
             "contourPen",
-            "defaultNode"
+            "defaultNode",
+            "defaultSegment"
         ]
     },
     "RailingDefaultNode": {
@@ -17702,6 +17706,25 @@
             "relativeSkewingAngle": {
                 "type": "boolean",
                 "description": "Whether skewAngle is relative (API_RailingSegmentType::relativeSkewingAngle)."
+            },
+            "toprailModel": {
+                "$ref": "#/RailingToprailModel"
+            },
+            "handrailModel": {
+                "$ref": "#/RailingHandrailModel",
+                "description": "The model of the upper handrail Archicad makes for the segment (API_RailingSegmentType::defDefaultHandrail). ModifyRailings changes it with handrailModel."
+            },
+            "handrailsModel": {
+                "$ref": "#/RailingHandrailModel",
+                "description": "The model of the lower handrails added to the segment (API_RailingSegmentType::defHandrails). Archicad keeps it in step with handrailModel (Archicad 30 INT reads back the height of handrailModel after a write of this height alone), so ModifyRailings does not change it."
+            },
+            "railModel": {
+                "$ref": "#/RailingRailModel",
+                "description": "The model of the default rail Archicad makes for the segment (API_RailingSegmentType::defDefaultRail). ModifyRailings changes it with railModel."
+            },
+            "railsModel": {
+                "$ref": "#/RailingRailModel",
+                "description": "The model of the rails added to the segment (API_RailingSegmentType::defRails). Archicad keeps it in step with railModel (Archicad 30 INT reads back the height of railModel after a write of this height alone), so ModifyRailings does not change it."
             }
         },
         "additionalProperties": false,
@@ -17714,8 +17737,263 @@
             "verticalOffset",
             "slantAngle",
             "skewAngle",
-            "relativeSkewingAngle"
+            "relativeSkewingAngle",
+            "toprailModel",
+            "handrailModel",
+            "handrailsModel",
+            "railModel",
+            "railsModel"
         ]
+    },
+    "RailingDefaultSegment": {
+        "type": "object",
+        "description": "The default segment of the railing (API_RailingType::defSegment): the segment model Archicad makes the segments of the railing from, with its top rail, handrail and rail models. The segments the railing already has keep their own settings (segments); ModifyRailings changes the model with defaultSegment.",
+        "properties": {
+            "height": {
+                "type": "number",
+                "description": "The height of the segments made from the model (API_RailingSegmentType::height), the railing's height."
+            },
+            "lateralOffset": {
+                "type": "number",
+                "description": "The sideways offset of the segments made from the model from the reference line (API_RailingSegmentType::yOffset). Archicad keeps it only while referenceLineLocation is Left or Right, and stores it with the opposite sign when referenceLineLocation is Right (Archicad 30 INT: 0.08 written, -0.08 read back)."
+            },
+            "referenceLineLocation": {
+                "$ref": "#/RailingReferenceLineLocation"
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the segments made from the model are shown (API_RailingSegmentType::visible)."
+            },
+            "verticalOffset": {
+                "type": "number",
+                "description": "The vertical offset of the segments made from the model (API_RailingSegmentType::zOffset)."
+            },
+            "slantAngle": {
+                "type": "number",
+                "description": "The slant angle of the segments made from the model, in radians (API_RailingSegmentType::slantAngle)."
+            },
+            "skewAngle": {
+                "type": "number",
+                "description": "The skew angle of the segments made from the model, in radians (API_RailingSegmentType::skewAngle)."
+            },
+            "relativeSkewingAngle": {
+                "type": "boolean",
+                "description": "Whether skewAngle is relative (API_RailingSegmentType::relativeSkewingAngle)."
+            },
+            "toprailModel": {
+                "$ref": "#/RailingToprailModel"
+            },
+            "handrailModel": {
+                "$ref": "#/RailingHandrailModel",
+                "description": "The model of the upper handrail Archicad makes for the segment (API_RailingSegmentType::defDefaultHandrail). ModifyRailings changes it with handrailModel."
+            },
+            "handrailsModel": {
+                "$ref": "#/RailingHandrailModel",
+                "description": "The model of the lower handrails added to the segment (API_RailingSegmentType::defHandrails). Archicad keeps it in step with handrailModel (Archicad 30 INT reads back the height of handrailModel after a write of this height alone), so ModifyRailings does not change it."
+            },
+            "railModel": {
+                "$ref": "#/RailingRailModel",
+                "description": "The model of the default rail Archicad makes for the segment (API_RailingSegmentType::defDefaultRail). ModifyRailings changes it with railModel."
+            },
+            "railsModel": {
+                "$ref": "#/RailingRailModel",
+                "description": "The model of the rails added to the segment (API_RailingSegmentType::defRails). Archicad keeps it in step with railModel (Archicad 30 INT reads back the height of railModel after a write of this height alone), so ModifyRailings does not change it."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "height",
+            "lateralOffset",
+            "referenceLineLocation",
+            "visible",
+            "verticalOffset",
+            "slantAngle",
+            "skewAngle",
+            "relativeSkewingAngle",
+            "toprailModel",
+            "handrailModel",
+            "handrailsModel",
+            "railModel",
+            "railsModel"
+        ]
+    },
+    "RailingDefaultSegmentChange": {
+        "type": "object",
+        "description": "Changes to the default segment of the railing (API_RailingType::defSegment), the segment model Archicad makes the segments of the railing from, with the fields GetDetailsOfElements returns in defaultSegment. Only the given fields change; each is read back, and one Archicad did not keep fails the item. Its height is the railing's height. Archicad 30 INT keeps no change to the handrail model of the default segment, so it is not taken here.",
+        "properties": {
+            "lateralOffset": {
+                "type": "number",
+                "description": "The sideways offset from the reference line (API_RailingSegmentType::yOffset). Archicad keeps it only while referenceLineLocation is Left or Right, and stores it with the opposite sign when referenceLineLocation is Right, which fails the item."
+            },
+            "referenceLineLocation": {
+                "$ref": "#/RailingReferenceLineLocation"
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the segments made from the model are shown (API_RailingSegmentType::visible)."
+            },
+            "verticalOffset": {
+                "type": "number",
+                "description": "The vertical offset (API_RailingSegmentType::zOffset)."
+            },
+            "slantAngle": {
+                "type": "number",
+                "description": "The slant angle, in radians (API_RailingSegmentType::slantAngle)."
+            },
+            "skewAngle": {
+                "type": "number",
+                "description": "The skew angle, in radians (API_RailingSegmentType::skewAngle)."
+            },
+            "relativeSkewingAngle": {
+                "type": "boolean",
+                "description": "Whether skewAngle is relative (API_RailingSegmentType::relativeSkewingAngle)."
+            },
+            "toprailModel": {
+                "$ref": "#/RailingToprailModelChange"
+            },
+            "railModel": {
+                "$ref": "#/RailingRailModelChange"
+            }
+        },
+        "additionalProperties": false
+    },
+    "RailingToprailModel": {
+        "type": "object",
+        "description": "The top rail model of a railing segment (API_RailingSegmentType::defToprail), from which Archicad makes the segment's top rail.",
+        "properties": {
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the top rail is shown (API_RailingToprailType::visible)."
+            },
+            "symbolId": {
+                "$ref": "#/Guid",
+                "description": "Archicad's identifier of the symbol the top rail is drawn with (API_RailingToprailType::symbID), left out when it is empty. ModifyRailings cannot set it."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "visible"
+        ]
+    },
+    "RailingHandrailModel": {
+        "type": "object",
+        "description": "A handrail model of a railing segment (API_RailingHandrailType).",
+        "properties": {
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the handrails made from the model are shown (API_RailingHandrailType::visible). ModifyRailings cannot set it: Archicad 30 INT kept visible false on the model of a segment after a write of true through ACAPI_Element_Change with its mask bit."
+            },
+            "doubleHandrail": {
+                "type": "boolean",
+                "description": "API_RailingHandrailType::doubleHandrail."
+            },
+            "horizontalOffset": {
+                "type": "number",
+                "description": "The horizontal offset of the handrails from the segment (API_RailingHandrailType::horizontalOffset)."
+            },
+            "height": {
+                "type": "number",
+                "description": "The height of the handrails (API_RailingHandrailType::height)."
+            },
+            "symbolId": {
+                "$ref": "#/Guid",
+                "description": "Archicad's identifier of the symbol the handrails are drawn with (API_RailingHandrailType::symbID), left out when it is empty. ModifyRailings cannot set it."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "visible",
+            "doubleHandrail",
+            "horizontalOffset",
+            "height"
+        ]
+    },
+    "RailingRailModel": {
+        "type": "object",
+        "description": "A rail model of a railing segment (API_RailingRailType).",
+        "properties": {
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the rails made from the model are shown (API_RailingRailType::visible). ModifyRailings cannot set it: Archicad 30 INT kept visible false on the model of a segment after a write of true through ACAPI_Element_Change with its mask bit."
+            },
+            "relative": {
+                "type": "boolean",
+                "description": "Whether the height of the rails is relative (API_RailingRailType::relative)."
+            },
+            "horizontalOffset": {
+                "type": "number",
+                "description": "The horizontal offset of the rails from the segment (API_RailingRailType::horizontalOffset)."
+            },
+            "height": {
+                "type": "number",
+                "description": "The height of the rails (API_RailingRailType::height)."
+            },
+            "symbolId": {
+                "$ref": "#/Guid",
+                "description": "Archicad's identifier of the symbol the rails are drawn with (API_RailingRailType::symbID), left out when it is empty. ModifyRailings cannot set it."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "visible",
+            "relative",
+            "horizontalOffset",
+            "height"
+        ]
+    },
+    "RailingToprailModelChange": {
+        "type": "object",
+        "description": "Changes to the top rail model of a railing segment (API_RailingSegmentType::defToprail), read back after the command.",
+        "properties": {
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the top rail made from the model is shown (API_RailingToprailType::visible)."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "visible"
+        ]
+    },
+    "RailingHandrailModelChange": {
+        "type": "object",
+        "description": "Changes to the upper handrail model of a railing segment (API_RailingSegmentType::defDefaultHandrail), with the fields GetDetailsOfElements returns in handrailModel. Only the given fields change; each is read back, and one Archicad did not keep fails the item. Lengths are in meters.",
+        "properties": {
+            "doubleHandrail": {
+                "type": "boolean",
+                "description": "API_RailingHandrailType::doubleHandrail."
+            },
+            "horizontalOffset": {
+                "type": "number",
+                "description": "The horizontal offset of the handrail from the segment (API_RailingHandrailType::horizontalOffset)."
+            },
+            "height": {
+                "type": "number",
+                "description": "The height of the handrail (API_RailingHandrailType::height)."
+            }
+        },
+        "additionalProperties": false,
+        "minProperties": 1
+    },
+    "RailingRailModelChange": {
+        "type": "object",
+        "description": "Changes to the default rail model of a railing segment (API_RailingSegmentType::defDefaultRail), with the fields GetDetailsOfElements returns in railModel. Only the given fields change; each is read back, and one Archicad did not keep fails the item. Lengths are in meters.",
+        "properties": {
+            "relative": {
+                "type": "boolean",
+                "description": "Whether the height of the rail is relative (API_RailingRailType::relative)."
+            },
+            "horizontalOffset": {
+                "type": "number",
+                "description": "The horizontal offset of the rail from the segment (API_RailingRailType::horizontalOffset)."
+            },
+            "height": {
+                "type": "number",
+                "description": "The height of the rail (API_RailingRailType::height)."
+            }
+        },
+        "additionalProperties": false,
+        "minProperties": 1
     },
     "RailingReferenceLineLocation": {
         "type": "string",

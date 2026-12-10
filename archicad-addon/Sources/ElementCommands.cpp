@@ -4610,6 +4610,42 @@ static void AddShellGeometry (const API_Element& elem, GS::ObjectState& typeSpec
 static GS::ObjectState CreateRailingVerticalPositionObjectState (const API_RailingVerticalPosData& position);
 static void AddRailingRailEndSettings (GS::ObjectState& typeSpecificDetails, const API_RailingRailEndType& railEnd);
 static void AddRailingNodeModels (GS::ObjectState& os, const API_RailingNodeType& node);
+
+// The settings of a railing segment and its top rail, handrail and rail models, of the default segment
+// of a railing or of one of its segments, with the same keys.
+static void AddRailingSegmentSettings (GS::ObjectState& os, const API_RailingSegmentType& segment)
+{
+    os.Add ("height", segment.height);
+    os.Add ("lateralOffset", segment.yOffset);
+    os.Add ("referenceLineLocation", segment.refLineLocation == APIRLL_Left ? "Left" : (segment.refLineLocation == APIRLL_Right ? "Right" : "Center"));
+    os.Add ("visible", segment.visible);
+    os.Add ("verticalOffset", segment.zOffset);
+    os.Add ("slantAngle", segment.slantAngle);
+    os.Add ("skewAngle", segment.skewAngle);
+    os.Add ("relativeSkewingAngle", segment.relativeSkewingAngle);
+    const auto addSymbol = [] (GS::ObjectState& model, const API_Guid& symbol) {
+        if (symbol != APINULLGuid) {
+            model.Add ("symbolId", APIGuidToString (symbol));
+        }
+    };
+    GS::ObjectState toprail ("visible", segment.defToprail.visible);
+    addSymbol (toprail, segment.defToprail.symbID);
+    os.Add ("toprailModel", toprail);
+    const auto handrailModel = [&] (const API_RailingHandrailType& handrail) {
+        GS::ObjectState model ("visible", handrail.visible, "doubleHandrail", handrail.doubleHandrail, "horizontalOffset", handrail.horizontalOffset, "height", handrail.height);
+        addSymbol (model, handrail.symbID);
+        return model;
+    };
+    os.Add ("handrailModel", handrailModel (segment.defDefaultHandrail));
+    os.Add ("handrailsModel", handrailModel (segment.defHandrails));
+    const auto railModel = [&] (const API_RailingRailType& rail) {
+        GS::ObjectState model ("visible", rail.visible, "relative", rail.relative, "horizontalOffset", rail.horizontalOffset, "height", rail.height);
+        addSymbol (model, rail.symbID);
+        return model;
+    };
+    os.Add ("railModel", railModel (segment.defDefaultRail));
+    os.Add ("railsModel", railModel (segment.defRails));
+}
 static void AddRailingReferenceLineAndSegments (const API_Element& elem, GS::ObjectState& typeSpecificDetails)
 {
     API_ElementMemo memo = {};
@@ -4651,14 +4687,7 @@ static void AddRailingReferenceLineAndSegments (const API_Element& elem, GS::Obj
             segmentHeights (segment.height);
             GS::ObjectState segmentDetails;
             segmentDetails.Add ("elementId", CreateGuidObjectState (segment.head.guid));
-            segmentDetails.Add ("height", segment.height);
-            segmentDetails.Add ("lateralOffset", segment.yOffset);
-            segmentDetails.Add ("referenceLineLocation", segment.refLineLocation == APIRLL_Left ? "Left" : (segment.refLineLocation == APIRLL_Right ? "Right" : "Center"));
-            segmentDetails.Add ("visible", segment.visible);
-            segmentDetails.Add ("verticalOffset", segment.zOffset);
-            segmentDetails.Add ("slantAngle", segment.slantAngle);
-            segmentDetails.Add ("skewAngle", segment.skewAngle);
-            segmentDetails.Add ("relativeSkewingAngle", segment.relativeSkewingAngle);
+            AddRailingSegmentSettings (segmentDetails, segment);
             segments (segmentDetails);
         }
     }
@@ -5989,6 +6018,9 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("referenceLinePen", (Int32) elem.railing.referenceLinePen);
                 typeSpecificDetails.Add ("contourPen", (Int32) elem.railing.contourPen);
                 typeSpecificDetails.Add ("defaultNode", CreateRailingDefaultNodeObjectState (elem.railing));
+                GS::ObjectState defaultSegment;
+                AddRailingSegmentSettings (defaultSegment, elem.railing.defSegment);
+                typeSpecificDetails.Add ("defaultSegment", defaultSegment);
             } break;
 
             // The components of a railing, as GetSubelementsOfHierarchicalElements lists them (#2572).

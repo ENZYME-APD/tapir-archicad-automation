@@ -33105,6 +33105,9 @@ GS::Optional<GS::UniString> ModifyRailingsCommand::GetInputParametersSchema () c
                         "defaultNode": {
                             "$ref": "#/RailingDefaultNodeChange"
                         },
+                        "defaultSegment": {
+                            "$ref": "#/RailingDefaultSegmentChange"
+                        },
                         "segments": {
                             "type": "array",
                             "description": "Changes to single segments of the railing and to the top rail, rails, handrails, inner posts, panels and baluster sets of a segment, applied after height. Only the given fields of the given segments and components change; the other segments, the nodes and the railing's GUID stay as they are.",
@@ -33150,6 +33153,15 @@ GS::Optional<GS::UniString> ModifyRailingsCommand::GetInputParametersSchema () c
                                         "required": [
                                             "visible"
                                         ]
+                                    },
+                                    "toprailModel": {
+                                        "$ref": "#/RailingToprailModelChange"
+                                    },
+                                    "handrailModel": {
+                                        "$ref": "#/RailingHandrailModelChange"
+                                    },
+                                    "railModel": {
+                                        "$ref": "#/RailingRailModelChange"
                                     },
                                     "rails": {
                                         "type": "array",
@@ -33806,6 +33818,134 @@ GS::Optional<GS::UniString> ReadRailingPatternChange (const GS::ObjectState& ent
     return GS::NoValue;
 }
 
+// Changes to the top rail, handrail and rail models of a railing segment (API_RailingSegmentType): of the
+// railing's default segment (defaultSegment) or of one of its segments (segments[]), with the same keys.
+// The handrail model is defDefaultHandrail and the rail model defDefaultRail, the models of the handrail
+// and rail Archicad makes for every segment; defHandrails and defRails, the models of handrails and rails
+// added to a segment, follow them (Archicad 30 INT reads back the height of defDefaultRail in defRails.height
+// after a write of defRails.height alone), so they are read only.
+struct RailingSegmentModelsChange {
+    GS::Optional<bool>      toprailVisible;
+    GS::Optional<bool>      handrailDouble;
+    GS::Optional<double>    handrailHorizontalOffset;
+    GS::Optional<double>    handrailHeight;
+    GS::Optional<bool>      railRelative;
+    GS::Optional<double>    railHorizontalOffset;
+    GS::Optional<double>    railHeight;
+
+    bool HasFields () const
+    {
+        return toprailVisible.HasValue () || handrailDouble.HasValue () || handrailHorizontalOffset.HasValue () || handrailHeight.HasValue () ||
+            railRelative.HasValue () || railHorizontalOffset.HasValue () || railHeight.HasValue ();
+    }
+};
+
+// Reads toprailModel, handrailModel (when withHandrail) and railModel of a defaultSegment or segments[] item.
+// Returns an error text, or nothing.
+GS::Optional<GS::UniString> ReadRailingSegmentModelsChange (const GS::ObjectState& os, const GS::UniString& prefix, bool withHandrail, RailingSegmentModelsChange& change)
+{
+    GS::ObjectState toprail;
+    if (os.Get ("toprailModel", toprail)) {
+        bool visible = false;
+        if (!toprail.Get ("visible", visible)) {
+            return GS::UniString (prefix + "toprailModel: no fields to modify.");
+        }
+        change.toprailVisible = visible;
+    }
+    GS::ObjectState handrail;
+    if (withHandrail && os.Get ("handrailModel", handrail)) {
+        bool flag = false;
+        double value = 0.0;
+        if (handrail.Get ("doubleHandrail", flag)) {
+            change.handrailDouble = flag;
+        }
+        if (handrail.Get ("horizontalOffset", value)) {
+            change.handrailHorizontalOffset = value;
+        }
+        if (handrail.Get ("height", value)) {
+            change.handrailHeight = value;
+        }
+        if (!change.handrailDouble.HasValue () && !change.handrailHorizontalOffset.HasValue () && !change.handrailHeight.HasValue ()) {
+            return GS::UniString (prefix + "handrailModel: no fields to modify.");
+        }
+    }
+    GS::ObjectState rail;
+    if (os.Get ("railModel", rail)) {
+        bool flag = false;
+        double value = 0.0;
+        if (rail.Get ("relative", flag)) {
+            change.railRelative = flag;
+        }
+        if (rail.Get ("horizontalOffset", value)) {
+            change.railHorizontalOffset = value;
+        }
+        if (rail.Get ("height", value)) {
+            change.railHeight = value;
+        }
+        if (!change.railRelative.HasValue () && !change.railHorizontalOffset.HasValue () && !change.railHeight.HasValue ()) {
+            return GS::UniString (prefix + "railModel: no fields to modify.");
+        }
+    }
+    return GS::NoValue;
+}
+
+// Writes the model changes into a segment (the default segment of a railing or a segment subelement) and sets
+// the changed fields in its mask.
+void ApplyRailingSegmentModelsChange (API_RailingSegmentType& segment, API_RailingSegmentType& mask, const RailingSegmentModelsChange& change)
+{
+    if (change.toprailVisible.HasValue ()) {
+        segment.defToprail.visible = change.toprailVisible.Get ();
+        MaskWholeMember (mask.defToprail.visible);
+    }
+    if (change.handrailDouble.HasValue ()) {
+        segment.defDefaultHandrail.doubleHandrail = change.handrailDouble.Get ();
+        MaskWholeMember (mask.defDefaultHandrail.doubleHandrail);
+    }
+    if (change.handrailHorizontalOffset.HasValue ()) {
+        segment.defDefaultHandrail.horizontalOffset = change.handrailHorizontalOffset.Get ();
+        MaskWholeMember (mask.defDefaultHandrail.horizontalOffset);
+    }
+    if (change.handrailHeight.HasValue ()) {
+        segment.defDefaultHandrail.height = change.handrailHeight.Get ();
+        MaskWholeMember (mask.defDefaultHandrail.height);
+    }
+    if (change.railRelative.HasValue ()) {
+        segment.defDefaultRail.relative = change.railRelative.Get ();
+        MaskWholeMember (mask.defDefaultRail.relative);
+    }
+    if (change.railHorizontalOffset.HasValue ()) {
+        segment.defDefaultRail.horizontalOffset = change.railHorizontalOffset.Get ();
+        MaskWholeMember (mask.defDefaultRail.horizontalOffset);
+    }
+    if (change.railHeight.HasValue ()) {
+        segment.defDefaultRail.height = change.railHeight.Get ();
+        MaskWholeMember (mask.defDefaultRail.height);
+    }
+}
+
+// Compares the models of a segment read back after the command with the change asked for, and appends what
+// differs to notApplied; segment names the segment ("the default segment", "segment 1").
+void AppendRailingSegmentModelsNotApplied (GS::UniString& notApplied, const GS::UniString& segment, const RailingSegmentModelsChange& change, const API_RailingSegmentType& got, double tolerance)
+{
+    const auto checkFlag = [&] (const char* key, const char* model, const GS::Optional<bool>& want, bool gotValue) {
+        if (want.HasValue () && want.Get () != gotValue) {
+            notApplied += GS::UniString::Printf (" %s of the %s of ", key, model) + segment + GS::UniString::Printf (" is %s.", gotValue ? "true" : "false");
+        }
+    };
+    const auto checkValue = [&] (const char* key, const char* model, const GS::Optional<double>& want, double gotValue) {
+        if (want.HasValue () && std::abs (gotValue - want.Get ()) > tolerance) {
+            notApplied += GS::UniString::Printf (" %s of the %s of ", key, model) + segment + GS::UniString::Printf (" is %.4f.", gotValue);
+        }
+    };
+    checkFlag ("visible", "top rail model", change.toprailVisible, got.defToprail.visible);
+    checkFlag ("doubleHandrail", "handrail model", change.handrailDouble, got.defDefaultHandrail.doubleHandrail);
+    checkValue ("horizontalOffset", "handrail model", change.handrailHorizontalOffset, got.defDefaultHandrail.horizontalOffset);
+    checkValue ("height", "handrail model", change.handrailHeight, got.defDefaultHandrail.height);
+    checkFlag ("relative", "rail model", change.railRelative, got.defDefaultRail.relative);
+    checkValue ("horizontalOffset", "rail model", change.railHorizontalOffset, got.defDefaultRail.horizontalOffset);
+    checkValue ("height", "rail model", change.railHeight, got.defDefaultRail.height);
+}
+
 struct RailingSegmentChange {
     UInt32                                      index = 0;
     GS::Optional<double>                        height;
@@ -33819,6 +33959,7 @@ struct RailingSegmentChange {
     GS::Array<RailingPartChange>                parts;      // inner posts, panels and baluster sets, in that order
     GS::Array<RailingPartChange>                patternParts;           // the inner post, panel and baluster set models of the pattern
     GS::Optional<RailingPartChange>             patternDistribution;    // the distribution of the pattern itself
+    RailingSegmentModelsChange                  models;     // the top rail, handrail and rail models of the segment
 
     bool HasPatternFields () const
     {
@@ -33827,7 +33968,8 @@ struct RailingSegmentChange {
 
     bool HasSegmentFields () const
     {
-        return height.HasValue () || lateralOffset.HasValue () || referenceLineLocation.HasValue () || visible.HasValue () || verticalOffset.HasValue ();
+        return height.HasValue () || lateralOffset.HasValue () || referenceLineLocation.HasValue () || visible.HasValue () || verticalOffset.HasValue () ||
+            models.HasFields ();
     }
 };
 
@@ -34008,6 +34150,9 @@ GS::Optional<GS::UniString> ReadRailingSegmentChanges (const GS::ObjectState& it
         if (!railError.HasValue ()) {
             railError = ReadRailingPatternChange (entry, index, change.patternParts, change.patternDistribution);
         }
+        if (!railError.HasValue ()) {
+            railError = ReadRailingSegmentModelsChange (entry, GS::UniString::Printf ("segments: segment %d: ", static_cast<int> (index)), true, change.models);
+        }
         if (railError.HasValue ()) {
             return railError;
         }
@@ -34132,6 +34277,7 @@ GSErrCode ChangeRailingSegment (const API_Guid& railingGuid, const RailingSegmen
         segment.railingSegment.zOffset = change.verticalOffset.Get ();
         ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, zOffset);
     }
+    ApplyRailingSegmentModelsChange (segment.railingSegment, mask.railingSegment, change.models);
     return ACAPI_Element_Change (&segment, &mask, nullptr, 0, true);
 }
 
@@ -35695,6 +35841,142 @@ void AppendRailingDefaultNodeNotApplied (GS::UniString& notApplied, const Railin
     AppendRailingNodeModelsNotApplied (notApplied, "the default node", change.models, got.defNode, tolerance);
 }
 
+// A change to the default segment of a railing (API_RailingType::defSegment), the segment model Archicad
+// makes the segments of the railing from. Its height is the railing's height.
+struct RailingDefaultSegmentChange {
+    GS::Optional<bool>                          visible;
+    GS::Optional<bool>                          relativeSkewingAngle;
+    GS::Optional<API_RailingRefLineLocationID>  referenceLineLocation;
+    GS::Optional<double>                        lateralOffset;
+    GS::Optional<double>                        verticalOffset;
+    GS::Optional<double>                        slantAngle;
+    GS::Optional<double>                        skewAngle;
+    RailingSegmentModelsChange                  models;
+};
+
+// Reads the defaultSegment object of a ModifyRailings item. Returns an error text, or nothing.
+GS::Optional<GS::UniString> ReadRailingDefaultSegmentChange (const GS::ObjectState& item, GS::Optional<RailingDefaultSegmentChange>& result)
+{
+    GS::ObjectState os;
+    if (!item.Get ("defaultSegment", os)) {
+        return GS::NoValue;
+    }
+    RailingDefaultSegmentChange change;
+    bool hasFields = false;
+    const std::pair<const char*, GS::Optional<bool>*> flags[] = {
+        { "visible", &change.visible }, { "relativeSkewingAngle", &change.relativeSkewingAngle }
+    };
+    for (const auto& entry : flags) {
+        bool flag = false;
+        if (os.Get (entry.first, flag)) {
+            *entry.second = flag;
+            hasFields = true;
+        }
+    }
+    const std::pair<const char*, GS::Optional<double>*> values[] = {
+        { "lateralOffset", &change.lateralOffset }, { "verticalOffset", &change.verticalOffset },
+        { "slantAngle", &change.slantAngle }, { "skewAngle", &change.skewAngle }
+    };
+    for (const auto& entry : values) {
+        double value = 0.0;
+        if (os.Get (entry.first, value)) {
+            *entry.second = value;
+            hasFields = true;
+        }
+    }
+    GS::UniString location;
+    if (os.Get ("referenceLineLocation", location)) {
+        if (location == "Left") {
+            change.referenceLineLocation = APIRLL_Left;
+        } else if (location == "Center") {
+            change.referenceLineLocation = APIRLL_Center;
+        } else if (location == "Right") {
+            change.referenceLineLocation = APIRLL_Right;
+        } else {
+            return GS::UniString ("defaultSegment: referenceLineLocation must be Left, Center or Right.");
+        }
+        hasFields = true;
+    }
+    GS::Optional<GS::UniString> error = ReadRailingSegmentModelsChange (os, "defaultSegment: ", false, change.models);
+    if (error.HasValue ()) {
+        return error;
+    }
+    if (!hasFields && !change.models.HasFields ()) {
+        return GS::UniString ("defaultSegment: no fields to modify.");
+    }
+    result = change;
+    return GS::NoValue;
+}
+
+// Writes a default segment change into the railing and sets the changed fields in its mask.
+void ApplyRailingDefaultSegmentChange (API_Element& element, API_Element& mask, const RailingDefaultSegmentChange& change)
+{
+    if (change.visible.HasValue ()) {
+        element.railing.defSegment.visible = change.visible.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defSegment.visible);
+    }
+    if (change.relativeSkewingAngle.HasValue ()) {
+        element.railing.defSegment.relativeSkewingAngle = change.relativeSkewingAngle.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defSegment.relativeSkewingAngle);
+    }
+    if (change.referenceLineLocation.HasValue ()) {
+        element.railing.defSegment.refLineLocation = change.referenceLineLocation.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defSegment.refLineLocation);
+    }
+    if (change.lateralOffset.HasValue ()) {
+        element.railing.defSegment.yOffset = change.lateralOffset.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defSegment.yOffset);
+    }
+    if (change.verticalOffset.HasValue ()) {
+        element.railing.defSegment.zOffset = change.verticalOffset.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defSegment.zOffset);
+    }
+    if (change.slantAngle.HasValue ()) {
+        element.railing.defSegment.slantAngle = change.slantAngle.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defSegment.slantAngle);
+    }
+    if (change.skewAngle.HasValue ()) {
+        element.railing.defSegment.skewAngle = change.skewAngle.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defSegment.skewAngle);
+    }
+    ApplyRailingSegmentModelsChange (element.railing.defSegment, mask.railing.defSegment, change.models);
+}
+
+// Compares the default segment read back after the command with the change asked for, and appends what
+// differs to notApplied.
+void AppendRailingDefaultSegmentNotApplied (GS::UniString& notApplied, const RailingDefaultSegmentChange& change, const API_RailingType& got, double tolerance)
+{
+    const API_RailingSegmentType& segment = got.defSegment;
+    const auto checkFlag = [&] (const char* key, const GS::Optional<bool>& want, bool gotValue) {
+        if (want.HasValue () && want.Get () != gotValue) {
+            notApplied += GS::UniString::Printf (" %s of the default segment is %s.", key, gotValue ? "true" : "false");
+        }
+    };
+    const auto checkValue = [&] (const char* key, const GS::Optional<double>& want, double gotValue) {
+        if (want.HasValue () && std::abs (gotValue - want.Get ()) > tolerance) {
+            notApplied += GS::UniString::Printf (" %s of the default segment is %.4f.", key, gotValue);
+        }
+    };
+    checkFlag ("visible", change.visible, segment.visible);
+    checkFlag ("relativeSkewingAngle", change.relativeSkewingAngle, segment.relativeSkewingAngle);
+    if (change.referenceLineLocation.HasValue () && segment.refLineLocation != change.referenceLineLocation.Get ()) {
+        notApplied += GS::UniString::Printf (" referenceLineLocation of the default segment is %s.",
+            segment.refLineLocation == APIRLL_Left ? "Left" : (segment.refLineLocation == APIRLL_Right ? "Right" : "Center"));
+    }
+    checkValue ("lateralOffset", change.lateralOffset, segment.yOffset);
+    if (change.lateralOffset.HasValue () && std::abs (segment.yOffset - change.lateralOffset.Get ()) > tolerance) {
+        if (segment.refLineLocation == APIRLL_Center) {
+            notApplied += " Archicad only offsets a default segment whose referenceLineLocation is Left or Right.";
+        } else if (segment.refLineLocation == APIRLL_Right && std::abs (segment.yOffset + change.lateralOffset.Get ()) <= tolerance) {
+            notApplied += " Archicad stores the lateral offset of a default segment whose referenceLineLocation is Right with the opposite sign.";
+        }
+    }
+    checkValue ("verticalOffset", change.verticalOffset, segment.zOffset);
+    checkValue ("slantAngle", change.slantAngle, segment.slantAngle);
+    checkValue ("skewAngle", change.skewAngle, segment.skewAngle);
+    AppendRailingSegmentModelsNotApplied (notApplied, "the default segment", change.models, segment, tolerance);
+}
+
 // What ModifyRailings asked a railing for, read back once the undoable command has ended.
 struct RailingCheck {
     UIndex      resultIndex = 0;
@@ -35708,6 +35990,7 @@ struct RailingCheck {
     bool        hasHeight = false;
     double      height = 0.0;
     GS::Optional<RailingDefaultNodeChange> defaultNode;
+    GS::Optional<RailingDefaultSegmentChange> defaultSegment;
     GS::Array<RailingSegmentChange> segmentChanges;
     GS::Array<RailingNodeChange>    nodeChanges;
 };
@@ -35781,6 +36064,10 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
             }
             GS::Optional<RailingDefaultNodeChange> defaultNode;
             GS::Optional<GS::UniString> changeError = ReadRailingDefaultNodeChange (item, defaultNode);
+            GS::Optional<RailingDefaultSegmentChange> defaultSegment;
+            if (!changeError.HasValue ()) {
+                changeError = ReadRailingDefaultSegmentChange (item, defaultSegment);
+            }
             GS::Array<RailingSegmentChange> segmentChanges;
             if (!changeError.HasValue ()) {
                 changeError = ReadRailingSegmentChanges (item, element.railing.nSegments, segmentChanges);
@@ -35816,7 +36103,7 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                 continue;
             }
             const bool hasRailingFields = hasHeight || hasBottomOffset || hasFloorIndex || hasVisibility || hasIsAutoOnStoryVisibility || hasReferenceLinePen || hasContourPen ||
-                defaultNode.HasValue ();
+                defaultNode.HasValue () || defaultSegment.HasValue ();
             if (!hasRailingFields && segmentChanges.IsEmpty () && nodeChanges.IsEmpty ()) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "No railing fields to modify."));
                 continue;
@@ -35860,6 +36147,9 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
             }
             if (defaultNode.HasValue ()) {
                 ApplyRailingDefaultNodeChange (element, mask, defaultNode.Get ());
+            }
+            if (defaultSegment.HasValue ()) {
+                ApplyRailingDefaultSegmentChange (element, mask, defaultSegment.Get ());
             }
 
             if (hasRailingFields) {
@@ -35990,6 +36280,7 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
             check.hasHeight = hasHeight;
             check.height = height;
             check.defaultNode = defaultNode;
+            check.defaultSegment = defaultSegment;
             check.segmentChanges = segmentChanges;
             check.nodeChanges = nodeChanges;
             checks.Push (check);
@@ -36042,6 +36333,9 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
             }
             if (check.defaultNode.HasValue ()) {
                 AppendRailingDefaultNodeNotApplied (notApplied, check.defaultNode.Get (), changed.railing, tolerance);
+            }
+            if (check.defaultSegment.HasValue ()) {
+                AppendRailingDefaultSegmentNotApplied (notApplied, check.defaultSegment.Get (), changed.railing, tolerance);
             }
             if (check.hasHeight || !check.segmentChanges.IsEmpty () || !check.nodeChanges.IsEmpty ()) {
                 // The value each segment and node must have now; the last change given for one wins.
@@ -36163,6 +36457,9 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                     }
                     if (change.verticalOffset.HasValue ()) {
                         checkValue ("Segment", "verticalOffset", change.index, present, present ? memo.railingSegments[change.index].zOffset : 0.0, change.verticalOffset.Get ());
+                    }
+                    if (present) {
+                        AppendRailingSegmentModelsNotApplied (notApplied, GS::UniString::Printf ("segment %u", static_cast<unsigned> (change.index)), change.models, memo.railingSegments[change.index], tolerance);
                     }
                 }
                 for (const auto& entry : lastNodeChanges) {
