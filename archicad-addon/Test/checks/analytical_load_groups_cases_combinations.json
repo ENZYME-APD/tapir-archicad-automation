@@ -1,7 +1,14 @@
 {
-  "title": "Analytical load groups, load cases and load combinations: create, read back by id, add load cases, delete, and fail on bad input (the template may have load groups of its own, the German one has). The dialog auto close is on from the first step, so a note Archicad shows at the end of a command's undo step (#3698: elements on stories that are not visible) is answered with its default button, Undo, and the read-back after that command fails and names it",
+  "title": "Analytical load groups, load cases and load combinations: create, read back by id, add load cases, delete, and fail on bad input (the template may have load groups of its own, the German one has). The dialog auto close is on from the first step, so a note Archicad shows at the end of a command's undo step (#3698: elements on stories that are not visible) is answered with its default button, Undo, and the read-back after that command fails and names it; the teardown sets it back as it was",
   "minTapir": "2.1.1",
   "steps": [
+    {
+      "id": "whether dialogs close themselves now",
+      "command": "GetDialogAutoClose",
+      "creates": false,
+      "params": {},
+      "save": { "autoClose0": "enabled" }
+    },
     {
       "id": "dialogs close themselves with their default button (#3698)",
       "command": "SetDialogAutoClose",
@@ -456,6 +463,7 @@
     { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case3}" } } ] } },
     { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case2}" } } ] } },
     { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case1}" } } ] } },
-    { "command": "DeleteAnalyticalLoadGroups", "params": { "loadGroupIds": [ { "loadGroupId": { "guid": "${group}" } } ] } }
+    { "command": "DeleteAnalyticalLoadGroups", "params": { "loadGroupIds": [ { "loadGroupId": { "guid": "${group}" } } ] } },
+    { "id": "the dialog auto close as it was before this check (#3699: it no longer carries into the checks after it)", "command": "SetDialogAutoClose", "params": { "enabled": "${autoClose0}" } }
   ]
 }

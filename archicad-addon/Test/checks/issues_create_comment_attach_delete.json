@@ -203,8 +203,24 @@
         "issueId": { "guid": "${issueA}" },
         "type": "Modification"
       },
+      "save": { "mods": "elements" },
       "expect": [
-        { "path": "elements", "len": 1, "name": "wall 2 only" }
+        { "path": "elements", "len": 2, "name": "wall 2 and the modified copy Archicad makes of it (ACAPI_Markup_AttachElements pairs the original with a modified element; AC26 GER, AC29 INT, AC30 GER and INT)" },
+        { "path": "elements[0].elementId.guid", "eq": "${w2}", "name": "wall 2 first" }
+      ]
+    },
+    {
+      "id": "the Modification elements are wall 2 and a wall where wall 2 is",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": "${mods}" },
+      "expect": [
+        { "path": "detailsOfElements", "len": 2 },
+        { "path": "detailsOfElements[1].type", "eq": "Wall", "name": "the copy is a wall" },
+        { "path": "detailsOfElements[1].details.begCoordinate.x", "approx": 700.0, "name": "at wall 2's place, not wall 1's" },
+        { "path": "detailsOfElements[1].details.begCoordinate.y", "approx": 702.0 },
+        { "path": "detailsOfElements[1].details.endCoordinate.x", "approx": 703.0 },
+        { "path": "detailsOfElements[1].details.endCoordinate.y", "approx": 702.0 }
       ]
     },
     {
@@ -265,7 +281,7 @@
         "type": "Modification"
       },
       "expect": [
-        { "path": "elements", "len": 1, "name": "wall 2 still attached" }
+        { "path": "elements", "eq": "${mods}", "name": "wall 2 (and its modified copy) still attached" }
       ]
     },
     {
