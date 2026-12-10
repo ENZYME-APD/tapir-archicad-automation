@@ -36,16 +36,23 @@ GS::String ElementEventTypeToString (AddElementNotificationClientCommand::Elemen
     }
 }
 
+// Sends the queued events on a thread of its own. It works on a copy of the clients, taken on the
+// main thread when the task is made: SetElementNotificationClient and RemoveElementNotificationClient
+// change AddElementNotificationClientCommand::clients on the main thread while this thread may still
+// be sending, and iterating the shared map then read freed memory and ended Archicad
+// (ACCESS_VIOLATION in MessageSenderTask::Run, set_element_notification_client_elements.json).
 class MessageSenderTask : public GS::Runnable {
     AddElementNotificationClientCommand::EventQueue eventQueue;
+    std::map<GS::UniString, AddElementNotificationClientCommand::Client> clients;
 public:
-    MessageSenderTask (AddElementNotificationClientCommand::EventQueue& q)
+    MessageSenderTask (AddElementNotificationClientCommand::EventQueue& q) :
+        clients (AddElementNotificationClientCommand::clients)
     {
         std::swap (eventQueue, q);
     }
     virtual void Run ()
     {
-        for (auto& kv : AddElementNotificationClientCommand::clients) {
+        for (auto& kv : clients) {
             auto& client = kv.second;
 
             bool isEmptyMessage = true;
@@ -1276,8 +1283,16 @@ AddElementNotificationClientCommand::SendQueuedEventsToNotificationClient ()
         return;
     }
 
+    // The thread before this one is waited for: putting a new GS::Thread over a thread that still
+    // runs let its task be freed while it was sending (ACCESS_VIOLATION in MessageSenderTask::Run
+    // when a command ran BeginEvents and EndEvents in quick succession, e.g. deleting a layout).
+    static bool senderStarted = false;
+    if (senderStarted) {
+        messageSenderThread.Join ();
+    }
     messageSenderThread = GS::Thread (new MessageSenderTask (*queuedEvents), "ElementNotifications");
     messageSenderThread.Start ();
+    senderStarted = true;
     queuedEvents.reset ();
 }
 

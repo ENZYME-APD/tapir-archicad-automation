@@ -179,6 +179,10 @@ these parts, in this order:
    - `get_details_of_elements(elements, fields)`, `get_elements(scope, element_types, filters)`
      (`scope` is `selection`, `story` or `project`), `get_story_names()`,
      `select_elements(element_ids)`, `item_errors(items)` and `batched(items)`.
+   - `show_progress(text, done, total)` shows the script's progress in the Tapir Palette (a ring over the Run
+     button, the text in place of the script list, a red Stop button) and returns `True` once the user clicked
+     Stop, so a loop can end at a safe point; `end_progress()` gives the palette its buttons back. With an older
+     Tapir or the palette closed it shows nothing and returns `False`, without printing anything.
 
    To save a table, [utilities/export.py](utilities/export.py) has `write_table(path, headers,
    rows)`, which writes an Excel workbook for an `.xlsx` path and a CSV file otherwise, and

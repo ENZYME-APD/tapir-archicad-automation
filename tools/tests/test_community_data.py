@@ -283,6 +283,18 @@ class RolesTest (unittest.TestCase):
         self.assertEqual (found, {'Jane Doe': ('maintainer', '2025-06'), 'Al': ('contributor', None),
                                   'tess': ('member', None)})
 
+    def test_write_access_outranks_the_association (self):
+        credits = [('2025-04-02T10:00:00+02:00', 'Jane'), ('2025-05-02T10:00:00+02:00', 'Al')]
+        addresses = {'Jane': {'github:jane'}, 'Al': {'github:al'}}
+        # The workflow's token sees Jane, a private member, as a CONTRIBUTOR; her write access says otherwise.
+        roles = {'jane': 'CONTRIBUTOR', 'al': 'COLLABORATOR'}
+        top = community.top_contributors (credits, addresses, {}, {}, {}, roles=roles, merges=[],
+                                          writers={'jane': True, 'al': False})
+        self.assertEqual ({t['name']: t['role'] for t in top}, {'Jane': 'maintainer', 'Al': 'contributor'})
+        # A login whose access was not read keeps the association's answer.
+        top = community.top_contributors (credits, addresses, {}, {}, {}, roles=roles, merges=[], writers={'jane': True})
+        self.assertEqual ({t['name']: t['role'] for t in top}, {'Jane': 'maintainer', 'Al': 'maintainer'})
+
     def test_without_github_no_role (self):
         top = community.top_contributors ([('2025-04-02T10:00:00+02:00', 'Al')], {}, {}, {}, {})
         self.assertNotIn ('role', top[0])

@@ -2,15 +2,32 @@
   "title": "CreateObjects and ModifyObjects set the elevation from the z of coordinates and origin (#3415)",
   "minTapir": "2.1.1",
   "minArchicad": "27",
+  "teardown": [
+    { "command": "DeleteEmbeddedLibraryItems", "params": { "embeddedLibraryItems": [ { "path": "TapirCheckElevation3415" } ] } }
+  ],
   "steps": [
     {
-      "id": "a placeable Object of the loaded library",
-      "command": "GetUnusedLibraryParts",
+      "id": "own object library part (the first unused Object of the AC30 INT library is a Window-Door-Skylight marker, which CreateObjects cannot place)",
+      "command": "CreateLibraryParts",
       "creates": false,
-      "params": { "filterByTypeId": "Object" },
-      "save": { "objectPart": "unusedLibraryParts[0].documentName" },
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Elevation Object 3415",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+            "type": "Object",
+            "path": "TapirCheckElevation3415/Tapir Check Elevation Object 3415.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.5"
+          }
+        ],
+        "overwriteExisting": true
+      },
       "expect": [
-        { "path": "unusedLibraryParts[0].documentName", "exists": true, "name": "a placeable Object is loaded" }
+        { "path": "libraryParts", "len": 1, "name": "one answer" },
+        { "path": "libraryParts[0].path", "exists": true, "name": "object part created" }
       ],
       "stopOnFail": true
     },
@@ -20,7 +37,7 @@
       "params": {
         "objectsData": [
           {
-            "libraryPartName": "${objectPart}",
+            "libraryPartName": "Tapir Check Elevation Object 3415",
             "coordinates": { "x": 3415.0, "y": 940.0, "z": 0.7 }
           }
         ]

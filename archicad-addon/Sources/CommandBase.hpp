@@ -427,6 +427,31 @@ double GetZPos (const short floorIndex, const double offset, const Stories& stor
 // guess that can land on the wrong floor for a Z value shared by more than one story.
 GS::Pair<short, double> ResolveFloorIndexAndOffset (const GS::ObjectState& parameters, const char* floorIndexFieldName, const double zPos, const Stories& stories);
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID);
+
+// Compares an element as it was with the element as read back; answers an empty text when the
+// fields that matter are the same, otherwise the names of those that differ (with both values).
+using ElementCompare = std::function<GS::UniString (const API_Element& before, const API_Element& after)>;
+// Compares the memo parts given back (same contract as ElementCompare).
+using ElementMemoCompare = std::function<GS::UniString (const API_ElementMemo& before, const API_ElementMemo& after)>;
+
+// Puts an element back after Tapir changed it and then refused the item: writes original (the
+// element as ACAPI_Element_Get read it before the change) with the mask of that change, and
+// originalMemo with memoMask when the change wrote memo parts, then reads the element (and those
+// memo parts) back and compares them with compare / compareMemo. Answers an empty text only when
+// the layer, the story and everything the comparers check are as before; otherwise why not. A
+// failed write or read-back is never taken as put back. originalMemo must be a memo that was read
+// successfully before the change (never an empty one standing in for a failed read).
+GS::UniString PutElementBack (const API_Element& original, const API_Element& mask,
+                              const API_ElementMemo* originalMemo, UInt64 memoMask,
+                              const ElementCompare& compare, const ElementMemoCompare& compareMemo = nullptr);
+
+// For pointer-free type structs only (e.g. API_ZoneType, API_MeshType, API_StairType if it holds no
+// pointers — check the DevKit header): compares the typeSize bytes after the header. Doubles are
+// compared bitwise and fields Archicad recomputes make it answer "differs", so prefer a per-field
+// comparer where either applies.
+GS::UniString CompareTypeBytes (const API_Element& before, const API_Element& after, size_t typeSize);
+
+
 API_ElemTypeID GetElementTypeFromNonLocalizedName (const GS::UniString& typeStr);
 
 // The server-side element filter of #/ElementTypeFloorLayerFilter (types, floorIndices,
@@ -673,12 +698,16 @@ bool DoesElementExist (const API_Guid& elementGuid, API_ElemTypeID expectedTypeI
 GSErrCode GetLayerChangeError (const API_AttributeIndex& layer, GS::UniString& reason);
 
 // The tool defaults (or a favorite) of a project opened from an office template can name a layer the
-// project does not have, and Archicad then refuses every new element of that tool with
-// APIERR_BADINDEX (#3738). This puts a new element whose layer is not in the project on the Archicad
-// layer (index 1, which every project has). A positive "layerIndex" of the
-// item is left alone, so a request that names a missing layer still fails. Call it after the defaults
-// are read and before ACAPI_Element_Create. True when it replaced the layer.
-bool UseArchicadLayerForMissingDefaultLayer (API_Elem_Head& header, const GS::ObjectState* item);
+// project does not have, and Archicad refuses such a new element with APIERR_BADINDEX (#3738). Call
+// it after the defaults, the favorite and the item's layerIndex are applied and before
+// ACAPI_Element_Create: when the item gave no positive "layerIndex" and the layer of the new element
+// is not in the project (layer 0, which Archicad fills in itself, is left alone), it returns the
+// error item (APIERR_BADINDEX) that names the layer and whether it came from the favorite of the
+// item or from the tool defaults, and the element must not be created. The element is never put on
+// another layer the request did not ask for: that would hide a misconfigured template from
+// layer-based views, combinations and takeoffs. takesLayerIndex: whether the command accepts
+// layerIndex, so the error says to pass it (otherwise to change the defaults).
+GS::Optional<GS::ObjectState> GetMissingDefaultLayerError (const API_Elem_Head& header, const GS::ObjectState* item, bool takesLayerIndex);
 
 // Reads the Element ID of an element, the "id" of GetDetailsOfElements: with
 // ACAPI_Element_GetElementInfoString, or the elemInfoString memo part when that fails.

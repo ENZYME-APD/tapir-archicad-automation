@@ -69,6 +69,7 @@ class Session:
                 mock.patch.object(r, "archicad_running", side_effect=lambda exe: session.running),
                 mock.patch.object(r, "autosave_folders", return_value=[]),
                 mock.patch.object(r, "archicad_label", return_value="30 GER"),
+                mock.patch.object(r, "remember_language"),
                 mock.patch.object(r, "run_checks", side_effect=self.run_checks),
                 mock.patch.object(r.Installation, "__init__", lambda install, ac, addon_list=None: setattr(install, "ac", ac)),
                 mock.patch.object(r.Installation, "install"),

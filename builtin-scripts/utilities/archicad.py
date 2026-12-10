@@ -6,7 +6,9 @@ Unlike the aclib functions, these raise ArchicadError instead of printing and
 returning None, so a script can show one clear message in its window.
 """
 
+import json
 import urllib.error
+import urllib.request
 
 import aclib
 
@@ -151,3 +153,45 @@ def get_elements(scope: str, element_types: list[str] | None = None, filters: li
         except ArchicadError as e:
             print(f"Skipping {element_type}: {e}")
     return elements
+
+
+# --- progress in the Tapir Palette (ShowScriptProgress) ------------------------------------------
+
+# False once Archicad answered that its Tapir has no ShowScriptProgress (an older build), so a script asks once.
+_progress_available = True
+
+
+def _show_script_progress(parameters: dict) -> dict | None:
+    """ Calls ShowScriptProgress without printing anything: an older Tapir answers that the command does not
+    exist, which is no error for a script that only wants to show its progress. """
+    global _progress_available
+    if not _progress_available:
+        return None
+    body = {"command": "API.ExecuteAddOnCommand", "parameters": {
+        "addOnCommandId": {"commandNamespace": "TapirCommand", "commandName": "ShowScriptProgress"},
+        "addOnCommandParameters": parameters}}
+    request = urllib.request.Request(f"{aclib.host}:{aclib.port}", json.dumps(body).encode("utf-8"),
+                                     {"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            answer = json.loads(response.read())
+    except (urllib.error.URLError, ConnectionError, OSError, ValueError):
+        return None
+    if not answer.get("succeeded"):
+        _progress_available = False
+        return None
+    return (answer.get("result") or {}).get("addOnCommandResponse")
+
+
+def show_progress(text: str, done: int = 0, total: int = 0) -> bool:
+    """ Shows the script's progress in the Tapir Palette: a ring with done of total as a percentage over the Run
+    button (spinning with total 0), the text in place of the script list, and a red Stop button. Returns True once
+    the user clicked Stop, so the script can stop at a safe point; False with the palette closed or an older Tapir.
+    Call end_progress when the script is done (the palette also clears it when the script ends). """
+    response = _show_script_progress({"text": text, "done": max(0, done), "total": max(0, total)})
+    return bool(response and response.get("stopRequested"))
+
+
+def end_progress() -> None:
+    """ Gives the Tapir Palette its buttons back after show_progress. """
+    _show_script_progress({"end": True})
