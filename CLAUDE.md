@@ -116,6 +116,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          next issue of its open items for the issue bot (api_coverage_issue.py),
                          Grasshopper coverage generator (generate_gh_coverage.py,
                          gh_coverage_rules.json),
+                         Grasshopper component inventory and the parity of old Create/Modify
+                         components with the tool components that replace them (gh_inventory.py),
                          element field coverage generator (generate_field_coverage.py,
                          field_coverage_rules.json) and the next issue of its open fields
                          for the issue bot (field_coverage_issue.py),
