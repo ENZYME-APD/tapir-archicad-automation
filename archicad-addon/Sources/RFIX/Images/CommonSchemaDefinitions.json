@@ -17305,6 +17305,15 @@
                 },
                 "minItems": 2,
                 "maxItems": 2
+            },
+            "handrailEnds": {
+                "type": "array",
+                "description": "The two models of the handrail ends of the default node (API_RailingNodeType::defHandrailEnd), index 0 first, each with the settings of a RailingHandrailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model; ModifyRailings cannot set them. They have no owner of their own.",
+                "items": {
+                    "$ref": "#/RailingRailEndDetails"
+                },
+                "minItems": 2,
+                "maxItems": 2
             }
         },
         "additionalProperties": false,
@@ -17316,7 +17325,8 @@
             "railEnd",
             "railConnection",
             "toprailEnd",
-            "handrailConnections"
+            "handrailConnections",
+            "handrailEnds"
         ]
     },
     "RailingDefaultNodeChange": {
@@ -17375,6 +17385,32 @@
                         "settings": {
                             "$ref": "#/RailingRailConnectionChange",
                             "description": "The changes to the settings of this handrail connection model."
+                        }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                        "index",
+                        "settings"
+                    ]
+                },
+                "minItems": 1,
+                "maxItems": 2
+            },
+            "handrailEnds": {
+                "type": "array",
+                "description": "Changes to the two models of the handrail ends of the default node (API_RailingNodeType::defHandrailEnd). Only the given models and fields change; each model may be given once.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "index": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Which of the two handrail end models to change: its index in handrailEnds of the default node GetDetailsOfElements returns."
+                        },
+                        "settings": {
+                            "$ref": "#/RailingRailEndChange",
+                            "description": "The changes to the settings of this handrail end model."
                         }
                     },
                     "additionalProperties": false,

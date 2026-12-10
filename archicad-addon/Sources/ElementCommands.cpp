@@ -4931,7 +4931,7 @@ static void AddRailingRailConnectionSettings (GS::ObjectState& typeSpecificDetai
 }
 
 // The default node of a railing (API_RailingType::defNode), the model Archicad makes the nodes of the
-// railing from, with its post, rail end, rail connection, top rail end and handrail connection models (#3669).
+// railing from, with its post, rail end, rail connection, top rail end, handrail connection and handrail end models (#3669).
 static GS::ObjectState CreateRailingDefaultNodeObjectState (const API_RailingType& railing)
 {
     GS::ObjectState os;
@@ -4955,6 +4955,13 @@ static GS::ObjectState CreateRailingDefaultNodeObjectState (const API_RailingTyp
         handrailConnections.Push (handrailConnectionOs);
     }
     os.Add ("handrailConnections", handrailConnections);
+    GS::Array<GS::ObjectState> handrailEnds;
+    for (const API_RailingRailEndType& handrailEnd : railing.defNode.defHandrailEnd) {
+        GS::ObjectState handrailEndOs;
+        AddRailingRailEndSettings (handrailEndOs, handrailEnd);
+        handrailEnds.Push (handrailEndOs);
+    }
+    os.Add ("handrailEnds", handrailEnds);
     return os;
 }
 
