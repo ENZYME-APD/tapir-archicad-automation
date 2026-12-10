@@ -1,4 +1,5 @@
 #include "ElementGDLParameterCommands.hpp"
+#include "CommandCancel.hpp"
 #include "MigrationHelper.hpp"
 #include "NotificationCommands.hpp"
 #include "LibraryCommands.hpp"
@@ -665,6 +666,9 @@ GS::Optional<GS::UniString> GetGDLParametersOfElementsCommand::GetRawResponseSch
             "items": {
                 "$ref": "#/GDLParameterList"
             }
+        },
+        "cancelled": {
+            "$ref": "#/CancelledFlag"
         }
     },
     "additionalProperties": false,
@@ -689,7 +693,12 @@ GS::ObjectState	GetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
     GS::ObjectState response;
     const auto& elemGdlParameterListAdder = response.AddList<GS::ObjectState> ("gdlParametersOfElements");
 
+    CommandProgress progress ("GDL parameters", static_cast<UInt32> (elements.GetSize ()));
+    UInt32 done = 0;
     for (const GS::ObjectState& element : elements) {
+        if (!progress.Step (done++)) {
+            break;
+        }
         const GS::ObjectState* elementId = element.Get ("elementId");
         if (elementId == nullptr) {
             elemGdlParameterListAdder (CreateErrorResponse (APIERR_BADPARS, "elementId is missing"));
@@ -850,6 +859,7 @@ GS::ObjectState	GetGDLParametersOfElementsCommand::Execute (const GS::ObjectStat
         ACAPI_DisposeAddParHdl (&addPars);
     }
 
+    AddCancelledField (response, progress);
     return response;
 }
 
