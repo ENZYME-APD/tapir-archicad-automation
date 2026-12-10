@@ -524,10 +524,8 @@
 #define ID_KILL_BUTTON_ICON             32505
 #define ID_RUNWITHUPDATE_BUTTON_ICON    32509
 #define ID_UPDATE_ICON                  32510
-// The marks before each script in the palette's script list: a running script, and an empty one of the same size
-// for every other item, so that the names stay aligned.
-#define ID_SCRIPT_RUNNING_ICON          32514
-#define ID_SCRIPT_NOT_RUNNING_ICON      32515
+// The Run button, disabled while the palette's spinner shows
+#define ID_RUN_DISABLED_BUTTON_ICON     32511
 // The Script Manager's button on the palette bar (#2408, icons 32540-32549)
 #define ID_SCRIPTMANAGER_BUTTON_ICON    32540
 

@@ -217,7 +217,8 @@ private:
     ProgressDrawer* progressDrawer = nullptr;   // owned; deleted by DetachProgressDrawer, where its type is complete
     struct ProgressState {
         bool          commandRunning = false;    // between BeginCommandSpinner and EndCommandSpinner
-        GS::UniString commandText;
+        GS::UniString commandText;               // in plain words (CommandPhrase)
+        GS::UniString commandName;               // the command's own name, in the text's tooltip
         bool          commandStoppable = false;  // a CommandProgress shows
         bool          commandStopped = false;
         bool          scriptShown = false;       // between ShowScriptProgress and EndScriptProgress
@@ -233,6 +234,7 @@ private:
     };
     ProgressState progress;
     const GS::UniString& ProgressText () const;
+    GS::UniString ProgressToolTip () const;
     bool ProgressStopped () const;
     // Swaps the items to what progress asks for: covering items are shown before the ones under them are hidden,
     // so no gap flashes. paintNow: repaints at once (a command keeps the main thread).

@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg version="1.1" viewBox="0 0 16 16" width="16" height="16" xmlns="http://www.w3.org/2000/svg">
-<!-- No mark: a script that does not run. Archicad draws fill="none" as black, so the square is white and fully
-     transparent (and white is the list's own background where the transparency is not read). -->
-<rect x="0" y="0" width="16" height="16" fill="#FFFFFF" fill-opacity="0" opacity="0" />
-</svg>

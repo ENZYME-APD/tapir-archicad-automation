@@ -655,8 +655,7 @@ TapirPalette::TapirPalette ()
     Attach (*this);
     AttachToAllItems (*this);
     AttachProgressDrawer ();
-    // Like the pop-ups of Archicad's Info Box: the name from the left. The open list has each item's mark (running
-    // or not) before the name; the closed pop-up shows the name alone, as Run turns into Stop while it runs.
+    // Like the pop-ups of Archicad's Info Box: the name from the left, with no icon.
     scriptSelectionPopUp.SetButtonType (UC::Popup::TextOnly);
     scriptSelectionPopUp.SetTextAlignment (UC::Popup::LeftAligned);
 
@@ -1244,19 +1243,20 @@ void TapirPalette::SelectScript (const GS::Ref<PopUpItemData>& script)
     scriptSelectionPopUp.SelectItem (scriptPopUpSelection);
 }
 
-// The pop-up has no right-aligned column or tab stop for a mark after the name, so the mark is the item's icon,
-// drawn before the name. Every other item gets an empty icon of the same size, so the names stay aligned.
+// A running script is marked after its name. Not with the item's icon: the pop-up then gives every item an icon
+// slot, and Archicad draws its selection frame around an empty one, an empty box before the selected name.
 void TapirPalette::RefreshRunningMarks ()
 {
-    const DG::Icon runningIcon (ACAPI_GetOwnResModule (), ID_SCRIPT_RUNNING_ICON);
-    const DG::Icon notRunningIcon (ACAPI_GetOwnResModule (), ID_SCRIPT_NOT_RUNNING_ICON);
     for (UIndex i = 0; i < visibleItems.GetSize (); ++i) {
         const VisibleItem& visibleItem = visibleItems[i];
-        if (visibleItem.kind == VisibleItem::Kind::Separator) {
+        if (visibleItem.kind != VisibleItem::Kind::Script) {
             continue;
         }
-        const bool isRunning = visibleItem.kind == VisibleItem::Kind::Script && IsScriptRunning (visibleItem.script->fileLocation);
-        scriptSelectionPopUp.SetItemIcon (DG::PopUp::TopItem + i, isRunning ? runningIcon : notRunningIcon);
+        GS::UniString label = GetScriptLabel (*visibleItem.script);
+        if (IsScriptRunning (visibleItem.script->fileLocation)) {
+            label += "  (running)";
+        }
+        scriptSelectionPopUp.SetItemText (DG::PopUp::TopItem + i, label);
     }
 }
 
@@ -1652,6 +1652,11 @@ void TapirPalette::ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniStr
         return;
     }
 
+    if (toolTipText != nullptr && ev.GetSource () == &progressTextItem) {
+        *toolTipText = ProgressToolTip ();   // the command that runs
+        return;
+    }
+
     const bool isPopUp = ev.GetSource () == &scriptSelectionPopUp;
     const bool isRunButton = ev.GetSource () == &runScriptButton;
     if (toolTipText == nullptr || !(isPopUp || isRunButton)) {
@@ -1778,11 +1783,7 @@ void TapirPalette::SetShortcutLabel (short slotIndex, const GS::UniString& label
 // the normal script dropdown, not only inside the dedicated Shortcuts dialog.
 void TapirPalette::RefreshScriptListShortcutLabels ()
 {
-    for (UIndex i = 0; i < visibleItems.GetSize (); ++i) {
-        if (visibleItems[i].kind == VisibleItem::Kind::Script) {
-            scriptSelectionPopUp.SetItemText (DG::PopUp::TopItem + i, GetScriptLabel (*visibleItems[i].script));
-        }
-    }
+    RefreshRunningMarks ();   // sets each script's label, with its running mark
 }
 
 // The menu item of each shortcut slot (the menu commands 32020-32025 that keys are given to in Work Environment).
@@ -4082,6 +4083,9 @@ void TapirPalette::SetRunButtonIcon ()
         resId = ID_RUN_BUTTON_ICON;
     } else {
         resId = ID_RUNWITHUPDATE_BUTTON_ICON;
+    }
+    if (progress.displayed && !progress.stopDisplayed) {
+        resId = ID_RUN_DISABLED_BUTTON_ICON;   // disabled while the spinner shows
     }
     runScriptButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), resId));
 }

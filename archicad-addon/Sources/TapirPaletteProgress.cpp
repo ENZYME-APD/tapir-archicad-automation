@@ -8,6 +8,10 @@
 #include "DGNativeContexts.hpp"
 #include "Font.hpp"
 #include "IParagraph.hpp"
+#ifdef ServerMainVers_2900
+#include "AppearanceManager/DGAppearanceManager.hpp"
+#include "AppearanceManager/DGColorCatalog.hpp"
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -25,11 +29,79 @@ struct Rgb {
     unsigned char r, g, b;
 };
 
-constexpr Rgb RingTrackColor { 196, 214, 202 };
-constexpr Rgb RingColor { 31, 157, 85 };       // Tapir green
-constexpr Rgb StopColor { 211, 59, 47 };
-constexpr Rgb StoppedColor { 160, 164, 170 };  // the Stop button once clicked
-constexpr Rgb TextColor { 120, 124, 130 };     // readable on the light and the dark palette
+// Colours of Archicad's dark mode table (the DevKit's SVG_ColorChange_Darkmode.json), light and dark, as for the
+// palette's icons: the track #BFBFBF / #404040, the arc the accent green #06A647 / #0CCA59, the Stop button
+// #FF4114 and, once clicked, #A2A7AA in both.
+struct ThemeColors {
+    Rgb track, arc, stop, stopped;
+};
+constexpr ThemeColors LightColors { { 0xBF, 0xBF, 0xBF }, { 0x06, 0xA6, 0x47 }, { 0xFF, 0x41, 0x14 }, { 0xA2, 0xA7, 0xAA } };
+constexpr ThemeColors DarkColors { { 0x40, 0x40, 0x40 }, { 0x0C, 0xCA, 0x59 }, { 0xFF, 0x41, 0x14 }, { 0xA2, 0xA7, 0xAA } };
+
+const ThemeColors& Colors ()
+{
+#ifdef ServerMainVers_2900
+    return DG::IsDarkMode () ? DarkColors : LightColors;
+#else
+    return LightColors;
+#endif
+}
+
+// The colour of Archicad's labels, which follows its dark mode.
+Rgb LabelTextColor ()
+{
+#ifdef ServerMainVers_2900
+    const Gfx::Color color = DG::ColorCatalog::GetColor (DG::ColorId::ControlTextColor);
+    return { color.GetRed (), color.GetGreen (), color.GetBlue () };
+#else
+    return { 0, 0, 0 };
+#endif
+}
+
+// What the most used commands do, in plain words; any other command is "Working...". The command's name is in the
+// text's tooltip.
+GS::UniString CommandPhrase (const GS::UniString& commandName)
+{
+    GS::UniString Ellipsis;
+    Ellipsis.Append (GS::UniChar (static_cast<GS::UniChar::Layout> (0x2026)));   // the ellipsis
+    static const struct { const char* name; const char* phrase; } Phrases[] = {
+        { "GetAllElements", "Reading the elements" },
+        { "GetElementsByType", "Reading the elements" },
+        { "GetSelectedElements", "Reading the selection" },
+        { "GetDetailsOfElements", "Reading element details" },
+        { "SetDetailsOfElements", "Changing elements" },
+        { "GetPropertyValuesOfElements", "Reading property values" },
+        { "GetTypedPropertyValuesOfElements", "Reading property values" },
+        { "SetPropertyValuesOfElements", "Setting property values" },
+        { "GetAllProperties", "Reading the properties" },
+        { "GetClassificationsOfElements", "Reading classifications" },
+        { "SetClassificationsOfElements", "Setting classifications" },
+        { "GetQuantitiesOfElements", "Reading quantities" },
+        { "GetModelSummary", "Summing up the model" },
+        { "GetElementTable", "Reading the elements" },
+        { "GetLayers", "Reading the layers" },
+        { "GetStories", "Reading the stories" },
+        { "CreateWalls", "Creating walls" },
+        { "CreateSlabs", "Creating slabs" },
+        { "CreateColumns", "Creating columns" },
+        { "CreateBeams", "Creating beams" },
+        { "CreateZones", "Creating zones" },
+        { "CreateObjects", "Creating objects" },
+        { "CreateDoors", "Placing doors" },
+        { "CreateWindows", "Placing windows" },
+        { "MoveElements", "Moving elements" },
+        { "DeleteElements", "Deleting elements" },
+        { "HighlightElements", "Highlighting elements" },
+        { "ChangeSelectionOfElements", "Selecting elements" },
+        { "ExecuteCommands", "Working through a batch" },
+    };
+    for (const auto& phrase : Phrases) {
+        if (commandName == phrase.name) {
+            return GS::UniString (phrase.phrase) + Ellipsis;
+        }
+    }
+    return GS::UniString ("Working") + Ellipsis;
+}
 
 constexpr double Pi = 3.14159265358979323846;
 constexpr double TurnsPerSecond = 1.0;
@@ -93,7 +165,7 @@ protected:
             // The Stop button, a square where the Run button's triangle is.
             const float cx = palette.progressStopItem.GetClientWidth () / 2.0f;
             const float cy = palette.progressStopItem.GetClientHeight () / 2.0f;
-            const Rgb color = palette.ProgressStopped () ? StoppedColor : StopColor;
+            const Rgb color = palette.ProgressStopped () ? Colors ().stopped : Colors ().stop;
             context.FillRect (cx - 5.0f, cy - 5.0f, cx + 5.0f, cy + 5.0f, color.r, color.g, color.b);
             return;
         }
@@ -102,7 +174,8 @@ protected:
         }
         const float width = palette.progressTextItem.GetClientWidth ();
         const float height = palette.progressTextItem.GetClientHeight ();
-        context.SetForeColor (TextColor.r, TextColor.g, TextColor.b);
+        const Rgb textColor = LabelTextColor ();
+        context.SetForeColor (textColor.r, textColor.g, textColor.b);
         context.DrawUIText (palette.ProgressText (), PaletteFont (11.0, TE::IFont::normal), TE::IParagraph::JustLeft,
             6.0, 0.0, width - 2.0f * RingRight - 2.0f, height, true);
 
@@ -114,9 +187,10 @@ protected:
         const double turn = std::fmod (seconds * TurnsPerSecond, 1.0);
         context.SetLineCap (NewDisplay::LCT_Round);
         context.SetLineWidth (2.0f);
-        context.SetForeColor (RingTrackColor.r, RingTrackColor.g, RingTrackColor.b);
+        const ThemeColors& colors = Colors ();
+        context.SetForeColor (colors.track.r, colors.track.g, colors.track.b);
         DrawArc (context, cx, cy, RingRadius, 0.0, 1.0);
-        const Rgb arcColor = palette.ProgressStopped () ? StopColor : RingColor;
+        const Rgb arcColor = palette.ProgressStopped () ? colors.stop : colors.arc;
         context.SetForeColor (arcColor.r, arcColor.g, arcColor.b);
         DrawArc (context, cx, cy, RingRadius, turn, 0.3);
     }
@@ -192,6 +266,12 @@ const GS::UniString& TapirPalette::ProgressText () const
     return progress.scriptShown ? progress.scriptText : progress.commandText;
 }
 
+GS::UniString TapirPalette::ProgressToolTip () const
+{
+    // A script's own text is all it says; a command's plain words get the command's name.
+    return progress.scriptShown ? progress.scriptText : progress.commandName;
+}
+
 bool TapirPalette::ProgressStopped () const
 {
     return progress.commandStoppable ? progress.commandStopped : (progress.scriptShown && progress.scriptStopped);
@@ -202,6 +282,7 @@ void TapirPalette::UpdateProgressDisplay (bool paintNow)
     const auto now = std::chrono::steady_clock::now ();
     const bool wantDisplay = progress.commandRunning || progress.scriptShown || now < progress.graceUntil;
     const bool wantStop = wantDisplay && (progress.commandStoppable || progress.scriptShown);
+    const bool runWasDisabled = progress.displayed && !progress.stopDisplayed;
 
     if (wantDisplay && !progress.displayed) {
         progress.displayed = true;
@@ -220,24 +301,30 @@ void TapirPalette::UpdateProgressDisplay (bool paintNow)
         runScriptButton.Show ();
         progressStopItem.Hide ();
     }
-    if (progress.displayed && !progress.stopDisplayed) {
-        runScriptButton.Disable ();
-    }
     if (!wantDisplay && progress.displayed) {
         progress.displayed = false;
         StopProgressTimer ();
         scriptSelectionPopUp.Show ();
         progressTextItem.Hide ();
-        runScriptButton.Enable ();
+    }
+    // Run, when it shows while nothing can be stopped, is a grey triangle and disabled.
+    const bool runDisabled = progress.displayed && !progress.stopDisplayed;
+    if (runDisabled != runWasDisabled) {
+        SetRunButtonIcon ();
+        if (runDisabled) {
+            runScriptButton.Disable ();
+        } else {
+            runScriptButton.Enable ();
+        }
+    }
+    if (!progress.displayed) {
         SetFavouriteButtonIcon ();
         return;
     }
-    if (progress.displayed) {
-        progress.lastPaint = now;
-        progressTextItem.Redraw (true, paintNow);
-        if (progress.stopDisplayed && paintNow) {
-            progressStopItem.Redraw (true, true);
-        }
+    progress.lastPaint = now;
+    progressTextItem.Redraw (true, paintNow);
+    if (progress.stopDisplayed && paintNow) {
+        progressStopItem.Redraw (true, true);
     }
 }
 
@@ -282,7 +369,8 @@ void TapirPalette::BeginCommandSpinner (const GS::UniString& commandName)
     }
     TapirPalette& palette = *instance;
     ProgressState& progress = palette.progress;
-    const GS::UniString text = "Working: " + commandName;
+    const GS::UniString text = CommandPhrase (commandName);
+    progress.commandName = commandName;
     const bool changed = !progress.displayed || (!progress.scriptShown && text != progress.commandText);
     progress.commandRunning = true;
     progress.commandText = text;
@@ -321,7 +409,8 @@ bool TapirPalette::ShowCommandProgress (const GS::UniString& what, bool stopped)
     TapirPalette& palette = *instance;
     ProgressState& progress = palette.progress;
     if (!progress.commandRunning) {
-        progress.commandText = "Working: " + what;   // not a command's (none runs Step outside one so far)
+        progress.commandText = CommandPhrase (GS::EmptyUniString);   // not a command's (none runs Step outside one so far)
+        progress.commandName = what;
     }
     const bool firstStep = !progress.commandStoppable;
     progress.commandStoppable = true;
