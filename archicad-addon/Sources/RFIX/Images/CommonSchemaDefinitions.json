@@ -13607,7 +13607,7 @@
             },
             "rotation": {
                 "type": "number",
-                "description": "View rotation angle in radians, derived from transformationMatrix. Archicad keeps the rotation only together with a stored zoom, so giving it to SetViewSettings also turns saveFlags.zoom on, as SetViewRotation does: a view that stores no zoom and is given no zoom gets the extent of its elements as zoom box. The item fails, writing nothing, when saveFlags.zoom is given as false, or when the view stores no zoom, none is given and it has no elements."
+                "description": "View rotation angle in radians, derived from transformationMatrix. Archicad keeps the rotation only together with a stored zoom, so giving it to SetViewSettings also turns saveFlags.zoom on, as SetViewRotation does: a view that stores no zoom and is given no zoom gets the extent of its elements as zoom box. With saveFlags.zoom (or saveZoom) given as false, rotation 0 without a translation (the transformation of a view that stores no zoom) writes no zoom, and any other rotation or translation fails the item, writing nothing; the item also fails when the view stores no zoom, none is given and it has no elements."
             },
             "transformationMatrix": {
                 "type": "array",

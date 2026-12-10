@@ -205,20 +205,18 @@ class EngineTest(unittest.TestCase):
         spec = json.loads((CHECK_DIR / "close_project.json").read_text(encoding="utf-8"))
         return {row["step"]: row for row in r.CheckRun(send, spec).run()}
 
-    def test_close_project_passes_when_the_answer_is_what_archicad_did(self):
-        refused = {"success": False, "error": {"code": -1, "message": "Archicad did not close the project: it is still open."}}
-        for answer, closes in (({"success": True}, True), (refused, False)):
-            rows = self._close_project(answer, closes)
-            self.assertTrue(all(row["ok"] for row in rows.values()), rows)
-            self.assertEqual(set(rows), {"untitled project before", "close the only project", "what is open now"})
+    def test_close_project_passes_when_archicad_closes_its_only_project(self):
+        rows = self._close_project({"success": True}, True)
+        self.assertTrue(all(row["ok"] for row in rows.values()), rows)
+        self.assertEqual(set(rows), {"untitled project before", "close the only project", "what is open now"})
 
-    def test_close_project_fails_on_a_success_that_did_not_happen_and_on_a_refusal_that_closed(self):
+    def test_close_project_fails_on_a_refusal_and_on_a_success_that_did_not_happen(self):
         refused = {"success": False, "error": {"code": -1, "message": "Archicad did not close the project: it is still open."}}
-        for answer, closes in (({"success": True}, False), (refused, True)):
-            rows = self._close_project(answer, closes)
-            self.assertFalse(rows["what is open now"]["ok"], rows)
-            self.assertIn("case 1:", rows["what is open now"]["detail"])
-            self.assertIn("case 2:", rows["what is open now"]["detail"])
+        rows = self._close_project(refused, False)
+        self.assertFalse(rows["close the only project"]["ok"], rows)
+        self.assertFalse(rows["what is open now"]["ok"], rows)
+        rows = self._close_project({"success": True}, False)
+        self.assertFalse(rows["what is open now"]["ok"], rows)
 
     def test_expect_any_names_the_case_that_passed(self):
         spec = {"steps": [{"command": "GetProjectInfo", "creates": False, "expectAny": [
