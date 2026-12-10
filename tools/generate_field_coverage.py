@@ -258,6 +258,77 @@ def function_bodies (blank):
     return [(s, e) for s, e in bodies if e is not None]
 
 
+def split_top_level (text):
+    """The parts of a parameter or argument list, split at the commas outside brackets."""
+    parts, depth, start = [], 0, 0
+    for i, c in enumerate (text):
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+        elif c == ',' and depth == 0:
+            parts.append (text[start:i])
+            start = i + 1
+    parts.append (text[start:])
+    return [part.strip () for part in parts] if text.strip () else []
+
+
+HEAD_RE = re.compile (r'(' + IDENT + r')\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*(?:const\s*)?(?:noexcept\s*)?(?:override\s*)?(?:->\s*[\w:<>&* ]+)?$')
+
+
+def helper_parameters (blanks, union_names, member_structs, element_members):
+    """Parameters of helper functions that the code hands an element struct held inside another one to
+    (element_members: {(struct, member path): type}, such as the API_CWFrameType a curtain wall holds
+    in cornerFrameData): [(blank, body start, body end, parameter name, owners)]. Such a type is
+    followed through typed variables as the element of its own (a placed frame, cwFrame), and a
+    template helper names no type at all, so the arguments of its calls say whose fields it reads
+    (AddCurtainWallDefaultFrame (elem.curtainWall.cornerFrameData, ...) reads the curtain wall's)."""
+    definitions = collections.defaultdict (list)
+    for blank in blanks:
+        for start, end in function_bodies (blank):
+            m = HEAD_RE.search (blank, max (0, start - 2000), start - 1)
+            if m is None or blank[m.end ():start - 1].strip ():
+                continue
+            names = []
+            for parameter in split_top_level (m.group (2)):
+                parameter = parameter.split ('=')[0]
+                found = re.findall (IDENT, parameter)
+                names.append (found[-1] if len (found) > 1 else None)
+            definitions[m.group (1)].append ((blank, start, end, m.start (), names))
+    if not definitions:
+        return []
+    argument_re = re.compile (r'^&?\s*' + IDENT + r'\s*(?:\.|->)\s*(' + union_names + r')\b' + CHAIN + r'\s*$')
+    call_re = re.compile (r'(?<![\w.:>~])(' + '|'.join (map (re.escape, sorted (definitions, key=len, reverse=True))) + r')\s*\(')
+    owners = collections.defaultdict (set)
+    for blank in blanks:
+        for m in call_re.finditer (blank):
+            close, depth = None, 0
+            for i in range (m.end () - 1, min (len (blank), m.end () + 4000)):
+                if blank[i] == '(':
+                    depth += 1
+                elif blank[i] == ')':
+                    depth -= 1
+                    if depth == 0:
+                        close = i
+                        break
+            if close is None:
+                continue
+            for index, argument in enumerate (split_top_level (blank[m.end ():close])):
+                a = argument_re.match (argument)
+                if a is None:
+                    continue
+                path = chain_path (a.group (2))
+                for struct in member_structs[a.group (1)]:
+                    if (struct, path) in element_members:
+                        owners[(m.group (1), index)].add ((struct, path + '.'))
+    found = []
+    for (name, index), structs in owners.items ():
+        for blank, start, end, head, names in definitions[name]:
+            if index < len (names) and names[index]:
+                found.append ((blank, start, end, names[index], sorted (structs)))
+    return found
+
+
 def scan_sources (sources, members, nested):
     """{struct: {path: {'read', 'write'}}}: the paths the sources name, outside the generic field commands."""
     found = collections.defaultdict (lambda: collections.defaultdict (set))
@@ -287,10 +358,14 @@ def scan_sources (sources, members, nested):
     def kind_at (text, pos):
         return 'write' if WRITE_AFTER_RE.match (text, pos) else 'read'
 
-    for path in sorted (sources.rglob ('*.[ch]pp')):
-        if path.name in GENERIC_SOURCES:
-            continue
-        blank = blank_comments_and_strings (read_text (path))
+    blanks = [blank_comments_and_strings (read_text (path)) for path in sorted (sources.rglob ('*.[ch]pp'))
+              if path.name not in GENERIC_SOURCES]
+    element_members = {(struct, member): type_name for type_name, owners in nested.items () if type_name in members
+                       for struct, member in owners if struct in members}
+    for blank, start, end, name, owners in helper_parameters (blanks, union_names, member_structs, element_members):
+        for m in re.finditer (r'(?<![\w.>])' + re.escape (name) + CHAIN, blank[start:end]):
+            record (owners, chain_path (m.group (1)), kind_at (blank, start + m.end ()))
+    for blank in blanks:
         for m in union_re.finditer (blank):
             record ([(s, '') for s in member_structs[m.group (1)]], chain_path (m.group (2)), kind_at (blank, m.end ()))
         for m in MASK_RE.finditer (blank):
