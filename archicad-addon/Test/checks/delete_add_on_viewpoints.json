@@ -1,0 +1,94 @@
+{
+  "title": "DeleteNavigatorItems deletes the viewpoints of CreateAddOnViewpoints: a leaf, a group and a root, each read back gone with GetAddOnViewpoints (#3926)",
+  "minTapir": "2.2.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "root",
+      "command": "CreateAddOnViewpoints",
+      "creates": false,
+      "params": { "viewpoints": [{ "itemType": "Root", "displayId": "R3926", "displayName": "Tapir check root" }] },
+      "expect": [{ "path": "viewpoints[0].viewpointId.guid", "exists": true, "name": "root created" }],
+      "save": { "root": "viewpoints[0].viewpointId.guid" }
+    },
+    {
+      "id": "group in the root",
+      "command": "CreateAddOnViewpoints",
+      "creates": false,
+      "params": { "viewpoints": [{ "itemType": "Group", "parentViewpointId": { "guid": "${root}" }, "displayId": "G3926", "displayName": "Tapir check group" }] },
+      "expect": [{ "path": "viewpoints[0].viewpointId.guid", "exists": true, "name": "group created" }],
+      "save": { "group": "viewpoints[0].viewpointId.guid" }
+    },
+    {
+      "id": "leaf in the group",
+      "command": "CreateAddOnViewpoints",
+      "creates": false,
+      "params": { "viewpoints": [{ "itemType": "Leaf", "parentViewpointId": { "guid": "${group}" }, "displayId": "L3926", "displayName": "Tapir check leaf" }] },
+      "expect": [{ "path": "viewpoints[0].viewpointId.guid", "exists": true, "name": "leaf created" }],
+      "save": { "leaf": "viewpoints[0].viewpointId.guid" }
+    },
+    {
+      "id": "the leaf exists",
+      "command": "GetAddOnViewpoints",
+      "creates": false,
+      "params": { "viewpointIds": [{ "viewpointId": { "guid": "${leaf}" } }] },
+      "expect": [{ "path": "viewpoints[0].displayId", "eq": "L3926", "name": "leaf read back" }]
+    },
+    {
+      "id": "dry run on the leaf",
+      "command": "DeleteNavigatorItems",
+      "creates": false,
+      "params": { "navigatorItemIds": [{ "navigatorItemId": { "guid": "${leaf}" } }], "dryRun": true },
+      "expect": [{ "path": "executionResults[0].success", "eq": true, "name": "dry run says it can be deleted" }]
+    },
+    {
+      "id": "the leaf still exists after the dry run",
+      "command": "GetAddOnViewpoints",
+      "creates": false,
+      "params": { "viewpointIds": [{ "viewpointId": { "guid": "${leaf}" } }] },
+      "expect": [{ "path": "viewpoints[0].displayId", "eq": "L3926", "name": "dry run deleted nothing" }]
+    },
+    {
+      "id": "delete the leaf",
+      "command": "DeleteNavigatorItems",
+      "creates": false,
+      "params": { "navigatorItemIds": [{ "navigatorItemId": { "guid": "${leaf}" } }] },
+      "expect": [{ "path": "executionResults[0].success", "eq": true, "name": "leaf deleted" }]
+    },
+    {
+      "id": "the leaf is gone",
+      "command": "GetAddOnViewpoints",
+      "creates": false,
+      "params": { "viewpointIds": [{ "viewpointId": { "guid": "${leaf}" } }] },
+      "expect": [{ "path": "viewpoints[0].error.code", "exists": true, "name": "leaf can no longer be read" }]
+    },
+    {
+      "id": "delete the group",
+      "command": "DeleteNavigatorItems",
+      "creates": false,
+      "params": { "navigatorItemIds": [{ "navigatorItemId": { "guid": "${group}" } }] },
+      "expect": [{ "path": "executionResults[0].success", "eq": true, "name": "group deleted" }]
+    },
+    {
+      "id": "the group is gone",
+      "command": "GetAddOnViewpoints",
+      "creates": false,
+      "params": { "viewpointIds": [{ "viewpointId": { "guid": "${group}" } }] },
+      "expect": [{ "path": "viewpoints[0].error.code", "exists": true, "name": "group can no longer be read" }]
+    },
+    {
+      "id": "delete the root",
+      "command": "DeleteNavigatorItems",
+      "creates": false,
+      "params": { "navigatorItemIds": [{ "navigatorItemId": { "guid": "${root}" } }] },
+      "expect": [{ "path": "executionResults[0].success", "eq": true, "name": "root deleted" }]
+    },
+    {
+      "id": "the root is gone",
+      "command": "GetAddOnViewpoints",
+      "creates": false,
+      "params": { "viewpointIds": [{ "viewpointId": { "guid": "${root}" } }] },
+      "expect": [{ "path": "viewpoints[0].error.code", "exists": true, "name": "root can no longer be read" }]
+    }
+  ]
+}

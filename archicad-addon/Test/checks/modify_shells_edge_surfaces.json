@@ -1,5 +1,5 @@
 {
-  "title": "GetDetailsOfElements reads and ModifyShells sets and clears the custom surface of individual shell edges, and keeps the other edges and faces (#2433)",
+  "title": "ModifyShells reports that Archicad does not keep the custom surface of individual shell edges (#2433), refuses bad edge items, and writes the faces; GetDetailsOfElements reads the edges back unchanged",
   "minTapir": "2.0.2",
   "requiresEmpty": [ "Shell" ],
   "steps": [
@@ -79,21 +79,21 @@
       },
       "expect": [
         { "path": "executionResults", "len": 3, "name": "one result per item" },
-        { "path": "executionResults[0].success", "eq": true, "name": "edges written" },
+        { "path": "executionResults[0].success", "eq": false, "name": "edges refused" },
+        { "path": "executionResults[0].error.code", "eq": -2130312311, "name": "refusal code" },
+        { "path": "executionResults[0].error.message", "eq": "Archicad did not keep the shell's edge surfaces (edgeMaterials).", "name": "Archicad did not keep the edges" },
         { "path": "executionResults[1].success", "eq": false, "name": "overridden edge without attributeId refused" },
         { "path": "executionResults[2].success", "eq": false, "name": "unknown edge surface refused" }
       ]
     },
     {
-      "id": "the two edges are set, the others are not",
+      "id": "the two edges given are not set (Archicad keeps no shell edge surface), the others are not either",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.overridden", "eq": true, "name": "begin profile edges overridden" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.attributeId.guid", "eq": "${surfB}", "name": "begin profile edges surface" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": true, "name": "first side edge overridden" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfB}", "name": "first side edge surface" },
+        { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.overridden", "eq": false, "name": "begin profile edges not overridden (refused)" },
+        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": false, "name": "first side edge not overridden (refused)" },
         { "path": "detailsOfElements[0].details.edgeMaterials.endShapeEdge.overridden", "eq": false, "name": "end profile edges not overridden (refused item changed nothing)" },
         { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.overridden", "eq": false, "name": "last side edge not overridden (refused item changed nothing)" },
         { "path": "detailsOfElements[0].details.topMaterial.overridden", "eq": false, "name": "top surface not touched" },
@@ -124,8 +124,7 @@
       "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].details.edgeMaterials.begShapeEdge.overridden", "eq": false, "name": "begin profile edges cleared" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": true, "name": "first side edge kept overridden" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfB}", "name": "first side edge kept" },
+        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": false, "name": "first side edge still not overridden" },
         { "path": "detailsOfElements[0].details.edgeMaterials.endShapeEdge.overridden", "eq": false, "name": "end profile edges kept" },
         { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.overridden", "eq": false, "name": "last side edge kept" }
       ]
@@ -149,19 +148,19 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "faces and edge written" }
+        { "path": "executionResults[0].success", "eq": false, "name": "edge refused" },
+        { "path": "executionResults[0].error.code", "eq": -2130312311, "name": "refusal code" },
+        { "path": "executionResults[0].error.message", "eq": "Modified the shell, but Archicad did not keep its edge surfaces (edgeMaterials).", "name": "the faces were written, the edge was not" }
       ]
     },
     {
-      "id": "the faces, the new edge, and the custom edge kept",
+      "id": "the faces written; the edges show the side surface",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": { "elements": [ { "elementId": { "guid": "${s1}" } } ] },
       "expect": [
-        { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.overridden", "eq": true, "name": "last side edge overridden (written after the side surface)" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.attributeId.guid", "eq": "${surfB}", "name": "last side edge surface" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.overridden", "eq": true, "name": "first side edge kept overridden" },
-        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfB}", "name": "first side edge kept (the side surface did not replace it)" },
+        { "path": "detailsOfElements[0].details.edgeMaterials.endSideEdge.attributeId.guid", "eq": "${surfA}", "name": "last side edge shows the side surface A (its own surface B was not kept)" },
+        { "path": "detailsOfElements[0].details.edgeMaterials.begSideEdge.attributeId.guid", "eq": "${surfA}", "name": "first side edge shows the side surface A" },
         { "path": "detailsOfElements[0].details.topMaterial.overridden", "eq": true, "name": "top surface overridden" },
         { "path": "detailsOfElements[0].details.topMaterial.attributeId.guid", "eq": "${surfA}", "name": "top surface written" },
         { "path": "detailsOfElements[0].details.sideMaterial.overridden", "eq": true, "name": "side surface overridden" },

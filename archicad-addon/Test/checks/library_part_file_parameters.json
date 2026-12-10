@@ -53,14 +53,54 @@
         { "path": "files[0].scripts.3d.script", "contains": "BLOCK A, B, 1", "name": "the scripts are still read" },
         { "path": "files[0].parameters[0].name", "eq": "A", "name": "A first" },
         { "path": "files[0].parameters[1].name", "eq": "B", "name": "B second" },
-        { "path": "files[0].parameters[0].value", "approx": 0.6, "name": "A as created" },
-        { "path": "files[0].parameters[*].name", "contains": "tapirLength", "name": "tapirLength listed (after the parameters of the Model Element, so not read by its position)" },
-        { "path": "files[0].parameters[*].name", "contains": "tapirText", "name": "tapirText listed" },
-        { "path": "files[0].parameters[*].name", "contains": "tapirFlag", "name": "tapirFlag listed" },
-        { "path": "files[0].parameters[*].value", "contains": 0.75, "name": "tapirLength as created" },
-        { "path": "files[0].parameters[*].description", "contains": "Tapir Length", "name": "tapirLength description" },
-        { "path": "files[0].parameters[*].value", "contains": "file value", "name": "tapirText as created" },
-        { "path": "files[0].parameters[*].description", "contains": "Tapir Flag", "name": "tapirFlag description" }
+        { "path": "files[0].parameters[0].value", "approx": 0.6, "name": "A as created" }
+      ],
+      "expectAny": [
+        {
+          "name": "tapirLength: a Length, its value and description as created (found by its name: the parameters the Model Element passes on come first)",
+          "cases": [
+            [ { "path": "files[0].parameters[2].name", "eq": "tapirLength" }, { "path": "files[0].parameters[2].type", "eq": "Length" }, { "path": "files[0].parameters[2].value", "approx": 0.75 }, { "path": "files[0].parameters[2].description", "eq": "Tapir Length" } ],
+            [ { "path": "files[0].parameters[3].name", "eq": "tapirLength" }, { "path": "files[0].parameters[3].type", "eq": "Length" }, { "path": "files[0].parameters[3].value", "approx": 0.75 }, { "path": "files[0].parameters[3].description", "eq": "Tapir Length" } ],
+            [ { "path": "files[0].parameters[4].name", "eq": "tapirLength" }, { "path": "files[0].parameters[4].type", "eq": "Length" }, { "path": "files[0].parameters[4].value", "approx": 0.75 }, { "path": "files[0].parameters[4].description", "eq": "Tapir Length" } ],
+            [ { "path": "files[0].parameters[5].name", "eq": "tapirLength" }, { "path": "files[0].parameters[5].type", "eq": "Length" }, { "path": "files[0].parameters[5].value", "approx": 0.75 }, { "path": "files[0].parameters[5].description", "eq": "Tapir Length" } ],
+            [ { "path": "files[0].parameters[6].name", "eq": "tapirLength" }, { "path": "files[0].parameters[6].type", "eq": "Length" }, { "path": "files[0].parameters[6].value", "approx": 0.75 }, { "path": "files[0].parameters[6].description", "eq": "Tapir Length" } ],
+            [ { "path": "files[0].parameters[7].name", "eq": "tapirLength" }, { "path": "files[0].parameters[7].type", "eq": "Length" }, { "path": "files[0].parameters[7].value", "approx": 0.75 }, { "path": "files[0].parameters[7].description", "eq": "Tapir Length" } ],
+            [ { "path": "files[0].parameters[8].name", "eq": "tapirLength" }, { "path": "files[0].parameters[8].type", "eq": "Length" }, { "path": "files[0].parameters[8].value", "approx": 0.75 }, { "path": "files[0].parameters[8].description", "eq": "Tapir Length" } ],
+            [ { "path": "files[0].parameters[9].name", "eq": "tapirLength" }, { "path": "files[0].parameters[9].type", "eq": "Length" }, { "path": "files[0].parameters[9].value", "approx": 0.75 }, { "path": "files[0].parameters[9].description", "eq": "Tapir Length" } ],
+            [ { "path": "files[0].parameters[10].name", "eq": "tapirLength" }, { "path": "files[0].parameters[10].type", "eq": "Length" }, { "path": "files[0].parameters[10].value", "approx": 0.75 }, { "path": "files[0].parameters[10].description", "eq": "Tapir Length" } ],
+            [ { "path": "files[0].parameters[11].name", "eq": "tapirLength" }, { "path": "files[0].parameters[11].type", "eq": "Length" }, { "path": "files[0].parameters[11].value", "approx": 0.75 }, { "path": "files[0].parameters[11].description", "eq": "Tapir Length" } ]
+          ]
+        },
+        {
+          "name": "tapirText: a String, its value and description as created (found by its name: the parameters the Model Element passes on come first)",
+          "cases": [
+            [ { "path": "files[0].parameters[2].name", "eq": "tapirText" }, { "path": "files[0].parameters[2].type", "eq": "String" }, { "path": "files[0].parameters[2].value", "eq": "file value" }, { "path": "files[0].parameters[2].description", "eq": "Tapir Text" } ],
+            [ { "path": "files[0].parameters[3].name", "eq": "tapirText" }, { "path": "files[0].parameters[3].type", "eq": "String" }, { "path": "files[0].parameters[3].value", "eq": "file value" }, { "path": "files[0].parameters[3].description", "eq": "Tapir Text" } ],
+            [ { "path": "files[0].parameters[4].name", "eq": "tapirText" }, { "path": "files[0].parameters[4].type", "eq": "String" }, { "path": "files[0].parameters[4].value", "eq": "file value" }, { "path": "files[0].parameters[4].description", "eq": "Tapir Text" } ],
+            [ { "path": "files[0].parameters[5].name", "eq": "tapirText" }, { "path": "files[0].parameters[5].type", "eq": "String" }, { "path": "files[0].parameters[5].value", "eq": "file value" }, { "path": "files[0].parameters[5].description", "eq": "Tapir Text" } ],
+            [ { "path": "files[0].parameters[6].name", "eq": "tapirText" }, { "path": "files[0].parameters[6].type", "eq": "String" }, { "path": "files[0].parameters[6].value", "eq": "file value" }, { "path": "files[0].parameters[6].description", "eq": "Tapir Text" } ],
+            [ { "path": "files[0].parameters[7].name", "eq": "tapirText" }, { "path": "files[0].parameters[7].type", "eq": "String" }, { "path": "files[0].parameters[7].value", "eq": "file value" }, { "path": "files[0].parameters[7].description", "eq": "Tapir Text" } ],
+            [ { "path": "files[0].parameters[8].name", "eq": "tapirText" }, { "path": "files[0].parameters[8].type", "eq": "String" }, { "path": "files[0].parameters[8].value", "eq": "file value" }, { "path": "files[0].parameters[8].description", "eq": "Tapir Text" } ],
+            [ { "path": "files[0].parameters[9].name", "eq": "tapirText" }, { "path": "files[0].parameters[9].type", "eq": "String" }, { "path": "files[0].parameters[9].value", "eq": "file value" }, { "path": "files[0].parameters[9].description", "eq": "Tapir Text" } ],
+            [ { "path": "files[0].parameters[10].name", "eq": "tapirText" }, { "path": "files[0].parameters[10].type", "eq": "String" }, { "path": "files[0].parameters[10].value", "eq": "file value" }, { "path": "files[0].parameters[10].description", "eq": "Tapir Text" } ],
+            [ { "path": "files[0].parameters[11].name", "eq": "tapirText" }, { "path": "files[0].parameters[11].type", "eq": "String" }, { "path": "files[0].parameters[11].value", "eq": "file value" }, { "path": "files[0].parameters[11].description", "eq": "Tapir Text" } ]
+          ]
+        },
+        {
+          "name": "tapirFlag: a Boolean, its value and description as created (found by its name: the parameters the Model Element passes on come first)",
+          "cases": [
+            [ { "path": "files[0].parameters[2].name", "eq": "tapirFlag" }, { "path": "files[0].parameters[2].type", "eq": "Boolean" }, { "path": "files[0].parameters[2].value", "eq": true }, { "path": "files[0].parameters[2].description", "eq": "Tapir Flag" } ],
+            [ { "path": "files[0].parameters[3].name", "eq": "tapirFlag" }, { "path": "files[0].parameters[3].type", "eq": "Boolean" }, { "path": "files[0].parameters[3].value", "eq": true }, { "path": "files[0].parameters[3].description", "eq": "Tapir Flag" } ],
+            [ { "path": "files[0].parameters[4].name", "eq": "tapirFlag" }, { "path": "files[0].parameters[4].type", "eq": "Boolean" }, { "path": "files[0].parameters[4].value", "eq": true }, { "path": "files[0].parameters[4].description", "eq": "Tapir Flag" } ],
+            [ { "path": "files[0].parameters[5].name", "eq": "tapirFlag" }, { "path": "files[0].parameters[5].type", "eq": "Boolean" }, { "path": "files[0].parameters[5].value", "eq": true }, { "path": "files[0].parameters[5].description", "eq": "Tapir Flag" } ],
+            [ { "path": "files[0].parameters[6].name", "eq": "tapirFlag" }, { "path": "files[0].parameters[6].type", "eq": "Boolean" }, { "path": "files[0].parameters[6].value", "eq": true }, { "path": "files[0].parameters[6].description", "eq": "Tapir Flag" } ],
+            [ { "path": "files[0].parameters[7].name", "eq": "tapirFlag" }, { "path": "files[0].parameters[7].type", "eq": "Boolean" }, { "path": "files[0].parameters[7].value", "eq": true }, { "path": "files[0].parameters[7].description", "eq": "Tapir Flag" } ],
+            [ { "path": "files[0].parameters[8].name", "eq": "tapirFlag" }, { "path": "files[0].parameters[8].type", "eq": "Boolean" }, { "path": "files[0].parameters[8].value", "eq": true }, { "path": "files[0].parameters[8].description", "eq": "Tapir Flag" } ],
+            [ { "path": "files[0].parameters[9].name", "eq": "tapirFlag" }, { "path": "files[0].parameters[9].type", "eq": "Boolean" }, { "path": "files[0].parameters[9].value", "eq": true }, { "path": "files[0].parameters[9].description", "eq": "Tapir Flag" } ],
+            [ { "path": "files[0].parameters[10].name", "eq": "tapirFlag" }, { "path": "files[0].parameters[10].type", "eq": "Boolean" }, { "path": "files[0].parameters[10].value", "eq": true }, { "path": "files[0].parameters[10].description", "eq": "Tapir Flag" } ],
+            [ { "path": "files[0].parameters[11].name", "eq": "tapirFlag" }, { "path": "files[0].parameters[11].type", "eq": "Boolean" }, { "path": "files[0].parameters[11].value", "eq": true }, { "path": "files[0].parameters[11].description", "eq": "Tapir Flag" } ]
+          ]
+        }
       ]
     },
     {

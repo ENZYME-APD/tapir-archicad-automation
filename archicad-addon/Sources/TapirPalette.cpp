@@ -2409,6 +2409,9 @@ void TapirPalette::RunOrStopScript (const PopUpItemData& popUpItemData)
 
 void TapirPalette::RemoveEndedScript (const GS::UniString& scriptId)
 {
+    // A script that showed its progress and ended without taking it away leaves no ring behind; another script that
+    // still runs shows its own again with its next ShowScriptProgress.
+    EndScriptProgress ();
     // The output reader posted this as its last step, so it returns at once. A reader that still does not
     // return in time is kept, and removed with the next ended script; an ended script no longer counts as running.
     for (auto it = runningScripts.begin (); it != runningScripts.end ();) {

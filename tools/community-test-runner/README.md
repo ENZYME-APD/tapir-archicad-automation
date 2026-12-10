@@ -39,7 +39,10 @@ Archicad, check 2 of 6, step 37 of 160, quitting, putting the add-on back) with 
 taken, and **Stop now** ends it at the next safe point: between two steps, or while it waits for
 Archicad. The Archicad the test started is asked to quit and closed by force if it has not after a
 minute (`stopQuitTimeout`, never an Archicad that ran before the test), the add-on is put back
-and nothing is posted.
+and nothing is posted. With a Tapir that has `ShowScriptProgress`, the Archicad under test shows the
+same progress in its Tapir Palette (when the palette is open): a ring with the share of check files done over the
+Run button, `Tapir check 2 of 6: <check>` in place of the script list, and a red Stop button that stops the test
+as **Stop now** does.
 
 The runner only works while the Archicad it tests is closed, and never touches an open one: close
 Archicad and the next pass runs.
@@ -54,8 +57,13 @@ desktop, with a small window to switch back.
 
 For each pull request and each Archicad version:
 
-1. skips it if you already reported on its current commit, or if its branch is in a fork you
-   don't trust;
+1. skips it if you already reported on its current commit, if its current commit already failed the
+   Archicad test on some version (a failed `archicad-test/AC<version>` status, from anyone: one failure keeps
+   it from merging, so its next commit is tested instead; a combined build leaves such a member out too;
+   `test --retest` tests it all the same; an international (INT) Archicad still tests a commit that failed
+   only in another language's Archicad, as a trusted tester's INT pass outweighs such failures, on every version,
+   and the runner remembers each Archicad's language from its last start; a status from before the language
+   was in it is read from the result comment it links), or if its branch is in a fork you don't trust;
 2. fetches the pull request's check files and the add-on the repository's **Archicad Add-On Build
    Check** built for that commit. The checks are its own (`archicad-addon/Test/checks/*.json` it adds or
    changes), which prove its change, and the related ones: the existing checks of the commands its
@@ -364,9 +372,9 @@ A pull request adds a JSON file to `archicad-addon/Test/checks/`. Example:
   items a `[*]` path gives), `exists`; `name` labels the row. The
   expected value may use `${name}` too (`"eq": "${surface}"`).
 - `expectAny`: a list of `{"name": ..., "cases": [[rules], [rules]]}`, each one row that passes when every
-  rule of any one case passes, for a command whose honest answer depends on what Archicad did
-  (`close_project.json`: `CloseProject` closes Archicad's only project on Windows and keeps it on macOS, so
-  the check accepts success with no project open after, or a refusal with the same project still open).
+  rule of any one case passes, for a value that may be found in more than one place of an answer
+  (`walls_slabs_zones_modify.json`: each corner of a zone at any of the outline's first four points, as the
+  outline may start at any corner). A case that holds whatever Archicad did proves nothing.
   A rule in a case may be an `expr` over a value an earlier step saved. Older runners skip the key.
 - `allowEnvelopeError: true` keeps a step going when Archicad refuses the command itself (its answer is
   then `{"__envelopeError__": {"code": ..., "message": ...}}`, e.g. code 4001 with no project open);
@@ -397,6 +405,11 @@ A pull request adds a JSON file to `archicad-addon/Test/checks/`. Example:
   MEP domain (`availableDomains` of `GetProductVersionInfo`, Archicad 29 or later), as Archicad refuses
   them there. `"requiresDomain": "MEP"` asks for it without those commands, `"requiresDomain": []` runs
   the check anyway, for one that expects the refusal.
+- `"skipInLanguage": {"GER": "why"}` skips the check in an Archicad of that language (`languageCode` of
+  `API.GetProductInfo`), whose template lacks what the check needs and no Tapir command can add: the
+  default Railing of the GER template has no rails, inner posts or baluster sets (#3918). The row says
+  "skipped in Archicad 30 GER: why". Never for a value a template shifts (send it, or compare
+  differences), nor for an element a check can make itself.
 - `"skip": {"issue": 3650, "why": "..."}` takes a check out until that issue is fixed, when it makes
   Archicad quit and the checks after it never run. Every run lists it first ("skipped (until issue
   3650 is fixed: ...)"), the build check (`tools/check_contracts.py`) prints it, and its issue carries

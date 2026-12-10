@@ -41,6 +41,10 @@
         '<a href="../archicad-addon/#RemoveElementTrims">RemoveElementTrims</a> でトリムを削除し（両方向が削除されます）、もう一方の方向を <a href="../archicad-addon/#TrimElements">TrimElements</a> で再びトリムしてください。',
     'Read which slab or stair edge a railing is linked to, or link a railing to one':
         '手すりがどのスラブまたは階段のエッジに関連付けられているかを読み取る、または手すりをエッジに関連付ける',
+    'List the hidden top rail of a railing segment with the segment’s other components':
+        '手すりセグメントの非表示のトップレールを、セグメントの他の構成要素と一緒に一覧にする',
+    'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
+        'トップレールを非表示にする前に、<a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> でその id を控えておいてください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> と <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> はその id を引き続き受け付けます。',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
         '手すりのフロア表示の自動設定をオフにして、表示するフロアを指定できるようにする',
     'Set the Floor Plan Display, Show Projection, uncut and overhead lines or the cut line type of a mesh':
@@ -85,6 +89,14 @@
         '階段の左右の境界線または歩行線を設定する（独自の輪郭、または階段の中央から外れた歩行線）',
     'Archicad lays them out from the baseline and the flight width: change the baseline with <a href="../archicad-addon/#RecreateStairs">RecreateStairs</a> or the flight width with <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a>. The walking line stays in the middle of the flight. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'Archicad は基準線と階段幅からこれらを配置します。基準線は <a href="../archicad-addon/#RecreateStairs">RecreateStairs</a> で、階段幅は <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> で変更してください。歩行線は階段の中央に残ります。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> で読み取れます。',
+    'Show the stair numbering or the UP/DOWN text in the reflected ceiling plan display of a stair':
+        '階段の天井伏図表示で、番号付けまたは UP/DOWN テキストを表示する',
+    'Set them in the stair settings in Archicad. <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> answers an error that names the setting Archicad kept and puts the stair back as it was, and <a href="../archicad-addon/#CreateStairs">CreateStairs</a> refuses such a new stair; the break line and the floor plan display are written.':
+        'Archicad の階段設定で設定してください。<a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> は Archicad が保持した設定を示すエラーを返し、階段を元の状態に戻します。切断線と平面図表示は書き込まれます。<a href="../archicad-addon/#CreateStairs">CreateStairs</a> はそのような新しい階段を拒否します。',
+    'Turn off the finishes of a stair (finishVisible false)':
+        '階段の仕上げをオフにする（finishVisible false）',
+    'Hide the treads and risers of each part with visible false in treads and risers of <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a>; the stair keeps finishVisible true. <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> with finishVisible false answers an error and puts the stair back as it was, and <a href="../archicad-addon/#CreateStairs">CreateStairs</a> refuses such a new stair.':
+        '<a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> の treads と risers で各部分の踏面と蹴上を visible false にして非表示にしてください。階段は finishVisible true のままです。finishVisible false を指定した <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> はエラーを返し、階段を元の状態に戻します。<a href="../archicad-addon/#CreateStairs">CreateStairs</a> はそのような新しい階段を拒否します。',
     'Set a label’s optimised position, “use text pen as uniform pen” of a symbol label, or a perpendicular text direction':
         'ラベルの最適化された位置、シンボルラベルの「use text pen as uniform pen」、または直交する文字方向を設定する',
     'Set the text direction (parallel, horizontal, vertical or a custom angle) with textWay in <a href="../archicad-addon/#CreateLabels">CreateLabels</a> and <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a>. When the symbol label’s library part has a parameter for the other two, set it with <a href="../archicad-addon/#SetGDLParametersOfElements">SetGDLParametersOfElements</a>; otherwise set them in the Label tool settings or a favorite, and create the labels with favoriteName.':

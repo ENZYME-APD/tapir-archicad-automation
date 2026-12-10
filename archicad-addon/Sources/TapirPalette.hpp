@@ -67,6 +67,12 @@ public:
     static bool ShowCommandProgress (const GS::UniString& text, double fraction, bool stopped);
     static void EndCommandProgress ();
     static bool GetStopButtonScreenRect (double& left, double& top, double& right, double& bottom);
+    // ShowScriptProgress (the command): a script's own progress between its commands, in the same ring. A command's
+    // CommandProgress covers it while that command runs and gives it back. Returns false and shows nothing when the
+    // palette is not open; stopRequested tells whether the Stop button was clicked since the progress began.
+    // EndScriptProgress puts the buttons back (also when the palette's own script that showed it ends).
+    static bool ShowScriptProgress (const GS::UniString& text, double fraction, bool& stopRequested);
+    static void EndScriptProgress ();
 
     static constexpr short ScriptShortcutSlotCount = 6;
     void RunShortcutSlot (short slotIndex);   // 0-based, 0..ScriptShortcutSlotCount-1
@@ -203,6 +209,10 @@ private:
         UInt32        spinStep = 0;     // advances on each repaint of a spinning ring
     };
     CommandProgressState commandProgress;
+    CommandProgressState scriptProgress;   // ShowScriptProgress; stopped is set by a click on the Stop button
+    std::chrono::steady_clock::time_point scriptProgressUpdated;
+    void ShowProgressItems ();     // the ring and the text in place of the pop-up, Run and the star
+    void RestoreProgressItems ();  // the pop-up, Run and the star back
     std::chrono::steady_clock::time_point commandProgressEnded;
     bool IsJustAfterCommandProgress () const;   // a click queued while the ring showed may still arrive
 

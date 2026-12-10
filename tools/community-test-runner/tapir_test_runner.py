@@ -607,6 +607,20 @@ def close_dialogs_by_themselves(send: Callable[..., dict]) -> None:
     send("SetDialogAutoClose", {"enabled": True}, DEFAULT_TIMEOUT)
 
 
+def skipped_in_language(spec: dict, language: str) -> str | None:
+    """Why a check is skipped in an Archicad of this language ("GER"), from its "skipInLanguage" ({"GER": why});
+    None when it runs. Each language brings its own template, and some templates lack what a check needs
+    and no Tapir command can add (the GER template's default Railing has no rails, inner posts or baluster
+    sets, #3918). Only for that: a check that can make what it needs makes it."""
+    reasons = spec.get("skipInLanguage") or {}
+    if not isinstance(reasons, dict) or not language:
+        return None
+    for key, why in reasons.items():
+        if str(key).upper() == language.upper():
+            return str(why or "its template lacks what this check needs")
+    return None
+
+
 def skipped_until(skip) -> str:
     """The skip row's text for a check's "skip" key: the issue it waits for and why."""
     if isinstance(skip, dict):
@@ -615,9 +629,43 @@ def skipped_until(skip) -> str:
     return f"skipped: {skip}"
 
 
+PROGRESS_TIMEOUT = 10  # seconds; ShowScriptProgress only draws the palette
+
+
+def show_palette_progress(send: Callable[..., dict], text: str, done: int, total: int) -> bool:
+    """Shows the test's progress in the Tapir Palette of the Archicad under test (ShowScriptProgress, #2193): a ring
+    with the share of check files done and the check's name, so a person watching sees how far it is. Returns True
+    once they clicked the palette's Stop button. A build without the command answers with an error, and an Archicad
+    that does not answer is the check's to report: both change nothing here."""
+    try:
+        answer = send("ShowScriptProgress", {"text": text, "done": done, "total": total}, PROGRESS_TIMEOUT)
+    except TapirError:
+        return False
+    return bool(answer.get("stopRequested"))
+
+
+def end_palette_progress(send: Callable[..., dict]) -> None:
+    """Gives the Tapir Palette its buttons back after the checks (ShowScriptProgress with end)."""
+    try:
+        send("ShowScriptProgress", {"end": True}, PROGRESS_TIMEOUT)
+    except TapirError:
+        pass
+
+
 def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Control = NO_CONTROL,
                close_dialogs: bool = False, done: Callable[[list[dict], str], None] | None = None,
                runner_started: bool = False) -> tuple[list[dict], str]:
+    """Runs the check files (_run_checks) with their progress in the Tapir Palette, which is put back after them
+    however they ended."""
+    try:
+        return _run_checks(send, spec_files, control, close_dialogs, done, runner_started)
+    finally:
+        end_palette_progress(send)
+
+
+def _run_checks(send: Callable[..., dict], spec_files: list[Path], control: Control = NO_CONTROL,
+                close_dialogs: bool = False, done: Callable[[list[dict], str], None] | None = None,
+                runner_started: bool = False) -> tuple[list[dict], str]:
     """close_dialogs: in an Archicad the runner started, see close_dialogs_by_themselves; never in the
     tester's own Archicad ('check'), where the tester answers them. done: called with the rows so far and the
     Tapir version each time a check file has finished, so a combined build posts a member's result once its
@@ -626,7 +674,8 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
     (clear_template), and when a check closed the project and no new one opened the caller starts Archicad
     again (ProjectGone). Otherwise, in the tester's own Archicad, those checks stop at 'scratch project'."""
     version = send("GetAddOnVersion", {}, DEFAULT_TIMEOUT).get("version", "?")
-    ac = archicad_version(send)
+    product = send("API.GetProductInfo", {}, DEFAULT_TIMEOUT)
+    ac, language = str(product.get("version", "?")), str(product.get("languageCode") or "")
     rows: list[dict] = []
     # What the template brought stays, but for the types a check needs gone in an Archicad the runner started
     # (clear_template); what a check leaves behind is deleted after it (clear_left_behind).
@@ -655,6 +704,10 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
         name = spec.get("title", path.stem)
         control.report(phase="checks", file=number, files=len(spec_files), check=path.name,
                        step=0, steps=len(spec.get("steps", [])))
+        # The palette's Stop button stops the test as the runner's own Stop now does: nothing is posted.
+        if show_palette_progress(send, f"Tapir check {number} of {len(spec_files)}: {path.stem}", number - 1,
+                                 len(spec_files)):
+            raise Stopped("stopped with the Stop button of the Tapir Palette")
         # Every row names its check file, so a combined build's result goes to the pull request whose
         # check it is (bundle_results).
         # A check a maintainer took out until the issue it names is fixed ("skip": {"issue": n, "why": ...}),
@@ -674,6 +727,11 @@ def run_checks(send: Callable[..., dict], spec_files: list[Path], control: Contr
         if needed and version_tuple(ac) < version_tuple(str(needed)):
             rows.append({"check": name, "step": "-", "what": "minArchicad", "ok": None, "file": path.name,
                          "detail": f"skipped: needs Archicad {needed}, running {ac}"})
+            continue
+        why = skipped_in_language(spec, language)
+        if why is not None:
+            rows.append({"check": name, "step": "-", "what": "skipInLanguage", "ok": None, "file": path.name,
+                         "detail": f"skipped in Archicad {ac} {language}: {why}"})
             continue
         needed = needed_domains(spec)
         if needed:
@@ -1454,6 +1512,7 @@ def run_installed(ac: dict, build: Path, checks: list[Path], control: Control = 
         control.report(phase="starting")
         tapir = install.start(control, close_dialogs=True)
         label = archicad_label(tapir)
+        remember_language(label)
         rows: list[dict] = []
         version = "?"
         remaining, restarts = list(checks), 0
@@ -1890,6 +1949,42 @@ class GitHub:
         return any(c["user"]["login"] == login and c["body"].startswith(needle) and f" build {sha[:7]} " in c["body"]
                    for c in self.reports(number))
 
+    def failed_tests(self, sha: str, language: str = "") -> list[str]:
+        """The archicad-test/AC<version> statuses of this commit that failed (archicad_test_status.yml), e.g.
+        ["AC30"]. Any failure keeps auto-merge from merging the commit, so more results for it change nothing
+        until a new commit comes (failed_already); [] when GitHub does not answer. For an INT Archicad
+        (language "INT"), a failure in another language's Archicad is left out: a trusted tester's INT pass
+        of that version replaces it (INT_DECIDES)."""
+        try:
+            statuses = self._request(f"commits/{sha}/status?per_page=100").get("statuses", [])
+        except (OSError, ValueError, RuntimeError):
+            return []
+        return sorted((s["context"].split("/", 1)[1] for s in statuses
+                       if str(s.get("context", "")).startswith("archicad-test/") and s.get("state") == "failure"
+                       and not (language.upper() == INT_DECIDES and self.other_language_status(s))),
+                      key=lambda v: int(re.sub(r"\D", "", v) or 0))
+
+    def other_language_status(self, status: dict) -> bool:
+        """Whether a failed archicad-test status is a failure in another language's Archicad than INT_DECIDES.
+        A status set before the language was in its description (9 Dec 2026, "FAIL 11/12, tested by ...") is
+        read from the result comment it links to, whose first line names the language."""
+        description = str(status.get("description") or "")
+        if re.match(r"FAIL \d+/\d+ [A-Z]{2,8},", description):
+            return other_language_failure(description)
+        m = re.search(r"#issuecomment-(\d+)$", str(status.get("target_url") or ""))
+        if not m:
+            return False
+        cache = self.__dict__.setdefault("_result_languages", {})
+        if m.group(1) not in cache:
+            try:
+                body = str(self._request(f"issues/comments/{m.group(1)}").get("body") or "")
+            except (OSError, ValueError, RuntimeError):
+                return False  # unknown: counted, as before
+            first = re.match(r"tapir-test: AC\d+ (?:([A-Za-z_-]{2,8}) )?(?:PASS|FAIL) ", body)
+            cache[m.group(1)] = (first.group(1) or "").upper() if first else ""
+        language = cache[m.group(1)]
+        return bool(language) and language != INT_DECIDES
+
     def login(self) -> str:
         return self._request("https://api.github.com/user")["login"]
 
@@ -2044,6 +2139,51 @@ UNTESTED_KEEP = 200
 
 def untested_file() -> Path:
     return host.state_dir() / "untested.json"
+
+
+# The international Archicad decides (the maintainer's rule, 9 Dec 2026): a trusted tester's INT pass of a
+# version outweighs a failure there in another language's Archicad, whose template and names differ
+# (archicad_test_status.yml keeps or replaces the status), so an INT runner still tests such a commit.
+INT_DECIDES = "INT"
+
+
+def other_language_failure(description) -> bool:
+    """Whether an archicad-test status says it failed in a language's Archicad other than INT_DECIDES
+    ("FAIL 3/5 GER, tested by ..."); an older status without a language says nothing."""
+    m = re.match(r"FAIL \d+/\d+ ([A-Z]{2,8}),", str(description or ""))
+    return bool(m) and m.group(1) != INT_DECIDES
+
+
+def language_file() -> Path:
+    return host.state_dir() / "languages.json"
+
+
+def known_language(ac_version: str) -> str:
+    """The language this computer's Archicad of this version had when it was last started ("GER"), or ""."""
+    try:
+        known = json.loads(language_file().read_text(encoding="utf-8"))
+        return str(known.get(str(ac_version)) or "") if isinstance(known, dict) else ""
+    except (OSError, ValueError):
+        return ""
+
+
+def remember_language(label: str) -> None:
+    """From archicad_label ("30 GER"), for failed_already before Archicad is started the next time."""
+    version, _, language = str(label).partition(" ")
+    if not language or known_language(version) == language:
+        return
+    path = language_file()
+    try:
+        known = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(known, dict):
+            known = {}
+    except (OSError, ValueError):
+        known = {}
+    known[version] = language
+    try:
+        path.write_text(json.dumps(known, indent=1), encoding="utf-8")
+    except OSError:
+        pass
 
 
 def remembered_untested(sha: str, ac_version: str) -> str | None:
@@ -2461,6 +2601,17 @@ def member_places(gh: GitHub, labelled: dict[int, dict], members: list[int], hol
     return places
 
 
+def failed_already(gh: GitHub, sha: str, language: str = "") -> list[str]:
+    """The versions this commit already failed the Archicad test on (GitHub.failed_tests). An automatic pass
+    tests it no further, alone or in a combined build: one failure keeps it from merging, and the next commit
+    is tested again. A tester's runner spent about 75 minutes of AC29 and AC27 on a combined build whose 15
+    members could not merge any more (#3904, 9 Dec): nine had failed alone on AC30 in the meantime. An INT
+    Archicad (language, known_language) still tests a commit that failed only in other languages, as its
+    pass replaces those failures (INT_DECIDES)."""
+    failed = gh.failed_tests(sha, INT_DECIDES) if language.upper() == INT_DECIDES else gh.failed_tests(sha)
+    return failed if isinstance(failed, list) else []
+
+
 def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login: str, post: bool,
                 every: bool = False, retest: bool = False, control: Control = NO_CONTROL,
                 place: tuple[int, int] | None = None, blockers=frozenset(),
@@ -2490,6 +2641,12 @@ def test_bundle(gh: GitHub, cfg: dict, pull: dict, bundle: dict, ac: dict, login
         members = [n for n in members if not gh.already_reported(n, bundle["members"][n], ac["version"], login)]
         if not members:
             return outcome(pull, ac, "skipped", f"every member already has a result from you on AC{ac['version']}")
+    # Nor a member whose head already failed the Archicad test on some version: it cannot merge from more results.
+    if not retest:
+        language = known_language(ac["version"])
+        members = [n for n in members if not failed_already(gh, bundle["members"][n], language)]
+        if not members:
+            return outcome(pull, ac, "skipped", "every member already failed the Archicad test at its head")
     # A check belongs to the members it is an own or a related check of; a member run with every check
     # (see selection) is in whole
     owners: dict[str, set[int]] = {}
@@ -2969,6 +3126,9 @@ def run_pass(cfg: dict, post: bool, numbers: list[int] | None = None, every_open
                                      place, blockers, [str(a["version"]) for a in ready])
             elif members_wait and (why := waits_for_bundle(gh, cfg, pull, list(bundles.values()), states, ac, login)):
                 result = outcome(pull, ac, "skipped", why)
+            elif not retest and (failed := failed_already(gh, pull["head"]["sha"], known_language(ac["version"]))):
+                result = outcome(pull, ac, "skipped", f"{pull['head']['sha'][:7]} already failed the Archicad test on "
+                                 f"{', '.join(failed)}; its next commit is tested again")
             else:
                 key = (pull["number"], pull["head"]["sha"])
                 if key not in plans and not retest and nothing_to_test(gh, key, ac, login):
