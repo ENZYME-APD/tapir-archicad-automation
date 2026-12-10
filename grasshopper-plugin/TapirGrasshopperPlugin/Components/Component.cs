@@ -206,6 +206,12 @@ namespace TapirGrasshopperPlugin.Components
         public virtual string OptionsCommand =>
             GetType().GetProperty("CommandName")?.GetValue(this, null) as string;
 
+        // The key an input stands for, which its options are found by: its
+        // name, unless the component names its inputs otherwise (the Settings
+        // components name them after the dialog and give the Add-On's key).
+        public virtual string OptionsKey(
+            IGH_Param input) => input.Name;
+
         // The element type whose favorites a FavoriteName input lists; null
         // lists the favorites of every type.
         public virtual string OptionsElementType =>

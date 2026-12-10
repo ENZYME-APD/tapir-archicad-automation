@@ -82,6 +82,12 @@ class TestTable (unittest.TestCase):
             for key, values in keys.items ():
                 if isinstance (values, str):
                     self.assertIn (values[1:], data['lists'], f'{command}.{key}')
+        wall = data['settings']['Wall']
+        self.assertEqual (wall['floorIndex'], 'Integer')
+        self.assertEqual (wall['thickness'], 'Number')
+        self.assertEqual (wall['buildingMaterialId'], 'Guid')
+        self.assertEqual (wall['structureType'], 'Text')
+        self.assertEqual (wall['flipped'], 'Boolean')
         text = (REPO / options.OUTPUT).read_text (encoding='utf-8')
         self.assertEqual (options.render (data), text,
                           'run python tools/generate_gh_input_options.py')

@@ -14,7 +14,10 @@ so "ReferenceLineLocations" finds "referenceLineLocation". A key that has
 different options in different places of one command's schema is left out, as
 the plugin could not tell which one an input means. A long list a shared schema
 definition holds (the element types, ...) is written once under "lists", and a
-command's input refers to it as "#<definition>".
+command's input refers to it as "#<definition>". Under "settings" it also writes,
+for each tool of the ToolSettings tables, the kind of value each setting takes
+(Number, Integer, Boolean, Text, Guid or Json), which the Settings components
+convert their inputs and outputs to.
 
     python tools/generate_gh_input_options.py            # write the file
     python tools/generate_gh_input_options.py --check    # fail when it is stale
@@ -33,6 +36,7 @@ import new_gh_component  # noqa: E402
 
 OUTPUT = pathlib.Path ('grasshopper-plugin/TapirGrasshopperPlugin/Resources/InputOptions.json')
 SHARED_MIN = 8
+TOOL_SETTINGS = pathlib.Path ('grasshopper-plugin/TapirGrasshopperPlugin/ToolSettings')
 COMPONENTS = pathlib.Path ('grasshopper-plugin/TapirGrasshopperPlugin/Components')
 
 
@@ -81,6 +85,51 @@ def enum_options (schemas, schema):
     return {k: list (v.pop ()) for k, v in found.items () if len (v) == 1}
 
 
+def object_properties (schemas, node, depth=0):
+    """The properties of an object schema, merged over its oneOf/anyOf/allOf alternatives."""
+    node = schemas.resolve (node)
+    props = dict (node.get ('properties') or {})
+    if depth < 6:
+        for key in ('oneOf', 'anyOf', 'allOf'):
+            for sub in node.get (key) or []:
+                for name, value in object_properties (schemas, sub, depth + 1).items ():
+                    props.setdefault (name, value)
+    return props
+
+
+def batch_item_properties (schemas, schema):
+    """The properties of the items of a command's one array of objects (its batch), e.g. wallsData."""
+    for value in object_properties (schemas, schema).values ():
+        value = schemas.resolve (value)
+        if value.get ('type') == 'array':
+            props = object_properties (schemas, value.get ('items') or {})
+            if props:
+                return props
+    return {}
+
+
+def setting_kinds (repo, schemas, commands):
+    """tool -> {key: kind} of every setting in the ToolSettings tables: what the Settings
+    components convert a value to (Number, Integer, Boolean, Text, Guid or Json). A key the
+    tool's Create command takes has the kind of its parameter, any other the kind its
+    GetDetailsOfElements schema reads."""
+    result = {}
+    for path in sorted ((repo / TOOL_SETTINGS).glob ('*.json')):
+        table = json.loads (path.read_text (encoding='utf-8-sig'))
+        names = table.get ('commands') or {}
+        create = (names.get ('create') or '').removesuffix ('Command')
+        written = batch_item_properties (schemas, (commands.get (create) or {}).get ('input'))
+        read = object_properties (schemas, {'$ref': '#/' + names['getSchema']}) if names.get ('getSchema') else {}
+        kinds = {}
+        for field in table.get ('fields') or []:
+            for key, props in ((field.get ('set'), written), (field.get ('get'), read)):
+                if isinstance (key, str) and key not in kinds and key in props:
+                    kind = schemas.kind (props[key])
+                    kinds[key] = 'Json' if kind.startswith ('Point') else kind
+        result[table['tool']] = dict (sorted (kinds.items ()))
+    return result
+
+
 def build (repo):
     schemas = new_gh_component.Schemas (repo)
     commands = new_gh_component.read_commands (repo)
@@ -105,7 +154,8 @@ def build (repo):
                 options[key] = '#' + def_name
     # The plugin lists the favorites of each element type.
     lists['ElementType'] = schemas.resolve ({'$ref': '#/ElementType'}).get ('enum', [])
-    return {'lists': dict (sorted (lists.items ())), 'commands': result}
+    return {'lists': dict (sorted (lists.items ())), 'commands': result,
+            'settings': setting_kinds (repo, schemas, commands)}
 
 
 def render (data):
@@ -120,6 +170,11 @@ def render (data):
     for i, (name, options) in enumerate (items):
         comma = ',' if i < len (items) - 1 else ''
         lines.append ('    ' + json.dumps (name) + ': ' + json.dumps (options, ensure_ascii=False) + comma)
+    lines += ['  },', '  "settings": {']
+    tools = list (data['settings'].items ())
+    for i, (name, kinds) in enumerate (tools):
+        comma = ',' if i < len (tools) - 1 else ''
+        lines.append ('    ' + json.dumps (name) + ': ' + json.dumps (kinds, ensure_ascii=False) + comma)
     lines += ['  }', '}', '']
     return '\n'.join (lines)
 
