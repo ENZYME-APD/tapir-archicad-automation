@@ -1247,8 +1247,8 @@ jobs:
             This pull request was opened by the issue bot of the Tapir Archicad
             automation package. Its builds failed, or its automatic review
             found something that must change, or it conflicts with main.
-            Make it pass. It is
-            merged automatically once its builds are green and a review finds
+            Make it pass by fixing the change, never by weakening a check. It
+            is merged automatically once its builds are green and a review finds
             nothing blocking, with nobody reading it, so fix things properly.
 
             Read CLAUDE.md first. Then read, in CONTEXT:
@@ -1289,6 +1289,22 @@ jobs:
               finding marked blocking or that is a real defect, and answer
               what a person asked. Keep each fix to what the failure or the
               finding needs; do not widen the pull request.
+            - Never weaken a check to make it pass (CLAUDE.md, "Checks: never
+              weaken to pass"): one expectation for every language and
+              version, so no deleted row or step, no expectAny that accepts
+              either outcome, no wider tol; a version gate (an ${acVersion}
+              expression, a raised minArchicad) only with results from the
+              older version showing it behaves differently, never a language
+              gate (skipInLanguage): a failure only in a non-INT Archicad is a
+              language or template issue, not the check's. A refused write is
+              put back and read back, and the check asserts the old values;
+              refusals are found by read-back, never predicted; no success when
+              Archicad kept nothing, and no silent fallback (an element put on
+              the Archicad Layer instead). When the `guardrails` build job
+              fails, put the check's rows and steps back and fix the command;
+              when the command cannot be fixed, change no check and give the
+              outcome `stuck`, as only a maintainer with the evidence sets the
+              `check-change-approved` label.
             - A finding you are sure is wrong, or that the change cannot fix:
               do not change code for it; say why in your comment, briefly.
             - A finding that no commit has a release note line: end the
