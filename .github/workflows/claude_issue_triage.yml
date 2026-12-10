@@ -444,7 +444,22 @@ jobs:
             on main and pass with your change (the runners also run the existing
             checks of the commands your change reaches, but those only show that
             nothing else broke), and an existing check that still expects the old
-            behaviour is updated in the same pull request. Write the
+            behaviour is updated in the same pull request.
+            Never weaken a check to make it pass (CLAUDE.md, "Checks: never
+            weaken to pass"): one expectation for every language and version,
+            so no deleted row or step, no expectAny that accepts either
+            outcome, no wider tol; a version gate (an ${acVersion} expression,
+            a raised minArchicad) only with results from the older version
+            showing it behaves differently, quoted in the pull request, and
+            never a language gate (skipInLanguage): a failure only in a
+            non-INT Archicad is a language or template issue. A refused write is
+            put back and read back, and the check asserts the old values; find
+            refusals by read-back, never predict them; never report success
+            when Archicad kept nothing, nor fall back silently (an element put
+            on the Archicad Layer instead). The build check's guardrails job
+            fails a change to an existing check's expectations, and auto-merge
+            leaves it to a person: fix the command instead.
+            Write the
             expectations from what the command must return, make every element
             it needs in its own steps (well away from the origin), and set
             "creates": false on steps that make nothing. Then post one comment
@@ -1078,7 +1093,23 @@ jobs:
                existing checks of the commands your change reaches, but those
                only show that nothing else broke), and an existing check that
                still expects the old behaviour is updated in the same pull
-               request. Write the expectations from what the command must return, make every
+               request.
+               Never weaken a check to make it pass (CLAUDE.md, "Checks: never
+               weaken to pass"): one expectation for every language and
+               version, so no deleted row or step, no expectAny that accepts
+               either outcome, no wider tol; a version gate (an ${acVersion}
+               expression, a raised minArchicad) only with results from the
+               older version showing it behaves differently, quoted in the
+               pull request, and never a language gate (skipInLanguage): a
+               failure only in a non-INT Archicad is a language or template
+               issue. A refused write is put back and read back, and the check
+               asserts the old values; find refusals by read-back, never
+               predict them; never report success when Archicad kept nothing,
+               nor fall back silently (an element put on the Archicad Layer
+               instead). The build check's guardrails job fails a change to an
+               existing check's expectations, and auto-merge leaves it to a
+               person: fix the command instead.
+               Write the expectations from what the command must return, make every
                element it needs in its own steps (well away from the origin),
                and set "creates": false on steps that make nothing. Then post
                one comment on the issue linking
