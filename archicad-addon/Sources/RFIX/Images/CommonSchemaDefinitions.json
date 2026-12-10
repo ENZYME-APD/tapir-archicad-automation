@@ -16219,6 +16219,10 @@
             "libPart": {
                 "$ref": "#/LibPartDetails"
             },
+            "lookId": {
+                "type": "integer",
+                "description": "Read only: the number Archicad gives objects and lamps that look the same in 2D, to draw them once (API_ObjectType::lookId). Not a setting; no command writes it."
+            },
             "ownerElementId": {
                 "$ref": "#/ElementId"
             },

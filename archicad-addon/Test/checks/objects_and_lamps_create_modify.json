@@ -126,6 +126,8 @@
       "expect": [
         { "path": "detailsOfElements[0].type", "eq": "Object", "name": "first is an Object" },
         { "path": "detailsOfElements[0].details.libPart.name", "eq": "Tapir Check Object 1928", "name": "object of the named library part" },
+        { "path": "detailsOfElements[0].details.lookId", "exists": true, "name": "object lookId read (read only)" },
+        { "path": "detailsOfElements[1].details.lookId", "exists": true, "name": "lamp lookId read (read only)" },
         { "path": "detailsOfElements[0].details.origin.x", "approx": 940.0, "name": "object x as created" },
         { "path": "detailsOfElements[0].details.origin.y", "approx": 940.0, "name": "object y as created" },
         { "path": "detailsOfElements[0].details.dimensions.x", "approx": 1.2, "name": "object width as created" },

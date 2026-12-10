@@ -3965,9 +3965,8 @@ static API_Coord GetObjectPlanSize (const API_Element& elem)
 // `typeSpecificDetails`, in the shape the "ObjectDetails" schema definition
 // (CommonSchemaDefinitions.json) expects - the same shape CreateObjects/CreateLamps/ModifyObjects/
 // ModifyLamps accept back. lightColor/lightIsOn are Lamp-only (elem.object.lightColor/lightIsOn
-// exist on the shared struct but are only meaningful for API_LampID). lookId is intentionally
-// never exposed - it's an internal 2D-draw "same look" dedup id, not meant to be read or set
-// externally. Per the SDK's own remarks, per-story visibility (showRelAbove/showRelBelow) and
+// exist on the shared struct but are only meaningful for API_LampID). lookId, the internal 2D-draw
+// "same look" id, is read only (#3772): no command writes it. Per the SDK's own remarks, per-story visibility (showRelAbove/showRelBelow) and
 // linkToSettings.newCreationMode were "not extended" for Object/Lamp the way they were for Morph -
 // still exposed here for schema symmetry, but Archicad may silently no-op them on write.
 static void AddObjectLampDetails (GS::ObjectState& typeSpecificDetails, const API_Element& elem, const Stories& stories)
@@ -3980,6 +3979,7 @@ static void AddObjectLampDetails (GS::ObjectState& typeSpecificDetails, const AP
 #endif
     AddLibPartBasedElementDetails (typeSpecificDetails, elem.object.libInd, elem.object.owner, GetElemTypeId (ownerType));
     typeSpecificDetails.Add ("origin", Create3DCoordinateObjectState ({elem.object.pos.x, elem.object.pos.y, GetZPos (elem.header.floorInd, elem.object.level, stories)}));
+    typeSpecificDetails.Add ("lookId", static_cast<Int64> (elem.object.lookId));
 
     double zDimension = 0.0;
     API_ElementMemo objectMemo = {};
