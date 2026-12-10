@@ -1,6 +1,6 @@
 {
   "title": "GetDetailsOfElements reads and ModifyShells sets the Flip of an existing shell, which moves its body to the other side (#2432)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.2.1",
   "requiresEmpty": [ "Shell" ],
   "steps": [
     {
@@ -150,6 +150,66 @@
       "params": { "elements": [ { "elementId": { "guid": "${b}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].details.isFlipped", "eq": false, "name": "second shell no longer flipped" }
+      ]
+    },
+    {
+      "id": "a third shell with a label",
+      "command": "CreateShells",
+      "params": {
+        "shellsData": [
+          {
+            "shellClass": "Extruded",
+            "floorIndex": 0,
+            "thickness": 0.2,
+            "structureType": "Basic",
+            "isFlipped": false,
+            "basePlane": { "origin": { "x": 910.0, "y": 850.0, "z": 0.0 } },
+            "profile": {
+              "coordinates": [ { "x": -3.0, "y": 0.0 }, { "x": 3.0, "y": 0.0 } ],
+              "arcs": [ { "begIndex": 0, "endIndex": 1, "arcAngle": -1.5707963267948966 } ]
+            },
+            "extrusionVector": { "x": 0.0, "y": 8.0, "z": 0.0 }
+          }
+        ]
+      },
+      "save": { "c": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "labelled shell created" }
+      ]
+    },
+    {
+      "id": "the label of the third shell",
+      "command": "CreateLabels",
+      "creates": false,
+      "params": {
+        "labelsData": [
+          { "labelClass": "Text", "text": "Tapir flip label", "parentElementId": { "guid": "${c}" }, "leaderLine": { "hasLeaderLine": false } }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "label created" }
+      ]
+    },
+    {
+      "id": "a shell with a label is not created again to flip it, which would lose the label",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": { "shellsWithDetails": [ { "elementId": { "guid": "${c}" }, "isFlipped": true, "thickness": 0.3 } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "flip of the labelled shell refused" },
+        { "path": "executionResults[0].error.code", "eq": -2130312311, "name": "refusal code" },
+        { "path": "executionResults[0].error.message", "contains": "isFlipped", "name": "the refusal names isFlipped" },
+        { "path": "executionResults[0].error.message", "contains": "Label", "name": "the refusal names the label" }
+      ]
+    },
+    {
+      "id": "the labelled shell is as it was",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${c}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.isFlipped", "eq": false, "name": "labelled shell not flipped" },
+        { "path": "detailsOfElements[0].details.thickness", "approx": 0.2, "name": "labelled shell keeps its thickness (nothing of the item written)" }
       ]
     }
   ]

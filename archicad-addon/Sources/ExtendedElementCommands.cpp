@@ -26059,6 +26059,96 @@ static GSErrCode WriteShellEdgeMaterials (const API_Guid& guid, const ShellEdgeM
     return ShellEdgeMaterialsKept (guid, given) ? NoError : APIERR_REFUSEDPAR;
 }
 
+// Archicad keeps the isFlipped of a shell only when the shell is created (#2432): ACAPI_Element_Change
+// with the isFlipped mask, with the full mask (with and without the polygon memo) and together with a new
+// basePlane, ACAPI_Element_ChangeParameters with the isFlipped mask and with the full mask, and mirroring
+// with ACAPI_Element_Edit all leave it as it was, with no error (Archicad 30 INT; modify_shells.json and
+// modify_shells_flip.json fail the same in Archicad 26 and 30 GER on main, #3759). ACAPI_Element_Create
+// keeps a GUID given in the header, so the shell is created again with the new isFlipped and its own
+// GUID: the old shell is deleted first, the new one gets its classifications, property values, categories,
+// Element ID, solid element operations and trims, and the elements the shell trimmed are trimmed with it
+// again. A shell with a label, a dimension or in a group is not created again, as they would be lost.
+static GS::Optional<GS::UniString> FlipShellByRecreating (const API_Guid& guid, bool isFlipped)
+{
+    const GS::UniString refused = "Archicad does not keep a new isFlipped on an existing shell (it reads back as before), and Tapir could not create the shell again with it and the same GUID: ";
+    StairDataToCarry data;
+    GSErrCode err = NoError;
+    const auto readError = ReadElementDataToCarry (guid, API_ShellID, "Shell", "shell", data, err);
+    if (readError.HasValue ()) {
+        return refused + readError.Get () + " Nothing was changed.";
+    }
+    if (!data.notCarriedOver.IsEmpty ()) {
+        GS::UniString what;
+        for (const auto& item : data.notCarriedOver) {
+            what += (what.IsEmpty () ? "" : ", ") + item.first;
+        }
+        return refused + "it would lose what refers to it (" + what + "). Nothing was changed.";
+    }
+    GS::Array<GS::Pair<API_Guid, API_TrimTypeID>> trimmedByIt;
+    GS::Array<API_Guid> trimmed;
+    if (ACAPI_Element_Trim_GetTrimmedElements (guid, &trimmed) == NoError) {
+        for (const API_Guid& trimmedGuid : trimmed) {
+            API_TrimTypeID trimType = APITrim_No;
+            if (ACAPI_Element_Trim_GetTrimType (trimmedGuid, guid, &trimType) != NoError) {
+                return refused + "failed to read the trim of an element it trims. Nothing was changed.";
+            }
+            trimmedByIt.Push ({ trimmedGuid, trimType });
+        }
+    }
+    API_ElementMemo memo = {};
+    const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    err = ACAPI_Element_GetMemo (guid, &memo);
+    if (err != NoError) {
+        return refused + "failed to read its polygons. Nothing was changed.";
+    }
+
+    err = ACAPI_Element_Delete ({ guid });
+    if (err != NoError) {
+        return refused + GS::UniString::Printf ("Archicad did not delete the old shell (error %d). Nothing was changed.", static_cast<int> (err));
+    }
+    API_Element flipped = data.element;
+    flipped.shell.isFlipped = isFlipped;
+    err = ACAPI_Element_Create (&flipped, &memo);
+    if (err != NoError || flipped.header.guid != guid) {
+        // Put the old shell back, with its GUID and everything that refers to it.
+        if (err == NoError) {
+            ACAPI_Element_Delete ({ flipped.header.guid });
+        }
+        API_Element old = data.element;
+        const GSErrCode backErr = ACAPI_Element_Create (&old, &memo);
+        if (backErr != NoError || old.header.guid != guid ||
+            CarryOverAndDeleteOld (data, guid, "shell", err, true).HasValue ()) {
+            return refused + "Archicad did not create it again, and the old shell could not be put back with its GUID: undo the command.";
+        }
+        for (const auto& trim : trimmedByIt) {
+            ACAPI_Element_Trim_ElementsWith ({ trim.first }, guid, trim.second);
+        }
+        return refused + "Archicad did not create it again; the shell was put back as it was.";
+    }
+    const auto carryError = CarryOverAndDeleteOld (data, guid, "shell", err, true);
+    if (carryError.HasValue ()) {
+        GS::UniString message;
+        GS::ObjectState carryErrorDetails;
+        if (carryError->Get ("error", carryErrorDetails)) {
+            carryErrorDetails.Get ("message", message);
+        }
+        message.ReplaceAll (" Nothing was changed.", "");
+        return "Archicad does not change isFlipped of an existing shell; Tapir created the shell again with it and the same GUID, but: " + message + " Undo the command to get the old shell back.";
+    }
+    for (const auto& trim : trimmedByIt) {
+        err = ACAPI_Element_Trim_ElementsWith ({ trim.first }, guid, trim.second);
+        if (err != NoError) {
+            return GS::UniString ("Archicad does not change isFlipped of an existing shell; Tapir created the shell again with it and the same GUID, but could not trim an element with it again. Undo the command to get the old shell back.");
+        }
+    }
+    API_Element stored = {};
+    stored.header.guid = guid;
+    if (ACAPI_Element_Get (&stored) != NoError || stored.shell.isFlipped != isFlipped) {
+        return GS::UniString ("Archicad did not keep isFlipped of the shell, also when it was created again with the same GUID.");
+    }
+    return {};
+}
+
 ModifyShellsCommand::ModifyShellsCommand () :
     CommandBase (CommonSchema::Used)
 {
@@ -26092,7 +26182,7 @@ GS::Optional<GS::UniString> ModifyShellsCommand::GetInputParametersSchema () con
                         },
                         "isFlipped": {
                             "type": "boolean",
-                            "description": "The side of the reference surface the thickness is applied to, as CreateShells takes it and GetDetailsOfElements returns it. Changing it keeps the reference surface in place and moves the body to its other side."
+                            "description": "The side of the reference surface the thickness is applied to, as CreateShells takes it and GetDetailsOfElements returns it. Changing it keeps the reference surface in place and moves the body to its other side. Archicad keeps a new isFlipped only when a shell is created, so the shell is created again with the same GUID, its classifications, property values, Element ID, solid element operations and trims; the item fails, with isFlipped not changed, for a shell with a label, a dimension or in a group, which would be lost."
                         },
                         "contour": {
                             "$ref": "#/ShellCutPolygon",
@@ -26230,6 +26320,41 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
             if (GetElemTypeId (element.header) != API_ShellID) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "The element is not a shell."));
                 continue;
+            }
+
+            // isFlipped first, read back (#2432): when Archicad did not keep it, the shell is created
+            // again with it and its GUID before the rest of the item is written.
+            bool flipWanted = false;
+            if (item.Get ("isFlipped", flipWanted) && flipWanted != element.shell.isFlipped) {
+                API_Element flipElement = element;
+                flipElement.shell.isFlipped = flipWanted;
+                API_Element flipMask = {};
+                ACAPI_ELEMENT_MASK_CLEAR (flipMask);
+                ACAPI_ELEMENT_MASK_SET (flipMask, API_ShellType, isFlipped);
+                err = ACAPI_Element_Change (&flipElement, &flipMask, nullptr, 0, true);
+                if (err != NoError) {
+                    results.Push (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify shell.", err, element.header)));
+                    continue;
+                }
+                API_Element stored = {};
+                stored.header.guid = element.header.guid;
+                err = ACAPI_Element_Get (&stored);
+                if (err != NoError) {
+                    results.Push (CreateFailedExecutionResult (err, "Failed to read the shell back after writing isFlipped."));
+                    continue;
+                }
+                if (stored.shell.isFlipped != flipWanted) {
+                    const auto flipError = FlipShellByRecreating (element.header.guid, flipWanted);
+                    if (flipError.HasValue ()) {
+                        results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, flipError.Get ()));
+                        continue;
+                    }
+                }
+                err = ACAPI_Element_Get (&element);
+                if (err != NoError) {
+                    results.Push (CreateFailedExecutionResult (err, "Failed to read the flipped shell."));
+                    continue;
+                }
             }
 
             API_Element mask = {};
