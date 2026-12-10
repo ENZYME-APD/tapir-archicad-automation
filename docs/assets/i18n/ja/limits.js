@@ -287,5 +287,21 @@
     'Turn a straight or trapezoid wall into a polygonal one, or back':
         '直線または台形の壁を多角形の壁に変える、またはその逆',
     'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
-        '<a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> と <code>polygonOutline</code>）で新しい壁を作成し、古い壁を <a href="../archicad-addon/#DeleteElements">DeleteElements</a> で削除します。すでに多角形の壁の輪郭は <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> で変更できます。'
+        '<a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> と <code>polygonOutline</code>）で新しい壁を作成し、古い壁を <a href="../archicad-addon/#DeleteElements">DeleteElements</a> で削除します。すでに多角形の壁の輪郭は <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> で変更できます。',
+    'Set the direct fillet of a railing node’s rail connection models':
+        '手すりノードのレール接続モデルのダイレクトフィレットを設定する',
+    'Nothing yet: <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> sets the other settings of the rail connection models and reports the direct fillet as not kept.':
+        'まだ方法はありません。<a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> は接続モデルのほかの設定を行い、ダイレクトフィレットは保持されなかったと報告します。',
+    'Set the handrail models of a railing’s default segment, the models of the rails and handrails added to a segment, or show a segment’s default rail or handrail through its model':
+        '手すりの既定セグメントのハンドレールモデル、セグメントに追加したレールとハンドレールのモデルを設定する、またはモデルからセグメントの既定のレールやハンドレールを表示する',
+    'Change the rails and handrails a segment has with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (<code>segments[].rails</code> and <code>handrails</code>), and its default rail and handrail models with <code>railModel</code> and <code>handrailModel</code>.':
+        'セグメントのレールとハンドレールは <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a>（<code>segments[].rails</code> と <code>handrails</code>）で、既定のモデルは <code>railModel</code> と <code>handrailModel</code> で変更してください。',
+    'Choose the library part of the rail ends or rail connections of a railing node model':
+        'ノードモデルのレール端部やレール接続のライブラリ部品を選ぶ',
+    'Create the railing from a favorite or from a railing that already uses that library part, with <code>favoriteName</code> or <code>templateElementId</code> of <a href="../archicad-addon/#CreateRailings">CreateRailings</a>.':
+        'お気に入り、またはその部品をすでに使っている手すりから、<a href="../archicad-addon/#CreateRailings">CreateRailings</a> の <code>favoriteName</code> か <code>templateElementId</code> で手すりを作成してください。',
+    'Give the default segment of a railing on a Right reference line a lateral offset with the sign written':
+        '基準線が右の手すりの既定セグメントに、書いた符号のまま横方向オフセットを与える',
+    'Write the offset with the opposite sign: Archicad stores it negated on a Right reference line. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> reports the stored value.':
+        'オフセットは逆の符号で書いてください。基準線が右のとき Archicad は符号を反転して保存します。<a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> は保存された値を返します。'
 });

@@ -290,5 +290,21 @@
     'Turn a straight or trapezoid wall into a polygonal one, or back':
         'Transformer un mur droit ou trapézoïdal en mur polygonal, ou l\'inverse',
     'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
-        'Créez le nouveau mur avec <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> et <code>polygonOutline</code>) et supprimez l\'ancien avec <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> modifie le contour d\'un mur déjà polygonal.'
+        'Créez le nouveau mur avec <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> et <code>polygonOutline</code>) et supprimez l\'ancien avec <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> modifie le contour d\'un mur déjà polygonal.',
+    'Set the direct fillet of a railing node’s rail connection models':
+        'Définir le raccord direct des modèles de raccord de lisses d’un nœud de garde-corps',
+    'Nothing yet: <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> sets the other settings of the rail connection models and reports the direct fillet as not kept.':
+        'Rien pour l’instant : <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> définit les autres réglages des modèles de raccord et signale que le raccord direct n’est pas conservé.',
+    'Set the handrail models of a railing’s default segment, the models of the rails and handrails added to a segment, or show a segment’s default rail or handrail through its model':
+        'Définir les modèles de main courante du segment par défaut d’un garde-corps, les modèles des lisses et mains courantes ajoutées à un segment, ou afficher la lisse ou la main courante par défaut d’un segment via son modèle',
+    'Change the rails and handrails a segment has with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (<code>segments[].rails</code> and <code>handrails</code>), and its default rail and handrail models with <code>railModel</code> and <code>handrailModel</code>.':
+        'Modifiez les lisses et mains courantes d’un segment avec <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (<code>segments[].rails</code> et <code>handrails</code>), et ses modèles par défaut avec <code>railModel</code> et <code>handrailModel</code>.',
+    'Choose the library part of the rail ends or rail connections of a railing node model':
+        'Choisir l’élément de bibliothèque des extrémités ou des raccords de lisses d’un modèle de nœud',
+    'Create the railing from a favorite or from a railing that already uses that library part, with <code>favoriteName</code> or <code>templateElementId</code> of <a href="../archicad-addon/#CreateRailings">CreateRailings</a>.':
+        'Créez le garde-corps à partir d’un favori ou d’un garde-corps qui utilise déjà cet élément, avec <code>favoriteName</code> ou <code>templateElementId</code> de <a href="../archicad-addon/#CreateRailings">CreateRailings</a>.',
+    'Give the default segment of a railing on a Right reference line a lateral offset with the sign written':
+        'Donner au segment par défaut d’un garde-corps à ligne de référence à droite un décalage latéral avec le signe écrit',
+    'Write the offset with the opposite sign: Archicad stores it negated on a Right reference line. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> reports the stored value.':
+        'Écrivez le décalage avec le signe opposé : Archicad le stocke inversé avec une ligne de référence à droite. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> renvoie la valeur stockée.'
 });
