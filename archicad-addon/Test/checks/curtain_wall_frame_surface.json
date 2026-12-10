@@ -1,5 +1,5 @@
 {
-  "title": "Curtain walls: ModifyCurtainWalls writes the surface of the boundary frames (boundaryFrame.surfaceId) and GetDetailsOfElements reads it back; Archicad does not keep one written to the corner frames, so the item fails naming cornerFrame.surfaceId and the curtain wall is put back (#3772)",
+  "title": "Curtain walls: ModifyCurtainWalls writes the surface of the boundary frames (boundaryFrame.surfaceId) and GetDetailsOfElements reads it back; Archicad does not keep one written to the corner frames, so the item fails naming cornerFrame.surfaceId and the curtain wall is put back, its separately written height too (#3772)",
   "minTapir": "2.2.1",
   "steps": [
     {
@@ -89,6 +89,11 @@
           "path": "detailsOfElements[0].details.cornerFrameInfo.surfaceId",
           "exists": false,
           "name": "the surface is no longer in the read-only info"
+        },
+        {
+          "path": "detailsOfElements[0].details.height",
+          "approx": 3.0,
+          "name": "the curtain wall is 3 m high"
         }
       ]
     },
@@ -146,7 +151,7 @@
       ]
     },
     {
-      "id": "give the corner frames another cut line pen and their own surface: Archicad does not keep the surface, so the item fails naming it and the curtain wall is put back",
+      "id": "give the curtain wall a new height and the corner frames another cut line pen and their own surface: Archicad does not keep the surface, so the item fails naming it and the curtain wall is put back, its height too",
       "command": "ModifyCurtainWalls",
       "creates": false,
       "params": {
@@ -161,7 +166,8 @@
               "surfaceId": {
                 "guid": "${surfaceB}"
               }
-            }
+            },
+            "height": 4.0
           }
         ]
       },
@@ -184,7 +190,7 @@
       ]
     },
     {
-      "id": "the corner frames read back as before",
+      "id": "the curtain wall reads back as before",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": {
@@ -197,6 +203,11 @@
         ]
       },
       "expect": [
+        {
+          "path": "detailsOfElements[0].details.height",
+          "approx": 3.0,
+          "name": "the height is as before"
+        },
         {
           "path": "detailsOfElements[0].details.cornerFrame.cutLinePen",
           "eq": "${cornerCutLinePen}",

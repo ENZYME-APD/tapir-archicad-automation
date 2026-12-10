@@ -4396,6 +4396,9 @@ static void AddCurtainWallDefaultFrame (const API_CWFrameType& frame, const char
 
     GS::ObjectState info;
     info.Add ("pen", (Int32) frame.pen);
+    if (frame.material != APIInvalidAttributeIndex) {
+        info.Add ("surfaceId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_MaterialID, frame.material)));
+    }
     info.Add ("classIndex", frame.classID == APICWFrameClass_Customized ? -1 : static_cast<Int32> (frame.classID));
     info.Add ("className", GS::UniString (frame.className));
     info.Add ("hasLibraryPart", frame.hasSymbol);

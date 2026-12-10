@@ -22938,7 +22938,6 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
     }
 
     // The height is changed in a call of its own, before the other fields (see below).
-    API_Element heightElement = element;
     double height = 0.0;
     const bool hasHeight = item.Get ("height", height);
     if (hasHeight && height <= 0.0) {
@@ -23153,50 +23152,66 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
     // The height goes first, in a call of its own, and is read back at once: Archicad may answer
     // NoError and keep the old height (#1733), and the item then fails with the curtain wall
     // left as it was, instead of failing after the other fields were already applied.
-    if (hasHeight) {
-        heightElement.curtainWall.height = height;
+    // Applied when the height of the curtain wall or its actual height (the one
+    // GetDetailsOfElements reports as actualHeight) is the wanted one.
+    API_Element heightReadBack = {};
+    double actualHeight = 0.0;
+    const auto readHeight = [&] () -> bool {
+        API_Element current = {};
+        current.header.guid = element.header.guid;
+        if (ACAPI_Element_Get (&current) != NoError) {
+            return false;
+        }
+        heightReadBack = current;
+        actualHeight = heightReadBack.curtainWall.height;
+        ACAPI_CurtainWall_GetCWHeight (&heightReadBack.header.guid, &actualHeight);
+        return true;
+    };
+    // The actual height as it was, which a refused item puts back.
+    if (hasHeight && !readHeight ()) {
+        return CreateFailedExecutionResult (APIERR_GENERAL, "Failed to read the curtain wall.");
+    }
+    const double originalActualHeight = actualHeight;
+    // Writes a height (the new one, or the old one when a refused item is put back): the height of
+    // the curtain wall, and when Archicad ignores it (Archicad 29, #2523) the top edges of its
+    // segment contours. Answers an error text, or none once the height reads back as wanted.
+    const auto writeHeight = [&] (double wanted) -> GS::Optional<GS::UniString> {
+        API_Element heightElement = element;
+        heightElement.curtainWall.height = wanted;
         API_Element heightMask = {};
         ACAPI_ELEMENT_MASK_CLEAR (heightMask);
         ACAPI_ELEMENT_MASK_SET (heightMask, API_CurtainWallType, height);
-        err = ACAPI_Element_Change (&heightElement, &heightMask, nullptr, 0, true);
-        if (err != NoError) {
-            return CreateFailedExecutionResult (err, GS::UniString::Printf ("Archicad refused the height (error %d); the curtain wall was not changed.", err));
+        const GSErrCode heightErr = ACAPI_Element_Change (&heightElement, &heightMask, nullptr, 0, true);
+        if (heightErr != NoError) {
+            return GS::UniString::Printf ("Archicad refused the height (error %d)", heightErr);
         }
-        // Applied when the height of the curtain wall or its actual height (the one
-        // GetDetailsOfElements reports as actualHeight) is the new one.
-        API_Element readBack = {};
-        double actualHeight = 0.0;
-        const auto readHeight = [&] () -> bool {
-            API_Element current = {};
-            current.header.guid = element.header.guid;
-            if (ACAPI_Element_Get (&current) != NoError) {
-                return false;
-            }
-            readBack = current;
-            actualHeight = readBack.curtainWall.height;
-            ACAPI_CurtainWall_GetCWHeight (&readBack.header.guid, &actualHeight);
-            return true;
-        };
-        const auto heightApplied = [&] () {
-            return std::fabs (readBack.curtainWall.height - height) <= 1e-6 || std::fabs (actualHeight - height) <= 1e-6;
+        const auto applied = [&] () {
+            return std::fabs (heightReadBack.curtainWall.height - wanted) <= 1e-6 || std::fabs (actualHeight - wanted) <= 1e-6;
         };
         if (!readHeight ()) {
-            return CreateFailedExecutionResult (APIERR_GENERAL, "Failed to read back the modified curtain wall.");
+            return GS::UniString ("the curtain wall could not be read back");
         }
-        if (!heightApplied ()) {
-            // Ignored (Archicad 29, #2523): the top edges of the segment contours are moved
-            // instead, and the height is read back again.
-            const auto contourError = ChangeCurtainWallHeightWithContours (readBack, actualHeight, height);
-            if (contourError.HasValue ()) {
-                // The reason first, so a shortened report of the message still shows it (#3782).
-                return CreateFailedExecutionResult (APIERR_GENERAL, "Height not changed: " + contourError.Get () + ". Archicad ignored the height of the curtain wall, so it was to be changed through its segment contours. No other field was changed.");
-            }
-            if (!readHeight ()) {
-                return CreateFailedExecutionResult (APIERR_GENERAL, "Failed to read back the modified curtain wall.");
-            }
-            if (!heightApplied ()) {
-                return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Height not changed: it is still %.4f m (actual height %.4f m) after Archicad ignored it and the segment contours were written. No other field was changed.", readBack.curtainWall.height, actualHeight));
-            }
+        if (applied ()) {
+            return {};
+        }
+        const auto contourError = ChangeCurtainWallHeightWithContours (heightReadBack, actualHeight, wanted);
+        if (contourError.HasValue ()) {
+            return contourError.Get () + ". Archicad ignored the height of the curtain wall, so it was to be changed through its segment contours";
+        }
+        if (!readHeight ()) {
+            return GS::UniString ("the curtain wall could not be read back");
+        }
+        if (!applied ()) {
+            return GS::UniString::Printf ("it is still %.4f m (actual height %.4f m) after Archicad ignored it and the segment contours were written", heightReadBack.curtainWall.height, actualHeight);
+        }
+        return {};
+    };
+
+    if (hasHeight) {
+        const auto heightError = writeHeight (height);
+        if (heightError.HasValue ()) {
+            // The reason first, so a shortened report of the message still shows it (#3782).
+            return CreateFailedExecutionResult (APIERR_GENERAL, "Height not changed: " + heightError.Get () + ". No other field was changed.");
         }
     }
 
@@ -23297,6 +23312,9 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
                 differ (hasZoneRel, before.curtainWall.zoneRel == after.curtainWall.zoneRel, "zoneRel");
                 differ (hasDistanceInside, std::fabs (before.curtainWall.distanceInside - after.curtainWall.distanceInside) <= 1e-6, "distanceInside");
                 differ (hasDistanceOutside, std::fabs (before.curtainWall.distanceOutside - after.curtainWall.distanceOutside) <= 1e-6, "distanceOutside");
+                differ (item.Contains ("zCoordinate"), std::fabs (before.curtainWall.planeOffset - after.curtainWall.planeOffset) <= 1e-6 &&
+                    std::fabs (before.curtainWall.storyRelLevel - after.curtainWall.storyRelLevel) <= 1e-6, "zCoordinate");
+                differ (hasCoordinates, before.curtainWall.nSegments == after.curtainWall.nSegments, "the number of segments");
                 return differs;
             };
             const auto compareMemo = [&] (const API_ElementMemo& before, const API_ElementMemo& after) {
@@ -23304,6 +23322,13 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
                 if ((memoMask & CurtainWallSegmentPatternMemoMask) != 0 &&
                     (!IsSameCurtainWallPattern (before.cWSegPrimaryPattern, after.cWSegPrimaryPattern) || !IsSameCurtainWallPattern (before.cWSegSecondaryPattern, after.cWSegSecondaryPattern))) {
                     differs += " pattern";
+                }
+                if ((memoMask & CurtainWallSegmentPatternMemoMask) != 0) {
+                    const auto size = [] (const API_CWSegmentPatternCellData* cells) { return cells == nullptr ? 0 : BMpGetSize (reinterpret_cast<GSConstPtr> (cells)); };
+                    if (size (before.cWSegPatternCells) != size (after.cWSegPatternCells) ||
+                        (size (before.cWSegPatternCells) > 0 && std::memcmp (before.cWSegPatternCells, after.cWSegPatternCells, size (before.cWSegPatternCells)) != 0)) {
+                        differs += " cells";
+                    }
                 }
                 if ((memoMask & APIMemoMask_Polygon) != 0) {
                     const auto count = [] (API_Coord** coords) { return coords == nullptr ? 0 : BMGetHandleSize (reinterpret_cast<GSHandle> (coords)) / sizeof (API_Coord); };
@@ -23317,11 +23342,19 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
                 }
                 return differs;
             };
-            const GS::UniString notPutBack = PutElementBack (original, mask, memoMask != 0 ? &originalMemo : nullptr, memoMask, compare, compareMemo);
+            GS::UniString notPutBack = PutElementBack (original, mask, memoMask != 0 ? &originalMemo : nullptr, memoMask, compare, compareMemo);
+            // The height was written in a call of its own: it is put back the same way and read back.
+            if (hasHeight) {
+                const auto heightError = writeHeight (original.curtainWall.height);
+                if (heightError.HasValue () || std::fabs (actualHeight - originalActualHeight) > 1e-6) {
+                    notPutBack += (notPutBack.IsEmpty () ? GS::UniString () : GS::UniString ("; ")) +
+                        GS::UniString::Printf ("its height reads back %.4f m instead of %.4f m", actualHeight, originalActualHeight) +
+                        (heightError.HasValue () ? " (" + heightError.Get () + ")" : GS::UniString ());
+                }
+            }
             const GS::UniString putBackText = notPutBack.IsEmpty () ? GS::UniString (" The curtain wall was put back as it was.") :
                 " The curtain wall was not put back as it was: " + notPutBack + ".";
-            return CreateFailedExecutionResult (APIERR_REFUSEDPAR, GS::UniString ("Archicad did not apply every frame setting to the curtain wall:") + frameNotApplied +
-                (hasHeight ? GS::UniString (" The new height, written before, is kept.") : GS::UniString ()) + putBackText);
+            return CreateFailedExecutionResult (APIERR_REFUSEDPAR, GS::UniString ("Archicad did not apply every frame setting to the curtain wall:") + frameNotApplied + putBackText);
         }
     }
 
