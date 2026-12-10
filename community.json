@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-10T05:45:15Z",
+ "generatedAt": "2026-12-10T14:06:11Z",
  "months": [
   {
    "month": "2022-07",
@@ -420,7 +420,7 @@
   },
   {
    "month": "2026-11",
-   "commits": 347,
+   "commits": 349,
    "issuesOpened": 529,
    "pullRequestsMerged": 1071,
    "discordMembers": 710,
@@ -428,8 +428,8 @@
   }
  ],
  "totals": {
-  "commits": 1786,
-  "discordMessages": 13127,
+  "commits": 1794,
+  "discordMessages": 13136,
   "discordMembers": 734,
   "discordMembersChange": {
    "diff": 85,
@@ -460,7 +460,7 @@
   {
    "name": "Parikshit Wadhwa",
    "login": "parikshit99",
-   "commits": 299,
+   "commits": 305,
    "reports": 206,
    "tests": 33,
    "since": "2026-10",
@@ -512,12 +512,12 @@
    "parts": [
     "automation",
     "tests",
-    "website",
-    "addon"
+    "addon",
+    "website"
    ],
-   "assisted": 72,
+   "assisted": 71,
    "pulls": {
-    "count": 290,
+    "count": 294,
     "largest": [
      {
       "number": 3555,
@@ -817,7 +817,7 @@
   {
    "name": "SzamosiMate",
    "login": "SzamosiMate",
-   "commits": 117,
+   "commits": 119,
    "reports": 6,
    "tests": 0,
    "since": "2025-04",
@@ -839,7 +839,7 @@
     "tests"
    ],
    "pulls": {
-    "count": 46,
+    "count": 48,
     "largest": [
      {
       "number": 1557,
@@ -850,8 +850,8 @@
       "title": "Refine API schemas following Tapir 2.0.1: Project navigation and utilities"
      },
      {
-      "number": 3118,
-      "title": "Refine API schemas following Tapir 2.0.1: Library parts and GDL"
+      "number": 3217,
+      "title": "Refine API schemas following Tapir 2.0.2: openings, markers and GDL"
      }
     ]
    },

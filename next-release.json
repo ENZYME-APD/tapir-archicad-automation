@@ -281,7 +281,12 @@
   "ImportFavorites imports a prefs file again in Archicad 30, where it answered success and added nothing.",
   "CreateHotlinkNodes no longer says a node was not created when Archicad kept the node it named after its file.",
   "Deleting an embedded library folder with DeleteEmbeddedLibraryItems no longer makes Archicad crash when a library part is saved after it.",
-  "GetLibraryPartMetadata and GetLibraryPartPictures answer an empty text or list for a part without a description or pictures instead of an error."
+  "GetLibraryPartMetadata and GetLibraryPartPictures answer an empty text or list for a part without a description or pictures instead of an error.",
+  "ModifyCurtainWallClasses no longer leaves a curtain wall half changed when Archicad does not keep a panel class surface: it names the surface and puts the curtain wall back.",
+  "SetInteriorElevationsDetails no longer resets an interior elevation's common marker or writes one segment's change onto the others: such a change fails and the interior elevation is put back.",
+  "GetDimensionData and GetDetailsOfElements return a witness point's custom text with its measured value autotext again, and ModifyAssociativeDimensions no longer replaces that autotext with its current value.",
+  "GetDrawingPrimitivesOfElements returns the texts of a zone's stamp again in Archicad 29 and 30.",
+  "ModifyShells now really flips an existing shell (isFlipped), keeping its GUID, instead of answering success while the shell stayed as it was."
  ],
  "newScripts": [],
  "newCommands": [
