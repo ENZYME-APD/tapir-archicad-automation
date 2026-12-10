@@ -1,14 +1,14 @@
 {
- "generatedAt": "2026-12-10 12:05 UTC",
+ "generatedAt": "2026-12-10 17:04 UTC",
  "counts": {
   "done": 840,
   "open": 2,
   "not applicable": 4
  },
  "parameters": {
-  "all": 757,
+  "all": 758,
   "partial": 19,
-  "json": 64
+  "json": 63
  },
  "items": [
   {
@@ -443,12 +443,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 4,
+   "parameterCount": 1,
    "coveredParameters": [
-    "images",
-    "images.image",
-    "images.inputFormat",
-    "images.outputFormat"
+    "images"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -1270,7 +1267,12 @@
    "parameterCount": 0,
    "coveredParameters": [],
    "missingParameters": [],
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4005,
+     "title": "Grasshopper: drop-down lists for inputs with set options"
+    }
+   ],
    "issues": []
   },
   {
@@ -2178,41 +2180,15 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 36,
+   "parameterCount": 10,
    "coveredParameters": [
     "calculationRules",
-    "calculationRules.elementRules",
-    "calculationRules.elementRules.elementTypes",
-    "calculationRules.elementRules.holeLimit",
-    "calculationRules.elementRules.propertyType",
-    "calculationRules.roofInsulationFills",
-    "calculationRules.shellInsulationFills",
-    "calculationRules.wallAirFills",
-    "calculationRules.wallInsulationFills",
     "calculationUnits",
     "dimensions",
     "floorPlanCutPlane",
     "imagingAndCalculation",
-    "imagingAndCalculation.activate3DOnChange",
-    "imagingAndCalculation.autoRebuild3D",
-    "imagingAndCalculation.generate3DReport",
-    "imagingAndCalculation.interruptOnError",
-    "imagingAndCalculation.keepZoomedSection",
-    "imagingAndCalculation.progressSounds",
-    "imagingAndCalculation.reportLevel",
-    "imagingAndCalculation.selectedElementsListing",
-    "imagingAndCalculation.showProgressWindow",
     "layouts",
-    "layouts.adjustDrawingFrameToViewZoom",
-    "layouts.masterItemsColor",
-    "layouts.useOwnMasterItemsColor",
     "legacy",
-    "legacy.aboveHomeStoryLineTypeId",
-    "legacy.belowHomeStoryLineTypeId",
-    "legacy.columnIntersectionPriority",
-    "legacy.hideZonesOnSections",
-    "legacy.roofContourDisplay",
-    "legacy.useLegacyIntersections",
     "referenceLevels",
     "workingUnits",
     "zones"
@@ -4281,7 +4257,7 @@
    "id": "GetDrawingPrimitivesOfElements",
    "group": "Element Commands",
    "version": "1.8.0",
-   "brief": "Returns the 2D drawing primitives (points, lines, arcs, texts, polylines, triangles, polygons, pictures) Archicad draws each given floor plan element from, in drawing order, as ACAPI_DrawingPrimitive_ShapePrimsExt decomposes it on every story and unclipped. Control items (type Ctrl_*) mark the beginning and the end of sub-parts such as hatches and texts. Texts are returned with their content, the text as Archicad displays it (for example the lines of a zone stamp with their values filled in), which each element's texts list also collects in drawing order; polylines are returned without their vertices. A Ctrl_ElementRef item names the element it refers to: the drawing of a Wall ends with one for each Window and Door in it, while Windows and Doors give no primitives of their own. The floor plan must be the current database. The output is aligned with the input array of elements.",
+   "brief": "Returns the 2D drawing primitives (points, lines, arcs, texts, polylines, triangles, polygons, pictures) Archicad draws each given floor plan element from, in drawing order, as ACAPI_DrawingPrimitive_ShapePrimsExt decomposes it on every story and unclipped. Control items (type Ctrl_*) mark the beginning and the end of sub-parts such as hatches and texts. Texts are returned with their content, the text as Archicad displays it (for example the lines of a zone stamp with their values filled in), which each element's texts list also collects in drawing order. When Archicad draws a zone without its stamp (Archicad 29 and 30 do), the zone's texts list still has the texts of its stamp, drawn from the stamp's library part, but its primitives are not in the list; polylines are returned without their vertices. A Ctrl_ElementRef item names the element it refers to: the drawing of a Wall ends with one for each Window and Door in it, while Windows and Doors give no primitives of their own. The floor plan must be the current database. The output is aligned with the input array of elements.",
    "status": "done",
    "reason": "",
    "components": [
@@ -7373,16 +7349,14 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 9,
+   "parameterCount": 7,
    "coveredParameters": [
     "gridElements",
     "gridElements.begCoordinate",
     "gridElements.endCoordinate",
     "gridElements.floorIndex",
     "gridElements.layerIndex",
-    "gridElements.parameters",
-    "gridElements.parameters.name",
-    "gridElements.parameters.value"
+    "gridElements.parameters"
    ],
    "missingParameters": [
     "gridElements.lengthMode"
@@ -9232,18 +9206,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 10,
+   "parameterCount": 1,
    "coveredParameters": [
-    "texts",
-    "texts.bold",
-    "texts.fontIndex",
-    "texts.fontName",
-    "texts.height",
-    "texts.inModelUnits",
-    "texts.italic",
-    "texts.slant",
-    "texts.text",
-    "texts.underline"
+    "texts"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -9826,7 +9791,12 @@
     "elementType"
    ],
    "missingParameters": [],
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4005,
+     "title": "Grasshopper: drop-down lists for inputs with set options"
+    }
+   ],
    "issues": []
   },
   {
@@ -11528,7 +11498,12 @@
    "parameterCount": 0,
    "coveredParameters": [],
    "missingParameters": [],
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4005,
+     "title": "Grasshopper: drop-down lists for inputs with set options"
+    }
+   ],
    "issues": []
   },
   {
@@ -11760,7 +11735,12 @@
     "attributeType"
    ],
    "missingParameters": [],
-   "pullRequests": [],
+   "pullRequests": [
+    {
+     "number": 4005,
+     "title": "Grasshopper: drop-down lists for inputs with set options"
+    }
+   ],
    "issues": []
   },
   {
@@ -12747,13 +12727,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 5,
+   "parameterCount": 1,
    "coveredParameters": [
-    "attributes",
-    "attributes.attributeId",
-    "attributes.attributeIndex",
-    "attributes.attributeType",
-    "attributes.newName"
+    "attributes"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -13371,11 +13347,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 1,
    "coveredParameters": [
-    "graphicOverrideRuleGroups",
-    "graphicOverrideRuleGroups.graphicOverrideRuleIds",
-    "graphicOverrideRuleGroups.name"
+    "graphicOverrideRuleGroups"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -16220,10 +16194,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 3,
+   "parameterCount": 2,
    "coveredParameters": [
     "combinationId",
-    "combinationId.guid",
     "name"
    ],
    "missingParameters": [],
@@ -16996,96 +16969,13 @@
      "path": "Components/NavigatorComponents/Set3DDocumentSettingsComponent.cs"
     }
    ],
-   "parameters": "json",
-   "parameterCount": 84,
+   "parameters": "all",
+   "parameterCount": 2,
    "coveredParameters": [
     "navigatorItemId",
-    "settings",
-    "settings.attributeOptions",
-    "settings.boundaryDisplay",
-    "settings.boundaryLineType",
-    "settings.boundaryPen",
-    "settings.currPlanConn",
-    "settings.cutSetting",
-    "settings.cutaway3D",
-    "settings.docSrc",
-    "settings.drawRect",
-    "settings.effects3D",
-    "settings.filterAndCutSettings",
-    "settings.floorPlanRotationOrigo",
-    "settings.hiddenLineLen",
-    "settings.hiddenLineType",
-    "settings.intPlanConn",
-    "settings.materialFrom3D",
-    "settings.projectionSetting",
-    "settings.skeletonOptions",
-    "settings.transparency",
-    "settings.window3DInfo"
+    "settings"
    ],
-   "missingParameters": [
-    "settings.attributeOptions.elemPen",
-    "settings.attributeOptions.fillCutSurfacesWith",
-    "settings.attributeOptions.hiddenEdgeLinePen",
-    "settings.attributeOptions.hiddenEdgeLineType",
-    "settings.attributeOptions.hiddenEdgeVisibility",
-    "settings.attributeOptions.onCutPlaneVisibility",
-    "settings.attributeOptions.shadContPen",
-    "settings.attributeOptions.shadFill",
-    "settings.attributeOptions.shadFillBkgPen",
-    "settings.attributeOptions.shadFillPen",
-    "settings.attributeOptions.shouldUseElemPen",
-    "settings.attributeOptions.shouldUseUncutSurfaceFill",
-    "settings.attributeOptions.shouldUseUniformCutAttributes",
-    "settings.attributeOptions.uncutSurfaceBkgPen",
-    "settings.attributeOptions.uncutSurfaceFillType",
-    "settings.attributeOptions.uniformFillBkgPen",
-    "settings.attributeOptions.uniformFillPen",
-    "settings.attributeOptions.uniformLineType",
-    "settings.cutSetting.customMater",
-    "settings.cutSetting.customPen",
-    "settings.cutSetting.isCutPlanes",
-    "settings.cutSetting.useCustom",
-    "settings.drawRect.bottom",
-    "settings.drawRect.left",
-    "settings.drawRect.right",
-    "settings.drawRect.top",
-    "settings.filterAndCutSettings.allStories",
-    "settings.filterAndCutSettings.elemTypeFilter",
-    "settings.filterAndCutSettings.elemTypeFilter.elementType",
-    "settings.filterAndCutSettings.elemTypeFilter.show",
-    "settings.filterAndCutSettings.filterMode",
-    "settings.filterAndCutSettings.firstStory3D",
-    "settings.filterAndCutSettings.lastStory3D",
-    "settings.filterAndCutSettings.trimToStoryRange",
-    "settings.projectionSetting.actCamSet",
-    "settings.projectionSetting.axono",
-    "settings.projectionSetting.axono.tranmat",
-    "settings.projectionSetting.camGuid",
-    "settings.projectionSetting.isPersp",
-    "settings.projectionSetting.persp",
-    "settings.projectionSetting.persp.azimuth",
-    "settings.projectionSetting.persp.cameraZ",
-    "settings.projectionSetting.persp.distance",
-    "settings.projectionSetting.persp.isTwoPointPersp",
-    "settings.projectionSetting.persp.pos",
-    "settings.projectionSetting.persp.rollAngle",
-    "settings.projectionSetting.persp.target",
-    "settings.projectionSetting.persp.targetZ",
-    "settings.projectionSetting.persp.viewCone",
-    "settings.skeletonOptions.cutHeight",
-    "settings.skeletonOptions.cutOffset",
-    "settings.skeletonOptions.floorIdx",
-    "settings.skeletonOptions.floorOffset",
-    "settings.skeletonOptions.viewSrc",
-    "settings.window3DInfo.hSize",
-    "settings.window3DInfo.setWindowSize",
-    "settings.window3DInfo.setZoom",
-    "settings.window3DInfo.vSize",
-    "settings.window3DInfo.zoomDispX",
-    "settings.window3DInfo.zoomDispY",
-    "settings.window3DInfo.zoomScaleX",
-    "settings.window3DInfo.zoomScaleY"
-   ],
+   "missingParameters": [],
    "pullRequests": [],
    "issues": []
   },
@@ -17123,18 +17013,10 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 10,
+   "parameterCount": 2,
    "coveredParameters": [
     "rebuild",
-    "settings",
-    "settings.allStories",
-    "settings.elemTypeFilter",
-    "settings.elemTypeFilter.elementType",
-    "settings.elemTypeFilter.show",
-    "settings.filterMode",
-    "settings.firstStory3D",
-    "settings.lastStory3D",
-    "settings.trimToStoryRange"
+    "settings"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -17174,34 +17056,9 @@
     }
    ],
    "parameters": "all",
-   "parameterCount": 26,
+   "parameterCount": 1,
    "coveredParameters": [
-    "settings",
-    "settings.backColor",
-    "settings.backColor.alpha",
-    "settings.backColor.blue",
-    "settings.backColor.green",
-    "settings.backColor.red",
-    "settings.gridAngle",
-    "settings.gridColor",
-    "settings.gridMode",
-    "settings.gridOffsX",
-    "settings.gridOffsY",
-    "settings.gridOffsZ",
-    "settings.gridSwitch",
-    "settings.nLineAuxX",
-    "settings.nLineAuxY",
-    "settings.nLineMainX",
-    "settings.nLineMainY",
-    "settings.snapOffsX",
-    "settings.snapOffsY",
-    "settings.snapStepX",
-    "settings.snapStepY",
-    "settings.spaceAuxX",
-    "settings.spaceAuxY",
-    "settings.spaceMainX",
-    "settings.spaceMainY",
-    "settings.status"
+    "settings"
    ],
    "missingParameters": [],
    "pullRequests": [],
@@ -17462,7 +17319,7 @@
    "id": "SetInteriorElevationsDetails",
    "group": "Navigator Commands",
    "version": "2.0.1",
-   "brief": "Sets settings of the given Interior Elevation elements: the stories they are shown on, the common marker's visibility, pen, font and sizes, and for each segment, chosen by its index in GetDetailsOfElements' segments, its name, reference ID and the segment settings of SetSectionsAndElevationsDetails. The element keeps its GUID and its segments keep their viewpoints. A bad segment entry changes nothing on that element, a change Archicad refuses fails the item with the fields that were asked for, and a change Archicad does not keep (read back after the change) fails the item with the fields it did not apply.",
+   "brief": "Sets settings of the given Interior Elevation elements: the stories they are shown on, the common marker's visibility, pen, font and sizes, and for each segment, chosen by its index in GetDetailsOfElements' segments, its name, reference ID and the segment settings of SetSectionsAndElevationsDetails. The element keeps its GUID and its segments keep their viewpoints. A bad segment entry changes nothing on that element, a change Archicad refuses fails the item with the fields that were asked for, and a change Archicad does not keep (read back after the change) fails the item with the fields it did not apply. Archicad writes a segment's settings onto the other segments of an interior elevation too, and does not keep the common marker's pen, font, sizes or visibility: such a change fails the item, names the fields and segments, and the interior elevation is put back as it was.",
    "status": "done",
    "reason": "",
    "components": [

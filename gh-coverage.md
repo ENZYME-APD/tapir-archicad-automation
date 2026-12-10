@@ -4,7 +4,7 @@ Every JSON command of the Tapir Add-On, whether a Grasshopper component calls it
 
 **840 of 842** applicable Tapir commands have a Grasshopper component (99 %): ✅ 840 done, ⬜ 2 open, ➖ 4 not applicable.
 
-Parameters of the 840 used commands: 🟢 757 every parameter has an input, 🟡 64 the rest through a JSON input, 🟠 19 some parameters missing.
+Parameters of the 840 used commands: 🟢 758 every parameter has an input, 🟡 63 the rest through a JSON input, 🟠 19 some parameters missing.
 
 | Command group | Used | Applicable | ✅ | 🔀 | 🚧 | 🙋 | ⬜ | ⛔ | ➖ | 🟢 | 🟡 | 🟠 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -20,7 +20,7 @@ Parameters of the 840 used commands: 🟢 757 every parameter has an input, 🟡
 | IFC Commands | 100 % | 15 | 15 |  |  |  |  |  |  | 15 |  |  |
 | Library Commands | 100 % | 51 | 51 |  |  |  |  |  |  | 49 |  | 2 |
 | Teamwork Commands | 100 % | 18 | 18 |  |  |  |  |  |  | 18 |  |  |
-| Navigator Commands | 100 % | 92 | 92 |  |  |  |  |  |  | 79 | 6 | 7 |
+| Navigator Commands | 100 % | 92 | 92 |  |  |  |  |  |  | 80 | 5 | 7 |
 | Graphic Override Commands | 100 % | 4 | 4 |  |  |  |  |  |  | 4 |  |  |
 | Issue Management Commands | 100 % | 11 | 11 |  |  |  |  |  |  | 11 |  |  |
 | Revision Management Commands | 100 % | 9 | 9 |  |  |  |  |  |  | 9 |  |  |
@@ -34,7 +34,7 @@ Parameters of the 840 used commands: 🟢 757 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  | 1 | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2026-12-10 12:05 UTC.
+Updated 2026-12-10 17:04 UTC.
 
 | | Status |
 |---|---|
@@ -72,7 +72,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetArcFromUser` 🟢 6/6 parameters – `GetArcFromUserComponent`
 - ✅ `GetPolygonFromUser` 🟢 5/5 parameters – `GetPolygonFromUserComponent`
 - ✅ `GetMagicWandSettings` 🟢 0/0 parameters – `GetMagicWandSettingsComponent`
-- ✅ `ConvertImages` 🟢 4/4 parameters – `ConvertImagesComponent`
+- ✅ `ConvertImages` 🟢 1/1 parameters – `ConvertImagesComponent`
 - ✅ `GetCurrentWindowType` 🟢 0/0 parameters – `GetCurrentWindowTypeComponent`
 - ✅ `GetCurrentWindowDrawingScale` 🟢 0/0 parameters – `GetCurrentWindowDrawingScaleComponent`
 - ✅ `SetCurrentWindowDrawingScale` 🟢 2/2 parameters – `SetCurrentWindowDrawingScaleComponent`
@@ -113,7 +113,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `RenameProjectInfoGroups` 🟢 1/1 parameters – `RenameProjectInfoGroupsComponent`
 - ✅ `DeleteProjectInfoGroups` 🟢 1/1 parameters – `DeleteProjectInfoGroupsComponent`
 - ✅ `MoveProjectInfoGroups` 🟢 1/1 parameters – `MoveProjectInfoGroupsComponent`
-- ✅ `GetStories` 🟢 0/0 parameters – `GetDetailsOfElementsComponent`, `GetStoriesComponent`
+- ✅ `GetStories` 🟢 0/0 parameters – `GetDetailsOfElementsComponent`, `GetStoriesComponent` — [#4005](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4005 "Grasshopper: drop-down lists for inputs with set options")
 - ✅ `SetStories` 🟠 1/2 parameters – `SetStoriesComponent`<br><sub>no input: `dryRun`</sub>
 - ✅ `InsertStory` 🟢 5/5 parameters – `InsertStoryComponent`
 - ✅ `DeleteStory` 🟢 3/3 parameters – `DeleteStoryComponent`
@@ -153,7 +153,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetLast3DDefaultLevels` 🟢 1/1 parameters – `GetLast3DDefaultLevelsComponent`
 - ✅ `SetLast3DDefaultLevels` 🟢 2/2 parameters – `SetLast3DDefaultLevelsComponent`
 - ✅ `GetProjectPreferences` 🟢 1/1 parameters – `GetProjectPreferencesComponent`
-- ✅ `SetProjectPreferences` 🟢 36/36 parameters – `SetProjectPreferencesComponent`
+- ✅ `SetProjectPreferences` 🟢 10/10 parameters – `SetProjectPreferencesComponent`
 - ✅ `ConvertUnitValues` 🟢 1/1 parameters – `ConvertUnitValuesComponent`
 - ✅ `GetRenovationStatusNames` 🟢 0/0 parameters – `GetRenovationStatusNamesComponent`
 - ✅ `GetGeoLocation` 🟢 0/0 parameters – `GetProjectLocationComponent`
@@ -333,7 +333,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `CreateLamps` 🟢 33/33 parameters – `CreateLampsComponent`, `LampsComponent`
 - ✅ `GetGridElementDefaults` 🟢 0/0 parameters – `GetGridElementDefaultsComponent`
 - ✅ `GetGridElements` 🟢 1/1 parameters – `GetGridElementsComponent`
-- ✅ `CreateGridElements` 🟡 8/9 parameters – `CreateGridElementsComponent`<br><sub>no input: `gridElements.lengthMode`</sub>
+- ✅ `CreateGridElements` 🟡 6/7 parameters – `CreateGridElementsComponent`<br><sub>no input: `gridElements.lengthMode`</sub>
 - ✅ `CreateMeshes` 🟢 29/29 parameters – `CreateMeshesComponent`, `MeshesComponent`
 - ✅ `CreateLabels` 🟡 17/19 parameters – `LabelElementsComponent`, `LabelsComponent`<br><sub>no input: `databaseId`, `labelsData.textWay`</sub>
 - ✅ `CreateTexts` 🟡 15/16 parameters – `CreateTextsComponent`, `TextsComponent`<br><sub>no input: `databaseId`</sub>
@@ -375,7 +375,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `RecreateAngleDimensions` 🟢 5/5 parameters – `RecreateAngleDimensionsComponent`
 - ✅ `ChangeTextContent` 🟢 1/1 parameters – `ChangeTextContentComponent`
 - ✅ `ModifyZones` 🟡 17/23 parameters – `ModifyZonesComponent`, `ZonesComponent`<br><sub>no input: `zonesWithDetails.linkToSettings`, `zonesWithDetails.polygonDisplay`, `zonesWithDetails.reducePercent`, `zonesWithDetails.roomLSize`, `zonesWithDetails.stampPen`, `zonesWithDetails.surface`</sub>
-- ✅ `MeasureTexts` 🟢 10/10 parameters – `MeasureTextsComponent`
+- ✅ `MeasureTexts` 🟢 1/1 parameters – `MeasureTextsComponent`
 - ✅ `GetElementPreviewImage` 🟢 5/5 parameters – `GetElementPreviewImageComponent`
 - ✅ `GetRoomImage` 🟢 7/7 parameters – `GetRoomImageComponent`
 - ✅ `GetModelExtent` 🟢 0/0 parameters – `GetModelExtentComponent`
@@ -406,7 +406,7 @@ A parameter counts as covered when the component's code names it (a static check
 
 ## Favorites Commands
 
-- ✅ `GetFavoritesByType` 🟢 1/1 parameters – `GetFavoritesByTypeComponent`
+- ✅ `GetFavoritesByType` 🟢 1/1 parameters – `GetFavoritesByTypeComponent` — [#4005](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4005 "Grasshopper: drop-down lists for inputs with set options")
 - ✅ `GetAllFavorites` 🟢 1/1 parameters – `GetAllFavoritesComponent`
 - ✅ `GetFavoritePreviewImage` 🟢 5/5 parameters – `GetFavoritePreviewImageComponent`
 - ✅ `GetFavoriteDetails` 🟢 1/1 parameters – `GetFavoriteDetailsComponent`
@@ -480,7 +480,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetClassificationsOfElementDefaults` 🟢 2/2 parameters – `GetClassificationsOfElementDefaultsComponent`
 - ✅ `SetClassificationsOfElementDefaults` 🟢 1/1 parameters – `SetClassificationsOfElementDefaultsComponent`
 - ✅ `GetClassificationsOfToolDefaults` 🟢 1/1 parameters – `GetClassificationsOfToolDefaultsComponent`
-- ✅ `GetAllClassificationSystems` 🟢 0/0 parameters – `GetClassificationSystemsComponent`
+- ✅ `GetAllClassificationSystems` 🟢 0/0 parameters – `GetClassificationSystemsComponent` — [#4005](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4005 "Grasshopper: drop-down lists for inputs with set options")
 - ✅ `CreateClassificationSystems` 🟢 1/1 parameters – `CreateClassificationSystemsComponent`
 - ✅ `CreateClassificationItems` 🟢 1/1 parameters – `CreateClassificationItemsComponent`
 - ✅ `DeleteClassificationSystems` 🟢 2/2 parameters – `DeleteClassificationSystemsComponent`
@@ -493,7 +493,7 @@ A parameter counts as covered when the component's code names it (a static check
 
 ## Attribute Commands
 
-- ✅ `GetAttributesByType` 🟢 1/1 parameters – `GetAttributesByTypeComponent`, `PolylinesComponent`
+- ✅ `GetAttributesByType` 🟢 1/1 parameters – `GetAttributesByTypeComponent`, `PolylinesComponent` — [#4005](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4005 "Grasshopper: drop-down lists for inputs with set options")
 - ✅ `GetAttributeIndexes` 🟢 1/1 parameters – `GetAttributeIndexesComponent`
 - ✅ `GetAttributesFromProject` 🟢 2/2 parameters – `GetAttributesFromProjectComponent`
 - ✅ `DeleteAttributes` 🟢 4/4 parameters – `DeleteAttributesComponent`
@@ -529,7 +529,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetLayerOfElementDefaults` 🟢 1/1 parameters – `GetLayerOfElementDefaultsComponent`
 - ✅ `SetLayerOfElementDefaults` 🟢 3/3 parameters – `SetLayerOfElementDefaultsComponent`
 - ✅ `RenameAttributes` 🟢 1/1 parameters – `RenameAttributesComponent`
-- ✅ `DuplicateAttributes` 🟢 5/5 parameters – `DuplicateAttributesComponent`
+- ✅ `DuplicateAttributes` 🟢 1/1 parameters – `DuplicateAttributesComponent`
 - ✅ `ModifyLayers` 🟢 7/7 parameters – `ModifyLayersComponent`
 - ✅ `GetLines` 🟢 2/2 parameters – `GetLinesComponent`
 - ✅ `GetFills` 🟢 2/2 parameters – `GetFillsComponent`
@@ -556,7 +556,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `DeleteGraphicOverrideCombinations` 🟢 1/1 parameters – `DeleteGraphicOverrideCombinationsComponent`
 - ✅ `CreateGraphicOverrideRuleGroups` 🟢 1/1 parameters – `CreateGraphicOverrideRuleGroupsComponent`
 - ✅ `GetGraphicOverrideRuleGroups` 🟢 0/0 parameters – `GetGraphicOverrideRuleGroupsComponent`
-- ✅ `SetGraphicOverrideRuleOrder` 🟢 3/3 parameters – `SetGraphicOverrideRuleOrderComponent`
+- ✅ `SetGraphicOverrideRuleOrder` 🟢 1/1 parameters – `SetGraphicOverrideRuleOrderComponent`
 - ✅ `RenameGraphicOverrideRuleGroups` 🟢 1/1 parameters – `RenameGraphicOverrideRuleGroupsComponent`
 - ✅ `DeleteGraphicOverrideRuleGroups` 🟢 3/3 parameters – `DeleteGraphicOverrideRuleGroupsComponent`
 - ✅ `SetGraphicOverrideRuleGroupOrder` 🟢 1/1 parameters – `SetGraphicOverrideRuleGroupOrderComponent`
@@ -690,7 +690,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetViewSettings` 🟢 1/1 parameters – `GetViewSettingsComponent`
 - ✅ `SetViewSettings` 🟢 3/3 parameters – `SetViewSettingsComponent`
 - ✅ `GetActiveGraphicalOverrideCombination` 🟢 0/0 parameters – `GetActiveGraphicalOverrideCombinationComponent`
-- ✅ `SetActiveGraphicalOverrideCombination` 🟢 3/3 parameters – `SetActiveGraphicalOverrideCombinationComponent`
+- ✅ `SetActiveGraphicalOverrideCombination` 🟢 2/2 parameters – `SetActiveGraphicalOverrideCombinationComponent`
 - ✅ `GetRenovationFilters` 🟢 0/0 parameters – `GetRenovationFiltersComponent`
 - ✅ `SetActiveRenovationFilter` 🟢 2/2 parameters – `SetActiveRenovationFilterComponent`
 - ✅ `GetGhostStorySettings` 🟢 0/0 parameters – `GetGhostStorySettingsComponent`
@@ -723,11 +723,11 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `Get3DWindowSettings` 🟢 0/0 parameters – `Get3DWindowSettingsComponent`
 - ✅ `Set3DWindowSettings` 🟢 6/6 parameters – `Set3DWindowSettingsComponent`
 - ✅ `Get3DDocumentSettings` 🟢 1/1 parameters – `Get3DDocumentSettingsComponent`
-- ✅ `Set3DDocumentSettings` 🟡 22/84 parameters – `Set3DDocumentSettingsComponent`<br><sub>no input: `settings.attributeOptions.elemPen`, `settings.attributeOptions.fillCutSurfacesWith`, `settings.attributeOptions.hiddenEdgeLinePen`, `settings.attributeOptions.hiddenEdgeLineType`, `settings.attributeOptions.hiddenEdgeVisibility`, `settings.attributeOptions.onCutPlaneVisibility`, `settings.attributeOptions.shadContPen`, `settings.attributeOptions.shadFill`, `settings.attributeOptions.shadFillBkgPen`, `settings.attributeOptions.shadFillPen`, `settings.attributeOptions.shouldUseElemPen`, `settings.attributeOptions.shouldUseUncutSurfaceFill`, `settings.attributeOptions.shouldUseUniformCutAttributes`, `settings.attributeOptions.uncutSurfaceBkgPen`, `settings.attributeOptions.uncutSurfaceFillType`, `settings.attributeOptions.uniformFillBkgPen`, `settings.attributeOptions.uniformFillPen`, `settings.attributeOptions.uniformLineType`, `settings.cutSetting.customMater`, `settings.cutSetting.customPen`, `settings.cutSetting.isCutPlanes`, `settings.cutSetting.useCustom`, `settings.drawRect.bottom`, `settings.drawRect.left`, `settings.drawRect.right`, `settings.drawRect.top`, `settings.filterAndCutSettings.allStories`, `settings.filterAndCutSettings.elemTypeFilter`, `settings.filterAndCutSettings.elemTypeFilter.elementType`, `settings.filterAndCutSettings.elemTypeFilter.show`, `settings.filterAndCutSettings.filterMode`, `settings.filterAndCutSettings.firstStory3D`, `settings.filterAndCutSettings.lastStory3D`, `settings.filterAndCutSettings.trimToStoryRange`, `settings.projectionSetting.actCamSet`, `settings.projectionSetting.axono`, `settings.projectionSetting.axono.tranmat`, `settings.projectionSetting.camGuid`, `settings.projectionSetting.isPersp`, `settings.projectionSetting.persp`, `settings.projectionSetting.persp.azimuth`, `settings.projectionSetting.persp.cameraZ`, `settings.projectionSetting.persp.distance`, `settings.projectionSetting.persp.isTwoPointPersp`, `settings.projectionSetting.persp.pos`, `settings.projectionSetting.persp.rollAngle`, `settings.projectionSetting.persp.target`, `settings.projectionSetting.persp.targetZ`, `settings.projectionSetting.persp.viewCone`, `settings.skeletonOptions.cutHeight`, `settings.skeletonOptions.cutOffset`, `settings.skeletonOptions.floorIdx`, `settings.skeletonOptions.floorOffset`, `settings.skeletonOptions.viewSrc`, `settings.window3DInfo.hSize`, `settings.window3DInfo.setWindowSize`, `settings.window3DInfo.setZoom`, `settings.window3DInfo.vSize`, `settings.window3DInfo.zoomDispX`, `settings.window3DInfo.zoomDispY`, `settings.window3DInfo.zoomScaleX`, `settings.window3DInfo.zoomScaleY`</sub>
+- ✅ `Set3DDocumentSettings` 🟢 2/2 parameters – `Set3DDocumentSettingsComponent`
 - ✅ `Get3DFilterAndCutSettings` 🟢 0/0 parameters – `Get3DFilterAndCutSettingsComponent`
-- ✅ `Set3DFilterAndCutSettings` 🟢 10/10 parameters – `Set3DFilterAndCutSettingsComponent`
+- ✅ `Set3DFilterAndCutSettings` 🟢 2/2 parameters – `Set3DFilterAndCutSettingsComponent`
 - ✅ `GetGridSettings` 🟢 0/0 parameters – `GetGridSettingsComponent`
-- ✅ `SetGridSettings` 🟢 26/26 parameters – `SetGridSettingsComponent`
+- ✅ `SetGridSettings` 🟢 1/1 parameters – `SetGridSettingsComponent`
 - ✅ `FitInWindow` 🟢 1/1 parameters – `FitInWindowComponent`, `ZoomToElementsComponent`
 - ✅ `ZoomToElements` 🟢 2/2 parameters – `ZoomToElementsComponent`
 - ✅ `SetZoom` 🟢 1/1 parameters – `SetZoomComponent`

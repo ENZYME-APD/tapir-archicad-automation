@@ -1,6 +1,6 @@
 **840 of 842** applicable Tapir commands have a Grasshopper component (99 %): ✅ 840 done, ⬜ 2 open, ➖ 4 not applicable.
 
-Parameters of the 840 used commands: 🟢 757 every parameter has an input, 🟡 64 the rest through a JSON input, 🟠 19 some parameters missing.
+Parameters of the 840 used commands: 🟢 758 every parameter has an input, 🟡 63 the rest through a JSON input, 🟠 19 some parameters missing.
 
 | Command group | Used | Applicable | ✅ | 🔀 | 🚧 | 🙋 | ⬜ | ⛔ | ➖ | 🟢 | 🟡 | 🟠 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -16,7 +16,7 @@ Parameters of the 840 used commands: 🟢 757 every parameter has an input, 🟡
 | IFC Commands | 100 % | 15 | 15 |  |  |  |  |  |  | 15 |  |  |
 | Library Commands | 100 % | 51 | 51 |  |  |  |  |  |  | 49 |  | 2 |
 | Teamwork Commands | 100 % | 18 | 18 |  |  |  |  |  |  | 18 |  |  |
-| Navigator Commands | 100 % | 92 | 92 |  |  |  |  |  |  | 79 | 6 | 7 |
+| Navigator Commands | 100 % | 92 | 92 |  |  |  |  |  |  | 80 | 5 | 7 |
 | Graphic Override Commands | 100 % | 4 | 4 |  |  |  |  |  |  | 4 |  |  |
 | Issue Management Commands | 100 % | 11 | 11 |  |  |  |  |  |  | 11 |  |  |
 | Revision Management Commands | 100 % | 9 | 9 |  |  |  |  |  |  | 9 |  |  |
@@ -30,4 +30,4 @@ Parameters of the 840 used commands: 🟢 757 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  | 1 | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2026-12-10 12:05 UTC.
+Updated 2026-12-10 17:04 UTC.

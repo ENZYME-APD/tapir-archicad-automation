@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-10 12:05 UTC",
+ "generatedAt": "2026-12-10 17:04 UTC",
  "versions": [
   25,
   26,
@@ -3615,10 +3615,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    },
-    {
      "number": 3917,
      "title": "[1/2] Dimension texts: witness point autotexts read as keys; level dimension checks for the German template"
     }
@@ -3692,10 +3688,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    },
     {
      "number": 3917,
      "title": "[1/2] Dimension texts: witness point autotexts read as keys; level dimension checks for the German template"
@@ -5804,10 +5796,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    },
-    {
      "number": 3993,
      "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
     },
@@ -6101,12 +6089,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -6783,10 +6766,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    },
-    {
      "number": 3996,
      "title": "Railings field coverage: nodes, segments, patterns and baluster sets, refusals put back"
     },
@@ -6922,10 +6901,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    },
-    {
      "number": 3568,
      "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
     }
@@ -7016,10 +6991,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    },
-    {
      "number": 3995,
      "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
     },
@@ -7049,10 +7020,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    },
     {
      "number": 3991,
      "title": "Labels field coverage: every API_LabelType field has a key, refusals put back, Symbol labels from a Text-label default"
@@ -7134,10 +7101,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    },
     {
      "number": 3993,
      "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
@@ -7228,12 +7191,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7344,10 +7302,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    },
     {
      "number": 3995,
      "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
@@ -7945,10 +7899,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    },
     {
      "number": 3993,
      "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
@@ -9191,12 +9141,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -9217,12 +9162,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -9243,12 +9183,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -12773,12 +12708,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -21874,12 +21804,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25454,10 +25379,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    },
     {
      "number": 3995,
      "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
@@ -37835,10 +37756,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3998,
-     "title": "Main passes Archicad 30 INT: curtain wall class surfaces, interior elevation segments, witness point texts, zone stamp texts, shell flip"
-    },
     {
      "number": 3995,
      "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
