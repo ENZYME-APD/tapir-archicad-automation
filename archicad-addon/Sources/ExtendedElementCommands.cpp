@@ -22786,9 +22786,9 @@ GS::UniString CheckCurtainWallDisplay (const GS::ObjectState& item, const API_Cu
 // The settings of a curtain wall's default frame (cornerFrameData or boundaryFrameData, #3671) under the names of the
 // CurtainWallFrameSettings definition, which GetDetailsOfElements reads them with. Writes the given
 // ones into frame and their flags into maskFrame (the same member of the mask); returns an error
-// text and leaves the curtain wall unchanged when one of them is not valid. The surface
-// (API_CWFrameType::material) is not written: Archicad 26, 28 and 30 did not keep it on a placed
-// curtain wall, also with useOwnMaterial true (tested on PR #3677).
+// text and leaves the curtain wall unchanged when one of them is not valid. Archicad keeps the
+// surface (API_CWFrameType::material) of the boundary frames, but not that of the corner frames
+// (Archicad 26, 28 and 30, PR #3677 and #3772): the read-back below fails the item then.
 GS::Optional<GS::UniString> ApplyCurtainWallFrameSettings (const GS::ObjectState& settings, const char* key, API_CWFrameType& frame, API_CWFrameType& maskFrame, bool& changed)
 {
     // ACAPI_ELEMENT_MASK_SET marks the first byte of a member, which is the flag Archicad reads.
@@ -22807,7 +22807,8 @@ GS::Optional<GS::UniString> ApplyCurtainWallFrameSettings (const GS::ObjectState
     }
     const struct { const char* name; API_AttrTypeID type; API_AttributeIndex& target; API_AttributeIndex& maskTarget; } attributes[] = {
         { "cutLineTypeId",      API_LinetypeID,         frame.cutLineType,      maskFrame.cutLineType },
-        { "buildingMaterialId", API_BuildingMaterialID, frame.buildingMaterial, maskFrame.buildingMaterial }
+        { "buildingMaterialId", API_BuildingMaterialID, frame.buildingMaterial, maskFrame.buildingMaterial },
+        { "surfaceId",          API_MaterialID,         frame.material,         maskFrame.material }
     };
     for (const auto& attribute : attributes) {
         bool hasValue = false;
@@ -22887,6 +22888,7 @@ GS::UniString CheckCurtainWallFrameSettings (const GS::ObjectState& settings, co
     check (settings.Contains ("cutLinePen"), wanted.cutLinePen == got.cutLinePen, "cutLinePen");
     check (settings.Contains ("cutLineTypeId"), wanted.cutLineType == got.cutLineType, "cutLineTypeId");
     check (settings.Contains ("buildingMaterialId"), wanted.buildingMaterial == got.buildingMaterial, "buildingMaterialId");
+    check (settings.Contains ("surfaceId"), wanted.material == got.material, "surfaceId");
     check (settings.Contains ("useOwnSurface"), wanted.useOwnMaterial == got.useOwnMaterial, "useOwnSurface");
     check (hole != nullptr && hole->Contains ("d"), sameValue (wanted.d, got.d), "panelConnectionHole.d");
     check (hole != nullptr && hole->Contains ("w"), sameValue (wanted.w, got.w), "panelConnectionHole.w");
@@ -22914,6 +22916,8 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
     if (GetElemTypeId (element.header) != API_CurtainWallID) {
         return CreateFailedExecutionResult (APIERR_BADID, "Element is not a Curtain Wall.");
     }
+    // The curtain wall as it was, put back when Archicad did not keep a frame setting.
+    const API_Element original = element;
 
     // A curtain wall that is not vertical lies in its own plane (planeMatrix): Archicad takes
     // memo.coords in that plane, measures the height along it and moves it by planeOffset along
@@ -23080,9 +23084,15 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
 
     API_ElementMemo memo = {};
     const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    API_ElementMemo originalMemo = {};
+    const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
     UInt64 memoMask = 0;
     if (hasCoordinates || patternFieldsGiven) {
         err = ACAPI_Element_GetMemo (element.header.guid, &memo, (hasCoordinates ? APIMemoMask_Polygon : 0) | (patternFieldsGiven ? CurtainWallSegmentPatternMemoMask : 0));
+        if (err != NoError) {
+            return CreateFailedExecutionResult (err, "Failed to load the reference line and pattern of the curtain wall.");
+        }
+        err = ACAPI_Element_GetMemo (element.header.guid, &originalMemo, (hasCoordinates ? APIMemoMask_Polygon : 0) | (patternFieldsGiven ? CurtainWallSegmentPatternMemoMask : 0));
         if (err != NoError) {
             return CreateFailedExecutionResult (err, "Failed to load the reference line and pattern of the curtain wall.");
         }
@@ -23257,17 +23267,61 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
         if (!displayNotApplied.IsEmpty ()) {
             return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not apply every floor plan display field to the curtain wall:") + displayNotApplied);
         }
+        // A frame setting Archicad did not keep (the surface of the corner frames, #3772) fails the
+        // item, and what this change wrote is put back: the curtain wall and the memo parts it wrote,
+        // compared field by field (API_CurtainWallType holds pointers) with what was given.
+        GS::UniString frameNotApplied;
         if (cornerFrame != nullptr) {
-            const GS::UniString frameNotApplied = CheckCurtainWallFrameSettings (*cornerFrame, "cornerFrame", element.curtainWall.cornerFrameData, readBack.curtainWall.cornerFrameData);
-            if (!frameNotApplied.IsEmpty ()) {
-                return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not apply every corner frame setting to the curtain wall:") + frameNotApplied);
-            }
+            frameNotApplied += CheckCurtainWallFrameSettings (*cornerFrame, "cornerFrame", element.curtainWall.cornerFrameData, readBack.curtainWall.cornerFrameData);
         }
         if (boundaryFrame != nullptr) {
-            const GS::UniString frameNotApplied = CheckCurtainWallFrameSettings (*boundaryFrame, "boundaryFrame", element.curtainWall.boundaryFrameData, readBack.curtainWall.boundaryFrameData);
-            if (!frameNotApplied.IsEmpty ()) {
-                return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not apply every boundary frame setting to the curtain wall:") + frameNotApplied);
-            }
+            frameNotApplied += CheckCurtainWallFrameSettings (*boundaryFrame, "boundaryFrame", element.curtainWall.boundaryFrameData, readBack.curtainWall.boundaryFrameData);
+        }
+        if (!frameNotApplied.IsEmpty ()) {
+            const auto compare = [&] (const API_Element& before, const API_Element& after) {
+                GS::UniString differs = CheckCurtainWallDisplay (item, before.curtainWall, after.curtainWall);
+                if (cornerFrame != nullptr) {
+                    differs += CheckCurtainWallFrameSettings (*cornerFrame, "cornerFrame", before.curtainWall.cornerFrameData, after.curtainWall.cornerFrameData);
+                }
+                if (boundaryFrame != nullptr) {
+                    differs += CheckCurtainWallFrameSettings (*boundaryFrame, "boundaryFrame", before.curtainWall.boundaryFrameData, after.curtainWall.boundaryFrameData);
+                }
+                const auto differ = [&differs] (bool given, bool same, const char* name) {
+                    if (given && !same) {
+                        differs += GS::UniString::Printf (" %s", name);
+                    }
+                };
+                differ (hasFlipped, before.curtainWall.flipped == after.curtainWall.flipped, "flipped");
+                differ (hasOffset, std::fabs (before.curtainWall.offset - after.curtainWall.offset) <= 1e-6, "offset");
+                differ (hasNominalWidth, std::fabs (before.curtainWall.nominalWidth - after.curtainWall.nominalWidth) <= 1e-6, "nominalWidth");
+                differ (hasZoneRel, before.curtainWall.zoneRel == after.curtainWall.zoneRel, "zoneRel");
+                differ (hasDistanceInside, std::fabs (before.curtainWall.distanceInside - after.curtainWall.distanceInside) <= 1e-6, "distanceInside");
+                differ (hasDistanceOutside, std::fabs (before.curtainWall.distanceOutside - after.curtainWall.distanceOutside) <= 1e-6, "distanceOutside");
+                return differs;
+            };
+            const auto compareMemo = [&] (const API_ElementMemo& before, const API_ElementMemo& after) {
+                GS::UniString differs;
+                if ((memoMask & CurtainWallSegmentPatternMemoMask) != 0 &&
+                    (!IsSameCurtainWallPattern (before.cWSegPrimaryPattern, after.cWSegPrimaryPattern) || !IsSameCurtainWallPattern (before.cWSegSecondaryPattern, after.cWSegSecondaryPattern))) {
+                    differs += " pattern";
+                }
+                if ((memoMask & APIMemoMask_Polygon) != 0) {
+                    const auto count = [] (API_Coord** coords) { return coords == nullptr ? 0 : BMGetHandleSize (reinterpret_cast<GSHandle> (coords)) / sizeof (API_Coord); };
+                    bool same = count (before.coords) == count (after.coords);
+                    for (GSSize i = 1; same && i < count (before.coords); ++i) {
+                        same = std::fabs ((*before.coords)[i].x - (*after.coords)[i].x) <= 1e-6 && std::fabs ((*before.coords)[i].y - (*after.coords)[i].y) <= 1e-6;
+                    }
+                    if (!same) {
+                        differs += " coordinates";
+                    }
+                }
+                return differs;
+            };
+            const GS::UniString notPutBack = PutElementBack (original, mask, memoMask != 0 ? &originalMemo : nullptr, memoMask, compare, compareMemo);
+            const GS::UniString putBackText = notPutBack.IsEmpty () ? GS::UniString (" The curtain wall was put back as it was.") :
+                " The curtain wall was not put back as it was: " + notPutBack + ".";
+            return CreateFailedExecutionResult (APIERR_REFUSEDPAR, GS::UniString ("Archicad did not apply every frame setting to the curtain wall:") + frameNotApplied +
+                (hasHeight ? GS::UniString (" The new height, written before, is kept.") : GS::UniString ()) + putBackText);
         }
     }
 

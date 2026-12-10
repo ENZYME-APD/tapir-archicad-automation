@@ -1,0 +1,218 @@
+{
+  "title": "Curtain walls: ModifyCurtainWalls writes the surface of the boundary frames (boundaryFrame.surfaceId) and GetDetailsOfElements reads it back; Archicad does not keep one written to the corner frames, so the item fails naming cornerFrame.surfaceId and the curtain wall is put back (#3772)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "two surfaces of the project",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": {
+        "attributeType": "Surface"
+      },
+      "save": {
+        "surfaceA": "attributes[2].attributeId.guid",
+        "surfaceB": "attributes[3].attributeId.guid"
+      },
+      "expect": [
+        {
+          "path": "attributes[3].attributeId.guid",
+          "exists": true,
+          "name": "the project has four surfaces"
+        }
+      ]
+    },
+    {
+      "id": "create a two-segment curtain wall with a corner",
+      "command": "CreateCurtainWalls",
+      "params": {
+        "curtainWallsData": [
+          {
+            "coordinates": [
+              {
+                "x": 3500.0,
+                "y": 3500.0
+              },
+              {
+                "x": 3506.0,
+                "y": 3500.0
+              },
+              {
+                "x": 3506.0,
+                "y": 3504.0
+              }
+            ],
+            "zCoordinate": 0.0,
+            "floorIndex": 0,
+            "height": 3.0
+          }
+        ]
+      },
+      "save": {
+        "surfaceCw": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "curtain wall created"
+        }
+      ]
+    },
+    {
+      "id": "the corner frame settings as created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${surfaceCw}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "cornerCutLinePen": "detailsOfElements[0].details.cornerFrame.cutLinePen"
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.cornerFrame.cutLinePen",
+          "exists": true,
+          "name": "the corner frames have a cut line pen"
+        },
+        {
+          "path": "detailsOfElements[0].details.cornerFrame.surfaceId",
+          "exists": false,
+          "name": "the corner frames have no surface of their own"
+        },
+        {
+          "path": "detailsOfElements[0].details.cornerFrameInfo.surfaceId",
+          "exists": false,
+          "name": "the surface is no longer in the read-only info"
+        }
+      ]
+    },
+    {
+      "id": "give the boundary frames their own surface",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${surfaceCw}"
+            },
+            "boundaryFrame": {
+              "useOwnSurface": true,
+              "surfaceId": {
+                "guid": "${surfaceA}"
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "Archicad keeps the boundary frame surface"
+        }
+      ]
+    },
+    {
+      "id": "the boundary frame surface read back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${surfaceCw}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.boundaryFrame.surfaceId.guid",
+          "eq": "${surfaceA}",
+          "name": "boundaryFrame.surfaceId is the surface written"
+        },
+        {
+          "path": "detailsOfElements[0].details.boundaryFrame.useOwnSurface",
+          "eq": true,
+          "name": "boundaryFrame.useOwnSurface is true"
+        }
+      ]
+    },
+    {
+      "id": "give the corner frames another cut line pen and their own surface: Archicad does not keep the surface, so the item fails naming it and the curtain wall is put back",
+      "command": "ModifyCurtainWalls",
+      "creates": false,
+      "params": {
+        "curtainWallsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${surfaceCw}"
+            },
+            "cornerFrame": {
+              "cutLinePen": 7,
+              "useOwnSurface": true,
+              "surfaceId": {
+                "guid": "${surfaceB}"
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "the corner frame surface is refused"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "cornerFrame.surfaceId was not applied",
+          "name": "naming cornerFrame.surfaceId"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "put back as it was",
+          "name": "the curtain wall was put back"
+        }
+      ]
+    },
+    {
+      "id": "the corner frames read back as before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${surfaceCw}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.cornerFrame.cutLinePen",
+          "eq": "${cornerCutLinePen}",
+          "name": "the corner cut line pen is as before"
+        },
+        {
+          "path": "detailsOfElements[0].details.cornerFrame.surfaceId",
+          "exists": false,
+          "name": "the corner frames still have no surface of their own"
+        },
+        {
+          "path": "detailsOfElements[0].details.boundaryFrame.surfaceId.guid",
+          "eq": "${surfaceA}",
+          "name": "the boundary frames keep their surface"
+        }
+      ]
+    }
+  ]
+}

@@ -4381,6 +4381,9 @@ static void AddCurtainWallDefaultFrame (const API_CWFrameType& frame, const char
     if (frame.buildingMaterial != APIInvalidAttributeIndex) {
         settings.Add ("buildingMaterialId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_BuildingMaterialID, frame.buildingMaterial)));
     }
+    if (frame.material != APIInvalidAttributeIndex) {
+        settings.Add ("surfaceId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_MaterialID, frame.material)));
+    }
     settings.Add ("panelConnectionHole", GS::ObjectState ("d", frame.d, "w", frame.w));
     settings.Add ("frameContour", GS::ObjectState ("a1", frame.a1, "a2", frame.a2, "b1", frame.b1, "b2", frame.b2));
     settings.Add ("angle", frame.angle);
@@ -4393,9 +4396,6 @@ static void AddCurtainWallDefaultFrame (const API_CWFrameType& frame, const char
 
     GS::ObjectState info;
     info.Add ("pen", (Int32) frame.pen);
-    if (frame.material != APIInvalidAttributeIndex) {
-        info.Add ("surfaceId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_MaterialID, frame.material)));
-    }
     info.Add ("classIndex", frame.classID == APICWFrameClass_Customized ? -1 : static_cast<Int32> (frame.classID));
     info.Add ("className", GS::UniString (frame.className));
     info.Add ("hasLibraryPart", frame.hasSymbol);
