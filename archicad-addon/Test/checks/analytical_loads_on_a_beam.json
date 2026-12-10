@@ -2,7 +2,6 @@
   "title": "CreateAnalyticalLoads puts a point and an edge load on a beam's curve member without Archicad exiting (#3650), GetAnalyticalLoads reads them back, an edge load's curve is refused on an Edge part (#3651), and both fail on bad input",
   "minTapir": "2.2.1",
   "minArchicad": "27",
-  "skip": {"issue": 3650, "why": "CreateAnalyticalLoads makes Archicad 27 to 30 quit on the point load on the beam's curve member, so the checks after it never ran in the tests of main"},
   "requiresEmpty": ["Wall", "Slab", "Stair", "Roof", "Zone", "Beam", "Column"],
   "steps": [
     {
@@ -174,6 +173,15 @@
       ]
     },
     {
+      "id": "update the model, which then has the geometry of the loads",
+      "command": "UpdateAnalyticalModel",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": true }
+      ]
+    },
+    {
       "id": "read both loads back, and the beam, which is not a load",
       "command": "GetAnalyticalLoads",
       "creates": false,
@@ -208,7 +216,8 @@
         { "path": "loads[1].edgeLoad.loadSettings.endValue.z", "approx": -2000.0 },
         { "path": "loads[1].edgeLoad.loadedMemberPartRef.elemGuid.guid", "eq": "${beam}", "name": "edge load: on the beam" },
         { "path": "loads[1].edgeLoad.loadedMemberPartRef.partRefType", "eq": "Edge" },
-        { "path": "loads[1].geometry.curve", "exists": true, "name": "edge load: its geometry" },
+        { "path": "loads[1].customData.curve", "len": 0, "name": "edge load on the Edge: no curve stored" },
+        { "path": "loads[1].geometry.curve", "len": 1, "name": "edge load: its geometry, the beam's one curve" },
         { "path": "loads[2].error", "exists": true, "name": "beam: error item, not a load" }
       ]
     },
