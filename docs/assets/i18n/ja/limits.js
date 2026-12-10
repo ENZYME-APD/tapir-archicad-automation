@@ -287,5 +287,9 @@
     'Turn a straight or trapezoid wall into a polygonal one, or back':
         '直線または台形の壁を多角形の壁に変える、またはその逆',
     'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
-        '<a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> と <code>polygonOutline</code>）で新しい壁を作成し、古い壁を <a href="../archicad-addon/#DeleteElements">DeleteElements</a> で削除します。すでに多角形の壁の輪郭は <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> で変更できます。'
+        '<a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> と <code>polygonOutline</code>）で新しい壁を作成し、古い壁を <a href="../archicad-addon/#DeleteElements">DeleteElements</a> で削除します。すでに多角形の壁の輪郭は <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> で変更できます。',
+    'Give a curtain wall panel class whose panels are library part objects an outer, inner or edge surface':
+        'パネルがライブラリ部品オブジェクトであるカーテンウォールのパネルクラスに、外側・内側・エッジの表面を設定する',
+    'Set the surfaces in the curtain wall panel settings in Archicad. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> answers an error that names the surface Archicad did not keep and puts the curtain wall back as it was; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> tells such a class by its <code>hasLibraryPart</code>.':
+        'Archicad のカーテンウォールのパネル設定で表面を設定してください。<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> は Archicad が保持しなかった表面を示すエラーを返し、カーテンウォールを元の状態に戻します。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> はそのようなクラスを <code>hasLibraryPart</code> で示します。',
 });

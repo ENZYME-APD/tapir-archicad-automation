@@ -284,5 +284,9 @@
     'Turn a straight or trapezoid wall into a polygonal one, or back':
         '将直墙或梯形墙变为多边形墙，或反过来',
     'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
-        '用 <a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> 和 <code>polygonOutline</code>）创建新墙，再用 <a href="../archicad-addon/#DeleteElements">DeleteElements</a> 删除旧墙。对于已经是多边形的墙，<a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> 可以修改其轮廓。'
+        '用 <a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> 和 <code>polygonOutline</code>）创建新墙，再用 <a href="../archicad-addon/#DeleteElements">DeleteElements</a> 删除旧墙。对于已经是多边形的墙，<a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> 可以修改其轮廓。',
+    'Give a curtain wall panel class whose panels are library part objects an outer, inner or edge surface':
+        '为面板是库部件对象的幕墙面板类设置外侧、内侧或边缘表面',
+    'Set the surfaces in the curtain wall panel settings in Archicad. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> answers an error that names the surface Archicad did not keep and puts the curtain wall back as it was; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> tells such a class by its <code>hasLibraryPart</code>.':
+        '请在 Archicad 的幕墙面板设置中设置表面。<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> 会返回一个错误，指出 Archicad 未保留的表面，并将幕墙恢复原样；<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 通过 <code>hasLibraryPart</code> 标明这样的类。',
 });

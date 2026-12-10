@@ -18697,6 +18697,10 @@
                 "type": "boolean",
                 "description": "Whether this is the default panel class of the curtain wall (API_CWPanelType::defaultSubElem). Read only."
             },
+            "hasLibraryPart": {
+                "type": "boolean",
+                "description": "Whether the panels of the class are GDL objects of a library part rather than generic panels (API_CWPanelType::objectType). Archicad keeps no outer, inner or edge surface override on such a class. Read only."
+            },
             "outerSurfaceId": {
                 "$ref": "#/AttributeId",
                 "description": "The surface on the outer side of the panels (API_CWPanelType::outerSurfaceMaterial). Omitted when the class does not override it, so the panels show the surface of their building material."
