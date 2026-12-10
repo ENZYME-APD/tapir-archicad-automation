@@ -1,6 +1,6 @@
 {
   "title": "CreateObjects, ModifyObjects, CreateLamps and ModifyLamps write what they are sent, and refuse bad input without changing anything",
-  "minTapir": "2.0.0",
+  "minTapir": "2.2.1",
   "minArchicad": "27",
   "steps": [
     {
