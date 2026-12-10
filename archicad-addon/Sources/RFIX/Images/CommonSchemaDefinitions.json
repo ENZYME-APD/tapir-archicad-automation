@@ -17819,7 +17819,7 @@
                 "description": "The angle of a slanted riser in radians."
             },
             "position": {
-                "$ref": "#/StairRiserPositionInput"
+                "$ref": "#/StairRiserPosition"
             }
         },
         "additionalProperties": false,
@@ -18428,14 +18428,6 @@
             "Landing"
         ],
         "description": "The part of the stair: the flights (Run) or the landings (Landing)."
-    },
-    "StairRiserPositionInput": {
-        "type": "string",
-        "enum": [
-            "OnTread",
-            "BehindTread"
-        ],
-        "description": "Whether the risers stand on the treads or behind them."
     },
     "StairRiserCrossSection": {
         "type": "string",
@@ -22600,7 +22592,7 @@
             },
             "angle": { "type": "number", "description": "The angle of a slanted riser in radians." },
             "position": {
-                "$ref": "#/StairRiserPositionInput"
+                "$ref": "#/StairRiserPosition"
             }
         },
         "additionalProperties": false,
@@ -40727,7 +40719,7 @@
             "OnTread",
             "BehindTread"
         ],
-        "description": "Whether the riser stands on the tread below or behind it."
+        "description": "Whether the risers stand on the treads or behind them."
     },
     "StairStructureRoleOrUnknown": {
         "type": "string",
