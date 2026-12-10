@@ -1,6 +1,6 @@
 {
   "title": "Fills, surfaces and building materials: CreateFills, GetFills, CreateSurfaces, GetSurfaces, CreateBuildingMaterials, GetBuildingMaterials, GetBuildingMaterialPhysicalProperties",
-  "minTapir": "1.8.1",
+  "minTapir": "2.2.1",
   "requiresEmpty": [],
   "steps": [
     {

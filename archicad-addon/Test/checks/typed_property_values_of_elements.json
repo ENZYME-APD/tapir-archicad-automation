@@ -1,6 +1,6 @@
 {
   "title": "GetTypedPropertyValuesOfElements returns property values in JSON's own types: a length as a number in meters, a boolean, an integer, the options of a multiple choice as a list, isDefault, and notAvailable for an element the property is not available for (#285)",
-  "minTapir": "2.0.1",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "thickness property id",

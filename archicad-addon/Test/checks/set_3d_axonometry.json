@@ -1,6 +1,6 @@
 {
   "title": "Set3DProjectionSettings sets an isometric, a side view and a custom axonometry, and refuses a singular matrix",
-  "minTapir": "1.7.4",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "3D window",

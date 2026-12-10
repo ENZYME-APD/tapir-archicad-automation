@@ -1,6 +1,6 @@
 {
   "title": "Set3DDocumentSettings changes only the given settings of a 3D Document, answers with the settings read back, and Get3DDocumentSettings reads the same; a Project Map story is refused",
-  "minTapir": "2.0.1",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "floor plan",

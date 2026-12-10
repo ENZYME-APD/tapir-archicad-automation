@@ -1,6 +1,6 @@
 {
   "title": "SetLast3DDefaultLevels sets the last 3D default level of the wall and slab defaults, changes only the types it is given, refuses a list of levels of another length, and the original levels are restored",
-  "minTapir": "1.8.0",
+  "minTapir": "2.2.1",
   "steps": [
     {
       "id": "floor plan, as an earlier check may leave the 3D window in front",
