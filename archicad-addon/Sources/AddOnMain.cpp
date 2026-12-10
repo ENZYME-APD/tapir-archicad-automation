@@ -576,7 +576,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<DeleteHotlinkNodesCommand> (
             projectCommands, "1.8.0",
-            "Deletes hotlink nodes together with their placed instances, as the Hotlink Manager's Delete does. Archicad keeps the node afterwards with no placed instance (GetHotlinks lists it); a node that had no placed instance to delete is reported as an error."
+            "Deletes the placed instances of hotlink nodes with their elements, as the Hotlink Manager's Delete does. Archicad keeps the node itself afterwards with no placed instance (GetHotlinks lists it), so each item is an error that says so; a node that had no placed instance to delete is reported as an error too."
         );
         err |= RegisterCommand<MergeFileCommand> (
             projectCommands, "2.0.1",
@@ -3019,7 +3019,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<Set3DWindowSettingsCommand> (
             navigatorCommands, "1.7.3",
-            "Changes the pixel size of the 3D window and/or the zoom (scale and displacement) of its projection; the values not given are kept. Returns the settings read back after the change. Archicad may need a rebuild of the 3D window (RebuildView) before it shows the change, e.g. before SaveCurrentWindowAsImage."
+            "Changes the pixel size of the 3D window and/or the zoom (scale and displacement) of its projection; the values not given are kept. Returns the settings read back after the change, and an error naming each given value Archicad did not keep. Archicad resets the zoom of a resized window after the command has answered (Archicad 25 to 30), so a call that changes the size and gives a zoom is refused without changing anything: set the zoom in a call of its own after the resize. Archicad may need a rebuild of the 3D window (RebuildView) before it shows the change, e.g. before SaveCurrentWindowAsImage."
         );
         err |= RegisterCommand<Get3DDocumentSettingsCommand> (
             navigatorCommands, "2.0.0",
@@ -3728,7 +3728,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateAnalyticalLoadCombinationsCommand> (
             analyticalCommands, "1.8.0",
-            "Creates structural analysis load combinations, optionally with their load factors, in one undo step and returns their identifiers. The combination type is available from Archicad 27. nationalStandard is only accepted for the ANS category and type not for ANS and ALS, as Archicad keeps them only there. A combination is read back after it is created; when Archicad did not keep its nationalStandard or type, it is deleted again and its item is an error."
+            "Creates structural analysis load combinations, optionally with their load factors, in one undo step and returns their identifiers. The combination type is available from Archicad 27. A combination is read back after it is created; when Archicad did not keep its nationalStandard or type (Archicad 29 keeps a nationalStandard only for the ANS category and a type only for categories other than ANS and ALS), it is deleted again and its item is an error that names them."
         );
         err |= RegisterCommand<DeleteAnalyticalLoadGroupsCommand> (
             analyticalCommands, "1.8.0",

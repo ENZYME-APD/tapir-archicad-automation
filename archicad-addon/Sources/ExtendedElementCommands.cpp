@@ -935,6 +935,9 @@ static void CopyDimensionNoteFields (const GS::ObjectState& noteOS, const API_No
     if (noteOS.Contains ("anchorPoint")) {
         to.anchorPoint = from.anchorPoint;
     }
+    if (noteOS.Contains ("useLeaderLine")) {
+        to.useLeaderLine = from.useLeaderLine;
+    }
     if (noteOS.Contains ("anchorAtTextEnd")) {
         to.anchorAtTextEnd = from.anchorAtTextEnd;
     }
@@ -2234,6 +2237,29 @@ static GS::UniString GetRadialDimensionPrefix (const API_Element& element)
     return GS::UniString (radial.prefix, length, CC_UTF8);
 }
 
+// Reads the custom text (note.contentUStr) and the prefix (prefixUStr) of a radial dimension as
+// UniStrings: Archicad fills them only through pointers the caller sets before ACAPI_Element_Get, and
+// may answer with pointers of its own (see GetRadialDimensionPrefix). False when it cannot be read.
+static bool ReadRadialDimensionTexts (const API_Guid& guid, GS::UniString& content, GS::UniString& prefix)
+{
+    content.Clear ();
+    prefix.Clear ();
+    API_Element reread = {};
+    reread.header.guid = guid;
+    reread.radialDimension.note.contentUStr = &content;
+    reread.radialDimension.prefixUStr = &prefix;
+    if (ACAPI_Element_Get (&reread) != NoError) {
+        return false;
+    }
+    if (reread.radialDimension.note.contentUStr != nullptr && reread.radialDimension.note.contentUStr != &content) {
+        content = *reread.radialDimension.note.contentUStr;
+    }
+    if (reread.radialDimension.prefixUStr != nullptr && reread.radialDimension.prefixUStr != &prefix) {
+        prefix = *reread.radialDimension.prefixUStr;
+    }
+    return true;
+}
+
 // Defined OUTSIDE the anonymous namespace, like AddDimensionDetails (#2660).
 // The DevKit does not document how a radial dimension stores what it measures: API_RadialDimensionType
 // has no centre field, and the meaning of base.loc and base.base.inIndex is only shown in an image
@@ -2955,6 +2981,12 @@ GS::ObjectState ModifyRadialDimensionsCommand::Execute (const GS::ObjectState& p
                 executionResults (CreateFailedExecutionResult (APIERR_BADID, "Element is not a Radial Dimension."));
                 continue;
             }
+            // The dimension as it was, with its custom text and prefix as UniStrings, put back when an item
+            // fails after it was changed.
+            const API_Element original = element;
+            GS::UniString originalContent;
+            GS::UniString originalPrefix;
+            const bool originalTextsRead = ReadRadialDimensionTexts (element.header.guid, originalContent, originalPrefix);
             if (item.GetFieldCount () <= 1) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "No radial dimension settings to modify."));
                 continue;
@@ -2988,7 +3020,63 @@ GS::ObjectState ModifyRadialDimensionsCommand::Execute (const GS::ObjectState& p
             }
             const GS::UniString notApplied = GetRadialDimensionSettingsNotKept (item, element, changed);
             if (!notApplied.IsEmpty ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply all settings:" + notApplied));
+                // The texts go back through note.contentUStr and prefixUStr, pointed at the UniStrings read
+                // before the change, with the mask bits the change wrote.
+                API_Element putBackMask = mask;
+                API_Element putBackOriginal = original;
+                putBackOriginal.radialDimension.note.contentUStr = &originalContent;
+                putBackOriginal.radialDimension.prefixUStr = &originalPrefix;
+                const bool textsWritten = ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, note.contentUStr) ||
+                    ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, prefixUStr);
+                if (!originalTextsRead) {
+                    // Never write back texts that could not be read: they would be cleared.
+                    *reinterpret_cast<char*> (&putBackMask.radialDimension.note.contentUStr) = 0;
+                    *reinterpret_cast<char*> (&putBackMask.radialDimension.prefixUStr) = 0;
+                    putBackOriginal.radialDimension.note.contentUStr = nullptr;
+                    putBackOriginal.radialDimension.prefixUStr = nullptr;
+                }
+                const GS::UniString notPutBack = PutElementBack (putBackOriginal, putBackMask, nullptr, 0,
+                    [&mask, &originalContent, &originalPrefix] (const API_Element& before, const API_Element& after) -> GS::UniString {
+                        const API_RadialDimensionType& b = before.radialDimension;
+                        const API_RadialDimensionType& a = after.radialDimension;
+                        GS::UniString differs;
+                        const auto add = [&] (const char* name, bool written, bool differ) {
+                            if (written && differ) {
+                                differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + name;
+                            }
+                        };
+                        add ("pen", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, linPen), b.linPen != a.linPen);
+                        add ("textPosition", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, textPos), b.textPos != a.textPos);
+                        add ("textDirection", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, textWay), b.textWay != a.textWay);
+                        add ("showOrigo", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, showOrigo), b.showOrigo != a.showOrigo);
+                        add ("onlyDimensionText", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, onlyDimensionText), b.onlyDimensionText != a.onlyDimensionText);
+                        add ("marker.type", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, markerData.markerType), b.markerData.markerType != a.markerData.markerType);
+                        add ("marker.pen", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, markerData.markerPen), b.markerData.markerPen != a.markerData.markerPen);
+                        add ("marker.size", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, markerData.markerSize), std::abs (b.markerData.markerSize - a.markerData.markerSize) > 1e-6);
+                        add ("textContent", ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, note.contentType), b.note.contentType != a.note.contentType);
+                        const bool contentWritten = ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, note.content) || ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, note.contentUStr);
+                        const bool prefixWritten = ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, prefix) || ACAPI_ELEMENT_MASK_CHECK (mask, API_RadialDimensionType, prefixUStr);
+                        if (contentWritten || prefixWritten) {
+                            GS::UniString contentBack;
+                            GS::UniString prefixBack;
+                            if (!ReadRadialDimensionTexts (after.header.guid, contentBack, prefixBack)) {
+                                add ("customText and prefix (not readable)", true, true);
+                            } else {
+                                add ("customText", contentWritten, contentBack != originalContent);
+                                add ("prefix", prefixWritten, prefixBack != originalPrefix);
+                            }
+                        }
+                        const GS::UniString note = CompareWrittenDimensionNoteFields (mask.radialDimension.note, b.note, a.note, "textBox");
+                        if (!note.IsEmpty ()) {
+                            differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + note;
+                        }
+                        return differs;
+                    });
+                GS::UniString putBackText = notPutBack.IsEmpty () ? GS::UniString (" The radial dimension was put back as it was.") : " The radial dimension was not put back as it was: " + notPutBack + ".";
+                if (textsWritten && !originalTextsRead) {
+                    putBackText = " The radial dimension was not put back as it was: its custom text and prefix could not be read before the change.";
+                }
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply all settings:" + notApplied + "." + putBackText));
                 continue;
             }
 

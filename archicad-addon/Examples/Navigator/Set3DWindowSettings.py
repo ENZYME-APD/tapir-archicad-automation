@@ -6,4 +6,6 @@ original = aclib.RunTapirCommand ('Get3DWindowSettings')
 # The values not given are kept; the response holds the settings read back.
 aclib.PrintJson (aclib.RunTapirCommand ('Set3DWindowSettings', {'hSize': 800, 'vSize': 600}))
 
-aclib.PrintJson (aclib.RunTapirCommand ('Set3DWindowSettings', original))
+# Archicad resets the zoom after a resize, so the size and the zoom are put back in two calls.
+aclib.PrintJson (aclib.RunTapirCommand ('Set3DWindowSettings', {'hSize': original['hSize'], 'vSize': original['vSize']}))
+aclib.PrintJson (aclib.RunTapirCommand ('Set3DWindowSettings', {k: original[k] for k in ('zoomScaleX', 'zoomScaleY', 'zoomDispX', 'zoomDispY')}))

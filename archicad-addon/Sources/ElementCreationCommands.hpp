@@ -385,6 +385,9 @@ void AddAngleDimensionLinesDetails (const API_AngleDimensionType& angleDimension
 GS::ObjectState CreateDimensionNoteObjectState (const API_NoteType& note);
 GS::Optional<GS::ObjectState> ApplyDimensionNote (const GS::ObjectState& noteOS, const GS::UniString& path, API_NoteType& note, API_NoteType* noteMask);
 GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_NoteType& wanted, const API_NoteType& got, const GS::UniString& path);
+// Names (comma separated, prefixed with path) the fields of a dimension note that noteMask marks as
+// written and that differ between before and after (doubles within 1e-6), for PutElementBack.
+GS::UniString CompareWrittenDimensionNoteFields (const API_NoteType& noteMask, const API_NoteType& before, const API_NoteType& after, const GS::UniString& path);
 
 class ModifyAngleDimensionsCommand : public CommandBase
 {

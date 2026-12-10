@@ -6671,7 +6671,7 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetInputParametersSchema () con
                         },
                         "begCoordinate": {
                             "$ref": "#/Coordinate2D",
-                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). A label without a leader line sits at this point, so the whole label moves to it. On a label with a leader line Archicad moves the whole label with its begin point, so the begin point is not moved apart from the text or symbol: it must move by the same offset as endCoordinate (or stay where it is when endCoordinate is not given), else the item fails without changing the label (#3234). When Archicad does not put a given coordinate where it was asked for, the label is left where it was and the item fails."
+                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). A label without a leader line sits at this point, so the whole label moves to it. On a label with a leader line, given alone (or not moved by the offset of endCoordinate) it re-points the leader line and the text or symbol stays where it is. When Archicad does not put a given coordinate where it was asked for, the label is put back where it was and the item fails with the points Archicad read back."
                         },
                         "midCoordinate": {
                             "$ref": "#/Coordinate2D",
@@ -6679,7 +6679,7 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetInputParametersSchema () con
                         },
                         "endCoordinate": {
                             "$ref": "#/Coordinate2D",
-                            "description": "The new end coordinate of the leader line, where the label's text or symbol sits. On a label with a leader line the whole label moves by as much as this point moves, so its begin and mid points, when given, must be moved by the same offset: the text or symbol is not moved apart from them, as Archicad does not keep them in place, and such an item fails without changing the label. To move only the leader line's break point, give midCoordinate without endCoordinate; MoveElements also moves a label by an offset. GetDetailsOfElements returns the current ones."
+                            "description": "The new end coordinate of the leader line, where the label's text or symbol sits: the text or symbol moves by as much as this point moves, and on a label with a leader line the begin and mid points not given stay where they are. To move the whole label, give all three coordinates moved by the same offset (or use MoveElements); to move only the leader line's break point, give midCoordinate alone. GetDetailsOfElements returns the current ones."
                         }
                     },
                     "additionalProperties": false,
@@ -6737,17 +6737,13 @@ static GSErrCode ChangeLabelBegAndMidC (const API_Guid& labelGuid, const API_Coo
     return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
 }
 
-// A label with a leader line can be moved whole (all its points by one offset, a drag), and its mid
-// point can be set without endCoordinate, but its begin point and its text or symbol cannot be
-// moved apart: writing endC and the text position with ACAPI_Element_Change, or dragging and then
-// writing begC and midC back, left the label off in Archicad 26 and 27, and writing begC alone
-// moved the whole label with it in Archicad 27 and 30 (#3234). Such an item is refused before
-// anything is changed.
-static GS::Optional<GS::UniString> RefuseLabelPointsMovedApart (const API_LabelType& label, const GS::ObjectState* begCOS, const GS::ObjectState* midCOS, const GS::ObjectState* endCOS)
+// Whether the given points of a label with a leader line move it as a whole: all three moved by the
+// offset of endCoordinate (where the text or symbol sits), or only midCoordinate given. Such a move is
+// a drag, as MoveElements does (see MoveLabelToCoordinates); any other combination re-points the
+// leader line (begCoordinate alone, endCoordinate alone moving the text, points moved by different
+// offsets), the points not given staying where they are, and is written as given (RepointLeaderLabel).
+static bool IsWholeLeaderLabelMove (const API_LabelType& label, const GS::ObjectState* begCOS, const GS::ObjectState* midCOS, const GS::ObjectState* endCOS)
 {
-    if (!label.hasLeaderLine) {
-        return GS::NoValue;
-    }
     double dx = 0.0;
     double dy = 0.0;
     if (endCOS != nullptr) {
@@ -6764,10 +6760,74 @@ static GS::Optional<GS::UniString> RefuseLabelPointsMovedApart (const API_LabelT
     draggedMidC.y += dy;
     const API_Coord wantedBegC = begCOS != nullptr ? Get2DCoordinateFromObjectState (*begCOS) : label.begC;
     const API_Coord wantedMidC = midCOS != nullptr ? Get2DCoordinateFromObjectState (*midCOS) : label.midC;
-    if (IsSameLabelPoint (wantedBegC, draggedBegC) && (!dragged || IsSameLabelPoint (wantedMidC, draggedMidC))) {
+    return IsSameLabelPoint (wantedBegC, draggedBegC) && (!dragged || IsSameLabelPoint (wantedMidC, draggedMidC));
+}
+
+// Re-points a label with a leader line as it was done before #3593: the given begC, midC and endC are
+// written with one ACAPI_Element_Change, and Archicad puts the text or symbol at the new endC. The text
+// or symbol position (u.text.loc, u.symbol.pos) is not written with it: moving it by the move of endC too,
+// as the DevKit's Element_Test does (UpdateOneLabel in Element_Tools.cpp), moved the whole label by
+// about twice the offset on Archicad 30 INT (endCoordinate alone 2, 1 read back 4, 3 with the mid point
+// moved as well), while endC alone was kept with the begin and mid points in place. The label is
+// read back; when a point is not where it was asked for (the ones not given where they were), the
+// label is written back as it was and the error is returned. moved tells whether the label is in
+// another place afterwards.
+static GS::Optional<GS::UniString> RepointLeaderLabel (const API_Element& original, const GS::ObjectState* begCOS, const GS::ObjectState* midCOS, const GS::ObjectState* endCOS, bool& moved)
+{
+    moved = false;
+    const API_LabelType& label = original.label;
+    const auto writePoints = [&] (const API_Coord& begC, const API_Coord& midC, const API_Coord& endC) -> GSErrCode {
+        API_Element element = {};
+        element.header.guid = original.header.guid;
+        GSErrCode err = ACAPI_Element_Get (&element);
+        if (err != NoError) {
+            return err;
+        }
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        element.label.begC = begC;
+        element.label.midC = midC;
+        element.label.endC = endC;
+        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, begC);
+        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, midC);
+        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, endC);
+        return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    };
+    const auto readPoints = [&] (API_Coord& begC, API_Coord& midC, API_Coord& endC) -> bool {
+        API_Element result = {};
+        result.header.guid = original.header.guid;
+        if (ACAPI_Element_Get (&result) != NoError) {
+            return false;
+        }
+        begC = result.label.begC;
+        midC = result.label.midC;
+        endC = result.label.endC;
+        return true;
+    };
+
+    const API_Coord wantedBegC = begCOS != nullptr ? Get2DCoordinateFromObjectState (*begCOS) : label.begC;
+    const API_Coord wantedMidC = midCOS != nullptr ? Get2DCoordinateFromObjectState (*midCOS) : label.midC;
+    const API_Coord wantedEndC = endCOS != nullptr ? Get2DCoordinateFromObjectState (*endCOS) : label.endC;
+    GSErrCode err = writePoints (wantedBegC, wantedMidC, wantedEndC);
+    API_Coord begC = {};
+    API_Coord midC = {};
+    API_Coord endC = {};
+    if (err == NoError && readPoints (begC, midC, endC) &&
+        IsSameLabelPoint (begC, wantedBegC) && IsSameLabelPoint (midC, wantedMidC) && IsSameLabelPoint (endC, wantedEndC)) {
+        moved = true;
         return GS::NoValue;
     }
-    return GS::UniString ("The begin point and the text or symbol of a label with a leader line cannot be moved apart: Archicad moves the whole label with its begin point and does not keep the points where they are (#3234). To move the whole label, give all three coordinates moved by the same offset, or use MoveElements; to move only the leader line's break point, give midCoordinate alone. The label was not changed.");
+    if (err != NoError) {
+        return GS::UniString ("Archicad did not change the points of the label's leader line.");
+    }
+
+    GS::UniString readBack = GS::UniString::Printf ("Archicad did not keep the leader line's points as given: it read back begCoordinate (%.4f, %.4f), midCoordinate (%.4f, %.4f), endCoordinate (%.4f, %.4f)",
+        begC.x, begC.y, midC.x, midC.y, endC.x, endC.y);
+    bool putBack = writePoints (label.begC, label.midC, label.endC) == NoError &&
+        readPoints (begC, midC, endC) &&
+        IsSameLabelPoint (begC, label.begC) && IsSameLabelPoint (midC, label.midC) && IsSameLabelPoint (endC, label.endC);
+    moved = !putBack;
+    return readBack + (putBack ? GS::UniString (", so the label was put back where it was.") : GS::UniString (", and the label could not be put back where it was."));
 }
 
 // Moves or re-points a label to the given begCoordinate, midCoordinate and endCoordinate (#2666).
@@ -6777,7 +6837,7 @@ static GS::Optional<GS::UniString> RefuseLabelPointsMovedApart (const API_LabelT
 // move of endCoordinate (where the text or symbol sits) or, for a label without a leader line,
 // which sits at its begin point, by the move of begCoordinate. Then only the mid point of a leader
 // line is set on its own where it must differ from the dragged one (midCoordinate alone); a begin
-// point that would need to be set apart from the drag was refused by RefuseLabelPointsMovedApart.
+// point that is not moved with the drag is written by RepointLeaderLabel instead.
 // The label is read back, and when a
 // given point is not where it was asked for, the label is put back where it was and the error is returned. moved tells whether
 // the label is in another place afterwards.
@@ -6790,6 +6850,9 @@ static GS::Optional<GS::UniString> MoveLabelToCoordinates (const API_Guid& label
         return GS::UniString ("The label could not be read before moving it.");
     }
     const API_LabelType& label = original.label;
+    if (label.hasLeaderLine && !IsWholeLeaderLabelMove (label, begCOS, midCOS, endCOS)) {
+        return RepointLeaderLabel (original, begCOS, midCOS, endCOS, moved);
+    }
 
     API_Vector3D moveVector = {};
     if (!label.hasLeaderLine && begCOS != nullptr) {
@@ -6999,11 +7062,6 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
             // midCoordinate alone would move nothing: refused, not answered with success.
             if (!element.label.hasLeaderLine && midCOS != nullptr && begCOS == nullptr && endCOS == nullptr) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "A label without a leader line has no mid point of its own: move it with begCoordinate or endCoordinate."));
-                continue;
-            }
-            const GS::Optional<GS::UniString> pointsMovedApart = RefuseLabelPointsMovedApart (element.label, begCOS, midCOS, endCOS);
-            if (pointsMovedApart.HasValue ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, *pointsMovedApart));
                 continue;
             }
 
@@ -10884,7 +10942,7 @@ GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_
 // dimensions, floor plan dimensions and hatches (API_NoteType) and Archicad refuses on level
 // dimensions (#3059). A level dimension text takes textAngle, opaque, frame, backgroundPen and framePen.
 static const char* const LevelDimensionTextBoxRefusedKeys[] = {
-    "layerId", "justification", "anchorRow", "anchorPoint", "anchorAtTextEnd", "leaderPen", "leaderLineTypeId",
+    "layerId", "justification", "anchorRow", "anchorPoint", "useLeaderLine", "anchorAtTextEnd", "leaderPen", "leaderLineTypeId",
     "leaderShape", "arrowType", "arrowVisible", "arrowPen", "arrowSize"
 };
 
@@ -11342,7 +11400,7 @@ static const char* AngleDimensionSettingsSchemaProperties = R"(
                     },
                     "textBox": {
                         "$ref": "#/DimensionNote",
-                        "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. The DevKit attaches a leader line to the end of the text only on a text with a leader line (API_NoteType useLeaderLine), which these settings do not set: on Archicad 28 and 30 an angle dimension kept no anchorAtTextEnd, and the item fails naming it (#3852). Optional parameter."
+                        "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. useLeaderLine gives the text a leader line; anchorAtTextEnd takes effect only on a text with one (API_NoteType useLeaderLine): on Archicad 28 and 30 an angle dimension text without a leader line kept no anchorAtTextEnd (#3852). The dimension is read back, and a field Archicad did not keep fails the item, naming it. Optional parameter."
                     })";
 
 GS::Optional<GS::UniString> CreateAngleDimensionsCommand::GetInputParametersSchema () const
@@ -11629,6 +11687,7 @@ GS::ObjectState CreateDimensionNoteObjectState (const API_NoteType& note)
     os.Add ("justification", JustificationToString (note.just));
     os.Add ("anchorRow", note.rowAnchor == 1 ? "Last" : "First");
     os.Add ("anchorPoint", LabelAnchorPointToString (note.anchorPoint));
+    os.Add ("useLeaderLine", note.useLeaderLine);
     os.Add ("anchorAtTextEnd", note.anchorAtTextEnd);
     os.Add ("leaderPen", static_cast<Int32> (note.leaderPen));
     os.Add ("leaderLineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, note.leaderLineType)));
@@ -11721,6 +11780,9 @@ GS::Optional<GS::ObjectState> ApplyDimensionNote (const GS::ObjectState& noteOS,
         if (noteMask != nullptr) {
             ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, anchorPoint);
         }
+    }
+    if (noteOS.Get ("useLeaderLine", note.useLeaderLine) && noteMask != nullptr) {
+        ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, useLeaderLine);
     }
     if (noteOS.Get ("anchorAtTextEnd", note.anchorAtTextEnd) && noteMask != nullptr) {
         ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, anchorAtTextEnd);
@@ -11819,6 +11881,7 @@ GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_
     check ("justification", got.just != wanted.just);
     check ("anchorRow", got.rowAnchor != wanted.rowAnchor);
     check ("anchorPoint", got.anchorPoint != wanted.anchorPoint);
+    check ("useLeaderLine", got.useLeaderLine != wanted.useLeaderLine);
     check ("anchorAtTextEnd", got.anchorAtTextEnd != wanted.anchorAtTextEnd);
     check ("leaderPen", got.leaderPen != wanted.leaderPen);
     check ("leaderLineTypeId", got.leaderLineType != wanted.leaderLineType);
@@ -11828,6 +11891,38 @@ GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_
     check ("arrowPen", got.arrowData.arrowPen != wanted.arrowData.arrowPen);
     check ("arrowSize", std::abs (got.arrowData.arrowSize - wanted.arrowData.arrowSize) > tolerance);
     return notKept;
+}
+
+GS::UniString CompareWrittenDimensionNoteFields (const API_NoteType& noteMask, const API_NoteType& before, const API_NoteType& after, const GS::UniString& path)
+{
+    GS::UniString differs;
+    const auto add = [&] (const char* name, bool written, bool differ) {
+        if (written && differ) {
+            differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + path + "." + name;
+        }
+    };
+    const auto apart = [] (double a, double b) { return std::abs (a - b) > 1e-6; };
+    add ("noteAngle", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, noteAngle), apart (before.noteAngle, after.noteAngle));
+    add ("noteSize", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, noteSize), apart (before.noteSize, after.noteSize));
+    add ("notePen", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, notePen), before.notePen != after.notePen);
+    add ("opaque", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, opaque), before.opaque != after.opaque);
+    add ("frame", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, frame), before.frame != after.frame);
+    add ("backgroundPen", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, backgroundPen), before.backgroundPen != after.backgroundPen);
+    add ("framePen", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, framePen), before.framePen != after.framePen);
+    add ("just", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, just), before.just != after.just);
+    add ("rowAnchor", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, rowAnchor), before.rowAnchor != after.rowAnchor);
+    add ("anchorPoint", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, anchorPoint), before.anchorPoint != after.anchorPoint);
+    add ("useLeaderLine", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, useLeaderLine), before.useLeaderLine != after.useLeaderLine);
+    add ("anchorAtTextEnd", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, anchorAtTextEnd), before.anchorAtTextEnd != after.anchorAtTextEnd);
+    add ("leaderPen", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, leaderPen), before.leaderPen != after.leaderPen);
+    add ("leaderLineType", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, leaderLineType), before.leaderLineType != after.leaderLineType);
+    add ("leaderShape", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, leaderShape), before.leaderShape != after.leaderShape);
+    add ("arrowData.arrowType", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, arrowData.arrowType), before.arrowData.arrowType != after.arrowData.arrowType);
+    add ("arrowData.arrowPen", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, arrowData.arrowPen), before.arrowData.arrowPen != after.arrowData.arrowPen);
+    add ("arrowData.arrowSize", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, arrowData.arrowSize), apart (before.arrowData.arrowSize, after.arrowData.arrowSize));
+    add ("arrowVisible", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, arrowData.arrowPen) || ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, arrowData.arrowType),
+        GetNoteArrowVisible (before) != GetNoteArrowVisible (after));
+    return differs;
 }
 
 void AddAngleDimensionSettingsDetails (const API_AngleDimensionType& angleDimension, GS::ObjectState& details)
@@ -12185,6 +12280,8 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
                 executionResults (CreateFailedExecutionResult (APIERR_BADID, "Element is not an Angle Dimension."));
                 continue;
             }
+            // The dimension as it was, put back when an item fails after it was changed.
+            const API_Element original = element;
             if (item.GetFieldCount () <= 1) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "No angle dimension settings to modify."));
                 continue;
@@ -12215,7 +12312,34 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
             }
             const GS::UniString notApplied = GetAngleDimensionSettingsNotKept (item, element.angleDimension, changed.angleDimension, true);
             if (!notApplied.IsEmpty ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply:" + notApplied + "."));
+                const GS::UniString notPutBack = PutElementBack (original, mask, nullptr, 0,
+                    [&mask] (const API_Element& before, const API_Element& after) -> GS::UniString {
+                        const API_AngleDimensionType& b = before.angleDimension;
+                        const API_AngleDimensionType& a = after.angleDimension;
+                        GS::UniString differs;
+                        const auto add = [&] (const char* name, bool written, bool differ) {
+                            if (written && differ) {
+                                differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + name;
+                            }
+                        };
+                        add ("smallArc", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, smallArc), b.smallArc != a.smallArc);
+                        add ("pen", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, linPen), b.linPen != a.linPen);
+                        add ("onlyDimensionText", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, onlyDimensionText), b.onlyDimensionText != a.onlyDimensionText);
+                        add ("textPosition", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, textPos), b.textPos != a.textPos);
+                        add ("textDirection", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, textWay), b.textWay != a.textWay);
+                        add ("witnessForm", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, witnessForm), b.witnessForm != a.witnessForm);
+                        add ("witnessValue", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, witnessVal), std::abs (b.witnessVal - a.witnessVal) > 1e-6);
+                        add ("marker.type", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerType), b.markerData.markerType != a.markerData.markerType);
+                        add ("marker.pen", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerPen), b.markerData.markerPen != a.markerData.markerPen);
+                        add ("marker.size", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerSize), std::abs (b.markerData.markerSize - a.markerData.markerSize) > 1e-6);
+                        const GS::UniString note = CompareWrittenDimensionNoteFields (mask.angleDimension.note, b.note, a.note, "textBox");
+                        if (!note.IsEmpty ()) {
+                            differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + note;
+                        }
+                        return differs;
+                    });
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply:" + notApplied + "." +
+                    (notPutBack.IsEmpty () ? GS::UniString (" The angle dimension was put back as it was.") : " The angle dimension was not put back as it was: " + notPutBack + ".")));
                 continue;
             }
 
