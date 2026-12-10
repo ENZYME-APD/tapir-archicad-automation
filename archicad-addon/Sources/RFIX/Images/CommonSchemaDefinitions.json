@@ -26348,7 +26348,7 @@
     },
     "LabelSymbolStyleSettableDetails": {
         "type": "object",
-        "description": "Every user-configurable style setting specific to a Symbol-class Label: the top-level API_LabelType fields documented as 'for symbol labels only', and the pens and attributes of the symbol itself (API_LabelType::u.symbol, with the keys an Object has for them; ModifyLabels fails the item, naming the keys, when one of these reads back other than written). Shared by CreateLabels ('symbolStyle'), ModifyLabels ('symbolStyle'), and the Get response.",
+        "description": "Every user-configurable style setting specific to a Symbol-class Label: the top-level API_LabelType fields documented as 'for symbol labels only', and the pens, attributes, placement and size of the symbol itself (API_LabelType::u.symbol, with the keys an Object has for them; CreateLabels and ModifyLabels read the label back and fail the item, naming the keys, when one of these reads back other than written, and ModifyLabels then puts the label back as it was). Shared by CreateLabels ('symbolStyle'), ModifyLabels ('symbolStyle'), and the Get response.",
         "properties": {
             "textWay": { "$ref": "#/LabelTextDirection", "description": "The same setting as the label's own textWay, kept here for a Symbol label. Give it in one of the two places only." },
             "fontIndex": { "type": "integer", "description": "Font attribute index." },
@@ -26375,7 +26375,19 @@
             "useObjectPens": { "type": "boolean", "description": "Use the pens defined in the label's library part instead of 'pen'." },
             "useObjectLineTypes": { "type": "boolean", "description": "Use the line types defined in the label's library part instead of 'lineTypeId'." },
             "useObjectMaterials": { "type": "boolean", "description": "Use the surfaces defined in the label's library part instead of 'surfaceId'." },
-            "useObjectSectionAttributes": { "type": "boolean", "description": "Use the section attributes defined in the label's library part instead of 'sectionFillId'/'sectionFillPen'/'sectionFillBackgroundPen'/'sectionContourPen'." }
+            "useObjectSectionAttributes": { "type": "boolean", "description": "Use the section attributes defined in the label's library part instead of 'sectionFillId'/'sectionFillPen'/'sectionFillBackgroundPen'/'sectionContourPen'." },
+            "reflected": { "type": "boolean", "description": "The label symbol is mirrored (API_LabelType::u.symbol.reflected)." },
+            "useFixSize": { "type": "boolean", "description": "xRatio and yRatio hold the symbol's size itself, in metres, instead of factors of the library part's own A and B (API_LabelType::u.symbol.useXYFixSize)." },
+            "fixPoint": { "type": "integer", "description": "0-based index of the symbol's hotspot kept fixed when it is resized (raw API_LabelType::u.symbol.fixPoint value, not 1-based). Archicad keeps it as given, and a later change of the label's symbol (its level, for one) may set it back to 0." },
+            "angle": { "type": "number", "description": "Rotation of the label symbol, in radians (API_LabelType::u.symbol.angle)." },
+            "level": { "type": "number", "description": "Base height of the label symbol from its story's level, in metres (API_LabelType::u.symbol.level)." },
+            "xRatio": { "type": "number", "description": "Size of the label symbol in its X direction (API_LabelType::u.symbol.xRatio): a factor of the library part's own A, or with useFixSize true the width itself, in metres." },
+            "yRatio": { "type": "number", "description": "Size of the label symbol in its Y direction (API_LabelType::u.symbol.yRatio): a factor of the library part's own B, or with useFixSize true the height itself, in metres." },
+            "offset": { "$ref": "#/Coordinate2D", "description": "Offset of the label symbol's origin from its insertion point, in metres (API_LabelType::u.symbol.offset). Archicad does not keep it on a label: written with ACAPI_Element_Change or ACAPI_Element_ChangeParameters it reads back 0/0, so CreateLabels and ModifyLabels fail an item that gives another offset than the label has, naming it, and ModifyLabels puts the label back as it was. GetDetailsOfElements returns the offset the label has." },
+            "useFixedAngle": { "type": "boolean", "description": "The label symbol keeps a fixed angle (API_LabelType::u.symbol.fixedAngle)." },
+            "visibility": { "$ref": "#/StoryVisibility", "description": "The stories the label symbol is shown on (API_LabelType::u.symbol.visibility), as an Object has it. All five fields are written; the ones not given keep their values." },
+            "isAutoOnStoryVisibility": { "type": "boolean", "description": "The symbol's story visibility follows its vertical extent, 'All Relevant Stories' (API_LabelType::u.symbol.isAutoOnStoryVisibility). Archicad keeps it turned on, but not turned off again (it reads back true after ACAPI_Element_Change and ACAPI_Element_ChangeParameters), so false on a label that has it fails the item, and ModifyLabels puts the label back as it was." },
+            "linkToSettings": { "$ref": "#/LinkToSettings", "description": "The link of the label symbol to its home story (API_LabelType::u.symbol.linkToSettings). Archicad does not keep another link on a label (ACAPI_Element_Change and ACAPI_Element_ChangeParameters leave it as it was), so CreateLabels and ModifyLabels fail an item that changes it, and ModifyLabels puts the label back as it was." }
         },
         "additionalProperties": false
     },

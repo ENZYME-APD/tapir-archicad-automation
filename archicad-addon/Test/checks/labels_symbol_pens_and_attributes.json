@@ -1,7 +1,22 @@
 {
-  "title": "CreateLabels and ModifyLabels write the pens, line type, surface, section fill and 'use the library part's' switches of a Symbol label's symbol, and GetDetailsOfElements reads them back (#3672)",
+  "title": "CreateLabels and ModifyLabels write the pens, line type, surface, section fill and 'use the library part's' switches of a Symbol label's symbol, and GetDetailsOfElements reads them back (#3672, #3690)",
   "minTapir": "2.2.1",
   "steps": [
+    {
+      "id": "the check's own label library part, under the Label subtype (by main GUID)",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          { "name": "Tapir Check Label 3672 Pens", "parentId": "BDB8C3EE-4019-46C8-91D0-7A8DE0A5EC6D", "type": "Label",
+            "path": "TapirCheckLabel3672/Tapir Check Label 3672 Pens.gsm", "a": 1.0, "b": 0.5, "script2D": "RECT2 0, 0, A, B" }
+        ]
+      },
+      "expect": [
+        { "path": "libraryParts[0].path", "exists": true, "name": "label part created" }
+      ],
+      "stopOnFail": true
+    },
     {
       "id": "line types",
       "command": "GetAttributesByType",
@@ -33,12 +48,12 @@
       ]
     },
     {
-      "id": "[symbol label from the Label tool default, with its pens and attributes]",
+      "id": "[symbol label of the check's own part, with its pens and attributes]",
       "command": "CreateLabels",
       "stopOnFail": true,
       "params": {
         "labelsData": [
-          { "labelClass": "Symbol",
+          { "labelClass": "Symbol", "libraryPartName": "Tapir Check Label 3672 Pens",
             "begCoordinate": { "x": 1700, "y": 1700 }, "midCoordinate": { "x": 1701, "y": 1701 }, "endCoordinate": { "x": 1703, "y": 1701 },
             "symbolStyle": {
               "pen": 5, "lineTypeId": { "guid": "${line1}" }, "surfaceId": { "guid": "${surface1}" }, "sectionFillId": { "guid": "${fill1}" },
@@ -50,7 +65,7 @@
       "save": { "label": "elements[0].elementId.guid" },
       "expect": [
         { "path": "elements", "len": 1, "name": "one result per label" },
-        { "path": "elements[0].elementId.guid", "exists": true, "name": "symbol label created (fails when the template's Label tool default is a Text label)" }
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "symbol label created, also when the Label tool default is a Text label" }
       ]
     },
     {

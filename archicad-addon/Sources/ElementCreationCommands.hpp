@@ -600,6 +600,9 @@ GS::Optional<GS::ObjectState> ApplyLabelSymbolStyleSettableDetails (const GS::Ob
 // from the value written, 'wanted', as a space-separated list of their keys; empty when every one
 // took effect.
 GS::UniString LabelSymbolStyleFieldsNotApplied (const GS::ObjectState& symbolStyle, const API_LabelType& wanted, const API_LabelType& got);
+// The fields symbolStyle gives (the symbol's and the label's own) that differ between a label as it
+// was and as read back after it was put back, for PutElementBack; empty when all are as before.
+GS::UniString LabelSymbolStylePutBackDifferences (const GS::ObjectState& symbolStyle, const API_LabelType& before, const API_LabelType& after);
 
 // Adds "textWay", the label's text direction (API_LabelType::textWay), for either label class.
 void AddLabelTextWay (GS::ObjectState& os, const API_LabelType& label);
