@@ -84,6 +84,14 @@
         '设置楼梯的左右边界或行走线（自定义轮廓，或不在梯段中间的行走线）',
     'Archicad lays them out from the baseline and the flight width: change the baseline with <a href="../archicad-addon/#RecreateStairs">RecreateStairs</a> or the flight width with <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a>. The walking line stays in the middle of the flight. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'Archicad 根据基线和梯段宽度生成它们：用 <a href="../archicad-addon/#RecreateStairs">RecreateStairs</a> 更改基线，或用 <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> 更改梯段宽度。行走线始终位于梯段中间。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 可以读取它们。',
+    'Show the stair numbering or the UP/DOWN text in the reflected ceiling plan display of a stair':
+        '在楼梯的反射天花平面图显示中显示编号或 UP/DOWN 文本',
+    'Set them in the stair settings in Archicad. <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> answers an error that names the setting Archicad kept and puts the stair back as it was, and <a href="../archicad-addon/#CreateStairs">CreateStairs</a> refuses such a new stair; the break line and the floor plan display are written.':
+        '请在 Archicad 的楼梯设置中设置。<a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> 会返回一个错误，指出 Archicad 保留的设置，并将楼梯恢复原样；折断线和平面图显示会被写入。<a href="../archicad-addon/#CreateStairs">CreateStairs</a> 会拒绝这样的新楼梯。',
+    'Turn off the finishes of a stair (finishVisible false)':
+        '关闭楼梯的饰面（finishVisible false）',
+    'Hide the treads and risers of each part with visible false in treads and risers of <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a>; the stair keeps finishVisible true. <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> with finishVisible false answers an error and puts the stair back as it was, and <a href="../archicad-addon/#CreateStairs">CreateStairs</a> refuses such a new stair.':
+        '用 <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> 的 treads 和 risers 中的 visible false 隐藏每个部分的踏板和踢板；楼梯保持 finishVisible true。带 finishVisible false 的 <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> 会返回错误并将楼梯恢复原样。<a href="../archicad-addon/#CreateStairs">CreateStairs</a> 会拒绝这样的新楼梯。',
     'Set a label’s optimised position, “use text pen as uniform pen” of a symbol label, or a perpendicular text direction':
         '设置标签的优化位置、符号标签的“use text pen as uniform pen”，或垂直的文字方向',
     'Set the text direction (parallel, horizontal, vertical or a custom angle) with textWay in <a href="../archicad-addon/#CreateLabels">CreateLabels</a> and <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a>. When the symbol label’s library part has a parameter for the other two, set it with <a href="../archicad-addon/#SetGDLParametersOfElements">SetGDLParametersOfElements</a>; otherwise set them in the Label tool settings or a favorite, and create the labels with favoriteName.':
