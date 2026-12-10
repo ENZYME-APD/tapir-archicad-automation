@@ -32548,7 +32548,7 @@ GS::Optional<GS::UniString> ModifyDetailMarkersCommand::GetInputParametersSchema
                             "description": "Optional arcs of the new boundary, with indices into clipPolygon.",
                             "items": { "$ref": "#/PolyArc" }
                         },
-                        "penIndex": { "type": "integer", "minimum": 1, "maximum": 255, "description": "The new pen of the boundary (API_DetailType::pen)." },
+                        "penIndex": { "type": "integer", "minimum": 1, "maximum": 255, "description": "The new pen of the boundary (API_DetailType::pen). Archicad 26, 29 and 30 read the marker symbol's pen as the marker's pen and keep no other through ACAPI_Element_Change or ACAPI_Element_ChangeParameters, so the item fails and everything it changed is put back as it was." },
                         "lineTypeIndex": { "type": "integer", "minimum": 1, "description": "Attribute index of the new line type of the boundary (API_DetailType::ltypeInd)." },
                         "angle": { "type": "number", "description": "The new rotation of the marker symbol, in radians (API_DetailType::angle)." },
                         "isHorizontalMarker": { "type": "boolean", "description": "Whether the marker symbol is always horizontal (API_DetailType::horizontalMarker)." },
@@ -32652,54 +32652,164 @@ GS::ObjectState ModifyDetailMarkersCommand::Execute (const GS::ObjectState& para
                 }
             }
 
+            // What the item changes is read first, so a refused item can be put back as it was: the
+            // marker, its clip polygon (memo) and its marker symbol. Nothing is changed when one of
+            // them cannot be read.
+            const API_Element original = element;
+            API_ElementMemo originalMemo = {};
+            const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
+            if (hasClipPolygon && ACAPI_Element_GetMemo (element.header.guid, &originalMemo, APIMemoMask_Polygon) != NoError) {
+                results.Push (CreateFailedExecutionResult (APIERR_GENERAL, "The marker was not changed, because its clip polygon could not be read first."));
+                continue;
+            }
+            API_Element originalMarker = {};
+            originalMarker.header.guid = element.detail.markId;
+            if ((hasMarkerPen || hasPen) && (err = ACAPI_Element_Get (&originalMarker)) != NoError) {
+                results.Push (CreateFailedExecutionResult (err, "The marker was not changed, because its marker symbol could not be read first."));
+                continue;
+            }
+
+            API_Element nameIdMask = {};
+            ACAPI_ELEMENT_MASK_CLEAR (nameIdMask);
+            API_Element settingsMask = {};
+            ACAPI_ELEMENT_MASK_CLEAR (settingsMask);
+            API_Element markerMask = {};
+            ACAPI_ELEMENT_MASK_CLEAR (markerMask);
+            bool nameIdWritten = false;
+            bool settingsWritten = false;
+            bool markerWritten = false;
+
+            // Puts back everything the item wrote, the marker symbol first (Archicad reads its pen as
+            // the marker's pen), and reads it back. Empty when all reads back as before.
+            const auto putBack = [&] () -> GS::UniString {
+                GS::UniString why;
+                const auto add = [&why] (const GS::UniString& what) {
+                    why += (why.IsEmpty () ? GS::UniString () : GS::UniString ("; ")) + what;
+                };
+                if (markerWritten) {
+                    const GS::UniString markerBack = PutElementBack (originalMarker, markerMask, nullptr, 0,
+                        [] (const API_Element& before, const API_Element& after) {
+                            return before.object.pen == after.object.pen ? GS::UniString ()
+                                : GS::UniString::Printf ("marker symbol pen %d (was %d)", static_cast<int> (after.object.pen), static_cast<int> (before.object.pen));
+                        });
+                    if (!markerBack.IsEmpty ()) {
+                        add ("the marker symbol: " + markerBack);
+                    }
+                }
+                if (settingsWritten) {
+                    const GS::UniString settingsBack = PutElementBack (original, settingsMask, hasClipPolygon ? &originalMemo : nullptr,
+                        hasClipPolygon ? APIMemoMask_Polygon : 0,
+                        [&settingsMask] (const API_Element& before, const API_Element& after) {
+                            GS::UniString differs;
+                            const auto field = [&differs] (bool masked, bool same, const char* name) {
+                                if (masked && !same) {
+                                    differs += GS::UniString (differs.IsEmpty () ? "" : ", ") + name;
+                                }
+                            };
+                            field (ACAPI_ELEMENT_MASK_CHECK (settingsMask, API_DetailType, pen), before.detail.pen == after.detail.pen, "penIndex");
+                            field (ACAPI_ELEMENT_MASK_CHECK (settingsMask, API_DetailType, ltypeInd), before.detail.ltypeInd == after.detail.ltypeInd, "lineTypeIndex");
+                            field (ACAPI_ELEMENT_MASK_CHECK (settingsMask, API_DetailType, angle), IsSameDirection (before.detail.angle, after.detail.angle), "angle");
+                            field (ACAPI_ELEMENT_MASK_CHECK (settingsMask, API_DetailType, horizontalMarker), before.detail.horizontalMarker == after.detail.horizontalMarker, "isHorizontalMarker");
+                            field (ACAPI_ELEMENT_MASK_CHECK (settingsMask, API_DetailType, constructionElementsOnly), before.detail.constructionElementsOnly == after.detail.constructionElementsOnly, "constructionElementsOnly");
+                            field (ACAPI_ELEMENT_MASK_CHECK (settingsMask, API_DetailType, poly), before.detail.poly.nCoords == after.detail.poly.nCoords, "clipPolygon");
+                            return differs;
+                        },
+                        [] (const API_ElementMemo& before, const API_ElementMemo& after) {
+                            const GSSize nBefore = before.coords != nullptr ? BMGetHandleSize (reinterpret_cast<GSHandle> (before.coords)) / sizeof (API_Coord) : 0;
+                            const GSSize nAfter = after.coords != nullptr ? BMGetHandleSize (reinterpret_cast<GSHandle> (after.coords)) / sizeof (API_Coord) : 0;
+                            if (nBefore != nAfter) {
+                                return GS::UniString ("clipPolygon");
+                            }
+                            for (GSSize i = 1; i < nBefore; ++i) {
+                                if (std::abs ((*before.coords)[i].x - (*after.coords)[i].x) > 1e-6 || std::abs ((*before.coords)[i].y - (*after.coords)[i].y) > 1e-6) {
+                                    return GS::UniString ("clipPolygon");
+                                }
+                            }
+                            return GS::UniString ();
+                        });
+                    if (!settingsBack.IsEmpty ()) {
+                        add (settingsBack);
+                    }
+                }
+                if (nameIdWritten) {
+                    // ACAPI_Element_Change takes no name or ID (see below), so they go back as they were written.
+                    API_Element restored = original;
+                    API_Element readBack = {};
+                    readBack.header.guid = original.header.guid;
+                    GS::UniString nameBefore, idBefore, nameAfter, idAfter;
+                    GetDetailMarkerNameAndId (original, nameBefore, idBefore);
+                    if (ACAPI_Element_ChangeParameters ({ original.header.guid }, &restored, nullptr, &nameIdMask) != NoError || ACAPI_Element_Get (&readBack) != NoError) {
+                        add ("the name and ID could not be written back and read");
+                    } else {
+                        GetDetailMarkerNameAndId (readBack, nameAfter, idAfter);
+                        if (nameAfter != nameBefore || idAfter != idBefore) {
+                            add ("the name or ID reads back different from before");
+                        }
+                    }
+                }
+                return why;
+            };
+            const auto refuse = [&] (GSErrCode code, const GS::UniString& what) {
+                const GS::UniString back = putBack ();
+                results.Push (CreateFailedExecutionResult (code, what + (back.IsEmpty () ? GS::UniString (" The marker was put back as it was.")
+                                                                                          : " The marker was not put back as it was: " + back + ".")));
+            };
+
             if (hasName || hasId) {
-                API_Element mask = {};
-                ACAPI_ELEMENT_MASK_CLEAR (mask);
                 if (hasName) {
                     CopyToDetailString (element.detail.detailName, name);
-                    ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, detailName);
+                    ACAPI_ELEMENT_MASK_SET (nameIdMask, API_DetailType, detailName);
                 }
                 if (hasId) {
                     CopyToDetailString (element.detail.detailIdStr, id);
-                    ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, detailIdStr);
+                    ACAPI_ELEMENT_MASK_SET (nameIdMask, API_DetailType, detailIdStr);
                 }
                 // As for sections, ACAPI_Element_Change takes no name or ID; the DevKit's
                 // Element_Test changes the ID of Details and Worksheets with ChangeParameters.
-                err = ACAPI_Element_ChangeParameters ({element.header.guid}, &element, nullptr, &mask);
+                nameIdWritten = true;
+                err = ACAPI_Element_ChangeParameters ({element.header.guid}, &element, nullptr, &nameIdMask);
                 if (err != NoError) {
-                    results.Push (CreateFailedExecutionResult (err, "Failed to change the name or ID of the marker."));
+                    refuse (err, "Failed to change the name or ID of the marker.");
                     continue;
                 }
             }
 
-            if (hasSettings) {
+            if (hasSettings || hasClipPolygon) {
                 // The fields the DevKit's Element_Test changes on Details and Worksheets with ACAPI_Element_Change
-                // (Do_Detail_Edit, constructionElementsOnly included).
-                API_Element mask = {};
-                ACAPI_ELEMENT_MASK_CLEAR (mask);
+                // (Do_Detail_Edit, constructionElementsOnly included), and the clip polygon with its memo.
                 if (hasPen) {
                     element.detail.pen = (short) penIndex;
-                    ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, pen);
+                    ACAPI_ELEMENT_MASK_SET (settingsMask, API_DetailType, pen);
                 }
                 if (hasLineType) {
                     element.detail.ltypeInd = ACAPI_CreateAttributeIndex (lineTypeIndex);
-                    ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, ltypeInd);
+                    ACAPI_ELEMENT_MASK_SET (settingsMask, API_DetailType, ltypeInd);
                 }
                 if (hasAngle) {
                     element.detail.angle = angle;
-                    ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, angle);
+                    ACAPI_ELEMENT_MASK_SET (settingsMask, API_DetailType, angle);
                 }
                 if (hasHorizontalMarker) {
                     element.detail.horizontalMarker = isHorizontalMarker;
-                    ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, horizontalMarker);
+                    ACAPI_ELEMENT_MASK_SET (settingsMask, API_DetailType, horizontalMarker);
                 }
                 if (hasConstructionElementsOnly) {
                     element.detail.constructionElementsOnly = constructionElementsOnly;
-                    ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, constructionElementsOnly);
+                    ACAPI_ELEMENT_MASK_SET (settingsMask, API_DetailType, constructionElementsOnly);
                 }
-                err = ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+                API_ElementMemo memo = {};
+                const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+                if (hasClipPolygon) {
+                    if (!BuildHatchPolygonMemo (clipPolygon, clipPolygonArcs, {}, element.detail.poly, memo)) {
+                        refuse (APIERR_MEMFULL, "Failed to allocate the clip polygon.");
+                        continue;
+                    }
+                    ACAPI_ELEMENT_MASK_SET (settingsMask, API_DetailType, poly);
+                }
+                settingsWritten = true;
+                err = ACAPI_Element_Change (&element, &settingsMask, hasClipPolygon ? &memo : nullptr, hasClipPolygon ? APIMemoMask_Polygon : 0, true);
                 if (err != NoError) {
-                    results.Push (CreateFailedExecutionResult (err, "Failed to change the pen, line type, angle, marker orientation or 'Copy construction elements only' of the marker."));
+                    refuse (err, "Failed to change the pen, line type, angle, marker orientation, 'Copy construction elements only' or clip polygon of the marker.");
                     continue;
                 }
             }
@@ -32707,37 +32817,13 @@ GS::ObjectState ModifyDetailMarkersCommand::Execute (const GS::ObjectState& para
             if (hasMarkerPen) {
                 // The marker symbol is a placed library part of its own (markId); the DevKit's
                 // Element_Test changes its pen as an API_ObjectType.
-                API_Element markerElement = {};
-                markerElement.header.guid = element.detail.markId;
-                err = ACAPI_Element_Get (&markerElement);
-                if (err != NoError) {
-                    results.Push (CreateFailedExecutionResult (err, "Failed to load the marker symbol."));
-                    continue;
-                }
-                API_Element markerMask = {};
-                ACAPI_ELEMENT_MASK_CLEAR (markerMask);
+                API_Element markerElement = originalMarker;
                 markerElement.object.pen = (short) markerPenIndex;
                 ACAPI_ELEMENT_MASK_SET (markerMask, API_ObjectType, pen);
+                markerWritten = true;
                 err = ACAPI_Element_Change (&markerElement, &markerMask, nullptr, 0, true);
                 if (err != NoError) {
-                    results.Push (CreateFailedExecutionResult (err, "Failed to change the pen of the marker symbol."));
-                    continue;
-                }
-            }
-
-            if (hasClipPolygon) {
-                API_ElementMemo memo = {};
-                const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-                if (!BuildHatchPolygonMemo (clipPolygon, clipPolygonArcs, {}, element.detail.poly, memo)) {
-                    results.Push (CreateFailedExecutionResult (APIERR_MEMFULL, "Failed to allocate the clip polygon."));
-                    continue;
-                }
-                API_Element mask = {};
-                ACAPI_ELEMENT_MASK_CLEAR (mask);
-                ACAPI_ELEMENT_MASK_SET (mask, API_DetailType, poly);
-                err = ACAPI_Element_Change (&element, &mask, &memo, APIMemoMask_Polygon, true);
-                if (err != NoError) {
-                    results.Push (CreateFailedExecutionResult (err, "Failed to change the clip polygon of the marker."));
+                    refuse (err, "Failed to change the pen of the marker symbol.");
                     continue;
                 }
             }
@@ -32747,36 +32833,43 @@ GS::ObjectState ModifyDetailMarkersCommand::Execute (const GS::ObjectState& para
             changed.header.guid = element.header.guid;
             err = ACAPI_Element_Get (&changed);
             if (err != NoError) {
-                results.Push (CreateFailedExecutionResult (err, "Failed to read the marker back after the change."));
+                refuse (err, "Failed to read the marker back after the change.");
+                continue;
+            }
+            API_Element changedMarker = {};
+            changedMarker.header.guid = changed.detail.markId;
+            if ((hasMarkerPen || hasPen) && (err = ACAPI_Element_Get (&changedMarker)) != NoError) {
+                refuse (err, "Failed to read the marker symbol back after the change.");
                 continue;
             }
             GS::UniString changedName;
             GS::UniString changedId;
             GetDetailMarkerNameAndId (changed, changedName, changedId);
-            if ((hasName && changedName != GS::UniString (element.detail.detailName)) ||
-                (hasId && changedId != GS::UniString (element.detail.detailIdStr))) {
-                results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not apply the new name or ID."));
-                continue;
-            }
-            if (hasClipPolygon && changed.detail.poly.nCoords != element.detail.poly.nCoords) {
-                results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not apply the new clip polygon."));
-                continue;
-            }
-            if ((hasPen && changed.detail.pen != penIndex) ||
-                (hasLineType && GetAttributeIndex (changed.detail.ltypeInd) != lineTypeIndex) ||
-                (hasAngle && !changed.detail.horizontalMarker && !IsSameDirection (changed.detail.angle, angle)) ||
-                (hasHorizontalMarker && changed.detail.horizontalMarker != isHorizontalMarker) ||
-                (hasConstructionElementsOnly && changed.detail.constructionElementsOnly != constructionElementsOnly)) {
-                results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not apply the new pen, line type, angle, marker orientation or 'Copy construction elements only'."));
-                continue;
-            }
-            if (hasMarkerPen) {
-                API_Element changedMarker = {};
-                changedMarker.header.guid = changed.detail.markId;
-                if (ACAPI_Element_Get (&changedMarker) == NoError && changedMarker.object.pen != markerPenIndex) {
-                    results.Push (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not apply the new pen of the marker symbol."));
-                    continue;
+            GS::UniString notApplied;
+            // Archicad reads the marker symbol's pen as the marker's pen (Archicad 26, 29 and 30), so a
+            // boundary pen is only taken when it reads back and differs from the marker symbol's pen:
+            // the same value tells nothing about the boundary pen.
+            const bool penTaken = changed.detail.pen == penIndex && changedMarker.object.pen != penIndex;
+            const std::pair<bool, const char*> checks[] = {
+                { hasName && changedName != GS::UniString (element.detail.detailName), "name" },
+                { hasId && changedId != GS::UniString (element.detail.detailIdStr), "id" },
+                { hasClipPolygon && changed.detail.poly.nCoords != element.detail.poly.nCoords, "clipPolygon" },
+                { hasPen && !penTaken, "penIndex" },
+                { hasLineType && GetAttributeIndex (changed.detail.ltypeInd) != lineTypeIndex, "lineTypeIndex" },
+                { hasAngle && !changed.detail.horizontalMarker && !IsSameDirection (changed.detail.angle, angle), "angle" },
+                { hasHorizontalMarker && changed.detail.horizontalMarker != isHorizontalMarker, "isHorizontalMarker" },
+                { hasConstructionElementsOnly && changed.detail.constructionElementsOnly != constructionElementsOnly, "constructionElementsOnly" },
+                { hasMarkerPen && changedMarker.object.pen != markerPenIndex, "markerPenIndex" }
+            };
+            for (const auto& check : checks) {
+                if (check.first) {
+                    notApplied += GS::UniString (notApplied.IsEmpty () ? "" : ", ") + check.second;
                 }
+            }
+            if (!notApplied.IsEmpty ()) {
+                refuse (APIERR_REFUSEDPAR, "Archicad did not apply " + notApplied + (hasPen && !penTaken
+                    ? GS::UniString::Printf (" (the marker reads its marker symbol's pen %d as its pen).", static_cast<int> (changedMarker.object.pen)) : GS::UniString (".")));
+                continue;
             }
             results.Push (CreateSuccessfulExecutionResult ());
         }

@@ -31,6 +31,14 @@
     'A camera with a name of its own, or an axonometric camera': '有自己名称的相机，或轴测相机',
     'Name the Camera Set the camera is in. For an axonometric view, set the 3D window with <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a>.':
         '为相机所在的 Camera Set 命名。要得到轴测视图，请用 <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a> 设置 3D 窗口。',
+    'Move a camera, or make it a two-point perspective':
+        '移动相机，或把它设为两点透视',
+    'Place a new camera where it should be with <a href="../archicad-addon/#CreateCameras">CreateCameras</a> and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>; set the two-point perspective in Archicad’s Camera Settings. <a href="../archicad-addon/#ModifyCameras">ModifyCameras</a> changes the height, view cone, roll angle, sun, pen and wait frames of a camera.':
+        '用 <a href="../archicad-addon/#CreateCameras">CreateCameras</a> 在需要的位置放置新相机，并用 <a href="../archicad-addon/#DeleteElements">DeleteElements</a> 删除旧相机；两点透视请在 Archicad 的相机设置中设定。<a href="../archicad-addon/#ModifyCameras">ModifyCameras</a> 可更改相机的高度、视锥、滚转角、太阳、笔和等待帧。',
+    'Rename a Camera Set, or make another Camera Set the active one':
+        '重命名 Camera Set，或让另一个 Camera Set 成为活动的',
+    'Rename it and make it active in Archicad. <a href="../archicad-addon/#CreateCameraSets">CreateCameraSets</a> names a new Camera Set and makes it the active one (<code>isActive</code>).':
+        '请在 Archicad 中重命名并激活它。<a href="../archicad-addon/#CreateCameraSets">CreateCameraSets</a> 为新的 Camera Set 命名并使其成为活动的（<code>isActive</code>）。',
     'Switch a mesh\'s cover fill to the fill of its surface material (Vectorial 3D Hatch)':
         '将网面的覆盖填充切换为其表面材质的填充（矢量 3D 填充图案）',
     'Read it as <code>floorFill.use3DHatching</code> with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and set it in the Mesh Settings dialog.':
@@ -200,6 +208,10 @@
     'Add elements to a revision Change, or remove them from it': '向修订 Change 添加元素，或从中移除元素',
     'Add them in Archicad’s Change Manager; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.':
         '请在 Archicad 的 Change Manager 中添加；<a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> 可以读取元素属于哪些 Change。',
+    'Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID':
+        '设置详图或工作表标记的边界笔，或给它一个元素 ID',
+    'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':
+        '请在 Archicad 的详图或工作表设置中设置笔。<a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> 设置标记符号的笔（<code>markerPenIndex</code>）和参照 ID（<code>id</code>）。',
 
     // Library parts and GDL
     'Library parts and GDL': '库部件与 GDL',

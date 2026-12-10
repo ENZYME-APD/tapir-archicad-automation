@@ -31,6 +31,14 @@
     'A camera with a name of its own, or an axonometric camera': 'Una cámara con nombre propio, o una cámara axonométrica',
     'Name the Camera Set the camera is in. For an axonometric view, set the 3D window with <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a>.':
         'Ponga nombre al Camera Set en el que está la cámara. Para una vista axonométrica, ajuste la ventana 3D con <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a>.',
+    'Move a camera, or make it a two-point perspective':
+        'Mover una cámara o convertirla en una perspectiva de dos puntos',
+    'Place a new camera where it should be with <a href="../archicad-addon/#CreateCameras">CreateCameras</a> and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>; set the two-point perspective in Archicad’s Camera Settings. <a href="../archicad-addon/#ModifyCameras">ModifyCameras</a> changes the height, view cone, roll angle, sun, pen and wait frames of a camera.':
+        'Coloque una cámara nueva donde debe estar con <a href="../archicad-addon/#CreateCameras">CreateCameras</a> y borre la antigua con <a href="../archicad-addon/#DeleteElements">DeleteElements</a>; ajuste la perspectiva de dos puntos en la configuración de cámara de Archicad. <a href="../archicad-addon/#ModifyCameras">ModifyCameras</a> cambia la altura, el cono de visión, el ángulo de giro, el sol, la pluma y los fotogramas de espera de una cámara.',
+    'Rename a Camera Set, or make another Camera Set the active one':
+        'Renombrar un Camera Set o hacer activo otro Camera Set',
+    'Rename it and make it active in Archicad. <a href="../archicad-addon/#CreateCameraSets">CreateCameraSets</a> names a new Camera Set and makes it the active one (<code>isActive</code>).':
+        'Renómbrelo y actívelo en Archicad. <a href="../archicad-addon/#CreateCameraSets">CreateCameraSets</a> da nombre a un Camera Set nuevo y lo hace el activo (<code>isActive</code>).',
     'Switch a mesh\'s cover fill to the fill of its surface material (Vectorial 3D Hatch)':
         'Cambiar el relleno de cubierta de una malla al relleno de su material de superficie (sombreado vectorial 3D)',
     'Read it as <code>floorFill.use3DHatching</code> with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and set it in the Mesh Settings dialog.':
@@ -205,6 +213,10 @@
     'Add elements to a revision Change, or remove them from it': 'Añadir elementos a un Change de revisión, o quitarlos de él',
     'Add them in Archicad’s Change Manager; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.':
         'Añádalos en el Change Manager de Archicad; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> lee a qué Changes pertenece un elemento.',
+    'Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID':
+        'Fijar la pluma del contorno de un marcador de detalle o de hoja de trabajo, o darle un ID de elemento',
+    'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':
+        'Fije la pluma en la configuración de detalle o de hoja de trabajo de Archicad. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> fija la pluma del símbolo del marcador (<code>markerPenIndex</code>) y el ID de referencia (<code>id</code>).',
 
     // Library parts and GDL
     'Library parts and GDL': 'Objetos de biblioteca y GDL',

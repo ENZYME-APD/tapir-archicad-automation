@@ -116,6 +116,20 @@
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2192">#2192</a></td>
                         </tr>
                         <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Move a camera, or make it a two-point perspective</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Place a new camera where it should be with <a href="../archicad-addon/#CreateCameras">CreateCameras</a> and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>; set the two-point perspective in Archicad&rsquo;s Camera Settings. <a href="../archicad-addon/#ModifyCameras">ModifyCameras</a> changes the height, view cone, roll angle, sun, pen and wait frames of a camera.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>ACAPI_Element_Change</code> answers <code>APIERR_BADID</code> for a camera. <code>ACAPI_Element_ChangeParameters</code> with <code>perspCam.persp.pos</code>, <code>target</code>, <code>azimuth</code> and <code>distance</code> in the mask (also a full mask) answers <code>NoError</code> and keeps their x and y, and keeps <code>isTwoPointPersp</code> false, which <code>ACAPI_Element_Create</code> also does (AC26 GER, AC29 INT, AC30 GER and INT).</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2657">#2657</a></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Rename a Camera Set, or make another Camera Set the active one</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Rename it and make it active in Archicad. <a href="../archicad-addon/#CreateCameraSets">CreateCameraSets</a> names a new Camera Set and makes it the active one (<code>isActive</code>).</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>ACAPI_Element_ChangeParameters</code> and <code>ACAPI_Element_Change</code> answer <code>APIERR_BADID</code> for <code>API_CamSetType::name</code> and <code>active</code>; <code>ACAPI_View_Change3DProjectionSets</code> with the set and its camera as <code>actCamSet</code> and <code>camGuid</code> answers <code>NoError</code>, and <code>ACAPI_View_Get3DProjectionSets</code> reads no <code>actCamSet</code> back (AC26 GER, AC29 INT, AC30 GER and INT).</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/3483">#3483</a></td>
+                        </tr>
+                        <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Remove one direction of a trim between two roofs or shells that trim each other</td>
                             <td data-label="Status" data-i18n-attrs="data-label"><span class="pill chg" data-i18n>Workaround</span></td>
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Remove the trim with <a href="../archicad-addon/#RemoveElementTrims">RemoveElementTrims</a>, which removes both directions, then trim the other direction again with <a href="../archicad-addon/#TrimElements">TrimElements</a>.</td>
@@ -656,6 +670,13 @@
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Add them in Archicad&rsquo;s Change Manager; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.</td>
                             <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label"><code>ACAPI_Revision_GetRVMElemChangeIds</code> (<code>APIDb_GetRVMElemChangeIdsID</code> in AC25&ndash;AC26) only reads the Changes of an element; no function writes them (AC25&ndash;AC30).</td>
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2658">#2658</a></td>
+                        </tr>
+                        <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Set the pen in Archicad&rsquo;s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol&rsquo;s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label">After <code>ACAPI_Element_Change</code> or <code>ACAPI_Element_ChangeParameters</code> with <code>API_DetailType::pen</code> in the mask, <code>pen</code> reads the pen of the marker symbol; <code>ACAPI_Element_ChangeElementInfoString</code> answers <code>APIERR_BADELEMENTTYPE</code> for these markers and the <code>elemInfoString</code> memo part keeps nothing (AC26 GER, AC29 INT, AC30 GER and INT).</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2230">#2230</a></td>
                         </tr>
 
                         <tr>
