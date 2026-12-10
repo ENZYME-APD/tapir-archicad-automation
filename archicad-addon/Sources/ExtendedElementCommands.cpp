@@ -33308,6 +33308,9 @@ GS::Optional<GS::UniString> ModifyRailingsCommand::GetInputParametersSchema () c
                                                 },
                                                 "distribution": {
                                                     "$ref": "#/RailingDistributionChange"
+                                                },
+                                                "baluster": {
+                                                    "$ref": "#/RailingBalusterChange"
                                                 }
                                             },
                                             "additionalProperties": false,
@@ -33318,69 +33321,8 @@ GS::Optional<GS::UniString> ModifyRailingsCommand::GetInputParametersSchema () c
                                     },)"
         R"(
                                     "pattern": {
-                                        "type": "object",
-                                        "description": "Changes to the railing pattern of this segment (API_RailingSegmentType::defPattern), applied after balusterSets: the models of its inner posts, panels and baluster sets and its distribution. The model is written, then the inner posts, panels and baluster sets the railing already has are changed through the railing's memo, and each of them is read back. Archicad 29 does not take a change to a single one of them (innerPosts, panels, balusterSets), and makes every segment of a railing follow the pattern of its first segment: a pattern change of segment 0 reaches every segment, one of another segment is not kept and is reported as a failure (confirmed on Archicad 29 build 5101).",
-                                        "properties": {
-                                            "distribution": {
-                                                "$ref": "#/RailingDistributionChange",
-                                                "description": "How the pattern repeats along the segment (API_RailingPatternType::distribution)."
-                                            },
-                                            "innerPost": {
-                                                "type": "object",
-                                                "description": "The inner post model of the pattern (API_RailingPatternType::defInnerPost).",
-                                                "properties": {
-                                                    "doublePostOffset": {
-                                                        "type": "number",
-                                                        "description": "The offset between the two posts of a double inner post (API_RailingInnerPostType::doublePostOffset)."
-                                                    },
-                                                    "postCount": {
-                                                        "type": "integer",
-                                                        "minimum": 1,
-                                                        "maximum": 2,
-                                                        "description": "The number of posts in each inner post, 1 or 2 (API_RailingInnerPostType::postNum)."
-                                                    },
-                                                    "verticalPosition": {
-                                                        "$ref": "#/RailingVerticalPositionChange"
-                                                    },
-                                                    "horizontalPosition": {
-                                                        "$ref": "#/RailingHorizontalPositionChange"
-                                                    }
-                                                },
-                                                "additionalProperties": false
-                                            },
-                                            "panel": {
-                                                "type": "object",
-                                                "description": "The panel model of the pattern (API_RailingPatternType::defPanel).",
-                                                "properties": {
-                                                    "symbolId": {
-                                                        "type": "string",
-                                                        "description": "The library part the panels are made of (API_RailingPanelType::symbID), as the symbolId GetRailingSegmentPatterns returns in entry.panel or GetDetailsOfElements for a RailingPanel. Only the symbol of a railing panel already in the project is taken, for example one copied from another railing; any other GUID is refused before anything is changed. The panels of the segment are read back, so a symbol Archicad does not take is reported as a failure. Untested in Archicad (#2447)."
-                                                    },
-                                                    "visible": {
-                                                        "type": "boolean",
-                                                        "description": "Whether the panels are shown (API_RailingPanelType::visible)."
-                                                    },
-                                                    "frame": {
-                                                        "$ref": "#/RailingFrameChange"
-                                                    }
-                                                },
-                                                "additionalProperties": false
-                                            },
-                                            "balusterSet": {
-                                                "type": "object",
-                                                "description": "The baluster set model of the pattern (API_RailingPatternType::defBalusterSet).",
-                                                "properties": {
-                                                    "frame": {
-                                                        "$ref": "#/RailingFrameChange"
-                                                    },
-                                                    "distribution": {
-                                                        "$ref": "#/RailingDistributionChange"
-                                                    }
-                                                },
-                                                "additionalProperties": false
-                                            }
-                                        },
-                                        "additionalProperties": false
+                                        "$ref": "#/RailingPatternChange",
+                                        "description": "Changes to the railing pattern of this segment (API_RailingSegmentType::defPattern), applied after balusterSets: the models of its inner posts, panels and baluster sets and its distribution. The model is written, then the inner posts, panels and baluster sets the railing already has are changed through the railing's memo, and each of them is read back. Archicad 29 does not take a change to a single one of them (innerPosts, panels, balusterSets), and makes every segment of a railing follow the pattern of its first segment: a pattern change of segment 0 reaches every segment, one of another segment is not kept and is reported as a failure (confirmed on Archicad 29 build 5101)."
                                     }
                                 },
                                 "additionalProperties": false,
@@ -33558,14 +33500,18 @@ struct RailingPartChange {
     GS::Optional<API_PatternAlignID>    distributionAlignment;
     GS::Optional<double>                distributionLength;
     GS::Optional<UInt32>                patternAmount;
-    GS::Optional<API_Guid>              symbolId;   // the panel model of a pattern only (API_RailingPanelType::symbID, #2447)
+    GS::Optional<API_Guid>              symbolId;   // the panel and inner post models of a pattern only (symbID, #2447)
+    GS::Optional<API_Guid>              balusterSymbolId;       // the baluster of a baluster set (API_RailingBalusterSetType::defBaluster)
+    GS::Optional<double>                balusterPosition;
+    GS::Optional<bool>                  balusterIsStretchable;
 
     bool HasFields () const
     {
         return visible.HasValue () || doublePostOffset.HasValue () || postCount.HasValue () || bottomRailIndex.HasValue () || topRailIndex.HasValue () ||
             horizontalPosition.HasValue () || isStretchable.HasValue () || lateralOffset.HasValue () || topOffset.HasValue () || bottomOffset.HasValue () ||
             beginOffset.HasValue () || endOffset.HasValue () || distributionType.HasValue () || distributionAlignment.HasValue () ||
-            distributionLength.HasValue () || patternAmount.HasValue () || symbolId.HasValue ();
+            distributionLength.HasValue () || patternAmount.HasValue () || symbolId.HasValue () || balusterSymbolId.HasValue () ||
+            balusterPosition.HasValue () || balusterIsStretchable.HasValue ();
     }
 };
 
@@ -33658,11 +33604,11 @@ GS::Optional<GS::UniString> ReadRailingDistributionChange (const GS::ObjectState
 
 // Reads the fields of one post, inner post, panel or baluster set change (an item of a list, or the
 // model of a pattern or node) into change, whose kind is set. symbolId is only read for the panel
-// model of a pattern (acceptsSymbol). Returns an error text, or nothing.
+// and inner post models of a pattern (acceptsSymbol). Returns an error text, or nothing.
 GS::Optional<GS::UniString> ReadRailingPartFields (const GS::ObjectState& partEntry, const GS::UniString& prefix, RailingPartChange& change, bool acceptsSymbol = false)
 {
     const RailingPartKind kind = change.kind;
-    if (acceptsSymbol && kind == RailingPartKind::Panel) {
+    if (acceptsSymbol && (kind == RailingPartKind::Panel || kind == RailingPartKind::InnerPost)) {
         GS::UniString symbolId;
         if (partEntry.Get ("symbolId", symbolId)) {
             const API_Guid symbol = APIGuidFromString (symbolId.ToCStr ());
@@ -33739,6 +33685,26 @@ GS::Optional<GS::UniString> ReadRailingPartFields (const GS::ObjectState& partEn
                     return distributionError;
                 }
             }
+            GS::ObjectState baluster;
+            if (partEntry.Get ("baluster", baluster)) {
+                GS::UniString symbolId;
+                if (baluster.Get ("symbolId", symbolId)) {
+                    const API_Guid symbol = APIGuidFromString (symbolId.ToCStr ());
+                    if (symbol == APINULLGuid) {
+                        return GS::UniString (prefix + "baluster.symbolId must be a GUID.");
+                    }
+                    change.balusterSymbolId = symbol;
+                }
+                GS::ObjectState horizontal;
+                if (baluster.Get ("horizontalPosition", horizontal)) {
+                    if (horizontal.Get ("position", value)) {
+                        change.balusterPosition = value;
+                    }
+                    if (horizontal.Get ("isStretchable", flag)) {
+                        change.balusterIsStretchable = flag;
+                    }
+                }
+            }
         }
     }
     if (!change.HasFields ()) {
@@ -33774,10 +33740,11 @@ GS::Optional<GS::UniString> ReadRailingPartChanges (const GS::ObjectState& entry
     return GS::NoValue;
 }
 
-// Reads the "pattern" object of a segment change: the railing pattern of the segment
-// (API_RailingSegmentType::defPattern), from which Archicad generates its inner posts, panels and
-// baluster sets. Returns an error text, or nothing.
-GS::Optional<GS::UniString> ReadRailingPatternChange (const GS::ObjectState& entry, Int32 segmentIndex, GS::Array<RailingPartChange>& parts, GS::Optional<RailingPartChange>& distribution)
+// Reads the "pattern" object of a segment change or of the default segment change: the railing pattern
+// of the segment (API_RailingSegmentType::defPattern), from which Archicad generates its inner posts,
+// panels and baluster sets. owner starts the error texts ("segments: segment 0: ", "defaultSegment: ").
+// Returns an error text, or nothing.
+GS::Optional<GS::UniString> ReadRailingPatternChange (const GS::ObjectState& entry, const GS::UniString& owner, GS::Array<RailingPartChange>& parts, GS::Optional<RailingPartChange>& distribution)
 {
     GS::ObjectState pattern;
     if (!entry.Get ("pattern", pattern)) {
@@ -33793,7 +33760,7 @@ GS::Optional<GS::UniString> ReadRailingPatternChange (const GS::ObjectState& ent
         }
         RailingPartChange change;
         change.kind = model.second;
-        GS::Optional<GS::UniString> fieldError = ReadRailingPartFields (modelEntry, GS::UniString::Printf ("segments: segment %d: pattern.%s: ", static_cast<int> (segmentIndex), model.first), change, true);
+        GS::Optional<GS::UniString> fieldError = ReadRailingPartFields (modelEntry, owner + GS::UniString::Printf ("pattern.%s: ", model.first), change, true);
         if (fieldError.HasValue ()) {
             return fieldError;
         }
@@ -33803,17 +33770,17 @@ GS::Optional<GS::UniString> ReadRailingPatternChange (const GS::ObjectState& ent
     if (pattern.Get ("distribution", distributionEntry)) {
         RailingPartChange change;
         change.kind = RailingPartKind::BalusterSet;
-        GS::Optional<GS::UniString> distributionError = ReadRailingDistributionChange (distributionEntry, GS::UniString::Printf ("segments: segment %d: pattern.distribution: ", static_cast<int> (segmentIndex)), change);
+        GS::Optional<GS::UniString> distributionError = ReadRailingDistributionChange (distributionEntry, owner + "pattern.distribution: ", change);
         if (distributionError.HasValue ()) {
             return distributionError;
         }
         if (!change.HasFields ()) {
-            return GS::UniString::Printf ("segments: segment %d: pattern.distribution: no fields to modify.", static_cast<int> (segmentIndex));
+            return GS::UniString (owner + "pattern.distribution: no fields to modify.");
         }
         distribution = change;
     }
     if (parts.IsEmpty () && !distribution.HasValue ()) {
-        return GS::UniString::Printf ("segments: segment %d: pattern: no fields to modify.", static_cast<int> (segmentIndex));
+        return GS::UniString (owner + "pattern: no fields to modify.");
     }
     return GS::NoValue;
 }
@@ -34148,7 +34115,7 @@ GS::Optional<GS::UniString> ReadRailingSegmentChanges (const GS::ObjectState& it
             }
         }
         if (!railError.HasValue ()) {
-            railError = ReadRailingPatternChange (entry, index, change.patternParts, change.patternDistribution);
+            railError = ReadRailingPatternChange (entry, GS::UniString::Printf ("segments: segment %d: ", static_cast<int> (index)), change.patternParts, change.patternDistribution);
         }
         if (!railError.HasValue ()) {
             railError = ReadRailingSegmentModelsChange (entry, GS::UniString::Printf ("segments: segment %d: ", static_cast<int> (index)), true, change.models);
@@ -34569,6 +34536,10 @@ void ApplyRailingPartChange (API_Element& part, API_Element& mask, const Railing
             }
             break;
         case RailingPartKind::InnerPost:
+            if (change.symbolId.HasValue ()) {
+                part.railingInnerPost.symbID = change.symbolId.Get ();
+                ACAPI_ELEMENT_MASK_SET (mask, API_RailingInnerPostType, symbID);
+            }
             if (change.doublePostOffset.HasValue ()) {
                 part.railingInnerPost.doublePostOffset = change.doublePostOffset.Get ();
                 ACAPI_ELEMENT_MASK_SET (mask, API_RailingInnerPostType, doublePostOffset);
@@ -34677,6 +34648,18 @@ void ApplyRailingPartChange (API_Element& part, API_Element& mask, const Railing
                 part.railingBalusterSet.distribution.patternAmount = change.patternAmount.Get ();
                 ACAPI_ELEMENT_MASK_SET (mask, API_RailingBalusterSetType, distribution.patternAmount);
             }
+            if (change.balusterSymbolId.HasValue ()) {
+                part.railingBalusterSet.defBaluster.symbID = change.balusterSymbolId.Get ();
+                ACAPI_ELEMENT_MASK_SET (mask, API_RailingBalusterSetType, defBaluster.symbID);
+            }
+            if (change.balusterPosition.HasValue ()) {
+                part.railingBalusterSet.defBaluster.horizontalPosition.position = change.balusterPosition.Get ();
+                ACAPI_ELEMENT_MASK_SET (mask, API_RailingBalusterSetType, defBaluster.horizontalPosition.position);
+            }
+            if (change.balusterIsStretchable.HasValue ()) {
+                part.railingBalusterSet.defBaluster.horizontalPosition.isStretchable = change.balusterIsStretchable.Get ();
+                ACAPI_ELEMENT_MASK_SET (mask, API_RailingBalusterSetType, defBaluster.horizontalPosition.isStretchable);
+            }
             break;
     }
     // Archicad reads the mask of a member on its first byte only (ACAPI_ELEMENT_MASK_CHECK), so the
@@ -34719,6 +34702,12 @@ void ApplyRailingPartChange (API_Element& part, API_Element& mask, const Railing
             if (distribution) {
                 ACAPI_ELEMENT_MASK_SET (mask, API_RailingBalusterSetType, distribution);
             }
+            if (change.balusterSymbolId.HasValue () || change.balusterPosition.HasValue () || change.balusterIsStretchable.HasValue ()) {
+                ACAPI_ELEMENT_MASK_SET (mask, API_RailingBalusterSetType, defBaluster);
+            }
+            if (change.balusterPosition.HasValue () || change.balusterIsStretchable.HasValue ()) {
+                ACAPI_ELEMENT_MASK_SET (mask, API_RailingBalusterSetType, defBaluster.horizontalPosition);
+            }
             break;
     }
 }
@@ -34732,6 +34721,181 @@ void CopyRailingModelMask (API_Element& holderMask, size_t modelOffset, const AP
     const char* from = reinterpret_cast<const char*> (&modelMask) + modelSourceOffset;
     for (size_t i = 0; i < modelSize; ++i) {
         to[i] = static_cast<char> (to[i] | from[i]);
+    }
+}
+
+// Writes a pattern change into the pattern of a segment (API_RailingSegmentType::defPattern), of the
+// railing's default segment or of one of its segments, and sets every changed field in mask. Archicad
+// reads the mask of a member on its first byte only, so defPattern, the model and every struct a
+// changed field is in are set too (confirmed on Archicad 29: with defPattern alone, nothing is taken).
+void ApplyRailingPatternChange (API_RailingSegmentType& segment, API_RailingSegmentType& mask, const GS::Array<RailingPartChange>& parts, const GS::Optional<RailingPartChange>& distribution)
+{
+    ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, defPattern);
+    // The first byte of a struct member, the way ACAPI_ELEMENT_MASK_SET sets it.
+    const auto markStruct = [] (auto& structMask) {
+        *reinterpret_cast<char*> (&structMask) = static_cast<char> (0xFF);
+    };
+    const auto setFrame = [&markStruct] (API_RailingFrameData& frame, API_RailingFrameData& frameMask, const RailingPartChange& part) {
+        if (part.lateralOffset.HasValue () || part.topOffset.HasValue () || part.bottomOffset.HasValue () || part.beginOffset.HasValue () ||
+            part.endOffset.HasValue () || part.bottomRailIndex.HasValue () || part.topRailIndex.HasValue ()) {
+            markStruct (frameMask);
+        }
+        if (part.bottomRailIndex.HasValue () || part.topRailIndex.HasValue ()) {
+            markStruct (frameMask.verticalPosition);
+        }
+        if (part.lateralOffset.HasValue ()) {
+            frame.yOffset = part.lateralOffset.Get ();
+            MaskWholeMember (frameMask.yOffset);
+        }
+        if (part.topOffset.HasValue ()) {
+            frame.zTopOffset = part.topOffset.Get ();
+            MaskWholeMember (frameMask.zTopOffset);
+        }
+        if (part.bottomOffset.HasValue ()) {
+            frame.zBottomOffset = part.bottomOffset.Get ();
+            MaskWholeMember (frameMask.zBottomOffset);
+        }
+        if (part.beginOffset.HasValue ()) {
+            frame.xBeginOffset = part.beginOffset.Get ();
+            MaskWholeMember (frameMask.xBeginOffset);
+        }
+        if (part.endOffset.HasValue ()) {
+            frame.xEndOffset = part.endOffset.Get ();
+            MaskWholeMember (frameMask.xEndOffset);
+        }
+        if (part.bottomRailIndex.HasValue ()) {
+            frame.verticalPosition.bottomRailIndex = part.bottomRailIndex.Get ();
+            MaskWholeMember (frameMask.verticalPosition.bottomRailIndex);
+        }
+        if (part.topRailIndex.HasValue ()) {
+            frame.verticalPosition.topRailIndex = part.topRailIndex.Get ();
+            MaskWholeMember (frameMask.verticalPosition.topRailIndex);
+        }
+    };
+    const auto setDistribution = [&markStruct] (API_RailingDistributionData& target, API_RailingDistributionData& targetMask, const RailingPartChange& part) {
+        if (part.distributionType.HasValue () || part.distributionAlignment.HasValue () || part.distributionLength.HasValue () || part.patternAmount.HasValue ()) {
+            markStruct (targetMask);
+        }
+        if (part.distributionType.HasValue ()) {
+            target.type = part.distributionType.Get ();
+            MaskWholeMember (targetMask.type);
+        }
+        if (part.distributionAlignment.HasValue ()) {
+            target.alignment = part.distributionAlignment.Get ();
+            MaskWholeMember (targetMask.alignment);
+        }
+        if (part.distributionLength.HasValue ()) {
+            target.length = part.distributionLength.Get ();
+            MaskWholeMember (targetMask.length);
+        }
+        if (part.patternAmount.HasValue ()) {
+            target.patternAmount = part.patternAmount.Get ();
+            MaskWholeMember (targetMask.patternAmount);
+        }
+    };
+    for (const RailingPartChange& part : parts) {
+        switch (part.kind) {
+            case RailingPartKind::InnerPost:
+                ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, defPattern.defInnerPost);
+                if (part.bottomRailIndex.HasValue () || part.topRailIndex.HasValue ()) {
+                    ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, defPattern.defInnerPost.verticalPosition);
+                }
+                if (part.horizontalPosition.HasValue () || part.isStretchable.HasValue ()) {
+                    ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, defPattern.defInnerPost.horizontalPosition);
+                }
+                if (part.symbolId.HasValue ()) {
+                    segment.defPattern.defInnerPost.symbID = part.symbolId.Get ();
+                    MaskWholeMember (mask.defPattern.defInnerPost.symbID);
+                }
+                if (part.doublePostOffset.HasValue ()) {
+                    segment.defPattern.defInnerPost.doublePostOffset = part.doublePostOffset.Get ();
+                    MaskWholeMember (mask.defPattern.defInnerPost.doublePostOffset);
+                }
+                if (part.postCount.HasValue ()) {
+                    segment.defPattern.defInnerPost.postNum = part.postCount.Get ();
+                    MaskWholeMember (mask.defPattern.defInnerPost.postNum);
+                }
+                if (part.bottomRailIndex.HasValue ()) {
+                    segment.defPattern.defInnerPost.verticalPosition.bottomRailIndex = part.bottomRailIndex.Get ();
+                    MaskWholeMember (mask.defPattern.defInnerPost.verticalPosition.bottomRailIndex);
+                }
+                if (part.topRailIndex.HasValue ()) {
+                    segment.defPattern.defInnerPost.verticalPosition.topRailIndex = part.topRailIndex.Get ();
+                    MaskWholeMember (mask.defPattern.defInnerPost.verticalPosition.topRailIndex);
+                }
+                if (part.horizontalPosition.HasValue ()) {
+                    segment.defPattern.defInnerPost.horizontalPosition.position = part.horizontalPosition.Get ();
+                    MaskWholeMember (mask.defPattern.defInnerPost.horizontalPosition.position);
+                }
+                if (part.isStretchable.HasValue ()) {
+                    segment.defPattern.defInnerPost.horizontalPosition.isStretchable = part.isStretchable.Get ();
+                    MaskWholeMember (mask.defPattern.defInnerPost.horizontalPosition.isStretchable);
+                }
+                break;
+            case RailingPartKind::Panel:
+                ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, defPattern.defPanel);
+                if (part.symbolId.HasValue ()) {
+                    segment.defPattern.defPanel.symbID = part.symbolId.Get ();
+                    MaskWholeMember (mask.defPattern.defPanel.symbID);
+                }
+                if (part.visible.HasValue ()) {
+                    segment.defPattern.defPanel.visible = part.visible.Get ();
+                    MaskWholeMember (mask.defPattern.defPanel.visible);
+                }
+                setFrame (segment.defPattern.defPanel.frame, mask.defPattern.defPanel.frame, part);
+                break;
+            case RailingPartKind::BalusterSet:
+                ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, defPattern.defBalusterSet);
+                if (part.balusterSymbolId.HasValue () || part.balusterPosition.HasValue () || part.balusterIsStretchable.HasValue ()) {
+                    ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, defPattern.defBalusterSet.defBaluster);
+                }
+                if (part.balusterPosition.HasValue () || part.balusterIsStretchable.HasValue ()) {
+                    ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, defPattern.defBalusterSet.defBaluster.horizontalPosition);
+                }
+                setFrame (segment.defPattern.defBalusterSet.frame, mask.defPattern.defBalusterSet.frame, part);
+                setDistribution (segment.defPattern.defBalusterSet.distribution, mask.defPattern.defBalusterSet.distribution, part);
+                if (part.balusterSymbolId.HasValue ()) {
+                    segment.defPattern.defBalusterSet.defBaluster.symbID = part.balusterSymbolId.Get ();
+                    MaskWholeMember (mask.defPattern.defBalusterSet.defBaluster.symbID);
+                }
+                if (part.balusterPosition.HasValue ()) {
+                    segment.defPattern.defBalusterSet.defBaluster.horizontalPosition.position = part.balusterPosition.Get ();
+                    MaskWholeMember (mask.defPattern.defBalusterSet.defBaluster.horizontalPosition.position);
+                }
+                if (part.balusterIsStretchable.HasValue ()) {
+                    segment.defPattern.defBalusterSet.defBaluster.horizontalPosition.isStretchable = part.balusterIsStretchable.Get ();
+                    MaskWholeMember (mask.defPattern.defBalusterSet.defBaluster.horizontalPosition.isStretchable);
+                }
+                break;
+            case RailingPartKind::Post:
+                break;
+        }
+    }
+    if (distribution.HasValue ()) {
+        setDistribution (segment.defPattern.distribution, mask.defPattern.distribution, distribution.Get ());
+    }
+}
+
+void AppendRailingPartNotApplied (GS::UniString& notApplied, UInt32 ownerIndex, const RailingPartChange& change, const API_Element& got, double tolerance, const GS::UniString& whatName);
+
+// Compares the pattern of a segment read back after the command with a pattern change, and appends what
+// differs to notApplied; owner names the segment ("the default segment", "segment 1").
+void AppendRailingPatternNotApplied (GS::UniString& notApplied, const GS::UniString& owner, const GS::Array<RailingPartChange>& parts, const GS::Optional<RailingPartChange>& distribution, const API_RailingPatternType& pattern, double tolerance)
+{
+    for (const RailingPartChange& part : parts) {
+        API_Element got = {};
+        switch (part.kind) {
+            case RailingPartKind::InnerPost:    got.railingInnerPost = pattern.defInnerPost;        break;
+            case RailingPartKind::Panel:        got.railingPanel = pattern.defPanel;                break;
+            case RailingPartKind::BalusterSet:  got.railingBalusterSet = pattern.defBalusterSet;    break;
+            case RailingPartKind::Post:         break;
+        }
+        AppendRailingPartNotApplied (notApplied, 0, part, got, tolerance, GS::UniString ("the ") + GetRailingPartName (part.kind) + " of the pattern of " + owner);
+    }
+    if (distribution.HasValue ()) {
+        API_Element got = {};
+        got.railingBalusterSet.distribution = pattern.distribution;
+        AppendRailingPartNotApplied (notApplied, 0, distribution.Get (), got, tolerance, "the pattern of " + owner);
     }
 }
 
@@ -34757,61 +34921,12 @@ GSErrCode ChangeRailingSegmentModel (const API_Guid& railingGuid, const RailingS
     if (err != NoError) {
         return err;
     }
-    API_RailingPatternType& pattern = segment.railingSegment.defPattern;
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
-    // Archicad reads the mask on the first byte of each member, so defPattern, the model and every
-    // struct a changed field is in are set (confirmed on Archicad 29: with defPattern alone, nothing is taken).
-    ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, defPattern);
-    const auto offsetInSegment = [&segment] (const void* member) {
-        return static_cast<size_t> (reinterpret_cast<const char*> (member) - reinterpret_cast<const char*> (&segment));
-    };
-    for (const RailingPartChange& part : change.patternParts) {
-        API_Element model = {};
-        API_Element modelMask = {};
-        ACAPI_ELEMENT_MASK_CLEAR (modelMask);
-        switch (part.kind) {
-            case RailingPartKind::InnerPost:
-                model.railingInnerPost = pattern.defInnerPost;
-                ApplyRailingPartChange (model, modelMask, part);
-                pattern.defInnerPost = model.railingInnerPost;
-                ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, defPattern.defInnerPost);
-                CopyRailingModelMask (mask, offsetInSegment (&pattern.defInnerPost), modelMask, 0, sizeof (API_RailingInnerPostType));
-                break;
-            case RailingPartKind::Panel:
-                model.railingPanel = pattern.defPanel;
-                ApplyRailingPartChange (model, modelMask, part);
-                pattern.defPanel = model.railingPanel;
-                ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, defPattern.defPanel);
-                CopyRailingModelMask (mask, offsetInSegment (&pattern.defPanel), modelMask, 0, sizeof (API_RailingPanelType));
-                break;
-            case RailingPartKind::BalusterSet:
-                model.railingBalusterSet = pattern.defBalusterSet;
-                ApplyRailingPartChange (model, modelMask, part);
-                pattern.defBalusterSet = model.railingBalusterSet;
-                ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, defPattern.defBalusterSet);
-                CopyRailingModelMask (mask, offsetInSegment (&pattern.defBalusterSet), modelMask, 0, sizeof (API_RailingBalusterSetType));
-                break;
-            case RailingPartKind::Post:
-                break;
-        }
-    }
-    if (change.patternDistribution.HasValue ()) {
-        // The pattern's distribution has the shape of a baluster set's, so the same code writes it.
-        API_Element model = {};
-        API_Element modelMask = {};
-        ACAPI_ELEMENT_MASK_CLEAR (modelMask);
-        model.railingBalusterSet.distribution = pattern.distribution;
-        ApplyRailingPartChange (model, modelMask, change.patternDistribution.Get ());
-        pattern.distribution = model.railingBalusterSet.distribution;
-        ACAPI_ELEMENT_MASK_SET (mask, API_RailingSegmentType, defPattern.distribution);
-        const size_t distributionInModel = static_cast<size_t> (reinterpret_cast<const char*> (&model.railingBalusterSet.distribution) - reinterpret_cast<const char*> (&model));
-        CopyRailingModelMask (mask, offsetInSegment (&pattern.distribution), modelMask, distributionInModel, sizeof (API_RailingDistributionData));
-    }
+    ApplyRailingPatternChange (segment.railingSegment, mask.railingSegment, change.patternParts, change.patternDistribution);
     return ACAPI_Element_Change (&segment, &mask, nullptr, 0, true);
 }
 
-void AppendRailingPartNotApplied (GS::UniString& notApplied, UInt32 ownerIndex, const RailingPartChange& change, const API_Element& got, double tolerance, const GS::UniString& whatName);
 
 // Whether every inner post, panel and baluster set of a segment has the values a pattern change
 // gives its models; notApplied (when given) gets what differs. A kind the segment has none of is fine.
@@ -35044,6 +35159,9 @@ void AppendRailingPartNotApplied (GS::UniString& notApplied, UInt32 ownerIndex, 
             checkIndex (change.topRailIndex, got.railingPost.verticalPosition.topRailIndex, "verticalPosition.topRailIndex");
             break;
         case RailingPartKind::InnerPost:
+            if (change.symbolId.HasValue () && got.railingInnerPost.symbID != change.symbolId.Get ()) {
+                notApplied += GS::UniString (" symbolId of ") + what + " is " + APIGuidToString (got.railingInnerPost.symbID) + ".";
+            }
             checkNumber (change.doublePostOffset, got.railingInnerPost.doublePostOffset, "doublePostOffset");
             if (change.postCount.HasValue () && got.railingInnerPost.postNum != change.postCount.Get ()) {
                 notApplied += GS::UniString (" postCount of ") + what + GS::UniString::Printf (" is %d.", static_cast<int> (got.railingInnerPost.postNum));
@@ -35086,6 +35204,12 @@ void AppendRailingPartNotApplied (GS::UniString& notApplied, UInt32 ownerIndex, 
             if (change.patternAmount.HasValue () && distribution.patternAmount != change.patternAmount.Get ()) {
                 notApplied += GS::UniString (" distribution.patternAmount of ") + what + GS::UniString::Printf (" is %u.", static_cast<unsigned> (distribution.patternAmount));
             }
+            const API_RailingBalusterType& baluster = got.railingBalusterSet.defBaluster;
+            if (change.balusterSymbolId.HasValue () && baluster.symbID != change.balusterSymbolId.Get ()) {
+                notApplied += GS::UniString (" baluster.symbolId of ") + what + " is " + APIGuidToString (baluster.symbID) + ".";
+            }
+            checkNumber (change.balusterPosition, baluster.horizontalPosition.position, "baluster.horizontalPosition.position");
+            checkFlag (change.balusterIsStretchable, baluster.horizontalPosition.isStretchable, "baluster.horizontalPosition.isStretchable");
         } break;
     }
 }
@@ -35130,18 +35254,26 @@ GS::Optional<GS::UniString> CheckRailingComponentIndices (const API_Guid& railin
     return GS::NoValue;
 }
 
-// Checks before anything is changed that every symbolId given for the panel model of a pattern is
-// the symbol of a railing panel of this project: the panel model or a panel of some railing's
-// segment. The DevKit does not say what kind of GUID symbID is, so only a symbol Archicad already
-// uses for a railing panel is written (#2447). Returns an error text, or nothing.
-GS::Optional<GS::UniString> CheckRailingPanelSymbols (const GS::Array<RailingSegmentChange>& changes)
+// Checks before anything is changed that every symbolId of a pattern change (panel, inner post and
+// baluster models, and the baluster of a baluster set) is the symbol Archicad already uses for a
+// railing component of the same kind in this project. The DevKit does not say what kind of GUID symbID
+// is, so only such a symbol is written (#2447). Returns an error text, or nothing.
+GS::Optional<GS::UniString> CheckRailingPatternSymbols (const GS::Array<const RailingPartChange*>& changes)
 {
-    GS::Array<API_Guid> wanted;
-    for (const RailingSegmentChange& change : changes) {
-        for (const RailingPartChange& part : change.patternParts) {
-            if (part.kind == RailingPartKind::Panel && part.symbolId.HasValue () && !wanted.Contains (part.symbolId.Get ())) {
-                wanted.Push (part.symbolId.Get ());
-            }
+    enum SymbolKind { PanelSymbol, InnerPostSymbol, BalusterSymbol, SymbolKindCount };
+    const char* keys[SymbolKindCount] = { "pattern.panel.symbolId", "pattern.innerPost.symbolId", "baluster.symbolId" };
+    const char* names[SymbolKindCount] = { "railing panel", "railing inner post", "railing baluster" };
+    const char* sources[SymbolKindCount] = { "entry.panel.symbolId", "entry.innerPost.symbolId", "entry.baluster.symbolId" };
+    GS::Array<std::pair<SymbolKind, API_Guid>> wanted;
+    for (const RailingPartChange* part : changes) {
+        if (part->symbolId.HasValue () && part->kind == RailingPartKind::Panel) {
+            wanted.Push (std::make_pair (PanelSymbol, part->symbolId.Get ()));
+        }
+        if (part->symbolId.HasValue () && part->kind == RailingPartKind::InnerPost) {
+            wanted.Push (std::make_pair (InnerPostSymbol, part->symbolId.Get ()));
+        }
+        if (part->balusterSymbolId.HasValue ()) {
+            wanted.Push (std::make_pair (BalusterSymbol, part->balusterSymbolId.Get ()));
         }
     }
     if (wanted.IsEmpty ()) {
@@ -35149,38 +35281,67 @@ GS::Optional<GS::UniString> CheckRailingPanelSymbols (const GS::Array<RailingSeg
     }
     GS::Array<API_Guid> railings;
     if (ACAPI_Element_GetElemList (API_RailingID, &railings) != NoError) {
-        return GS::UniString ("segments: pattern.panel.symbolId: failed to list the railings of the project.");
+        return GS::UniString ("symbolId: failed to list the railings of the project.");
     }
-    GS::HashSet<API_Guid> known;
+    GS::HashSet<API_Guid> known[SymbolKindCount];
+    const auto addPattern = [&known] (const API_RailingPatternType& pattern) {
+        known[PanelSymbol].Add (pattern.defPanel.symbID);
+        known[InnerPostSymbol].Add (pattern.defInnerPost.symbID);
+        known[BalusterSymbol].Add (pattern.defBalusterSet.defBaluster.symbID);
+    };
     for (const API_Guid& railingGuid : railings) {
+        API_Element railing = {};
+        railing.header.guid = railingGuid;
+        if (ACAPI_Element_Get (&railing) == NoError) {
+            addPattern (railing.railing.defSegment.defPattern);
+        }
         API_ElementMemo memo = {};
         const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
-        if (ACAPI_Element_GetMemo (railingGuid, &memo, APIMemoMask_RailingSegment | APIMemoMask_RailingPattern | APIMemoMask_RailingPanel) != NoError) {
+        if (ACAPI_Element_GetMemo (railingGuid, &memo, APIMemoMask_RailingSegment | APIMemoMask_RailingPattern | APIMemoMask_RailingPanel |
+                APIMemoMask_RailingInnerPost | APIMemoMask_RailingBalusterSet | APIMemoMask_RailingBaluster) != NoError) {
             continue;
         }
         if (memo.railingSegments != nullptr) {
             const GSSize n = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingSegments)) / sizeof (API_RailingSegmentType);
             for (GSSize i = 0; i < n; ++i) {
-                known.Add (memo.railingSegments[i].defPattern.defPanel.symbID);
+                addPattern (memo.railingSegments[i].defPattern);
             }
         }
         if (memo.railingPatterns != nullptr) {
             const GSSize n = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingPatterns)) / sizeof (API_RailingPatternType);
             for (GSSize i = 0; i < n; ++i) {
-                known.Add (memo.railingPatterns[i].defPanel.symbID);
+                addPattern (memo.railingPatterns[i]);
             }
         }
         if (memo.railingPanels != nullptr) {
             const GSSize n = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingPanels)) / sizeof (API_RailingPanelType);
             for (GSSize i = 0; i < n; ++i) {
-                known.Add (memo.railingPanels[i].symbID);
+                known[PanelSymbol].Add (memo.railingPanels[i].symbID);
+            }
+        }
+        if (memo.railingInnerPosts != nullptr) {
+            const GSSize n = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingInnerPosts)) / sizeof (API_RailingInnerPostType);
+            for (GSSize i = 0; i < n; ++i) {
+                known[InnerPostSymbol].Add (memo.railingInnerPosts[i].symbID);
+            }
+        }
+        if (memo.railingBalusterSets != nullptr) {
+            const GSSize n = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingBalusterSets)) / sizeof (API_RailingBalusterSetType);
+            for (GSSize i = 0; i < n; ++i) {
+                known[BalusterSymbol].Add (memo.railingBalusterSets[i].defBaluster.symbID);
+            }
+        }
+        if (memo.railingBalusters != nullptr) {
+            const GSSize n = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingBalusters)) / sizeof (API_RailingBalusterType);
+            for (GSSize i = 0; i < n; ++i) {
+                known[BalusterSymbol].Add (memo.railingBalusters[i].symbID);
             }
         }
     }
-    for (const API_Guid& symbol : wanted) {
-        if (!known.Contains (symbol)) {
-            return GS::UniString ("segments: pattern.panel.symbolId ") + APIGuidToString (symbol) +
-                " is not the symbol of a railing panel of this project: give a symbolId GetRailingSegmentPatterns (entry.panel.symbolId) or GetDetailsOfElements (of a RailingPanel) returns.";
+    for (const auto& symbol : wanted) {
+        if (symbol.second == APINULLGuid || !known[symbol.first].Contains (symbol.second)) {
+            return GS::UniString (keys[symbol.first]) + " " + APIGuidToString (symbol.second) + " is not the symbol of a " + names[symbol.first] +
+                " of this project: give a symbolId GetRailingSegmentPatterns (" + sources[symbol.first] + ") or GetDetailsOfElements returns.";
         }
     }
     return GS::NoValue;
@@ -35852,6 +36013,8 @@ struct RailingDefaultSegmentChange {
     GS::Optional<double>                        slantAngle;
     GS::Optional<double>                        skewAngle;
     RailingSegmentModelsChange                  models;
+    GS::Array<RailingPartChange>                patternParts;           // the inner post, panel and baluster set models of the pattern
+    GS::Optional<RailingPartChange>             patternDistribution;    // the distribution of the pattern itself
 };
 
 // Reads the defaultSegment object of a ModifyRailings item. Returns an error text, or nothing.
@@ -35898,10 +36061,13 @@ GS::Optional<GS::UniString> ReadRailingDefaultSegmentChange (const GS::ObjectSta
         hasFields = true;
     }
     GS::Optional<GS::UniString> error = ReadRailingSegmentModelsChange (os, "defaultSegment: ", false, change.models);
+    if (!error.HasValue ()) {
+        error = ReadRailingPatternChange (os, "defaultSegment: ", change.patternParts, change.patternDistribution);
+    }
     if (error.HasValue ()) {
         return error;
     }
-    if (!hasFields && !change.models.HasFields ()) {
+    if (!hasFields && !change.models.HasFields () && change.patternParts.IsEmpty () && !change.patternDistribution.HasValue ()) {
         return GS::UniString ("defaultSegment: no fields to modify.");
     }
     result = change;
@@ -35940,6 +36106,9 @@ void ApplyRailingDefaultSegmentChange (API_Element& element, API_Element& mask, 
         ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defSegment.skewAngle);
     }
     ApplyRailingSegmentModelsChange (element.railing.defSegment, mask.railing.defSegment, change.models);
+    if (!change.patternParts.IsEmpty () || change.patternDistribution.HasValue ()) {
+        ApplyRailingPatternChange (element.railing.defSegment, mask.railing.defSegment, change.patternParts, change.patternDistribution);
+    }
 }
 
 // Compares the default segment read back after the command with the change asked for, and appends what
@@ -35975,6 +36144,7 @@ void AppendRailingDefaultSegmentNotApplied (GS::UniString& notApplied, const Rai
     checkValue ("slantAngle", change.slantAngle, segment.slantAngle);
     checkValue ("skewAngle", change.skewAngle, segment.skewAngle);
     AppendRailingSegmentModelsNotApplied (notApplied, "the default segment", change.models, segment, tolerance);
+    AppendRailingPatternNotApplied (notApplied, "the default segment", change.patternParts, change.patternDistribution, segment.defPattern, tolerance);
 }
 
 // What ModifyRailings asked a railing for, read back once the undoable command has ended.
@@ -36096,7 +36266,21 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                 changeError = CheckRailingPartIndices (element, parts);
             }
             if (!changeError.HasValue ()) {
-                changeError = CheckRailingPanelSymbols (segmentChanges);
+                GS::Array<const RailingPartChange*> symbolChanges;
+                for (const RailingSegmentChange& change : segmentChanges) {
+                    for (const RailingPartChange& part : change.patternParts) {
+                        symbolChanges.Push (&part);
+                    }
+                    for (const RailingPartChange& part : change.parts) {
+                        symbolChanges.Push (&part);
+                    }
+                }
+                if (defaultSegment.HasValue ()) {
+                    for (const RailingPartChange& part : defaultSegment.Get ().patternParts) {
+                        symbolChanges.Push (&part);
+                    }
+                }
+                changeError = CheckRailingPatternSymbols (symbolChanges);
             }
             if (changeError.HasValue ()) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, changeError.Get ()));
@@ -36572,23 +36756,9 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                         notApplied += GS::UniString::Printf (" Segment %u is gone.", static_cast<unsigned> (change.index));
                         continue;
                     }
-                    const API_RailingPatternType& pattern = segment.railingSegment.defPattern;
-                    for (const RailingPartChange& part : change.patternParts) {
-                        API_Element got = {};
-                        switch (part.kind) {
-                            case RailingPartKind::InnerPost:    got.railingInnerPost = pattern.defInnerPost;        break;
-                            case RailingPartKind::Panel:        got.railingPanel = pattern.defPanel;                break;
-                            case RailingPartKind::BalusterSet:  got.railingBalusterSet = pattern.defBalusterSet;    break;
-                            case RailingPartKind::Post:         break;
-                        }
-                        AppendRailingPartNotApplied (notApplied, change.index, part, got, tolerance,
-                            GS::UniString::Printf ("the %s of the pattern of segment %u", GetRailingPartName (part.kind), static_cast<unsigned> (change.index)));
-                    }
+                    AppendRailingPatternNotApplied (notApplied, GS::UniString::Printf ("segment %u", static_cast<unsigned> (change.index)),
+                        change.patternParts, change.patternDistribution, segment.railingSegment.defPattern, tolerance);
                     if (change.patternDistribution.HasValue ()) {
-                        API_Element got = {};
-                        got.railingBalusterSet.distribution = pattern.distribution;
-                        AppendRailingPartNotApplied (notApplied, change.index, change.patternDistribution.Get (), got, tolerance,
-                            GS::UniString::Printf ("the pattern of segment %u", static_cast<unsigned> (change.index)));
                         // The patterns the segment already has, when the railing's memo gives them.
                         API_ElementMemo patternMemo = {};
                         const GS::OnExit patternMemoGuard ([&patternMemo] () { ACAPI_DisposeElemMemoHdls (&patternMemo); });

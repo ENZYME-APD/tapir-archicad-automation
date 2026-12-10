@@ -4610,6 +4610,9 @@ static void AddShellGeometry (const API_Element& elem, GS::ObjectState& typeSpec
 static GS::ObjectState CreateRailingVerticalPositionObjectState (const API_RailingVerticalPosData& position);
 static void AddRailingRailEndSettings (GS::ObjectState& typeSpecificDetails, const API_RailingRailEndType& railEnd);
 static void AddRailingNodeModels (GS::ObjectState& os, const API_RailingNodeType& node);
+namespace {
+GS::ObjectState CreateRailingPatternEntryObjectState (const API_RailingPatternType& pattern);
+}
 
 // The settings of a railing segment and its top rail, handrail and rail models, of the default segment
 // of a railing or of one of its segments, with the same keys.
@@ -4688,6 +4691,7 @@ static void AddRailingReferenceLineAndSegments (const API_Element& elem, GS::Obj
             GS::ObjectState segmentDetails;
             segmentDetails.Add ("elementId", CreateGuidObjectState (segment.head.guid));
             AddRailingSegmentSettings (segmentDetails, segment);
+            segmentDetails.Add ("pattern", CreateRailingPatternEntryObjectState (segment.defPattern));
             segments (segmentDetails);
         }
     }
@@ -6020,6 +6024,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("defaultNode", CreateRailingDefaultNodeObjectState (elem.railing));
                 GS::ObjectState defaultSegment;
                 AddRailingSegmentSettings (defaultSegment, elem.railing.defSegment);
+                defaultSegment.Add ("pattern", CreateRailingPatternEntryObjectState (elem.railing.defSegment.defPattern));
                 typeSpecificDetails.Add ("defaultSegment", defaultSegment);
             } break;
 
@@ -6068,6 +6073,11 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("frame", CreateRailingFrameObjectState (elem.railingBalusterSet.frame));
                 typeSpecificDetails.Add ("distribution", CreateRailingDistributionObjectState (elem.railingBalusterSet.distribution));
                 typeSpecificDetails.Add ("balusterCount", static_cast<Int32> (elem.railingBalusterSet.nBalusters));
+                GS::ObjectState baluster ("horizontalPosition", CreateRailingHorizontalPositionObjectState (elem.railingBalusterSet.defBaluster.horizontalPosition));
+                if (elem.railingBalusterSet.defBaluster.symbID != APINULLGuid) {
+                    baluster.Add ("symbolId", APIGuidToString (elem.railingBalusterSet.defBaluster.symbID));
+                }
+                typeSpecificDetails.Add ("baluster", baluster);
             } break;
 
             case API_RailingPanelID: {

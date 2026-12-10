@@ -17725,6 +17725,10 @@
             "railsModel": {
                 "$ref": "#/RailingRailModel",
                 "description": "The model of the rails added to the segment (API_RailingSegmentType::defRails). Archicad keeps it in step with railModel (Archicad 30 INT reads back the height of railModel after a write of this height alone), so ModifyRailings does not change it."
+            },
+            "pattern": {
+                "$ref": "#/RailingPatternEntry",
+                "description": "The railing pattern of the segment (API_RailingSegmentType::defPattern): the panel, baluster set, baluster and inner post models and the distribution Archicad makes the segment's patterns from. ModifyRailings changes it with pattern."
             }
         },
         "additionalProperties": false,
@@ -17742,7 +17746,8 @@
             "handrailModel",
             "handrailsModel",
             "railModel",
-            "railsModel"
+            "railsModel",
+            "pattern"
         ]
     },
     "RailingDefaultSegment": {
@@ -17798,6 +17803,10 @@
             "railsModel": {
                 "$ref": "#/RailingRailModel",
                 "description": "The model of the rails added to the segment (API_RailingSegmentType::defRails). Archicad keeps it in step with railModel (Archicad 30 INT reads back the height of railModel after a write of this height alone), so ModifyRailings does not change it."
+            },
+            "pattern": {
+                "$ref": "#/RailingPatternEntry",
+                "description": "The railing pattern of the segment (API_RailingSegmentType::defPattern): the panel, baluster set, baluster and inner post models and the distribution Archicad makes the segment's patterns from. ModifyRailings changes it with pattern."
             }
         },
         "additionalProperties": false,
@@ -17814,7 +17823,8 @@
             "handrailModel",
             "handrailsModel",
             "railModel",
-            "railsModel"
+            "railsModel",
+            "pattern"
         ]
     },
     "RailingDefaultSegmentChange": {
@@ -17853,6 +17863,10 @@
             },
             "railModel": {
                 "$ref": "#/RailingRailModelChange"
+            },
+            "pattern": {
+                "$ref": "#/RailingPatternChange",
+                "description": "Changes to the railing pattern of the default segment (API_RailingSegmentType::defPattern), the pattern the segments made from the model get."
             }
         },
         "additionalProperties": false
@@ -18345,6 +18359,92 @@
         },
         "additionalProperties": false
     },
+    "RailingPatternChange": {
+        "type": "object",
+        "properties": {
+            "distribution": {
+                "$ref": "#/RailingDistributionChange",
+                "description": "How the pattern repeats along the segment (API_RailingPatternType::distribution)."
+            },
+            "innerPost": {
+                "type": "object",
+                "description": "The inner post model of the pattern (API_RailingPatternType::defInnerPost).",
+                "properties": {
+                    "symbolId": {
+                        "type": "string",
+                        "description": "The library part the inner posts are made of (API_RailingInnerPostType::symbID), as the symbolId GetRailingSegmentPatterns returns in entry.innerPost or GetDetailsOfElements for a RailingInnerPost. Only the symbol of a railing inner post already in the project is taken."
+                    },
+                    "doublePostOffset": {
+                        "type": "number",
+                        "description": "The offset between the two posts of a double inner post (API_RailingInnerPostType::doublePostOffset)."
+                    },
+                    "postCount": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2,
+                        "description": "The number of posts in each inner post, 1 or 2 (API_RailingInnerPostType::postNum)."
+                    },
+                    "verticalPosition": {
+                        "$ref": "#/RailingVerticalPositionChange"
+                    },
+                    "horizontalPosition": {
+                        "$ref": "#/RailingHorizontalPositionChange"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "panel": {
+                "type": "object",
+                "description": "The panel model of the pattern (API_RailingPatternType::defPanel).",
+                "properties": {
+                    "symbolId": {
+                        "type": "string",
+                        "description": "The library part the panels are made of (API_RailingPanelType::symbID), as the symbolId GetRailingSegmentPatterns returns in entry.panel or GetDetailsOfElements for a RailingPanel. Only the symbol of a railing panel already in the project is taken, for example one copied from another railing; any other GUID is refused before anything is changed. The panels of the segment are read back, so a symbol Archicad does not take is reported as a failure. Untested in Archicad (#2447)."
+                    },
+                    "visible": {
+                        "type": "boolean",
+                        "description": "Whether the panels are shown (API_RailingPanelType::visible)."
+                    },
+                    "frame": {
+                        "$ref": "#/RailingFrameChange"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "balusterSet": {
+                "type": "object",
+                "description": "The baluster set model of the pattern (API_RailingPatternType::defBalusterSet).",
+                "properties": {
+                    "frame": {
+                        "$ref": "#/RailingFrameChange"
+                    },
+                    "distribution": {
+                        "$ref": "#/RailingDistributionChange"
+                    },
+                    "baluster": {
+                        "$ref": "#/RailingBalusterChange"
+                    }
+                },
+                "additionalProperties": false
+            }
+        },
+        "additionalProperties": false,
+        "description": "Changes to the railing pattern of a segment (API_RailingSegmentType::defPattern): the models of its inner posts, panels and baluster sets, the baluster of its baluster sets, and its distribution, with the fields GetDetailsOfElements returns in pattern. Only the given fields change; each is written through the segment's change mask and read back, and one Archicad did not keep fails the item. A symbolId is only taken when a railing component of the same kind in the project already uses it (GetRailingSegmentPatterns or GetDetailsOfElements returns it); any other GUID is refused before anything is changed. Archicad 30 INT keeps neither the topOffset and bottomOffset of the panel and baluster set frames nor the baluster (symbolId, horizontalPosition), nor, on the default segment, the inner post model, which follows the inner post model of segment 0: a change to them fails the item and leaves them as they were."
+    },
+    "RailingBalusterChange": {
+        "type": "object",
+        "description": "Changes to the baluster of a baluster set (API_RailingBalusterSetType::defBaluster), the model of the balusters Archicad makes in the set, with the fields GetDetailsOfElements returns in baluster. Only the given fields change.",
+        "properties": {
+            "symbolId": {
+                "type": "string",
+                "description": "The library part the balusters are made of (API_RailingBalusterType::symbID), as the symbolId GetRailingSegmentPatterns returns in entry.baluster or GetDetailsOfElements for a RailingBaluster or a RailingBalusterSet. Only the symbol of a railing baluster already in the project is taken; any other GUID is refused before anything is changed. Archicad 30 INT keeps no change to the baluster of a baluster set or of a pattern (its symbolId stays empty): it fails the item and leaves the baluster as it was."
+            },
+            "horizontalPosition": {
+                "$ref": "#/RailingHorizontalPositionChange"
+            }
+        },
+        "additionalProperties": false
+    },
     "RailingPostDetails": {
         "type": "object",
         "description": "The details of a railing post (RailingPost, API_RailingPostType).",
@@ -18495,6 +18595,10 @@
             "balusterCount": {
                 "type": "integer",
                 "description": "The number of balusters in the set (API_RailingBalusterSetType::nBalusters)."
+            },
+            "baluster": {
+                "$ref": "#/RailingBalusterDetails",
+                "description": "The baluster model of the set (API_RailingBalusterSetType::defBaluster), which Archicad makes the set's balusters from. GetDetailsOfElements returns it for a RailingBalusterSet; ModifyRailings changes it with segments[].balusterSets[].baluster."
             }
         },
         "additionalProperties": false,
