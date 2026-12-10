@@ -14532,7 +14532,7 @@
                 "type": "boolean"
             },
             "filterMode": {
-                "$ref": "#/Document3DFilterMode"
+                "$ref": "#/Filter3DMode"
             },
             "elemTypeFilter": {
                 "type": "array",
@@ -14638,19 +14638,10 @@
                 "description": "Whether the marquee is single-story or all-story."
             },
             "filterMode": {
-                "$ref": "#/Document3DFilterMode"
+                "$ref": "#/Filter3DMode"
             }
         },
         "additionalProperties": false
-    },
-    "Document3DFilterMode": {
-        "type": "string",
-        "enum": [
-            "FilterByRules",
-            "FilterBySelection",
-            "FilterByMarqueeAndRules"
-        ],
-        "description": "How the elements shown in a 3D Document are selected."
     },
     "Document3DProjectionSetting": {
         "type": "object",
