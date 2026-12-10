@@ -287,5 +287,21 @@
     'Turn a straight or trapezoid wall into a polygonal one, or back':
         '直線または台形の壁を多角形の壁に変える、またはその逆',
     'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
-        '<a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> と <code>polygonOutline</code>）で新しい壁を作成し、古い壁を <a href="../archicad-addon/#DeleteElements">DeleteElements</a> で削除します。すでに多角形の壁の輪郭は <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> で変更できます。'
+        '<a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> と <code>polygonOutline</code>）で新しい壁を作成し、古い壁を <a href="../archicad-addon/#DeleteElements">DeleteElements</a> で削除します。すでに多角形の壁の輪郭は <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> で変更できます。',
+    'Set the hole defaults of a beam: the shape, contour, size and level its new holes start from':
+        '梁の開口の既定値を設定する：新しい開口の形状、輪郭、サイズ、高さ',
+    'Place the holes themselves with holes in <a href="../archicad-addon/#CreateBeams">CreateBeams</a> and <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>, each with its own shape, size and contour. The two commands fail an item with holeDefaults and name the fields; ModifyBeams puts the beam back.':
+        '<a href="../archicad-addon/#CreateBeams">CreateBeams</a> と <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a> の holes で開口そのものを配置してください。開口ごとに形状、サイズ、輪郭を指定できます。両コマンドは holeDefaults を含む項目を失敗とし、そのフィールドを示します。ModifyBeams は梁を元に戻します。',
+    'Set the default edge type of a shell, or turn the profile of an extruded shell in its plane':
+        'シェルの既定のエッジタイプを設定する、または押し出しシェルのプロファイルをその平面内で回転する',
+    'Set them in the Shell Settings in Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads both (defaultEdgeType, shapeDirection); <a href="../archicad-addon/#CreateShells">CreateShells</a> and <a href="../archicad-addon/#ModifyShells">ModifyShells</a> fail an item that gives them and name the fields; ModifyShells puts the shell back.':
+        'Archicad のシェル設定で設定してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> は両方（defaultEdgeType、shapeDirection）を読み取ります。<a href="../archicad-addon/#CreateShells">CreateShells</a> と <a href="../archicad-addon/#ModifyShells">ModifyShells</a> はそれらを指定した項目を失敗とし、フィールドを示します。ModifyShells はシェルを元に戻します。',
+    'Set the contour line weight of a hatch':
+        'ハッチングの輪郭線の太さを設定する',
+    'Give the contour a pen with the weight you need with contourPenIndex in <a href="../archicad-addon/#CreateHatches">CreateHatches</a> or <a href="../archicad-addon/#ModifyHatches">ModifyHatches</a>. Both fail an item with contourPenWeight and name it; ModifyHatches puts the hatch back.':
+        '<a href="../archicad-addon/#CreateHatches">CreateHatches</a> または <a href="../archicad-addon/#ModifyHatches">ModifyHatches</a> の contourPenIndex で、必要な太さのペンを輪郭に指定してください。両方とも contourPenWeight を含む項目を失敗とし、それを示します。ModifyHatches はハッチングを元に戻します。',
+    'Make the treads of a stair custom, or give them a custom vertical offset':
+        '階段の踏板をカスタムにする、または独自の垂直オフセットを与える',
+    'Edit the treads in Archicad. The offset of the treads (offset in treads) and their library part (libraryPartGuid) are set with <a href="../archicad-addon/#CreateStairs">CreateStairs</a> and <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a>; the two commands fail an item with isCustom or zOffset in treads and name the fields; ModifyStairs puts the stair back.':
+        'Archicad で踏板を編集してください。踏板のオフセット（treads の offset）とそのライブラリパーツ（libraryPartGuid）は <a href="../archicad-addon/#CreateStairs">CreateStairs</a> と <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> で設定できます。両コマンドは treads に isCustom または zOffset を含む項目を失敗とし、フィールドを示します。ModifyStairs は階段を元に戻します。',
 });

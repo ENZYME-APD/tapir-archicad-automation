@@ -331,7 +331,16 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
     parameters.Get (arrayFieldName, dataArray);
 
     GS::ObjectState response;
-    const auto& elements = response.AddList<GS::ObjectState> ("elements");
+    // The answers of the items, added to the response at the end, so a new element whose settings
+    // Archicad dropped when the undoable command ended can still fail its item (#3693).
+    GS::Array<GS::ObjectState> elementResults;
+    const auto elements = [&elementResults] (const GS::ObjectState& result) { elementResults.Push (result); };
+    struct AfterCommandCheck {
+        UIndex                  resultIndex;
+        API_Guid                guid;
+        const GS::ObjectState*  data;
+    };
+    GS::Array<AfterCommandCheck> afterCommandChecks;
 
     const GS::UniString elemTypeName = GetElementTypeNonLocalizedName (elemTypeID);
     const Stories stories = GetStories ();
@@ -655,6 +664,9 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
             notification.elemHead = element.header;
             AddElementNotificationClientCommand::ElementEventHandlerProc (&notification);
 
+            if (HasSettingsToCheckAfterCommand (data)) {
+                afterCommandChecks.Push ({ elementResults.GetSize (), element.header.guid, &data });
+            }
             elements (CreateElementIdObjectState (element.header.guid));
         }
 
@@ -685,6 +697,21 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
     if (!databaseRefusal.IsEmpty ()) {
         return CreateErrorResponse (APIERR_BADDATABASE, databaseRefusal);
     }
+    // Read back once the undoable command has ended: Archicad may drop a setting it still held
+    // inside the command (#3693). Such a new element is deleted again and its item fails.
+    for (const AfterCommandCheck& check : afterCommandChecks) {
+        const GS::UniString notKept = GetSettingsNotKeptAfterCommand (check.guid, *check.data);
+        if (notKept.IsEmpty ()) {
+            continue;
+        }
+        GS::UniString deleted;
+        ACAPI_CallUndoableCommand ("Delete unfinished " + elemTypeName, [&] () -> GSErrCode {
+            deleted = DeleteUnfinishedElement (check.guid);
+            return NoError;
+        });
+        elementResults[check.resultIndex] = CreateErrorResponse (APIERR_REFUSEDPAR, "Archicad did not keep every setting of the new " + elemTypeName + " once it was created:" + notKept + " The " + elemTypeName + " was not finished, " + (deleted.IsEmpty () ? GS::UniString ("and it could not be deleted again") : deleted) + ".");
+    }
+    response.Add ("elements", elementResults);
     return response;
 }
 
@@ -4359,6 +4386,10 @@ static const char* HatchSettingsSchemaProperties = R"(
                         "maximum": 255,
                         "description": "Optional pen index for the contour; 0 switches the contour off."
                     },
+                    "contourPenWeight": {
+                        "type": "number",
+                        "description": "Optional line weight of the contour, in millimeters, overriding the weight of the contour's pen; -1 uses the weight of the pen. Read back: the item fails, naming it, when Archicad does not keep it (CreateHatches then deletes the new hatch, ModifyHatches puts the hatch back as it was). Archicad 30 keeps it neither on a new nor on an existing element (see the limits page)."
+                    },
                     "contourLineTypeId": {
                         "$ref": "#/AttributeId",
                         "description": "Optional line type of the contour."
@@ -4507,6 +4538,22 @@ GS::Optional<GS::UniString> CreateHatchesCommand::GetInputParametersSchema () co
 // uses, so a given attribute alone also switches the type; when both are given the type is kept, as
 // SetDetailsOfElements does, so the details read can be written back unchanged. Returns the error
 // response of an invalid value; element is then partly written and must not be used.
+// The contour's line weight of a hatch (API_HatchType::penWeight, #3693), written on its own and read
+// back: given is set when the item has it.
+static void ApplyHatchContourPenWeight (const GS::ObjectState& parameters, API_Element& element, API_Element& mask, bool& given)
+{
+    given = parameters.Get ("contourPenWeight", element.hatch.penWeight);
+    if (given) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_HatchType, penWeight);
+    }
+}
+
+static GS::UniString HatchContourPenWeightNotKept (const API_Element& wanted, const API_Element& got)
+{
+    return std::fabs (got.hatch.penWeight - wanted.hatch.penWeight) > 1e-6 ?
+        GS::UniString::Printf ("contourPenWeight (read back %g)", got.hatch.penWeight) : GS::UniString ();
+}
+
 static GS::Optional<GS::ObjectState> ApplyHatchSettings (const GS::ObjectState& parameters, API_Element& element, API_Element* mask)
 {
     API_HatchType& hatch = element.hatch;
@@ -4684,7 +4731,41 @@ GS::Optional<GS::ObjectState> CreateHatchesCommand::SetTypeSpecificParameters (A
         return CreateErrorResponse (APIERR_MEMFULL, "Failed to allocate the polygon of the hatch.");
     }
 
+    API_Element unusedMask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (unusedMask);
+    bool penWeightGiven = false;
+    ApplyHatchContourPenWeight (parameters, element, unusedMask, penWeightGiven);
     return ApplyHatchSettings (parameters, element, nullptr);
+}
+
+bool CreateHatchesCommand::HasSettingsToCheckAfterCommand (const GS::ObjectState& parameters) const
+{
+    return parameters.Contains ("contourPenWeight");
+}
+
+// Archicad 30 still held the contour's line weight of a new hatch at the end of the create and
+// dropped it when the undoable command ended (#3693), so it is read back once more then.
+GS::UniString CreateHatchesCommand::GetSettingsNotKeptAfterCommand (const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    return FieldsNotKeptOnElement (newElementGuid,
+        [&parameters] (API_Element& wanted, API_Element& mask) { bool given = false; ApplyHatchContourPenWeight (parameters, wanted, mask, given); },
+        [] (const API_Element& wanted, const API_Element& got, const API_Element& /*mask*/) { return HatchContourPenWeightNotKept (wanted, got); });
+}
+
+// The contour's line weight given to CreateHatches (#3693): written once more on the new hatch
+// (ACAPI_Element_Change, then ACAPI_Element_ChangeParameters) when the create did not keep it, and
+// the item fails (the new hatch is deleted) when Archicad still does not keep it.
+GS::UniString CreateHatchesCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    API_Element scratch = requestedElement;
+    API_Element fieldMask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (fieldMask);
+    bool given = false;
+    ApplyHatchContourPenWeight (parameters, scratch, fieldMask, given);
+    if (!given) {
+        return {};
+    }
+    return KeepFieldsOfNewElement (requestedElement, newElementGuid, fieldMask, HatchContourPenWeightNotKept);
 }
 
 ModifyHatchesCommand::ModifyHatchesCommand () :
@@ -4836,6 +4917,31 @@ static GS::ObjectState ModifyOneHatch (const GS::ObjectState& item)
         const GS::Optional<GS::UniString> holesError = ValidateHoles (holes);
         if (holesError.HasValue ()) {
             return CreateFailedExecutionResult (APIERR_BADPARS, holesError.Get ());
+        }
+    }
+
+    // The contour's line weight (#3693) is written first, on its own, and read back: when Archicad
+    // does not keep it the item fails, naming it, and the hatch is put back as it was before anything
+    // else of the item is written.
+    {
+        API_Element wanted = element;
+        API_Element fieldMask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (fieldMask);
+        bool given = false;
+        ApplyHatchContourPenWeight (item, wanted, fieldMask, given);
+        if (given) {
+            GSErrCode fieldErr = NoError;
+            const GS::UniString notKept = ChangeFieldsAndReadBack (element, wanted, fieldMask, HatchContourPenWeightNotKept, fieldErr);
+            if (!notKept.IsEmpty ()) {
+                return CreateFailedExecutionResult (fieldErr, "The hatch was not changed: " + notKept);
+            }
+            err = ACAPI_Element_Get (&element);
+            if (err != NoError) {
+                return CreateFailedExecutionResult (err, "Failed to read the hatch back after its contourPenWeight was changed.");
+            }
+            if (item.GetFieldCount () <= 2) {
+                return CreateSuccessfulExecutionResult ();
+            }
         }
     }
 

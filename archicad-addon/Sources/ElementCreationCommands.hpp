@@ -65,6 +65,13 @@ protected:
     // Archicad did not keep (each starting with a space). A non-empty text deletes the new element
     // and fails the item with it.
     virtual GS::UniString GetSettingsNotKept (const API_Element& /*requestedElement*/, const API_Guid& /*newElementGuid*/, const GS::ObjectState& /*parameters*/) const { return {}; }
+    // Whether an item has settings GetSettingsNotKeptAfterCommand reads back once the undoable command
+    // has ended (Archicad may drop them only then, #3693). False by default.
+    virtual bool HasSettingsToCheckAfterCommand (const GS::ObjectState& /*parameters*/) const { return false; }
+    // Called after the undoable command for such an item: reads the new element back and names the
+    // settings Archicad did not keep (each starting with a space); a non-empty text deletes the new
+    // element again and fails the item with it.
+    virtual GS::UniString GetSettingsNotKeptAfterCommand (const API_Guid& /*newElementGuid*/, const GS::ObjectState& /*parameters*/) const { return {}; }
     // AfterCreate for a command that also says why the new element could not be finished: the
     // item's answer gives failureReason. The default calls AfterCreate and gives no reason.
     virtual GSErrCode AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& /*failureReason*/) const { return AfterCreate (requestedElement, newElementGuid, parameters); }
@@ -225,6 +232,9 @@ public:
     CreateHatchesCommand ();
     virtual GS::Optional<GS::UniString> GetInputParametersSchema () const override;
     virtual GS::Optional<GS::ObjectState> SetTypeSpecificParameters (API_Element& element, API_ElementMemo& memo, const Stories& stories, const GS::ObjectState& parameters) const override;
+    virtual GS::UniString GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
+    virtual bool HasSettingsToCheckAfterCommand (const GS::ObjectState& parameters) const override;
+    virtual GS::UniString GetSettingsNotKeptAfterCommand (const API_Guid& newElementGuid, const GS::ObjectState& parameters) const override;
 };
 
 class ModifyHatchesCommand : public CommandBase

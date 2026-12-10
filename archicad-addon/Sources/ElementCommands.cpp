@@ -1193,6 +1193,7 @@ static void AddStairStructures (const API_StairType& stair, GS::ObjectState& os)
         for (Int32 side = 0; side < API_StairStructureSideNum; ++side) {
             GS::ObjectState structureOs;
             AddStairStructureDetails (stair.structure[role][side], static_cast<API_StairPartRoleID> (role), static_cast<API_StairStructureSideID> (side), structureOs);
+            structureOs.Add ("libraryPartGuid", APIGuidToString (stair.structure[role][side].libId));
             structures (structureOs);
         }
     }
@@ -4570,6 +4571,7 @@ static void AddRuledShellGeometry (const API_Element& elem, GS::ObjectState& typ
 static void AddShellGeometry (const API_Element& elem, GS::ObjectState& typeSpecificDetails)
 {
     typeSpecificDetails.Add ("basePlane", CreateCoordinateSystem3DObjectState (elem.shell.basePlane));
+    typeSpecificDetails.Add ("defaultEdgeType", ShellContourEdgeTypeToString (elem.shell.defEdgeType));
     if (elem.shell.shellClass == API_RevolvedShellID) {
         AddRevolvedShellGeometry (elem, typeSpecificDetails);
         return;
@@ -4591,6 +4593,7 @@ static void AddShellGeometry (const API_Element& elem, GS::ObjectState& typeSpec
     typeSpecificDetails.Add ("begPlaneTilt", extruded.begPlaneTilt);
     typeSpecificDetails.Add ("endPlaneTilt", extruded.endPlaneTilt);
     typeSpecificDetails.Add ("slantAngle", extruded.slantAngle);
+    typeSpecificDetails.Add ("shapeDirection", Create2DCoordinateObjectState ({ extruded.shapeDirection.x, extruded.shapeDirection.y }));
 
     API_ElementMemo memo = {};
     const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
@@ -5360,6 +5363,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     elem.beam.coverFillType, elem.beam.coverFillForegroundPen, elem.beam.coverFillBackgroundPen,
                     elem.beam.coverFillTransformationType, elem.beam.coverFillTransformation));
                 AddBeamHolesFromMemo (elem.header.guid, typeSpecificDetails, "holes");
+                typeSpecificDetails.Add ("holeDefaults", CreateBeamHoleDefaultsObjectState (elem.beam));
                 AddBeamSectionFromMemo (elem.header.guid, typeSpecificDetails);
                 AddEndCutsFromMemo (elem.header.guid, typeSpecificDetails);
                 AddBeamSegmentSurfacesFromMemo (elem.header.guid, typeSpecificDetails);
@@ -5827,6 +5831,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             case API_HatchID: {
                 AddPolygonWithHolesFromMemoCoords (elem.header.guid, typeSpecificDetails, "coordinates", "arcs", "holes", "polygonOutline", "polygonArcs");
                 typeSpecificDetails.Add ("contourPenIndex", elem.hatch.contPen.penIndex);
+                typeSpecificDetails.Add ("contourPenWeight", elem.hatch.penWeight);
                 typeSpecificDetails.Add ("fillPenIndex", elem.hatch.fillPen.penIndex);
                 typeSpecificDetails.Add ("fillBackgroundPenIndex", elem.hatch.fillBGPen);
                 // The RGB colors are only reported when they override the pens, so their absence means the pens are in effect.
@@ -6516,6 +6521,9 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         treadOS.Add ("nosingType", GS::UniString (tread.nosingType == APITN_BySlanting ? "BySlanting" : "ByValue"));
                         treadOS.Add ("nosingValue", tread.nosingValue);
                         treadOS.Add ("nosingSlant", tread.nosingSlant);
+                        treadOS.Add ("isCustom", tread.isCustom);
+                        treadOS.Add ("zOffset", tread.zOffset);
+                        treadOS.Add ("libraryPartGuid", APIGuidToString (tread.libId));
                         treads (treadOS);
                         const API_StairRiserType& riser = elem.stair.riser[role];
                         GS::ObjectState riserOS ("role", roleName);
@@ -6525,6 +6533,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         riserOS.Add ("crossSection", GS::UniString (riser.crossSect == APIRCS_Slanted ? "Slanted" : "Simple"));
                         riserOS.Add ("angle", riser.angle);
                         riserOS.Add ("position", GS::UniString (riser.riserPosition == APIRP_BehindTread ? "BehindTread" : "OnTread"));
+                        riserOS.Add ("libraryPartGuid", APIGuidToString (riser.libId));
                         risers (riserOS);
                     }
                 }

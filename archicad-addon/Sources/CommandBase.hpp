@@ -258,6 +258,22 @@ GS::Optional<GS::UniString> ValidateHoles (const GS::Array<GS::ObjectState>& hol
 GS::Array<GS::ObjectState> GetOpenHatchOutline (const GS::Array<GS::ObjectState>& coordinates);
 bool BuildHatchPolygonMemo (const GS::Array<GS::ObjectState>& coordinates, const GS::Array<GS::ObjectState>& arcs, const GS::Array<GS::ObjectState>& holes, API_Polygon& poly, API_ElementMemo& memo);
 void AddBeamHolesFromMemo (const API_Guid& elemGuid, GS::ObjectState& os, const GS::String& holesFieldName);
+// The settings a new hole of a beam starts from (API_BeamType holeType, holeContureOn, holeWidth,
+// holeHeight, holeLevel), in the BeamHoleDefaults shape; written by CreateBeams and ModifyBeams.
+GS::ObjectState CreateBeamHoleDefaultsObjectState (const API_BeamType& beam);
+// Writes the given fields of holeDefaults into element and marks them in mask; false when none is given.
+bool ApplyBeamHoleDefaults (const GS::ObjectState& holeDefaults, API_Element& element, API_Element& mask);
+// Names the hole default fields marked in mask that differ between wanted and got (empty: none).
+GS::UniString BeamHoleDefaultsNotKept (const API_Element& wanted, const API_Element& got, const API_Element& mask);
+// The default edge type of a shell's contour edges (API_ShellType::defEdgeType) by its name in the
+// ShellContourEdgeType definition, and back (false for an unknown name).
+GS::UniString ShellContourEdgeTypeToString (API_ShellBaseContourEdgeTypeID edgeType);
+bool ShellContourEdgeTypeFromString (const GS::UniString& name, API_ShellBaseContourEdgeTypeID& edgeType);
+// Writes defaultEdgeType and (Extruded only) shapeDirection of a shell item into element and marks them
+// in mask. Answers an error for a wrong value; given is set when one of them is given.
+GS::Optional<GS::UniString> ApplyShellEdgeTypeAndShapeDirection (const GS::ObjectState& details, API_Element& element, API_Element& mask, bool& given);
+// Names the fields of those two marked in mask that differ between wanted and got (empty: none).
+GS::UniString ShellEdgeTypeAndShapeDirectionNotKept (const API_Element& wanted, const API_Element& got, const API_Element& mask);
 void AddColumnSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 void AddBeamSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 GS::ObjectState CreateAssemblySegmentCutObjectState (const API_AssemblySegmentCutData& cut);
@@ -450,6 +466,34 @@ GS::UniString PutElementBack (const API_Element& original, const API_Element& ma
 // compared bitwise and fields Archicad recomputes make it answer "differs", so prefer a per-field
 // comparer where either applies.
 GS::UniString CompareTypeBytes (const API_Element& before, const API_Element& after, size_t typeSize);
+
+// Writes the fields of fieldMask of wanted on the stored element (wanted.header.guid) and reads
+// them back: with ACAPI_Element_Change, and once more with ACAPI_Element_ChangeParameters when
+// Archicad did not keep one, and then with every mask bit set (the whole element as stored, with the
+// fields of fieldMask). notKept compares what was written with what was read back and names the
+// fields of fieldMask that differ (empty: all kept). Answers an empty text when every field was kept;
+// otherwise the element is put back as original (the element as read before the change) with
+// PutElementBack, the same comparer telling whether it reads as before, and the text names the
+// fields Archicad did not keep and whether the element was put back. err is the error code to
+// answer the item with. With putBack false (a new element the caller deletes) it is not put back and
+// the text only names the fields.
+GS::UniString ChangeFieldsAndReadBack (const API_Element& original, const API_Element& wanted, const API_Element& fieldMask,
+                                       const ElementCompare& notKept, GSErrCode& err, bool putBack = true);
+
+// For a create command's GetSettingsNotKept: reads the new element back and compares the fields of
+// fieldMask with requested (notKept); the ones Archicad did not keep at the create are written once
+// more on the new element with ChangeFieldsAndReadBack (both write paths). Answers an empty text when
+// every field is kept in the end, otherwise one that names those that are not (the caller deletes the
+// new element).
+GS::UniString KeepFieldsOfNewElement (const API_Element& requested, const API_Guid& newElementGuid, const API_Element& fieldMask,
+                                      const ElementCompare& notKept);
+
+// For a create command's GetSettingsNotKeptAfterCommand: reads the element back, lets apply write the
+// given fields into a copy of it (and mark them in a mask), and answers notKept (wanted, read back,
+// mask) with a leading space, or an empty text when every given field reads back as written.
+GS::UniString FieldsNotKeptOnElement (const API_Guid& elementGuid,
+                                      const std::function<void (API_Element& wanted, API_Element& mask)>& apply,
+                                      const std::function<GS::UniString (const API_Element& wanted, const API_Element& got, const API_Element& mask)>& notKept);
 
 
 API_ElemTypeID GetElementTypeFromNonLocalizedName (const GS::UniString& typeStr);
