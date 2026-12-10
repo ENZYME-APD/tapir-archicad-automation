@@ -1,0 +1,129 @@
+{
+  "title": "CreateLabels and ModifyLabels write the pens, line type, surface, section fill and 'use the library part's' switches of a Symbol label's symbol, and GetDetailsOfElements reads them back (#3672)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "line types",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Line" },
+      "save": { "line1": "attributes[1].attributeId.guid", "line2": "attributes[2].attributeId.guid" },
+      "expect": [
+        { "path": "attributes[2].attributeId.guid", "exists": true, "name": "the project has three line types" }
+      ]
+    },
+    {
+      "id": "fills",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Fill" },
+      "save": { "fill1": "attributes[1].attributeId.guid", "fill2": "attributes[2].attributeId.guid" },
+      "expect": [
+        { "path": "attributes[2].attributeId.guid", "exists": true, "name": "the project has three fills" }
+      ]
+    },
+    {
+      "id": "surfaces",
+      "command": "GetAttributesByType",
+      "creates": false,
+      "params": { "attributeType": "Surface" },
+      "save": { "surface1": "attributes[1].attributeId.guid", "surface2": "attributes[2].attributeId.guid" },
+      "expect": [
+        { "path": "attributes[2].attributeId.guid", "exists": true, "name": "the project has three surfaces" }
+      ]
+    },
+    {
+      "id": "[symbol label from the Label tool default, with its pens and attributes]",
+      "command": "CreateLabels",
+      "stopOnFail": true,
+      "params": {
+        "labelsData": [
+          { "labelClass": "Symbol",
+            "begCoordinate": { "x": 1700, "y": 1700 }, "midCoordinate": { "x": 1701, "y": 1701 }, "endCoordinate": { "x": 1703, "y": 1701 },
+            "symbolStyle": {
+              "pen": 5, "lineTypeId": { "guid": "${line1}" }, "surfaceId": { "guid": "${surface1}" }, "sectionFillId": { "guid": "${fill1}" },
+              "sectionFillPen": 6, "sectionFillBackgroundPen": 7, "sectionContourPen": 8,
+              "useObjectPens": false, "useObjectLineTypes": false, "useObjectMaterials": false, "useObjectSectionAttributes": false
+            } }
+        ]
+      },
+      "save": { "label": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one result per label" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "symbol label created (fails when the template's Label tool default is a Text label)" }
+      ]
+    },
+    {
+      "id": "read the new label",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${label}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.labelClass", "eq": "Symbol", "name": "a symbol label" },
+        { "path": "detailsOfElements[0].details.symbolStyle.pen", "eq": 5, "name": "created: pen" },
+        { "path": "detailsOfElements[0].details.symbolStyle.lineTypeId.guid", "eq": "${line1}", "name": "created: line type" },
+        { "path": "detailsOfElements[0].details.symbolStyle.surfaceId.guid", "eq": "${surface1}", "name": "created: surface" },
+        { "path": "detailsOfElements[0].details.symbolStyle.sectionFillId.guid", "eq": "${fill1}", "name": "created: section fill" },
+        { "path": "detailsOfElements[0].details.symbolStyle.sectionFillPen", "eq": 6, "name": "created: section fill pen" },
+        { "path": "detailsOfElements[0].details.symbolStyle.sectionFillBackgroundPen", "eq": 7, "name": "created: section fill background pen" },
+        { "path": "detailsOfElements[0].details.symbolStyle.sectionContourPen", "eq": 8, "name": "created: section contour pen" },
+        { "path": "detailsOfElements[0].details.symbolStyle.useObjectPens", "eq": false, "name": "created: own pens" },
+        { "path": "detailsOfElements[0].details.symbolStyle.useObjectLineTypes", "eq": false, "name": "created: own line types" },
+        { "path": "detailsOfElements[0].details.symbolStyle.useObjectMaterials", "eq": false, "name": "created: own surfaces" },
+        { "path": "detailsOfElements[0].details.symbolStyle.useObjectSectionAttributes", "eq": false, "name": "created: own section attributes" }
+      ]
+    },
+    {
+      "id": "[every pen and attribute changed]",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          { "elementId": { "guid": "${label}" },
+            "symbolStyle": {
+              "pen": 9, "lineTypeId": { "guid": "${line2}" }, "surfaceId": { "guid": "${surface2}" }, "sectionFillId": { "guid": "${fill2}" },
+              "sectionFillPen": 10, "sectionFillBackgroundPen": 11, "sectionContourPen": 12,
+              "useObjectPens": true, "useObjectLineTypes": true, "useObjectMaterials": true, "useObjectSectionAttributes": true
+            } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result per label" },
+        { "path": "executionResults[0].success", "eq": true, "name": "modified (an error names the keys Archicad did not keep)" }
+      ]
+    },
+    {
+      "id": "read the modified label",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${label}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.symbolStyle.pen", "eq": 9, "name": "modified: pen" },
+        { "path": "detailsOfElements[0].details.symbolStyle.lineTypeId.guid", "eq": "${line2}", "name": "modified: line type" },
+        { "path": "detailsOfElements[0].details.symbolStyle.surfaceId.guid", "eq": "${surface2}", "name": "modified: surface" },
+        { "path": "detailsOfElements[0].details.symbolStyle.sectionFillId.guid", "eq": "${fill2}", "name": "modified: section fill" },
+        { "path": "detailsOfElements[0].details.symbolStyle.sectionFillPen", "eq": 10, "name": "modified: section fill pen" },
+        { "path": "detailsOfElements[0].details.symbolStyle.sectionFillBackgroundPen", "eq": 11, "name": "modified: section fill background pen" },
+        { "path": "detailsOfElements[0].details.symbolStyle.sectionContourPen", "eq": 12, "name": "modified: section contour pen" },
+        { "path": "detailsOfElements[0].details.symbolStyle.useObjectPens", "eq": true, "name": "modified: library part's pens" },
+        { "path": "detailsOfElements[0].details.symbolStyle.useObjectLineTypes", "eq": true, "name": "modified: library part's line types" },
+        { "path": "detailsOfElements[0].details.symbolStyle.useObjectMaterials", "eq": true, "name": "modified: library part's surfaces" },
+        { "path": "detailsOfElements[0].details.symbolStyle.useObjectSectionAttributes", "eq": true, "name": "modified: library part's section attributes" }
+      ]
+    },
+    {
+      "id": "[a line type that does not exist]",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          { "elementId": { "guid": "${label}" }, "symbolStyle": { "lineTypeId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "refused" },
+        { "path": "executionResults[0].error.message", "contains": "lineTypeId", "name": "the message names the key" }
+      ]
+    }
+  ]
+}
