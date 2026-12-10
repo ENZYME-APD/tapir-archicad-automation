@@ -1,0 +1,2078 @@
+{
+  "title": "ModifyRailings writes the railing pattern of the default segment and of a segment field by field, GetDetailsOfElements reads it back, and what Archicad does not keep fails the item and leaves the old value",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a one-segment railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "coordinates": [
+              {
+                "x": 690.0,
+                "y": 720.0
+              },
+              {
+                "x": 694.0,
+                "y": 720.0
+              }
+            ],
+            "floorIndex": 0,
+            "bottomOffset": 0.0,
+            "height": 1.0
+          }
+        ]
+      },
+      "save": {
+        "r": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "railing created"
+        }
+      ]
+    },
+    {
+      "id": "the balusters of the railing",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "baluster": "subelements[0].railingBalusters[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "subelements[0].railingBalusters[0].elementId.guid",
+          "exists": true,
+          "name": "the railing has a baluster"
+        }
+      ]
+    },
+    {
+      "id": "the symbol of a baluster",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${baluster}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "balusterSymbol": "detailsOfElements[0].details.symbolId"
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.symbolId",
+          "exists": true,
+          "name": "the baluster names its symbol"
+        }
+      ]
+    },
+    {
+      "id": "GetDetailsOfElements reads the pattern of the default segment and of each segment",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.symbolId",
+          "exists": true,
+          "name": "the default segment's pattern names its inner post symbol"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.panel.symbolId",
+          "exists": true,
+          "name": "the default segment's pattern names its panel symbol"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.distribution.type",
+          "exists": true,
+          "name": "segment 0 has its pattern"
+        }
+      ],
+      "save": {
+        "innerPostSymbol": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.symbolId",
+        "panelSymbol": "detailsOfElements[0].details.defaultSegment.pattern.panel.symbolId"
+      }
+    },
+    {
+      "id": "first values: the distribution of the pattern of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "distribution": {
+                    "type": "PatternLength",
+                    "alignment": "CenterAligned",
+                    "length": 1.3,
+                    "patternAmount": 2
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "first values: the distribution of the pattern of segment 0 written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the first distribution of the pattern of segment 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.distribution.type",
+          "name": "first segment 0: segments[0].pattern.distribution.type",
+          "eq": "PatternLength"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.distribution.alignment",
+          "name": "first segment 0: segments[0].pattern.distribution.alignment",
+          "eq": "CenterAligned"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.distribution.length",
+          "name": "first segment 0: segments[0].pattern.distribution.length",
+          "approx": 1.3
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.distribution.patternAmount",
+          "name": "first segment 0: segments[0].pattern.distribution.patternAmount",
+          "eq": 2
+        }
+      ]
+    },
+    {
+      "id": "first values: the panel of the pattern of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "panel": {
+                    "symbolId": "${panelSymbol}",
+                    "visible": false,
+                    "frame": {
+                      "lateralOffset": 0.01,
+                      "beginOffset": 0.04,
+                      "endOffset": 0.05,
+                      "verticalPosition": {
+                        "bottomRailIndex": 1,
+                        "topRailIndex": 2
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "first values: the panel of the pattern of segment 0 written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the first panel of the pattern of segment 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.panel.symbolId",
+          "name": "first segment 0: segments[0].pattern.panel.symbolId",
+          "eq": "${panelSymbol}"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.panel.visible",
+          "name": "first segment 0: segments[0].pattern.panel.visible",
+          "eq": false
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.panel.frame.lateralOffset",
+          "name": "first segment 0: segments[0].pattern.panel.frame.lateralOffset",
+          "approx": 0.01
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.panel.frame.beginOffset",
+          "name": "first segment 0: segments[0].pattern.panel.frame.beginOffset",
+          "approx": 0.04
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.panel.frame.endOffset",
+          "name": "first segment 0: segments[0].pattern.panel.frame.endOffset",
+          "approx": 0.05
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.panel.frame.verticalPosition.bottomRailIndex",
+          "name": "first segment 0: segments[0].pattern.panel.frame.verticalPosition.bottomRailIndex",
+          "eq": 1
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.panel.frame.verticalPosition.topRailIndex",
+          "name": "first segment 0: segments[0].pattern.panel.frame.verticalPosition.topRailIndex",
+          "eq": 2
+        }
+      ]
+    },
+    {
+      "id": "first values: the baluster set frame offsets of the pattern of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "balusterSet": {
+                    "frame": {
+                      "lateralOffset": 0.015,
+                      "beginOffset": 0.045,
+                      "endOffset": 0.055
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "first values: the baluster set frame offsets of the pattern of segment 0 written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the first baluster set frame offsets of the pattern of segment 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.frame.lateralOffset",
+          "name": "first segment 0: segments[0].pattern.balusterSet.frame.lateralOffset",
+          "approx": 0.015
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.frame.beginOffset",
+          "name": "first segment 0: segments[0].pattern.balusterSet.frame.beginOffset",
+          "approx": 0.045
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.frame.endOffset",
+          "name": "first segment 0: segments[0].pattern.balusterSet.frame.endOffset",
+          "approx": 0.055
+        }
+      ]
+    },
+    {
+      "id": "first values: the baluster set frame rails of the pattern of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "balusterSet": {
+                    "frame": {
+                      "verticalPosition": {
+                        "bottomRailIndex": 1,
+                        "topRailIndex": 2
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "first values: the baluster set frame rails of the pattern of segment 0 written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the first baluster set frame rails of the pattern of segment 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.frame.verticalPosition.bottomRailIndex",
+          "name": "first segment 0: segments[0].pattern.balusterSet.frame.verticalPosition.bottomRailIndex",
+          "eq": 1
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.frame.verticalPosition.topRailIndex",
+          "name": "first segment 0: segments[0].pattern.balusterSet.frame.verticalPosition.topRailIndex",
+          "eq": 2
+        }
+      ]
+    },
+    {
+      "id": "first values: the baluster set distribution of the pattern of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "balusterSet": {
+                    "distribution": {
+                      "type": "PatternLength",
+                      "alignment": "StartFromCenter",
+                      "length": 0.13,
+                      "patternAmount": 3
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "first values: the baluster set distribution of the pattern of segment 0 written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the first baluster set distribution of the pattern of segment 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.distribution.type",
+          "name": "first segment 0: segments[0].pattern.balusterSet.distribution.type",
+          "eq": "PatternLength"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.distribution.alignment",
+          "name": "first segment 0: segments[0].pattern.balusterSet.distribution.alignment",
+          "eq": "StartFromCenter"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.distribution.length",
+          "name": "first segment 0: segments[0].pattern.balusterSet.distribution.length",
+          "approx": 0.13
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.distribution.patternAmount",
+          "name": "first segment 0: segments[0].pattern.balusterSet.distribution.patternAmount",
+          "eq": 3
+        }
+      ]
+    },
+    {
+      "id": "first values: the inner post symbol and offset of the pattern of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "innerPost": {
+                    "symbolId": "${innerPostSymbol}",
+                    "doublePostOffset": 0.06
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "first values: the inner post symbol and offset of the pattern of segment 0 written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the first inner post symbol and offset of the pattern of segment 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.innerPost.symbolId",
+          "name": "first segment 0: segments[0].pattern.innerPost.symbolId",
+          "eq": "${innerPostSymbol}"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.innerPost.doublePostOffset",
+          "name": "first segment 0: segments[0].pattern.innerPost.doublePostOffset",
+          "approx": 0.06
+        }
+      ]
+    },
+    {
+      "id": "first values: the inner post count of the pattern of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "innerPost": {
+                    "postCount": 2
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "first values: the inner post count of the pattern of segment 0 written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the first inner post count of the pattern of segment 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.innerPost.postCount",
+          "name": "first segment 0: segments[0].pattern.innerPost.postCount",
+          "eq": 2
+        }
+      ]
+    },
+    {
+      "id": "first values: the inner post rails of the pattern of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "innerPost": {
+                    "verticalPosition": {
+                      "bottomRailIndex": 1,
+                      "topRailIndex": 2
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "first values: the inner post rails of the pattern of segment 0 written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the first inner post rails of the pattern of segment 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.innerPost.verticalPosition.bottomRailIndex",
+          "name": "first segment 0: segments[0].pattern.innerPost.verticalPosition.bottomRailIndex",
+          "eq": 1
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.innerPost.verticalPosition.topRailIndex",
+          "name": "first segment 0: segments[0].pattern.innerPost.verticalPosition.topRailIndex",
+          "eq": 2
+        }
+      ]
+    },
+    {
+      "id": "first values: the inner post position of the pattern of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "innerPost": {
+                    "horizontalPosition": {
+                      "position": 0.3,
+                      "isStretchable": true
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "first values: the inner post position of the pattern of segment 0 written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the first inner post position of the pattern of segment 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.innerPost.horizontalPosition.position",
+          "name": "first segment 0: segments[0].pattern.innerPost.horizontalPosition.position",
+          "approx": 0.3
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.innerPost.horizontalPosition.isStretchable",
+          "name": "first segment 0: segments[0].pattern.innerPost.horizontalPosition.isStretchable",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "second values: the distribution of the pattern of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "distribution": {
+                    "type": "Divisions",
+                    "alignment": "StartFromCenter",
+                    "length": 1.1,
+                    "patternAmount": 3
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "second values: the distribution of the pattern of segment 0 written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the second distribution of the pattern of segment 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.distribution.type",
+          "name": "second segment 0: segments[0].pattern.distribution.type",
+          "eq": "Divisions"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.distribution.alignment",
+          "name": "second segment 0: segments[0].pattern.distribution.alignment",
+          "eq": "StartFromCenter"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.distribution.length",
+          "name": "second segment 0: segments[0].pattern.distribution.length",
+          "approx": 1.1
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.distribution.patternAmount",
+          "name": "second segment 0: segments[0].pattern.distribution.patternAmount",
+          "eq": 3
+        }
+      ]
+    },
+    {
+      "id": "second values: the panel of the pattern of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "panel": {
+                    "symbolId": "${panelSymbol}",
+                    "visible": true,
+                    "frame": {
+                      "lateralOffset": 0.02,
+                      "beginOffset": 0.05,
+                      "endOffset": 0.06,
+                      "verticalPosition": {
+                        "bottomRailIndex": 0,
+                        "topRailIndex": 1
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "second values: the panel of the pattern of segment 0 written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the second panel of the pattern of segment 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.panel.symbolId",
+          "name": "second segment 0: segments[0].pattern.panel.symbolId",
+          "eq": "${panelSymbol}"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.panel.visible",
+          "name": "second segment 0: segments[0].pattern.panel.visible",
+          "eq": true
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.panel.frame.lateralOffset",
+          "name": "second segment 0: segments[0].pattern.panel.frame.lateralOffset",
+          "approx": 0.02
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.panel.frame.beginOffset",
+          "name": "second segment 0: segments[0].pattern.panel.frame.beginOffset",
+          "approx": 0.05
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.panel.frame.endOffset",
+          "name": "second segment 0: segments[0].pattern.panel.frame.endOffset",
+          "approx": 0.06
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.panel.frame.verticalPosition.bottomRailIndex",
+          "name": "second segment 0: segments[0].pattern.panel.frame.verticalPosition.bottomRailIndex",
+          "eq": 0
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.panel.frame.verticalPosition.topRailIndex",
+          "name": "second segment 0: segments[0].pattern.panel.frame.verticalPosition.topRailIndex",
+          "eq": 1
+        }
+      ]
+    },
+    {
+      "id": "second values: the baluster set frame offsets of the pattern of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "balusterSet": {
+                    "frame": {
+                      "lateralOffset": 0.025,
+                      "beginOffset": 0.055,
+                      "endOffset": 0.065
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "second values: the baluster set frame offsets of the pattern of segment 0 written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the second baluster set frame offsets of the pattern of segment 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.frame.lateralOffset",
+          "name": "second segment 0: segments[0].pattern.balusterSet.frame.lateralOffset",
+          "approx": 0.025
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.frame.beginOffset",
+          "name": "second segment 0: segments[0].pattern.balusterSet.frame.beginOffset",
+          "approx": 0.055
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.frame.endOffset",
+          "name": "second segment 0: segments[0].pattern.balusterSet.frame.endOffset",
+          "approx": 0.065
+        }
+      ]
+    },
+    {
+      "id": "second values: the baluster set frame rails of the pattern of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "balusterSet": {
+                    "frame": {
+                      "verticalPosition": {
+                        "bottomRailIndex": 0,
+                        "topRailIndex": 1
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "second values: the baluster set frame rails of the pattern of segment 0 written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the second baluster set frame rails of the pattern of segment 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.frame.verticalPosition.bottomRailIndex",
+          "name": "second segment 0: segments[0].pattern.balusterSet.frame.verticalPosition.bottomRailIndex",
+          "eq": 0
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.frame.verticalPosition.topRailIndex",
+          "name": "second segment 0: segments[0].pattern.balusterSet.frame.verticalPosition.topRailIndex",
+          "eq": 1
+        }
+      ]
+    },
+    {
+      "id": "second values: the baluster set distribution of the pattern of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "balusterSet": {
+                    "distribution": {
+                      "type": "Divisions",
+                      "alignment": "CenterAligned",
+                      "length": 0.11,
+                      "patternAmount": 4
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "second values: the baluster set distribution of the pattern of segment 0 written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the second baluster set distribution of the pattern of segment 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.distribution.type",
+          "name": "second segment 0: segments[0].pattern.balusterSet.distribution.type",
+          "eq": "Divisions"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.distribution.alignment",
+          "name": "second segment 0: segments[0].pattern.balusterSet.distribution.alignment",
+          "eq": "CenterAligned"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.distribution.length",
+          "name": "second segment 0: segments[0].pattern.balusterSet.distribution.length",
+          "approx": 0.11
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.distribution.patternAmount",
+          "name": "second segment 0: segments[0].pattern.balusterSet.distribution.patternAmount",
+          "eq": 4
+        }
+      ]
+    },
+    {
+      "id": "second values: the inner post symbol and offset of the pattern of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "innerPost": {
+                    "symbolId": "${innerPostSymbol}",
+                    "doublePostOffset": 0.08
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "second values: the inner post symbol and offset of the pattern of segment 0 written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the second inner post symbol and offset of the pattern of segment 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.innerPost.symbolId",
+          "name": "second segment 0: segments[0].pattern.innerPost.symbolId",
+          "eq": "${innerPostSymbol}"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.innerPost.doublePostOffset",
+          "name": "second segment 0: segments[0].pattern.innerPost.doublePostOffset",
+          "approx": 0.08
+        }
+      ]
+    },
+    {
+      "id": "second values: the inner post count of the pattern of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "innerPost": {
+                    "postCount": 1
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "second values: the inner post count of the pattern of segment 0 written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the second inner post count of the pattern of segment 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.innerPost.postCount",
+          "name": "second segment 0: segments[0].pattern.innerPost.postCount",
+          "eq": 1
+        }
+      ]
+    },
+    {
+      "id": "second values: the inner post rails of the pattern of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "innerPost": {
+                    "verticalPosition": {
+                      "bottomRailIndex": 0,
+                      "topRailIndex": 1
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "second values: the inner post rails of the pattern of segment 0 written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the second inner post rails of the pattern of segment 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.innerPost.verticalPosition.bottomRailIndex",
+          "name": "second segment 0: segments[0].pattern.innerPost.verticalPosition.bottomRailIndex",
+          "eq": 0
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.innerPost.verticalPosition.topRailIndex",
+          "name": "second segment 0: segments[0].pattern.innerPost.verticalPosition.topRailIndex",
+          "eq": 1
+        }
+      ]
+    },
+    {
+      "id": "second values: the inner post position of the pattern of segment 0",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "innerPost": {
+                    "horizontalPosition": {
+                      "position": 0.4
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "second values: the inner post position of the pattern of segment 0 written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the second inner post position of the pattern of segment 0 back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.innerPost.horizontalPosition.position",
+          "name": "second segment 0: segments[0].pattern.innerPost.horizontalPosition.position",
+          "approx": 0.4
+        }
+      ]
+    },
+    {
+      "id": "first values: the pattern of the default segment",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "defaultSegment": {
+              "pattern": {
+                "distribution": {
+                  "type": "PatternLength",
+                  "alignment": "CenterAligned",
+                  "length": 1.3,
+                  "patternAmount": 2
+                },
+                "panel": {
+                  "symbolId": "${panelSymbol}",
+                  "visible": false,
+                  "frame": {
+                    "lateralOffset": 0.01,
+                    "beginOffset": 0.04,
+                    "endOffset": 0.05,
+                    "verticalPosition": {
+                      "bottomRailIndex": 1,
+                      "topRailIndex": 2
+                    }
+                  }
+                },
+                "balusterSet": {
+                  "frame": {
+                    "lateralOffset": 0.015,
+                    "beginOffset": 0.045,
+                    "endOffset": 0.055,
+                    "verticalPosition": {
+                      "bottomRailIndex": 1,
+                      "topRailIndex": 2
+                    }
+                  },
+                  "distribution": {
+                    "type": "PatternLength",
+                    "alignment": "StartFromCenter",
+                    "length": 0.13,
+                    "patternAmount": 3
+                  }
+                },
+                "innerPost": {
+                  "symbolId": "${innerPostSymbol}"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "first values: default segment pattern written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the first default segment pattern back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.distribution.type",
+          "name": "first default: defaultSegment.pattern.distribution.type",
+          "eq": "PatternLength"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.distribution.alignment",
+          "name": "first default: defaultSegment.pattern.distribution.alignment",
+          "eq": "CenterAligned"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.distribution.length",
+          "name": "first default: defaultSegment.pattern.distribution.length",
+          "approx": 1.3
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.distribution.patternAmount",
+          "name": "first default: defaultSegment.pattern.distribution.patternAmount",
+          "eq": 2
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.panel.symbolId",
+          "name": "first default: defaultSegment.pattern.panel.symbolId",
+          "eq": "${panelSymbol}"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.panel.visible",
+          "name": "first default: defaultSegment.pattern.panel.visible",
+          "eq": false
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.panel.frame.lateralOffset",
+          "name": "first default: defaultSegment.pattern.panel.frame.lateralOffset",
+          "approx": 0.01
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.panel.frame.beginOffset",
+          "name": "first default: defaultSegment.pattern.panel.frame.beginOffset",
+          "approx": 0.04
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.panel.frame.endOffset",
+          "name": "first default: defaultSegment.pattern.panel.frame.endOffset",
+          "approx": 0.05
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.panel.frame.verticalPosition.bottomRailIndex",
+          "name": "first default: defaultSegment.pattern.panel.frame.verticalPosition.bottomRailIndex",
+          "eq": 1
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.panel.frame.verticalPosition.topRailIndex",
+          "name": "first default: defaultSegment.pattern.panel.frame.verticalPosition.topRailIndex",
+          "eq": 2
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.frame.lateralOffset",
+          "name": "first default: defaultSegment.pattern.balusterSet.frame.lateralOffset",
+          "approx": 0.015
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.frame.beginOffset",
+          "name": "first default: defaultSegment.pattern.balusterSet.frame.beginOffset",
+          "approx": 0.045
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.frame.endOffset",
+          "name": "first default: defaultSegment.pattern.balusterSet.frame.endOffset",
+          "approx": 0.055
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.frame.verticalPosition.bottomRailIndex",
+          "name": "first default: defaultSegment.pattern.balusterSet.frame.verticalPosition.bottomRailIndex",
+          "eq": 1
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.frame.verticalPosition.topRailIndex",
+          "name": "first default: defaultSegment.pattern.balusterSet.frame.verticalPosition.topRailIndex",
+          "eq": 2
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.distribution.type",
+          "name": "first default: defaultSegment.pattern.balusterSet.distribution.type",
+          "eq": "PatternLength"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.distribution.alignment",
+          "name": "first default: defaultSegment.pattern.balusterSet.distribution.alignment",
+          "eq": "StartFromCenter"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.distribution.length",
+          "name": "first default: defaultSegment.pattern.balusterSet.distribution.length",
+          "approx": 0.13
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.distribution.patternAmount",
+          "name": "first default: defaultSegment.pattern.balusterSet.distribution.patternAmount",
+          "eq": 3
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.symbolId",
+          "name": "first default: defaultSegment.pattern.innerPost.symbolId",
+          "eq": "${innerPostSymbol}"
+        }
+      ]
+    },
+    {
+      "id": "second values: the pattern of the default segment",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "defaultSegment": {
+              "pattern": {
+                "distribution": {
+                  "type": "Divisions",
+                  "alignment": "StartFromCenter",
+                  "length": 1.1,
+                  "patternAmount": 3
+                },
+                "panel": {
+                  "symbolId": "${panelSymbol}",
+                  "visible": true,
+                  "frame": {
+                    "lateralOffset": 0.02,
+                    "beginOffset": 0.05,
+                    "endOffset": 0.06,
+                    "verticalPosition": {
+                      "bottomRailIndex": 0,
+                      "topRailIndex": 1
+                    }
+                  }
+                },
+                "balusterSet": {
+                  "frame": {
+                    "lateralOffset": 0.025,
+                    "beginOffset": 0.055,
+                    "endOffset": 0.065,
+                    "verticalPosition": {
+                      "bottomRailIndex": 0,
+                      "topRailIndex": 1
+                    }
+                  },
+                  "distribution": {
+                    "type": "Divisions",
+                    "alignment": "CenterAligned",
+                    "length": 0.11,
+                    "patternAmount": 4
+                  }
+                },
+                "innerPost": {
+                  "symbolId": "${innerPostSymbol}"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "second values: default segment pattern written and read back"
+        }
+      ]
+    },
+    {
+      "id": "read the second default segment pattern back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.distribution.type",
+          "name": "second default: defaultSegment.pattern.distribution.type",
+          "eq": "Divisions"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.distribution.alignment",
+          "name": "second default: defaultSegment.pattern.distribution.alignment",
+          "eq": "StartFromCenter"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.distribution.length",
+          "name": "second default: defaultSegment.pattern.distribution.length",
+          "approx": 1.1
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.distribution.patternAmount",
+          "name": "second default: defaultSegment.pattern.distribution.patternAmount",
+          "eq": 3
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.panel.symbolId",
+          "name": "second default: defaultSegment.pattern.panel.symbolId",
+          "eq": "${panelSymbol}"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.panel.visible",
+          "name": "second default: defaultSegment.pattern.panel.visible",
+          "eq": true
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.panel.frame.lateralOffset",
+          "name": "second default: defaultSegment.pattern.panel.frame.lateralOffset",
+          "approx": 0.02
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.panel.frame.beginOffset",
+          "name": "second default: defaultSegment.pattern.panel.frame.beginOffset",
+          "approx": 0.05
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.panel.frame.endOffset",
+          "name": "second default: defaultSegment.pattern.panel.frame.endOffset",
+          "approx": 0.06
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.panel.frame.verticalPosition.bottomRailIndex",
+          "name": "second default: defaultSegment.pattern.panel.frame.verticalPosition.bottomRailIndex",
+          "eq": 0
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.panel.frame.verticalPosition.topRailIndex",
+          "name": "second default: defaultSegment.pattern.panel.frame.verticalPosition.topRailIndex",
+          "eq": 1
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.frame.lateralOffset",
+          "name": "second default: defaultSegment.pattern.balusterSet.frame.lateralOffset",
+          "approx": 0.025
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.frame.beginOffset",
+          "name": "second default: defaultSegment.pattern.balusterSet.frame.beginOffset",
+          "approx": 0.055
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.frame.endOffset",
+          "name": "second default: defaultSegment.pattern.balusterSet.frame.endOffset",
+          "approx": 0.065
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.frame.verticalPosition.bottomRailIndex",
+          "name": "second default: defaultSegment.pattern.balusterSet.frame.verticalPosition.bottomRailIndex",
+          "eq": 0
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.frame.verticalPosition.topRailIndex",
+          "name": "second default: defaultSegment.pattern.balusterSet.frame.verticalPosition.topRailIndex",
+          "eq": 1
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.distribution.type",
+          "name": "second default: defaultSegment.pattern.balusterSet.distribution.type",
+          "eq": "Divisions"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.distribution.alignment",
+          "name": "second default: defaultSegment.pattern.balusterSet.distribution.alignment",
+          "eq": "CenterAligned"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.distribution.length",
+          "name": "second default: defaultSegment.pattern.balusterSet.distribution.length",
+          "approx": 0.11
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.distribution.patternAmount",
+          "name": "second default: defaultSegment.pattern.balusterSet.distribution.patternAmount",
+          "eq": 4
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.symbolId",
+          "name": "second default: defaultSegment.pattern.innerPost.symbolId",
+          "eq": "${innerPostSymbol}"
+        }
+      ]
+    },
+    {
+      "id": "the values before the refused writes",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.baluster.symbolId",
+          "exists": false,
+          "name": "the default segment's baluster model has no symbol"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.baluster.symbolId",
+          "exists": false,
+          "name": "segment 0's baluster model has no symbol"
+        }
+      ],
+      "save": {
+        "d_panel_frame_topOffset": "detailsOfElements[0].details.defaultSegment.pattern.panel.frame.topOffset",
+        "d_panel_frame_bottomOffset": "detailsOfElements[0].details.defaultSegment.pattern.panel.frame.bottomOffset",
+        "d_balusterSet_frame_topOffset": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.frame.topOffset",
+        "d_balusterSet_frame_bottomOffset": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.frame.bottomOffset",
+        "d_baluster_horizontalPosition_position": "detailsOfElements[0].details.defaultSegment.pattern.baluster.horizontalPosition.position",
+        "d_baluster_horizontalPosition_isStretchable": "detailsOfElements[0].details.defaultSegment.pattern.baluster.horizontalPosition.isStretchable",
+        "d_innerPost_doublePostOffset": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.doublePostOffset",
+        "d_innerPost_postCount": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.postCount",
+        "d_innerPost_verticalPosition_bottomRailIndex": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.verticalPosition.bottomRailIndex",
+        "d_innerPost_verticalPosition_topRailIndex": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.verticalPosition.topRailIndex",
+        "d_innerPost_horizontalPosition_position": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.horizontalPosition.position",
+        "d_innerPost_horizontalPosition_isStretchable": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.horizontalPosition.isStretchable",
+        "s_panel_frame_topOffset": "detailsOfElements[0].details.segments[0].pattern.panel.frame.topOffset",
+        "s_panel_frame_bottomOffset": "detailsOfElements[0].details.segments[0].pattern.panel.frame.bottomOffset",
+        "s_balusterSet_frame_topOffset": "detailsOfElements[0].details.segments[0].pattern.balusterSet.frame.topOffset",
+        "s_balusterSet_frame_bottomOffset": "detailsOfElements[0].details.segments[0].pattern.balusterSet.frame.bottomOffset",
+        "s_baluster_horizontalPosition_position": "detailsOfElements[0].details.segments[0].pattern.baluster.horizontalPosition.position",
+        "s_baluster_horizontalPosition_isStretchable": "detailsOfElements[0].details.segments[0].pattern.baluster.horizontalPosition.isStretchable"
+      }
+    },
+    {
+      "id": "the default segment: the inner post model, the frame top and bottom offsets and the baluster position are not kept",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "defaultSegment": {
+              "pattern": {
+                "panel": {
+                  "frame": {
+                    "topOffset": 0.023,
+                    "bottomOffset": 0.033
+                  }
+                },
+                "balusterSet": {
+                  "frame": {
+                    "topOffset": 0.024,
+                    "bottomOffset": 0.034
+                  },
+                  "baluster": {
+                    "symbolId": "${balusterSymbol}",
+                    "horizontalPosition": {
+                      "position": 0.052,
+                      "isStretchable": true
+                    }
+                  }
+                },
+                "innerPost": {
+                  "doublePostOffset": 0.061,
+                  "postCount": 2,
+                  "verticalPosition": {
+                    "bottomRailIndex": 1,
+                    "topRailIndex": 1
+                  },
+                  "horizontalPosition": {
+                    "position": 0.31,
+                    "isStretchable": false
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "refused by read-back"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "doublePostOffset of the inner post of the pattern of the default segment",
+          "name": "the error names the inner post's doublePostOffset"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "frame.topOffset of the panel of the pattern of the default segment",
+          "name": "the error names the panel's frame.topOffset"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "baluster.horizontalPosition.position of the baluster set of the pattern of the default segment",
+          "name": "the error names the baluster position"
+        }
+      ]
+    },
+    {
+      "id": "the default segment kept its old values",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.panel.frame.topOffset",
+          "name": "the default segment kept its panel.frame.topOffset",
+          "approx": "${d_panel_frame_topOffset}"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.panel.frame.bottomOffset",
+          "name": "the default segment kept its panel.frame.bottomOffset",
+          "approx": "${d_panel_frame_bottomOffset}"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.frame.topOffset",
+          "name": "the default segment kept its balusterSet.frame.topOffset",
+          "approx": "${d_balusterSet_frame_topOffset}"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.balusterSet.frame.bottomOffset",
+          "name": "the default segment kept its balusterSet.frame.bottomOffset",
+          "approx": "${d_balusterSet_frame_bottomOffset}"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.baluster.horizontalPosition.position",
+          "name": "the default segment kept its baluster.horizontalPosition.position",
+          "approx": "${d_baluster_horizontalPosition_position}"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.baluster.horizontalPosition.isStretchable",
+          "name": "the default segment kept its baluster.horizontalPosition.isStretchable",
+          "eq": "${d_baluster_horizontalPosition_isStretchable}"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.doublePostOffset",
+          "name": "the default segment kept its innerPost.doublePostOffset",
+          "approx": "${d_innerPost_doublePostOffset}"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.postCount",
+          "name": "the default segment kept its innerPost.postCount",
+          "eq": "${d_innerPost_postCount}"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.verticalPosition.bottomRailIndex",
+          "name": "the default segment kept its innerPost.verticalPosition.bottomRailIndex",
+          "eq": "${d_innerPost_verticalPosition_bottomRailIndex}"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.verticalPosition.topRailIndex",
+          "name": "the default segment kept its innerPost.verticalPosition.topRailIndex",
+          "eq": "${d_innerPost_verticalPosition_topRailIndex}"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.horizontalPosition.position",
+          "name": "the default segment kept its innerPost.horizontalPosition.position",
+          "approx": "${d_innerPost_horizontalPosition_position}"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.horizontalPosition.isStretchable",
+          "name": "the default segment kept its innerPost.horizontalPosition.isStretchable",
+          "eq": "${d_innerPost_horizontalPosition_isStretchable}"
+        },
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.baluster.symbolId",
+          "exists": false,
+          "name": "the default segment's baluster model still has no symbol"
+        }
+      ]
+    },
+    {
+      "id": "segment 0: the frame top and bottom offsets and the baluster position are not kept",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "panel": {
+                    "frame": {
+                      "topOffset": 0.023,
+                      "bottomOffset": 0.033
+                    }
+                  },
+                  "balusterSet": {
+                    "frame": {
+                      "topOffset": 0.024,
+                      "bottomOffset": 0.034
+                    },
+                    "baluster": {
+                      "symbolId": "${balusterSymbol}",
+                      "horizontalPosition": {
+                        "position": 0.052,
+                        "isStretchable": true
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "refused by read-back"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "frame.bottomOffset of the baluster set of the pattern of segment 0",
+          "name": "the error names the baluster set's frame.bottomOffset"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "baluster.horizontalPosition.isStretchable of the baluster set of the pattern of segment 0",
+          "name": "the error names the baluster isStretchable"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "baluster.symbolId of the baluster set of the pattern of segment 0",
+          "name": "the error names the baluster symbol"
+        }
+      ]
+    },
+    {
+      "id": "segment 0 kept its old values",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.panel.frame.topOffset",
+          "name": "segment 0 kept its panel.frame.topOffset",
+          "approx": "${s_panel_frame_topOffset}"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.panel.frame.bottomOffset",
+          "name": "segment 0 kept its panel.frame.bottomOffset",
+          "approx": "${s_panel_frame_bottomOffset}"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.frame.topOffset",
+          "name": "segment 0 kept its balusterSet.frame.topOffset",
+          "approx": "${s_balusterSet_frame_topOffset}"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.balusterSet.frame.bottomOffset",
+          "name": "segment 0 kept its balusterSet.frame.bottomOffset",
+          "approx": "${s_balusterSet_frame_bottomOffset}"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.baluster.horizontalPosition.position",
+          "name": "segment 0 kept its baluster.horizontalPosition.position",
+          "approx": "${s_baluster_horizontalPosition_position}"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.baluster.horizontalPosition.isStretchable",
+          "name": "segment 0 kept its baluster.horizontalPosition.isStretchable",
+          "eq": "${s_baluster_horizontalPosition_isStretchable}"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.baluster.symbolId",
+          "exists": false,
+          "name": "segment 0's baluster model still has no symbol"
+        }
+      ]
+    },
+    {
+      "id": "an inner post symbol that no railing uses is refused",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "defaultSegment": {
+              "pattern": {
+                "innerPost": {
+                  "symbolId": "0F0E0D0C-0B0A-4909-8807-060504030201"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "unknown inner post symbol refused"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "is not the symbol of a railing inner post",
+          "name": "the error says why"
+        }
+      ]
+    },
+    {
+      "id": "a baluster symbol that no railing uses is refused",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "balusterSet": {
+                    "baluster": {
+                      "symbolId": "0F0E0D0C-0B0A-4909-8807-060504030201"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "unknown baluster symbol refused"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "is not the symbol of a railing baluster",
+          "name": "the error says why"
+        }
+      ]
+    },
+    {
+      "id": "the symbols are kept",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.symbolId",
+          "eq": "${innerPostSymbol}",
+          "name": "the default segment kept its inner post symbol"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].pattern.baluster.symbolId",
+          "exists": false,
+          "name": "segment 0's baluster model still has no symbol"
+        }
+      ]
+    }
+  ]
+}

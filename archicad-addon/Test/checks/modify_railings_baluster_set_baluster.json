@@ -1,0 +1,290 @@
+{
+  "title": "ModifyRailings refuses a change to the baluster of a baluster set (its symbol and position), which Archicad generates from the segment's pattern, and the baluster set keeps its old values",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a one-segment railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "coordinates": [
+              {
+                "x": 700.0,
+                "y": 730.0
+              },
+              {
+                "x": 704.0,
+                "y": 730.0
+              }
+            ],
+            "floorIndex": 0,
+            "bottomOffset": 0.0,
+            "height": 1.0
+          }
+        ]
+      },
+      "save": {
+        "r": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "railing created"
+        }
+      ]
+    },
+    {
+      "id": "the baluster sets of the railing",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "set": "subelements[0].railingBalusterSets[0].elementId.guid",
+        "baluster": "subelements[0].railingBalusters[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "subelements[0].railingBalusterSets[0].elementId.guid",
+          "exists": true,
+          "name": "the railing has a baluster set"
+        },
+        {
+          "path": "subelements[0].railingBalusters[0].elementId.guid",
+          "exists": true,
+          "name": "the railing has a baluster"
+        }
+      ]
+    },
+    {
+      "id": "the symbol of a baluster",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${baluster}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "symbol": "detailsOfElements[0].details.symbolId"
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.symbolId",
+          "exists": true,
+          "name": "the baluster names its symbol"
+        }
+      ]
+    },
+    {
+      "id": "GetDetailsOfElements reads the baluster of the set",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${set}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "position": "detailsOfElements[0].details.baluster.horizontalPosition.position",
+        "stretchable": "detailsOfElements[0].details.baluster.horizontalPosition.isStretchable"
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].type",
+          "eq": "RailingBalusterSet",
+          "name": "a baluster set"
+        },
+        {
+          "path": "detailsOfElements[0].details.baluster.horizontalPosition.position",
+          "exists": true,
+          "name": "the baluster has a position"
+        }
+      ]
+    },
+    {
+      "id": "the symbol of the baluster is not taken",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "balusterSets": [
+                  {
+                    "index": 0,
+                    "baluster": {
+                      "symbolId": "${symbol}"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "refused"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "does not take a change to one of them",
+          "name": "the error says Archicad takes no change to a baluster set"
+        }
+      ]
+    },
+    {
+      "id": "the baluster still has no symbol",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${set}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.baluster.symbolId",
+          "exists": false,
+          "name": "no symbol written"
+        }
+      ]
+    },
+    {
+      "id": "the position of the baluster is not kept",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "balusterSets": [
+                  {
+                    "index": 0,
+                    "baluster": {
+                      "horizontalPosition": {
+                        "position": 0.053,
+                        "isStretchable": true
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "refused by read-back"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "does not take a change to one of them",
+          "name": "the error says Archicad takes no change to a baluster set"
+        }
+      ]
+    },
+    {
+      "id": "the baluster kept its position",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${set}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.baluster.horizontalPosition.position",
+          "approx": "${position}",
+          "name": "old position"
+        },
+        {
+          "path": "detailsOfElements[0].details.baluster.horizontalPosition.isStretchable",
+          "eq": "${stretchable}",
+          "name": "old isStretchable"
+        }
+      ]
+    },
+    {
+      "id": "a baluster symbol that no railing uses is refused",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "balusterSets": [
+                  {
+                    "index": 0,
+                    "baluster": {
+                      "symbolId": "0F0E0D0C-0B0A-4909-8807-060504030201"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "unknown baluster symbol refused"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "is not the symbol of a railing baluster",
+          "name": "the error says why"
+        }
+      ]
+    }
+  ]
+}
