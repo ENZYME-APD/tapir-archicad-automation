@@ -1,8 +1,12 @@
+using Grasshopper.Kernel;
 using System;
 using System.Collections.Generic;
 
 namespace TapirGrasshopperPlugin.Components.ElementsComponents
 {
+    // Replaced by the Beams tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class CreateBeamsComponent : CreateElementsComponentBase
     {
         public override string CommandName => "CreateBeams";
@@ -10,6 +14,7 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         public CreateBeamsComponent()
             : base(
                 "CreateBeams",
+                "Replaced by the Beams component. " +
                 "Create Beam elements based on the given parameters. " +
                 "The Z coordinate of each line's start point is used as the beam's Z coordinate. " +
                 "The explicit slanted state, the profile rotation and unlinked width and height can be " +
@@ -17,6 +22,8 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
                 GroupNames.ElementCreation)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override string ArrayKey => "beamsData";
 
