@@ -7041,6 +7041,11 @@ struct RequestedDrawingSettings {
     }
 };
 
+// Archicad (29 and 30 seen, 26 for windows and doors) keeps a window, door or Opening on the layer of the element it is cut into:
+// a new layer of the opening itself is not kept (a window's) or refused (an Opening's), and a new
+// layer of the wall moves its openings with it.
+static const char* const OpeningFollowsHostLayerNote = "This Archicad keeps a window, door or Opening on the layer of the element it is cut into; set the layer of that element instead.";
+
 // Reported live (#2824): ACAPI_Element_Change returns NoError for a new layer or story of a
 // Curtain Wall frame or panel and keeps the old one, because these parts follow their Curtain
 // Wall. The header is read back so a value not taken is reported, not answered with success.
@@ -7077,6 +7082,11 @@ static GS::UniString DescribeHeaderNotApplied (const API_Elem_Head&       elemHe
         case API_CurtainWallJunctionID:
         case API_CurtainWallAccessoryID:
             message += " The layer and story of a Curtain Wall frame, panel, junction or accessory follow its Curtain Wall; set them on the Curtain Wall.";
+            break;
+        case API_WindowID:
+        case API_DoorID:
+        case API_OpeningID:
+            message += " " + GS::UniString (OpeningFollowsHostLayerNote);
             break;
         default:
             message += " If the element is a part of another element (of a Stair, Railing, Beam or Column, for example), its layer and story follow that element; set them on it.";
@@ -8010,6 +8020,21 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     const GS::UniString refusal = DescribeElementEditRefusal (err, currentHead, elem.header.layer);
                     if (!refusal.IsEmpty ()) {
                         message += ", because " + refusal;
+                    } else if (requestedLayerIndex.HasValue () && (IsOpeningType (currentHead) || GetElemTypeId (currentHead) == API_OpeningID)) {
+                        // Archicad refuses an Opening's own new layer this way (seen in Archicad 29 and 30).
+                        // The layer it stayed on is read back after the refused change.
+                        API_Elem_Head afterHead = {};
+                        afterHead.guid = elem.header.guid;
+                        if (ACAPI_Element_GetHeader (&afterHead) == NoError && GetAttributeIndex (afterHead.layer) != *requestedLayerIndex) {
+                            message += GS::UniString::Printf (" (its layerIndex %d was not applied; it stayed %d). ",
+                                static_cast<int> (*requestedLayerIndex), static_cast<int> (GetAttributeIndex (afterHead.layer))) +
+                                OpeningFollowsHostLayerNote;
+                            if (hasId) {
+                                message += " Only its id was set.";
+                            }
+                            executionResults (CreateFailedExecutionResult (err, message));
+                            continue;
+                        }
                     }
                     if (hasId) {
                         message += refusal.IsEmpty () ? ", only its id was set" : "; only its id was set";

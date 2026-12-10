@@ -16752,7 +16752,7 @@ static GS::UniString WindowOrDoorIdAndLayerSchemaFields ()
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults. Archicad keeps a window or door on the layer of its wall (seen in Archicad 26, 29 and 30), so a layerIndex other than the wall's is refused and nothing is created."
                         },)";
 }
 
@@ -17029,6 +17029,35 @@ static GS::ObjectState CreateWindowsOrDoors (const GS::ObjectState& parameters,
                 }
                 elements.Push (CreateErrorResponse (err, errorMessage));
                 continue;
+            }
+
+            // Archicad (26, 29 and 30 seen) puts a new window or door on the layer of its wall, whatever layer it was
+            // given (and keeps it there, see SetDetailsOfElements). A layerIndex that was not applied
+            // leaves no window or door on another layer than asked for: the new one is deleted again.
+            Int32 requestedLayerIndex = 0;
+            if (data.Get ("layerIndex", requestedLayerIndex)) {
+                API_Elem_Head createdHead = {};
+                createdHead.guid = element.header.guid;
+                if (ACAPI_Element_GetHeader (&createdHead) == NoError && GetAttributeIndex (createdHead.layer) != requestedLayerIndex) {
+                    API_Elem_Head wallHead = {};
+                    wallHead.guid = wallGuid;
+                    const Int32 wallLayerIndex = ACAPI_Element_GetHeader (&wallHead) == NoError ? GetAttributeIndex (wallHead.layer) : 0;
+                    const GS::UniString notApplied = GS::UniString::Printf (
+                        "Archicad put the new %s on layer %d, the layer of its wall (%d), not on layerIndex %d: "
+                        "this Archicad keeps a window or door on the layer of its wall. Give the layerIndex of the wall, or put the wall on that layer first.",
+                        noun, static_cast<int> (GetAttributeIndex (createdHead.layer)), static_cast<int> (wallLayerIndex), static_cast<int> (requestedLayerIndex));
+                    // Only a window or door that is gone again is reported as not created.
+                    API_Elem_Head deletedHead = {};
+                    deletedHead.guid = element.header.guid;
+                    if (ACAPI_Element_Delete ({ element.header.guid }) != NoError || ACAPI_Element_GetHeader (&deletedHead) == NoError) {
+                        elements.Push (CreateErrorResponse (APIERR_REFUSEDPAR, notApplied + GS::UniString::Printf (
+                            " Archicad refused to delete it again, so the %s is still in the project, on layer %d, with elementId ",
+                            noun, static_cast<int> (GetAttributeIndex (createdHead.layer))) + APIGuidToString (element.header.guid) + "."));
+                        continue;
+                    }
+                    elements.Push (CreateErrorResponse (APIERR_REFUSEDPAR, notApplied + " So it was not created."));
+                    continue;
+                }
             }
 
             // Per-item "id", as in CreateElementsCommandBase::Execute: an id that cannot be
@@ -19022,7 +19051,7 @@ GS::Optional<GS::UniString> SetOpeningDetailsCommand::GetInputParametersSchema (
                         },
                         "transformation": {
                             "type": "array",
-                            "description": "A transformation applied to the opening's geometry: a 3x4 matrix of 12 numbers, row by row, the 4th, 8th and 12th numbers being the translation along X, Y and Z. For example [1,0,0,1, 0,1,0,0, 0,0,1,0] is a translation by 1 along X. The matrix goes to Archicad as it is, and Archicad refuses a 3x3 part that is not orthogonal or that scales with the error 'Can transform only with ortogonal matrix with no scaling.' Archicad 29 has also been reported to refuse a pure translation with that error (#2957); the cause is not known yet.",
+                            "description": "A transformation applied to the opening's geometry: a 3x4 matrix of 12 numbers, row by row, the 4th, 8th and 12th numbers being the translation along X, Y and Z. For example [1,0,0,1, 0,1,0,0, 0,0,1,0] is a translation by 1 along X. The matrix goes to Archicad as it is, and Archicad refuses a 3x3 part that is not orthogonal or that scales with the error 'Can transform only with ortogonal matrix with no scaling.'",
                             "items": { "type": "number" },
                             "minItems": 12,
                             "maxItems": 12
@@ -19281,8 +19310,11 @@ static GS::ObjectState SetOpeningDetails (const GS::ObjectState& data)
     }
 
     std::optional<API_Tranmat> transformation;
+    // Read with GetDoubleList: ObjectState::Get into GS::Array<double> takes the bit pattern of an
+    // integer item (the 1 and 0 of a matrix written by hand) as a double, so Archicad was given
+    // 4.9e-324 for 1 and refused even a pure translation as not orthogonal (#2957, #3947).
     GS::Array<double> transformationValues;
-    if (data.Get ("transformation", transformationValues)) {
+    if (GetDoubleList (data, "transformation", transformationValues)) {
         if (transformationValues.GetSize () != 12) {
             return CreateFailedExecutionResult (APIERR_BADPARS, "The 'transformation' must have 12 numbers.");
         }
