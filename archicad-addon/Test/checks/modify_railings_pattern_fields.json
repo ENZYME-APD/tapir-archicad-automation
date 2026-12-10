@@ -526,11 +526,6 @@
           "path": "executionResults[0].success",
           "eq": true,
           "name": "first values: the inner post symbol and offset of the pattern of segment 0 written and read back"
-        },
-        {
-          "path": "executionResults[0].error.message",
-          "eq": "",
-          "name": "TEMP message"
         }
       ]
     },
@@ -1123,11 +1118,6 @@
           "path": "executionResults[0].success",
           "eq": true,
           "name": "second values: the inner post symbol and offset of the pattern of segment 0 written and read back"
-        },
-        {
-          "path": "executionResults[0].error.message",
-          "eq": "",
-          "name": "TEMP message"
         }
       ]
     },
@@ -1777,11 +1767,6 @@
           "path": "executionResults[0].success",
           "eq": true,
           "name": "the new panel symbol of segment 0 written and read back"
-        },
-        {
-          "path": "executionResults[0].error.message",
-          "eq": "",
-          "name": "TEMP message"
         }
       ]
     },
@@ -1834,11 +1819,6 @@
           "path": "executionResults[0].success",
           "eq": true,
           "name": "the old panel symbol of segment 0 written back"
-        },
-        {
-          "path": "executionResults[0].error.message",
-          "eq": "",
-          "name": "TEMP message"
         }
       ]
     },
@@ -1891,11 +1871,6 @@
           "path": "executionResults[0].success",
           "eq": true,
           "name": "the new innerPost symbol of segment 0 written and read back"
-        },
-        {
-          "path": "executionResults[0].error.message",
-          "eq": "",
-          "name": "TEMP message"
         }
       ]
     },
@@ -1948,11 +1923,6 @@
           "path": "executionResults[0].success",
           "eq": true,
           "name": "the old innerPost symbol of segment 0 written back"
-        },
-        {
-          "path": "executionResults[0].error.message",
-          "eq": "",
-          "name": "TEMP message"
         }
       ]
     },
@@ -1978,7 +1948,7 @@
       ]
     },
     {
-      "id": "the new baluster symbol of the pattern of segment 0",
+      "id": "a new baluster symbol of segment 0 is not kept",
       "command": "ModifyRailings",
       "creates": false,
       "params": {
@@ -2005,18 +1975,23 @@
       "expect": [
         {
           "path": "executionResults[0].success",
-          "eq": true,
-          "name": "the new baluster symbol of segment 0"
+          "eq": false,
+          "name": "refused by read-back"
         },
         {
           "path": "executionResults[0].error.message",
-          "eq": "",
-          "name": "TEMP message"
+          "contains": "baluster.symbolId of the baluster set of the pattern of segment 0",
+          "name": "the error names the baluster symbol"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "put back",
+          "name": "the item was put back"
         }
       ]
     },
     {
-      "id": "read the new baluster symbol of segment 0 back",
+      "id": "the baluster symbol of segment 0 is as before",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": {
@@ -2031,8 +2006,8 @@
       "expect": [
         {
           "path": "detailsOfElements[0].details.segments[0].pattern.baluster.symbolId",
-          "eq": "${newBaluster}",
-          "name": "segment 0 has the new baluster symbol"
+          "name": "segment 0 kept its baluster symbol",
+          "exists": false
         }
       ]
     },
@@ -2061,11 +2036,6 @@
           "path": "executionResults[0].success",
           "eq": true,
           "name": "the new panel symbol of the default segment written and read back"
-        },
-        {
-          "path": "executionResults[0].error.message",
-          "eq": "",
-          "name": "TEMP message"
         }
       ]
     },
@@ -2115,11 +2085,6 @@
           "path": "executionResults[0].success",
           "eq": true,
           "name": "the old panel symbol of the default segment written back"
-        },
-        {
-          "path": "executionResults[0].error.message",
-          "eq": "",
-          "name": "TEMP message"
         }
       ]
     },
@@ -2145,115 +2110,7 @@
       ]
     },
     {
-      "id": "the new innerPost symbol of the pattern of the default segment",
-      "command": "ModifyRailings",
-      "creates": false,
-      "params": {
-        "railingsWithDetails": [
-          {
-            "elementId": {
-              "guid": "${r}"
-            },
-            "defaultSegment": {
-              "pattern": {
-                "innerPost": {
-                  "symbolId": "${newInnerPost}"
-                }
-              }
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "the new innerPost symbol of the default segment written and read back"
-        },
-        {
-          "path": "executionResults[0].error.message",
-          "eq": "",
-          "name": "TEMP message"
-        }
-      ]
-    },
-    {
-      "id": "read the new innerPost symbol of the default segment back",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${r}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.symbolId",
-          "eq": "${newInnerPost}",
-          "name": "the default segment has the new innerPost symbol"
-        }
-      ]
-    },
-    {
-      "id": "put the innerPost symbol of the default segment back",
-      "command": "ModifyRailings",
-      "creates": false,
-      "params": {
-        "railingsWithDetails": [
-          {
-            "elementId": {
-              "guid": "${r}"
-            },
-            "defaultSegment": {
-              "pattern": {
-                "innerPost": {
-                  "symbolId": "${innerPostSymbol}"
-                }
-              }
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "executionResults[0].success",
-          "eq": true,
-          "name": "the old innerPost symbol of the default segment written back"
-        },
-        {
-          "path": "executionResults[0].error.message",
-          "eq": "",
-          "name": "TEMP message"
-        }
-      ]
-    },
-    {
-      "id": "read the old innerPost symbol of the default segment back",
-      "command": "GetDetailsOfElements",
-      "creates": false,
-      "params": {
-        "elements": [
-          {
-            "elementId": {
-              "guid": "${r}"
-            }
-          }
-        ]
-      },
-      "expect": [
-        {
-          "path": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.symbolId",
-          "eq": "${innerPostSymbol}",
-          "name": "the default segment has its old innerPost symbol again"
-        }
-      ]
-    },
-    {
-      "id": "the new baluster symbol of the pattern of the default segment",
+      "id": "a new baluster symbol of the default segment is not kept",
       "command": "ModifyRailings",
       "creates": false,
       "params": {
@@ -2277,18 +2134,23 @@
       "expect": [
         {
           "path": "executionResults[0].success",
-          "eq": true,
-          "name": "the new baluster symbol of the default segment"
+          "eq": false,
+          "name": "refused by read-back"
         },
         {
           "path": "executionResults[0].error.message",
-          "eq": "",
-          "name": "TEMP message"
+          "contains": "baluster.symbolId of the baluster set of the pattern of the default segment",
+          "name": "the error names the baluster symbol"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "put back",
+          "name": "the item was put back"
         }
       ]
     },
     {
-      "id": "read the new baluster symbol of the default segment back",
+      "id": "the baluster symbol of the default segment is as before",
       "command": "GetDetailsOfElements",
       "creates": false,
       "params": {
@@ -2303,8 +2165,67 @@
       "expect": [
         {
           "path": "detailsOfElements[0].details.defaultSegment.pattern.baluster.symbolId",
-          "eq": "${newBaluster}",
-          "name": "the default segment has the new baluster symbol"
+          "name": "the default segment kept its baluster symbol",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "id": "a new innerPost symbol of the default segment is not kept",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "defaultSegment": {
+              "pattern": {
+                "innerPost": {
+                  "symbolId": "${newInnerPost}"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "refused by read-back"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "symbolId of the inner post of the pattern of the default segment",
+          "name": "the error names the innerPost symbol"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "put back",
+          "name": "the item was put back"
+        }
+      ]
+    },
+    {
+      "id": "the innerPost symbol of the default segment is as before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.defaultSegment.pattern.innerPost.symbolId",
+          "name": "the default segment kept its innerPost symbol",
+          "eq": "${innerPostSymbol}"
         }
       ]
     },
@@ -2649,11 +2570,6 @@
           "path": "executionResults[0].error.message",
           "contains": "is not the symbol of a railing inner post",
           "name": "the error says why"
-        },
-        {
-          "path": "executionResults[0].error.message",
-          "eq": "",
-          "name": "TEMP message"
         }
       ]
     },
@@ -2692,11 +2608,6 @@
           "path": "executionResults[0].error.message",
           "contains": "is not the symbol of a railing baluster",
           "name": "the error says why"
-        },
-        {
-          "path": "executionResults[0].error.message",
-          "eq": "",
-          "name": "TEMP message"
         }
       ]
     },

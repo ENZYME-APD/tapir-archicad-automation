@@ -53,8 +53,8 @@
         'Elencare il corrimano superiore nascosto di un segmento di ringhiera con gli altri componenti del segmento',
     'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
         'Conservate l’id del corrimano superiore letto con <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> prima di nasconderlo: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> e <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> accettano ancora quell’id.',
-    'Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, or the inner post model of a railing’s default segment':
-        'Impostare gli scostamenti superiore e inferiore dei pannelli e dei gruppi di balaustri di un motivo di parapetto, il suo modello di balaustro o il modello di montante intermedio del segmento predefinito di un parapetto',
+    'Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, the inner post model of a railing’s default segment, or inner posts that do not stretch with their pattern':
+        'Impostare gli scostamenti superiore e inferiore dei pannelli e dei gruppi di balaustri di un motivo di parapetto, il suo modello di balaustro, il modello di montante intermedio del segmento predefinito di un parapetto o montanti intermedi che non si allungano con il loro motivo',
     'For the inner post model, change the pattern of segment 0 with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): the default segment’s inner post model follows it. Nothing yet for the others.':
         'Per il modello di montante intermedio, modificate il motivo del segmento 0 con <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): il modello di montante intermedio del segmento predefinito lo segue. Per gli altri, ancora nulla.',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
@@ -296,5 +296,21 @@
     'Turn a straight or trapezoid wall into a polygonal one, or back':
         'Trasformare un muro dritto o trapezoidale in uno poligonale, o viceversa',
     'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
-        'Create il nuovo muro con <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> e <code>polygonOutline</code>) ed eliminate quello vecchio con <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> cambia il contorno di un muro che è già poligonale.'
+        'Create il nuovo muro con <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> e <code>polygonOutline</code>) ed eliminate quello vecchio con <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> cambia il contorno di un muro che è già poligonale.',
+    'Set the direct fillet of a railing node’s rail connection models':
+        'Impostare il raccordo diretto dei modelli di collegamento delle traverse di un nodo di ringhiera',
+    'Nothing yet: <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> sets the other settings of the rail connection models and reports the direct fillet as not kept.':
+        'Per ora niente: <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> imposta le altre impostazioni dei modelli di collegamento e segnala che il raccordo diretto non viene mantenuto.',
+    'Set the handrail models of a railing’s default segment, the models of the rails and handrails added to a segment, or show a segment’s default rail or handrail through its model':
+        'Impostare i modelli di corrimano del segmento predefinito di una ringhiera, i modelli delle traverse e dei corrimano aggiunti a un segmento, o mostrare la traversa o il corrimano predefinito di un segmento tramite il suo modello',
+    'Change the rails and handrails a segment has with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (<code>segments[].rails</code> and <code>handrails</code>), and its default rail and handrail models with <code>railModel</code> and <code>handrailModel</code>.':
+        'Modifichi le traverse e i corrimano di un segmento con <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (<code>segments[].rails</code> e <code>handrails</code>) e i suoi modelli predefiniti con <code>railModel</code> e <code>handrailModel</code>.',
+    'Choose the library part of the rail ends or rail connections of a railing node model':
+        'Scegliere l’oggetto di libreria delle estremità o dei collegamenti delle traverse di un modello di nodo',
+    'Create the railing from a favorite or from a railing that already uses that library part, with <code>favoriteName</code> or <code>templateElementId</code> of <a href="../archicad-addon/#CreateRailings">CreateRailings</a>.':
+        'Crei la ringhiera da un preferito o da una ringhiera che usa già quell’oggetto, con <code>favoriteName</code> o <code>templateElementId</code> di <a href="../archicad-addon/#CreateRailings">CreateRailings</a>.',
+    'Give the default segment of a railing on a Right reference line a lateral offset with the sign written':
+        'Dare al segmento predefinito di una ringhiera con linea di riferimento a destra uno scostamento laterale con il segno scritto',
+    'Write the offset with the opposite sign: Archicad stores it negated on a Right reference line. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> reports the stored value.':
+        'Scriva lo scostamento con il segno opposto: Archicad lo memorizza invertito con la linea di riferimento a destra. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> restituisce il valore memorizzato.'
 });

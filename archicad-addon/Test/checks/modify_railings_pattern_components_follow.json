@@ -393,6 +393,104 @@
           "name": "isStretchable kept true"
         }
       ]
+    },
+    {
+      "id": "the inner post model was put back",
+      "command": "GetRailingSegmentPatterns",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${one}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "railings[0].segments[0].entry.innerPost.horizontalPosition.isStretchable",
+          "eq": true,
+          "name": "the model stretches again"
+        }
+      ],
+      "save": {
+        "oneLength": "railings[0].segments[0].entry.distribution.length",
+        "oneType": "railings[0].segments[0].entry.distribution.type"
+      }
+    },
+    {
+      "id": "a mixed item: a pattern distribution Archicad keeps and a panel top offset it does not",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${one}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "distribution": {
+                    "type": "PatternLength",
+                    "length": 1.25
+                  },
+                  "panel": {
+                    "frame": {
+                      "topOffset": 0.023
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "refused by read-back"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "frame.topOffset of the panel of the pattern of segment 0",
+          "name": "the error names the panel's top offset"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "put back",
+          "name": "the error says the item was put back"
+        }
+      ]
+    },
+    {
+      "id": "the pattern was put back, the distribution too",
+      "command": "GetRailingSegmentPatterns",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${one}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "railings[0].segments[0].entry.distribution.type",
+          "eq": "${oneType}",
+          "name": "the distribution type was put back"
+        },
+        {
+          "path": "railings[0].segments[0].entry.distribution.length",
+          "approx": "${oneLength}",
+          "name": "the distribution length was put back"
+        }
+      ]
     }
   ]
 }

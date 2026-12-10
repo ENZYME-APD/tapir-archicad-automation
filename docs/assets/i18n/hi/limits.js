@@ -53,8 +53,8 @@
         'Railing segment की छिपी हुई top rail को segment के बाकी components के साथ सूची में दिखाना',
     'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
         'Top rail को छिपाने से पहले <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> से उसकी id रख लें: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> और <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> उस id को अब भी लेते हैं।',
-    'Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, or the inner post model of a railing’s default segment':
-        'रेलिंग पैटर्न के पैनलों और बैलस्टर सेटों के ऊपरी और निचले ऑफ़सेट, उसका बैलस्टर मॉडल, या रेलिंग के डिफ़ॉल्ट सेगमेंट का इनर पोस्ट मॉडल सेट करना',
+    'Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, the inner post model of a railing’s default segment, or inner posts that do not stretch with their pattern':
+        'रेलिंग पैटर्न के पैनलों और बैलस्टर सेटों के ऊपरी और निचले ऑफ़सेट, उसका बैलस्टर मॉडल, रेलिंग के डिफ़ॉल्ट सेगमेंट का इनर पोस्ट मॉडल, या ऐसे इनर पोस्ट जो अपने पैटर्न के साथ नहीं खिंचते, सेट करना',
     'For the inner post model, change the pattern of segment 0 with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): the default segment’s inner post model follows it. Nothing yet for the others.':
         'इनर पोस्ट मॉडल के लिए, <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> से सेगमेंट 0 का पैटर्न बदलें (segments[].pattern.innerPost): डिफ़ॉल्ट सेगमेंट का इनर पोस्ट मॉडल उसी का अनुसरण करता है। बाकी के लिए अभी कुछ नहीं।',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
@@ -293,5 +293,21 @@
     'Turn a straight or trapezoid wall into a polygonal one, or back':
         'सीधी या ट्रेपेज़ॉइड दीवार को बहुभुज दीवार में बदलना, या वापस',
     'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
-        'नई दीवार <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> और <code>polygonOutline</code>) से बनाएँ और पुरानी को <a href="../archicad-addon/#DeleteElements">DeleteElements</a> से हटाएँ। जो दीवार पहले से बहुभुज है, उसकी रूपरेखा <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> बदलता है।'
+        'नई दीवार <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> और <code>polygonOutline</code>) से बनाएँ और पुरानी को <a href="../archicad-addon/#DeleteElements">DeleteElements</a> से हटाएँ। जो दीवार पहले से बहुभुज है, उसकी रूपरेखा <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> बदलता है।',
+    'Set the direct fillet of a railing node’s rail connection models':
+        'किसी रेलिंग नोड के रेल कनेक्शन मॉडलों का डायरेक्ट फ़िलेट सेट करना',
+    'Nothing yet: <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> sets the other settings of the rail connection models and reports the direct fillet as not kept.':
+        'अभी कुछ नहीं: <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> कनेक्शन मॉडलों की बाकी सेटिंग्स सेट करता है और बताता है कि डायरेक्ट फ़िलेट नहीं रखा गया।',
+    'Set the handrail models of a railing’s default segment, the models of the rails and handrails added to a segment, or show a segment’s default rail or handrail through its model':
+        'किसी रेलिंग के डिफ़ॉल्ट सेगमेंट के हैंडरेल मॉडल, सेगमेंट में जोड़ी गई रेलों और हैंडरेलों के मॉडल सेट करना, या मॉडल से सेगमेंट की डिफ़ॉल्ट रेल या हैंडरेल दिखाना',
+    'Change the rails and handrails a segment has with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (<code>segments[].rails</code> and <code>handrails</code>), and its default rail and handrail models with <code>railModel</code> and <code>handrailModel</code>.':
+        'सेगमेंट की रेलें और हैंडरेल <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (<code>segments[].rails</code> और <code>handrails</code>) से बदलें, और उसके डिफ़ॉल्ट मॉडल <code>railModel</code> और <code>handrailModel</code> से।',
+    'Choose the library part of the rail ends or rail connections of a railing node model':
+        'किसी नोड मॉडल के रेल सिरों या रेल कनेक्शनों का लाइब्रेरी पार्ट चुनना',
+    'Create the railing from a favorite or from a railing that already uses that library part, with <code>favoriteName</code> or <code>templateElementId</code> of <a href="../archicad-addon/#CreateRailings">CreateRailings</a>.':
+        'रेलिंग को किसी फ़ेवरिट से या ऐसी रेलिंग से बनाएँ जो वह लाइब्रेरी पार्ट पहले से इस्तेमाल करती है, <a href="../archicad-addon/#CreateRailings">CreateRailings</a> के <code>favoriteName</code> या <code>templateElementId</code> से।',
+    'Give the default segment of a railing on a Right reference line a lateral offset with the sign written':
+        'दाईं रेफ़रेंस लाइन वाली रेलिंग के डिफ़ॉल्ट सेगमेंट को लिखे गए चिह्न के साथ लैटरल ऑफ़सेट देना',
+    'Write the offset with the opposite sign: Archicad stores it negated on a Right reference line. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> reports the stored value.':
+        'ऑफ़सेट उल्टे चिह्न के साथ लिखें: दाईं रेफ़रेंस लाइन पर Archicad उसे उल्टा सहेजता है। <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> सहेजा गया मान बताता है।'
 });

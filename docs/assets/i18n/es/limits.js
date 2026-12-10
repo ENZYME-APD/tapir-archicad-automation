@@ -53,8 +53,8 @@
         'Listar el pasamanos superior oculto de un segmento de barandilla con los demás componentes del segmento',
     'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
         'Guarde el id del pasamanos superior con <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> antes de ocultarlo: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> y <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> siguen aceptando ese id.',
-    'Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, or the inner post model of a railing’s default segment':
-        'Definir los desfases superior e inferior de los paneles y conjuntos de balaustres de un patrón de barandilla, su modelo de balaustre o el modelo de poste intermedio del segmento por defecto de una barandilla',
+    'Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, the inner post model of a railing’s default segment, or inner posts that do not stretch with their pattern':
+        'Definir los desfases superior e inferior de los paneles y conjuntos de balaustres de un patrón de barandilla, su modelo de balaustre, el modelo de poste intermedio del segmento por defecto de una barandilla o postes intermedios que no se estiren con su patrón',
     'For the inner post model, change the pattern of segment 0 with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): the default segment’s inner post model follows it. Nothing yet for the others.':
         'Para el modelo de poste intermedio, cambie el patrón del segmento 0 con <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): el modelo de poste intermedio del segmento por defecto lo sigue. Para los demás, nada por ahora.',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
@@ -293,5 +293,21 @@
     'Turn a straight or trapezoid wall into a polygonal one, or back':
         'Convertir un muro recto o trapezoidal en uno poligonal, o al revés',
     'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
-        'Cree el muro nuevo con <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> y <code>polygonOutline</code>) y borre el antiguo con <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> cambia el contorno de un muro que ya es poligonal.'
+        'Cree el muro nuevo con <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> y <code>polygonOutline</code>) y borre el antiguo con <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> cambia el contorno de un muro que ya es poligonal.',
+    'Set the direct fillet of a railing node’s rail connection models':
+        'Definir el empalme directo de los modelos de conexión de barandas de un nodo de barandilla',
+    'Nothing yet: <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> sets the other settings of the rail connection models and reports the direct fillet as not kept.':
+        'Nada por ahora: <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> define los demás ajustes de los modelos de conexión e informa de que el empalme directo no se conserva.',
+    'Set the handrail models of a railing’s default segment, the models of the rails and handrails added to a segment, or show a segment’s default rail or handrail through its model':
+        'Definir los modelos de pasamanos del segmento predeterminado de una barandilla, los modelos de las barandas y pasamanos añadidos a un segmento, o mostrar la baranda o el pasamanos predeterminado de un segmento mediante su modelo',
+    'Change the rails and handrails a segment has with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (<code>segments[].rails</code> and <code>handrails</code>), and its default rail and handrail models with <code>railModel</code> and <code>handrailModel</code>.':
+        'Cambie las barandas y los pasamanos de un segmento con <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (<code>segments[].rails</code> y <code>handrails</code>), y sus modelos predeterminados con <code>railModel</code> y <code>handrailModel</code>.',
+    'Choose the library part of the rail ends or rail connections of a railing node model':
+        'Elegir el objeto de biblioteca de los extremos o las conexiones de barandas de un modelo de nodo',
+    'Create the railing from a favorite or from a railing that already uses that library part, with <code>favoriteName</code> or <code>templateElementId</code> of <a href="../archicad-addon/#CreateRailings">CreateRailings</a>.':
+        'Cree la barandilla desde un favorito o desde una barandilla que ya use ese objeto, con <code>favoriteName</code> o <code>templateElementId</code> de <a href="../archicad-addon/#CreateRailings">CreateRailings</a>.',
+    'Give the default segment of a railing on a Right reference line a lateral offset with the sign written':
+        'Dar al segmento predeterminado de una barandilla con línea de referencia a la derecha un desfase lateral con el signo escrito',
+    'Write the offset with the opposite sign: Archicad stores it negated on a Right reference line. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> reports the stored value.':
+        'Escriba el desfase con el signo contrario: Archicad lo guarda negado con la línea de referencia a la derecha. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> informa del valor guardado.'
 });

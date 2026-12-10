@@ -5020,7 +5020,11 @@ static GS::ObjectState CreateRailingDefaultNodeObjectState (const API_RailingTyp
     os.Add ("autoConnectionOffset", railing.defNode.autoConnectionOffset);
     os.Add ("connectionOffset", railing.defNode.connectionOffset);
     os.Add ("endingOffset", railing.defNode.endingOffset);
-    os.Add ("post", GS::ObjectState ("verticalPosition", CreateRailingVerticalPositionObjectState (railing.defNode.defPost.verticalPosition)));
+    GS::ObjectState post ("verticalPosition", CreateRailingVerticalPositionObjectState (railing.defNode.defPost.verticalPosition));
+    if (railing.defNode.defPost.symbID != APINULLGuid) {
+        post.Add ("symbolId", APIGuidToString (railing.defNode.defPost.symbID));
+    }
+    os.Add ("post", post);
     AddRailingNodeModels (os, railing.defNode);
     return os;
 }

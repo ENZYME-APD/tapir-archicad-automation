@@ -53,8 +53,8 @@
         '列出栏杆段中已隐藏的顶部扶手以及该段的其他构件',
     'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
         '在隐藏顶部扶手之前，用 <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> 记下它的 id：<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 和 <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> 仍然接受这个 id。',
-    'Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, or the inner post model of a railing’s default segment':
-        '设置栏杆图案中面板和栏杆柱组的顶部和底部偏移、其栏杆柱模型，或栏杆默认段的中间立柱模型',
+    'Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, the inner post model of a railing’s default segment, or inner posts that do not stretch with their pattern':
+        '设置栏杆图案中面板和栏杆柱组的顶部和底部偏移、其栏杆柱模型、栏杆默认段的中间立柱模型，或不随图案伸缩的中间立柱',
     'For the inner post model, change the pattern of segment 0 with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): the default segment’s inner post model follows it. Nothing yet for the others.':
         '对于中间立柱模型，请用 <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> 更改段 0 的图案 (segments[].pattern.innerPost)：默认段的中间立柱模型会跟随它。其他项目暂无办法。',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
@@ -288,5 +288,21 @@
     'Turn a straight or trapezoid wall into a polygonal one, or back':
         '将直墙或梯形墙变为多边形墙，或反过来',
     'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
-        '用 <a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> 和 <code>polygonOutline</code>）创建新墙，再用 <a href="../archicad-addon/#DeleteElements">DeleteElements</a> 删除旧墙。对于已经是多边形的墙，<a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> 可以修改其轮廓。'
+        '用 <a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> 和 <code>polygonOutline</code>）创建新墙，再用 <a href="../archicad-addon/#DeleteElements">DeleteElements</a> 删除旧墙。对于已经是多边形的墙，<a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> 可以修改其轮廓。',
+    'Set the direct fillet of a railing node’s rail connection models':
+        '设置栏杆节点的栏杆连接模型的直接圆角',
+    'Nothing yet: <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> sets the other settings of the rail connection models and reports the direct fillet as not kept.':
+        '暂无办法：<a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> 会设置连接模型的其他参数，并报告直接圆角未被保留。',
+    'Set the handrail models of a railing’s default segment, the models of the rails and handrails added to a segment, or show a segment’s default rail or handrail through its model':
+        '设置栏杆默认分段的扶手模型、分段中新增栏杆和扶手的模型，或通过模型显示分段的默认栏杆或扶手',
+    'Change the rails and handrails a segment has with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (<code>segments[].rails</code> and <code>handrails</code>), and its default rail and handrail models with <code>railModel</code> and <code>handrailModel</code>.':
+        '用 <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a>（<code>segments[].rails</code> 和 <code>handrails</code>）修改分段已有的栏杆和扶手，用 <code>railModel</code> 和 <code>handrailModel</code> 修改其默认模型。',
+    'Choose the library part of the rail ends or rail connections of a railing node model':
+        '选择节点模型的栏杆端部或栏杆连接的库部件',
+    'Create the railing from a favorite or from a railing that already uses that library part, with <code>favoriteName</code> or <code>templateElementId</code> of <a href="../archicad-addon/#CreateRailings">CreateRailings</a>.':
+        '从收藏夹或已使用该库部件的栏杆创建栏杆，使用 <a href="../archicad-addon/#CreateRailings">CreateRailings</a> 的 <code>favoriteName</code> 或 <code>templateElementId</code>。',
+    'Give the default segment of a railing on a Right reference line a lateral offset with the sign written':
+        '为参考线在右侧的栏杆默认分段设置与所写符号相同的横向偏移',
+    'Write the offset with the opposite sign: Archicad stores it negated on a Right reference line. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> reports the stored value.':
+        '请用相反的符号写入偏移：参考线在右侧时 Archicad 以相反符号保存。<a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> 会返回保存的值。'
 });
