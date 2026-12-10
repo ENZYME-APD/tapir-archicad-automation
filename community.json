@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-10T14:06:11Z",
+ "generatedAt": "2026-12-10T18:03:59Z",
  "months": [
   {
    "month": "2022-07",
@@ -420,7 +420,7 @@
   },
   {
    "month": "2026-11",
-   "commits": 349,
+   "commits": 351,
    "issuesOpened": 529,
    "pullRequestsMerged": 1071,
    "discordMembers": 710,
@@ -428,14 +428,14 @@
   }
  ],
  "totals": {
-  "commits": 1794,
-  "discordMessages": 13136,
+  "commits": 1800,
+  "discordMessages": 13142,
   "discordMembers": 734,
   "discordMembersChange": {
    "diff": 85,
    "days": 30
   },
-  "participants": 606
+  "participants": 607
  },
  "topContributors": [
   {
@@ -768,6 +768,49 @@
    "role": "contributor"
   },
   {
+   "name": "SzamosiMate",
+   "login": "SzamosiMate",
+   "commits": 125,
+   "reports": 6,
+   "tests": 0,
+   "since": "2025-04",
+   "releases": 14,
+   "commands": {
+    "built": {
+     "count": 4,
+     "areas": [
+      "views, layouts and the Navigator",
+      "favorites",
+      "groups"
+     ]
+    }
+   },
+   "parts": [
+    "addon",
+    "website",
+    "scripts"
+   ],
+   "pulls": {
+    "count": 50,
+    "largest": [
+     {
+      "number": 1557,
+      "title": "Refine API schemas following Tapir 1.7.3"
+     },
+     {
+      "number": 3221,
+      "title": "Refine API schemas following Tapir 2.0.2: preferences, records and 3D settings"
+     },
+     {
+      "number": 3124,
+      "title": "Refine API schemas following Tapir 2.0.1: Project navigation and utilities"
+     }
+    ]
+   },
+   "role": "maintainer",
+   "maintainerSince": "2026-11"
+  },
+  {
    "name": "Viktor Kovacs",
    "login": "kovacsv",
    "commits": 129,
@@ -813,50 +856,6 @@
    },
    "role": "maintainer",
    "maintainerSince": "2022-09"
-  },
-  {
-   "name": "SzamosiMate",
-   "login": "SzamosiMate",
-   "commits": 119,
-   "reports": 6,
-   "tests": 0,
-   "since": "2025-04",
-   "releases": 14,
-   "commands": {
-    "built": {
-     "count": 4,
-     "areas": [
-      "views, layouts and the Navigator",
-      "favorites",
-      "groups"
-     ]
-    }
-   },
-   "parts": [
-    "addon",
-    "website",
-    "scripts",
-    "tests"
-   ],
-   "pulls": {
-    "count": 48,
-    "largest": [
-     {
-      "number": 1557,
-      "title": "Refine API schemas following Tapir 1.7.3"
-     },
-     {
-      "number": 3124,
-      "title": "Refine API schemas following Tapir 2.0.1: Project navigation and utilities"
-     },
-     {
-      "number": 3217,
-      "title": "Refine API schemas following Tapir 2.0.2: openings, markers and GDL"
-     }
-    ]
-   },
-   "role": "maintainer",
-   "maintainerSince": "2026-11"
   },
   {
    "name": "Ste-Fan-L",
