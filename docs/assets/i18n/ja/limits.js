@@ -145,6 +145,10 @@
         '寸法標準を作成、変更、またはインポートする (Options &gt; Project Preferences &gt; Dimensions)',
     'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
         '寸法標準は <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> で読み取り (Archicad 27 以降)、Archicad で手作業で作成します。ビューには <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> で既存の寸法標準を名前で指定できます。',
+    'Change the name, ID or settings of one segment of an Interior Elevation of several segments':
+        '複数のセグメントからなる展開図の、1 つのセグメントだけの名前、ID、設定を変更する',
+    'Change the segment in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> changes the segment of an Interior Elevation of one segment, and the settings of the Interior Elevation itself.':
+        'Archicad の展開図設定でセグメントを変更します。<a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> は、セグメントが 1 つの展開図のセグメントと、展開図自体の設定を変更します。',
     'Make a 3D style the current one': '3D スタイルを現在のスタイルにする',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         '<a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>（<code>d3styleName</code>）でビューにその 3D スタイルを設定し、<a href="../archicad-addon/#ChangeWindow">ChangeWindow</a>（<code>navigatorItemId</code>、Archicad 27 以降）でそのビューを開いてください。',
@@ -287,5 +291,13 @@
     'Turn a straight or trapezoid wall into a polygonal one, or back':
         '直線または台形の壁を多角形の壁に変える、またはその逆',
     'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
-        '<a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> と <code>polygonOutline</code>）で新しい壁を作成し、古い壁を <a href="../archicad-addon/#DeleteElements">DeleteElements</a> で削除します。すでに多角形の壁の輪郭は <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> で変更できます。'
+        '<a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> と <code>polygonOutline</code>）で新しい壁を作成し、古い壁を <a href="../archicad-addon/#DeleteElements">DeleteElements</a> で削除します。すでに多角形の壁の輪郭は <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> で変更できます。',
+    'Give a curtain wall panel class whose panels are library part objects an outer, inner or edge surface':
+        'パネルがライブラリ部品オブジェクトであるカーテンウォールのパネルクラスに、外側・内側・エッジの表面を設定する',
+    'Set the surfaces in the curtain wall panel settings in Archicad. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> answers an error that names the surface Archicad did not keep and puts the curtain wall back as it was; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> tells such a class by its <code>hasLibraryPart</code>.':
+        'Archicad のカーテンウォールのパネル設定で表面を設定してください。<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> は Archicad が保持しなかった表面を示すエラーを返し、カーテンウォールを元の状態に戻します。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> はそのようなクラスを <code>hasLibraryPart</code> で示します。',
+    'Change the pen, font, size, text size or visibility of an Interior Elevation\'s common marker':
+        '展開図の共通マーカーのペン、フォント、サイズ、テキストサイズ、表示を変更する',
+    'Set them in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them; <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> refuses a change of them and puts the Interior Elevation back as it was.':
+        'Archicadの展開図設定で設定してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>はそれらを読み取ります。<a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a>はその変更を拒否し、展開図を元の状態に戻します。',
 });
