@@ -23923,6 +23923,7 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
     if (GetElemTypeId (curtainWall.header) != API_CurtainWallID) {
         return CreateFailedExecutionResult (APIERR_BADID, "Element is not a Curtain Wall.");
     }
+    const API_Element original = curtainWall;
 
     GS::Array<GS::ObjectState> frameClassItems;
     item.Get ("frameClasses", frameClassItems);
@@ -23936,6 +23937,13 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
     API_ElementMemo memo = {};
     const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
     err = ACAPI_Element_GetMemo (curtainWall.header.guid, &memo, readMask);
+    if (err != NoError) {
+        return CreateFailedExecutionResult (err, "Failed to read the classes of the curtain wall.");
+    }
+    // The classes, frames and panels as they were, to put them back when the item is refused.
+    API_ElementMemo originalMemo = {};
+    const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
+    err = ACAPI_Element_GetMemo (curtainWall.header.guid, &originalMemo, readMask);
     if (err != NoError) {
         return CreateFailedExecutionResult (err, "Failed to read the classes of the curtain wall.");
     }
@@ -24078,8 +24086,10 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
     // classes are then written alone, and the read-back below tells whether their frames and
     // panels followed them.
     GSErrCode membersError = NoError;
+    UInt64 writtenMask = writeMask;
     if (err != NoError && writeMask != classMask) {
         membersError = err;
+        writtenMask = classMask;
         err = ACAPI_Element_Change (&curtainWall, &mask, &memo, classMask, true);
         if (err != NoError) {
             return CreateFailedExecutionResult (err, GS::UniString::Printf (
@@ -24090,43 +24100,131 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
         return CreateFailedExecutionResult (err, "Archicad refused to write the classes of the curtain wall (the curtain wall has no frame or panel of the changed classes).");
     }
 
+    // A refused item puts back the classes, frames and panels it wrote, and says so only when they
+    // read back as they were.
+    const auto sameSurface = [] (const API_OverriddenAttribute& a, const API_OverriddenAttribute& b) {
+        API_AttributeIndex indexA = ACAPI_CreateAttributeIndex (0);
+        API_AttributeIndex indexB = ACAPI_CreateAttributeIndex (0);
+        const bool hasA = GetOverriddenAttribute (a, indexA);
+        const bool hasB = GetOverriddenAttribute (b, indexB);
+        return hasA == hasB && (!hasA || indexA == indexB);
+    };
+    const auto compareMemo = [&sameSurface, writtenMask] (const API_ElementMemo& before, const API_ElementMemo& after) {
+        GS::UniString differs;
+        const auto add = [&differs] (const GS::UniString& what) {
+            differs += differs.IsEmpty () ? what : ", " + what;
+        };
+        const auto sameValue = [] (double a, double b) { return std::fabs (a - b) <= 1e-6; };
+        const auto compareFrames = [&] (const API_CWFrameType* b, const API_CWFrameType* a, const char* what) {
+            const UInt32 nB = b != nullptr ? static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSConstPtr> (b)) / sizeof (API_CWFrameType)) : 0;
+            const UInt32 nA = a != nullptr ? static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSConstPtr> (a)) / sizeof (API_CWFrameType)) : 0;
+            if (nA != nB) {
+                add (GS::UniString::Printf ("the number of %ss (%u, was %u)", what, nA, nB));
+                return;
+            }
+            for (UInt32 i = 0; i < nB; ++i) {
+                if (!sameValue (a[i].a1, b[i].a1) || !sameValue (a[i].a2, b[i].a2) || !sameValue (a[i].b1, b[i].b1) || !sameValue (a[i].b2, b[i].b2)) {
+                    add (GS::UniString::Printf ("the frame contour of %s %u", what, i + 1));
+                }
+            }
+        };
+        const auto comparePanels = [&] (const API_CWPanelType* b, const API_CWPanelType* a, const char* what) {
+            const UInt32 nB = b != nullptr ? static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSConstPtr> (b)) / sizeof (API_CWPanelType)) : 0;
+            const UInt32 nA = a != nullptr ? static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSConstPtr> (a)) / sizeof (API_CWPanelType)) : 0;
+            if (nA != nB) {
+                add (GS::UniString::Printf ("the number of %ss (%u, was %u)", what, nA, nB));
+                return;
+            }
+            for (UInt32 i = 0; i < nB; ++i) {
+                if (!sameValue (a[i].thickness, b[i].thickness)) {
+                    add (GS::UniString::Printf ("the thickness of %s %u (%.4f, was %.4f)", what, i + 1, a[i].thickness, b[i].thickness));
+                }
+                if (!sameSurface (a[i].outerSurfaceMaterial, b[i].outerSurfaceMaterial) || !sameSurface (a[i].innerSurfaceMaterial, b[i].innerSurfaceMaterial) || !sameSurface (a[i].cutSurfaceMaterial, b[i].cutSurfaceMaterial)) {
+                    add (GS::UniString::Printf ("the surfaces of %s %u", what, i + 1));
+                }
+            }
+        };
+        if ((writtenMask & APIMemoMask_CWallFrameClasses) != 0) {
+            compareFrames (before.cWallFrameDefaults, after.cWallFrameDefaults, "frame class");
+        }
+        if ((writtenMask & APIMemoMask_CWallPanelClasses) != 0) {
+            comparePanels (before.cWallPanelDefaults, after.cWallPanelDefaults, "panel class");
+        }
+        if ((writtenMask & APIMemoMask_CWallFrames) != 0) {
+            compareFrames (before.cWallFrames, after.cWallFrames, "frame");
+        }
+        if ((writtenMask & APIMemoMask_CWallPanels) != 0) {
+            comparePanels (before.cWallPanels, after.cWallPanels, "panel");
+        }
+        return differs;
+    };
+    const auto refuse = [&] (GSErrCode code, const GS::UniString& why) {
+        API_Element putBackMask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (putBackMask);
+        const GS::UniString notPutBack = PutElementBack (original, putBackMask, &originalMemo, writtenMask, nullptr, compareMemo);
+        return CreateFailedExecutionResult (code, why + (notPutBack.IsEmpty ()
+            ? GS::UniString (" The curtain wall was put back as it was.")
+            : GS::UniString (" The curtain wall was not put back as it was: ") + notPutBack + GS::UniString (".")));
+    };
+
     // Read it back: a change Archicad accepted but did not apply is a failure, not a success.
     API_ElementMemo checkMemo = {};
     const GS::OnExit checkGuard ([&checkMemo] () { ACAPI_DisposeElemMemoHdls (&checkMemo); });
     const UInt64 checkMask = APIMemoMask_CWallFrameClasses | APIMemoMask_CWallPanelClasses | (membersError != NoError ? (APIMemoMask_CWallFrames | APIMemoMask_CWallPanels) : 0);
     if (ACAPI_Element_GetMemo (curtainWall.header.guid, &checkMemo, checkMask) != NoError) {
-        return CreateFailedExecutionResult (APIERR_GENERAL, "The change was written, but the classes could not be read back.");
+        return refuse (APIERR_GENERAL, "The change was written, but the classes could not be read back.");
     }
     const auto differs = [] (double a, double b) { return std::fabs (a - b) > 1e-6; };
     const UInt32 nCheckFrameClasses = checkMemo.cWallFrameDefaults != nullptr ? static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (checkMemo.cWallFrameDefaults)) / sizeof (API_CWFrameType)) : 0;
     for (const UInt32 position : changedFrameClasses) {
         if (position >= nCheckFrameClasses) {
-            return CreateFailedExecutionResult (APIERR_GENERAL, "A changed frame class is no longer in the curtain wall after the change.");
+            return refuse (APIERR_GENERAL, "A changed frame class is no longer in the curtain wall after the change.");
         }
         const API_CWFrameType& expected = memo.cWallFrameDefaults[position];
         const API_CWFrameType& actual = checkMemo.cWallFrameDefaults[position];
         if (differs (actual.a1, expected.a1) || differs (actual.a2, expected.a2) || differs (actual.b1, expected.b1) || differs (actual.b2, expected.b2)) {
-            return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad accepted the change but did not apply the frame contour of the frame class '") + GS::UniString (expected.className) + GS::UniString ("'."));
+            return refuse (APIERR_GENERAL, GS::UniString ("Archicad accepted the change but did not apply the frame contour of the frame class '") + GS::UniString (expected.className) + GS::UniString ("'."));
         }
     }
-    // Whether a panel or panel class has the thickness and the surfaces the item of its class set.
-    const auto panelApplied = [&differs] (const API_CWPanelType& actual, const API_CWPanelType& expected, const GS::ObjectState& classItem) {
-        API_AttributeIndex expectedSurface = ACAPI_CreateAttributeIndex (0);
-        return !differs (actual.thickness, expected.thickness) &&
-            (!classItem.Contains ("outerSurfaceId") || (GetOverriddenAttribute (expected.outerSurfaceMaterial, expectedSurface) && IsSameOverriddenAttribute (actual.outerSurfaceMaterial, expectedSurface))) &&
-            (!classItem.Contains ("innerSurfaceId") || (GetOverriddenAttribute (expected.innerSurfaceMaterial, expectedSurface) && IsSameOverriddenAttribute (actual.innerSurfaceMaterial, expectedSurface))) &&
-            (!classItem.Contains ("edgeSurfaceId") || (GetOverriddenAttribute (expected.cutSurfaceMaterial, expectedSurface) && IsSameOverriddenAttribute (actual.cutSurfaceMaterial, expectedSurface)));
+    // What of the thickness and the surfaces the item of its class set a panel or panel class does not
+    // have, as "the thickness, the outer surface"; empty when it has them all (#3867).
+    const auto panelNotApplied = [&differs] (const API_CWPanelType& actual, const API_CWPanelType& expected, const GS::ObjectState& classItem) {
+        GS::UniString missing;
+        const auto add = [&missing] (const char* what) {
+            if (!missing.IsEmpty ()) {
+                missing.Append (", ");
+            }
+            missing.Append (what);
+        };
+        if (differs (actual.thickness, expected.thickness)) {
+            add ("the thickness");
+        }
+        const struct { const char* fieldName; const char* what; const API_OverriddenAttribute& actualSurface; const API_OverriddenAttribute& expectedSurface; } surfaces[] = {
+            { "outerSurfaceId", "the outer surface", actual.outerSurfaceMaterial, expected.outerSurfaceMaterial },
+            { "innerSurfaceId", "the inner surface", actual.innerSurfaceMaterial, expected.innerSurfaceMaterial },
+            { "edgeSurfaceId",  "the edge surface",  actual.cutSurfaceMaterial,   expected.cutSurfaceMaterial }
+        };
+        for (const auto& surface : surfaces) {
+            API_AttributeIndex expectedSurface = ACAPI_CreateAttributeIndex (0);
+            if (classItem.Contains (surface.fieldName) &&
+                !(GetOverriddenAttribute (surface.expectedSurface, expectedSurface) && IsSameOverriddenAttribute (surface.actualSurface, expectedSurface))) {
+                add (surface.what);
+            }
+        }
+        return missing;
     };
     const UInt32 nCheckPanelClasses = checkMemo.cWallPanelDefaults != nullptr ? static_cast<UInt32> (BMpGetSize (reinterpret_cast<GSPtr> (checkMemo.cWallPanelDefaults)) / sizeof (API_CWPanelType)) : 0;
     for (UIndex k = 0; k < changedPanelClasses.GetSize (); ++k) {
         const UInt32 position = changedPanelClasses[k];
         if (position >= nCheckPanelClasses) {
-            return CreateFailedExecutionResult (APIERR_GENERAL, "A changed panel class is no longer in the curtain wall after the change.");
+            return refuse (APIERR_GENERAL, "A changed panel class is no longer in the curtain wall after the change.");
         }
         const API_CWPanelType& expected = memo.cWallPanelDefaults[position];
         const API_CWPanelType& actual = checkMemo.cWallPanelDefaults[position];
-        if (!panelApplied (actual, expected, panelClassItems[k])) {
-            return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad accepted the change but did not apply it to the panel class '") + GS::UniString (expected.className) + GS::UniString ("'."));
+        const GS::UniString notApplied = panelNotApplied (actual, expected, panelClassItems[k]);
+        if (!notApplied.IsEmpty ()) {
+            return refuse (APIERR_GENERAL, GS::UniString ("Archicad accepted the change but the panel class '") + GS::UniString (expected.className) +
+                GS::UniString ("' did not keep ") + notApplied + GS::UniString (actual.objectType == APICWPaObjectType_GDL ? " (its panels are library part objects)." : " (its panels are generic panels)."));
         }
     }
 
@@ -24153,12 +24251,12 @@ GS::ObjectState ModifyCurtainWallClasses (const GS::ObjectState& item)
                 continue;
             }
             const UInt32 position = panel.classID - APICWPanelClass_FirstCustomClass;
-            if (!panelApplied (panel, memo.cWallPanelDefaults[position], panelClassItems[changedPanelClasses.FindFirst (position)])) {
+            if (!panelNotApplied (panel, memo.cWallPanelDefaults[position], panelClassItems[changedPanelClasses.FindFirst (position)]).IsEmpty ()) {
                 ++nOldPanels;
             }
         }
         if (nOldFrames > 0 || nOldPanels > 0) {
-            return CreateFailedExecutionResult (membersError, GS::UniString::Printf (
+            return refuse (membersError, GS::UniString::Printf (
                 "The classes were changed, but Archicad refused to write their frames and panels (error %d), and %u frames and %u panels of the changed classes keep their old values.",
                 static_cast<int> (membersError), nOldFrames, nOldPanels));
         }
