@@ -84,6 +84,62 @@
             ],
             "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element",
             "note": "APIdefs_Elements.h (AC29, AC30), API_StairType: tread 'Default parameters of treads.', riser 'Default parameters of risers.', structure 'Default parameters of stair structures.', indexed by API_StairPartRoleNum (and API_StairStructureSideNum); API_StairTreadType / API_StairRiserType / API_StairStructureType: sequenceNumber 'The number of the step that the tread belongs to.', subElemId 'The subelement identifier of the tread.', role 'Role of the Stair subelement.' (the array's first index), side (the structure array's second index), isLanding 'True, if the structure is a landing.' (the landing role). libId, isCustom and zOffset are left open: a custom tread may be a setting (#3670)."
+        },
+        {
+            "struct": "API_SlabType",
+            "paths": [
+                "hatchOrientation.version"
+            ],
+            "reason": "the version stamp of the fill orientation record, not a setting",
+            "note": "APIdefs_Elements.h (AC29, AC30), API_HatchOrientation: version 'Version of the HatchOrientation.' (the record's own version, next to the setting fields type, flags, origo and matrix, which have keys); measured not kept by SetElementFields on Archicad 30 INT 3001."
+        },
+        {
+            "struct": "API_HatchType",
+            "paths": [
+                "hatchOrientation.version"
+            ],
+            "reason": "the version stamp of the fill orientation record, not a setting",
+            "note": "APIdefs_Elements.h (AC29, AC30), API_HatchOrientation: version 'Version of the HatchOrientation.' (the record's own version, next to the setting fields type, flags, origo and matrix, which have keys); measured not kept by SetElementFields on Archicad 30 INT 3001."
+        },
+        {
+            "struct": "API_MorphType",
+            "paths": [
+                "coverFillOrientation.version"
+            ],
+            "reason": "the version stamp of the cover fill orientation record, not a setting",
+            "note": "APIdefs_Elements.h (AC29, AC30), API_HatchOrientation: version 'Version of the HatchOrientation.' (the record's own version, next to the setting fields type, flags, origo and matrix, which have keys); measured not kept by SetElementFields on Archicad 30 INT 3001."
+        },
+        {
+            "struct": "API_RoofType",
+            "paths": [
+                "shellBase.hatchOrientation.version"
+            ],
+            "reason": "the version stamp of the fill orientation record, not a setting",
+            "note": "APIdefs_Elements.h (AC29, AC30), API_HatchOrientation: version 'Version of the HatchOrientation.' (the record's own version, next to the setting fields type, flags, origo and matrix, which have keys); measured not kept by SetElementFields on Archicad 30 INT 3001."
+        },
+        {
+            "struct": "API_ShellType",
+            "paths": [
+                "shellBase.hatchOrientation.version"
+            ],
+            "reason": "the version stamp of the fill orientation record, not a setting",
+            "note": "APIdefs_Elements.h (AC29, AC30), API_HatchOrientation: version 'Version of the HatchOrientation.' (the record's own version, next to the setting fields type, flags, origo and matrix, which have keys); measured not kept by SetElementFields on Archicad 30 INT 3001."
+        },
+        {
+            "struct": "API_ObjectType",
+            "paths": [
+                "lookId"
+            ],
+            "reason": "a number Archicad gives objects that look the same in 2D, to draw them once; not a setting",
+            "note": "APIdefs_Elements.h (AC27-AC30), API_ObjectType: lookId 'Same number for similar-looking objects/lamps 2D draw.' (AC25/26: no comment). Archicad numbers the objects by how they look; the Object Settings dialog has no such setting, and a script writing it would mark objects that look different as the same."
+        },
+        {
+            "struct": "API_LampType",
+            "paths": [
+                "lookId"
+            ],
+            "reason": "a number Archicad gives lamps that look the same in 2D, to draw them once; not a setting",
+            "note": "APIdefs_Elements.h (AC27-AC30), API_ObjectType (API_LampType is the same struct): lookId 'Same number for similar-looking objects/lamps 2D draw.' (AC25/26: no comment). Archicad numbers the lamps by how they look; the Lamp Settings dialog has no such setting, and a script writing it would mark lamps that look different as the same."
         }
     ]
 }
