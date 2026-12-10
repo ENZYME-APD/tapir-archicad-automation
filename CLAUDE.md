@@ -200,9 +200,10 @@ sandbox/                 Experiments / scratch
 - **UI:** the Add-On adds a menu + palette ([TapirPalette](archicad-addon/Sources/TapirPalette.cpp)),
   an About dialog, and an auto-update/version check ([VersionChecker](archicad-addon/Sources/VersionChecker.cpp)).
   The palette's script list is Archicad's own pop-up control (`UC::PopupControl`, UC263, as in its Info Box), not
-  the system's combo box. Its icons (`Sources/RFIX/Images/*.svg`) use only the colours of Archicad's dark mode table
-  (the DevKit's `Tools/Win/SVG_ColorChange_Darkmode.json`: ink `#263238`, white, the green `#06A647`, the logo's
-  `#1D9D48`, ...), so Archicad redraws them for its dark mode.
+  the system's combo box. Its icons (`Sources/RFIX/Images/*.svg`) fill about 18 px of their 24, as Archicad's toolbar
+  icons do, and use only the colours of Archicad's dark mode table (the DevKit's
+  `Tools/Win/SVG_ColorChange_Darkmode.json`: ink `#263238`, white, the green `#06A647`, ...), so Archicad redraws
+  them for its dark mode.
 - **Auto-update:** the update is done by the Tapir Installer (see Installation). The
   Add-On downloads the installer of the latest release and starts it in update mode
   (`--addOnFile <own add-on> --versions <AC version> --archicadPort <port> --archicadPid <pid>`);
