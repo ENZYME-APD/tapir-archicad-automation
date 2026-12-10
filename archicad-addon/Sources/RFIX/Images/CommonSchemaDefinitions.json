@@ -17282,6 +17282,10 @@
                     "verticalPosition": {
                         "$ref": "#/RailingVerticalPosition",
                         "description": "Between which rails of the segment the posts stand (API_RailingPostType::verticalPosition)."
+                    },
+                    "symbolId": {
+                        "$ref": "#/Guid",
+                        "description": "The library part the posts are drawn with (API_RailingPostType::symbID), left out when it is empty. ModifyRailings changes it with post.symbolId."
                     }
                 },
                 "additionalProperties": false,
@@ -17400,12 +17404,13 @@
                 "properties": {
                     "verticalPosition": {
                         "$ref": "#/RailingVerticalPositionChange"
+                    },
+                    "symbolId": {
+                        "$ref": "#/RailingPostSymbolChange"
                     }
                 },
                 "additionalProperties": false,
-                "required": [
-                    "verticalPosition"
-                ]
+                "minProperties": 1
             },
             "railEnd": {
                 "$ref": "#/RailingRailEndChange",
@@ -17521,9 +17526,13 @@
         "type": "object",
         "description": "Changes to the settings of a rail end model (API_RailingRailEndType), with the fields GetDetailsOfElements returns for it. Only the given fields change. Lengths are in meters.",
         "properties": {
+            "finishSymbolId": {
+                "type": "string",
+                "description": "The library part of the finish of the rail end (API_RailingRailEndType::finishDef.symbID): the main GUID of a loaded library part derived from the Railing End Component subtype, such as one CreateLibraryParts makes with that parentName; any other GUID is refused before anything changes. It is read back, and the item fails and is put back when Archicad does not keep it."
+            },
             "symbolId": {
                 "type": "string",
-                "description": "The library part of the rail end (API_RailingRailEndType::symbID), as the symbolId GetDetailsOfElements returns for a rail end model or a RailingRailEnd, RailingToprailEnd or RailingHandrailEnd: only a symbol a rail end of a railing in this project uses is taken, any other GUID is refused before anything changes. It is read back; Archicad 30 INT kept none written to a node model, and the item then fails and is put back."
+                "description": "The library part of the rail end (API_RailingRailEndType::symbID), as the symbolId GetDetailsOfElements returns for a rail end model or a RailingRailEnd, RailingToprailEnd or RailingHandrailEnd: a symbol a rail end of a railing in this project uses, or a loaded library part derived from the Railing End Component or Railing Rail Component subtype; any other GUID is refused before anything changes. It is read back; Archicad 30 INT kept none written to a node model, and the item then fails and is put back."
             },
             "endType": {
                 "type": "string",
@@ -17611,7 +17620,7 @@
         "properties": {
             "symbolId": {
                 "type": "string",
-                "description": "The library part of the rail connection (API_RailingRailConnectionType::symbID), as the symbolId GetDetailsOfElements returns for a rail connection model or a RailingRailConnection, RailingToprailConnection or RailingHandrailConnection: only a symbol a rail connection of a railing in this project uses is taken, any other GUID is refused before anything changes. It is read back; a symbol Archicad does not keep fails the item, which is put back."
+                "description": "The library part of the rail connection (API_RailingRailConnectionType::symbID), as the symbolId GetDetailsOfElements returns for a rail connection model or a RailingRailConnection, RailingToprailConnection or RailingHandrailConnection: a symbol a rail connection of a railing in this project uses, or a loaded library part derived from the Railing End Component or Railing Rail Component subtype; any other GUID is refused before anything changes. It is read back; Archicad 30 INT kept none written to a node model, and the item then fails and is put back."
             },
             "connectionType": {
                 "type": "string",
@@ -17884,7 +17893,7 @@
             },
             "symbolId": {
                 "$ref": "#/Guid",
-                "description": "Archicad's identifier of the symbol the top rail is drawn with (API_RailingToprailType::symbID), left out when it is empty. ModifyRailings cannot set it."
+                "description": "Archicad's identifier of the symbol the top rail is drawn with (API_RailingToprailType::symbID), left out when it is empty. ModifyRailings changes it with symbolId."
             }
         },
         "additionalProperties": false,
@@ -17914,7 +17923,7 @@
             },
             "symbolId": {
                 "$ref": "#/Guid",
-                "description": "Archicad's identifier of the symbol the handrails are drawn with (API_RailingHandrailType::symbID), left out when it is empty. ModifyRailings cannot set it."
+                "description": "Archicad's identifier of the symbol the handrails are drawn with (API_RailingHandrailType::symbID), left out when it is empty. ModifyRailings changes it with symbolId."
             }
         },
         "additionalProperties": false,
@@ -17947,7 +17956,7 @@
             },
             "symbolId": {
                 "$ref": "#/Guid",
-                "description": "Archicad's identifier of the symbol the rails are drawn with (API_RailingRailType::symbID), left out when it is empty. ModifyRailings cannot set it."
+                "description": "Archicad's identifier of the symbol the rails are drawn with (API_RailingRailType::symbID), left out when it is empty. ModifyRailings changes it with symbolId."
             }
         },
         "additionalProperties": false,
@@ -17958,6 +17967,14 @@
             "height"
         ]
     },
+    "RailingRailSymbolChange": {
+        "type": "string",
+        "description": "The library part a top rail, handrail or rail model is drawn with (symbID): the main GUID of a loaded library part derived from the Railing Rail Component subtype, such as one CreateLibraryParts makes with that parentName; any other GUID is refused before anything changes. It is read back; Archicad 30 INT keeps it on toprailModel, handrailModel and railModel; handrailsModel and railsModel follow the symbol of handrailModel and railModel, so a symbol given to them alone is not kept, and the item fails and is put back."
+    },
+    "RailingPostSymbolChange": {
+        "type": "string",
+        "description": "The library part the posts of a node model are drawn with (API_RailingPostType::symbID): the main GUID of a loaded library part derived from the Railing Post Component subtype, such as one CreateLibraryParts makes with that parentName; any other GUID is refused before anything changes. It is read back after the command."
+    },
     "RailingToprailModelChange": {
         "type": "object",
         "description": "Changes to the top rail model of a railing segment (API_RailingSegmentType::defToprail), read back after the command.",
@@ -17965,17 +17982,21 @@
             "visible": {
                 "type": "boolean",
                 "description": "Whether the top rail made from the model is shown (API_RailingToprailType::visible)."
+            },
+            "symbolId": {
+                "$ref": "#/RailingRailSymbolChange"
             }
         },
         "additionalProperties": false,
-        "required": [
-            "visible"
-        ]
+        "minProperties": 1
     },
     "RailingHandrailModelChange": {
         "type": "object",
         "description": "Changes to a handrail model of a railing segment (API_RailingHandrailType): handrailModel (defDefaultHandrail) or handrailsModel (defHandrails), with the fields GetDetailsOfElements returns for it. Only the given fields change; each is read back, and one Archicad did not keep fails the item. Lengths are in meters.",
         "properties": {
+            "symbolId": {
+                "$ref": "#/RailingRailSymbolChange"
+            },
             "visible": {
                 "type": "boolean",
                 "description": "Whether the handrails made from the model are shown (API_RailingHandrailType::visible). Read back: Archicad 30 INT kept visible false after a write of true, so such a write fails the item, which is put back."
@@ -18000,6 +18021,9 @@
         "type": "object",
         "description": "Changes to a rail model of a railing segment (API_RailingRailType): railModel (defDefaultRail) or railsModel (defRails), with the fields GetDetailsOfElements returns for it. Only the given fields change; each is read back, and one Archicad did not keep fails the item. Lengths are in meters.",
         "properties": {
+            "symbolId": {
+                "$ref": "#/RailingRailSymbolChange"
+            },
             "visible": {
                 "type": "boolean",
                 "description": "Whether the rails made from the model are shown (API_RailingRailType::visible). Read back: Archicad 30 INT kept visible false after a write of true, so such a write fails the item, which is put back."
@@ -18083,7 +18107,7 @@
                     },
                     "symbolId": {
                         "$ref": "#/Guid",
-                        "description": "Archicad's identifier of the symbol the posts of the node are drawn with (API_RailingPostType::symbID), as Archicad stores it. Left out when it is empty. ModifyRailings cannot set it."
+                        "description": "Archicad's identifier of the symbol the posts of the node are drawn with (API_RailingPostType::symbID), as Archicad stores it. Left out when it is empty. ModifyRailings changes it with nodes[].post.symbolId."
                     }
                 },
                 "additionalProperties": false,

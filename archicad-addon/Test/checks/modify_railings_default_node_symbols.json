@@ -71,7 +71,9 @@
       "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].details.defaultNode.railEnd.endType", "ne": "Curve", "name": "rail end model type unchanged" },
-        { "path": "detailsOfElements[0].details.defaultNode.railConnection.connectionType", "ne": "GooseneckRailConnection", "name": "rail connection model type unchanged" }
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.connectionType", "ne": "GooseneckRailConnection", "name": "rail connection model type unchanged" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.symbolId", "exists": false, "name": "rail end model symbol unchanged (none)" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.symbolId", "exists": false, "name": "rail connection model symbol unchanged (none)" }
       ]
     }
   ]

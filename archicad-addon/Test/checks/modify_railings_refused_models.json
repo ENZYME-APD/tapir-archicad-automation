@@ -216,7 +216,7 @@
         },
         {
           "path": "executionResults[0].error.message",
-          "contains": "were put back as they were",
+          "contains": "was put back as it was",
           "name": "a rail end symbol on the rail end model of node 1: put back"
         }
       ]
@@ -282,7 +282,7 @@
         },
         {
           "path": "executionResults[0].error.message",
-          "contains": "were put back as they were",
+          "contains": "was put back as it was",
           "name": "a rail connection symbol on the rail connection model of node 1: put back"
         }
       ]
@@ -348,7 +348,7 @@
         },
         {
           "path": "executionResults[0].error.message",
-          "contains": "were put back as they were",
+          "contains": "was put back as it was",
           "name": "directFillet of the top rail connection model of node 1: put back"
         }
       ]
@@ -420,7 +420,7 @@
         },
         {
           "path": "executionResults[0].error.message",
-          "contains": "were put back as they were",
+          "contains": "was put back as it was",
           "name": "directFillet and symbolId of the default node's models: put back"
         }
       ]
@@ -506,7 +506,7 @@
         },
         {
           "path": "executionResults[0].error.message",
-          "contains": "were put back as they were",
+          "contains": "was put back as it was",
           "name": "the added handrails and rails models of segment 0: put back"
         }
       ]
@@ -585,7 +585,7 @@
         },
         {
           "path": "executionResults[0].error.message",
-          "contains": "were put back as they were",
+          "contains": "was put back as it was",
           "name": "visible of the handrail and rail models of segment 0: put back"
         }
       ]
@@ -669,7 +669,7 @@
         },
         {
           "path": "executionResults[0].error.message",
-          "contains": "were put back as they were",
+          "contains": "was put back as it was",
           "name": "the handrail models and added rails model of the default segment: put back"
         }
       ]
@@ -707,6 +707,116 @@
           "path": "detailsOfElements[0].details.defaultSegment.railsModel.height",
           "approx": "${dsRailsHeight}",
           "name": "added rails height unchanged"
+        }
+      ]
+    },
+    {
+      "id": "the rails of the railing",
+      "command": "GetSubelementsOfHierarchicalElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "rail0": "subelements[0].railingRails[0].elementId.guid",
+        "seg0": "subelements[0].railingSegments[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "subelements[0].railingRails[0].elementId.guid",
+          "exists": true,
+          "name": "the railing has a rail"
+        }
+      ]
+    },
+    {
+      "id": "rail 0 of segment 0 before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${rail0}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "rail0Height": "detailsOfElements[0].details.height"
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.ownerElementId.guid",
+          "eq": "${seg0}",
+          "name": "the first rail is on segment 0"
+        }
+      ]
+    },
+    {
+      "id": "a rail change in an item Archicad refuses a value of",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "rails": [
+                  {
+                    "index": 0,
+                    "height": 0.55
+                  }
+                ],
+                "handrailsModel": {
+                  "height": 0.66
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "the item fails"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "was put back as it was",
+          "name": "put back"
+        }
+      ]
+    },
+    {
+      "id": "rail 0 of segment 0 put back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${rail0}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.height",
+          "approx": "${rail0Height}",
+          "name": "rail height put back"
         }
       ]
     },
