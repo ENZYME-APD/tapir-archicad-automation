@@ -308,7 +308,38 @@ New and changed commands follow these three rules (#3114); the review checks the
    not success: `ModifyStairs` with `inputDirection: Inverse` left the stair `Upward` (#2940), and
    `RenameNavigatorItem` on a publisher set's root item kept the set's name (#3051). When the
    API has no way to do it at all, the error says so, and the limits page gets a row (see
-   *Conventions & tips for changes*).
+   *Conventions & tips for changes*). The check proves it by reading back, and a failing check is
+   fixed in the command, not by weakening the check (*Checks: never weaken to pass*).
+
+### Checks: never weaken to pass
+
+A check in `archicad-addon/Test/checks/` proves what the command does in Archicad; one made to pass
+proves nothing. On 7-9 Dec 2026 the bots merged 185 PRs, and an audit found 42 of 139 had a problem:
+rows deleted, "either outcome" `expectAny` cases, version and language gates without evidence, wider
+tolerances, elements silently put on the Archicad Layer, refusals predicted, success with nothing kept.
+So:
+
+- **One expectation for every language and version.** No `expectAny` that accepts either outcome, no
+  deleted row or step, no wider `tol`, to make a failure pass.
+- **A version gate only with evidence**: an `${acVersion}` expression or a raised `minArchicad` only
+  with results from the older version showing it behaves differently (quoted in the PR). **Never by
+  language**: no `skipInLanguage` or language gate to make a check pass.
+- **A failure only in a non-INT Archicad** (GER, FRA, ...) is a language or template issue: the
+  international Archicad decides; the check is not changed for it.
+- **A refused write is put back and read back**: the command restores what it changed, and the check
+  reads the element again and asserts the old values.
+- **Refusals are found by read-back, never predicted**: the command applies, reads back and reports
+  what Archicad did not keep; it never refuses in advance what it guesses Archicad will refuse, and
+  never falls back silently (an element put on the Archicad Layer instead of the one asked for).
+- **No success when Archicad kept nothing** (*Command design*, rule 3).
+
+The add-on build check's `guardrails` job (`tools/check_guardrails.py`, main's copy) fails a PR that, in
+an existing check file, has fewer assertion rows (`path` or `expr`, `expectAny` cases included), adds an
+`expectAny` or a version or language gate, widens a tolerance or removes a step, or that changes the
+docs the release generates (`docs/llms-full.txt`, `docs/commands/**`, `docs/limits/index.md`); each
+finding names the file and row. Only a maintainer, with the evidence, sets the `check-change-approved`
+label (then re-runs the job), which turns the findings into a notice. Auto-merge never merges a bot PR
+that changes an existing check's expectations: a person does.
 
 ## Building the Add-On
 
@@ -391,7 +422,8 @@ python test_examples.py
   review when the head's `claude-review` failed; the review neither blocks nor parks on such a failure, nor
   counts it as its own check failing.
   A failure the tester's Archicad language causes (a translated name, a default its template lacks) the review
-  calls a German (or that language's) version issue and opens no new `test-blocker` issue for it. A runner tests a PR only on the versions it needs, and numbers each result
+  calls a German (or that language's) version issue and opens no new `test-blocker` issue for it, and
+  nobody changes the check for it (*Checks: never weaken to pass*). A runner tests a PR only on the versions it needs, and numbers each result
   among them ("1 of 2 versions"), so auto-merge waits for those alone: a version none of its checks runs on
   (`minArchicad`) or its build made no add-on for is left out, a PR that changes no add-on code (only checks,
   docs, examples) runs on the tester's first version only, as `main`'s daily baseline tests that add-on on
@@ -628,7 +660,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   check also runs `tools/check_examples.py` (one example per command), `tools/check_contracts.py`
   (every `Test/checks` step against the schema of the command it calls),
   `tools/check_marketplace.py` with `tools/generate_catalogue.py --self-test`, and
-  `tools/check_site_lists.py` (the website's hand-written pages against the code). The installer
+  `tools/check_site_lists.py` (the website's hand-written pages against the code), and its `guardrails`
+  job runs `tools/check_guardrails.py` on pull requests (*Checks: never weaken to pass*). The installer
   check also runs `Installer/test_update_mode.py` and syntax-checks the legacy
   auto-update script; the Grasshopper check runs `tools/new_gh_component.py check` (no
   placeholder icon, every icon with its PNG and resource entries).
@@ -939,7 +972,12 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `builtin-scripts/`, a trusted tester's `tapir-try: … WORKS` comment for the head (read from the
   comments, picked up by the next run); a PR that is both needs both. Anyone can post a result, so
   anyone else's pass counts for nothing, and anyone's failure, or `tapir-try: … PROBLEM`, blocks, except a
-  failure in another language's Archicad on a head a trusted tester passed in INT Archicad (*Testing the Add-On*).
+  failure in another language's Archicad (*Testing the Add-On*). Only a pass or try in the international
+  Archicad counts (`PASS 5/5 INT, …`): one in another language's Archicad, or one that names no language,
+  neither merges nor counts, and a failure there is listed in the log, informative only. A bot PR that
+  changes the expectations of a check `main` already has (`tools/check_guardrails.py --any-change` on each
+  such file: a row changed or removed, a new `expectAny` or gate, a removed step) is never merged by it,
+  the PR Smasher and a release fix included: a person merges it (*Checks: never weaken to pass*).
   A PR that changes only `docs/`, `branding/`, `archicad-addon/Examples/` and `*.md` is merged
   `BOT_AUTO_MERGE_DELAY_HOURS` (default 72) after its review passed, as nothing in it runs in
   Archicad. Any other bot PR no tester can run (a Grasshopper component, a marketplace script, a
@@ -1015,7 +1053,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `test-blocker` issue names, opens a `test-blocker` issue (at most `BASELINE_ISSUES_MAX`, default 3, per
   run; none for a check that fails only in other languages' Archicad than INT, with no pass in that language on
   another version, as the international Archicad decides: a check is not made to pass in German Archicad by an issue) with the failing rows and where it passes, and starts the issue bot on it: fix the command, or the
-  check when it relies on what that version or language lacks (never by weakening it), or say what
+  check when it relies on what that version or language lacks (never by weakening it: *Checks: never
+  weaken to pass*), or say what
   Archicad refuses. The label puts its fix first in the runners' queue, and the review finds it when a pull
   request's test fails the same way. After such an issue is closed, only results posted after the close
   count for that check. It also closes its own open issues whose check passes on `main` again (`--resolved`:
@@ -1303,8 +1342,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   can't do") in the same pull request: what people want, the status, what to do instead, the
   evidence (headers, function names and the Archicad versions checked in
   `archicad-addon/Build/DevKits/`) and the issue. Only rows checked in the headers. Never
-  hand-edit `index.md`, `llms.txt`, `llms-full.txt` or `sitemap.xml`; run
-  `python tools/generate_llm_files.py` to update them.
+  hand-edit `index.md`, `llms.txt`, `llms-full.txt` or `sitemap.xml`; the weekly release runs
+  `python tools/generate_llm_files.py` to update them, and the `guardrails` job fails a PR that changes
+  `docs/llms-full.txt`, `docs/commands/**` or `docs/limits/index.md`.
 
 ## Documentation & links
 
