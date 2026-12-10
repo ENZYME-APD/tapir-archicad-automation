@@ -19,6 +19,7 @@
 #include	"ACAPI/Element/Opening/OpeningExtrusionParameters.hpp"
 #include	"ACAPI/Element/Opening/OpeningFloorPlanParameters.hpp"
 #include "GDLParamInterface.hpp"
+#include "GSUnID.hpp"
 #include "Polygon2D.hpp"
 #endif
 
@@ -33322,7 +33323,7 @@ GS::Optional<GS::UniString> ModifyRailingsCommand::GetInputParametersSchema () c
         R"(
                                     "pattern": {
                                         "$ref": "#/RailingPatternChange",
-                                        "description": "Changes to the railing pattern of this segment (API_RailingSegmentType::defPattern), applied after balusterSets: the models of its inner posts, panels and baluster sets and its distribution. The model is written, then the inner posts, panels and baluster sets the railing already has are changed through the railing's memo, and each of them is read back. Archicad 29 does not take a change to a single one of them (innerPosts, panels, balusterSets), and makes every segment of a railing follow the pattern of its first segment: a pattern change of segment 0 reaches every segment, one of another segment is not kept and is reported as a failure (confirmed on Archicad 29 build 5101)."
+                                        "description": "Changes to the railing pattern of this segment (API_RailingSegmentType::defPattern), applied after balusterSets: the models of its inner posts, panels and baluster sets and its distribution. The model is written, then the inner posts, panels and baluster sets the railing already has are changed through the railing's memo, and each of them is read back. Archicad 29 does not take a change to a single one of them (innerPosts, panels, balusterSets), and makes every segment of a railing follow the pattern of its first segment: a pattern change of segment 0 reaches every segment, one of another segment is not kept and is reported as a failure (confirmed on Archicad 29 build 5101). In Archicad 30 INT an inner post keeps horizontalPosition.isStretchable true after a model change to false: the item fails, names it and puts the segment back."
                                     }
                                 },
                                 "additionalProperties": false,
@@ -35255,9 +35256,10 @@ GS::Optional<GS::UniString> CheckRailingComponentIndices (const API_Guid& railin
 }
 
 // Checks before anything is changed that every symbolId of a pattern change (panel, inner post and
-// baluster models, and the baluster of a baluster set) is the symbol Archicad already uses for a
-// railing component of the same kind in this project. The DevKit does not say what kind of GUID symbID
-// is, so only such a symbol is written (#2447). Returns an error text, or nothing.
+// baluster models, and the baluster of a baluster set) is the main GUID of a library part Archicad
+// already uses for a railing component of the same kind in this project, or of a loaded library part
+// in the subtype of one of those (a subtype of its parent; Archicad 30 INT: symbID is the main GUID of
+// the component's library part, e.g. Railing Post.gsm). Returns an error text, or nothing.
 GS::Optional<GS::UniString> CheckRailingPatternSymbols (const GS::Array<const RailingPartChange*>& changes)
 {
     enum SymbolKind { PanelSymbol, InnerPostSymbol, BalusterSymbol, SymbolKindCount };
@@ -35338,10 +35340,57 @@ GS::Optional<GS::UniString> CheckRailingPatternSymbols (const GS::Array<const Ra
             }
         }
     }
+    // The unique IDs of the loaded library parts with these main GUIDs, and of their parents, found in one pass.
+    GS::HashTable<API_Guid, GS::UniString> unIds;
+    GS::HashTable<API_Guid, GS::UniString> parentUnIds;
+    const auto findUnIds = [&unIds, &parentUnIds] (const GS::HashSet<API_Guid>& mainGuids) {
+        Int32 partCount = 0;
+        if (mainGuids.IsEmpty () || ACAPI_LibraryPart_GetNum (&partCount) != NoError) {
+            return;
+        }
+        for (Int32 i = 1; i <= partCount; ++i) {
+            API_LibPart libPart = {};
+            libPart.index = i;
+            if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
+                continue;
+            }
+            delete libPart.location;
+            const API_Guid mainGuid = GSGuid2APIGuid (GS::UnID (libPart.ownUnID).GetMainGuid ());
+            if (mainGuids.Contains (mainGuid) && !unIds.ContainsKey (mainGuid)) {
+                unIds.Add (mainGuid, GS::UniString (libPart.ownUnID));
+                parentUnIds.Add (mainGuid, GS::UniString (libPart.parentUnID));
+            }
+        }
+    };
+    GS::HashSet<API_Guid> lookUp;
     for (const auto& symbol : wanted) {
-        if (symbol.second == APINULLGuid || !known[symbol.first].Contains (symbol.second)) {
+        if (symbol.second != APINULLGuid && !known[symbol.first].Contains (symbol.second)) {
+            lookUp.Add (symbol.second);
+            for (const API_Guid& knownSymbol : known[symbol.first]) {
+                if (knownSymbol != APINULLGuid) {
+                    lookUp.Add (knownSymbol);
+                }
+            }
+        }
+    }
+    findUnIds (lookUp);
+    const auto isSubtypeOfKnown = [&] (SymbolKind kind, const API_Guid& symbol) {
+        if (!unIds.ContainsKey (symbol)) {
+            return false;
+        }
+        const GS::UniString candidate = unIds[symbol];
+        for (const API_Guid& knownSymbol : known[kind]) {
+            if (parentUnIds.ContainsKey (knownSymbol) && !parentUnIds[knownSymbol].IsEmpty () &&
+                ACAPI_LibraryPart_CheckLibPartSubtypeOfbyMain (candidate.ToCStr ().Get (), parentUnIds[knownSymbol].ToCStr ().Get ()) == NoError) {
+                return true;
+            }
+        }
+        return false;
+    };
+    for (const auto& symbol : wanted) {
+        if (symbol.second == APINULLGuid || (!known[symbol.first].Contains (symbol.second) && !isSubtypeOfKnown (symbol.first, symbol.second))) {
             return GS::UniString (keys[symbol.first]) + " " + APIGuidToString (symbol.second) + " is not the symbol of a " + names[symbol.first] +
-                " of this project: give a symbolId GetRailingSegmentPatterns (" + sources[symbol.first] + ") or GetDetailsOfElements returns.";
+                " of this project nor a library part of its subtype: give a symbolId GetRailingSegmentPatterns (" + sources[symbol.first] + ") or GetDetailsOfElements returns, or the main GUID of a library part in the subtype of one of those (libPart.parentUnID).";
         }
     }
     return GS::NoValue;

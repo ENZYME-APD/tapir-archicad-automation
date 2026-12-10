@@ -9254,6 +9254,34 @@ void AddRailingEntrySymbol (GS::ObjectState& os, const API_Guid& symbolId)
     }
 }
 
+// The library parts of the given symbols (the main GUIDs in symbID), as libPart objects, found in
+// one pass over the loaded library parts: a pattern model is no placed element, so
+// ACAPI_LibraryPart_GetElemLibPartUnId has nothing to read for it.
+GS::HashTable<API_Guid, GS::ObjectState> GetRailingSymbolLibParts (const GS::HashSet<API_Guid>& symbols)
+{
+    GS::HashTable<API_Guid, GS::ObjectState> found;
+    Int32 partCount = 0;
+    if (symbols.IsEmpty () || ACAPI_LibraryPart_GetNum (&partCount) != NoError) {
+        return found;
+    }
+    for (Int32 i = 1; i <= partCount && found.GetSize () < symbols.GetSize (); ++i) {
+        API_LibPart libPart = {};
+        libPart.index = i;
+        if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
+            continue;
+        }
+        delete libPart.location;
+        const API_Guid mainGuid = GSGuid2APIGuid (GS::UnID (libPart.ownUnID).GetMainGuid ());
+        if (symbols.Contains (mainGuid) && !found.ContainsKey (mainGuid)) {
+            found.Add (mainGuid, GS::ObjectState (
+                "name", GS::UniString (libPart.docu_UName),
+                "parentUnID", CreateGuidObjectState (GS::UnID (libPart.parentUnID).GetMainGuid ()),
+                "ownUnID", CreateGuidObjectState (GS::UnID (libPart.ownUnID).GetMainGuid ())));
+        }
+    }
+    return found;
+}
+
 GS::ObjectState CreateRailingPatternEntryObjectState (const API_RailingPatternType& pattern)
 {
     GS::ObjectState panel;
@@ -9282,6 +9310,21 @@ GS::ObjectState CreateRailingPatternEntryObjectState (const API_RailingPatternTy
     entry.Add ("panelCount", static_cast<Int32> (pattern.nPanels));
     entry.Add ("balusterSetCount", static_cast<Int32> (pattern.nBalusterSets));
     entry.Add ("innerPostCount", static_cast<Int32> (pattern.nInnerPosts));
+    GS::HashSet<API_Guid> symbols;
+    for (const API_Guid& symbol : { pattern.defPanel.symbID, pattern.defBalusterSet.defBaluster.symbID, pattern.defInnerPost.symbID }) {
+        if (symbol != APINULLGuid) {
+            symbols.Add (symbol);
+        }
+    }
+    const GS::HashTable<API_Guid, GS::ObjectState> libParts = GetRailingSymbolLibParts (symbols);
+    const auto addLibPart = [&libParts] (GS::ObjectState& os, const API_Guid& symbol) {
+        if (libParts.ContainsKey (symbol)) {
+            os.Add ("libPart", libParts[symbol]);
+        }
+    };
+    addLibPart (panel, pattern.defPanel.symbID);
+    addLibPart (baluster, pattern.defBalusterSet.defBaluster.symbID);
+    addLibPart (innerPost, pattern.defInnerPost.symbID);
     entry.Add ("panel", panel);
     entry.Add ("balusterSet", balusterSet);
     entry.Add ("baluster", baluster);

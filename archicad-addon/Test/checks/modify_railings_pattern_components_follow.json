@@ -1,0 +1,398 @@
+{
+  "title": "ModifyRailings changes the pattern of segment 0 of a two-segment railing, whose inner post and baluster set follow it, and refuses an inner post model that does not stretch, which the inner post does not follow, naming it, with the inner post and the model put back",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a two-segment railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "coordinates": [
+              {
+                "x": 710.0,
+                "y": 720.0
+              },
+              {
+                "x": 714.0,
+                "y": 720.0
+              },
+              {
+                "x": 714.0,
+                "y": 723.0
+              }
+            ],
+            "floorIndex": 0,
+            "bottomOffset": 0.0,
+            "height": 1.0
+          }
+        ]
+      },
+      "save": {
+        "two": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "two-segment railing created"
+        }
+      ]
+    },
+    {
+      "id": "segment 0's inner post and baluster set",
+      "command": "GetRailingSegmentPatterns",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${two}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "twoPost": "railings[0].segments[0].instances.innerPosts[0].elementId.guid",
+        "twoSet": "railings[0].segments[0].instances.balusterSets[0].elementId.guid",
+        "twoModel": "railings[0].segments[0].entry.innerPost.doublePostOffset"
+      },
+      "expect": [
+        {
+          "path": "railings[0].segments[0].instances.innerPosts[0].elementId.guid",
+          "exists": true,
+          "name": "segment 0 has an inner post"
+        },
+        {
+          "path": "railings[0].segments[0].instances.balusterSets[0].elementId.guid",
+          "exists": true,
+          "name": "segment 0 has a baluster set"
+        }
+      ]
+    },
+    {
+      "id": "their values before the change",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${twoPost}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${twoSet}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].type",
+          "eq": "RailingInnerPost",
+          "name": "an inner post"
+        },
+        {
+          "path": "detailsOfElements[1].type",
+          "eq": "RailingBalusterSet",
+          "name": "a baluster set"
+        }
+      ],
+      "save": {
+        "oldOffset": "detailsOfElements[0].details.doublePostOffset",
+        "oldType": "detailsOfElements[1].details.distribution.type",
+        "oldLength": "detailsOfElements[1].details.distribution.length",
+        "oldLateral": "detailsOfElements[1].details.frame.lateralOffset"
+      }
+    },
+    {
+      "id": "the pattern of segment 0 of a two-segment railing: its inner post and baluster set follow",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${two}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "innerPost": {
+                    "doublePostOffset": 0.07
+                  },
+                  "balusterSet": {
+                    "frame": {
+                      "lateralOffset": 0.02
+                    },
+                    "distribution": {
+                      "type": "PatternLength",
+                      "length": 0.14
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "written, and the inner post and baluster set follow"
+        }
+      ]
+    },
+    {
+      "id": "segment 0's inner post and baluster set after the change",
+      "command": "GetRailingSegmentPatterns",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${two}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "twoAfterPost": "railings[0].segments[0].instances.innerPosts[0].elementId.guid",
+        "twoAfterSet": "railings[0].segments[0].instances.balusterSets[0].elementId.guid",
+        "twoAfterModel": "railings[0].segments[0].entry.innerPost.doublePostOffset"
+      },
+      "expect": [
+        {
+          "path": "railings[0].segments[0].instances.innerPosts[0].elementId.guid",
+          "exists": true,
+          "name": "segment 0 has an inner post"
+        },
+        {
+          "path": "railings[0].segments[0].instances.balusterSets[0].elementId.guid",
+          "exists": true,
+          "name": "segment 0 has a baluster set"
+        }
+      ]
+    },
+    {
+      "id": "they have the new values",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${twoAfterPost}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${twoAfterSet}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.doublePostOffset",
+          "approx": 0.07,
+          "name": "the inner post has the new doublePostOffset"
+        },
+        {
+          "path": "detailsOfElements[1].details.distribution.type",
+          "eq": "PatternLength",
+          "name": "the baluster set has the new distribution type"
+        },
+        {
+          "path": "detailsOfElements[1].details.distribution.length",
+          "approx": 0.14,
+          "name": "the baluster set has the new distribution length"
+        },
+        {
+          "path": "detailsOfElements[1].details.frame.lateralOffset",
+          "approx": 0.02,
+          "name": "the baluster set has the new lateral offset"
+        }
+      ]
+    },
+    {
+      "id": "a one-segment railing",
+      "command": "CreateRailings",
+      "params": {
+        "railingsData": [
+          {
+            "coordinates": [
+              {
+                "x": 710.0,
+                "y": 730.0
+              },
+              {
+                "x": 714.0,
+                "y": 730.0
+              }
+            ],
+            "floorIndex": 0,
+            "bottomOffset": 0.0,
+            "height": 1.0
+          }
+        ]
+      },
+      "save": {
+        "one": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "one-segment railing created"
+        }
+      ]
+    },
+    {
+      "id": "its inner post",
+      "command": "GetRailingSegmentPatterns",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${one}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "onePost": "railings[0].segments[0].instances.innerPosts[0].elementId.guid",
+        "oneSet": "railings[0].segments[0].instances.balusterSets[0].elementId.guid",
+        "oneModel": "railings[0].segments[0].entry.innerPost.doublePostOffset"
+      },
+      "expect": [
+        {
+          "path": "railings[0].segments[0].instances.innerPosts[0].elementId.guid",
+          "exists": true,
+          "name": "segment 0 has an inner post"
+        },
+        {
+          "path": "railings[0].segments[0].instances.balusterSets[0].elementId.guid",
+          "exists": true,
+          "name": "segment 0 has a baluster set"
+        }
+      ]
+    },
+    {
+      "id": "the inner post stretches with the pattern",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${onePost}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.horizontalPosition.isStretchable",
+          "eq": true,
+          "name": "isStretchable is true before the change"
+        }
+      ]
+    },
+    {
+      "id": "an inner post model that does not stretch: the inner post keeps stretching",
+      "command": "ModifyRailings",
+      "creates": false,
+      "params": {
+        "railingsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${one}"
+            },
+            "segments": [
+              {
+                "index": 0,
+                "pattern": {
+                  "innerPost": {
+                    "horizontalPosition": {
+                      "isStretchable": false
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "refused by read-back"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "horizontalPosition.isStretchable of inner post 0 of segment 0 is true",
+          "name": "the error names isStretchable"
+        }
+      ]
+    },
+    {
+      "id": "its inner post after the refusal",
+      "command": "GetRailingSegmentPatterns",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${one}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "oneAfterPost": "railings[0].segments[0].instances.innerPosts[0].elementId.guid",
+        "oneAfterSet": "railings[0].segments[0].instances.balusterSets[0].elementId.guid",
+        "oneAfterModel": "railings[0].segments[0].entry.innerPost.doublePostOffset"
+      },
+      "expect": [
+        {
+          "path": "railings[0].segments[0].instances.innerPosts[0].elementId.guid",
+          "exists": true,
+          "name": "segment 0 has an inner post"
+        },
+        {
+          "path": "railings[0].segments[0].instances.balusterSets[0].elementId.guid",
+          "exists": true,
+          "name": "segment 0 has a baluster set"
+        }
+      ]
+    },
+    {
+      "id": "the inner post still stretches",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${oneAfterPost}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.horizontalPosition.isStretchable",
+          "eq": true,
+          "name": "isStretchable kept true"
+        }
+      ]
+    }
+  ]
+}
