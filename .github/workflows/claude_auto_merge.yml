@@ -30,7 +30,16 @@ run-name: "${{ inputs.pr_smasher && 'PR Smasher' || 'Auto Merge' }}"
 #     `archicad-test/AC<version>` context, which archicad_test_status.yml sets
 #     from a community test result (#1577), is not a failure, and nobody's
 #     try by hand of that head (a `tapir-try:` comment) found a problem;
-#   - a trusted tester tried that head in Archicad. Trusted: the
+#   - it changes no expectation of a check main already has (a row changed or
+#     removed, a new expectAny or version or language gate, a removed step:
+#     tools/check_guardrails.py --any-change on each such file against its
+#     copy at the merge base; new rows and new check files are fine). One that
+#     does needs a person, the PR Smasher and a release fix too (CLAUDE.md,
+#     "Checks: never weaken to pass");
+#   - a trusted tester tried that head in the international (INT) Archicad:
+#     a pass or a try in another language's Archicad, or one that names no
+#     language, counts for nothing, and a failure there (a language or
+#     template issue) is shown in the log but does not block. Trusted: the
 #     repository's owner, members, collaborators and the logins in the
 #     TRUSTED_TESTERS repository variable; anyone can post a result,
 #     including whoever opened the issue, so anyone else's pass counts for
@@ -205,13 +214,16 @@ jobs:
 
     steps:
       # The pass itself is .github/scripts/auto_merge.sh, taken from the
-      # workflow's own commit; nothing of a pull request is checked out.
+      # workflow's own commit with tools/check_guardrails.py, which it runs on
+      # check files read over the API; nothing of a pull request is checked out.
       - name: Check out the merge script
         uses: actions/checkout@v6
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            tools/check_guardrails.py
           sparse-checkout-cone-mode: false
 
       - name: Leave the pass to a newer run
@@ -245,6 +257,7 @@ jobs:
           BOT_DELAY_HOURS: ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }}
           BOT_TEST_SETTLE_MINUTES: ${{ vars.BOT_TEST_SETTLE_MINUTES || '10' }}
           BOT_TEST_LAST_VERSION_HOURS: ${{ vars.BOT_TEST_LAST_VERSION_HOURS || '6' }}
+          GUARDRAILS: tools/check_guardrails.py
           RELEASE_FIX: ${{ vars.RELEASE_FIX }}
           DRY_RUN: ${{ inputs.dry_run }}
           PR_SMASHER: ${{ inputs.pr_smasher }}

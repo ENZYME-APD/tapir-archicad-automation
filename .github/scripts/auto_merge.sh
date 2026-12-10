@@ -7,6 +7,8 @@
 #   EXCLUDE  pull request numbers not to merge (the PR Smasher's leave_out)
 #   PR_LIST  a file to write the open pull requests' numbers, titles,
 #            authors and branches to, for the run's summary
+#   GUARDRAILS  tools/check_guardrails.py of the workflow's own commit
+#            (default: that path under the working directory)
 # Each pull request's lines are a ::group::PR #<n> of the output; its
 # outcome is its last line that starts with "skip:", "would merge:" or
 # "merged at" (auto_merge_summary.py reads them so).
@@ -117,6 +119,39 @@ if [ -z "$pages" ]; then
   exit 1
 fi
 prs=$(jq '[.[].data.repository.pullRequests.nodes[]]' <<<"$pages")
+
+# Whether a bot pull request changes the expectations of a check that main
+# already has: each such file against its copy at the merge base, by
+# tools/check_guardrails.py --any-change (a row changed or removed, a new
+# expectAny or gate, a removed step, a deleted file; new rows are fine).
+# Prints one line per finding; fails when it cannot tell, which skips the
+# pull request (fail closed). A new check file is not compared.
+GUARDRAILS=${GUARDRAILS:-tools/check_guardrails.py}
+changed_check_expectations () {
+  local pr=$1 head=$2 base files dir status name prev out rc
+  [ -f "$GUARDRAILS" ] || return 1
+  base=$(gh api "repos/$REPO/compare/main...$head" --jq '.merge_base_commit.sha') || return 1
+  files=$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" \
+    --jq '.[] | select(.status != "added") | (.previous_filename // .filename) as $old
+          | select($old | test("^archicad-addon/Test/checks/[^/]+\.json$"))
+          | [.status, .filename, $old] | @tsv') || return 1
+  dir=$(mktemp -d)
+  while IFS=$'\t' read -r status name prev; do
+    [ -n "$name" ] || continue
+    gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/$prev?ref=$base" > "$dir/base.json" || { rm -rf "$dir"; return 1; }
+    rm -f "$dir/head.json"
+    if [ "$status" != "removed" ]; then
+      gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/$name?ref=$head" > "$dir/head.json" || { rm -rf "$dir"; return 1; }
+    fi
+    rc=0
+    out=$(python3 -I "$GUARDRAILS" --compare "$dir/base.json" "$dir/head.json" --any-change) || rc=$?
+    if [ "$rc" -ne 0 ]; then
+      grep '^::error::' <<<"$out" | sed "s|^::error::$dir/head.json|$name|" || echo "$name: could not be compared"
+    fi
+  done <<<"$files"
+  rm -rf "$dir"
+}
+
 echo "$(jq length <<<"$prs") open pull requests read in $(jq length <<<"$pages") quer$( [ "$(jq length <<<"$pages")" = 1 ] && echo y || echo ies), costing $(jq '[.[].data.rateLimit.cost] | add' <<<"$pages") GraphQL points ($(jq '.[-1].data.rateLimit.remaining' <<<"$pages") left this hour)."
 
 if [ -n "${PR_LIST:-}" ]; then
@@ -200,6 +235,19 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
                                            checkSuite: {workflowRun: {workflow: {name: $wf}}}}]' <<<"$pj")
   fi
   contexts=$(jq -c -n --argjson a "$runs" --argjson b "$statuses" '$a + $b')
+  # The international Archicad decides (CLAUDE.md, "Checks: never weaken to
+  # pass"): a failure in another language's Archicad ("FAIL 3/5 GER, tested
+  # by ...") is a language or template issue. It is shown here and left to
+  # the review, and neither blocks the merge nor counts; an older failure
+  # that names no language still blocks.
+  otherLanguage='(.__typename == "StatusContext" and (.context | startswith("archicad-test/"))
+                  and (.state == "FAILURE" or .state == "ERROR")
+                  and ((.description // "") | test("^FAIL [0-9]+/[0-9]+ [A-Z]{2,8}, ") and (test("^FAIL [0-9]+/[0-9]+ INT, ") | not)))'
+  informative=$(jq -r "[.[] | select($otherLanguage) | .context + \" (\" + .description + \")\"] | join(\"; \")" <<<"$contexts")
+  if [ -n "$informative" ]; then
+    echo "informative only, failed in another language's Archicad than INT: $informative"
+    contexts=$(jq -c "[.[] | select($otherLanguage | not)]" <<<"$contexts")
+  fi
 
   # Gate 1: the author must have write access - or it is the issue
   # bot's own pull request and clears the bot gates (see the header).
@@ -261,18 +309,21 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       echo "skip: the Archicad test failed on $headOid: $failedTests"
       echo "::endgroup::"; continue
     fi
-    # A trusted tester's community test passed on this head (and none
-    # failed, above): it has been tried in Archicad, which is what a
-    # bot pull request waits for (below). Only archicad_test_status.yml
-    # writes that description ending (see its header); anyone else's
-    # pass counts for nothing, as anyone can post one.
-    passedTests=$(jq -r '[.[] | select(.__typename == "StatusContext" and (.context | startswith("archicad-test/"))
-                         and .state == "SUCCESS" and ((.description // "") | endswith(", trusted tester"))) | .context] | join(" ")' <<<"$contexts")
+    # A trusted tester's community test passed on this head in the
+    # international (INT) Archicad (and none failed, above): it has been
+    # tried in Archicad, which is what a bot pull request waits for
+    # (below). Only archicad_test_status.yml writes that description
+    # ("PASS 5/5 INT, tested by ..., trusted tester"; see its header);
+    # anyone else's pass counts for nothing, as anyone can post one, and
+    # a pass in another language's Archicad, or one that names no
+    # language, counts for nothing either.
+    intPass='.__typename == "StatusContext" and (.context | startswith("archicad-test/")) and .state == "SUCCESS"
+             and ((.description // "") | test("^PASS [0-9]+/[0-9]+ INT, ") and endswith(", trusted tester"))'
+    passedTests=$(jq -r "[.[] | select($intPass) | .context] | join(\" \")" <<<"$contexts")
     # When the first of those passes was recorded: a tester's runner posts
     # one result per Archicad version, one after the other, so the merge
     # waits BOT_TEST_SETTLE_MINUTES after it for the others (below).
-    firstPass=$(jq -r '[.[] | select(.__typename == "StatusContext" and (.context | startswith("archicad-test/"))
-                       and .state == "SUCCESS" and ((.description // "") | endswith(", trusted tester"))) | .createdAt // empty] | min // ""' <<<"$contexts")
+    firstPass=$(jq -r "[.[] | select($intPass) | .createdAt // empty] | min // \"\"" <<<"$contexts")
     # Where each trusted pass stands in its tester's pass: the runner ends its
     # result with "(2 of 5 versions)", which archicad_test_status.yml writes
     # as "tested by <login>, version 2 of 5" into the description. A tester
@@ -280,7 +331,7 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     # is still testing the others (each version of a combined build takes
     # about 40 minutes), so the merge waits for that tester's last version.
     placed=$(jq -c '[.[] | select(.__typename == "StatusContext" and (.context | startswith("archicad-test/"))
-                    and .state == "SUCCESS") | (.description // "")
+                    and .state == "SUCCESS") | (.description // "") | select(test("^PASS [0-9]+/[0-9]+ INT, "))
                     | capture("tested by (?<who>[^,]+), version (?<k>[0-9]+) of (?<m>[0-9]+), trusted tester$")]' <<<"$contexts")
     placedPass=$(jq -r 'length' <<<"$placed")
     waitingTesters=$(jq -r 'group_by(.who) | map(select(all(.[]; .k != .m)) | .[0].who
@@ -364,6 +415,22 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       echo "skip: could not read the diff"
       echo "::endgroup::"; continue
     fi
+    # A bot pull request that changes the expectations of an existing check
+    # needs a person, whatever else it passed (the PR Smasher and a release
+    # fix too): a check made to pass proves nothing (CLAUDE.md, "Checks:
+    # never weaken to pass").
+    if [ "$isBot" = "true" ] && grep -qE '^archicad-addon/Test/checks/[^/]+\.json$' <<<"$testedFiles"; then
+      if ! changedChecks=$(changed_check_expectations "$pr" "$headOid"); then
+        echo "skip: could not compare its check files with main's - a person merges it"
+        echo "::endgroup::"; continue
+      fi
+      if [ -n "$changedChecks" ]; then
+        echo "skip: it changes the expectations of an existing check - a person merges it:"
+        printf '%s
+' "$changedChecks" | head -n 5 | sed 's/^/    /'
+        echo "::endgroup::"; continue
+      fi
+    fi
     hasCheck=false changesAddOn=false docsOnly=true needsTry=false
     if grep -qE '^archicad-addon/Test/checks/[^/]+\.json$' <<<"$testedFiles"; then
       hasCheck=true
@@ -445,9 +512,11 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
       re='^tapir-try: AC[0-9]{2} ([A-Za-z_-]{2,8} )?(WORKS|PROBLEM) build ([0-9a-f]{7,40})( |$)'
       while IFS=$'\t' read -r login association line; do
         [[ "$line" =~ $re ]] || continue
-        verdict=${BASH_REMATCH[2]}; sha=${BASH_REMATCH[3]}
+        language=${BASH_REMATCH[1]% }; verdict=${BASH_REMATCH[2]}; sha=${BASH_REMATCH[3]}
         case "$headOid" in "$sha"*) ;; *) continue ;; esac
         if [ "$verdict" = "PROBLEM" ]; then problemBy+=" $login"; continue; fi
+        # Only a try in the international Archicad works for the merge.
+        [ "${language^^}" = "INT" ] || continue
         trusted=false
         case "$association" in OWNER|MEMBER|COLLABORATOR) trusted=true ;; esac
         for tester in ${testers//,/ }; do
