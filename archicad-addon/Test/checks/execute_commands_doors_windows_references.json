@@ -135,7 +135,7 @@
           "path": "detailsOfElements[0].details.centerOffset",
           "approx": 2.123456789012345,
           "tol": 1e-09,
-          "name": "the door's centerOffset was passed on with all its digits"
+          "name": "the door's centerOffset was passed on (Archicad's JSON answer carries about 10 significant digits, so a smaller loss cannot be seen through the API)"
         },
         {
           "path": "detailsOfElements[1].type",
@@ -405,6 +405,158 @@
           "path": "detailsOfElements[0].error.code",
           "exists": true,
           "name": "the rolled-back wall is gone"
+        }
+      ]
+    },
+    {
+      "id": "a reference whose value has the wrong type rolls back the batch",
+      "command": "ExecuteCommands",
+      "creates": false,
+      "params": {
+        "commands": [
+          {
+            "command": "CreateWalls",
+            "parameters": {
+              "wallsData": [
+                {
+                  "begCoordinate": {
+                    "x": 1870.0,
+                    "y": 1876.0
+                  },
+                  "endCoordinate": {
+                    "x": 1880.0,
+                    "y": 1876.0
+                  },
+                  "zCoordinate": 0.0,
+                  "height": 3.0,
+                  "thickness": 0.3
+                }
+              ]
+            }
+          },
+          {
+            "command": "CreateDoors",
+            "parameters": {
+              "doorsData": [
+                {
+                  "ownerWallId": {
+                    "resultOf": {
+                      "commandIndex": 0,
+                      "path": "elements[0].elementId.guid"
+                    }
+                  },
+                  "centerOffset": 3.0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "save": {
+        "wrongTypeWall": "results[0].response.elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false,
+          "name": "the batch failed"
+        },
+        {
+          "path": "failure.commandIndex",
+          "eq": 1,
+          "name": "the door's command is named"
+        },
+        {
+          "path": "rolledBack",
+          "eq": true,
+          "name": "the batch was rolled back"
+        }
+      ]
+    },
+    {
+      "id": "the wall of the batch rolled back for the wrong type does not exist",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${wrongTypeWall}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].error.code",
+          "exists": true,
+          "name": "the rolled-back wall is gone"
+        }
+      ]
+    },
+    {
+      "id": "a malformed reference (no path) is refused before anything runs",
+      "command": "ExecuteCommands",
+      "creates": false,
+      "params": {
+        "commands": [
+          {
+            "command": "CreateWalls",
+            "parameters": {
+              "wallsData": [
+                {
+                  "begCoordinate": {
+                    "x": 1870.0,
+                    "y": 1876.0
+                  },
+                  "endCoordinate": {
+                    "x": 1880.0,
+                    "y": 1876.0
+                  },
+                  "zCoordinate": 0.0,
+                  "height": 3.0,
+                  "thickness": 0.3
+                }
+              ]
+            }
+          },
+          {
+            "command": "CreateDoors",
+            "parameters": {
+              "doorsData": [
+                {
+                  "ownerWallId": {
+                    "resultOf": {
+                      "commandIndex": 0
+                    }
+                  },
+                  "centerOffset": 3.0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false,
+          "name": "the batch was refused"
+        },
+        {
+          "path": "failure.commandIndex",
+          "eq": 1,
+          "name": "the door's command is named"
+        },
+        {
+          "path": "rolledBack",
+          "eq": false,
+          "name": "nothing ran"
+        },
+        {
+          "path": "results",
+          "len": 0,
+          "name": "no command answered"
         }
       ]
     }
