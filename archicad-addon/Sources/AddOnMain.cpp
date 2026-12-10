@@ -3071,7 +3071,7 @@ GSErrCode Initialize (void)
         );
         err |= RegisterCommand<CreateInteriorElevationsCommand> (
             navigatorCommands, "1.5.8",
-            "Creates Interior Elevation elements on the floor plan. Every consecutive pair of the given points becomes one segment, each with its own viewpoint - feed it the corner points of a room to get an interior elevation of that room."
+            "Creates Interior Elevation elements on the floor plan. Every consecutive pair of the given points becomes one segment, each with its own viewpoint - feed it the corner points of a room to get an interior elevation of that room. depth sets how far each segment looks and horizontalOffset how far its depth line lies beyond its edge; the depth lines are read back, and an offset Archicad did not apply fails the item and deletes the new interior elevation."
         );
         err |= RegisterCommand<CreateElevationsCommand> (
             navigatorCommands, "2.0.0",

@@ -8425,6 +8425,11 @@
                 "description": "How far each segment looks. Applied to every segment. Defaults to 1.0.",
                 "minimum": 0.0, "not": {"enum": [0.0]}
             },
+            "horizontalOffset": {
+                "type": "number",
+                "minimum": 0,
+                "description": "How far each segment's depth line (the far boundary of what the segment shows) lies beyond its edge between two nodeCoordinates, away from the elevation line, in meters (API ieCreationSegmentHorizontalOffset, which Archicad uses only when it creates the interior elevation). Applied to every segment. Defaults to 0, the depth line on the edge. The depth lines are read back (GetDetailsOfElements returns them as each segment's depthCoordinates), and when Archicad did not place one at this distance the item fails and the new interior elevation is deleted."
+            },
             "name": {
                 "type": "string",
                 "description": "Name of the interior elevation. Each segment is named after it."
@@ -20360,6 +20365,26 @@
             "direction": {
                 "$ref": "#/Coordinate2D",
                 "description": "The direction of the dimension line."
+            },
+            "dimensionLinePosition3D": {
+                "$ref": "#/Coordinate3D",
+                "description": "The position of the dimension chain in 3D, in meters, which a dimension drawn in a 3D Document has (API refC3D; Archicad uses it only in 3D). Read only, like dimensionLinePosition: move the dimension with MoveElements."
+            },
+            "direction3D": {
+                "$ref": "#/Coordinate3D",
+                "description": "The direction of the dimension line in 3D, as a vector (API direction3D; Archicad uses it only in 3D). Read only, like direction."
+            },
+            "planeNormal3D": {
+                "$ref": "#/Coordinate3D",
+                "description": "The normal vector of the plane the dimension is drawn in, in 3D (API normVect3D; Archicad uses it only in 3D). Read only."
+            },
+            "arcBasePoint": {
+                "$ref": "#/Coordinate2D",
+                "description": "The location of the base point of an arc dimension chain (one that dimensions an arc or a curved wall), in meters (API arcBase.loc). Read only: it comes from the dimensioned element."
+            },
+            "arcBasePoint3D": {
+                "$ref": "#/Coordinate3D",
+                "description": "The base point of an arc dimension chain in 3D, in meters (API arcBase.loc3D). Read only, like arcBasePoint."
             },
             "witnessPointCount": {
                 "type": "integer",

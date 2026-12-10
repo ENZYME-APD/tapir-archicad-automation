@@ -2138,6 +2138,13 @@ void AddDimensionDetails (GS::ObjectState& details, const API_Element& element)
     details.Add ("elevationMarker", CreateDimensionElevationMarkerObjectState (element));
     details.Add ("dimensionLinePosition", Create2DCoordinateObjectState (element.dimension.refC));
     details.Add ("direction", Create2DCoordinateObjectState (element.dimension.direction));
+    // The 3D placement of the dimension (#3794): where a dimension drawn in a 3D Document has its
+    // chain, its direction and the normal of its plane, and the base point of an arc dimension chain.
+    details.Add ("dimensionLinePosition3D", Create3DCoordinateObjectState (element.dimension.refC3D));
+    details.Add ("direction3D", Create3DCoordinateObjectState (element.dimension.direction3D));
+    details.Add ("planeNormal3D", Create3DCoordinateObjectState (element.dimension.normVect3D));
+    details.Add ("arcBasePoint", Create2DCoordinateObjectState (element.dimension.arcBase.loc));
+    details.Add ("arcBasePoint3D", Create3DCoordinateObjectState (element.dimension.arcBase.loc3D));
     details.Add ("witnessPointCount", static_cast<Int32> (element.dimension.nDimElem));
     details.Add ("linePen", static_cast<Int32> (element.dimension.linPen));
     details.Add ("marker", CreateDimensionMarkerObjectState (element));
@@ -30363,6 +30370,43 @@ GS::Optional<GS::UniString> CreateInteriorElevationsCommand::GetRawResponseSchem
     })";
 }
 
+// Reads a new interior elevation back and answers which segments do not have their depth line at
+// horizontalOffset from their edge (nodes[i] to nodes[i + 1]), as Archicad draws it when it applies
+// ieCreationSegmentHorizontalOffset (#3693); empty when every segment has. A failed read is named.
+static GS::UniString GetInteriorElevationOffsetNotApplied (const API_Guid& guid, const GS::Array<API_Coord>& nodes, double horizontalOffset)
+{
+    API_ElementMemo memo = {};
+    const GS::OnExit guard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    if (ACAPI_Element_GetMemo (guid, &memo, APIMemoMask_All) != NoError || memo.intElevSegments == nullptr || memo.sectionSegmentDepthCoords == nullptr) {
+        return "The new interior elevation could not be read back, so horizontalOffset could not be checked.";
+    }
+    const GSSize nSegments = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.intElevSegments)) / sizeof (API_SectionSegment);
+    const GSSize nAllDepth = BMGetPtrSize (reinterpret_cast<GSPtr> (memo.sectionSegmentDepthCoords)) / sizeof (API_Coord);
+    if (nSegments + 1 != static_cast<GSSize> (nodes.GetSize ())) {
+        return GS::UniString::Printf ("Archicad made %d segments of %d nodeCoordinates, so horizontalOffset could not be checked.", static_cast<int> (nSegments), static_cast<int> (nodes.GetSize ()));
+    }
+    GS::UniString notApplied;
+    GSSize depthOffset = 0;
+    for (GSIndex i = 0; i < nSegments; ++i) {
+        const API_Coord& a = nodes[i];
+        const API_Coord& b = nodes[i + 1];
+        const double length = sqrt ((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
+        double distance = -1.0;
+        if (depthOffset < nAllDepth && memo.intElevSegments[i].nDepthCoord > 0 && length > EPS) {
+            const API_Coord& d = memo.sectionSegmentDepthCoords[depthOffset];
+            distance = fabs ((b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x)) / length;
+        }
+        if (fabs (distance - horizontalOffset) > 1e-6) {
+            notApplied += GS::UniString::Printf ("%s%d (%g)", notApplied.IsEmpty () ? "" : ", ", static_cast<int> (i), distance);
+        }
+        depthOffset += static_cast<GSSize> (memo.intElevSegments[i].nDepthCoord);
+    }
+    if (notApplied.IsEmpty ()) {
+        return {};
+    }
+    return GS::UniString::Printf ("Archicad did not apply horizontalOffset %g: the depth line of segment ", horizontalOffset) + notApplied + " is not at that distance from its edge.";
+}
+
 // Creates the given interior elevations in one undoable command, on the story that is active.
 static GS::ObjectState CreateInteriorElevationsOnActiveStory (const GS::Array<GS::ObjectState>& interiorElevationsData)
 {
@@ -30440,6 +30484,12 @@ static GS::ObjectState CreateInteriorElevationsOnActiveStory (const GS::Array<GS
             double depth = 1.0;
             data.Get ("depth", depth);
             element.interiorElevation.segment.ieCreationSegmentDepth = depth;
+            // The horizontal offset of the depth line from the given edges, which Archicad uses only
+            // when it creates the interior elevation (#3693): written on the interior elevation's
+            // segment and on each segment of the memo below, and read back from the depth lines.
+            double horizontalOffset = 0.0;
+            const bool hasHorizontalOffset = data.Get ("horizontalOffset", horizontalOffset);
+            element.interiorElevation.segment.ieCreationSegmentHorizontalOffset = horizontalOffset;
 
             // The nodes form ONE polyline shared by every segment: nMainCoord counts the
             // nodes, sectionSegmentMainCoords holds them, and intElevSegments carries one
@@ -30487,12 +30537,28 @@ static GS::ObjectState CreateInteriorElevationsOnActiveStory (const GS::Array<GS
             for (USize i = 0; i < nodeCount; ++i) {
                 memo.sectionSegmentMainCoords[i] = nodes[i];
             }
+            for (USize i = 0; i < segmentCount; ++i) {
+                memo.intElevSegments[i].ieCreationSegmentHorizontalOffset = horizontalOffset;
+            }
 
             marker.subType = APISubElement_MainMarker;
             err = ACAPI_Element_CreateExt (&element, &memo, 1UL, &marker);
             if (err != NoError) {
                 elements.Push (CreateErrorResponse (err, "Failed to create interior elevation." + GetMissingIndicesOfNewElement (err, element, &memo, &marker, &data)));
                 continue;
+            }
+            if (hasHorizontalOffset) {
+                const GS::UniString notApplied = GetInteriorElevationOffsetNotApplied (element.header.guid, nodes, horizontalOffset);
+                if (!notApplied.IsEmpty ()) {
+                    API_Elem_Head deletedHead = {};
+                    deletedHead.guid = element.header.guid;
+                    if (ACAPI_Element_Delete ({ element.header.guid }) != NoError || ACAPI_Element_GetHeader (&deletedHead) == NoError) {
+                        elements.Push (CreateErrorResponse (APIERR_GENERAL, notApplied + " Archicad refused to delete it again, so the interior elevation is still in the project, with elementId " + APIGuidToString (element.header.guid) + "."));
+                        continue;
+                    }
+                    elements.Push (CreateErrorResponse (APIERR_GENERAL, notApplied + " So it was not created."));
+                    continue;
+                }
             }
             elements.Push (CreateElementIdObjectState (element.header.guid));
         }
