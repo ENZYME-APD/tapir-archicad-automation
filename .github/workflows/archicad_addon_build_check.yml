@@ -274,9 +274,10 @@ jobs:
   # Labelled `check-change-approved` (a maintainer sets it, with the evidence; then re-run this
   # job, as a label starts no run) it passes and prints the findings as a notice. The script is
   # main's copy, so a pull request cannot loosen its own guardrail; it falls back to the branch's
-  # copy only while main has none. Pull requests and the steward's dispatches only.
+  # copy only while main has none. Pull requests and the steward's dispatches only, not the
+  # combined test build (test_bundle.yml), whose members were each compared on their own.
   guardrails:
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && (github.head_ref || github.ref_name) != 'test-bundle'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
