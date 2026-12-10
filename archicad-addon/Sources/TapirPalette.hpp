@@ -3,6 +3,7 @@
 #include "APIEnvir.h"
 #include "ACAPinc.h"
 #include "DGModule.hpp"
+#include "UCPopup.hpp"
 #include "ThreadedExecutor.hpp"
 #include "Process.hpp"
 #include "Config.hpp"
@@ -23,7 +24,7 @@
 class TapirPalette final : public DG::Palette,
     public DG::PanelObserver,
     public DG::ButtonItemObserver,
-    public DG::PopUpObserver,
+    public DG::UserControlObserver,
     public DG::CompoundItemObserver
 {
 public:
@@ -190,7 +191,9 @@ private:
     };
 
     DG::IconButton tapirButton;
-    DG::PopUp      scriptSelectionPopUp;
+    // The script list: Archicad's own pop-up control (UC263), as in its Info Box, not the system's combo box.
+    UC::PopupControl scriptSelectionPopUp;
+    short            scriptPopUpSelection = 0;   // the item selected before the latest change, for Reload scripts
     DG::IconButton runScriptButton;
     DG::IconButton favouriteButton;   // the star: adds the selected script to the favourites or removes it
     DG::IconButton scriptManagerButton;   // opens the Script Manager (#2408)
@@ -368,7 +371,7 @@ private:
     virtual void PanelCloseRequested (const DG::PanelCloseRequestEvent& ev, bool* accepted) override;
     virtual void PanelOpened (const DG::PanelOpenEvent& ev) override;
     virtual void ButtonClicked (const DG::ButtonClickEvent& ev) override;
-    virtual void PopUpChanged (const DG::PopUpChangeEvent& ev) override;
+    virtual void UserControlChanged (const DG::UserControlChangeEvent& ev) override;
     // These override the ItemObserver functions of the button and pop-up observer bases.
     virtual void ItemToolTipRequested (const DG::ItemHelpEvent& ev, GS::UniString* toolTipText) override;
 

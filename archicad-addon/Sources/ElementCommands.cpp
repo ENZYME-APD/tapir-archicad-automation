@@ -4241,7 +4241,8 @@ static void AddCurtainWallClasses (const API_Element& elem, GS::ObjectState& typ
                 "classIndex", static_cast<Int32> (APICWPanelClass_FirstCustomClass + i),
                 "className", GS::UniString (panelClass.className),
                 "thickness", panelClass.thickness,
-                "isDefault", panelClass.defaultSubElem);
+                "isDefault", panelClass.defaultSubElem,
+                "hasLibraryPart", panelClass.objectType == APICWPaObjectType_GDL);
             const auto addSurface = [&panelClassOS] (const char* key, const API_OverriddenAttribute& surface) {
                 API_AttributeIndex index = ACAPI_CreateAttributeIndex (0);
                 if (GetOverriddenAttribute (surface, index)) {
@@ -5652,7 +5653,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
 
                 if (elem.label.labelClass == APILblClass_Text) {
                     GS::ObjectState styleOS;
-                    TextLabelDetails::AddTextStyleDetails (styleOS, elem.label.u.text, true);
+                    TextLabelDetails::AddTextLabelStyleDetails (styleOS, elem.label, true);
                     typeSpecificDetails.Add ("style", styleOS);
                     if (TextLabelDetails::AddTextContent (typeSpecificDetails, elem.header.guid) != NoError) {
                         // The fields are required by the schema; an unreadable memo reads as empty content.
@@ -7052,6 +7053,11 @@ struct RequestedDrawingSettings {
     }
 };
 
+// Archicad (29 and 30 seen, 26 for windows and doors) keeps a window, door or Opening on the layer of the element it is cut into:
+// a new layer of the opening itself is not kept (a window's) or refused (an Opening's), and a new
+// layer of the wall moves its openings with it.
+static const char* const OpeningFollowsHostLayerNote = "This Archicad keeps a window, door or Opening on the layer of the element it is cut into; set the layer of that element instead.";
+
 // Reported live (#2824): ACAPI_Element_Change returns NoError for a new layer or story of a
 // Curtain Wall frame or panel and keeps the old one, because these parts follow their Curtain
 // Wall. The header is read back so a value not taken is reported, not answered with success.
@@ -7088,6 +7094,11 @@ static GS::UniString DescribeHeaderNotApplied (const API_Elem_Head&       elemHe
         case API_CurtainWallJunctionID:
         case API_CurtainWallAccessoryID:
             message += " The layer and story of a Curtain Wall frame, panel, junction or accessory follow its Curtain Wall; set them on the Curtain Wall.";
+            break;
+        case API_WindowID:
+        case API_DoorID:
+        case API_OpeningID:
+            message += " " + GS::UniString (OpeningFollowsHostLayerNote);
             break;
         default:
             message += " If the element is a part of another element (of a Stair, Railing, Beam or Column, for example), its layer and story follow that element; set them on it.";
@@ -7988,6 +7999,14 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             }
             if (hasId) {
                 err = ChangeElementId (elem.header.guid, id);
+                if (err == APIERR_BADELEMENTTYPE && (GetElemTypeId (elem.header) == API_DetailID || GetElemTypeId (elem.header) == API_WorksheetID)) {
+                    // Archicad keeps no Element ID for these markers (ACAPI_Element_ChangeElementInfoString
+                    // answers APIERR_BADELEMENTTYPE, the elemInfoString memo part keeps nothing). Their
+                    // reference ID is detailIdStr, which ModifyDetailMarkers writes as 'id'.
+                    ACAPI_DisposeElemMemoHdls (&clipMemo);
+                    executionResults (CreateFailedExecutionResult (err, "Failed to set the id of the element, because Archicad keeps no Element ID for a Detail or Worksheet marker; its reference ID is set with ModifyDetailMarkers 'id'. No other details were changed"));
+                    continue;
+                }
                 if (err != NoError) {
                     ACAPI_DisposeElemMemoHdls (&clipMemo);
                     const GS::UniString refusal = DescribeElementEditRefusal (err, currentHead);
@@ -8013,6 +8032,21 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     const GS::UniString refusal = DescribeElementEditRefusal (err, currentHead, elem.header.layer);
                     if (!refusal.IsEmpty ()) {
                         message += ", because " + refusal;
+                    } else if (requestedLayerIndex.HasValue () && (IsOpeningType (currentHead) || GetElemTypeId (currentHead) == API_OpeningID)) {
+                        // Archicad refuses an Opening's own new layer this way (seen in Archicad 29 and 30).
+                        // The layer it stayed on is read back after the refused change.
+                        API_Elem_Head afterHead = {};
+                        afterHead.guid = elem.header.guid;
+                        if (ACAPI_Element_GetHeader (&afterHead) == NoError && GetAttributeIndex (afterHead.layer) != *requestedLayerIndex) {
+                            message += GS::UniString::Printf (" (its layerIndex %d was not applied; it stayed %d). ",
+                                static_cast<int> (*requestedLayerIndex), static_cast<int> (GetAttributeIndex (afterHead.layer))) +
+                                OpeningFollowsHostLayerNote;
+                            if (hasId) {
+                                message += " Only its id was set.";
+                            }
+                            executionResults (CreateFailedExecutionResult (err, message));
+                            continue;
+                        }
                     }
                     if (hasId) {
                         message += refusal.IsEmpty () ? ", only its id was set" : "; only its id was set";
@@ -9067,69 +9101,7 @@ GS::Optional<GS::UniString> GetRailingSegmentPatternsCommand::GetRawResponseSche
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "segments": {
-                                    "type": "array",
-                                    "description": "The segments of the railing, in the order of GetDetailsOfElements' segments.",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "segmentIndex": {
-                                                "type": "integer",
-                                                "description": "The index of the segment in the railing, from 0, as in GetDetailsOfElements' segments."
-                                            },
-                                            "segmentId": {
-                                                "$ref": "#/ElementId",
-                                                "description": "The RailingSegment subelement."
-                                            },
-                                            "entry": {
-                                                "$ref": "#/RailingPatternEntry"
-                                            },
-                                            "instances": {
-                                                "type": "object",
-                                                "description": "The subelements Archicad generated for this segment from its entry. Their own settings are read with GetDetailsOfElements.",
-                                                "properties": {
-                                                    "patterns": {
-                                                        "$ref": "#/Elements",
-                                                        "description": "The RailingPattern subelements the segment owns."
-                                                    },
-                                                    "panels": {
-                                                        "$ref": "#/Elements",
-                                                        "description": "The RailingPanel subelements owned by the segment or by one of its patterns."
-                                                    },
-                                                    "balusterSets": {
-                                                        "$ref": "#/Elements",
-                                                        "description": "The RailingBalusterSet subelements owned by the segment or by one of its patterns."
-                                                    },
-                                                    "innerPosts": {
-                                                        "$ref": "#/Elements",
-                                                        "description": "The RailingInnerPost subelements owned by the segment or by one of its patterns."
-                                                    }
-                                                },
-                                                "additionalProperties": false,
-                                                "required": [
-                                                    "patterns",
-                                                    "panels",
-                                                    "balusterSets",
-                                                    "innerPosts"
-                                                ]
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "segmentIndex",
-                                            "segmentId",
-                                            "entry",
-                                            "instances"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "segments"
-                            ]
+                            "$ref": "#/RailingSegmentPatternsResult"
                         },
                         {
                             "$ref": "#/ErrorItem"

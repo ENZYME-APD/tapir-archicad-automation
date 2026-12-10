@@ -31,6 +31,14 @@
     'A camera with a name of its own, or an axonometric camera': 'अपने नाम वाला camera, या axonometric camera',
     'Name the Camera Set the camera is in. For an axonometric view, set the 3D window with <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a>.':
         'जिस Camera Set में camera है, उसका नाम रखें। Axonometric view के लिए <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a> से 3D window सेट करें।',
+    'Move a camera, or make it a two-point perspective':
+        'किसी कैमरे को हिलाना, या उसे दो-बिंदु परिप्रेक्ष्य बनाना',
+    'Place a new camera where it should be with <a href="../archicad-addon/#CreateCameras">CreateCameras</a> and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>; set the two-point perspective in Archicad’s Camera Settings. <a href="../archicad-addon/#ModifyCameras">ModifyCameras</a> changes the height, view cone, roll angle, sun, pen and wait frames of a camera.':
+        '<a href="../archicad-addon/#CreateCameras">CreateCameras</a> से नया कैमरा सही जगह रखें और पुराने को <a href="../archicad-addon/#DeleteElements">DeleteElements</a> से हटाएँ; दो-बिंदु परिप्रेक्ष्य Archicad की Camera Settings में सेट करें। <a href="../archicad-addon/#ModifyCameras">ModifyCameras</a> कैमरे की ऊँचाई, व्यू कोन, रोल कोण, सूर्य, पेन और प्रतीक्षा फ़्रेम बदलता है।',
+    'Rename a Camera Set, or make another Camera Set the active one':
+        'किसी Camera Set का नाम बदलना, या किसी दूसरे Camera Set को सक्रिय बनाना',
+    'Rename it and make it active in Archicad. <a href="../archicad-addon/#CreateCameraSets">CreateCameraSets</a> names a new Camera Set and makes it the active one (<code>isActive</code>).':
+        'Archicad में उसका नाम बदलें और उसे सक्रिय करें। <a href="../archicad-addon/#CreateCameraSets">CreateCameraSets</a> नए Camera Set को नाम देता है और उसे सक्रिय बनाता है (<code>isActive</code>)।',
     'Switch a mesh\'s cover fill to the fill of its surface material (Vectorial 3D Hatch)':
         'मेश के कवर फ़िल को उसके सरफ़ेस मटेरियल के फ़िल (Vectorial 3D Hatch) पर बदलना',
     'Read it as <code>floorFill.use3DHatching</code> with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and set it in the Mesh Settings dialog.':
@@ -138,6 +146,10 @@
         'Dimension standard बनाना, बदलना या import करना (Options &gt; Project Preferences &gt; Dimensions)',
     'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
         'Dimension standards को <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> से पढ़ें (Archicad 27 से) और उन्हें Archicad में हाथ से बनाएँ। कोई view किसी मौजूदा standard को उसके नाम से <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> के ज़रिए लेता है।',
+    'Change the name, ID or settings of one segment of an Interior Elevation of several segments':
+        'कई segments वाले Interior Elevation के सिर्फ़ एक segment का नाम, ID या settings बदलना',
+    'Change the segment in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> changes the segment of an Interior Elevation of one segment, and the settings of the Interior Elevation itself.':
+        'Segment को Archicad की Interior Elevation Settings में बदलें। <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> एक segment वाले Interior Elevation का segment, और Interior Elevation की अपनी settings बदलता है।',
     'Make a 3D style the current one': 'किसी 3D style को current style बनाना',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         '<a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) से किसी view को वह 3D style दें और <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, Archicad 27 से) से वह view खोलें।',
@@ -205,6 +217,10 @@
     'Add elements to a revision Change, or remove them from it': 'Revision Change में elements जोड़ना, या उसमें से हटाना',
     'Add them in Archicad’s Change Manager; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.':
         'इन्हें Archicad के Change Manager में जोड़ें; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> पढ़ता है कि कोई element किन Changes से जुड़ा है।',
+    'Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID':
+        'किसी Detail या Worksheet मार्कर का सीमा पेन सेट करना, या उसे Element ID देना',
+    'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':
+        'पेन Archicad की Detail या Worksheet Settings में सेट करें। <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> मार्कर प्रतीक का पेन (<code>markerPenIndex</code>) और संदर्भ ID (<code>id</code>) सेट करता है।',
 
     // Library parts and GDL
     'Library parts and GDL': 'Library parts और GDL',
@@ -277,5 +293,13 @@
     'Turn a straight or trapezoid wall into a polygonal one, or back':
         'सीधी या ट्रेपेज़ॉइड दीवार को बहुभुज दीवार में बदलना, या वापस',
     'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
-        'नई दीवार <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> और <code>polygonOutline</code>) से बनाएँ और पुरानी को <a href="../archicad-addon/#DeleteElements">DeleteElements</a> से हटाएँ। जो दीवार पहले से बहुभुज है, उसकी रूपरेखा <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> बदलता है।'
+        'नई दीवार <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> और <code>polygonOutline</code>) से बनाएँ और पुरानी को <a href="../archicad-addon/#DeleteElements">DeleteElements</a> से हटाएँ। जो दीवार पहले से बहुभुज है, उसकी रूपरेखा <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> बदलता है।',
+    'Give a curtain wall panel class whose panels are library part objects an outer, inner or edge surface':
+        'ऐसी कर्टन वॉल पैनल क्लास को बाहरी, भीतरी या किनारे की सतह देना जिसके पैनल लाइब्रेरी पार्ट ऑब्जेक्ट हैं',
+    'Set the surfaces in the curtain wall panel settings in Archicad. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> answers an error that names the surface Archicad did not keep and puts the curtain wall back as it was; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> tells such a class by its <code>hasLibraryPart</code>.':
+        'Archicad में कर्टन वॉल की पैनल सेटिंग्स में सतहें सेट करें। <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> एक त्रुटि देता है जो उस सतह का नाम बताती है जिसे Archicad ने नहीं रखा, और कर्टन वॉल को पहले जैसा कर देता है; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> ऐसी क्लास को उसके <code>hasLibraryPart</code> से पहचानता है।',
+    'Change the pen, font, size, text size or visibility of an Interior Elevation\'s common marker':
+        'किसी इंटीरियर एलिवेशन के कॉमन मार्कर का पेन, फ़ॉन्ट, आकार, टेक्स्ट आकार या दृश्यता बदलना',
+    'Set them in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them; <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> refuses a change of them and puts the Interior Elevation back as it was.':
+        'इन्हें Archicad में इंटीरियर एलिवेशन सेटिंग्स में सेट करें। <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> इन्हें पढ़ता है; <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> इनका बदलाव अस्वीकार करता है और इंटीरियर एलिवेशन को पहले जैसा कर देता है।',
 });

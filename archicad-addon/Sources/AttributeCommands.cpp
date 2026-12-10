@@ -7096,7 +7096,7 @@ GS::ObjectState CreateFillsCommand::Execute (const GS::ObjectState& parameters, 
                 UInt32 totalLengths = 0;
                 for (const GS::ObjectState& itemData : lineItems) {
                     GS::Array<double> lineLengths;
-                    itemData.Get ("lineLengths", lineLengths);
+                    GetDoubleList (itemData, "lineLengths", lineLengths);
                     totalLengths += lineLengths.GetSize ();
                 }
                 if (totalLengths > 0) {
@@ -7117,7 +7117,7 @@ GS::ObjectState CreateFillsCommand::Execute (const GS::ObjectState& parameters, 
                     }
 
                     GS::Array<double> lineLengths;
-                    itemData.Get ("lineLengths", lineLengths);
+                    GetDoubleList (itemData, "lineLengths", lineLengths);
                     item.lPartNumb = (short) lineLengths.GetSize ();
                     item.lPartOffs = lengthOffset;
                     for (UInt32 j = 0; j < lineLengths.GetSize (); ++j) {
@@ -14423,29 +14423,7 @@ GS::Optional<GS::UniString> DuplicateAttributesCommand::GetInputParametersSchema
                 "type": "array",
                 "description": "The attributes to duplicate, of any type that can be created (pens and fonts cannot).",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "attributeId": {
-                            "$ref": "#/AttributeId",
-                            "description": "The attribute to duplicate. Either attributeId, or attributeType together with attributeIndex, must be given."
-                        },
-                        "attributeType": {
-                            "$ref": "#/AttributeType",
-                            "description": "The type of the attribute to duplicate, used with attributeIndex when attributeId is not given."
-                        },
-                        "attributeIndex": {
-                            "type": "integer",
-                            "description": "The index of the attribute to duplicate, used with attributeType when attributeId is not given."
-                        },
-                        "newName": {
-                            "type": "string",
-                            "description": "The name of the copy. It must not be empty or the name of another attribute of the same type."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "newName"
-                    ]
+                    "$ref": "#/AttributeDuplicationData"
                 }
             }
         },
@@ -14468,24 +14446,7 @@ GS::Optional<GS::UniString> DuplicateAttributesCommand::GetRawResponseSchema () 
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "attributeId": {
-                                    "$ref": "#/AttributeId",
-                                    "description": "The identifier of the copy."
-                                },
-                                "warnings": {
-                                    "type": "array",
-                                    "description": "What of the source could not be copied: a classification item, a property value or the attribute folder. Only present when something could not be copied; the copy itself exists.",
-                                    "items": {
-                                        "type": "string"
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "attributeId"
-                            ]
+                            "$ref": "#/DuplicatedAttribute"
                         },
                         {
                             "$ref": "#/ErrorItem"

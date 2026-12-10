@@ -53,8 +53,8 @@
         "Wie oft es <em>heruntergeladen wird.</em>",
     "Every file of every release since 2022, as GitHub counts them. A download is not a person: the Add-On's update downloads each new release again, and GitHub counts how often a file was fetched, never by whom.":
         "Jede Datei jedes Releases seit 2022, so wie GitHub sie zählt. Ein Download ist keine Person: Das Update des Add-Ons lädt jedes neue Release erneut herunter, und GitHub zählt, wie oft eine Datei abgerufen wurde, nie von wem.",
-    "<strong class=\"callout-label\"><span aria-hidden=\"true\">⚠</span> Since 7 December 2026</strong> Many Mac Add-On files are fetched automatically, around the clock and with hardly any installer downloads, most likely by an office's own script that installs Tapir again and again. They are counted like any other download, and no count is removed. If it is your script, see <a href=\"#office\">how to install it for a whole office</a>.":
-        "<strong class=\"callout-label\"><span aria-hidden=\"true\">⚠</span> Seit dem 7. Dezember 2026</strong> Viele Add-On-Dateien für den Mac werden automatisch abgerufen, rund um die Uhr und fast ohne Downloads des Installers, höchstwahrscheinlich von einem eigenen Skript eines Büros, das Tapir immer wieder installiert. Sie werden wie jeder andere Download gezählt, und keine Zahl wird abgezogen. Wenn es Ihr Skript ist, sehen Sie, <a href=\"#office\">wie Sie Tapir für ein ganzes Büro installieren</a>.",
+    "<strong class=\"callout-label\"><span aria-hidden=\"true\">⚠</span> Since 7 December 2026</strong> Many Mac Add-On files are fetched automatically, around the clock and with hardly any installer downloads, most likely by an office's own script that installs Tapir again and again. From that release on, this page counts a release's Mac Add-On files at most about 2.4 times as often as its Mac installer, as the four releases before it were downloaded, and leaves out the rest; the release page on GitHub still counts every download. If it is your script, see <a href=\"#office\">how to install it for a whole office</a>.":
+        "<strong class=\"callout-label\"><span aria-hidden=\"true\">⚠</span> Seit dem 7. Dezember 2026</strong> Viele Add-On-Dateien für den Mac werden automatisch abgerufen, rund um die Uhr und fast ohne Downloads des Installers, höchstwahrscheinlich von einem eigenen Skript eines Büros, das Tapir immer wieder installiert. Ab diesem Release zählt diese Seite die Add-On-Dateien eines Releases für den Mac höchstens etwa 2,4-mal so oft wie seinen Mac-Installer, so wie die vier Releases davor heruntergeladen wurden, und lässt den Rest weg; die Release-Seite auf GitHub zählt weiter jeden Download. Wenn es Ihr Skript ist, sehen Sie, <a href=\"#office\">wie Sie Tapir für ein ganzes Büro installieren</a>.",
     "On Windows, the rest on a Mac":
         "Unter Windows, der Rest auf einem Mac",
     "<i class=\"swatch win\"></i>Windows":
@@ -156,5 +156,7 @@
     "The download counts could not be read. Reload the page in a minute.":
         "Die Downloadzahlen konnten nicht gelesen werden. Laden Sie die Seite in einer Minute neu.",
     "Live from GitHub, read at {time}":
-        "Live von GitHub, gelesen um {time}"
+        "Live von GitHub, gelesen um {time}",
+    "Without {count} Mac Add-On downloads fetched automatically (see below)":
+        "Ohne {count} automatisch abgerufene Add-On-Downloads für den Mac (siehe unten)"
 });

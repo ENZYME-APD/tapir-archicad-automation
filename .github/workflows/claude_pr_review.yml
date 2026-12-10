@@ -470,6 +470,23 @@ jobs:
                (00000000-...) where a real element or attribute is meant, or
                one that calls a command neither main nor the pull request
                provides.
+               Checks are never weakened to pass (CLAUDE.md, "Checks: never
+               weaken to pass"): one expectation for every language and
+               version; a version gate (an `${acVersion}` expression, a raised
+               minArchicad) only with results from the older version showing
+               it behaves differently, never a language gate (skipInLanguage);
+               a failure only in a non-INT Archicad is a language or template
+               issue, no reason to change the check; a refused write is put
+               back and read back, and the check asserts the old values;
+               refusals are found by read-back, never predicted; no success
+               when Archicad kept nothing, and no silent fallback (an element
+               put on the Archicad Layer instead). On a pull request opened by
+               the issue bot, a change to the expectations of a check main
+               already has (a row removed or changed, an expectAny, a version
+               or language gate, a wider tol, a removed step; the `guardrails`
+               check names them) is blocking unless the pull request quotes
+               that evidence: ask for the command to be fixed and the old rows
+               kept.
 
             7. No new copies (#3214, the add-on is being made smaller). A
                change to archicad-addon/Sources/ reuses what exists: the
@@ -615,8 +632,9 @@ jobs:
               repos/${{ github.repository }}/commits/<head>/status`) does not
               block and is not parked on an issue: name it as a difference of
               that language's Archicad (its template, its names) for a later
-              fix of the check, and judge the rest. A failure in another
-              language without such an INT pass is judged as above.
+              fix of the check that never weakens it, and judge the rest. A
+              failure in another language without such an INT pass is judged
+              as above.
             - A language version issue is never a new issue: when a failing
               row's cause is the language of the tester's Archicad (a name,
               default or element its template has under another name or not

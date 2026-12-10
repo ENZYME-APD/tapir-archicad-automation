@@ -2271,24 +2271,7 @@ GS::Optional<GS::UniString> GetMarkerParametersOfElementsCommand::GetRawResponse
                 "type": "object",
                 "oneOf": [
                     {
-                        "type": "object",
-                        "properties": {
-                            "libPart": {
-                                "$ref": "#/LibPartDetails",
-                                "description": "The library part of the marker. Absent when it could not be read."
-                            },
-                            "parameters": {
-                                "type": "array",
-                                "description": "The GDL parameters of the marker.",
-                                "items": {
-                                    "$ref": "#/StoredGDLParameter"
-                                }
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "parameters"
-                        ]
+                        "$ref": "#/MarkerParametersOfElement"
                     },
                     {
                         "$ref": "#/ErrorItem"
@@ -2362,59 +2345,7 @@ GS::Optional<GS::UniString> SetMarkerParametersOfElementsCommand::GetInputParame
             "type": "array",
             "description": "The elements with the marker parameters to change.",
             "items": {
-                "type": "object",
-                "properties": {
-                    "elementId": {
-                        "$ref": "#/ElementId"
-                    },
-                    "markerParameters": {
-                        "type": "array",
-                        "description": "The marker parameters to change, each given by name or by index. The other marker parameters and the element's own settings are left as they are.",
-                        "items": {
-                            "oneOf": [
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "name": {
-                                            "type": "string",
-                                            "description": "The name of the marker parameter."
-                                        },
-                                        "value": {
-                                            "description": "The new value of the marker parameter: a number for the numeric types (Integer, Length, Angle, RealNumber, PenColor, LineType, Material, FillPattern, BuildingMaterial, Profile, RGBColor, Intensity), a string for String and Title, true/false for Boolean and 'On'/'Off' for LightSwitch. Array parameters are not supported."
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "name",
-                                        "value"
-                                    ]
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "index": {
-                                            "type": "integer",
-                                            "description": "The index of the marker parameter, as GetMarkerParametersOfElements reports it."
-                                        },
-                                        "value": {
-                                            "description": "The new value of the marker parameter, see the value given with a name."
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "index",
-                                        "value"
-                                    ]
-                                }
-                            ]
-                        }
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "elementId",
-                    "markerParameters"
-                ]
+                "$ref": "#/ElementWithMarkerParameters"
             }
         }
     },
@@ -2565,6 +2496,13 @@ GS::Optional<GS::UniString> GetGDLParametersOfLibraryPartsCommand::GetInputParam
             "items": {
                 "$ref": "#/LibraryPartGDLParameterQuery"
             }
+        },
+        "parameterNames": {
+            "type": "array",
+            "description": "Optional. Only the parameters with these GDL variable names are returned (case-insensitive), in the order of the library part, as GetGDLParametersOfElements does. A name a library part does not have is left out. All parameters are returned when it is not given, the ones a subtype inherits from its parents included.",
+            "items": {
+                "type": "string"
+            }
         }
     },
     "additionalProperties": false,
@@ -2609,6 +2547,8 @@ GS::ObjectState GetGDLParametersOfLibraryPartsCommand::Execute (const GS::Object
 {
     GS::Array<GS::ObjectState> libraryParts;
     parameters.Get ("libraryParts", libraryParts);
+    GS::Array<GS::UniString> requestedNames;
+    const GS::Array<GS::UniString>* parameterNames = parameters.Get ("parameterNames", requestedNames) ? &requestedNames : nullptr;
 
     GS::ObjectState response;
     const auto& libPartParametersListAdder = response.AddList<GS::ObjectState> ("gdlParametersOfLibraryParts");
@@ -2670,7 +2610,7 @@ GS::ObjectState GetGDLParametersOfLibraryPartsCommand::Execute (const GS::Object
         const auto& parameterListAdder = libPartParameters.AddList<GS::ObjectState> ("parameters");
         for (GSIndex ii = 0; ii < nParams; ++ii) {
             const API_AddParType& libPartParam = (*addPars)[ii];
-            if (libPartParam.typeID == APIParT_Separator) {
+            if (libPartParam.typeID == APIParT_Separator || !IsRequestedParameter (parameterNames, libPartParam.name)) {
                 continue;
             }
 
@@ -3762,41 +3702,8 @@ GS::Optional<GS::UniString> GetZoneStampOfDefaultsCommand::GetRawResponseSchema 
             "description": "The zone stamp of the Zone tool defaults."
         },
         "category": {
-            "type": "object",
-            "description": "The Zone Category of the Zone tool defaults. Absent when the defaults refer to no existing Zone Category.",
-            "properties": {
-                "categoryAttributeId": {
-                    "$ref": "#/AttributeId"
-                },
-                "name": {
-                    "type": "string",
-                    "description": "The name of the Zone Category."
-                },
-                "categoryCode": {
-                    "type": "string",
-                    "description": "The code of the Zone Category."
-                },
-                "stampName": {
-                    "type": "string",
-                    "description": "The name of the zone stamp of the Zone Category."
-                },
-                "stampMainGuid": {
-                    "type": "string",
-                    "description": "The main guid of the zone stamp of the Zone Category."
-                },
-                "stampIndex": {
-                    "type": "integer",
-                    "description": "The index of the Zone Category's zone stamp in the loaded libraries. Absent when it is not loaded; then useStampOfCategory of SetZoneStampOfDefaults cannot be used with this category."
-                }
-            },
-            "additionalProperties": false,
-            "required": [
-                "categoryAttributeId",
-                "name",
-                "categoryCode",
-                "stampName",
-                "stampMainGuid"
-            ]
+            "$ref": "#/ZoneStampCategory",
+            "description": "Absent when the defaults refer to no existing Zone Category."
         }
     },
     "additionalProperties": false,
@@ -4409,31 +4316,7 @@ const char* const GDLParameterValuesSchema = R"({
     "type": "array",
     "description": "The GDL parameters, in the format GetGDLParametersOfElements uses. Separators, titles and dictionary parameters have no value here and are left out.",
     "items": {
-        "type": "object",
-        "properties": {
-            "name": {
-                "type": "string",
-                "description": "The name of the parameter."
-            },
-            "type": {
-                "type": "string",
-                "enum": ["Integer", "Length", "Angle", "RealNumber", "LightSwitch", "RGBColor", "Intensity", "LineType", "Material", "FillPattern", "PenColor", "String", "Boolean", "BuildingMaterial", "Profile"],
-                "description": "The type of the parameter."
-            },
-            "dimension1": {
-                "type": "integer",
-                "description": "The 1st dimension of an array parameter."
-            },
-            "dimension2": {
-                "type": "integer",
-                "description": "The 2nd dimension of an array parameter, 1 for a one-dimensional array."
-            },
-            "value": {
-                "description": "The value of the parameter as the parameter list holds it: a number, a boolean, a string, or 'On' or 'Off' for a LightSwitch. For an array parameter, a list of its dimension1 x dimension2 items, the first index outer."
-            }
-        },
-        "additionalProperties": false,
-        "required": ["name", "type", "value"]
+        "$ref": "#/GDLParameterValue"
     }
 })";
 
@@ -4441,26 +4324,7 @@ const char* const SetGDLParameterValuesSchema = R"({
     "type": "array",
     "description": "The GDL parameters to change, by name, in the format SetGDLParametersOfElements uses. The parameters left out are not changed.",
     "items": {
-        "type": "object",
-        "properties": {
-            "name": {
-                "type": "string",
-                "description": "The name of the parameter."
-            },
-            "index1": {
-                "type": "integer",
-                "description": "The 1-based first index of the one item of an array parameter to change. Only with a single value."
-            },
-            "index2": {
-                "type": "integer",
-                "description": "The 1-based second index of the item to change, only together with index1. Defaults to 1."
-            },
-            "value": {
-                "description": "The new value, in the format the parameter list was read in. For an array parameter without index1, a list of all of its items, flat (the first index outer) or as a list of rows; resizing an array is not supported."
-            }
-        },
-        "additionalProperties": false,
-        "required": ["name", "value"]
+        "$ref": "#/GDLParameterValueUpdate"
     }
 })";
 

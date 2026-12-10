@@ -6979,6 +6979,8 @@ static GS::Optional<GS::UniString> CheckLabelArrowVisibleKept (const API_Guid& l
         "Archicad did not hide the arrowhead: leaderLine.arrowVisible false was not applied (the label's other changes were made).");
 }
 
+static const char* AnchorToString (API_AnchorID anchor);
+
 GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> itemsWithDetails;
@@ -7016,6 +7018,8 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
                 executionResults (CreateFailedExecutionResult (APIERR_BADID, "Element is not a Label."));
                 continue;
             }
+            // The label as it was, put back when Archicad does not keep a style field (see the read-back below).
+            const API_Element labelAsRead = element;
 
             // The fields of the other label class are refused, not silently ignored.
             {
@@ -7071,6 +7075,11 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
 
             if (element.label.labelClass == APILblClass_Text) {
                 const GS::ObjectState* styleOS = item.Get ("style");
+                auto penAndAnchorErr = TextLabelDetails::ApplyTextLabelPenAndAnchorFromStyle (styleOS, leaderLineOS, element.label, &mask);
+                if (penAndAnchorErr.HasValue ()) {
+                    executionResults (CreateFailedExecutionResult (*penAndAnchorErr));
+                    continue;
+                }
                 if (styleOS != nullptr) {
                     // Same as ModifyTexts: applied before the content rebuild, which only the
                     // run-level fields need.
@@ -7133,6 +7142,13 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
             ACAPI_ELEMENT_MASK_CLEAR (emptyMask);
             const bool otherChanges = contentChanged || std::memcmp (&mask, &emptyMask, sizeof (API_Element)) != 0 || !coordinatesGiven;
 
+            // The label as written, for the read-back below: ACAPI_Element_Change may write into element.
+            const API_LabelType wantedLabel = element.label;
+            // The content as it was, in the form ApplyTextContent takes, to put it back with a blank memo
+            // as every content write here does (see ModifyTexts).
+            GS::ObjectState contentAsReadParams;
+            const bool contentWasRead = otherChanges && contentChanged && item.Get ("style") != nullptr &&
+                !TextLabelDetails::ReadContentForStyleOnlyModify (element.header.guid, GS::ObjectState (), contentAsReadParams).HasValue ();
             if (otherChanges) {
                 // withdel=true required - see ModifyTexts.
                 err = ACAPI_Element_Change (&element, &mask, contentChanged ? &memo : nullptr, contentChanged ? TextContentMemoMask : 0, true);
@@ -7147,6 +7163,86 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
                 const GS::Optional<GS::UniString> arrowErr = CheckLabelArrowVisibleKept (element.header.guid, leaderLineOS);
                 if (arrowErr.HasValue ()) {
                     executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *arrowErr));
+                    continue;
+                }
+            }
+            const GS::ObjectState* labelStyleOS = item.Get ("style");
+            if (err == NoError && otherChanges && labelStyleOS != nullptr && element.label.labelClass == APILblClass_Text) {
+                // Read back: a Text label's anchor follows its leader line (ApplyTextLabelPenAndAnchorFromStyle).
+                // When a field did not stick the item fails, and the label is put back as it was: the
+                // fields written (the whole label is compared after it, PutElementBack), and the content
+                // when it was written and could be read before (compared with how it read before).
+                const auto putBack = [&] () -> GS::UniString {
+                    if (contentChanged && !contentWasRead) {
+                        return "its content could not be read before the change, so it could not be put back";
+                    }
+                    // The content goes back as every content write here does: a blank memo built from what
+                    // was read before (see ModifyTexts), never an empty one.
+                    API_ElementMemo restoreMemo = {};
+                    const GS::OnExit restoreMemoGuard ([&restoreMemo] () { ACAPI_DisposeElemMemoHdls (&restoreMemo); });
+                    if (contentChanged) {
+                        API_Element scratch = labelAsRead;
+                        if (TextLabelDetails::ApplyTextContent (restoreMemo, scratch.label.u.text, contentAsReadParams).HasValue ()) {
+                            return "its content could not be rebuilt from what was read before the change, so it could not be put back";
+                        }
+                    }
+                    // A content write resets the factors (KeepTextFactors), so they are written and checked after it.
+                    GS::UniString why = PutElementBack (labelAsRead, mask, contentChanged ? &restoreMemo : nullptr, TextContentMemoMask,
+                        [&mask, contentChanged] (const API_Element& before, const API_Element& after) { return TextLabelDetails::TextLabelPutBackDifferences (mask, before, after, contentChanged); },
+                        [] (const API_ElementMemo& before, const API_ElementMemo& after) { return TextLabelDetails::TextContentDifferences (before, after); });
+                    // Written and read back whatever PutElementBack answered, so the factors are back too
+                    // when another field is not.
+                    if (contentChanged) {
+                        API_Element factors = {};
+                        factors.header.guid = element.header.guid;
+                        if (TextLabelDetails::KeepTextFactors (element.header.guid, labelAsRead.label.u.text.widthFactor, labelAsRead.label.u.text.charSpaceFactor) != NoError ||
+                            ACAPI_Element_Get (&factors) != NoError ||
+                            std::abs (factors.label.u.text.widthFactor - labelAsRead.label.u.text.widthFactor) > 1e-6 ||
+                            std::abs (factors.label.u.text.charSpaceFactor - labelAsRead.label.u.text.charSpaceFactor) > 1e-6) {
+                            why += (why.IsEmpty () ? GS::UniString () : GS::UniString ("; ")) + "its width and character spacing factors were not put back";
+                        }
+                    }
+                    return why;
+                };
+                const auto refuse = [&] (const GS::UniString& notKept, const API_Element& kept) {
+                    const GS::UniString notPutBack = putBack ();
+                    executionResults (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept +
+                        ". A Text label anchors its text on the side its leader line comes from (it held " + GS::UniString (AnchorToString (kept.label.u.text.anchor)) +
+                        "), on the line of leaderLine.anchorPoint, and draws its frame with the leader line's pen. " +
+                        (notPutBack.IsEmpty () ? GS::UniString ("The label was put back as it was.") : "The label was not put back as it was: " + notPutBack + ".")));
+                };
+                API_Element changed = {};
+                changed.header.guid = element.header.guid;
+                if (ACAPI_Element_Get (&changed) != NoError) {
+                    const GS::UniString notPutBack = putBack ();
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The label could not be read back to check that Archicad kept its style. " +
+                        (notPutBack.IsEmpty () ? GS::UniString ("The label was put back as it was.") : "The label was not put back as it was: " + notPutBack + ".")));
+                    continue;
+                }
+                GS::UniString notKept = TextLabelDetails::TextLabelStyleFieldsNotKept (*labelStyleOS, wantedLabel, changed.label);
+                if (!notKept.IsEmpty () && contentChanged) {
+                    // The change with the content memo may leave these as they were, or not as
+                    // given (contourOffset 0.5 read back as 5 together with a height, Archicad 30):
+                    // written once more without the memo, as KeepTextFactors does for the factors.
+                    API_Element againMask = {};
+                    ACAPI_ELEMENT_MASK_CLEAR (againMask);
+                    const auto keep = [&] (const char* key) { return labelStyleOS->Contains (GS::String (key)); };
+                    if (keep ("angle")) { changed.label.u.text.angle = wantedLabel.u.text.angle; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, u.text.angle); }
+                    if (keep ("anchor")) { changed.label.u.text.anchor = wantedLabel.u.text.anchor; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, u.text.anchor); }
+                    if (keep ("contourOffset")) { changed.label.contourOffset = wantedLabel.u.text.contourOffset; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, contourOffset); }
+                    if (keep ("contourPenIndex")) { changed.label.pen = wantedLabel.pen; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, pen); }
+                    if (keep ("usedContour")) { changed.label.framed = wantedLabel.framed; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, framed); }
+                    API_Element reread = {};
+                    reread.header.guid = element.header.guid;
+                    if (ACAPI_Element_Change (&changed, &againMask, nullptr, 0, true) != NoError || ACAPI_Element_Get (&reread) != NoError) {
+                        refuse (notKept + ", and writing them once more or reading the label back failed", changed);
+                        continue;
+                    }
+                    notKept = TextLabelDetails::TextLabelStyleFieldsNotKept (*labelStyleOS, wantedLabel, reread.label);
+                    changed = reread;
+                }
+                if (!notKept.IsEmpty ()) {
+                    refuse (notKept, changed);
                     continue;
                 }
             }
@@ -9731,13 +9827,13 @@ GSErrCode AddTextContent (GS::ObjectState& os, const API_Guid& elemGuid)
     // Element_Test example: paragraph 1 starts at 16, its runs at 0 and 9), and neither the runs nor
     // the paragraph ranges cover the line-end characters between them, so each run's text extends
     // to the start of the next run - concatenating the runs gives back the whole content.
-    struct RunSpan { UIndex start; const API_RunType* run; };
+    struct RunSpan { UIndex start; UInt32 paragraph; const API_RunType* run; };
     GS::Array<RunSpan> spans;
     for (UInt32 p = 0; p < nParagraphs; ++p) {
         const API_ParagraphType& paragraph = (*memo.paragraphs)[p];
         const UInt32 nRuns = (paragraph.run != nullptr) ? static_cast<UInt32> (BMGetPtrSize (reinterpret_cast<GSPtr> (paragraph.run)) / sizeof (API_RunType)) : 0;
         for (UInt32 i = 0; i < nRuns; ++i) {
-            spans.Push (RunSpan { static_cast<UIndex> (paragraph.from + paragraph.run[i].from), &paragraph.run[i] });
+            spans.Push (RunSpan { static_cast<UIndex> (paragraph.from + paragraph.run[i].from), p, &paragraph.run[i] });
         }
     }
     // Every run is reported, a single one too: a run created with its own pen/font/face/size keeps
@@ -9747,14 +9843,39 @@ GSErrCode AddTextContent (GS::ObjectState& os, const API_Guid& elemGuid)
         return NoError;
     }
 
+    // ACAPI_Element_ChangeContent (ChangeTextContent) can leave a run split around the place it
+    // changed, with an empty run between the parts ("Say", "", " " for one run "Say ", Archicad 30):
+    // within a paragraph, an empty run next to another is left out and neighbouring runs of the same
+    // style are read as one, so the runs are the ones the text shows.
+    const auto sameStyle = [] (const API_RunType& a, const API_RunType& b) {
+        // An autotext (a protected run) stays a run of its own.
+        return (a.effectBits & APIEffect_Protected) == 0 &&
+            a.pen == b.pen && a.font == b.font && a.faceBits == b.faceBits && a.size == b.size && a.effectBits == b.effectBits;
+    };
+    struct RunText { UInt32 paragraph; const API_RunType* run; GS::UniString text; };
+    GS::Array<RunText> runTexts;
     const USize contentLength = content.GetLength ();
-    const auto& runList = os.AddList<GS::ObjectState> ("runs");
     for (UIndex i = 0; i < spans.GetSize (); ++i) {
         const UIndex start = (i == 0) ? 0 : GS::Min (spans[i].start, contentLength);
         const UIndex end = (i + 1 < spans.GetSize ()) ? GS::Min (spans[i + 1].start, contentLength) : contentLength;
-        const API_RunType& run = *spans[i].run;
+        const GS::UniString text (content.GetSubstring (start, end > start ? end - start : 0));
+        const bool samePara = !runTexts.IsEmpty () && runTexts.GetLast ().paragraph == spans[i].paragraph;
+        const bool nextSamePara = i + 1 < spans.GetSize () && spans[i + 1].paragraph == spans[i].paragraph;
+        if (text.IsEmpty () && (samePara || nextSamePara)) {
+            continue;
+        }
+        if (samePara && sameStyle (*runTexts.GetLast ().run, *spans[i].run)) {
+            runTexts.GetLast ().text += text;
+            continue;
+        }
+        runTexts.Push (RunText { spans[i].paragraph, spans[i].run, text });
+    }
+
+    const auto& runList = os.AddList<GS::ObjectState> ("runs");
+    for (const RunText& runText : runTexts) {
+        const API_RunType& run = *runText.run;
         GS::ObjectState runOS;
-        runOS.Add ("text", GS::UniString (content.GetSubstring (start, end > start ? end - start : 0)));
+        runOS.Add ("text", runText.text);
         runOS.Add ("penIndex", run.pen);
         runOS.Add ("fontIndex", run.font);
         AddFontName (runOS, run.font);
@@ -9941,6 +10062,102 @@ GSErrCode SetTextWrapWidth (const API_Guid& elemGuid, double width)
     ACAPI_ELEMENT_MASK_SET (mask, API_TextType, width);
     // No memo, as in KeepTextFactors: the content and its runs (and any autotext in them) are kept.
     return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
+GS::Optional<GS::ObjectState> ApplyTextLabelPenAndAnchorFromStyle (const GS::ObjectState* styleOS, const GS::ObjectState* leaderLineOS, API_LabelType& label, API_Element* mask)
+{
+    if (styleOS == nullptr) {
+        return {};
+    }
+
+    Int32 contourPen = 0;
+    if (styleOS->Get ("contourPenIndex", contourPen)) {
+        Int32 leaderPen = 0;
+        if (leaderLineOS != nullptr && leaderLineOS->Get ("penIndex", leaderPen) && leaderPen != contourPen) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("A Text label draws its frame with the pen of its leader line, so style.contourPenIndex %d and leaderLine.penIndex %d contradict each other: give one of them, or the same pen in both.", (int) contourPen, (int) leaderPen));
+        }
+        label.pen = static_cast<short> (contourPen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, pen);
+    }
+
+    bool usedContour = false;
+    if (styleOS->Get ("usedContour", usedContour)) {
+        bool framed = false;
+        if (leaderLineOS != nullptr && leaderLineOS->Get ("framed", framed) && framed != usedContour) {
+            return CreateErrorResponse (APIERR_BADPARS, "A Text label's frame is the label's own (leaderLine.framed), so style.usedContour and leaderLine.framed contradict each other: give one of them, or the same value in both.");
+        }
+        label.framed = usedContour;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, framed);
+    }
+
+    double contourOffset = 0.0;
+    if (styleOS->Get ("contourOffset", contourOffset)) {
+        double leaderOffset = 0.0;
+        if (leaderLineOS != nullptr && leaderLineOS->Get ("contourOffset", leaderOffset) && std::abs (leaderOffset - contourOffset) > 1e-6) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("A Text label's frame offset is the label's own (leaderLine.contourOffset), so style.contourOffset %g and leaderLine.contourOffset %g contradict each other: give one of them, or the same value in both.", contourOffset, leaderOffset));
+        }
+        label.contourOffset = contourOffset;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, contourOffset);
+    }
+
+    GS::UniString anchor;
+    if (styleOS->Get ("anchor", anchor)) {
+        API_LblAnchorID anchorPoint = APILbl_MiddleAnchor;
+        if (anchor.EndsWith ("Top")) {
+            anchorPoint = APILbl_TopAnchor;
+        } else if (anchor.EndsWith ("Bottom")) {
+            // An underlined label also puts its text on the bottom line.
+            anchorPoint = (label.anchorPoint == APILbl_Underlined) ? APILbl_Underlined : APILbl_BottomAnchor;
+        }
+        GS::UniString leaderAnchorPoint;
+        if (leaderLineOS != nullptr && leaderLineOS->Get ("anchorPoint", leaderAnchorPoint)) {
+            const API_LblAnchorID given = StringToLabelAnchorPoint (leaderAnchorPoint);
+            const bool sameLine = (given == APILbl_BottomAnchor || given == APILbl_Underlined) ? anchor.EndsWith ("Bottom") : given == anchorPoint;
+            if (!sameLine) {
+                return CreateErrorResponse (APIERR_BADPARS, "A Text label anchors its text on the line of its leader line's anchorPoint, so style.anchor '" + anchor + "' and leaderLine.anchorPoint '" + leaderAnchorPoint + "' contradict each other: give one of them, or matching values.");
+            }
+        } else {
+            label.anchorPoint = anchorPoint;
+            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, anchorPoint);
+        }
+    }
+    return {};
+}
+
+void AddTextLabelStyleDetails (GS::ObjectState& os, const API_LabelType& label, bool includeReadOnly)
+{
+    // A Text label's frame offset is the label's own contourOffset (leaderLine.contourOffset), which
+    // style.contourOffset writes too. u.text.contourOffset holds it only while the text size is fixed:
+    // with fixedSize false Archicad reads it back ten times as large (0.5 as 5, Archicad 30, #3887).
+    // The frame pen likewise is the label's pen (leaderLine.penIndex).
+    API_TextType text = label.u.text;
+    text.contourOffset = label.contourOffset;
+    text.contourPen = label.pen;
+    text.usedContour = label.framed;
+    AddTextStyleDetails (os, text, includeReadOnly);
+}
+
+GS::UniString TextLabelStyleFieldsNotKept (const GS::ObjectState& style, const API_LabelType& wantedLabel, const API_LabelType& gotLabel)
+{
+    const API_TextType& wanted = wantedLabel.u.text;
+    const API_TextType& got = gotLabel.u.text;
+    const double tolerance = 1e-4;
+    GS::UniString notKept;
+    const auto check = [&] (const char* key, bool differs) {
+        if (style.Contains (GS::String (key)) && differs) {
+            notKept += GS::UniString (" style.") + key;
+        }
+    };
+    check ("angle", std::abs (got.angle - wanted.angle) > tolerance);
+    check ("anchor", got.anchor != wanted.anchor);
+    // The frame pen is the leader line's pen, which Archicad copies to u.text.contourPen only after the
+    // command (a read-back inside it still found the pen written to u.text, Archicad 30).
+    check ("contourPenIndex", gotLabel.pen != wanted.contourPen);
+    // The frame offset is the label's own (see AddTextLabelStyleDetails).
+    check ("contourOffset", std::abs (gotLabel.contourOffset - wanted.contourOffset) > tolerance);
+    // The frame is the label's own 'framed', which Archicad reads u.text.usedContour back from (#3887, #3888).
+    check ("usedContour", gotLabel.framed != wanted.usedContour);
+    return notKept;
 }
 
 void AddLabelLeaderLineDetails (GS::ObjectState& os, const API_LabelType& label)
@@ -10151,6 +10368,75 @@ GS::Optional<GS::ObjectState> ApplyLabelTextWay (const GS::ObjectState& item, AP
     }
     label.textWay = StringToLabelTextWay (textWay);
     if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, textWay);
+    return {};
+}
+
+GS::UniString TextLabelPutBackDifferences (const API_Element& mask, const API_Element& before, const API_Element& after, bool skipFactors)
+{
+    GS::UniString differs;
+    const auto add = [&differs] (const char* name, bool differ) {
+        if (differ) {
+            differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + name;
+        }
+    };
+    const auto coordDiffers = [] (const API_Coord& a, const API_Coord& b) { return std::abs (a.x - b.x) > 1e-6 || std::abs (a.y - b.y) > 1e-6; };
+#define LBL_EQ(f) if (ACAPI_ELEMENT_MASK_CHECK (mask, API_LabelType, f)) { add (#f, !(after.label.f == before.label.f)); }
+#define LBL_APPROX(f) if (ACAPI_ELEMENT_MASK_CHECK (mask, API_LabelType, f)) { add (#f, std::abs (after.label.f - before.label.f) > 1e-6); }
+#define LBL_COORD(f) if (ACAPI_ELEMENT_MASK_CHECK (mask, API_LabelType, f)) { add (#f, coordDiffers (after.label.f, before.label.f)); }
+    LBL_EQ (u.text.pen) LBL_EQ (u.text.faceBits) LBL_EQ (u.text.font) LBL_EQ (u.text.fixedAngle) LBL_EQ (u.text.anchor) LBL_EQ (u.text.just)
+    LBL_APPROX (u.text.size) LBL_APPROX (u.text.spacing) LBL_APPROX (u.text.angle) LBL_EQ (u.text.effectsBits)
+    LBL_EQ (u.text.fixedSize) LBL_EQ (u.text.usedContour) LBL_EQ (u.text.usedFill) LBL_EQ (u.text.contourPen) LBL_EQ (u.text.fillPen)
+    LBL_APPROX (u.text.contourOffset) LBL_EQ (u.text.flipEnabled) LBL_EQ (u.text.nonBreaking) LBL_EQ (u.text.useEolPos)
+    LBL_EQ (u.text.nLine) LBL_APPROX (u.text.width) LBL_APPROX (u.text.height)
+    if (!skipFactors) {
+        LBL_APPROX (u.text.widthFactor) LBL_APPROX (u.text.charSpaceFactor)
+    }
+#ifdef ServerMainVers_2800
+    LBL_EQ (u.text.textFrame.shapeType) LBL_EQ (u.text.textFrame.isSizeFixed) LBL_APPROX (u.text.textFrame.fixedWidth) LBL_APPROX (u.text.textFrame.fixedHeight)
+#endif
+    LBL_EQ (textWay) LBL_EQ (font) LBL_EQ (faceBits) LBL_EQ (flipEnabled) LBL_EQ (nonBreaking) LBL_APPROX (textSize) LBL_EQ (useBgFill)
+    LBL_EQ (fillBgPen) LBL_EQ (effectsBits) LBL_EQ (pen) LBL_EQ (ltypeInd) LBL_APPROX (contourOffset) LBL_EQ (framed) LBL_EQ (hasLeaderLine)
+    LBL_EQ (anchorPoint) LBL_EQ (leaderShape) LBL_APPROX (squareRootAngle) LBL_EQ (hideWithBaseElem)
+    LBL_EQ (arrowData.arrowType) LBL_EQ (arrowData.arrowPen) LBL_APPROX (arrowData.arrowSize)
+#ifdef ServerMainVers_2900
+    LBL_EQ (arrowData.arrowVisibility)
+#else
+    LBL_EQ (arrowData.begArrow) LBL_EQ (arrowData.endArrow)
+#endif
+    LBL_COORD (begC) LBL_COORD (midC) LBL_COORD (endC)
+#undef LBL_EQ
+#undef LBL_APPROX
+#undef LBL_COORD
+    return differs;
+}
+
+GS::UniString TextContentDifferences (const API_ElementMemo& before, const API_ElementMemo& after)
+{
+    if (GetTextContentFromMemo (before) != GetTextContentFromMemo (after)) {
+        return "content";
+    }
+    const UInt32 nBefore = (before.paragraphs != nullptr) ? static_cast<UInt32> (BMhGetSize (reinterpret_cast<GSHandle> (before.paragraphs)) / sizeof (API_ParagraphType)) : 0;
+    const UInt32 nAfter = (after.paragraphs != nullptr) ? static_cast<UInt32> (BMhGetSize (reinterpret_cast<GSHandle> (after.paragraphs)) / sizeof (API_ParagraphType)) : 0;
+    if (nBefore != nAfter) {
+        return "content paragraphs";
+    }
+    for (UInt32 p = 0; p < nBefore; ++p) {
+        const API_ParagraphType& a = (*before.paragraphs)[p];
+        const API_ParagraphType& b = (*after.paragraphs)[p];
+        const UInt32 runsA = (a.run != nullptr) ? static_cast<UInt32> (BMGetPtrSize (reinterpret_cast<GSPtr> (a.run)) / sizeof (API_RunType)) : 0;
+        const UInt32 runsB = (b.run != nullptr) ? static_cast<UInt32> (BMGetPtrSize (reinterpret_cast<GSPtr> (b.run)) / sizeof (API_RunType)) : 0;
+        if (runsA != runsB) {
+            return "content runs";
+        }
+        for (UInt32 r = 0; r < runsA; ++r) {
+            const API_RunType& x = a.run[r];
+            const API_RunType& y = b.run[r];
+            if (x.from != y.from || x.range != y.range || x.pen != y.pen || x.font != y.font || x.faceBits != y.faceBits ||
+                x.effectBits != y.effectBits || std::abs (x.size - y.size) > 1e-6) {
+                return "content run styles";
+            }
+        }
+    }
     return {};
 }
 
@@ -10420,6 +10706,10 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
     }
 
     if (element.label.labelClass == APILblClass_Text) {
+        auto penAndAnchorErr = TextLabelDetails::ApplyTextLabelPenAndAnchorFromStyle (parameters.Get ("style"), leaderLineOS, element.label, nullptr);
+        if (penAndAnchorErr.HasValue ()) {
+            return penAndAnchorErr;
+        }
         // Style MUST be applied before content: CreateExt builds paragraphs/runs from
         // element.label.u.text.pen/faceBits/font/size at the time ApplyTextContent runs, and
         // Archicad ignores those top-level fields afterwards for a multistyle (paragraph-based)
@@ -10537,10 +10827,11 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
     return {};
 }
 
-// The text anchor given in style.anchor, written once more after the create: a new text label was
-// reported to keep the anchor of the Label tool default instead (#2876). Written the way ModifyLabels
-// writes it, without a memo, and only when the new label has another anchor.
-static GSErrCode KeepLabelTextAnchor (const API_Guid& labelGuid, API_AnchorID anchor)
+// The text anchor and angle given in style, written once more after the create: a new text label was
+// reported to keep the anchor of the Label tool default instead (#2876), and Archicad (26, 29 and 30) creates a
+// Text label at angle 0 whatever u.text.angle says, while a change keeps it (#3887). Written the way
+// ModifyLabels writes them, without a memo, and only when the new label holds other values.
+static GSErrCode KeepLabelTextAnchorAndAngle (const API_Guid& labelGuid, const GS::ObjectState& style, const API_TextType& wanted)
 {
     API_Element element = {};
     element.header.guid = labelGuid;
@@ -10548,15 +10839,24 @@ static GSErrCode KeepLabelTextAnchor (const API_Guid& labelGuid, API_AnchorID an
     if (err != NoError) {
         return err;
     }
-    if (element.label.labelClass != APILblClass_Text || element.label.u.text.anchor == anchor) {
+    if (element.label.labelClass != APILblClass_Text) {
         return NoError;
     }
 
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
-    ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, u.text.anchor);
-    element.label.u.text.anchor = anchor;
-    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    bool changed = false;
+    if (style.Contains (GS::String ("anchor")) && element.label.u.text.anchor != wanted.anchor) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, u.text.anchor);
+        element.label.u.text.anchor = wanted.anchor;
+        changed = true;
+    }
+    if (style.Contains (GS::String ("angle")) && std::abs (element.label.u.text.angle - wanted.angle) > 1e-6) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, u.text.angle);
+        element.label.u.text.angle = wanted.angle;
+        changed = true;
+    }
+    return changed ? ACAPI_Element_Change (&element, &mask, nullptr, 0, true) : NoError;
 }
 
 GSErrCode CreateLabelsCommand::AfterCreate (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
@@ -10571,10 +10871,31 @@ GSErrCode CreateLabelsCommand::AfterCreate (const API_Element& requestedElement,
     }
 
     const GS::ObjectState* styleOS = parameters.Get ("style");
-    if (styleOS != nullptr && styleOS->Contains (GS::String ("anchor"))) {
-        err = KeepLabelTextAnchor (newElementGuid, requestedElement.label.u.text.anchor);
+    if (styleOS != nullptr) {
+        err = KeepLabelTextAnchorAndAngle (newElementGuid, *styleOS, requestedElement.label.u.text);
     }
     return err;
+}
+
+// The style fields of a new Text label that Archicad did not keep (see TextLabelStyleFieldsNotKept):
+// the label is deleted again and the item fails, naming them.
+GS::UniString CreateLabelsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    const GS::ObjectState* styleOS = parameters.Get ("style");
+    if (requestedElement.label.labelClass != APILblClass_Text || styleOS == nullptr) {
+        return {};
+    }
+    API_Element element = {};
+    element.header.guid = newElementGuid;
+    if (ACAPI_Element_Get (&element) != NoError) {
+        return " style (the new label could not be read back to check it).";
+    }
+    const GS::UniString notKept = TextLabelDetails::TextLabelStyleFieldsNotKept (*styleOS, requestedElement.label, element.label);
+    if (notKept.IsEmpty ()) {
+        return {};
+    }
+    return notKept + ". A Text label anchors its text on the side its leader line comes from (the label holds " +
+        GS::UniString (AnchorToString (element.label.u.text.anchor)) + "), on the line of leaderLine.anchorPoint.";
 }
 
 // Archicad refuses a label with nothing but an error code: APIERR_BADINDEX in an empty project of an
@@ -10861,17 +11182,15 @@ static const char* LevelDimensionSettingsSchemaProperties = R"(
                         "description": "Hide the dimension together with its associated element (the 'Hide with associated element' setting). Available from Archicad 29; on earlier versions the command fails when it is given. Optional parameter."
                     },
                     "textContent": {
-                        "type": "string",
-                        "enum": ["Measured", "Custom"],
-                        "description": "Content of the dimension text: 'Measured' shows the level value, 'Custom' shows customText. Optional parameter; giving customText alone also switches to 'Custom'."
+                        "$ref": "#/LevelDimensionTextContent",
+                        "description": "Optional. Giving customText alone also switches to Custom."
                     },
                     "customText": {
                         "type": "string",
                         "description": "The custom content of the dimension text, own text and Autotext keys, e.g. 'FBOK <MEASUREDVALUE>'. Write the Autotext keys as GetDetailsOfElements returns them in customText for a level dimension set up in Archicad with the wanted Autotext (they are read with the autotext flag off). Sets textContent to 'Custom'; fails together with textContent 'Measured'. Optional parameter."
                     },
                     "secondTextContent": {
-                        "type": "string",
-                        "enum": ["Measured", "Custom"],
+                        "$ref": "#/LevelDimensionTextContent",
                         "description": "Content of the second text, shown by the marker types with two texts: 'Measured' or 'Custom' (secondCustomText). Optional parameter; giving secondCustomText alone also switches to 'Custom'."
                     },
                     "secondCustomText": {
@@ -11380,13 +11699,11 @@ static const char* AngleDimensionSettingsSchemaProperties = R"(
                         "description": "Where the dimension text is: above, in or below the dimension arc (API textPos). Optional parameter."
                     },
                     "textDirection": {
-                        "type": "string",
-                        "enum": ["Parallel", "Horizontal", "Perpendicular"],
-                        "description": "The direction of the dimension text: parallel or perpendicular to the dimension arc, or horizontal (API textWay). Optional parameter."
+                        "$ref": "#/AngleDimensionTextDirection",
+                        "description": "Optional."
                     },
                     "witnessForm": {
-                        "type": "string",
-                        "enum": ["None", "Small", "Large", "Fix"],
+                        "$ref": "#/DimensionWitnessForm",
                         "description": "The witness line form: none, small, large (witnessValue is their length) or fixed gap (witnessValue is the gap) (API witnessForm). Optional parameter."
                     },
                     "witnessValue": {
@@ -12673,24 +12990,7 @@ GS::Optional<GS::UniString> MeasureTextsCommand::GetInputParametersSchema () con
                 "type": "array",
                 "description": "The texts to measure, each with the font, style and height it would be placed with. Nothing is created.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "text": { "type": "string", "description": "The text to measure. Newlines separate lines, each measured on its own; Windows-style CRLF (and bare CR) line endings are treated as LF." },
-                        "fontIndex": { "type": "integer", "description": "The index of the font, as GetDetailsOfElements and GetFontsByName report it in fontIndex. One of fontName and fontIndex is required." },
-                        "fontName": { "type": "string", "description": "Name of the font as Archicad's font list carries it (GetDetailsOfElements reports it in fontName), which is not always the operating system's font name; GetFontsByName tells whether a name is found. Resolved to the font's index (exact match first, then case-insensitive, then Archicad's font search as GetFontsByName does, so a family name such as 'Arial' finds 'Arial Western'); the text fails when no loaded font has the name. Takes precedence over fontIndex if both are given. One of fontName and fontIndex is required." },
-                        "height": { "type": "number", "description": "The character height in millimetres, as a Text's height." },
-                        "bold": { "type": "boolean", "description": "Bold style. Optional, default false." },
-                        "italic": { "type": "boolean", "description": "Italic style. Optional, default false." },
-                        "underline": { "type": "boolean", "description": "Underline style. Optional, default false." },
-                        "slant": { "type": "number", "description": "The slant angle of the characters in radians; pi/2 (the default) is upright text." },
-                        "inModelUnits": { "type": "boolean", "description": "When true, Archicad applies the drawing scale correction and the lengths are model distances at the current drawing scale; when false (the default), they are lengths on paper in millimetres." }
-                    },
-                    "additionalProperties": false,
-                    "required": ["text", "height"],
-                    "anyOf": [
-                        { "required": ["fontIndex"] },
-                        { "required": ["fontName"] }
-                    ]
+                    "$ref": "#/TextMeasurementData"
                 }
             }
         },

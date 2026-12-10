@@ -53,8 +53,8 @@
         "何回<em>ダウンロードされたか。</em>",
     "Every file of every release since 2022, as GitHub counts them. A download is not a person: the Add-On's update downloads each new release again, and GitHub counts how often a file was fetched, never by whom.":
         "2022 年以降のすべてのリリースのすべてのファイルを、GitHub が数えたとおりに。1 回のダウンロードは 1 人ではありません：Add-On のアップデートは新しいリリースのたびに再びダウンロードし、GitHub はファイルが取得された回数だけを数え、誰が取得したかは記録しません。",
-    "<strong class=\"callout-label\"><span aria-hidden=\"true\">⚠</span> Since 7 December 2026</strong> Many Mac Add-On files are fetched automatically, around the clock and with hardly any installer downloads, most likely by an office's own script that installs Tapir again and again. They are counted like any other download, and no count is removed. If it is your script, see <a href=\"#office\">how to install it for a whole office</a>.":
-        "<strong class=\"callout-label\"><span aria-hidden=\"true\">⚠</span> 2026年12月7日から</strong> Mac 用の Add-On ファイルの多くが、昼夜を問わず、インストーラーのダウンロードをほとんど伴わずに自動で取得されています。おそらく、Tapir を何度もインストールし直す事務所独自のスクリプトによるものです。ほかのダウンロードと同じように数えられ、数は差し引かれていません。あなたのスクリプトなら、<a href=\"#office\">事務所全体にインストールする方法</a>をご覧ください。",
+    "<strong class=\"callout-label\"><span aria-hidden=\"true\">⚠</span> Since 7 December 2026</strong> Many Mac Add-On files are fetched automatically, around the clock and with hardly any installer downloads, most likely by an office's own script that installs Tapir again and again. From that release on, this page counts a release's Mac Add-On files at most about 2.4 times as often as its Mac installer, as the four releases before it were downloaded, and leaves out the rest; the release page on GitHub still counts every download. If it is your script, see <a href=\"#office\">how to install it for a whole office</a>.":
+        "<strong class=\"callout-label\"><span aria-hidden=\"true\">⚠</span> 2026年12月7日から</strong> Mac 用の Add-On ファイルの多くが、昼夜を問わず、インストーラーのダウンロードをほとんど伴わずに自動で取得されています。おそらく、Tapir を何度もインストールし直す事務所独自のスクリプトによるものです。このリリース以降、このページではリリースごとの Mac 用 Add-On ファイルを、その前の 4 つのリリースと同じく Mac 用インストーラーの約 2.4 倍までとして数え、残りは除いています。GitHub のリリースページでは、今もすべてのダウンロードが数えられています。あなたのスクリプトなら、<a href=\"#office\">事務所全体にインストールする方法</a>をご覧ください。",
     "On Windows, the rest on a Mac":
         "Windows、残りは Mac",
     "<i class=\"swatch win\"></i>Windows":
@@ -156,5 +156,7 @@
     "The download counts could not be read. Reload the page in a minute.":
         "ダウンロード数を読み込めませんでした。1 分後にページを再読み込みしてください。",
     "Live from GitHub, read at {time}":
-        "GitHub からリアルタイムで取得、{time} に読み込み"
+        "GitHub からリアルタイムで取得、{time} に読み込み",
+    "Without {count} Mac Add-On downloads fetched automatically (see below)":
+        "自動で取得された Mac 用 Add-On のダウンロード {count} 件を除く（下記参照）"
 });

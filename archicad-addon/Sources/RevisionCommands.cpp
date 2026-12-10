@@ -892,7 +892,7 @@ GS::Optional<GS::UniString> CreateChangeMarkersCommand::GetInputParametersSchema
                         },)") + ChangeMarkerSettingsSchemaProperties + R"(
                         "position": {
                             "$ref": "#/Coordinate2D",
-                            "description": "The point the Change Marker points to. Default: the centre of the polygon's bounding box."
+                            "description": "The point the Change Marker points to. Default: the centre of the polygon's bounding box. Archicad does not keep it when it creates a marker with a cloud polygon, so it is written once more after the creation and read back; a given position Archicad still does not keep fails the item, the marker is deleted again, and the error says whether a Change made with createChange stays in the project."
                         },
                         "markerPosition": {
                             "$ref": "#/Coordinate2D",
@@ -1061,6 +1061,47 @@ static GS::ObjectState CreateOneChangeMarker (const GS::ObjectState& data)
     if (err != NoError) {
         return CreateErrorResponse (err, "Failed to create the Change Marker.");
     }
+    // ACAPI_Element_CreateExt keeps no position for a marker with a cloud polygon (it reads 0, 0 in
+    // Archicad 26, 29 and 30, German and international), so the position (given, or the centre of the
+    // polygon's bounding box) is written again with ACAPI_Element_Change, as ModifyChangeMarkers writes
+    // it, or else with ACAPI_Element_ChangeParameters, and read back. A given position Archicad still
+    // does not keep fails the item, and the marker is deleted again.
+    const auto positionKept = [&] () {
+        API_Element stored = {};
+        stored.header.guid = element.header.guid;
+        return ACAPI_Element_Get (&stored) == NoError &&
+            std::abs (stored.changeMarker.pos.x - position.x) <= ChangeMarkerPointEps && std::abs (stored.changeMarker.pos.y - position.y) <= ChangeMarkerPointEps;
+    };
+    if (!positionKept ()) {
+        GSErrCode changeErr = APIERR_GENERAL;
+        GSErrCode parametersErr = APIERR_GENERAL;
+        API_Element positionElement = {};
+        positionElement.header.guid = element.header.guid;
+        if (ACAPI_Element_Get (&positionElement) == NoError) {
+            API_Element positionMask = {};
+            ACAPI_ELEMENT_MASK_CLEAR (positionMask);
+            ACAPI_ELEMENT_MASK_SET (positionMask, API_ChangeMarkerType, pos);
+            positionElement.changeMarker.pos = position;
+            changeErr = ACAPI_Element_Change (&positionElement, &positionMask, nullptr, 0, true);
+            if (!(changeErr == NoError && positionKept ())) {
+                parametersErr = ACAPI_Element_ChangeParameters ({ element.header.guid }, &positionElement, nullptr, &positionMask);
+            }
+        }
+        if (!positionKept () && data.Contains ("position")) {
+            GS::UniString changeNote;
+            GS::UniString changeId;
+            bool createChange = false;
+            data.Get ("createChange", createChange);
+            const GS::UniString deleted = DeleteUnfinishedElement (element.header.guid);
+            if (createChange && data.Get ("changeId", changeId)) {
+                changeNote = RevisionChangeExists (changeId)
+                    ? " The Change '" + changeId + "' the marker created stays in the project."
+                    : " The Change '" + changeId + "' it would have created is not in the project.";
+            }
+            return CreateErrorResponse (APIERR_REFUSEDPAR, GS::UniString::Printf ("Archicad did not keep the position of the Change Marker (written at creation, then with ACAPI_Element_Change: error %d, and ACAPI_Element_ChangeParameters: error %d), ",
+                static_cast<int> (changeErr), static_cast<int> (parametersErr)) + deleted + "." + changeNote);
+        }
+    }
     return CreateElementIdObjectState (element.header.guid);
 }
 
@@ -1123,9 +1164,7 @@ GS::Optional<GS::UniString> ModifyChangeMarkersCommand::GetInputParametersSchema
                             "$ref": "#/ElementId"
                         },)") + ChangeMarkerSettingsSchemaProperties + R"(
                         "linkType": {
-                            "type": "string",
-                            "enum": ["Linked", "Unlinked"],
-                            "description": "Unlinked removes the link of the marker to its Change (the Change stays in the project); it cannot be given with changeId or createChange. Linked links the marker to the Change of changeId, which it needs; changeId alone does the same."
+                            "$ref": "#/ChangeMarkerLinkTypeInput"
                         },
                         "position": {
                             "$ref": "#/Coordinate2D",

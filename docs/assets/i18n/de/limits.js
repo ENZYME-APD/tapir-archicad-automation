@@ -31,6 +31,14 @@
     'A camera with a name of its own, or an axonometric camera': 'Eine Kamera mit eigenem Namen oder eine axonometrische Kamera',
     'Name the Camera Set the camera is in. For an axonometric view, set the 3D window with <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a>.':
         'Benennen Sie das Camera Set, in dem die Kamera liegt. Für eine axonometrische Ansicht stellen Sie das 3D-Fenster mit <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a> ein.',
+    'Move a camera, or make it a two-point perspective':
+        'Eine Kamera verschieben oder zu einer Zweipunktperspektive machen',
+    'Place a new camera where it should be with <a href="../archicad-addon/#CreateCameras">CreateCameras</a> and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>; set the two-point perspective in Archicad’s Camera Settings. <a href="../archicad-addon/#ModifyCameras">ModifyCameras</a> changes the height, view cone, roll angle, sun, pen and wait frames of a camera.':
+        'Platzieren Sie eine neue Kamera an der gewünschten Stelle mit <a href="../archicad-addon/#CreateCameras">CreateCameras</a> und löschen Sie die alte mit <a href="../archicad-addon/#DeleteElements">DeleteElements</a>; stellen Sie die Zweipunktperspektive in den Kameraeinstellungen von Archicad ein. <a href="../archicad-addon/#ModifyCameras">ModifyCameras</a> ändert die Höhe, den Blickwinkel, den Rollwinkel, die Sonne, den Stift und die Warteframes einer Kamera.',
+    'Rename a Camera Set, or make another Camera Set the active one':
+        'Ein Camera Set umbenennen oder ein anderes Camera Set zum aktiven machen',
+    'Rename it and make it active in Archicad. <a href="../archicad-addon/#CreateCameraSets">CreateCameraSets</a> names a new Camera Set and makes it the active one (<code>isActive</code>).':
+        'Benennen Sie es in Archicad um und machen Sie es dort aktiv. <a href="../archicad-addon/#CreateCameraSets">CreateCameraSets</a> benennt ein neues Camera Set und macht es zum aktiven (<code>isActive</code>).',
     'Switch a mesh\'s cover fill to the fill of its surface material (Vectorial 3D Hatch)':
         'Die Deckfüllung eines Geländemodells auf die Schraffur seines Oberflächenmaterials umstellen (Vektorielle 3D-Schraffur)',
     'Read it as <code>floorFill.use3DHatching</code> with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and set it in the Mesh Settings dialog.':
@@ -146,6 +154,10 @@
         'Einen Bemaßungsstandard anlegen, ändern oder importieren (Options &gt; Project Preferences &gt; Dimensions)',
     'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
         'Lesen Sie die Bemaßungsstandards mit <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (ab Archicad 27) und legen Sie sie in Archicad von Hand an. Eine Ansicht übernimmt einen vorhandenen Standard über seinen Namen mit <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.',
+    'Change the name, ID or settings of one segment of an Interior Elevation of several segments':
+        'Name, ID oder Einstellungen eines einzelnen Segments einer Innenansicht mit mehreren Segmenten ändern',
+    'Change the segment in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> changes the segment of an Interior Elevation of one segment, and the settings of the Interior Elevation itself.':
+        'Ändern Sie das Segment in den Einstellungen der Innenansicht in Archicad. <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> ändert das Segment einer Innenansicht mit nur einem Segment und die Einstellungen der Innenansicht selbst.',
     'Make a 3D style the current one': 'Einen 3D-Stil zum aktuellen machen',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         'Geben Sie einem Ausschnitt den 3D-Stil mit <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) und öffnen Sie diesen Ausschnitt mit <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, ab Archicad 27).',
@@ -207,6 +219,10 @@
         'Elemente zu einem Change der Revision hinzufügen oder aus ihm entfernen',
     'Add them in Archicad’s Change Manager; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.':
         'Fügen Sie sie im Change Manager von Archicad hinzu; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> liest aus, zu welchen Changes ein Element gehört.',
+    'Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID':
+        'Den Begrenzungsstift einer Detail- oder Arbeitsblattmarke setzen oder ihr eine Element-ID geben',
+    'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':
+        'Setzen Sie den Stift in den Detail- oder Arbeitsblatteinstellungen von Archicad. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> setzt den Stift des Markensymbols (<code>markerPenIndex</code>) und die Referenz-ID (<code>id</code>).',
 
     // Library parts and GDL
     'Library parts and GDL': 'Bibliotheksteile und GDL',
@@ -279,5 +295,13 @@
     'Turn a straight or trapezoid wall into a polygonal one, or back':
         'Eine gerade oder trapezförmige Wand in eine polygonale umwandeln, oder zurück',
     'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
-        'Erstellen Sie die neue Wand mit <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> und <code>polygonOutline</code>) und löschen Sie die alte mit <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> ändert den Umriss einer Wand, die bereits polygonal ist.'
+        'Erstellen Sie die neue Wand mit <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> und <code>polygonOutline</code>) und löschen Sie die alte mit <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> ändert den Umriss einer Wand, die bereits polygonal ist.',
+    'Give a curtain wall panel class whose panels are library part objects an outer, inner or edge surface':
+        'Einer Paneelklasse einer Fassade, deren Paneele Bibliothekselemente sind, eine äußere, innere oder Kanten-Oberfläche geben',
+    'Set the surfaces in the curtain wall panel settings in Archicad. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> answers an error that names the surface Archicad did not keep and puts the curtain wall back as it was; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> tells such a class by its <code>hasLibraryPart</code>.':
+        'Legen Sie die Oberflächen in den Paneel-Einstellungen der Fassade in Archicad fest. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> antwortet mit einem Fehler, der die nicht behaltene Oberfläche nennt, und setzt die Fassade zurück, wie sie war; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> erkennt eine solche Klasse an <code>hasLibraryPart</code>.',
+    'Change the pen, font, size, text size or visibility of an Interior Elevation\'s common marker':
+        'Stift, Schrift, Größe, Textgröße oder Sichtbarkeit der gemeinsamen Marke einer Innenansicht ändern',
+    'Set them in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them; <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> refuses a change of them and puts the Interior Elevation back as it was.':
+        'Stellen Sie sie in den Einstellungen der Innenansicht in Archicad ein. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> liest sie; <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> lehnt eine Änderung ab und stellt die Innenansicht wieder her, wie sie war.',
 });
