@@ -14,6 +14,8 @@
 #include "ObjectState.hpp"
 #include "MigrationHelper.hpp"
 #include "LibraryPartEditing.hpp"
+#include <type_traits>
+#include <algorithm>
 #include "Folder.hpp"
 #include "File.hpp"
 #include "FileSystem.hpp"
@@ -499,15 +501,13 @@ GS::ObjectState DeleteEmbeddedLibraryItemsCommand::Execute (const GS::ObjectStat
         return IO::fileSystem.Contains (location, &exists) == NoError && exists;
     };
 
-    // Index of the item in the input and its location, for every existing item.
-    // They are deleted with one API call; an item that does not exist is a failed result,
-    // because the API reports no error for a location that is not there.
+    // Index of the item in the input and its location, for every existing item. An item that does
+    // not exist is a failed result, because the API reports no error for a location that is not there.
     struct ItemToDelete {
         UIndex       inputIndex;
         IO::Location location;
     };
     GS::Array<ItemToDelete> itemsToDelete;
-    GS::Array<IO::Location> locationsToDelete;
     GS::Array<GS::ObjectState> results;
 
     const bool keepGSMFile = false;
@@ -539,16 +539,46 @@ GS::ObjectState DeleteEmbeddedLibraryItemsCommand::Execute (const GS::ObjectStat
 
         results.Push (CreateSuccessfulExecutionResult ());
         itemsToDelete.Push ({ i, itemLocation });
-        locationsToDelete.Push (itemLocation);
     }
 
-    if (!locationsToDelete.IsEmpty ()) {
-        ACAPI_LibraryManagement_DeleteEmbeddedLibItems (&locationsToDelete, keepGSMFile, silentMode);
-        // The API reports at most one error for the whole list, and none for an item it left in place,
-        // so check item by item: an item that is gone now was deleted, the others are tried one by one.
-        for (const ItemToDelete& item : itemsToDelete) {
-            if (ItemExists (item.location)) {
-                DeleteOneByOne (item);
+    // One item at a time, the deepest paths first, so a file goes before the folder that holds it: one
+    // ACAPI_LibraryManagement_DeleteEmbeddedLibItems call for a file and its folder crashed Archicad
+    // (an access violation in the Library Manager) after some library reloads. An item that went with its
+    // folder is deleted; every item is read back.
+    const auto Depth = [] (const IO::Location& location) {
+        IO::Location parent = location;
+        UIndex depth = 0;
+        while (parent.DeleteLastLocalName () == NoError) {
+            ++depth;
+        }
+        return depth;
+    };
+    std::vector<ItemToDelete> deepestFirst;  // copied one by one: the GS iterators of AC27-28 do not fit vector's range constructor
+    deepestFirst.reserve (itemsToDelete.GetSize ());
+    for (const ItemToDelete& item : itemsToDelete) {
+        deepestFirst.push_back (item);
+    }
+    std::stable_sort (deepestFirst.begin (), deepestFirst.end (), [&] (const ItemToDelete& a, const ItemToDelete& b) {
+        return Depth (a.location) > Depth (b.location);
+    });
+    GS::Array<UIndex> foldersTried;
+    for (const ItemToDelete& item : deepestFirst) {
+        if (ItemExists (item.location)) {
+            if (IO::Folder (item.location).GetStatus () == NoError) {
+                foldersTried.Push (item.inputIndex);
+            }
+            DeleteOneByOne (item);
+        }
+    }
+    // After a folder of the embedded library is deleted (or a delete of it was tried), the Library
+    // Manager's folder cache may still hold it, and the next library part Archicad saves
+    // (CreateLibraryParts) crashed Archicad (measured in 30) in LM::Folder::GetFolderId under
+    // LibPartHandlerRegistry::RefreshFolderCache. Loading the libraries again rebuilds that cache.
+    if (!foldersTried.IsEmpty ()) {
+        const GSErrCode reloadErr = ACAPI_ProjectOperation_ReloadLibraries ();
+        if (reloadErr != NoError) {
+            for (UIndex inputIndex : foldersTried) {
+                results[inputIndex] = CreateFailedExecutionResult (reloadErr, "The folder was deleted, or a delete of it was tried, but the libraries were not loaded again afterwards, so Archicad may still hold the folder: reload them (ReloadLibraries) before a library part is saved.");
             }
         }
     }
@@ -856,6 +886,7 @@ static GS::Optional<GS::ObjectState> CreateLibraryPart (const GS::ObjectState& l
     API_LibPart libPart = {};
     libPart.typeID = API_ZombieLibID;
     libPart.isTemplate = false;
+    libraryPartData.Get ("isSubtype", libPart.isTemplate);
     libPart.isPlaceable = true;
 #ifndef ServerMainVers_2800
     // Archicad 28 removed the platform signature from API_LibPart.
@@ -916,7 +947,9 @@ static GS::Optional<GS::ObjectState> CreateLibraryPart (const GS::ObjectState& l
     IO::Location outputFileLoc = embeddedLibraryFolder;
     outputFileLoc.AppendToLocal (IO::RelativeLocation (relativePath));
 
+    bool replacedExisting = false;
     if (IO::File (outputFileLoc, IO::File::OnNotFound::Fail).GetStatus () == NoError) {
+        replacedExisting = true;
         if (!overwriteExisting) {
             return CreateErrorResponse (APIERR_NAMEALREADYUSED, "A library part file already exists on this path in the embedded library; set overwriteExisting to replace it.");
         }
@@ -1042,6 +1075,28 @@ static GS::Optional<GS::ObjectState> CreateLibraryPart (const GS::ObjectState& l
         return CreateErrorResponse (err, "The library part was saved but could not be found among the loaded library parts.");
     }
     delete savedLibPart.location;
+
+    // Archicad saves a part below a parent that is not a subtype template without a unique ID and a
+    // parent (not placeable, found by no command that takes a unique ID; measured in Archicad 29 and 30).
+    // Such a part is read back and not kept.
+    if (savedLibPart.ownUnID[0] == 0) {
+        GS::UniString message = "Archicad saved the library part without a unique ID, as Archicad does below a parent that is not a subtype template: create the parent with isSubtype true, or make it a subtype with SetLibraryPartMetadata.";
+#ifdef ServerMainVers_2700
+        const bool keepGSMFile = false;
+        const bool silentMode = true;
+        if (ACAPI_LibraryManagement_DeleteEmbeddedLibItem (&outputFileLoc, keepGSMFile, silentMode) == NoError) {
+            message += " The part was not kept.";
+        } else {
+            message += GS::UniString::Printf (" Deleting it failed: delete '%T' with DeleteEmbeddedLibraryItems.", relativePath.ToPrintf ());
+        }
+#else
+        message += GS::UniString::Printf (" The file stays at '%T' in the embedded library.", relativePath.ToPrintf ());
+#endif
+        if (replacedExisting) {
+            message += " The library part that was on this path before was deleted (overwriteExisting).";
+        }
+        return CreateErrorResponse (APIERR_BADPARS, message);
+    }
 
     result.Add ("name", GS::UniString (savedLibPart.docu_UName));
     result.Add ("unId", GS::UniString (savedLibPart.ownUnID));
@@ -1920,7 +1975,7 @@ GS::Optional<GS::UniString> GetAvailableLibraryPartsCommand::GetRawResponseSchem
             },
             "skippedCount": {
                 "type": "integer",
-                "description": "Library parts that ACAPI_LibraryPart_Get failed to read. Non-zero means the inventory is partial."
+                "description": "Library parts that ACAPI_LibraryPart_Get failed to read. Non-zero means the inventory is partial. An index Archicad reports as invalid (APIERR_BADPARS) holds no library part and is not counted."
             },
             "skippedSample": {
                 "type": "array",
@@ -2045,6 +2100,11 @@ GS::ObjectState GetAvailableLibraryPartsCommand::Execute (const GS::ObjectState&
         API_LibPart libPart = {};
         libPart.index = i;
         err = ACAPI_LibraryPart_Get (&libPart);
+        if (err == APIERR_BADPARS) {
+            // An index Archicad says is invalid holds no library part: Archicad counts such
+            // indices in ACAPI_LibraryPart_GetNum (92 to 99 in an empty project, in Archicad 29 and 30).
+            continue;
+        }
         if (err != NoError) {
             // libPart.location is not allocated on failure.
             if (skippedCount < maxSkippedSample) {
@@ -3866,9 +3926,18 @@ GS::Optional<GS::UniString> GetLibraryPartMetadataCommand::GetRawResponseSchema 
 }
 
 #ifdef ServerMainVers_2800
+// Archicad answers a text of the library part that its file does not hold (a part made by
+// CreateLibraryParts has no description, keywords or author section) with an error ("The .gsm file
+// doesn't contain description"; measured in Archicad 29 and 30). That text is empty.
 template <typename T>
 static bool AddLibraryPartMetadataField (GS::ObjectState& metadata, const char* key, const ACAPI::Result<T>& result, const GS::UniString& name, GS::ObjectState& error)
 {
+    if constexpr (std::is_same_v<T, GS::UniString>) {
+        if (result.IsErr () && IsMissingLibraryPartSectionError (result.UnwrapErr ())) {
+            metadata.Add (key, GS::UniString ());
+            return true;
+        }
+    }
     if (result.IsErr ()) {
         GS::UniString errorMessage = "Failed to read the " + GS::UniString (key) + " of the library part '" + name + "'";
         const GS::UniString errorText (result.UnwrapErr ().text.c_str ());
@@ -4256,7 +4325,20 @@ GS::ObjectState GetLibraryPartSectionsCommand::Execute (const GS::ObjectState& p
             // but it may be left empty for a text section, whose size is then the length of its text in UTF-8.
             GSHandle sectionHdl = nullptr;
             GS::UniString sectionStr;
-            if (ACAPI_LibraryPart_GetSection (index, &section, &sectionHdl, &sectionStr, hasPassword ? &password : nullptr) == NoError) {
+            GSErrCode sectionErr = ACAPI_LibraryPart_GetSection (index, &section, &sectionHdl, &sectionStr, hasPassword ? &password : nullptr);
+            if (sectionErr != NoError) {
+                // A section without text is read once more without asking for the text.
+                BMKillHandle (&sectionHdl);
+                sectionStr.Clear ();
+                sectionErr = ACAPI_LibraryPart_GetSection (index, &section, &sectionHdl, nullptr, hasPassword ? &password : nullptr);
+            }
+            if (sectionErr == APIERR_NOLIBSECT) {
+                // Archicad lists the copyright section of a part made by CreateLibraryParts but
+                // answers that the part has no such section when it is read: it holds nothing.
+                sectionEntry.Add ("size", 0);
+                sectionEntry.Add ("isText", false);
+            }
+            if (sectionErr == NoError) {
                 Int32 size = sectionHdl != nullptr ? static_cast<Int32> (BMGetHandleSize (sectionHdl)) : 0;
                 if (size == 0 && !sectionStr.IsEmpty ()) {
                     size = static_cast<Int32> (std::string (sectionStr.ToCStr (CC_UTF8).Get ()).size ());

@@ -7,6 +7,7 @@
 #include "FileSystem.hpp"
 #include "GSUnID.hpp"
 #include "Model.hpp"
+#include "ModelElement.hpp"
 
 #include <cstring>
 
@@ -310,14 +311,16 @@ void MoveCoord (API_Coord& coord, const API_Coord& origin)
     coord.y -= origin.y;
 }
 
-// Moves every coordinate of a memo coordinate handle; the unused first item of a polygon moves too.
-void MoveCoords (API_Coord** coords, const API_Coord& origin)
+// Moves the coordinates of a memo coordinate handle from first on. The first item of a polygon (of a
+// polyline or a fill) is not one of its points and stays as it is: Archicad refuses a polyline
+// whose first item is not (0, 0) with APIERR_BADPOLY. The points of a spline start at the first item.
+void MoveCoords (API_Coord** coords, const API_Coord& origin, USize first)
 {
     if (coords == nullptr) {
         return;
     }
     const USize count = static_cast<USize> (BMGetHandleSize (reinterpret_cast<GSHandle> (coords)) / sizeof (API_Coord));
-    for (USize i = 0; i < count; ++i) {
+    for (USize i = first; i < count; ++i) {
         MoveCoord ((*coords)[i], origin);
     }
 }
@@ -360,7 +363,7 @@ void MoveSymbolElement (SymbolElement& symbolElement, const API_Coord& origin)
             break;
     }
     // The polygon of polylines and fills and the points of splines.
-    MoveCoords (symbolElement.memo.coords, origin);
+    MoveCoords (symbolElement.memo.coords, origin, GetElemTypeId (element.header) == API_SplineID ? 0 : 1);
 }
 
 // Writes a text section of the library part under creation. The DevKit's LibPart_Test
@@ -963,7 +966,18 @@ GS::ObjectState InterpretGDLScript3DCommand::Execute (const GS::ObjectState& par
         return response;
     }
 
-    const Int32 elementCount = model.GetElementCount ();
+    // Archicad puts an empty element into the model of a script that generates nothing (its
+    // bounding box is inverted), so only the elements with a bounding box, or a light, are counted.
+    Int32 elementCount = 0;
+    for (Int32 elementIdx = 1; elementIdx <= model.GetElementCount (); ++elementIdx) {
+        ModelerAPI::Element modelElement;
+        model.GetElement (elementIdx, &modelElement);
+        const Box3D bounds = modelElement.GetBounds ();
+        const bool hasGeometry = bounds.xMin <= bounds.xMax && bounds.yMin <= bounds.yMax && bounds.zMin <= bounds.zMax;
+        if (hasGeometry || modelElement.GetLightCount () > 0) {
+            ++elementCount;
+        }
+    }
     response.Add ("elementCount", elementCount);
     if (elementCount > 0) {
         AddBoundingBox3D (response, model.GetBounds ());

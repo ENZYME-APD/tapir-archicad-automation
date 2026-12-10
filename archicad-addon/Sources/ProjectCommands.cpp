@@ -2065,6 +2065,20 @@ GS::String GetHotlinksCommand::GetName () const
     return "GetHotlinks";
 }
 
+GS::Optional<GS::UniString> GetHotlinksCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "sourceLocation": {
+                "type": "string",
+                "description": "Optional. Only the hotlink nodes of this source file are listed (the location of a top level node). Archicad keeps a node it created without a placed instance even after it is deleted, so a script lists the nodes of its own file with it. All nodes are listed when it is not given."
+            }
+        },
+        "additionalProperties": false
+    })";
+}
+
 GS::Optional<GS::UniString> GetHotlinksCommand::GetRawResponseSchema () const
 {
     return R"({
@@ -2155,10 +2169,19 @@ static GS::ObjectState DumpHotlinkWithChildren (const API_Guid& hotlinkGuid,
     return hotlinkNodeOS;
 }
 
-GS::ObjectState GetHotlinksCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const
+GS::ObjectState GetHotlinksCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::ObjectState response;
-    const auto& listAdder = response.AddList<GS::ObjectState> ("hotlinks");
+    const auto& allAdder = response.AddList<GS::ObjectState> ("hotlinks");
+    GS::UniString sourcePath;
+    const bool filtered = parameters.Get ("sourceLocation", sourcePath) && !sourcePath.IsEmpty ();
+    const IO::Location sourceLocation (sourcePath);
+    const auto listAdder = [&] (const GS::ObjectState& hotlinkNodeOS) {
+        GS::UniString location;
+        if (!filtered || (hotlinkNodeOS.Get ("location", location) && IO::Location (location) == sourceLocation)) {
+            allAdder (hotlinkNodeOS);
+        }
+    };
 
     for (API_HotlinkTypeID type : {APIHotlink_Module, APIHotlink_XRef}) {
         GS::HashTable<API_Guid, GS::Array<API_Guid>> hotlinkTree;
@@ -8482,12 +8505,30 @@ GS::ObjectState CreateHotlinkNodesCommand::Execute (const GS::ObjectState& param
                 API_HotlinkNode createdNode = {};
                 createdNode.guid = hotlinkNode.guid;
                 if (ACAPI_Hotlink_GetHotlinkNode (&createdNode, &enableUnplaced) == NoError) {
-                    const GS::UniString createdName (createdNode.name);
+                    GS::UniString createdName (createdNode.name);
+                    if (createdName != requestedName) {
+                        // Archicad names a new node after its source file (measured in 28 to 30); the name is set
+                        // once more on the node it created, and read back again.
+                        GS::ucsncpy (createdNode.name, requestedName.ToUStr (), API_UniLongNameLen - 1);
+                        createdNode.name[API_UniLongNameLen - 1] = 0;
+                        if (ACAPI_Hotlink_ModifyHotlinkNode (&createdNode) == NoError) {
+                            API_HotlinkNode renamedNode = {};
+                            renamedNode.guid = hotlinkNode.guid;
+                            if (ACAPI_Hotlink_GetHotlinkNode (&renamedNode, &enableUnplaced) == NoError) {
+                                createdName = GS::UniString (renamedNode.name);
+                            }
+                        }
+                    }
                     if (createdName != requestedName) {
                         ACAPI_Hotlink_DeleteHotlinkNode (&hotlinkNode.guid);
+                        API_HotlinkNode keptNode = {};
+                        keptNode.guid = hotlinkNode.guid;
+                        const bool deleted = ACAPI_Hotlink_GetHotlinkNode (&keptNode, &enableUnplaced) != NoError;
                         results (CreateErrorResponse (APIERR_GENERAL,
                             "Archicad did not apply the name \"" + requestedName + "\" to the hotlink node of " + sourcePath +
-                            " (it named it \"" + createdName + "\"), so the node was not created. Leave out name to create it under the file name."));
+                            " (it named it \"" + createdName + "\"), " +
+                            (deleted ? GS::UniString ("so the node was not created.") : GS::UniString ("and refused to delete the node again, so it stays as " + APIGuidToString (hotlinkNode.guid) + ".")) +
+                            " Leave out name to create it under the file name."));
                         continue;
                     }
                 }

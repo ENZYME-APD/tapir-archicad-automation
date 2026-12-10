@@ -442,6 +442,43 @@ static GS::ObjectState GetGuidsOfEachItem (
     return response;
 }
 
+// The elements and groups a group contains directly. ACAPI_Grouping_GetGroupedElems lists only the
+// elements (measured in Archicad 26 to 30), not the groups nested in it, so each nested
+// group is found from the elements of the whole group, by going up from an element to the group
+// that sits directly in the given one.
+static GSErrCode GetDirectMembersOfGroup (const API_Guid& groupGuid, GS::Array<API_Guid>& members)
+{
+    GSErrCode err = ACAPI_Grouping_GetGroupedElems (groupGuid, &members);
+    if (err != NoError) {
+        return err;
+    }
+    GS::Array<API_Guid> allElemGuids;
+    err = ACAPI_Grouping_GetAllGroupedElems (groupGuid, &allElemGuids);
+    if (err != NoError) {
+        return err;
+    }
+    for (const API_Guid& elemGuid : allElemGuids) {
+        if (members.Contains (elemGuid)) {
+            continue;
+        }
+        API_Guid current = elemGuid;
+        for (UInt32 depth = 0; depth < 1000; ++depth) {
+            API_Guid parent = APINULLGuid;
+            if (ACAPI_Grouping_GetGroup (current, &parent) != NoError || parent == APINULLGuid || parent == current) {
+                break;
+            }
+            if (parent == groupGuid) {
+                if (!members.Contains (current)) {
+                    members.Push (current);
+                }
+                break;
+            }
+            current = parent;
+        }
+    }
+    return NoError;
+}
+
 GetElementsOfGroupsCommand::GetElementsOfGroupsCommand() :
     CommandBase(CommonSchema::Used)
 {
@@ -496,9 +533,9 @@ GS::ObjectState GetElementsOfGroupsCommand::Execute(const GS::ObjectState& param
 {
     return GetGuidsOfEachItem (parameters, "groups", "groupId", "elementsOfGroups", "elements", "elementId",
         [] (const API_Guid& groupGuid, GS::Array<API_Guid>& elemGuids, GS::UniString& errorMessage) -> GSErrCode {
-            const GSErrCode err = ACAPI_Grouping_GetGroupedElems (groupGuid, &elemGuids);
+            const GSErrCode err = GetDirectMembersOfGroup (groupGuid, elemGuids);
             if (err != NoError) {
-                errorMessage = "Failed to get the elements of the group.";
+                errorMessage = "Failed to get the elements of the group, or of the groups nested in it.";
             }
             return err;
         });
