@@ -553,7 +553,11 @@ GS::ObjectState DeleteEmbeddedLibraryItemsCommand::Execute (const GS::ObjectStat
         }
         return depth;
     };
-    std::vector<ItemToDelete> deepestFirst (itemsToDelete.Begin (), itemsToDelete.End ());
+    std::vector<ItemToDelete> deepestFirst;  // copied one by one: the GS iterators of AC27-28 do not fit vector's range constructor
+    deepestFirst.reserve (itemsToDelete.GetSize ());
+    for (const ItemToDelete& item : itemsToDelete) {
+        deepestFirst.push_back (item);
+    }
     std::stable_sort (deepestFirst.begin (), deepestFirst.end (), [&] (const ItemToDelete& a, const ItemToDelete& b) {
         return Depth (a.location) > Depth (b.location);
     });
