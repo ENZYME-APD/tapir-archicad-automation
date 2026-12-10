@@ -1,0 +1,726 @@
+{
+  "title": "Long commands that show the progress ring answer as before, without cancelled when nothing was stopped",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "two walls",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [
+          {
+            "begCoordinate": {
+              "x": 700,
+              "y": 700
+            },
+            "endCoordinate": {
+              "x": 703,
+              "y": 700
+            },
+            "zCoordinate": 0,
+            "height": 2.5,
+            "thickness": 0.2
+          },
+          {
+            "begCoordinate": {
+              "x": 700,
+              "y": 702
+            },
+            "endCoordinate": {
+              "x": 703,
+              "y": 702
+            },
+            "zCoordinate": 0,
+            "height": 2.5,
+            "thickness": 0.2
+          }
+        ]
+      },
+      "save": {
+        "w1": "elements[0].elementId.guid",
+        "w2": "elements[1].elementId.guid"
+      }
+    },
+    {
+      "id": "an Object of the loaded library",
+      "command": "GetAvailableLibraryParts",
+      "creates": false,
+      "params": {
+        "filterByTypeId": "Object"
+      },
+      "save": {
+        "objectParent": "libraryParts[0].guid"
+      }
+    },
+    {
+      "id": "own object library part",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "Tapir Check Progress Ring 1",
+            "parentId": "${objectParent}",
+            "type": "Object",
+            "path": "TapirCheckProgressRing/Tapir Check Progress Ring 1.gsm",
+            "a": 1.0,
+            "b": 0.5,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 0.5"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        {
+          "path": "libraryParts[0].path",
+          "exists": true,
+          "name": "library part created"
+        }
+      ]
+    },
+    {
+      "id": "place the object",
+      "command": "CreateObjects",
+      "params": {
+        "objectsData": [
+          {
+            "libraryPartName": "Tapir Check Progress Ring 1",
+            "coordinates": {
+              "x": 710.0,
+              "y": 700.0,
+              "z": 0.0
+            },
+            "dimensions": {
+              "x": 1.2,
+              "y": 0.6,
+              "z": 0.5
+            },
+            "useFixSize": false,
+            "angle": 0.0,
+            "reflected": false
+          }
+        ]
+      },
+      "save": {
+        "obj": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "object placed"
+        }
+      ]
+    },
+    {
+      "id": "element ID property",
+      "command": "API.GetPropertyIds",
+      "creates": false,
+      "params": {
+        "properties": [
+          {
+            "type": "BuiltIn",
+            "nonLocalizedName": "General_ElementID"
+          }
+        ]
+      },
+      "save": {
+        "idProp": "properties[0].propertyId.guid"
+      },
+      "expect": [
+        {
+          "path": "properties[0].propertyId.guid",
+          "exists": true,
+          "name": "element ID property found"
+        }
+      ]
+    },
+    {
+      "id": "classification system",
+      "command": "CreateClassificationSystems",
+      "creates": false,
+      "params": {
+        "classificationSystemsWithItems": [
+          {
+            "classificationSystem": {
+              "name": "Tapir check progress ring system",
+              "description": "",
+              "source": "",
+              "version": "1",
+              "date": "2026-01-01"
+            },
+            "classificationItems": []
+          }
+        ]
+      },
+      "save": {
+        "sys": "classificationSystemIds[0].classificationSystemId.guid"
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "system created"
+        }
+      ]
+    },
+    {
+      "id": "classification item",
+      "command": "CreateClassificationItems",
+      "creates": false,
+      "params": {
+        "newClassificationItems": [
+          {
+            "classificationSystemId": {
+              "guid": "${sys}"
+            },
+            "classificationItemDetails": {
+              "id": "PR1",
+              "name": "Tapir check progress ring item",
+              "description": ""
+            }
+          }
+        ]
+      },
+      "save": {
+        "item": "classificationItemIds[0].classificationItemId.guid"
+      }
+    },
+    {
+      "id": "GetElementsByType Wall",
+      "command": "GetElementsByType",
+      "creates": false,
+      "params": {
+        "elementType": "Wall"
+      },
+      "expect": [
+        {
+          "path": "elements",
+          "len": 2,
+          "name": "both walls listed"
+        },
+        {
+          "path": "elements[*].elementId.guid",
+          "contains": "${w1}",
+          "name": "wall 1 listed"
+        },
+        {
+          "path": "elements[*].elementId.guid",
+          "contains": "${w2}",
+          "name": "wall 2 listed"
+        },
+        {
+          "path": "cancelled",
+          "exists": false,
+          "name": "no cancelled key when nothing was stopped"
+        }
+      ]
+    },
+    {
+      "id": "GetAllElements",
+      "command": "GetAllElements",
+      "creates": false,
+      "params": {},
+      "expect": [
+        {
+          "path": "elements[*].elementId.guid",
+          "contains": "${w1}",
+          "name": "wall 1 listed"
+        },
+        {
+          "path": "elements[*].elementId.guid",
+          "contains": "${obj}",
+          "name": "object listed"
+        },
+        {
+          "path": "cancelled",
+          "exists": false,
+          "name": "no cancelled key when nothing was stopped"
+        }
+      ]
+    },
+    {
+      "id": "FilterElements by type",
+      "command": "FilterElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${obj}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${w2}"
+            }
+          }
+        ],
+        "elementTypes": [
+          "Wall"
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements",
+          "len": 2,
+          "name": "the two walls pass"
+        },
+        {
+          "path": "elements[0].elementId.guid",
+          "eq": "${w1}",
+          "name": "wall 1 first"
+        },
+        {
+          "path": "elements[1].elementId.guid",
+          "eq": "${w2}",
+          "name": "wall 2 second"
+        },
+        {
+          "path": "cancelled",
+          "exists": false,
+          "name": "no cancelled key when nothing was stopped"
+        }
+      ]
+    },
+    {
+      "id": "SetPropertyValuesOfElements element ID",
+      "command": "SetPropertyValuesOfElements",
+      "creates": false,
+      "params": {
+        "elementPropertyValues": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            },
+            "propertyId": {
+              "guid": "${idProp}"
+            },
+            "propertyValue": {
+              "value": "TAPIR-RING-1"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults",
+          "len": 1,
+          "name": "one result"
+        },
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "set"
+        },
+        {
+          "path": "error",
+          "exists": false,
+          "name": "no cancel error"
+        }
+      ]
+    },
+    {
+      "id": "GetPropertyValuesOfElements reads it back",
+      "command": "GetPropertyValuesOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${w2}"
+            }
+          }
+        ],
+        "properties": [
+          {
+            "propertyId": {
+              "guid": "${idProp}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "propertyValuesForElements",
+          "len": 2,
+          "name": "one entry per element"
+        },
+        {
+          "path": "propertyValuesForElements[0].propertyValues[0].propertyValue.value",
+          "eq": "TAPIR-RING-1",
+          "name": "wall 1 has the ID set"
+        },
+        {
+          "path": "propertyValuesForElements[1].propertyValues[0].propertyValue.value",
+          "ne": "TAPIR-RING-1",
+          "name": "wall 2 kept its own ID"
+        },
+        {
+          "path": "cancelled",
+          "exists": false,
+          "name": "no cancelled key when nothing was stopped"
+        }
+      ]
+    },
+    {
+      "id": "SetClassificationsOfElements wall 1",
+      "command": "SetClassificationsOfElements",
+      "creates": false,
+      "params": {
+        "elementClassifications": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            },
+            "classificationId": {
+              "classificationSystemId": {
+                "guid": "${sys}"
+              },
+              "classificationItemId": {
+                "guid": "${item}"
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults",
+          "len": 1,
+          "name": "one result"
+        },
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "classified"
+        },
+        {
+          "path": "error",
+          "exists": false,
+          "name": "no cancel error"
+        }
+      ]
+    },
+    {
+      "id": "GetClassificationsOfElements reads it back",
+      "command": "GetClassificationsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${w2}"
+            }
+          }
+        ],
+        "classificationSystemIds": [
+          {
+            "classificationSystemId": {
+              "guid": "${sys}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elementClassifications",
+          "len": 2,
+          "name": "one entry per element"
+        },
+        {
+          "path": "elementClassifications[0].classificationIds[0].classificationItemId.guid",
+          "eq": "${item}",
+          "name": "wall 1 classified"
+        },
+        {
+          "path": "elementClassifications[1].classificationIds[0].classificationItemId",
+          "exists": false,
+          "name": "wall 2 unclassified"
+        },
+        {
+          "path": "cancelled",
+          "exists": false,
+          "name": "no cancelled key when nothing was stopped"
+        }
+      ]
+    },
+    {
+      "id": "SetDetailsOfElements wall 2 height",
+      "command": "SetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${w2}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "height": 3.1
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults",
+          "len": 1,
+          "name": "one result"
+        },
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "changed"
+        },
+        {
+          "path": "error",
+          "exists": false,
+          "name": "no cancel error"
+        }
+      ]
+    },
+    {
+      "id": "GetDetailsOfElements reads it back",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${w2}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements",
+          "len": 2,
+          "name": "one entry per element"
+        },
+        {
+          "path": "detailsOfElements[0].details.height",
+          "approx": 2.5,
+          "name": "wall 1 kept 2.5 m"
+        },
+        {
+          "path": "detailsOfElements[1].details.height",
+          "approx": 3.1,
+          "name": "wall 2 is 3.1 m"
+        },
+        {
+          "path": "cancelled",
+          "exists": false,
+          "name": "no cancelled key when nothing was stopped"
+        }
+      ]
+    },
+    {
+      "id": "GetDetailsOfElements of every wall",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "filter": {
+          "types": [
+            "Wall"
+          ]
+        }
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements",
+          "len": 2,
+          "name": "both walls"
+        },
+        {
+          "path": "cancelled",
+          "exists": false,
+          "name": "no cancelled key when nothing was stopped"
+        }
+      ]
+    },
+    {
+      "id": "Get3DBoundingBoxes",
+      "command": "Get3DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${w2}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "boundingBoxes3D",
+          "len": 2,
+          "name": "one box per element"
+        },
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.xMin",
+          "approx": 700,
+          "name": "wall 1 starts at x 700"
+        },
+        {
+          "path": "boundingBoxes3D[0].boundingBox3D.xMax",
+          "approx": 703,
+          "name": "wall 1 ends at x 703"
+        },
+        {
+          "path": "boundingBoxes3D[1].boundingBox3D.zMax",
+          "approx": 3.1,
+          "name": "wall 2 is 3.1 m high"
+        },
+        {
+          "path": "cancelled",
+          "exists": false,
+          "name": "no cancelled key when nothing was stopped"
+        }
+      ]
+    },
+    {
+      "id": "Get2DBoundingBoxes",
+      "command": "Get2DBoundingBoxes",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${w2}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "boundingBoxes2D",
+          "len": 2,
+          "name": "one box per element"
+        },
+        {
+          "path": "boundingBoxes2D[0].boundingBox2D.xMin",
+          "approx": 700,
+          "name": "wall 1 starts at x 700"
+        },
+        {
+          "path": "boundingBoxes2D[0].boundingBox2D.xMax",
+          "approx": 703,
+          "name": "wall 1 ends at x 703"
+        },
+        {
+          "path": "cancelled",
+          "exists": false,
+          "name": "no cancelled key when nothing was stopped"
+        }
+      ]
+    },
+    {
+      "id": "GetGDLParametersOfElements",
+      "command": "GetGDLParametersOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${obj}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${w1}"
+            }
+          }
+        ],
+        "parameterNames": [
+          "A",
+          "B"
+        ]
+      },
+      "expect": [
+        {
+          "path": "gdlParametersOfElements",
+          "len": 2,
+          "name": "one entry per element"
+        },
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].name",
+          "eq": "A",
+          "name": "object's A"
+        },
+        {
+          "path": "gdlParametersOfElements[0].parameters[0].value",
+          "approx": 1.2,
+          "name": "A is the placed width"
+        },
+        {
+          "path": "gdlParametersOfElements[1].error",
+          "exists": true,
+          "name": "a wall has no GDL parameters"
+        },
+        {
+          "path": "cancelled",
+          "exists": false,
+          "name": "no cancelled key when nothing was stopped"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "DeleteClassificationSystems",
+      "params": {
+        "classificationSystemIds": [
+          {
+            "classificationSystemId": {
+              "guid": "${sys}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "command": "DeleteEmbeddedLibraryItems",
+      "params": {
+        "embeddedLibraryItems": [
+          {
+            "path": "TapirCheckProgressRing"
+          }
+        ]
+      }
+    }
+  ]
+}
