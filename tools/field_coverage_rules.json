@@ -84,6 +84,15 @@
             ],
             "reason": "which placed subelement it is (step number, subelement id, role, side, landing); tread, riser and structure are per-role defaults, and each placed subelement is a StairTread, StairRiser or StairStructure element",
             "note": "APIdefs_Elements.h (AC29, AC30), API_StairType: tread 'Default parameters of treads.', riser 'Default parameters of risers.', structure 'Default parameters of stair structures.', indexed by API_StairPartRoleNum (and API_StairStructureSideNum); API_StairTreadType / API_StairRiserType / API_StairStructureType: sequenceNumber 'The number of the step that the tread belongs to.', subElemId 'The subelement identifier of the tread.', role 'Role of the Stair subelement.' (the array's first index), side (the structure array's second index), isLanding 'True, if the structure is a landing.' (the landing role). libId, isCustom and zOffset are left open: a custom tread may be a setting (#3670)."
+        },
+        {
+            "struct": "API_CWPanelType",
+            "paths": [
+                "deleteFlag",
+                "gridPolyIDsNum"
+            ],
+            "reason": "an instruction for deleting a panel class, and the size of a table for internal use; not a setting of a placed panel",
+            "note": "APIdefs_Elements.h (AC30), API_CWPanelType: deleteFlag 'Flags a panel class for deletion. In this case, the panel's className should be the name of the class to substitute it with.' (an instruction read when the curtain wall's panel classes, cWallPanelDefaults, are changed, not something a placed panel keeps); gridPolyIDsNum 'Reserved for internal use.' (the number of grid cells the panel covers, whose identifiers Archicad gives in the cWallPanelGridIDTable memo)."
         }
     ]
 }
