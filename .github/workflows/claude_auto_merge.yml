@@ -36,6 +36,10 @@ run-name: "${{ inputs.pr_smasher && 'PR Smasher' || 'Auto Merge' }}"
 #     copy at the merge base; new rows and new check files are fine). One that
 #     does needs a person, the PR Smasher and a release fix too (CLAUDE.md,
 #     "Checks: never weaken to pass");
+#   - at most BOT_AUTO_MERGE_MAX_PER_DAY (repository variable, default 10)
+#     bot pull requests are merged a day (UTC): the pass counts today's merges
+#     of the bot's pull requests and stops at the cap, saying so in its
+#     summary (a release fix and the PR Smasher are not held, but count);
 #   - a trusted tester tried that head in the international (INT) Archicad:
 #     a pass or a try in another language's Archicad, or one that names no
 #     language, counts for nothing, and a failure there (a language or
@@ -257,6 +261,7 @@ jobs:
           BOT_DELAY_HOURS: ${{ vars.BOT_AUTO_MERGE_DELAY_HOURS || '72' }}
           BOT_TEST_SETTLE_MINUTES: ${{ vars.BOT_TEST_SETTLE_MINUTES || '10' }}
           BOT_TEST_LAST_VERSION_HOURS: ${{ vars.BOT_TEST_LAST_VERSION_HOURS || '6' }}
+          BOT_AUTO_MERGE_MAX_PER_DAY: ${{ vars.BOT_AUTO_MERGE_MAX_PER_DAY || '10' }}
           GUARDRAILS: tools/check_guardrails.py
           RELEASE_FIX: ${{ vars.RELEASE_FIX }}
           DRY_RUN: ${{ inputs.dry_run }}

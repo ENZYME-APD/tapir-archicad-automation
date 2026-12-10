@@ -944,7 +944,9 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `BOT_AUTO_MERGE_DELAY_HOURS` (default 72) after its review passed, as nothing in it runs in
   Archicad. Any other bot PR no tester can run (a Grasshopper component, a marketplace script, a
   new Archicad version) is merged by a person.
-  `BOT_AUTO_MERGE=false` turns that off. A person's PR labelled `needs-test` or `needs-try` is merged
+  `BOT_AUTO_MERGE=false` turns that off. At most `BOT_AUTO_MERGE_MAX_PER_DAY` (default 10) bot PRs are
+  merged a day (UTC): the pass counts today's merges of the bot's PRs and stops at the cap, which its
+  summary says (a release fix and the PR Smasher are not held, but count). A person's PR labelled `needs-test` or `needs-try` is merged
   the same way, whoever wrote it: builds green, `claude-review` a success, no failed test or problem,
   a trusted tester's pass of the head (its last version) for `needs-test` and a try that works for
   `needs-try` (its labels alone say which), no open thread or change request by a person, and no
@@ -1110,7 +1112,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `fix` job run the scaffolder from the workflow's own commit, like `move_functions.py`, with
   `resvg_py` installed by hash from `tools/requirements-icons.txt` before the model starts.
 - `field_coverage_issues.yml` — works through the field coverage's generic-only fields, a few issues
-  at a time. While fewer than `FIELD_COVERAGE_PARALLEL` (default 4; the model's run limit, not the testers, sets it) issues labelled `field-coverage` are
+  at a time. While fewer than `FIELD_COVERAGE_PARALLEL` (default 1, since the 7-9 Dec 2026 audit of the bots' merges; the model's run limit, not the testers, sets it) issues labelled `field-coverage` are
   busy (the bots still work on them: parts not all opened, or a pull request still built, reviewed or fixed; an issue
   whose pull requests only wait for a test or a person does not count, so issues waiting for the testers never stop the
   loop), and while the pull requests waiting for a test, with six for each busy issue, fit in

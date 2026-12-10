@@ -9,6 +9,8 @@
 #            authors and branches to, for the run's summary
 #   GUARDRAILS  tools/check_guardrails.py of the workflow's own commit
 #            (default: that path under the working directory)
+#   BOT_AUTO_MERGE_MAX_PER_DAY  the most bot pull requests merged in a
+#            day (UTC; default 10)
 # Each pull request's lines are a ::group::PR #<n> of the output; its
 # outcome is its last line that starts with "skip:", "would merge:" or
 # "merged at" (auto_merge_summary.py reads them so).
@@ -152,6 +154,19 @@ changed_check_expectations () {
   rm -rf "$dir"
 }
 
+# The daily cap on merged bot pull requests (BOT_AUTO_MERGE_MAX_PER_DAY,
+# default 10): today's merges (UTC) of the bot's pull requests, counted once
+# here and by this pass's own merges. Neither a release fix nor the PR
+# Smasher (a person's decision) is held by it; both count. A failed count
+# holds every bot merge of this run (fail closed).
+capDay=${BOT_AUTO_MERGE_MAX_PER_DAY:-10}
+case "$capDay" in ''|*[!0-9]*) capDay=10 ;; esac
+if ! botMergedToday=$(gh api -X GET search/issues \
+     -f q="repo:$REPO is:pr is:merged author:app/github-actions merged:>=$(date -u +%F)" --jq '.total_count'); then
+  echo "::warning::could not count today's merged bot pull requests: no bot pull request is merged by this run"
+  botMergedToday=$capDay
+fi
+echo "daily-cap: $botMergedToday of $capDay bot pull requests merged today (UTC)"
 echo "$(jq length <<<"$prs") open pull requests read in $(jq length <<<"$pages") quer$( [ "$(jq length <<<"$pages")" = 1 ] && echo y || echo ies), costing $(jq '[.[].data.rateLimit.cost] | add' <<<"$pages") GraphQL points ($(jq '.[-1].data.rateLimit.remaining' <<<"$pages") left this hour)."
 
 if [ -n "${PR_LIST:-}" ]; then
@@ -747,7 +762,14 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     echo "::endgroup::"; continue
   fi
 
+  # The daily cap on bot merges (see above).
+  if [ "$isBot" = "true" ] && [ "$releaseFix" != "true" ] && [ "${PR_SMASHER:-}" != "true" ]      && [ "$botMergedToday" -ge "$capDay" ]; then
+    echo "skip: the daily cap of $capDay merged bot pull requests is reached ($botMergedToday today, UTC; BOT_AUTO_MERGE_MAX_PER_DAY) - it waits for tomorrow or a person"
+    echo "::endgroup::"; continue
+  fi
+
   if [ "${DRY_RUN:-}" = "true" ]; then
+    [ "$isBot" != "true" ] || botMergedToday=$((botMergedToday + 1))
     echo "would merge: all three gates passed ($total checks green, author $author: $permission)"
     echo "::endgroup::"; continue
   fi
@@ -768,6 +790,7 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
     echo "::endgroup::"; continue
   fi
   echo "merged at $headOid"
+  [ "$isBot" != "true" ] || botMergedToday=$((botMergedToday + 1))
 
   # Delete the merged head branch, as `gh pr merge --delete-branch`
   # did, but first move every open pull request stacked on it to
@@ -841,3 +864,4 @@ for pr in $(jq -r '.[].number' <<<"$prs"); do
   fi
   echo "::endgroup::"
 done
+echo "daily-cap: $botMergedToday of $capDay bot pull requests merged today (UTC)"
