@@ -143,6 +143,10 @@
         '新建、修改或导入尺寸标准 (Options &gt; Project Preferences &gt; Dimensions)',
     'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
         '用 <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> 读取尺寸标准 (Archicad 27 起)，并在 Archicad 中手动创建。视图可用 <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> 按名称使用已有的尺寸标准。',
+    'Change the name, ID or settings of one segment of an Interior Elevation of several segments':
+        '只修改多段室内立面中某一段的名称、ID 或设置',
+    'Change the segment in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> changes the segment of an Interior Elevation of one segment, and the settings of the Interior Elevation itself.':
+        '在 Archicad 的室内立面设置中修改该段。<a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> 可修改只有一段的室内立面的该段，以及室内立面本身的设置。',
     'Make a 3D style the current one': '将某个 3D 样式设为当前样式',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         '用 <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>（<code>d3styleName</code>）为某个视图指定该 3D 样式，再用 <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a>（<code>navigatorItemId</code>，Archicad 27 起）打开该视图。',
@@ -289,4 +293,8 @@
         '为面板是库部件对象的幕墙面板类设置外侧、内侧或边缘表面',
     'Set the surfaces in the curtain wall panel settings in Archicad. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> answers an error that names the surface Archicad did not keep and puts the curtain wall back as it was; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> tells such a class by its <code>hasLibraryPart</code>.':
         '请在 Archicad 的幕墙面板设置中设置表面。<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> 会返回一个错误，指出 Archicad 未保留的表面，并将幕墙恢复原样；<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 通过 <code>hasLibraryPart</code> 标明这样的类。',
+    'Change the pen, font, size, text size or visibility of an Interior Elevation\'s common marker':
+        '更改室内立面图公共标记的画笔、字体、大小、文字大小或可见性',
+    'Set them in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them; <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> refuses a change of them and puts the Interior Elevation back as it was.':
+        '请在 Archicad 的室内立面图设置中设置它们。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 可读取它们；<a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> 会拒绝对它们的更改，并将室内立面图恢复原样。',
 });

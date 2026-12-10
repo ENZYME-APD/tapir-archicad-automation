@@ -29,6 +29,7 @@
 #include <initializer_list>
 #include <limits>
 #include <map>
+#include <vector>
 #include <optional>
 #include <type_traits>
 #include <utility>
@@ -30199,18 +30200,117 @@ static void AddSectionSegmentMaskBits (const API_Element& cutPlaneMask, API_Sect
     }
 }
 
+static GSSize CountSegments (const API_ElementMemo& memo)
+{
+    return memo.intElevSegments != nullptr ? BMGetPtrSize (reinterpret_cast<GSPtr> (memo.intElevSegments)) / sizeof (API_SectionSegment) : 0;
+}
+
+static GS::UniString JoinTexts (const GS::Array<GS::UniString>& texts)
+{
+    GS::UniString joined;
+    for (UIndex i = 0; i < texts.GetSize (); ++i) {
+        joined += (i > 0 ? ", " : "") + texts[i];
+    }
+    return joined;
+}
+
+static void OrSegmentMask (const API_SectionSegment& mask, API_SectionSegment& target)
+{
+    const char* source = reinterpret_cast<const char*> (&mask);
+    char* bytes = reinterpret_cast<char*> (&target);
+    for (size_t i = 0; i < sizeof (API_SectionSegment); ++i) {
+        bytes[i] |= source[i];
+    }
+}
+
+static bool IsSegmentNameOrIdByte (size_t offset)
+{
+    const size_t nameStart = offsetof (API_SectionSegment, cutPlName);
+    const size_t idStart = offsetof (API_SectionSegment, cutPlIdStr);
+    return (offset >= nameStart && offset < nameStart + sizeof (API_SectionSegment::cutPlName)) ||
+        (offset >= idStart && offset < idStart + sizeof (API_SectionSegment::cutPlIdStr));
+}
+
+// Marks the bytes in which a segment as asked for differs from the segment as it was, its
+// name and ID apart (texts, compared as texts: the bytes after their end mean nothing).
+static void MarkChangedSegmentBytes (const API_SectionSegment& before, const API_SectionSegment& asked, std::vector<bool>& changed)
+{
+    const unsigned char* a = reinterpret_cast<const unsigned char*> (&before);
+    const unsigned char* b = reinterpret_cast<const unsigned char*> (&asked);
+    for (size_t i = 0; i < sizeof (API_SectionSegment); ++i) {
+        if (a[i] != b[i] && !IsSegmentNameOrIdByte (i)) {
+            changed[i] = true;
+        }
+    }
+}
+
+// What differs between two segments: the name, the ID (with withTexts) and the settings in the
+// bytes a change asked to change. Empty when nothing does.
+static GS::UniString DescribeSegmentChange (const API_SectionSegment& before, const API_SectionSegment& after, const std::vector<bool>& changedBytes, bool withTexts = true)
+{
+    GS::Array<GS::UniString> differ;
+    if (withTexts && GS::UniString (before.cutPlName) != GS::UniString (after.cutPlName)) {
+        differ.Push ("name");
+    }
+    if (withTexts && GS::UniString (before.cutPlIdStr) != GS::UniString (after.cutPlIdStr)) {
+        differ.Push ("id");
+    }
+    const unsigned char* a = reinterpret_cast<const unsigned char*> (&before);
+    const unsigned char* b = reinterpret_cast<const unsigned char*> (&after);
+    for (size_t i = 0; i < sizeof (API_SectionSegment); ++i) {
+        if (changedBytes[i] && a[i] != b[i]) {
+            differ.Push ("settings");
+            break;
+        }
+    }
+    return JoinTexts (differ);
+}
+
+// The element-level settings in mask whose value in got is not the one in wanted, by their key.
+static GS::Array<GS::UniString> NotKeptInteriorElevationSettings (const API_Element& mask, const API_InteriorElevationType& wanted, const API_InteriorElevationType& got)
+{
+    GS::Array<GS::UniString> notKept;
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, cutPlShow) && got.cutPlShow != wanted.cutPlShow) notKept.Push ("showOnStories");
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, storyToShowOn) && got.storyToShowOn != wanted.storyToShowOn) notKept.Push ("storyToShowOn");
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, useCommonMarker) && got.useCommonMarker != wanted.useCommonMarker) notKept.Push ("useCommonMarker");
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerPen) && got.markerPen != wanted.markerPen) notKept.Push ("commonMarkerPenIndex");
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerFont) && got.markerFont != wanted.markerFont) notKept.Push ("commonMarkerFontIndex");
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerSize) && std::abs (got.markerSize - wanted.markerSize) > 1e-6) notKept.Push ("commonMarkerSize");
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerTextSize) && std::abs (got.markerTextSize - wanted.markerTextSize) > 1e-6) notKept.Push ("commonMarkerTextSize");
+    return notKept;
+}
+
+// The keys a change asked for, for the message of a refused change.
+static GS::Array<GS::UniString> RequestedInteriorElevationFields (const API_Element& mask, bool segments)
+{
+    GS::Array<GS::UniString> fields;
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, cutPlShow)) fields.Push ("showOnStories");
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, storyToShowOn)) fields.Push ("storyToShowOn");
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, useCommonMarker)) fields.Push ("useCommonMarker");
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerPen)) fields.Push ("commonMarkerPenIndex");
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerFont)) fields.Push ("commonMarkerFontIndex");
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerSize)) fields.Push ("commonMarkerSize");
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerTextSize)) fields.Push ("commonMarkerTextSize");
+    if (segments) fields.Push ("segments");
+    return fields;
+}
+
 // The segments of an Interior Elevation are in its memo (intElevSegments), like the ones
 // RenameNavigatorItem renames. Every segment entry is checked before anything is changed, so a
-// bad entry changes nothing. ACAPI_Element_Change is not for elements with markers (ACAPinc.h:
-// "To change elements having associated markers use the ACAPI_Element_ChangeExt function"): it
-// returned NoError and kept the common marker pen and every segment change (the testers' AC26 and
-// AC28 runs of #2851). So the interior elevation is changed with ACAPI_Element_ChangeExt, which
-// changes one segment, subIndex, at a time, as the DevKit's Do_ChangeInteriorElevation does: once
-// for each changed segment, with the segment in element.interiorElevation.segment and in the memo,
-// or once with subIndex 0, the unchanged segments in the memo and no segment fields in the mask
-// when no segment changes (without the memo, AC29 refused it, #3485). Both keep the
-// element's GUID and the segments' viewpoints. What Archicad still did not apply is read back and
-// reported as a failure rather than as a success.
+// bad entry changes nothing. The change is written with ACAPI_Element_ChangeParameters: the
+// element's own settings, and the segment fields in element.interiorElevation.segment with their
+// mask bits. On Archicad 30 INT (#3567) every other way lost something: ACAPI_Element_ChangeExt
+// with withdel, the only one of them that keeps a segment change (with subIndex, as the DevKit's
+// Do_ChangeInteriorElevation does), set the common marker's pen to 1 and its size to 0, with or
+// without the common marker sub-element; without withdel, with ACAPI_ELEMENT_CHANGEEXT_ALLSEGMENTS,
+// or with the segment only in the memo, it kept no segment change; ACAPI_Element_Change kept them
+// only like ACAPI_Element_ChangeParameters. ACAPI_Element_ChangeExt is still used when
+// ACAPI_Element_ChangeParameters answers an error (AC29 needed the memo for it, #3485).
+// Everything is read back: whatever subIndex says, Archicad writes the segment fields onto the
+// other segments of the interior elevation too, and it keeps none of the common marker's pen,
+// font, size, text size or visibility. A change Archicad did not keep, that reached a segment or
+// setting not asked for, fails the item, and the interior elevation is put back as it was and
+// read back.
 GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl&) const
 {
     GS::Array<GS::ObjectState> interiorElevationsWithDetails;
@@ -30316,19 +30416,42 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
                 continue;
             }
 
-            // What was asked for, to check it against what Archicad stored.
+            // What was asked for, to check it against what Archicad stored, and the interior
+            // elevation as it was, to put it back when Archicad did not keep the change.
             const API_InteriorElevationType wanted = elem.interiorElevation;
-            GS::Array<std::pair<Int32, API_SectionSegment>> wantedSegments;
+            API_Element original = {};
+            original.header.guid = elem.header.guid;
+            API_ElementMemo originalMemo = {};
+            const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
+            if (ACAPI_Element_Get (&original) != NoError ||
+                ACAPI_Element_GetMemo (elem.header.guid, &originalMemo, APIMemoMask_SectionSegments) != NoError ||
+                CountSegments (originalMemo) != nSegments) {
+                results.Push (CreateFailedExecutionResult (APIERR_GENERAL, "Failed to read the interior elevation before the change."));
+                continue;
+            }
+            // The bytes of a segment that the change asks to change, and the mask of every segment field it writes.
+            std::vector<bool> changedBytes (sizeof (API_SectionSegment), false);
+            API_SectionSegment segmentMaskUnion = {};
             for (const auto& entry : segmentMasks) {
-                wantedSegments.Push (std::make_pair (entry.first, memo.intElevSegments[entry.first]));
+                MarkChangedSegmentBytes (originalMemo.intElevSegments[entry.first], memo.intElevSegments[entry.first], changedBytes);
+                OrSegmentMask (entry.second, segmentMaskUnion);
             }
 
-            if (segmentMasks.empty ()) {
+            // ACAPI_Element_ChangeParameters first: it writes the element's own settings and the
+            // segment fields of the mask, and keeps the common marker. ACAPI_Element_ChangeExt
+            // with withdel (the only way it keeps a segment change) set the common marker's pen
+            // to 1 and its size to 0 on Archicad 30 INT, with or without the marker sub-element
+            // (#3567). It stays the way when ACAPI_Element_ChangeParameters refuses the change.
+            API_Element parametersMask = mask;
+            parametersMask.interiorElevation.segment = segmentMaskUnion;
+            elem.interiorElevation.segment = memo.intElevSegments[segmentMasks.empty () ? 0 : segmentMasks.begin ()->first];
+            err = ACAPI_Element_ChangeParameters ({ elem.header.guid }, &elem, nullptr, &parametersMask);
+            if (err != NoError && segmentMasks.empty ()) {
                 // The segments go along unchanged: without them Archicad refused the change of
                 // the element's own settings on AC29 (#3485), and the DevKit always passes them.
                 elem.interiorElevation.segment = memo.intElevSegments[0];
                 err = ACAPI_Element_ChangeExt (&elem, &mask, &memo, APIMemoMask_SectionSegments, 0, nullptr, true, 0);
-            } else {
+            } else if (err != NoError) {
                 for (const auto& entry : segmentMasks) {
                     API_Element segmentChangeMask = mask;
                     segmentChangeMask.interiorElevation.segment = entry.second;
@@ -30339,82 +30462,138 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
                     }
                 }
             }
-            if (err != NoError) {
-                GS::UniString message ("Archicad refused to change the interior elevation (see the error code); the change asked for:");
-                const std::pair<bool, const char*> requestedFields[] = {
-                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, cutPlShow), "showOnStories" },
-                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, storyToShowOn), "storyToShowOn" },
-                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, useCommonMarker), "useCommonMarker" },
-                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerPen), "commonMarkerPenIndex" },
-                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerFont), "commonMarkerFontIndex" },
-                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerSize), "commonMarkerSize" },
-                    { ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerTextSize), "commonMarkerTextSize" },
-                    { !segmentMasks.empty (), "segments" }
-                };
-                const char* separator = " ";
-                for (const auto& field : requestedFields) {
-                    if (field.first) {
-                        message += GS::UniString (separator) + field.second;
-                        separator = ", ";
+
+            GS::Array<GS::UniString> notApplied;
+            GS::Array<GS::UniString> otherSegmentsChanged;
+            GS::Array<GS::UniString> notAskedChanged;
+            if (err == NoError) {
+                API_Element stored = {};
+                stored.header.guid = elem.header.guid;
+                API_ElementMemo storedMemo = {};
+                const GS::OnExit storedMemoGuard ([&storedMemo] () { ACAPI_DisposeElemMemoHdls (&storedMemo); });
+                const bool readBack = ACAPI_Element_Get (&stored) == NoError &&
+                    ACAPI_Element_GetMemo (stored.header.guid, &storedMemo, APIMemoMask_SectionSegments) == NoError;
+                if (readBack) {
+                    notApplied = NotKeptInteriorElevationSettings (mask, wanted, stored.interiorElevation);
+                    API_Element notAskedMask = {};
+                    ACAPI_ELEMENT_MASK_SETFULL (notAskedMask);
+                    for (const GS::UniString& field : NotKeptInteriorElevationSettings (notAskedMask, original.interiorElevation, stored.interiorElevation)) {
+                        if (!RequestedInteriorElevationFields (mask, false).Contains (field)) {
+                            notAskedChanged.Push (field);
+                        }
                     }
                 }
-                results.Push (CreateFailedExecutionResult (err, message + "."));
-                continue;
-            }
-
-            API_Element stored = {};
-            stored.header.guid = elem.header.guid;
-            API_ElementMemo storedMemo = {};
-            const GS::OnExit storedMemoGuard ([&storedMemo] () { ACAPI_DisposeElemMemoHdls (&storedMemo); });
-            if (ACAPI_Element_Get (&stored) != NoError) {
-                results.Push (CreateFailedExecutionResult (APIERR_GENERAL, "The interior elevation was changed, but could not be read back."));
-                continue;
-            }
-            GS::Array<GS::UniString> notApplied;
-            const API_InteriorElevationType& got = stored.interiorElevation;
-            if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, cutPlShow) && got.cutPlShow != wanted.cutPlShow) notApplied.Push ("showOnStories");
-            if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, storyToShowOn) && got.storyToShowOn != wanted.storyToShowOn) notApplied.Push ("storyToShowOn");
-            if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, useCommonMarker) && got.useCommonMarker != wanted.useCommonMarker) notApplied.Push ("useCommonMarker");
-            if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerPen) && got.markerPen != wanted.markerPen) notApplied.Push ("commonMarkerPenIndex");
-            if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerFont) && got.markerFont != wanted.markerFont) notApplied.Push ("commonMarkerFontIndex");
-            if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerSize) && std::abs (got.markerSize - wanted.markerSize) > 1e-6) notApplied.Push ("commonMarkerSize");
-            if (ACAPI_ELEMENT_MASK_CHECK (mask, API_InteriorElevationType, markerTextSize) && std::abs (got.markerTextSize - wanted.markerTextSize) > 1e-6) notApplied.Push ("commonMarkerTextSize");
-            if (!wantedSegments.IsEmpty ()) {
-                const bool segmentsRead = ACAPI_Element_GetMemo (stored.header.guid, &storedMemo, APIMemoMask_SectionSegments) == NoError && storedMemo.intElevSegments != nullptr;
-                const GSSize nStored = segmentsRead ? BMGetPtrSize (reinterpret_cast<GSPtr> (storedMemo.intElevSegments)) / sizeof (API_SectionSegment) : 0;
-                for (const auto& entry : wantedSegments) {
-                    const API_SectionSegment& segMask = segmentMasks[entry.first];
-                    const API_SectionSegment* storedSeg = entry.first < nStored ? &storedMemo.intElevSegments[entry.first] : nullptr;
-                    if (ACAPI_ELEMENT_MASK_CHECK (segMask, API_SectionSegment, cutPlName) && (storedSeg == nullptr || GS::UniString (storedSeg->cutPlName) != GS::UniString (entry.second.cutPlName))) {
-                        notApplied.Push (GS::UniString::Printf ("the name of segment %d", static_cast<int> (entry.first)));
-                    }
-                    if (ACAPI_ELEMENT_MASK_CHECK (segMask, API_SectionSegment, cutPlIdStr) && (storedSeg == nullptr || GS::UniString (storedSeg->cutPlIdStr) != GS::UniString (entry.second.cutPlIdStr))) {
-                        notApplied.Push (GS::UniString::Printf ("the id of segment %d", static_cast<int> (entry.first)));
-                    }
-                    const std::pair<bool, const char*> segmentFlags[] = {
-                        { ACAPI_ELEMENT_MASK_CHECK (segMask, API_SectionSegment, shMarkerFaceBits) && (storedSeg == nullptr || storedSeg->shMarkerFaceBits != entry.second.shMarkerFaceBits), "the story handle marker style" },
-                        { ACAPI_ELEMENT_MASK_CHECK (segMask, API_SectionSegment, lineLength) && (storedSeg == nullptr || std::abs (storedSeg->lineLength - entry.second.lineLength) > 1e-6), "lineLength" }
-                    };
-                    for (const auto& flag : segmentFlags) {
-                        if (flag.first) {
-                            notApplied.Push (GS::UniString::Printf ("%s of segment %d", flag.second, static_cast<int> (entry.first)));
+                if (!readBack || CountSegments (storedMemo) != nSegments) {
+                    notApplied.Push ("the segments (they could not be read back, or their number changed)");
+                } else {
+                    // Every segment is read back: the ones asked for must hold the change, the
+                    // others must be as they were. Archicad writes a segment's settings onto other
+                    // segments of the interior elevation too, whatever subIndex says (#3567).
+                    for (GSSize i = 0; i < nSegments; ++i) {
+                        const API_SectionSegment& got = storedMemo.intElevSegments[i];
+                        const auto asked = segmentMasks.find (static_cast<Int32> (i));
+                        if (asked == segmentMasks.end ()) {
+                            const GS::UniString changed = DescribeSegmentChange (originalMemo.intElevSegments[i], got, changedBytes);
+                            if (!changed.IsEmpty ()) {
+                                otherSegmentsChanged.Push (GS::UniString::Printf ("segment %d (%T)", static_cast<int> (i), changed.ToPrintf ()));
+                            }
+                            continue;
+                        }
+                        const API_SectionSegment& want = memo.intElevSegments[i];
+                        if (ACAPI_ELEMENT_MASK_CHECK (asked->second, API_SectionSegment, cutPlName) && GS::UniString (got.cutPlName) != GS::UniString (want.cutPlName)) {
+                            notApplied.Push (GS::UniString::Printf ("the name of segment %d", static_cast<int> (i)));
+                        }
+                        if (ACAPI_ELEMENT_MASK_CHECK (asked->second, API_SectionSegment, cutPlIdStr) && GS::UniString (got.cutPlIdStr) != GS::UniString (want.cutPlIdStr)) {
+                            notApplied.Push (GS::UniString::Printf ("the id of segment %d", static_cast<int> (i)));
+                        }
+                        if (!DescribeSegmentChange (want, got, changedBytes, false).IsEmpty ()) {
+                            notApplied.Push (GS::UniString::Printf ("the settings of segment %d", static_cast<int> (i)));
                         }
                     }
                 }
             }
-            if (!notApplied.IsEmpty ()) {
-                GS::UniString message ("Archicad did not apply ");
-                for (UIndex i = 0; i < notApplied.GetSize (); ++i) {
-                    if (i > 0) {
-                        message += ", ";
-                    }
-                    message += notApplied[i];
-                }
-                message += "; the other changes were made.";
-                results.Push (CreateFailedExecutionResult (APIERR_GENERAL, message));
+            if (err == NoError && notApplied.IsEmpty () && otherSegmentsChanged.IsEmpty () && notAskedChanged.IsEmpty ()) {
+                results.Push (CreateSuccessfulExecutionResult ());
                 continue;
             }
-            results.Push (CreateSuccessfulExecutionResult ());
+
+            GS::UniString message;
+            if (err != NoError) {
+                message = "Archicad refused to change the interior elevation (see the error code); the change asked for:";
+                const char* separator = " ";
+                for (const GS::UniString& field : RequestedInteriorElevationFields (mask, !segmentMasks.empty ())) {
+                    message += GS::UniString (separator) + field;
+                    separator = ", ";
+                }
+                message += ".";
+            } else {
+                if (!notApplied.IsEmpty ()) {
+                    message = "Archicad did not keep " + JoinTexts (notApplied) + ".";
+                }
+                if (!otherSegmentsChanged.IsEmpty ()) {
+                    message += GS::UniString (message.IsEmpty () ? "" : " ") + "Archicad wrote the change onto segments that were not asked for: " +
+                        JoinTexts (otherSegmentsChanged) + "; it writes a segment's settings onto the other segments of an interior elevation too.";
+                }
+                if (!notAskedChanged.IsEmpty ()) {
+                    message += GS::UniString (message.IsEmpty () ? "" : " ") + "Archicad also changed " + JoinTexts (notAskedChanged) + ", which was not asked for.";
+                }
+            }
+
+            // Put the interior elevation back as it was, and read it back. Archicad writes the
+            // segment fields of the element onto its segments, so the segment written is the
+            // one asked for (or the first), as it was.
+            API_Element restoreFrom = original;
+            restoreFrom.interiorElevation.segment = originalMemo.intElevSegments[segmentMasks.empty () ? 0 : segmentMasks.begin ()->first];
+            // Every element-level setting is written back, as Archicad may change one not asked for.
+            API_Element elementMask = {};
+            ACAPI_ELEMENT_MASK_CLEAR (elementMask);
+            for (const auto& setBit : { offsetof (API_InteriorElevationType, cutPlShow), offsetof (API_InteriorElevationType, storyToShowOn),
+                                        offsetof (API_InteriorElevationType, useCommonMarker), offsetof (API_InteriorElevationType, markerPen),
+                                        offsetof (API_InteriorElevationType, markerFont), offsetof (API_InteriorElevationType, markerSize),
+                                        offsetof (API_InteriorElevationType, markerTextSize) }) {
+                reinterpret_cast<char*> (&elementMask.interiorElevation)[setBit] = -1;
+            }
+            API_Element restoreMask = elementMask;
+            restoreMask.interiorElevation.segment = segmentMaskUnion;
+            const ElementCompare compareElement = [&] (const API_Element& before, const API_Element& after) {
+                return JoinTexts (NotKeptInteriorElevationSettings (elementMask, before.interiorElevation, after.interiorElevation));
+            };
+            const ElementMemoCompare compareSegments = [&] (const API_ElementMemo& before, const API_ElementMemo& after) {
+                if (CountSegments (after) != CountSegments (before)) {
+                    return GS::UniString ("the number of segments");
+                }
+                GS::Array<GS::UniString> differ;
+                for (GSSize i = 0; i < CountSegments (before); ++i) {
+                    const GS::UniString changed = DescribeSegmentChange (before.intElevSegments[i], after.intElevSegments[i], changedBytes);
+                    if (!changed.IsEmpty ()) {
+                        differ.Push (GS::UniString::Printf ("segment %d (%T)", static_cast<int> (i), changed.ToPrintf ()));
+                    }
+                }
+                return JoinTexts (differ);
+            };
+            GS::UniString notPutBack = PutElementBack (restoreFrom, restoreMask, &originalMemo, APIMemoMask_SectionSegments, compareElement, compareSegments);
+            if (!notPutBack.IsEmpty ()) {
+                // Put back the way the change was written, with ACAPI_Element_ChangeParameters.
+                API_Element again = restoreFrom;
+                if (ACAPI_Element_ChangeParameters ({ again.header.guid }, &again, nullptr, &restoreMask) == NoError) {
+                    API_Element back = {};
+                    back.header.guid = original.header.guid;
+                    API_ElementMemo memoBack = {};
+                    const GS::OnExit memoBackGuard ([&memoBack] () { ACAPI_DisposeElemMemoHdls (&memoBack); });
+                    if (ACAPI_Element_Get (&back) == NoError && ACAPI_Element_GetMemo (back.header.guid, &memoBack, APIMemoMask_SectionSegments) == NoError) {
+                        GS::UniString differs = compareElement (original, back);
+                        const GS::UniString segmentsDiffer = compareSegments (originalMemo, memoBack);
+                        if (!segmentsDiffer.IsEmpty ()) {
+                            differs += (differs.IsEmpty () ? "" : ", ") + segmentsDiffer;
+                        }
+                        notPutBack = differs.IsEmpty () ? GS::UniString () : "it read back different from before after it was put back (" + differs + ")";
+                    }
+                }
+            }
+            message += notPutBack.IsEmpty ()
+                ? GS::UniString (" The interior elevation was put back as it was.")
+                : " It could not be put back as it was: " + notPutBack + ".";
+            results.Push (CreateFailedExecutionResult (err != NoError ? err : APIERR_GENERAL, message));
         }
     });
 }
