@@ -4388,7 +4388,7 @@ static const char* HatchSettingsSchemaProperties = R"(
                     },
                     "contourPenWeight": {
                         "type": "number",
-                        "description": "Optional line weight of the contour, in millimeters, overriding the weight of the contour's pen; -1 uses the weight of the pen. Read back: the item fails, naming it, when Archicad does not keep it (CreateHatches then deletes the new hatch, ModifyHatches puts the hatch back as it was). Archicad 30 keeps it neither on a new nor on an existing element (see the limits page)."
+                        "description": "Optional line weight of the contour, in millimeters, overriding the weight of the contour's pen; -1 uses the weight of the pen. Read back: the item fails, naming it, when Archicad does not keep it (CreateHatches then deletes the new hatch, ModifyHatches puts the hatch back as it was). Archicad keeps it neither on a new nor on an existing element (see the limits page)."
                     },
                     "contourLineTypeId": {
                         "$ref": "#/AttributeId",
@@ -4743,7 +4743,7 @@ bool CreateHatchesCommand::HasSettingsToCheckAfterCommand (const GS::ObjectState
     return parameters.Contains ("contourPenWeight");
 }
 
-// Archicad 30 still held the contour's line weight of a new hatch at the end of the create and
+// Archicad still held the contour's line weight of a new hatch at the end of the create and
 // dropped it when the undoable command ended (#3693), so it is read back once more then.
 GS::UniString CreateHatchesCommand::GetSettingsNotKeptAfterCommand (const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {

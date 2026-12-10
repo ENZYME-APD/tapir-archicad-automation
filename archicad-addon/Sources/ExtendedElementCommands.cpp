@@ -349,6 +349,122 @@ GSErrCode SwitchCurrentDatabase (API_WindowTypeID databaseType, API_DatabaseInfo
     return NoError;
 }
 
+// The write-and-read-back helpers (#3693), declared in ExtendedElementCommands.hpp for the create
+// and modify commands of both files, so outside the anonymous namespace.
+GS::UniString ChangeFieldsAndReadBack (const API_Element& original, const API_Element& wanted, const API_Element& fieldMask,
+                                       const ElementCompare& notKept, GSErrCode& err, bool putBack)
+{
+    API_Element toWrite = wanted;
+    API_Element mask = fieldMask;
+    err = ACAPI_Element_Change (&toWrite, &mask, nullptr, 0, true);
+    if (err != NoError) {
+        return GS::UniString::Printf ("Archicad refused the change (error %d).", static_cast<int> (err));
+    }
+    const auto readBack = [&] (GS::UniString& differs) -> bool {
+        API_Element got = {};
+        got.header.guid = wanted.header.guid;
+        err = ACAPI_Element_Get (&got);
+        if (err != NoError) {
+            return false;
+        }
+        differs = notKept (wanted, got);
+        return true;
+    };
+    GS::UniString differs;
+    if (!readBack (differs)) {
+        return GS::UniString::Printf ("The element could not be read back after the change (error %d).", static_cast<int> (err));
+    }
+    if (differs.IsEmpty ()) {
+        return {};
+    }
+    // Written once more through the other write path of the API.
+    toWrite = wanted;
+    mask = fieldMask;
+    const GSErrCode paramsErr = ACAPI_Element_ChangeParameters ({ wanted.header.guid }, &toWrite, nullptr, &mask);
+    if (paramsErr == NoError) {
+        if (!readBack (differs)) {
+            return GS::UniString::Printf ("The element could not be read back after the change (error %d).", static_cast<int> (err));
+        }
+        if (differs.IsEmpty ()) {
+            return {};
+        }
+    }
+    // And once more with every mask bit set: the whole element as it is stored, with the given fields.
+    API_Element stored = {};
+    stored.header.guid = wanted.header.guid;
+    if (ACAPI_Element_Get (&stored) == NoError) {
+        const char* maskBytes = reinterpret_cast<const char*> (&fieldMask);
+        const char* wantedBytes = reinterpret_cast<const char*> (&wanted);
+        char* storedBytes = reinterpret_cast<char*> (&stored);
+        for (size_t i = sizeof (API_Elem_Head); i < sizeof (API_Element); ++i) {
+            if (maskBytes[i] != 0) {
+                storedBytes[i] = wantedBytes[i];
+            }
+        }
+        API_Element fullMask = {};
+        ACAPI_ELEMENT_MASK_SETFULL (fullMask);
+        if (ACAPI_Element_Change (&stored, &fullMask, nullptr, 0, true) == NoError) {
+            if (!readBack (differs)) {
+                return GS::UniString::Printf ("The element could not be read back after the change (error %d).", static_cast<int> (err));
+            }
+            if (differs.IsEmpty ()) {
+                return {};
+            }
+        }
+    }
+    err = APIERR_REFUSEDPAR;
+    if (!putBack) {
+        return differs + ".";
+    }
+    const GS::UniString notPutBack = PutElementBack (original, fieldMask, nullptr, 0, notKept);
+    return "Archicad did not keep " + differs + "." +
+        (notPutBack.IsEmpty () ? GS::UniString (" It was put back as it was.") : " It was not put back as it was: " + notPutBack + ".");
+}
+
+GS::UniString KeepFieldsOfNewElement (const API_Element& requested, const API_Guid& newElementGuid, const API_Element& fieldMask,
+                                      const ElementCompare& notKept)
+{
+    API_Element created = {};
+    created.header.guid = newElementGuid;
+    GSErrCode err = ACAPI_Element_Get (&created);
+    if (err != NoError) {
+        return GS::UniString::Printf (" The new element could not be read back (error %d).", static_cast<int> (err));
+    }
+    if (notKept (requested, created).IsEmpty ()) {
+        return {};
+    }
+    // The fields of the mask (the mask bytes that are set) are taken from requested, the rest as created.
+    API_Element wanted = created;
+    const char* maskBytes = reinterpret_cast<const char*> (&fieldMask);
+    const char* requestedBytes = reinterpret_cast<const char*> (&requested);
+    char* wantedBytes = reinterpret_cast<char*> (&wanted);
+    for (size_t i = sizeof (API_Elem_Head); i < sizeof (API_Element); ++i) {
+        if (maskBytes[i] != 0) {
+            wantedBytes[i] = requestedBytes[i];
+        }
+    }
+    const GS::UniString text = ChangeFieldsAndReadBack (created, wanted, fieldMask, notKept, err, false);
+    return text.IsEmpty () ? text : " " + text;
+}
+
+GS::UniString FieldsNotKeptOnElement (const API_Guid& elementGuid,
+                                      const std::function<void (API_Element& wanted, API_Element& mask)>& apply,
+                                      const std::function<GS::UniString (const API_Element& wanted, const API_Element& got, const API_Element& mask)>& notKept)
+{
+    API_Element got = {};
+    got.header.guid = elementGuid;
+    const GSErrCode err = ACAPI_Element_Get (&got);
+    if (err != NoError) {
+        return GS::UniString::Printf (" It could not be read back (error %d).", static_cast<int> (err));
+    }
+    API_Element wanted = got;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    apply (wanted, mask);
+    const GS::UniString text = notKept (wanted, got, mask);
+    return text.IsEmpty () ? text : " " + text + ".";
+}
+
 namespace {
 
 GSErrCode PrepareWindowOrDoorDefaultsWithMarker (API_ElemTypeID elemTypeId, API_Element& element, API_ElementMemo& memo, API_SubElement& marker)
@@ -11066,7 +11182,7 @@ GS::Optional<GS::UniString> CreateBeamsCommand::GetInputParametersSchema () cons
                                 "$ref": "#/BeamHoleModification"
                             }
                         },
-                        "holeDefaults": { "$ref": "#/BeamHoleDefaults", "description": "Optional settings a new hole of the beam starts from; only the given fields are written. The item fails, naming them, for those Archicad does not keep, and the new beam is deleted. Archicad 30 keeps none of them on a new or an existing beam (see the limits page)." },)") + BeamSurfaceAndFillSchemaProperties + R"(
+                        "holeDefaults": { "$ref": "#/BeamHoleDefaults", "description": "Optional settings a new hole of the beam starts from; only the given fields are written. The item fails, naming them, for those Archicad does not keep, and the new beam is deleted. Archicad keeps none of them on a new or an existing beam (see the limits page)." },)") + BeamSurfaceAndFillSchemaProperties + R"(
                     },
                     "additionalProperties": false,
                     "required": ["begCoordinate", "endCoordinate", "zCoordinate"]
@@ -11370,7 +11486,7 @@ bool CreateBeamsCommand::HasSettingsToCheckAfterCommand (const GS::ObjectState& 
     return parameters.Contains ("holeDefaults");
 }
 
-// Archicad 30 still held the hole width, height and level of a new beam at the end of the create
+// Archicad still held the hole width, height and level of a new beam at the end of the create
 // and dropped them when the undoable command ended (#3693), so they are read back once more then.
 GS::UniString CreateBeamsCommand::GetSettingsNotKeptAfterCommand (const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
@@ -11458,8 +11574,8 @@ static const char* StairSettingsSchemaProperties = R"(
                                     "nosingType": { "type": "string", "enum": ["ByValue", "BySlanting"], "description": "Whether the nosing is given by its length (nosingValue) or by the slant of the riser (nosingSlant)." },
                                     "nosingValue": { "type": "number", "description": "The length of the nosing." },
                                     "nosingSlant": { "type": "number", "description": "The slant of the nosing in radians." },
-                                    "isCustom": { "type": "boolean", "description": "Whether the treads of this part are custom ones (API_StairTreadType::isCustom). CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was). Archicad 30 keeps it neither on a new nor on an existing element (see the limits page)." },
-                                    "zOffset": { "type": "number", "description": "The custom vertical offset of the treads of this part, in meters (API_StairTreadType::zOffset). CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was). Archicad 30 keeps it neither on a new nor on an existing element (see the limits page)." },
+                                    "isCustom": { "type": "boolean", "description": "Whether the treads of this part are custom ones (API_StairTreadType::isCustom). CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was). Archicad keeps it neither on a new nor on an existing element (see the limits page)." },
+                                    "zOffset": { "type": "number", "description": "The custom vertical offset of the treads of this part, in meters (API_StairTreadType::zOffset). CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was). Archicad keeps it neither on a new nor on an existing element (see the limits page)." },
                                     "libraryPartGuid": { "$ref": "#/Guid", "description": "The GUID of the library part the treads of this part are built from (API_StairTreadType::libId), as GetDetailsOfElements returns it. CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was)." }
                                 },
                                 "additionalProperties": false,
@@ -12818,8 +12934,8 @@ GS::Optional<GS::UniString> CreateShellsCommand::GetInputParametersSchema () con
                     },
                     "buildingMaterialId": { "$ref": "#/AttributeId" },
                     "compositeId": { "$ref": "#/AttributeId" },
-                    "defaultEdgeType": { "$ref": "#/ShellContourEdgeType", "description": "The edge type the shell's contour edges get by default. Read back; the item fails, naming it, when Archicad does not keep it, and the new shell is deleted. Archicad 30 keeps it neither on a new nor on an existing element (see the limits page)." },
-                    "shapeDirection": { "$ref": "#/Coordinate2D", "description": "Extruded only: the direction of the profile in its plane, a 2D vector. Read back; the item fails, naming it, when Archicad does not keep it, and the new shell is deleted. Archicad 30 keeps it neither on a new nor on an existing element (see the limits page)." },
+                    "defaultEdgeType": { "$ref": "#/ShellContourEdgeType", "description": "The edge type the shell's contour edges get by default. Read back; the item fails, naming it, when Archicad does not keep it, and the new shell is deleted. Archicad keeps it neither on a new nor on an existing element (see the limits page)." },
+                    "shapeDirection": { "$ref": "#/Coordinate2D", "description": "Extruded only: the direction of the profile in its plane, a 2D vector. Read back; the item fails, naming it, when Archicad does not keep it, and the new shell is deleted. Archicad keeps it neither on a new nor on an existing element (see the limits page)." },
                     "extrusionVector": {
                         "$ref": "#/Coordinate3D",
                         "description": "Extruded only, required: the direction and length of the extrusion, in base plane coordinates."
@@ -12997,7 +13113,7 @@ bool CreateShellsCommand::HasSettingsToCheckAfterCommand (const GS::ObjectState&
     return parameters.Contains ("defaultEdgeType") || parameters.Contains ("shapeDirection");
 }
 
-// Archicad 30 still held the profile direction of a new shell at the end of the create and dropped
+// Archicad still held the profile direction of a new shell at the end of the create and dropped
 // it when the undoable command ended (#3693), so both are read back once more then.
 GS::UniString CreateShellsCommand::GetSettingsNotKeptAfterCommand (const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
@@ -14806,7 +14922,7 @@ bool CreateStairsCommand::HasSettingsToCheckAfterCommand (const GS::ObjectState&
     return parameters.Contains ("treads") || parameters.Contains ("risers") || parameters.Contains ("structures");
 }
 
-// Archicad 30 still held the tread offset (zOffset) of a new stair at the end of the create and
+// Archicad still held the tread offset (zOffset) of a new stair at the end of the create and
 // dropped it when the undoable command ended (#3693), so the tread, riser and structure fields of
 // #3693 are read back once more then.
 GS::UniString CreateStairsCommand::GetSettingsNotKeptAfterCommand (const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
@@ -21793,7 +21909,7 @@ GS::Optional<GS::UniString> ModifyBeamsCommand::GetInputParametersSchema () cons
                                 "$ref": "#/BeamHoleModification"
                             }
                         },
-                        "holeDefaults": { "$ref": "#/BeamHoleDefaults", "description": "The settings a new hole of the beam starts from; only the given fields are written. ModifyBeams reads them back and fails the item, naming them, for those Archicad does not keep, and puts the beam back as it was. Archicad 30 keeps none of them on a new or an existing beam (see the limits page)." },
+                        "holeDefaults": { "$ref": "#/BeamHoleDefaults", "description": "The settings a new hole of the beam starts from; only the given fields are written. ModifyBeams reads them back and fails the item, naming them, for those Archicad does not keep, and puts the beam back as it was. Archicad keeps none of them on a new or an existing beam (see the limits page)." },
                         "segments": {
                             "type": "array",
                             "description": "Optional changes to single segments of the beam: their cross section, taper, length and surfaces. Only the segments and keys given change, so the neighbouring segments stay as they are. Applied after the cross section given for all segments. Segments are not added or removed; a segmentIndex the beam does not have, or a wrong surface, fails the item before anything of it is written.",
@@ -26370,8 +26486,8 @@ GS::Optional<GS::UniString> ModifyShellsCommand::GetInputParametersSchema () con
                         "bottomMaterial": { "$ref": "#/OverriddenMaterial", "description": "Overrides the surface of the other face of the shell (bottomMaterial of GetDetailsOfElements); overridden false clears the override." },
                         "materialsChained": { "type": "boolean", "description": "Whether the surface materials are chained, as GetDetailsOfElements reports it." },
                         "edgeMaterials": { "$ref": "#/ShellEdgeMaterials", "description": "The custom surface of individual edges of the shell, as GetDetailsOfElements reports them. Only the edges given are written; overridden false clears an edge's custom surface. They are read back, and the item fails when Archicad did not keep them: Archicad 26, 29 and 30 keep none (see the limits page)." },
-                        "defaultEdgeType": { "$ref": "#/ShellContourEdgeType", "description": "The edge type the shell's contour edges get by default. Read back; the item fails, naming it, when Archicad does not keep it, and the shell is put back as it was. Archicad 30 keeps it neither on a new nor on an existing element (see the limits page)." },
-                        "shapeDirection": { "$ref": "#/Coordinate2D", "description": "Extruded shells only: the direction of the profile in its plane, a 2D vector. Read back; the item fails, naming it, when Archicad does not keep it, and the shell is put back as it was. Archicad 30 keeps it neither on a new nor on an existing element (see the limits page)." },
+                        "defaultEdgeType": { "$ref": "#/ShellContourEdgeType", "description": "The edge type the shell's contour edges get by default. Read back; the item fails, naming it, when Archicad does not keep it, and the shell is put back as it was. Archicad keeps it neither on a new nor on an existing element (see the limits page)." },
+                        "shapeDirection": { "$ref": "#/Coordinate2D", "description": "Extruded shells only: the direction of the profile in its plane, a 2D vector. Read back; the item fails, naming it, when Archicad does not keep it, and the shell is put back as it was. Archicad keeps it neither on a new nor on an existing element (see the limits page)." },
                         "extrusionVector": {
                             "$ref": "#/Coordinate3D",
                             "description": "Extruded shells only: the new direction and length of the extrusion, in base plane coordinates (as GetDetailsOfElements returns it). The profile, the base plane and the extrusion start are kept, so only the end of the shell moves. Cannot be given together with extrusionLength."

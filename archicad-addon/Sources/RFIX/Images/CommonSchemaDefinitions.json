@@ -5351,7 +5351,7 @@
     },
     "BeamHoleDefaults": {
         "type": "object",
-        "description": "The settings a new hole of the beam starts from (Beam Settings: the hole defaults, API_BeamType holeType, holeContureOn, holeWidth, holeHeight, holeLevel). CreateBeams and ModifyBeams write only the given fields, read them back and fail the item, naming them, for those Archicad does not keep (CreateBeams then deletes the new beam, ModifyBeams puts the beam back): Archicad 30 keeps none of them on a new or an existing beam (see the limits page). GetDetailsOfElements returns every field.",
+        "description": "The settings a new hole of the beam starts from (Beam Settings: the hole defaults, API_BeamType holeType, holeContureOn, holeWidth, holeHeight, holeLevel). CreateBeams and ModifyBeams write only the given fields, read them back and fail the item, naming them, for those Archicad does not keep (CreateBeams then deletes the new beam, ModifyBeams puts the beam back): Archicad keeps none of them on a new or an existing beam (see the limits page). GetDetailsOfElements returns every field.",
         "properties": {
             "type": { "$ref": "#/BeamHoleType", "description": "The shape of a new hole." },
             "showContour": { "type": "boolean", "description": "Whether a new hole shows its contour on the floor plan." },
