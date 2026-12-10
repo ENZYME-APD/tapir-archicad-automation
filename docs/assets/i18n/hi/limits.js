@@ -53,6 +53,10 @@
         'Railing segment की छिपी हुई top rail को segment के बाकी components के साथ सूची में दिखाना',
     'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
         'Top rail को छिपाने से पहले <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> से उसकी id रख लें: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> और <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> उस id को अब भी लेते हैं।',
+    'Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, or the inner post model of a railing’s default segment':
+        'रेलिंग पैटर्न के पैनलों और बैलस्टर सेटों के ऊपरी और निचले ऑफ़सेट, उसका बैलस्टर मॉडल, या रेलिंग के डिफ़ॉल्ट सेगमेंट का इनर पोस्ट मॉडल सेट करना',
+    'For the inner post model, change the pattern of segment 0 with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): the default segment’s inner post model follows it. Nothing yet for the others.':
+        'इनर पोस्ट मॉडल के लिए, <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> से सेगमेंट 0 का पैटर्न बदलें (segments[].pattern.innerPost): डिफ़ॉल्ट सेगमेंट का इनर पोस्ट मॉडल उसी का अनुसरण करता है। बाकी के लिए अभी कुछ नहीं।',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
         'रेलिंग की स्वचालित स्टोरी दृश्यता बंद करना, ताकि वे स्टोरी तय की जा सकें जिन पर वह दिखती है',
     'Set the Floor Plan Display, Show Projection, uncut and overhead lines or the cut line type of a mesh':

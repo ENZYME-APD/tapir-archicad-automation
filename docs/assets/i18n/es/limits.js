@@ -53,6 +53,10 @@
         'Listar el pasamanos superior oculto de un segmento de barandilla con los demás componentes del segmento',
     'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
         'Guarde el id del pasamanos superior con <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> antes de ocultarlo: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> y <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> siguen aceptando ese id.',
+    'Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, or the inner post model of a railing’s default segment':
+        'Definir los desfases superior e inferior de los paneles y conjuntos de balaustres de un patrón de barandilla, su modelo de balaustre o el modelo de poste intermedio del segmento por defecto de una barandilla',
+    'For the inner post model, change the pattern of segment 0 with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): the default segment’s inner post model follows it. Nothing yet for the others.':
+        'Para el modelo de poste intermedio, cambie el patrón del segmento 0 con <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): el modelo de poste intermedio del segmento por defecto lo sigue. Para los demás, nada por ahora.',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
         'Desactivar la visibilidad automática por plantas de una barandilla, para poder fijar las plantas en las que se muestra',
     'Set the Floor Plan Display, Show Projection, uncut and overhead lines or the cut line type of a mesh':

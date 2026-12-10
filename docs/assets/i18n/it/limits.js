@@ -53,6 +53,10 @@
         'Elencare il corrimano superiore nascosto di un segmento di ringhiera con gli altri componenti del segmento',
     'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
         'Conservate l’id del corrimano superiore letto con <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> prima di nasconderlo: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> e <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> accettano ancora quell’id.',
+    'Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, or the inner post model of a railing’s default segment':
+        'Impostare gli scostamenti superiore e inferiore dei pannelli e dei gruppi di balaustri di un motivo di parapetto, il suo modello di balaustro o il modello di montante intermedio del segmento predefinito di un parapetto',
+    'For the inner post model, change the pattern of segment 0 with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): the default segment’s inner post model follows it. Nothing yet for the others.':
+        'Per il modello di montante intermedio, modificate il motivo del segmento 0 con <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): il modello di montante intermedio del segmento predefinito lo segue. Per gli altri, ancora nulla.',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
         'Disattivare la visibilità automatica sui piani di un parapetto, per poter scegliere i piani su cui è mostrato',
     'Set the Floor Plan Display, Show Projection, uncut and overhead lines or the cut line type of a mesh':

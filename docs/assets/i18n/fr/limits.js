@@ -53,6 +53,10 @@
         'Lister la lisse supérieure masquée d’un segment de garde-corps avec les autres composants du segment',
     'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
         'Conservez l’identifiant de la lisse supérieure, lu avec <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a>, avant de la masquer : <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> et <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> acceptent toujours cet identifiant.',
+    'Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, or the inner post model of a railing’s default segment':
+        'Définir les décalages haut et bas des panneaux et des ensembles de balustres d’un motif de garde-corps, son modèle de balustre ou le modèle de poteau intermédiaire du segment par défaut d’un garde-corps',
+    'For the inner post model, change the pattern of segment 0 with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): the default segment’s inner post model follows it. Nothing yet for the others.':
+        'Pour le modèle de poteau intermédiaire, modifiez le motif du segment 0 avec <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost) : le modèle de poteau intermédiaire du segment par défaut le suit. Rien pour l’instant pour les autres.',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
         'Désactiver la visibilité automatique par niveau d\'un garde-corps, pour pouvoir choisir les niveaux où il est affiché',
     'Set the Floor Plan Display, Show Projection, uncut and overhead lines or the cut line type of a mesh':

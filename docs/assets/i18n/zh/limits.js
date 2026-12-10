@@ -53,6 +53,10 @@
         '列出栏杆段中已隐藏的顶部扶手以及该段的其他构件',
     'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
         '在隐藏顶部扶手之前，用 <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> 记下它的 id：<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 和 <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> 仍然接受这个 id。',
+    'Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, or the inner post model of a railing’s default segment':
+        '设置栏杆图案中面板和栏杆柱组的顶部和底部偏移、其栏杆柱模型，或栏杆默认段的中间立柱模型',
+    'For the inner post model, change the pattern of segment 0 with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): the default segment’s inner post model follows it. Nothing yet for the others.':
+        '对于中间立柱模型，请用 <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> 更改段 0 的图案 (segments[].pattern.innerPost)：默认段的中间立柱模型会跟随它。其他项目暂无办法。',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
         '关闭栏杆的自动楼层可见性，以便设置它显示在哪些楼层',
     'Set the Floor Plan Display, Show Projection, uncut and overhead lines or the cut line type of a mesh':

@@ -53,6 +53,10 @@
         '手すりセグメントの非表示のトップレールを、セグメントの他の構成要素と一緒に一覧にする',
     'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
         'トップレールを非表示にする前に、<a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> でその id を控えておいてください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> と <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> はその id を引き続き受け付けます。',
+    'Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, or the inner post model of a railing’s default segment':
+        '手すりパターンのパネルと手すり子セットの上下オフセット、その手すり子モデル、または手すりのデフォルトセグメントの中間支柱モデルを設定する',
+    'For the inner post model, change the pattern of segment 0 with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): the default segment’s inner post model follows it. Nothing yet for the others.':
+        '中間支柱モデルは、<a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> でセグメント 0 のパターンを変更してください (segments[].pattern.innerPost)。デフォルトセグメントの中間支柱モデルはそれに従います。その他はまだ方法がありません。',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
         '手すりのフロア表示の自動設定をオフにして、表示するフロアを指定できるようにする',
     'Set the Floor Plan Display, Show Projection, uncut and overhead lines or the cut line type of a mesh':

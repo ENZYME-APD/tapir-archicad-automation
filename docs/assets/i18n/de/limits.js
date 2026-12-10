@@ -53,6 +53,10 @@
         'Den ausgeblendeten Handlauf oben eines Geländersegments mit den übrigen Bauteilen des Segments auflisten',
     'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
         'Merken Sie sich die ID des oberen Handlaufs aus <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a>, bevor Sie ihn ausblenden: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> und <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> nehmen diese ID weiterhin an.',
+    'Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, or the inner post model of a railing’s default segment':
+        'Die oberen und unteren Abstände der Füllungen und Stabsätze eines Geländermusters, sein Stabmodell oder das Modell der Zwischenpfosten des Standardsegments eines Geländers festlegen',
+    'For the inner post model, change the pattern of segment 0 with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): the default segment’s inner post model follows it. Nothing yet for the others.':
+        'Für das Zwischenpfostenmodell ändern Sie das Muster von Segment 0 mit <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): Das Zwischenpfostenmodell des Standardsegments folgt ihm. Für die übrigen noch nichts.',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
         'Die automatische Geschosssichtbarkeit eines Geländers ausschalten, damit sich die Geschosse festlegen lassen, auf denen es gezeigt wird',
     'Set the Floor Plan Display, Show Projection, uncut and overhead lines or the cut line type of a mesh':

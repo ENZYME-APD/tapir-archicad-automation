@@ -193,6 +193,13 @@
                             <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2572">#2572</a></td>
                         </tr>
                         <tr>
+                            <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, or the inner post model of a railing&rsquo;s default segment</td>
+                            <td data-label="Status" data-i18n-attrs="data-label"><span class="pill chg" data-i18n>Workaround</span></td>
+                            <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">For the inner post model, change the pattern of segment 0 with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): the default segment&rsquo;s inner post model follows it. Nothing yet for the others.</td>
+                            <td class="cell-wide evidence" data-label="Evidence" data-i18n-attrs="data-label">Archicad 30 INT build 3001, checked in Archicad: <code>ACAPI_Element_Change</code> with the field&rsquo;s mask bytes (Tapir&rsquo;s ModifyRailings and SetElementFields) and <code>ACAPI_Element_ChangeParameters</code> leave <code>API_RailingFrameData::zTopOffset</code> and <code>zBottomOffset</code> of <code>defPattern.defPanel</code> and <code>defPattern.defBalusterSet</code>, <code>defPattern.defBalusterSet.defBaluster</code> (<code>symbID</code> stays null, <code>horizontalPosition</code>) of a segment and of <code>API_RailingType::defSegment</code>, and <code>defSegment.defPattern.defInnerPost</code> as they were; a <code>RailingBalusterSet</code> changed as an element of its own (its <code>defBaluster</code>) is refused by <code>ACAPI_Element_Change</code>.</td>
+                            <td data-label="Issue" data-i18n-attrs="data-label"><a href="https://github.com/ENZYME-APD/tapir-archicad-automation/issues/2447">#2447</a></td>
+                        </tr>
+                        <tr>
                             <td class="cell-script" data-label="What people want" data-i18n data-i18n-attrs="data-label">Turn off the automatic story visibility of a railing, so the stories it is shown on can be set</td>
                             <td data-label="Status" data-i18n-attrs="data-label"><span class="pill ro" data-i18n>Not possible</span></td>
                             <td class="cell-wide" data-label="What to do instead" data-i18n data-i18n-attrs="data-label">Nothing yet</td>
