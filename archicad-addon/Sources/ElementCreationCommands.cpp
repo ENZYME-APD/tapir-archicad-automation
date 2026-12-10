@@ -1338,6 +1338,73 @@ GS::Optional<GS::UniString> ApplyZoneContourAndCoverFill (const GS::ObjectState&
     return {};
 }
 
+API_ElemTypeID GetElemTypeIdOfElement (const API_Element& element)
+{
+    const API_ElemTypeID typeId = GetElemTypeId (element.header);
+    if (typeId == API_ArcID && element.arc.whole) {
+        return API_CircleID;
+    }
+    return typeId;
+}
+
+GS::UniString ComparePolygonMemo (const API_ElementMemo& before, const API_ElementMemo& after, bool withMeshParts)
+{
+    const auto count = [] (GSConstHandle handle, size_t itemSize) -> Int32 {
+        return handle == nullptr ? 0 : static_cast<Int32> (BMGetHandleSize (handle) / itemSize);
+    };
+    const auto isNear = [] (double a, double b) { return std::fabs (a - b) <= 1e-6; };
+    const Int32 nEnds = count (reinterpret_cast<GSConstHandle> (before.pends), sizeof (Int32));
+    if (nEnds != count (reinterpret_cast<GSConstHandle> (after.pends), sizeof (Int32)) ||
+        count (reinterpret_cast<GSConstHandle> (before.parcs), sizeof (API_PolyArc)) != count (reinterpret_cast<GSConstHandle> (after.parcs), sizeof (API_PolyArc))) {
+        return "its polygon";
+    }
+    const Int32 nCoordsBefore = count (reinterpret_cast<GSConstHandle> (before.coords), sizeof (API_Coord));
+    const Int32 nCoordsAfter = count (reinterpret_cast<GSConstHandle> (after.coords), sizeof (API_Coord));
+    const bool withZ = withMeshParts && before.meshPolyZ != nullptr;
+    if (withZ && after.meshPolyZ == nullptr) {
+        return "the heights of its corners";
+    }
+    for (Int32 j = 1; j < nEnds; ++j) {
+        const Int32 first = (*before.pends)[j - 1] + 1;
+        const Int32 last = (*before.pends)[j];
+        if ((*after.pends)[j - 1] + 1 != first || (*after.pends)[j] != last || last >= nCoordsBefore || last >= nCoordsAfter) {
+            return "its polygon";
+        }
+        const Int32 n = last - first; // corners without the closing point
+        bool same = n <= 0;
+        for (Int32 k = 0; !same && k < n; ++k) {
+            same = true;
+            for (Int32 i = 0; same && i < n; ++i) {
+                const API_Coord& b = (*before.coords)[first + i];
+                const API_Coord& a = (*after.coords)[first + (i + k) % n];
+                same = isNear (b.x, a.x) && isNear (b.y, a.y) &&
+                    (!withZ || isNear ((*before.meshPolyZ)[first + i], (*after.meshPolyZ)[first + (i + k) % n]));
+            }
+        }
+        if (!same) {
+            return withZ ? "its polygon or the heights of its corners" : "its polygon";
+        }
+    }
+    if (withMeshParts) {
+        const Int32 nLevel = count (reinterpret_cast<GSConstHandle> (before.meshLevelCoords), sizeof (API_MeshLevelCoord));
+        const Int32 nLevelEnds = count (reinterpret_cast<GSConstHandle> (before.meshLevelEnds), sizeof (Int32));
+        bool same = nLevel == count (reinterpret_cast<GSConstHandle> (after.meshLevelCoords), sizeof (API_MeshLevelCoord)) &&
+            nLevelEnds == count (reinterpret_cast<GSConstHandle> (after.meshLevelEnds), sizeof (Int32));
+        for (Int32 i = 0; same && i < nLevelEnds; ++i) {
+            same = (*before.meshLevelEnds)[i] == (*after.meshLevelEnds)[i];
+        }
+        for (Int32 i = 0; same && i < nLevel; ++i) {
+            const API_Coord3D& b = (*before.meshLevelCoords)[i].c;
+            const API_Coord3D& a = (*after.meshLevelCoords)[i].c;
+            same = isNear (b.x, a.x) && isNear (b.y, a.y) && isNear (b.z, a.z);
+        }
+        if (!same) {
+            return "its level lines";
+        }
+    }
+    return {};
+}
+
 GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, const GS::ObjectState& details)
 {
     GS::ObjectState coverFill;
@@ -1389,7 +1456,7 @@ GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, cons
     if (list.IsEmpty ()) {
         return {};
     }
-    return "Archicad did not apply " + list + " to the zone. The other details given were applied.";
+    return "Archicad did not apply " + list + " to the zone.";
 }
 
 void AddZoneSurface (const API_ZoneType& zone, GS::ObjectState& details)
@@ -2612,6 +2679,8 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
                 continue;
             }
 
+            // The zone as it was, to put it back when Archicad does not keep a cover fill origin or angle.
+            const API_Element original = element;
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             auto settingsError = ApplyZoneSettings (item, element, mask);
@@ -2653,6 +2722,13 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
                 memoMask = APIMemoMask_Polygon;
             }
 
+            API_ElementMemo originalMemo = {};
+            const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
+            if (memoMask != 0 && ACAPI_Element_GetMemo (element.header.guid, &originalMemo, memoMask) != NoError) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Failed to read the polygon of the zone before the change, so nothing was changed."));
+                continue;
+            }
+
             err = ACAPI_Element_Change (&element, &mask, memoMask != 0 ? &memo : nullptr, memoMask, true);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, geometry != nullptr ? "Failed to modify the zone or to change its polygon." : "Failed to modify the zone."));
@@ -2669,7 +2745,10 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
             }
             const GS::Optional<GS::UniString> unappliedError = GetUnappliedZoneSettings (element.header.guid, item);
             if (unappliedError.HasValue ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError));
+                const GS::UniString notPutBack = PutElementBack (original, mask, memoMask != 0 ? &originalMemo : nullptr, memoMask,
+                    [] (const API_Element& before, const API_Element& after) { return CompareTypeBytes (before, after, sizeof (API_ZoneType)); },
+                    [] (const API_ElementMemo& before, const API_ElementMemo& after) { return ComparePolygonMemo (before, after, false); });
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError + (notPutBack.IsEmpty () ? GS::UniString (" The zone was put back as it was.") : " The zone was not put back as it was: " + notPutBack + ".")));
                 continue;
             }
 
@@ -3481,6 +3560,9 @@ GS::ObjectState ModifyPolylinesCommand::Execute (const GS::ObjectState& paramete
     return response;
 }
 
+// Shorter than this a line, or smaller a radius, is no element (CreateLineElements, CreateArcs, CreateCircles).
+static constexpr double DegenerateLengthTolerance = 1e-6;
+
 CreateLineElementsCommand::CreateLineElementsCommand () :
     CreateElementsCommandBase ("CreateLineElements", API_LineID, "linesData")
 {
@@ -3496,7 +3578,7 @@ GS::Optional<GS::UniString> CreateLineElementsCommand::GetInputParametersSchema 
             "description": "Array of data to create Lines.",
             "items": {
                 "type": "object",
-                "description": "The parameters of the new Line.",
+                "description": "The parameters of the new Line. A line whose begCoordinate and endCoordinate are the same point is refused.",
                 "properties": {
                     "favoriteName": {
                         "type": "string",
@@ -3559,6 +3641,10 @@ GS::Optional<GS::ObjectState> CreateLineElementsCommand::SetTypeSpecificParamete
     GS::ObjectState endCoordinate;
     parameters.Get ("endCoordinate", endCoordinate);
     element.line.endC = Get2DCoordinateFromObjectState (endCoordinate);
+    // Archicad (26 and 30, at least) creates a line whose ends coincide: it is refused here.
+    if (std::hypot (element.line.endC.x - element.line.begC.x, element.line.endC.y - element.line.begC.y) < DegenerateLengthTolerance) {
+        return CreateErrorResponse (APIERR_BADPARS, "The line was not created: begCoordinate and endCoordinate are the same point.");
+    }
 
     const GS::Optional<GS::ObjectState> settingsError = SetLineFamilySettingsParameters (parameters, element.line.linePen, element.line.ltypeInd, element.line.roomSeparator, element.line.determination);
     if (settingsError.HasValue ()) {
@@ -3613,7 +3699,8 @@ GS::Optional<GS::UniString> CreateArcsCommand::GetInputParametersSchema () const
                         "$ref": "#/Coordinate2D"
                     },
                     "radius": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Radius of the arc; an arc of radius 0 or less is refused."
                     },
                     "begAngle": {
                         "type": "number",
@@ -3672,6 +3759,10 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
     element.arc.origC = Get2DCoordinateFromObjectState (origin);
 
     parameters.Get ("radius", element.arc.r);
+    // Archicad (26 and 30, at least) creates an arc of radius 0 or less: it is refused here.
+    if (element.arc.r < DegenerateLengthTolerance) {
+        return CreateErrorResponse (APIERR_BADPARS, "The arc was not created: radius must be greater than 0.");
+    }
     element.arc.angle = 0.0;
     element.arc.ratio = 1.0;
     parameters.Get ("angle", element.arc.angle);
@@ -3736,7 +3827,8 @@ GS::Optional<GS::UniString> CreateCirclesCommand::GetInputParametersSchema () co
                         "$ref": "#/Coordinate2D"
                     },
                     "radius": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Radius of the circle; a circle of radius 0 or less is refused."
                     },)") + LineFamilySettingsSchemaProperties +R"(
                 },
                 "additionalProperties": false,
@@ -3772,6 +3864,10 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     element.circle.origC = Get2DCoordinateFromObjectState (origin);
 
     parameters.Get ("radius", element.circle.r);
+    // Archicad (26 and 30, at least) creates a circle of radius 0 or less: it is refused here.
+    if (element.circle.r < DegenerateLengthTolerance) {
+        return CreateErrorResponse (APIERR_BADPARS, "The circle was not created: radius must be greater than 0.");
+    }
     element.circle.angle = 0.0;
     element.circle.ratio = 1.0;
 

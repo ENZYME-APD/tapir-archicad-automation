@@ -1937,6 +1937,14 @@ static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& paramete
         if (skipSubElemObjects && subElemObjectChecker.IsSubElemObject (parentGuid)) {
             continue;
         }
+        // Archicad can list the circles among the arcs as well (GetElemTypeIdOfElement): they are Circles.
+        if (elemType == API_ArcID) {
+            API_Element arc = {};
+            arc.header.guid = elemGuid;
+            if (ACAPI_Element_Get (&arc) == NoError && GetElemTypeIdOfElement (arc) == API_CircleID) {
+                continue;
+            }
+        }
         if (!listedGuids.Contains (parentGuid)) {
             listedGuids.Add (parentGuid);
         }
@@ -5132,7 +5140,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             continue;
         }
 
-        const API_ElemTypeID typeID = GetElemTypeId (elem.header);
+        const API_ElemTypeID typeID = GetElemTypeIdOfElement (elem);
 
         if (!matchesFilter (elem.header)) {
             // A listed element keeps its place in the response, so the entries still line up with 'elements'.
@@ -7231,6 +7239,8 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             // The header before the details are applied: a refusal is explained from the layer the
             // element is on, and from the requested layerIndex only as the target.
             const API_Elem_Head currentHead = elem.header;
+            // The element as it was, to put a zone back when Archicad does not keep its cover fill origin or angle.
+            const API_Element originalElem = elem;
 
             const GS::ObjectState* details = elementWithDetails.Get ("details");
             if (details == nullptr) {
@@ -7374,7 +7384,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         if (typeSpecificDetails->Get ("ratio", elem.arc.ratio)) {
                             ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, ratio);
                         }
-                        if (GetElemTypeId (elem.header) == API_ArcID) {
+                        if (GetElemTypeIdOfElement (elem) == API_ArcID) {
                             if (typeSpecificDetails->Get ("begAngle", elem.arc.begAng)) {
                                 ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, begAng);
                             }
@@ -7397,7 +7407,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                             continue;
                         }
                         if (requestedLineCategory.HasValue ()) ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, determination);
-                        if (GetElemTypeId (elem.header) == API_CircleID &&
+                        if (GetElemTypeIdOfElement (elem) == API_CircleID &&
                             (typeSpecificDetails->Contains ("startArrow") || typeSpecificDetails->Contains ("endArrow") || typeSpecificDetails->Contains ("linkedArrowAttributes"))) {
                             ACAPI_DisposeElemMemoHdls (&clipMemo);
                             executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "A Circle has no ends, so it takes no startArrow, endArrow or linkedArrowAttributes."));
@@ -7953,6 +7963,18 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             // failed id write leaves the element untouched.
             GS::UniString id;
             const bool hasId = details->Get ("id", id);
+            GS::UniString originalId;
+            // A zone is put back if Archicad does not apply its cover fill or story link, so
+            // what is needed for that is read before anything is written.
+            const bool isZone = GetElemTypeId (elem.header) == API_ZoneID;
+            API_ElementMemo originalMemo = {};
+            const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
+            if (isZone && ((hasId && GetElementId (elem.header.guid, originalId) != NoError) ||
+                           (hasMemoChanges && ACAPI_Element_GetMemo (elem.header.guid, &originalMemo, memoMask) != NoError))) {
+                ACAPI_DisposeElemMemoHdls (&clipMemo);
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The Element ID or the polygon of the zone could not be read, so nothing was changed"));
+                continue;
+            }
             if (hasId) {
                 err = ChangeElementId (elem.header.guid, id);
                 if (err != NoError) {
@@ -7999,7 +8021,14 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     // A cover fill origin or angle (#3409) or a home story link (#3773) Archicad did not keep.
                     const GS::Optional<GS::UniString> unappliedError = GetUnappliedZoneSettings (elem.header.guid, *typeSpecificDetails);
                     if (unappliedError.HasValue ()) {
-                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError));
+                        GS::UniString notPutBack = PutElementBack (originalElem, mask, hasMemoChanges ? &originalMemo : nullptr, memoMask,
+                            [] (const API_Element& before, const API_Element& after) { return CompareTypeBytes (before, after, sizeof (API_ZoneType)); },
+                            [] (const API_ElementMemo& before, const API_ElementMemo& after) { return ComparePolygonMemo (before, after, false); });
+                        GS::UniString idBack;
+                        if (hasId && (ChangeElementId (elem.header.guid, originalId) != NoError || GetElementId (elem.header.guid, idBack) != NoError || idBack != originalId) && notPutBack.IsEmpty ()) {
+                            notPutBack = "its Element ID could not be put back";
+                        }
+                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError + (notPutBack.IsEmpty () ? GS::UniString (" The zone was put back as it was.") : " The zone was not put back as it was: " + notPutBack + ".")));
                         continue;
                     }
                 }
