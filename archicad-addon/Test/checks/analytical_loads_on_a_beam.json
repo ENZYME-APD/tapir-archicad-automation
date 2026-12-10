@@ -1,5 +1,5 @@
 {
-  "title": "CreateAnalyticalLoads puts a point and an edge load on a beam's curve member without Archicad exiting (#3650), GetAnalyticalLoads reads them back, an edge load's curve is refused on an Edge part (#3651), and both fail on bad input",
+  "title": "CreateAnalyticalLoads puts a point and an edge load on a beam's curve member on the beam's layer without Archicad exiting, and refuses a layerIndex that is another layer (#3650), GetAnalyticalLoads reads them back with their layer, an edge load's curve is refused on an Edge part (#3651), and both fail on bad input",
   "minTapir": "2.2.1",
   "minArchicad": "27",
   "requiresEmpty": ["Wall", "Slab", "Stair", "Roof", "Zone", "Beam", "Column"],
@@ -32,12 +32,34 @@
       }
     },
     {
+      "id": "a layer for the beam",
+      "command": "CreateLayers",
+      "creates": false,
+      "params": {
+        "layerDataArray": [ { "name": "Tapir check loads beam layer", "isHidden": false, "isLocked": false } ]
+      },
+      "save": { "layer": "attributeIds[0].attributeId.guid" },
+      "expect": [
+        { "path": "attributeIds[0].attributeId.guid", "exists": true, "name": "layer created" }
+      ]
+    },
+    {
+      "id": "the layer's index",
+      "command": "GetLayers",
+      "creates": false,
+      "params": { "attributeIds": [ { "attributeId": { "guid": "${layer}" } } ] },
+      "save": { "layerIndex": "layers[0].index" },
+      "expect": [
+        { "path": "layers[0].index", "gt": 1, "name": "the check's layer has an index, not the Archicad layer" }
+      ]
+    },
+    {
       "id": "beam",
       "command": "CreateBeams",
       "params": {
         "beamsData": [
           { "begCoordinate": { "x": 700.0, "y": 700.0 }, "endCoordinate": { "x": 706.0, "y": 700.0 }, "zCoordinate": 3.0,
-            "width": 0.3, "height": 0.5, "isWidthAndHeightLinked": false, "anchorPoint": "TopCenter" }
+            "width": 0.3, "height": 0.5, "isWidthAndHeightLinked": false, "anchorPoint": "TopCenter", "layerIndex": "${layerIndex}" }
         ]
       },
       "save": {
@@ -91,11 +113,12 @@
       }
     },
     {
-      "id": "[point load on the start vertex]",
+      "id": "[point load on the start vertex, with layerIndex the beam's layer]",
       "command": "CreateAnalyticalLoads",
       "params": {
         "loads": [
           {
+            "layerIndex": "${layerIndex}",
             "pointLoad": {
               "loadSettings": {
                 "loadCaseId": { "guid": "${case}" },
@@ -117,7 +140,33 @@
       ]
     },
     {
-      "id": "[trapezoid edge load on the edge]",
+      "id": "[point load with layerIndex another layer: refused, Archicad keeps a load on its member's layer]",
+      "command": "CreateAnalyticalLoads",
+      "creates": false,
+      "params": {
+        "loads": [
+          {
+            "layerIndex": 1,
+            "pointLoad": {
+              "loadSettings": {
+                "loadCaseId": { "guid": "${case}" },
+                "loadForceType": "Force",
+                "coordinateSystemType": "Global",
+                "xValue": 0.0, "yValue": 0.0, "zValue": -10000.0
+              },
+              "loadedMemberPartRef": { "elemGuid": { "guid": "${beam}" }, "partRefType": "EndVertex" }
+            }
+          }
+        ]
+      },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one item per load" },
+        { "path": "elements[0].elementId", "exists": false, "name": "no load created" },
+        { "path": "elements[0].error.message", "contains": "Leave layerIndex out or pass ${layerIndex}", "name": "error item naming the beam's layer" }
+      ]
+    },
+    {
+      "id": "[trapezoid edge load on the edge, without layerIndex: on the beam's layer]",
       "command": "CreateAnalyticalLoads",
       "params": {
         "loads": [
@@ -151,6 +200,7 @@
       "params": {
         "loads": [
           {
+            "layerIndex": "${layerIndex}",
             "edgeLoad": {
               "loadSettings": {
                 "loadCaseId": { "guid": "${case}" },
@@ -199,6 +249,7 @@
       },
       "expect": [
         { "path": "loads", "len": 3, "name": "one item per element" },
+        { "path": "loads[0].layerIndex", "eq": "${layerIndex}", "name": "point load: on the beam's layer it was given" },
         { "path": "loads[0].pointLoad.loadSettings.loadCaseId.guid", "eq": "${case}", "name": "point load: in the load case" },
         { "path": "loads[0].pointLoad.loadSettings.loadForceType", "eq": "Force" },
         { "path": "loads[0].pointLoad.loadSettings.coordinateSystemType", "eq": "Global" },
@@ -210,6 +261,7 @@
         { "expr": "${pointX} - ${begX}", "approx": 0.0, "tol": 0.001, "name": "point load at the start node (x)" },
         { "expr": "${pointY} - ${begY}", "approx": 0.0, "tol": 0.001, "name": "point load at the start node (y)" },
         { "expr": "${pointZ} - ${begZ}", "approx": 0.0, "tol": 0.001, "name": "point load at the start node (z)" },
+        { "path": "loads[1].layerIndex", "eq": "${layerIndex}", "name": "edge load: on the beam's layer" },
         { "path": "loads[1].edgeLoad.loadSettings.loadCaseId.guid", "eq": "${case}", "name": "edge load: in the load case" },
         { "path": "loads[1].edgeLoad.loadSettings.loadDistributionType", "eq": "Trapezoid" },
         { "path": "loads[1].edgeLoad.loadSettings.startValue.z", "approx": -5000.0 },
@@ -228,6 +280,7 @@
       "params": {
         "loads": [
           {
+            "layerIndex": "${layerIndex}",
             "pointLoad": {
               "loadSettings": {
                 "loadCaseId": { "guid": "00000000-0000-0000-0000-000000000000" },
@@ -251,6 +304,7 @@
     { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${edgeLoad}" } } ] } },
     { "command": "DeleteElements", "params": { "elements": [ { "elementId": { "guid": "${beam}" } } ] } },
     { "command": "DeleteAnalyticalLoadCases", "params": { "loadCaseIds": [ { "loadCaseId": { "guid": "${case}" } } ] } },
-    { "command": "DeleteAnalyticalLoadGroups", "params": { "loadGroupIds": [ { "loadGroupId": { "guid": "${group}" } } ] } }
+    { "command": "DeleteAnalyticalLoadGroups", "params": { "loadGroupIds": [ { "loadGroupId": { "guid": "${group}" } } ] } },
+    { "command": "DeleteAttributes", "params": { "attributesToDelete": [ { "attributeType": "Layer", "attributeId": { "attributeId": { "guid": "${layer}" } } } ] } }
   ]
 }

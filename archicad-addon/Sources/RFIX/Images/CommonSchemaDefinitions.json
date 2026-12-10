@@ -30089,6 +30089,10 @@
     "AnalyticalSurfaceLoadDetails": {
         "type": "object",
         "properties": {
+            "layerIndex": {
+                "type": "integer",
+                "description": "The layer attribute index of the load: the layer of its loaded member, where Archicad puts it."
+            },
             "surfaceLoad": {
                 "$ref": "#/AnalyticalSurfaceLoad"
             },
@@ -30101,6 +30105,7 @@
         },
         "additionalProperties": false,
         "required": [
+            "layerIndex",
             "surfaceLoad",
             "customData",
             "geometry"
@@ -30109,6 +30114,10 @@
     "AnalyticalEdgeLoadDetails": {
         "type": "object",
         "properties": {
+            "layerIndex": {
+                "type": "integer",
+                "description": "The layer attribute index of the load: the layer of its loaded member, where Archicad puts it."
+            },
             "edgeLoad": {
                 "$ref": "#/AnalyticalEdgeLoad"
             },
@@ -30121,6 +30130,7 @@
         },
         "additionalProperties": false,
         "required": [
+            "layerIndex",
             "edgeLoad",
             "customData",
             "geometry"
@@ -30129,6 +30139,10 @@
     "AnalyticalPointLoadDetails": {
         "type": "object",
         "properties": {
+            "layerIndex": {
+                "type": "integer",
+                "description": "The layer attribute index of the load: the layer of its loaded member, where Archicad puts it."
+            },
             "pointLoad": {
                 "$ref": "#/AnalyticalPointLoad"
             },
@@ -30138,6 +30152,7 @@
         },
         "additionalProperties": false,
         "required": [
+            "layerIndex",
             "pointLoad",
             "geometry"
         ]

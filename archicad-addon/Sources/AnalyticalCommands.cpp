@@ -1630,6 +1630,7 @@ GS::ObjectState GetAnalyticalLoadOfElement (const API_Guid& amGuid, const API_Gu
         }
         return GS::ObjectState (
             "pointLoad", CreateAnalyticalPointLoadObjectState (pointLoad),
+            "layerIndex", GetAttributeIndex (element.header.layer),
             "geometry", GS::ObjectState ("coordinate", Create3DCoordinateObjectState (geometry.coordinate)));
     }
 
@@ -1670,6 +1671,7 @@ GS::ObjectState GetAnalyticalLoadOfElement (const API_Guid& amGuid, const API_Gu
         AddAnalyticalCurves (geometryOS, "curve", geometry.curve);
         return GS::ObjectState (
             "edgeLoad", CreateAnalyticalEdgeLoadObjectState (edgeLoad),
+            "layerIndex", GetAttributeIndex (element.header.layer),
             "customData", customDataOS,
             "geometry", geometryOS);
     }
@@ -1698,6 +1700,7 @@ GS::ObjectState GetAnalyticalLoadOfElement (const API_Guid& amGuid, const API_Gu
     AddAnalyticalCurves (geometryOS, "contour", geometry.contour);
     return GS::ObjectState (
         "surfaceLoad", CreateAnalyticalSurfaceLoadObjectState (surfaceLoad),
+            "layerIndex", GetAttributeIndex (element.header.layer),
         "customData", customDataOS,
         "geometry", geometryOS);
 }
@@ -1759,13 +1762,17 @@ private:
 
 // Creates one load element as the DevKit's StructuralAnalyticalModel_Test does: setElement fills the element
 // from the load (the SetElementFrom* functions set the type and the external element data), then the header
-// gets the type, the Archicad layer and the Existing renovation status. The tool defaults are not read:
-// ACAPI_Element_GetDefaults of a point load itself made Archicad exit with an access violation (a null read
-// in VBElemAMPlugin.dll under AnalyticalModelAPI_Impl.dll) in Archicad 29 and 30, with or without a memo,
-// before any load was created (#3650). Only a load on a custom part (CustomEdge, CustomSurface) gets a memo,
-// a new one that setMemo fills with its custom data; any other load is created without a memo.
+// gets the type, the layer and the Existing renovation status. The element is not started from the tool
+// defaults: ACAPI_Element_GetDefaults of the point, edge and surface load classes makes Archicad exit with
+// an access violation (a null read in VBElemAMPlugin.dll under AnalyticalModelAPI_Impl.dll) in Archicad 29
+// and 30, with or without a memo and also on an element filled first as the example fills it (#3650).
+// Archicad puts a load on the layer of its loaded member whatever header.layer says, and keeps it there
+// (SetDetailsOfElements cannot move it), so the header gets the member's layer, and a layerIndex that is
+// another layer is refused instead of being dropped silently. Only a load on a custom part (CustomEdge,
+// CustomSurface) gets a memo, a new one that setMemo fills with its custom data; any other load is created
+// without a memo.
 template <typename SetElement, typename SetMemo>
-GS::ObjectState CreateAnalyticalLoadElement (const API_Guid& classID, const char* typeName, const SetElement& setElement, bool hasCustomData, const SetMemo& setMemo)
+GS::ObjectState CreateAnalyticalLoadElement (const GS::ObjectState& itemOS, const API_Guid& memberGuid, const API_Guid& classID, const char* typeName, const SetElement& setElement, bool hasCustomData, const SetMemo& setMemo)
 {
     API_Element element = {};
     API_ElementMemo memo = {};
@@ -1776,9 +1783,22 @@ GS::ObjectState CreateAnalyticalLoadElement (const API_Guid& classID, const char
         return CreateErrorResponse (err, GS::UniString::Printf ("Failed to fill the %s element.", typeName));
     }
     element.header.type = API_ElemType (classID);
-    element.header.layer = ACAPI_CreateAttributeIndex (1);
     element.header.renovationStatus = API_ExistingStatus;
     element.header.renovationFilterGuid = APINULLGuid;
+    API_Elem_Head memberHead = {};
+    memberHead.guid = memberGuid;
+    err = ACAPI_Element_GetHeader (&memberHead);
+    if (err != NoError) {
+        return CreateErrorResponse (err, GS::UniString::Printf ("Failed to get the loaded member of the %s.", typeName));
+    }
+    const Int32 memberLayer = GetAttributeIndex (memberHead.layer);
+    Int32 layerIndex = 0;
+    if (itemOS.Get ("layerIndex", layerIndex) && layerIndex != memberLayer) {
+        return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf (
+            "The %s was not created: Archicad puts an analytical load on the layer of its loaded member (layer %d) and keeps it there, so layerIndex %d cannot be applied. Leave layerIndex out or pass %d.",
+            typeName, static_cast<int> (memberLayer), static_cast<int> (layerIndex), static_cast<int> (memberLayer)));
+    }
+    element.header.layer = memberHead.layer;
     if (hasCustomData) {
         err = setMemo (memo);
         if (err != NoError) {
@@ -1823,7 +1843,7 @@ GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS, const Analy
         if (error.HasValue ()) {
             return *error;
         }
-        return CreateAnalyticalLoadElement (API_AnalyticalPointLoadID, "analytical point load",
+        return CreateAnalyticalLoadElement (itemOS, pointLoad.loadedMemberPartRef.elemGuid, API_AnalyticalPointLoadID, "analytical point load",
             [&] (API_Element& element) { return TAPIR_SetElementFromPointLoad (pointLoad, element); },
             false, [] (API_ElementMemo&) -> GSErrCode { return NoError; });
     }
@@ -1868,7 +1888,7 @@ GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS, const Analy
                 return *error;
             }
         }
-        return CreateAnalyticalLoadElement (API_AnalyticalEdgeLoadID, "analytical edge load",
+        return CreateAnalyticalLoadElement (itemOS, edgeLoad.loadedMemberPartRef.elemGuid, API_AnalyticalEdgeLoadID, "analytical edge load",
             [&] (API_Element& element) { return TAPIR_SetElementFromEdgeLoad (edgeLoad, element); },
             isCustomEdge,
             [&] (API_ElementMemo& memo) { return TAPIR_SetMemoFromEdgeLoadCustomData (customData, memo); });
@@ -1893,7 +1913,7 @@ GS::ObjectState CreateAnalyticalLoad (const GS::ObjectState& itemOS, const Analy
             return *error;
         }
     }
-    return CreateAnalyticalLoadElement (API_AnalyticalSurfaceLoadID, "analytical surface load",
+    return CreateAnalyticalLoadElement (itemOS, surfaceLoad.loadedMemberPartRef.elemGuid, API_AnalyticalSurfaceLoadID, "analytical surface load",
         [&] (API_Element& element) { return TAPIR_SetElementFromSurfaceLoad (surfaceLoad, element); },
         isCustomSurface,
         [&] (API_ElementMemo& memo) { return TAPIR_SetMemoFromSurfaceLoadCustomData (customData, memo); });
@@ -5652,13 +5672,18 @@ GS::Optional<GS::UniString> CreateAnalyticalLoadsCommand::GetInputParametersSche
         "properties": {
             "loads": {
                 "type": "array",
-                "description": "The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created as the DevKit's example creates loads, on the Archicad layer and not from the defaults of its tool, whose reading made Archicad exit (#3650). An edge load on a CustomEdge part needs the curve and a surface load on a CustomSurface part the contour it is applied on, in customData. A load on any other part follows the member's own edge or surface and is created without custom data (#3650), so a curve or contour given for it is refused (an error item).",
+                "description": "The loads to create, as GetAnalyticalLoads returns them without their geometry. Each is created as the DevKit's example creates loads, not from the defaults of its tool, whose reading makes Archicad exit (#3650). Archicad puts a load on the layer of its loaded member and keeps it there, whatever layer it is given. An edge load on a CustomEdge part needs the curve and a surface load on a CustomSurface part the contour it is applied on, in customData. A load on any other part follows the member's own edge or surface and is created without custom data (#3650), so a curve or contour given for it is refused (an error item).",
                 "items": {
                     "type": "object",
                     "oneOf": [
                         {
                             "type": "object",
                             "properties": {
+                                "layerIndex": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Optional layer attribute index of the new load. Archicad puts a load on the layer of its loaded member and keeps it there, so only that layer is accepted; another one is refused (an error item, no load created). When omitted, the load is on its member's layer."
+                                },
                                 "pointLoad": {
                                     "$ref": "#/AnalyticalPointLoad"
                                 }
@@ -5671,6 +5696,11 @@ GS::Optional<GS::UniString> CreateAnalyticalLoadsCommand::GetInputParametersSche
                         {
                             "type": "object",
                             "properties": {
+                                "layerIndex": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Optional layer attribute index of the new load. Archicad puts a load on the layer of its loaded member and keeps it there, so only that layer is accepted; another one is refused (an error item, no load created). When omitted, the load is on its member's layer."
+                                },
                                 "edgeLoad": {
                                     "$ref": "#/AnalyticalEdgeLoad"
                                 },
@@ -5686,6 +5716,11 @@ GS::Optional<GS::UniString> CreateAnalyticalLoadsCommand::GetInputParametersSche
                         {
                             "type": "object",
                             "properties": {
+                                "layerIndex": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Optional layer attribute index of the new load. Archicad puts a load on the layer of its loaded member and keeps it there, so only that layer is accepted; another one is refused (an error item, no load created). When omitted, the load is on its member's layer."
+                                },
                                 "surfaceLoad": {
                                     "$ref": "#/AnalyticalSurfaceLoad"
                                 },
