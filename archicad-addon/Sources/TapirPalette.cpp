@@ -650,13 +650,14 @@ TapirPalette::TapirPalette ()
     , scriptManagerButton (GetReference (), ID_PALETTE_SCRIPTMANAGER_BUTTON)
     , editButton (GetReference (), ID_PALETTE_EDIT_BUTTON)
     , progressTextItem (GetReference (), ID_PALETTE_PROGRESS_TEXT)
-    , progressRingItem (GetReference (), ID_PALETTE_PROGRESS_RING)
+    , progressStopItem (GetReference (), ID_PALETTE_PROGRESS_RING)
 {
     Attach (*this);
     AttachToAllItems (*this);
     AttachProgressDrawer ();
-    // Like the pop-ups of Archicad's Info Box: the name from the left, with the item's mark (running or not) before it
-    scriptSelectionPopUp.SetButtonType (UC::Popup::IconText);
+    // Like the pop-ups of Archicad's Info Box: the name from the left. The open list has each item's mark (running
+    // or not) before the name; the closed pop-up shows the name alone, as Run turns into Stop while it runs.
+    scriptSelectionPopUp.SetButtonType (UC::Popup::TextOnly);
     scriptSelectionPopUp.SetTextAlignment (UC::Popup::LeftAligned);
 
     paletteState.Load ();
@@ -948,8 +949,8 @@ GS::UniString TapirPalette::GetScriptWebUrl (const PopUpItemData& popUpItemData)
 
 void TapirPalette::ButtonClicked (const DG::ButtonClickEvent& ev)
 {
-    // A click on the ring or the Stop button waited in the queue while the command ran and arrives now, on the Run
-    // button or the star under it: not a click on those (#2193).
+    // A click on the Stop button waited in the queue while the command ran and arrives now, on the Run button under
+    // it: not a click on Run (#2193).
     if ((ev.GetSource () == &runScriptButton || ev.GetSource () == &favouriteButton) && IsJustAfterCommandProgress ()) {
         return;
     }
@@ -1009,7 +1010,7 @@ void TapirPalette::SetFavouriteButtonIcon ()
     const GS::Ref<PopUpItemData> selectedScript = GetSelectedScript ();
     const bool isFavourite = selectedScript != nullptr && IsFavouriteScript (*selectedScript);
     favouriteButton.SetIcon (DG::Icon (ACAPI_GetOwnResModule (), isFavourite ? ID_STARFILLED_BUTTON_ICON : ID_STAR_BUTTON_ICON));
-    if (selectedScript != nullptr) {
+    if (selectedScript != nullptr && !progress.displayed) {   // disabled while the spinner shows
         favouriteButton.Enable ();
     } else {
         favouriteButton.Disable ();

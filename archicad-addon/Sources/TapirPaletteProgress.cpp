@@ -1,6 +1,8 @@
-// The Tapir Palette's display of a running command's progress (CommandProgress, #2193): a ring with the percentage
-// over the Run button, what runs over the script pop-up, and a red Stop button over the star. A command keeps
-// Archicad's main thread, so every change is repainted at once (DG::UserItem::Redraw with displayImmediately).
+// The Tapir Palette's spinner (#2193): shows whenever Archicad works through Tapir. The text over the script pop-up
+// says what runs and has a spinning ring at its right end; a red Stop button takes the Run button's place while what
+// runs can be stopped. Nothing else moves. While a command keeps Archicad's main thread, the command's
+// CommandProgress::Step repaints the palette at once (DG::UserItem::Redraw with displayImmediately); between commands
+// a timer turns the ring, and ends the spinner a moment after the last command.
 
 #include "TapirPalette.hpp"
 #include "DGNativeContexts.hpp"
@@ -9,6 +11,13 @@
 
 #include <algorithm>
 #include <cmath>
+
+#if defined (WINDOWS)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 namespace {
 
@@ -19,9 +28,18 @@ struct Rgb {
 constexpr Rgb RingTrackColor { 196, 214, 202 };
 constexpr Rgb RingColor { 31, 157, 85 };       // Tapir green
 constexpr Rgb StopColor { 211, 59, 47 };
+constexpr Rgb StoppedColor { 160, 164, 170 };  // the Stop button once clicked
 constexpr Rgb TextColor { 120, 124, 130 };     // readable on the light and the dark palette
 
 constexpr double Pi = 3.14159265358979323846;
+constexpr double TurnsPerSecond = 1.0;
+constexpr float  RingRadius = 6.5f;
+constexpr float  RingRight = 12.0f;            // from the ring's centre to the text item's right edge
+
+// The ring turns this often between commands, and Step repaints at most this often (CommandProgress).
+constexpr std::chrono::milliseconds TickInterval (33);
+// The spinner stays this long after a command, so the next command of a chain finds it still there.
+constexpr std::chrono::milliseconds GraceTime (1200);
 
 void DrawArc (NewDisplay::NativeContext& context, float cx, float cy, float radius, double startTurn, double turns)
 {
@@ -49,9 +67,19 @@ TE::Font PaletteFont (double size, Int32 style)
     return font;
 }
 
+#if defined (WINDOWS)
+UINT_PTR progressTimer = 0;
+
+VOID CALLBACK ProgressTimerProc (HWND, UINT, UINT_PTR, DWORD)
+{
+    TapirPalette::TickProgress ();
+}
+#endif
+
 }
 
-class TapirPalette::ProgressDrawer : public DG::UserItemObserver
+class TapirPalette::ProgressDrawer : public DG::UserItemObserver,
+    public DG::PanelObserver
 {
 public:
     explicit ProgressDrawer (TapirPalette& palette) : palette (palette) {}
@@ -59,76 +87,72 @@ public:
 protected:
     virtual void UserItemUpdate (const DG::UserItemUpdateEvent& ev) override
     {
-        // A running command's progress covers the script's while the command runs.
-        const CommandProgressState& state = palette.commandProgress.shown ? palette.commandProgress : palette.scriptProgress;
         NewDisplay::UserItemUpdateNativeContext context (ev);
-        if (ev.GetSource () == &palette.progressTextItem) {
-            const float width = palette.progressTextItem.GetClientWidth ();
-            const float height = palette.progressTextItem.GetClientHeight ();
-            context.SetForeColor (TextColor.r, TextColor.g, TextColor.b);
-            context.DrawUIText (state.text, PaletteFont (11.0, TE::IFont::normal), TE::IParagraph::JustLeft,
-                6.0, 0.0, width - 2.0, height, true);
+        const ProgressState& progress = palette.progress;
+        if (ev.GetSource () == &palette.progressStopItem) {
+            // The Stop button, a square where the Run button's triangle is.
+            const float cx = palette.progressStopItem.GetClientWidth () / 2.0f;
+            const float cy = palette.progressStopItem.GetClientHeight () / 2.0f;
+            const Rgb color = palette.ProgressStopped () ? StoppedColor : StopColor;
+            context.FillRect (cx - 5.0f, cy - 5.0f, cx + 5.0f, cy + 5.0f, color.r, color.g, color.b);
             return;
         }
-        if (ev.GetSource () != &palette.progressRingItem) {
+        if (ev.GetSource () != &palette.progressTextItem) {
             return;
         }
+        const float width = palette.progressTextItem.GetClientWidth ();
+        const float height = palette.progressTextItem.GetClientHeight ();
+        context.SetForeColor (TextColor.r, TextColor.g, TextColor.b);
+        context.DrawUIText (palette.ProgressText (), PaletteFont (11.0, TE::IFont::normal), TE::IParagraph::JustLeft,
+            6.0, 0.0, width - 2.0f * RingRight - 2.0f, height, true);
 
-        // The left half covers the Run button: the ring, 24 across, and the percentage in it.
-        const float half = palette.progressRingItem.GetClientWidth () / 2.0f;
-        const float height = palette.progressRingItem.GetClientHeight ();
-        const float cx = half / 2.0f;
+        // The ring, where the pop-up's arrow is. Its angle comes from the time, so it turns at one speed however
+        // often it is repainted.
+        const float cx = width - RingRight;
         const float cy = height / 2.0f;
-        const float radius = 10.5f;
+        const double seconds = std::chrono::duration<double> (std::chrono::steady_clock::now () - progress.spinStart).count ();
+        const double turn = std::fmod (seconds * TurnsPerSecond, 1.0);
         context.SetLineCap (NewDisplay::LCT_Round);
-        context.SetLineWidth (2.4f);
+        context.SetLineWidth (2.0f);
         context.SetForeColor (RingTrackColor.r, RingTrackColor.g, RingTrackColor.b);
-        DrawArc (context, cx, cy, radius, 0.0, 1.0);
-
-        const Rgb arcColor = state.stopped ? StopColor : RingColor;
+        DrawArc (context, cx, cy, RingRadius, 0.0, 1.0);
+        const Rgb arcColor = palette.ProgressStopped () ? StopColor : RingColor;
         context.SetForeColor (arcColor.r, arcColor.g, arcColor.b);
-        if (state.fraction < 0) {
-            DrawArc (context, cx, cy, radius, (state.spinStep % 12) / 12.0, 0.3);
-        } else if (state.fraction > 0) {
-            DrawArc (context, cx, cy, radius, 0.0, std::min (state.fraction, 1.0));
-        }
-        if (state.fraction >= 0) {
-            // At most 99: "100%" does not fit the ring at a readable size, and the ring is gone when it ends.
-            const int percent = std::min (99, static_cast<int> (state.fraction * 100));
-            context.SetForeColor (arcColor.r, arcColor.g, arcColor.b);
-            context.DrawUIText (GS::UniString::Printf ("%d%%", percent), PaletteFont (8.0, TE::IFont::bold), TE::IParagraph::JustCenter,
-                cx - radius, cy - 6.0, cx + radius, cy + 6.0, true);
-        }
-
-        // The right half covers the star: the Stop button, a red square.
-        if (!state.stopped) {
-            const float sx = half + half / 2.0f;
-            context.FillRect (sx - 5.0f, cy - 5.0f, sx + 5.0f, cy + 5.0f, StopColor.r, StopColor.g, StopColor.b);
-        }
+        DrawArc (context, cx, cy, RingRadius, turn, 0.3);
     }
 
-    // A click while no command runs: on the Stop button of a script's progress it asks the script to stop (the next
+    // A click on the Stop button while no command that can be stopped runs: it asks the script to stop (the next
     // ShowScriptProgress answers stopRequested), however long the script takes until that call. A second click on a
     // progress already stopped that no script updated for a minute takes it away: it is left over from a script that
-    // ended without saying so.
+    // ended without saying so. A click that waited in the queue while a command ran is not one on this button.
     virtual void UserItemMouseDown (const DG::UserItemMouseDownEvent& ev, bool* processed) override
     {
-        if (ev.GetSource () != &palette.progressRingItem || palette.commandProgress.shown || !palette.scriptProgress.shown) {
+        ProgressState& progress = palette.progress;
+        if (ev.GetSource () != &palette.progressStopItem || progress.commandStoppable || !progress.scriptShown) {
             return;
-        }
-        if (ev.GetMouseOffset ().GetX () < palette.progressRingItem.GetClientWidth () / 2) {
-            return;   // the ring, not the Stop button
         }
         if (processed != nullptr) {
             *processed = true;
         }
+        if (palette.IsJustAfterCommandProgress ()) {
+            return;
+        }
         constexpr std::chrono::seconds LeftOver (60);
-        if (palette.scriptProgress.stopped && std::chrono::steady_clock::now () - palette.scriptProgressUpdated > LeftOver) {
+        if (progress.scriptStopped && std::chrono::steady_clock::now () - progress.scriptUpdated > LeftOver) {
             EndScriptProgress ();
             return;
         }
-        palette.scriptProgress.stopped = true;
-        palette.progressRingItem.Redraw ();
+        progress.scriptStopped = true;
+        palette.progressStopItem.Redraw ();
+        palette.progressTextItem.Redraw ();
+    }
+
+    // On the Mac the idle event turns the ring between commands.
+    virtual void PanelIdle (const DG::PanelIdleEvent&) override
+    {
+        if (palette.progress.displayed) {
+            TickProgress ();
+        }
     }
 
 private:
@@ -139,38 +163,173 @@ void TapirPalette::AttachProgressDrawer ()
 {
     progressDrawer = new ProgressDrawer (*this);
     progressTextItem.Attach (*progressDrawer);
-    progressRingItem.Attach (*progressDrawer);
+    progressStopItem.Attach (*progressDrawer);
     progressTextItem.Hide ();
-    progressRingItem.Hide ();
+    progressStopItem.Hide ();
+#if !defined (WINDOWS)
+    Attach (static_cast<DG::PanelObserver&> (*progressDrawer));
+    EnableIdleEvent ();
+#endif
 }
 
 void TapirPalette::DetachProgressDrawer ()
 {
+    StopProgressTimer ();
     if (progressDrawer != nullptr) {
         progressTextItem.Detach (*progressDrawer);
-        progressRingItem.Detach (*progressDrawer);
+        progressStopItem.Detach (*progressDrawer);
+#if !defined (WINDOWS)
+        Detach (static_cast<DG::PanelObserver&> (*progressDrawer));
+#endif
         delete progressDrawer;
         progressDrawer = nullptr;
     }
 }
 
-bool TapirPalette::ShowCommandProgress (const GS::UniString& text, double fraction, bool stopped)
+const GS::UniString& TapirPalette::ProgressText () const
+{
+    // A script's text stays while its commands run.
+    return progress.scriptShown ? progress.scriptText : progress.commandText;
+}
+
+bool TapirPalette::ProgressStopped () const
+{
+    return progress.commandStoppable ? progress.commandStopped : (progress.scriptShown && progress.scriptStopped);
+}
+
+void TapirPalette::UpdateProgressDisplay (bool paintNow)
+{
+    const auto now = std::chrono::steady_clock::now ();
+    const bool wantDisplay = progress.commandRunning || progress.scriptShown || now < progress.graceUntil;
+    const bool wantStop = wantDisplay && (progress.commandStoppable || progress.scriptShown);
+
+    if (wantDisplay && !progress.displayed) {
+        progress.displayed = true;
+        progress.spinStart = now;
+        progressTextItem.Show ();
+        scriptSelectionPopUp.Hide ();
+        favouriteButton.Disable ();
+        StartProgressTimer ();
+    }
+    if (wantStop && !progress.stopDisplayed) {
+        progress.stopDisplayed = true;
+        progressStopItem.Show ();
+        runScriptButton.Hide ();
+    } else if (!wantStop && progress.stopDisplayed) {
+        progress.stopDisplayed = false;
+        runScriptButton.Show ();
+        progressStopItem.Hide ();
+    }
+    if (progress.displayed && !progress.stopDisplayed) {
+        runScriptButton.Disable ();
+    }
+    if (!wantDisplay && progress.displayed) {
+        progress.displayed = false;
+        StopProgressTimer ();
+        scriptSelectionPopUp.Show ();
+        progressTextItem.Hide ();
+        runScriptButton.Enable ();
+        SetFavouriteButtonIcon ();
+        return;
+    }
+    if (progress.displayed) {
+        progress.lastPaint = now;
+        progressTextItem.Redraw (true, paintNow);
+        if (progress.stopDisplayed && paintNow) {
+            progressStopItem.Redraw (true, true);
+        }
+    }
+}
+
+void TapirPalette::StartProgressTimer ()
+{
+#if defined (WINDOWS)
+    if (progressTimer == 0) {
+        progressTimer = SetTimer (nullptr, 0, static_cast<UINT> (TickInterval.count ()), ProgressTimerProc);
+    }
+#endif
+}
+
+void TapirPalette::StopProgressTimer ()
+{
+#if defined (WINDOWS)
+    if (progressTimer != 0) {
+        KillTimer (nullptr, progressTimer);
+        progressTimer = 0;
+    }
+#endif
+}
+
+void TapirPalette::TickProgress ()
+{
+    if (!HasInstance ()) {
+        return;
+    }
+    TapirPalette& palette = *instance;
+    if (!palette.progress.displayed) {
+        palette.StopProgressTimer ();
+        return;
+    }
+    // Between commands Archicad paints at once after this; while one runs (a timer only fires when the command
+    // lets Archicad read its messages) Step repaints.
+    palette.UpdateProgressDisplay (false);
+}
+
+void TapirPalette::BeginCommandSpinner (const GS::UniString& commandName)
+{
+    if (!HasInstance () || !instance->IsVisible ()) {
+        return;
+    }
+    TapirPalette& palette = *instance;
+    ProgressState& progress = palette.progress;
+    const GS::UniString text = "Working: " + commandName;
+    const bool changed = !progress.displayed || (!progress.scriptShown && text != progress.commandText);
+    progress.commandRunning = true;
+    progress.commandText = text;
+    progress.commandStoppable = false;
+    progress.commandStopped = false;
+    if (changed) {
+        // A command that keeps the main thread long and never calls Step shows at least this, with the ring still.
+        palette.UpdateProgressDisplay (true);
+    }
+}
+
+void TapirPalette::EndCommandSpinner ()
+{
+    if (!HasInstance ()) {
+        return;
+    }
+    TapirPalette& palette = *instance;
+    ProgressState& progress = palette.progress;
+    if (!progress.commandRunning) {
+        return;
+    }
+    progress.commandRunning = false;
+    progress.commandStoppable = false;
+    progress.commandStopped = false;
+    progress.graceUntil = std::chrono::steady_clock::now () + GraceTime;
+    if (progress.displayed) {
+        palette.UpdateProgressDisplay (false);
+    }
+}
+
+bool TapirPalette::ShowCommandProgress (const GS::UniString& what, bool stopped)
 {
     if (!HasInstance () || !instance->IsVisible ()) {
         return false;
     }
     TapirPalette& palette = *instance;
-    CommandProgressState& state = palette.commandProgress;
-    state.text = text;
-    state.fraction = fraction;
-    state.stopped = stopped;
-    ++state.spinStep;
-    if (!state.shown) {
-        state.shown = true;
-        palette.ShowProgressItems ();
+    ProgressState& progress = palette.progress;
+    if (!progress.commandRunning) {
+        progress.commandText = "Working: " + what;   // not a command's (none runs Step outside one so far)
     }
-    palette.progressTextItem.Redraw (true, true);
-    palette.progressRingItem.Redraw (true, true);
+    const bool firstStep = !progress.commandStoppable;
+    progress.commandStoppable = true;
+    progress.commandStopped = stopped;
+    if (firstStep) {
+        palette.progressStopItem.Redraw ();   // shown below, or already shown for a script
+    }
+    palette.UpdateProgressDisplay (true);
     return true;
 }
 
@@ -180,87 +339,67 @@ void TapirPalette::EndCommandProgress ()
         return;
     }
     TapirPalette& palette = *instance;
-    CommandProgressState& state = palette.commandProgress;
-    if (!state.shown) {
+    ProgressState& progress = palette.progress;
+    if (!progress.commandStoppable) {
         return;
     }
-    state = CommandProgressState ();
-    palette.commandProgressEnded = std::chrono::steady_clock::now ();
-    if (palette.scriptProgress.shown) {
-        // Back to the script's progress, which the command covered.
-        palette.progressTextItem.Redraw ();
-        palette.progressRingItem.Redraw ();
-    } else {
-        palette.RestoreProgressItems ();
+    progress.commandStoppable = false;
+    progress.commandStopped = false;
+    progress.commandProgressEnded = std::chrono::steady_clock::now ();
+    if (!progress.commandRunning) {
+        progress.graceUntil = progress.commandProgressEnded + GraceTime;
     }
+    palette.progressStopItem.Redraw ();
+    palette.UpdateProgressDisplay (false);
 }
 
-void TapirPalette::ShowProgressItems ()
-{
-    scriptSelectionPopUp.Hide ();
-    runScriptButton.Hide ();
-    favouriteButton.Hide ();
-    progressTextItem.Show ();
-    progressRingItem.Show ();
-}
-
-void TapirPalette::RestoreProgressItems ()
-{
-    progressTextItem.Hide ();
-    progressRingItem.Hide ();
-    scriptSelectionPopUp.Show ();
-    runScriptButton.Show ();
-    favouriteButton.Show ();
-}
-
-bool TapirPalette::ShowScriptProgress (const GS::UniString& text, double fraction, bool& stopRequested)
+bool TapirPalette::ShowScriptProgress (const GS::UniString& text, bool& stopRequested)
 {
     stopRequested = false;
     if (!HasInstance () || !instance->IsVisible ()) {
         return false;
     }
     TapirPalette& palette = *instance;
-    CommandProgressState& state = palette.scriptProgress;
-    stopRequested = state.shown && state.stopped;
-    state.text = text;
-    state.fraction = fraction;
-    ++state.spinStep;
-    palette.scriptProgressUpdated = std::chrono::steady_clock::now ();
-    if (!state.shown) {
-        state.shown = true;
-        state.stopped = false;
-        if (!palette.commandProgress.shown) {
-            palette.ShowProgressItems ();
-        }
+    ProgressState& progress = palette.progress;
+    stopRequested = progress.scriptShown && progress.scriptStopped;
+    if (!progress.scriptShown) {
+        progress.scriptShown = true;
+        progress.scriptStopped = false;
     }
+    progress.scriptText = text;
+    progress.scriptUpdated = std::chrono::steady_clock::now ();
     // No command keeps the main thread between a script's commands, so a normal repaint follows at once.
-    palette.progressTextItem.Redraw ();
-    palette.progressRingItem.Redraw ();
+    palette.UpdateProgressDisplay (false);
     return true;
 }
 
 void TapirPalette::EndScriptProgress ()
 {
-    if (!HasInstance () || !instance->scriptProgress.shown) {
+    if (!HasInstance () || !instance->progress.scriptShown) {
         return;
     }
     TapirPalette& palette = *instance;
-    palette.scriptProgress = CommandProgressState ();
-    if (!palette.commandProgress.shown) {
-        palette.RestoreProgressItems ();
-    }
+    ProgressState& progress = palette.progress;
+    progress.scriptShown = false;
+    progress.scriptStopped = false;
+    progress.scriptText.Clear ();
+    progress.graceUntil = std::chrono::steady_clock::now ();   // ends now, unless a command runs
+    palette.UpdateProgressDisplay (false);
 }
 
 bool TapirPalette::GetStopButtonScreenRect (double& left, double& top, double& right, double& bottom)
 {
-    if (!HasInstance () || !instance->commandProgress.shown || instance->commandProgress.stopped) {
+    if (!HasInstance ()) {
         return false;
     }
-    const DG::NativeRect rect = instance->progressRingItem.GetNativeRectInScreenSpace ();
-    const double ringLeft = rect.GetLeft ().GetValue ();
-    const double ringRight = rect.GetRight ().GetValue ();
-    left = (ringLeft + ringRight) / 2.0;   // the right half
-    right = ringRight;
+    const ProgressState& progress = instance->progress;
+    if (!progress.stopDisplayed || !progress.commandStoppable || progress.commandStopped) {
+        return false;
+    }
+    // The whole Stop item, where the Run button is.
+    const DG::NativeRect rect = instance->progressStopItem.GetNativeRectInScreenSpace ();
+    left = rect.GetLeft ().GetValue ();
+    right = rect.GetRight ().GetValue ();
     top = rect.GetTop ().GetValue ();
     bottom = rect.GetBottom ().GetValue ();
     return true;
@@ -270,6 +409,6 @@ bool TapirPalette::IsJustAfterCommandProgress () const
 {
     // The queued click arrives as soon as Archicad reads its input again, well within this.
     constexpr std::chrono::milliseconds QueuedClickWindow (750);
-    return commandProgressEnded != std::chrono::steady_clock::time_point () &&
-        std::chrono::steady_clock::now () - commandProgressEnded < QueuedClickWindow;
+    return progress.commandProgressEnded != std::chrono::steady_clock::time_point () &&
+        std::chrono::steady_clock::now () - progress.commandProgressEnded < QueuedClickWindow;
 }
