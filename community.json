@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-09T17:54:58Z",
+ "generatedAt": "2026-12-10T05:45:15Z",
  "months": [
   {
    "month": "2022-07",
@@ -428,14 +428,14 @@
   }
  ],
  "totals": {
-  "commits": 1642,
-  "discordMessages": 13119,
-  "discordMembers": 733,
+  "commits": 1786,
+  "discordMessages": 13127,
+  "discordMembers": 734,
   "discordMembersChange": {
-   "diff": 87,
+   "diff": 85,
    "days": 30
   },
-  "participants": 603
+  "participants": 606
  },
  "topContributors": [
   {
@@ -456,6 +456,85 @@
     }
    },
    "role": "contributor"
+  },
+  {
+   "name": "Parikshit Wadhwa",
+   "login": "parikshit99",
+   "commits": 299,
+   "reports": 206,
+   "tests": 33,
+   "since": "2026-10",
+   "releases": 8,
+   "commands": {
+    "built": {
+     "count": 29,
+     "areas": [
+      "MEP",
+      "attributes",
+      "elements"
+     ]
+    },
+    "asked": {
+     "count": 1,
+     "areas": [
+      "elements"
+     ]
+    }
+   },
+   "components": {
+    "built": 7
+   },
+   "scripts": [
+    "Building Material Property Audit",
+    "Bulk View Renamer",
+    "Classification Overview",
+    "Copy Settings to Selection",
+    "Distribution Board Schedule",
+    "Door and Window Numbering by Zone",
+    "Drawing Status Report",
+    "Electrical and Plumbing Check",
+    "Material Take-Off",
+    "Missing Library Parts",
+    "Object Counter",
+    "Place Symbols in Rooms",
+    "Property Value Exporter",
+    "Property Value Importer",
+    "Room Finishes Schedule",
+    "Run Lengths",
+    "Sheet Index Export",
+    "Story Setup",
+    "Symbol Legend",
+    "Electrical and Plumbing Symbol Numbering",
+    "Find and Replace in Texts",
+    "Wall Clearance",
+    "Zone Area Check"
+   ],
+   "parts": [
+    "automation",
+    "tests",
+    "website",
+    "addon"
+   ],
+   "assisted": 72,
+   "pulls": {
+    "count": 290,
+    "largest": [
+     {
+      "number": 3555,
+      "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
+     },
+     {
+      "number": 3446,
+      "title": "Script Manager: My scripts and Get scripts"
+     },
+     {
+      "number": 3561,
+      "title": "Add a Downloads page with the release download counts and their daily history"
+     }
+    ]
+   },
+   "role": "maintainer",
+   "maintainerSince": "2026-11"
   },
   {
    "name": "tlorantfy",
@@ -507,90 +586,11 @@
    "maintainerSince": "2024-08"
   },
   {
-   "name": "parikshit99",
-   "login": "parikshit99",
-   "commits": 156,
-   "reports": 206,
-   "tests": 33,
-   "since": "2026-10",
-   "releases": 8,
-   "commands": {
-    "built": {
-     "count": 29,
-     "areas": [
-      "MEP",
-      "attributes",
-      "elements"
-     ]
-    },
-    "asked": {
-     "count": 1,
-     "areas": [
-      "elements"
-     ]
-    }
-   },
-   "components": {
-    "built": 7
-   },
-   "scripts": [
-    "Building Material Property Audit",
-    "Bulk View Renamer",
-    "Classification Overview",
-    "Copy Settings to Selection",
-    "Distribution Board Schedule",
-    "Door and Window Numbering by Zone",
-    "Drawing Status Report",
-    "Electrical and Plumbing Check",
-    "Material Take-Off",
-    "Missing Library Parts",
-    "Object Counter",
-    "Place Symbols in Rooms",
-    "Property Value Exporter",
-    "Property Value Importer",
-    "Room Finishes Schedule",
-    "Run Lengths",
-    "Sheet Index Export",
-    "Story Setup",
-    "Symbol Legend",
-    "Electrical and Plumbing Symbol Numbering",
-    "Find and Replace in Texts",
-    "Wall Clearance",
-    "Zone Area Check"
-   ],
-   "parts": [
-    "automation",
-    "website",
-    "tests",
-    "addon"
-   ],
-   "assisted": 94,
-   "pulls": {
-    "count": 274,
-    "largest": [
-     {
-      "number": 3555,
-      "title": "Grasshopper: Export Python Script, a definition's Tapir commands as a palette script with inputs"
-     },
-     {
-      "number": 3446,
-      "title": "Script Manager: My scripts and Get scripts"
-     },
-     {
-      "number": 3561,
-      "title": "Add a Downloads page with the release download counts and their daily history"
-     }
-    ]
-   },
-   "role": "maintainer",
-   "maintainerSince": "2026-11"
-  },
-  {
    "name": "weltmaister",
    "login": "weltmaister",
    "commits": 60,
    "reports": 27,
-   "tests": 267,
+   "tests": 268,
    "since": "2026-05",
    "releases": 14,
    "commands": {
@@ -1889,6 +1889,10 @@
   {
    "date": "2026-12-09",
    "members": 733
+  },
+  {
+   "date": "2026-12-10",
+   "members": 734
   }
  ]
 }
