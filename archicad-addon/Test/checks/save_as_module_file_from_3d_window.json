@@ -1,0 +1,83 @@
+{
+  "title": "SaveAsModuleFile saves a module with the 3D window in front, from the floor plan, and leaves the 3D window in front (Archicad answers APIERR_BADDATABASE for the 3D model's database)",
+  "minTapir": "2.2.1",
+  "minArchicad": "27",
+  "steps": [
+    {
+      "id": "the window the check starts in, put back at the end",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "save": { "window0": "currentWindowType", "database0": "databaseId", "database0Guid": "databaseId.guid" }
+    },
+    {
+      "id": "the temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderTypes": [ "Temporary" ] },
+      "save": { "tmp": "folderPaths[0].path" },
+      "expect": [ { "path": "folderPaths[0].path", "exists": true, "name": "a temporary folder" } ]
+    },
+    {
+      "id": "a wall to save as a module",
+      "command": "CreateWalls",
+      "params": {
+        "wallsData": [ { "begCoordinate": { "x": 730, "y": 700 }, "endCoordinate": { "x": 734, "y": 700 }, "zCoordinate": 0, "height": 3.0, "thickness": 0.2 } ]
+      },
+      "save": { "w1": "elements[0].elementId.guid" }
+    },
+    {
+      "id": "the 3D window in front",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "3DModel" }
+    },
+    {
+      "id": "save the wall as a module from the 3D window",
+      "command": "SaveAsModuleFile",
+      "creates": false,
+      "params": { "moduleFilePath": "${tmp}/TapirCheckModuleFrom3DWindow.mod", "elements": [ { "elementId": { "guid": "${w1}" } } ] },
+      "expect": [
+        { "path": "success", "eq": true, "name": "module saved" },
+        { "path": "error", "exists": false, "name": "no error (before: APIERR_BADDATABASE)" }
+      ]
+    },
+    {
+      "id": "the file is there: a second save with overwrite false is refused",
+      "command": "SaveAsModuleFile",
+      "creates": false,
+      "params": { "moduleFilePath": "${tmp}/TapirCheckModuleFrom3DWindow.mod", "overwrite": false, "elements": [ { "elementId": { "guid": "${w1}" } } ] },
+      "expect": [
+        { "path": "success", "eq": false, "name": "refused" },
+        { "path": "error.message", "contains": "already exists", "name": "because the module file exists" }
+      ]
+    },
+    {
+      "id": "the 3D window is still in front",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [ { "path": "currentWindowType", "eq": "3DModel", "name": "the front window was not changed" } ]
+    },
+    {
+      "id": "put back: the window the check started in",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": { "windowType": "${window0}", "databaseId": "${database0}" }
+    },
+    {
+      "id": "put back: read the window",
+      "command": "GetCurrentWindowType",
+      "creates": false,
+      "params": {},
+      "expect": [
+        { "path": "currentWindowType", "eq": "${window0}", "name": "the window the check started in" },
+        { "path": "databaseId.guid", "eq": "${database0Guid}", "name": "its database" }
+      ]
+    }
+  ],
+  "teardown": [
+    { "command": "ChangeWindow", "params": { "windowType": "${window0}", "databaseId": "${database0}" } }
+  ]
+}

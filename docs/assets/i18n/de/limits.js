@@ -31,6 +31,14 @@
     'A camera with a name of its own, or an axonometric camera': 'Eine Kamera mit eigenem Namen oder eine axonometrische Kamera',
     'Name the Camera Set the camera is in. For an axonometric view, set the 3D window with <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a>.':
         'Benennen Sie das Camera Set, in dem die Kamera liegt. Für eine axonometrische Ansicht stellen Sie das 3D-Fenster mit <a href="../archicad-addon/#Set3DProjectionSettings">Set3DProjectionSettings</a> ein.',
+    'Move a camera, or make it a two-point perspective':
+        'Eine Kamera verschieben oder zu einer Zweipunktperspektive machen',
+    'Place a new camera where it should be with <a href="../archicad-addon/#CreateCameras">CreateCameras</a> and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>; set the two-point perspective in Archicad’s Camera Settings. <a href="../archicad-addon/#ModifyCameras">ModifyCameras</a> changes the height, view cone, roll angle, sun, pen and wait frames of a camera.':
+        'Platzieren Sie eine neue Kamera an der gewünschten Stelle mit <a href="../archicad-addon/#CreateCameras">CreateCameras</a> und löschen Sie die alte mit <a href="../archicad-addon/#DeleteElements">DeleteElements</a>; stellen Sie die Zweipunktperspektive in den Kameraeinstellungen von Archicad ein. <a href="../archicad-addon/#ModifyCameras">ModifyCameras</a> ändert die Höhe, den Blickwinkel, den Rollwinkel, die Sonne, den Stift und die Warteframes einer Kamera.',
+    'Rename a Camera Set, or make another Camera Set the active one':
+        'Ein Camera Set umbenennen oder ein anderes Camera Set zum aktiven machen',
+    'Rename it and make it active in Archicad. <a href="../archicad-addon/#CreateCameraSets">CreateCameraSets</a> names a new Camera Set and makes it the active one (<code>isActive</code>).':
+        'Benennen Sie es in Archicad um und machen Sie es dort aktiv. <a href="../archicad-addon/#CreateCameraSets">CreateCameraSets</a> benennt ein neues Camera Set und macht es zum aktiven (<code>isActive</code>).',
     'Switch a mesh\'s cover fill to the fill of its surface material (Vectorial 3D Hatch)':
         'Die Deckfüllung eines Geländemodells auf die Schraffur seines Oberflächenmaterials umstellen (Vektorielle 3D-Schraffur)',
     'Read it as <code>floorFill.use3DHatching</code> with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and set it in the Mesh Settings dialog.':
@@ -41,6 +49,10 @@
         'Entfernen Sie den Trimm mit <a href="../archicad-addon/#RemoveElementTrims">RemoveElementTrims</a>, das beide Richtungen entfernt, und trimmen Sie die andere Richtung danach erneut mit <a href="../archicad-addon/#TrimElements">TrimElements</a>.',
     'Read which slab or stair edge a railing is linked to, or link a railing to one':
         'Auslesen, mit welcher Decken- oder Treppenkante ein Geländer verknüpft ist, oder ein Geländer mit einer verknüpfen',
+    'List the hidden top rail of a railing segment with the segment’s other components':
+        'Den ausgeblendeten Handlauf oben eines Geländersegments mit den übrigen Bauteilen des Segments auflisten',
+    'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
+        'Merken Sie sich die ID des oberen Handlaufs aus <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a>, bevor Sie ihn ausblenden: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> und <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> nehmen diese ID weiterhin an.',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
         'Die automatische Geschosssichtbarkeit eines Geländers ausschalten, damit sich die Geschosse festlegen lassen, auf denen es gezeigt wird',
     'Set the Floor Plan Display, Show Projection, uncut and overhead lines or the cut line type of a mesh':
@@ -85,6 +97,14 @@
         'Die linke und rechte Begrenzung oder die Lauflinie einer Treppe festlegen (ein eigener Umriss oder eine Lauflinie außerhalb der Laufmitte)',
     'Archicad lays them out from the baseline and the flight width: change the baseline with <a href="../archicad-addon/#RecreateStairs">RecreateStairs</a> or the flight width with <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a>. The walking line stays in the middle of the flight. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'Archicad legt sie aus der Basislinie und der Laufbreite an: Ändern Sie die Basislinie mit <a href="../archicad-addon/#RecreateStairs">RecreateStairs</a> oder die Laufbreite mit <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a>. Die Lauflinie bleibt in der Mitte des Laufs. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> liest sie.',
+    'Show the stair numbering or the UP/DOWN text in the reflected ceiling plan display of a stair':
+        'Die Nummerierung oder den Text AUF/AB einer Treppe in ihrer Darstellung im Deckenspiegel zeigen',
+    'Set them in the stair settings in Archicad. <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> answers an error that names the setting Archicad kept and puts the stair back as it was, and <a href="../archicad-addon/#CreateStairs">CreateStairs</a> refuses such a new stair; the break line and the floor plan display are written.':
+        'Legen Sie sie in den Treppeneinstellungen in Archicad fest. <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> antwortet mit einem Fehler, der die Einstellung nennt, die Archicad beibehalten hat, und stellt die Treppe wieder her, wie sie war; die Bruchlinie und die Grundrissdarstellung werden geschrieben. <a href="../archicad-addon/#CreateStairs">CreateStairs</a> lehnt eine solche neue Treppe ab.',
+    'Turn off the finishes of a stair (finishVisible false)':
+        'Die Verkleidungen einer Treppe ausschalten (finishVisible false)',
+    'Hide the treads and risers of each part with visible false in treads and risers of <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a>; the stair keeps finishVisible true. <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> with finishVisible false answers an error and puts the stair back as it was, and <a href="../archicad-addon/#CreateStairs">CreateStairs</a> refuses such a new stair.':
+        'Blenden Sie die Auftritte und Setzstufen jedes Teils mit visible false in treads und risers von <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> aus; die Treppe behält finishVisible true. <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> mit finishVisible false antwortet mit einem Fehler und stellt die Treppe wieder her, wie sie war. <a href="../archicad-addon/#CreateStairs">CreateStairs</a> lehnt eine solche neue Treppe ab.',
     'Set a label’s optimised position, “use text pen as uniform pen” of a symbol label, or a perpendicular text direction':
         'Die optimierte Position einer Beschriftung, „use text pen as uniform pen“ einer Symbolbeschriftung oder eine senkrechte Textrichtung einstellen',
     'Set the text direction (parallel, horizontal, vertical or a custom angle) with textWay in <a href="../archicad-addon/#CreateLabels">CreateLabels</a> and <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a>. When the symbol label’s library part has a parameter for the other two, set it with <a href="../archicad-addon/#SetGDLParametersOfElements">SetGDLParametersOfElements</a>; otherwise set them in the Label tool settings or a favorite, and create the labels with favoriteName.':
@@ -195,6 +215,10 @@
         'Elemente zu einem Change der Revision hinzufügen oder aus ihm entfernen',
     'Add them in Archicad’s Change Manager; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> reads which Changes an element belongs to.':
         'Fügen Sie sie im Change Manager von Archicad hinzu; <a href="../archicad-addon/#GetRevisionChangesOfElements">GetRevisionChangesOfElements</a> liest aus, zu welchen Changes ein Element gehört.',
+    'Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID':
+        'Den Begrenzungsstift einer Detail- oder Arbeitsblattmarke setzen oder ihr eine Element-ID geben',
+    'Set the pen in Archicad’s Detail or Worksheet Settings. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> sets the marker symbol’s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).':
+        'Setzen Sie den Stift in den Detail- oder Arbeitsblatteinstellungen von Archicad. <a href="../archicad-addon/#ModifyDetailMarkers">ModifyDetailMarkers</a> setzt den Stift des Markensymbols (<code>markerPenIndex</code>) und die Referenz-ID (<code>id</code>).',
 
     // Library parts and GDL
     'Library parts and GDL': 'Bibliotheksteile und GDL',

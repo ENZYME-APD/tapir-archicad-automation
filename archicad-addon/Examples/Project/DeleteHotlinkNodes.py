@@ -1,6 +1,7 @@
 """Places a hotlink made from the first wall and deletes its node, with the instance, with DeleteHotlinkNodes.
 
 The node's source is the first wall, saved as a module in the temp folder. Needs at least one Wall.
+Archicad deletes the instance and keeps the node, with no placed instance, so the item is an error that says so.
 """
 import os
 import tempfile

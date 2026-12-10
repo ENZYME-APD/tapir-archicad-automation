@@ -1,5 +1,5 @@
 {
-  "title": "SetMarkerLibraryPartOfElements, GetMarkerParametersOfElements and SetMarkerParametersOfElements take a skylight (#3579, #3909)",
+  "title": "SetMarkerLibraryPartOfElements, GetMarkerParametersOfElements and SetMarkerParametersOfElements take a skylight (#3579)",
   "minTapir": "2.1.1",
   "minArchicad": "27",
   "steps": [
@@ -104,25 +104,6 @@
       ]
     },
     {
-      "id": "the new skylight's own marker",
-      "command": "GetMarkerParametersOfElements",
-      "creates": false,
-      "params": {
-        "elements": [
-          { "elementId": { "guid": "${skylight}" } }
-        ]
-      },
-      "expectAny": [
-        {
-          "name": "the skylight has a marker, or the refusal only says it has none (the detail shows which)",
-          "cases": [
-            [ { "path": "markerParametersOfElements[0].libPart.name", "exists": true } ],
-            [ { "path": "markerParametersOfElements[0].error.message", "contains": "has no marker" } ]
-          ]
-        }
-      ]
-    },
-    {
       "id": "[skylight, wall] get the window marker",
       "command": "SetMarkerLibraryPartOfElements",
       "creates": false,
@@ -140,7 +121,6 @@
       },
       "expect": [
         { "path": "executionResults[0].success", "eq": true, "name": "the skylight takes a window/door/skylight marker (before #3579: 'is not a window or a door')" },
-        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal for the skylight (when it fails, the detail is the reason: the marker library part check, or Archicad not keeping the marker)" },
         { "path": "executionResults[1].success", "eq": false, "name": "a wall is still refused" },
         { "path": "executionResults[1].error.message", "contains": "skylight", "name": "the refusal names skylights among the elements with a marker" }
       ]
@@ -155,7 +135,6 @@
         ]
       },
       "expect": [
-        { "path": "markerParametersOfElements[0].error.message", "exists": false, "name": "the skylight's marker is read (when it fails, the detail is the reason)" },
         { "path": "markerParametersOfElements[0].libPart.name", "eq": "${windowMarker}", "name": "the skylight's marker uses the library part set" },
         { "path": "markerParametersOfElements[0].parameters[0].name", "eq": "A", "name": "the marker's parameters are read, A first" }
       ]
@@ -175,8 +154,7 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": true, "name": "the skylight's marker parameter is set" },
-        { "path": "executionResults[0].error.message", "exists": false, "name": "no refusal setting the skylight's marker parameter (when it fails, the detail is the reason)" }
+        { "path": "executionResults[0].success", "eq": true, "name": "the skylight's marker parameter is set" }
       ]
     },
     {

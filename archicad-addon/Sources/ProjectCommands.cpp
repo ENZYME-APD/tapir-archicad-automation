@@ -1823,6 +1823,14 @@ GS::ObjectState CreateProjectInfoGroupsCommand::Execute (const GS::ObjectState& 
                 continue;
             }
 
+            // Archicad 30 puts a new group first, so the groups of one call came out in reverse order
+            // before the template's; the command puts it at the end of the list, as documented.
+            const GSErrCode moveErr = ACAPI_ProjectInfo_MoveGroup (groupGuid, std::nullopt);
+            if (moveErr != NoError) {
+                projectInfoGroupIdsOrErrors (CreateProjectInfoErrorResponse (moveErr, "The Project Info group was created first in the list, but could not be moved to the end"));
+                continue;
+            }
+
             projectInfoGroupIdsOrErrors (CreateIdObjectState ("projectInfoGroupId", groupGuid));
         }
         return NoError;
@@ -2057,6 +2065,20 @@ GS::String GetHotlinksCommand::GetName () const
     return "GetHotlinks";
 }
 
+GS::Optional<GS::UniString> GetHotlinksCommand::GetInputParametersSchema () const
+{
+    return R"({
+        "type": "object",
+        "properties": {
+            "sourceLocation": {
+                "type": "string",
+                "description": "Optional. Only the hotlink nodes of this source file are listed (the location of a top level node). Archicad keeps a node it created without a placed instance even after it is deleted, so a script lists the nodes of its own file with it. All nodes are listed when it is not given."
+            }
+        },
+        "additionalProperties": false
+    })";
+}
+
 GS::Optional<GS::UniString> GetHotlinksCommand::GetRawResponseSchema () const
 {
     return R"({
@@ -2147,10 +2169,19 @@ static GS::ObjectState DumpHotlinkWithChildren (const API_Guid& hotlinkGuid,
     return hotlinkNodeOS;
 }
 
-GS::ObjectState GetHotlinksCommand::Execute (const GS::ObjectState& /*parameters*/, GS::ProcessControl& /*processControl*/) const
+GS::ObjectState GetHotlinksCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::ObjectState response;
-    const auto& listAdder = response.AddList<GS::ObjectState> ("hotlinks");
+    const auto& allAdder = response.AddList<GS::ObjectState> ("hotlinks");
+    GS::UniString sourcePath;
+    const bool filtered = parameters.Get ("sourceLocation", sourcePath) && !sourcePath.IsEmpty ();
+    const IO::Location sourceLocation (sourcePath);
+    const auto listAdder = [&] (const GS::ObjectState& hotlinkNodeOS) {
+        GS::UniString location;
+        if (!filtered || (hotlinkNodeOS.Get ("location", location) && IO::Location (location) == sourceLocation)) {
+            allAdder (hotlinkNodeOS);
+        }
+    };
 
     for (API_HotlinkTypeID type : {APIHotlink_Module, APIHotlink_XRef}) {
         GS::HashTable<API_Guid, GS::Array<API_Guid>> hotlinkTree;
@@ -4195,7 +4226,7 @@ GS::Optional<GS::UniString> SaveAsModuleFileCommand::GetInputParametersSchema ()
         "properties": {
             "moduleFilePath": {
                 "type": "string",
-                "description": "Absolute path of the .mod file to write. An existing file is overwritten, unless overwrite is false. The current window must be a floor plan, section, elevation or detail."
+                "description": "Absolute path of the .mod file to write. An existing file is overwritten, unless overwrite is false. The current window must be a floor plan, section, elevation or detail, or the 3D window, from which the floor plan is used (the front window stays as it is)."
             },
             "overwrite": {
                 "type": "boolean",
@@ -4254,9 +4285,37 @@ GS::ObjectState SaveAsModuleFileCommand::Execute (const GS::ObjectState& paramet
     if (!overwriteRefusal.IsEmpty ()) {
         return CreateFailedExecutionResult (APIERR_BADPARS, overwriteRefusal);
     }
+    // ACAPI_ProjectOperation_SaveAsModuleFile needs the current database to be a floor plan, section,
+    // elevation or detail (APIERR_BADDATABASE otherwise, ACAPI_Automate.h). The 3D window shows the
+    // floor plan's model, but its database is the 3D model's: with the 3D window in front the save
+    // answered APIERR_BADDATABASE (AC30 INT, merge_file after the 3D window checks). So there the
+    // floor plan database is made current for the save (not the front window) and put back.
+    API_DatabaseInfo currentDatabase = {};
+    const bool hasCurrentDatabase = ACAPI_Database_GetCurrentDatabase (&currentDatabase) == NoError;
+    API_DatabaseInfo previousDatabase = {};
+    bool switched = false;
+    if (hasCurrentDatabase && currentDatabase.typeID == APIWind_3DModelID) {
+        const GSErrCode switchErr = SwitchCurrentDatabaseToFloorPlan (previousDatabase, switched);
+        if (switchErr != NoError) {
+            return CreateFailedExecutionResult (switchErr, "Failed to save the module file: the 3D window is in front, and the floor plan, which Archicad saves a module from, could not be made the current database. Nothing was written.");
+        }
+    }
     const GSErrCode err = ACAPI_ProjectOperation_SaveAsModuleFile (&location, heads.IsEmpty () ? nullptr : &heads);
+    if (switched) {
+        const GSErrCode backErr = ACAPI_Database_ChangeCurrentDatabase (&previousDatabase);
+        if (backErr != NoError) {
+            return CreateFailedExecutionResult (backErr, GS::UniString (err == NoError ? "The module file was saved" : "The module file was not saved") +
+                GS::UniString::Printf (", but the 3D model's database could not be made current again after the save from the floor plan (error code %d): the floor plan is the current database now.", static_cast<int> (backErr)));
+        }
+    }
+    if (err == APIERR_BADDATABASE) {
+        return CreateFailedExecutionResult (err, "Failed to save the module file: Archicad saves a module only from a floor plan, section, elevation or detail, and the current window is none of these. Change to one of them (ChangeWindow), or use the 3D window, from which the floor plan is used.");
+    }
+    if (err == APIERR_BADINDEX) {
+        return CreateFailedExecutionResult (err, "Failed to save the module file: no element to save (none of the given elements, or nothing selected).");
+    }
     if (err != NoError) {
-        return CreateFailedExecutionResult (err, "Failed to save the module file: no elements to save (nothing selected?), the current window is not a model window, or the file cannot be written.");
+        return CreateFailedExecutionResult (err, GS::UniString::Printf ("Failed to save the module file (error code %d): the file cannot be written, or Archicad refused the save.", static_cast<int> (err)));
     }
     return CreateSuccessfulExecutionResult ();
 }
@@ -8446,12 +8505,30 @@ GS::ObjectState CreateHotlinkNodesCommand::Execute (const GS::ObjectState& param
                 API_HotlinkNode createdNode = {};
                 createdNode.guid = hotlinkNode.guid;
                 if (ACAPI_Hotlink_GetHotlinkNode (&createdNode, &enableUnplaced) == NoError) {
-                    const GS::UniString createdName (createdNode.name);
+                    GS::UniString createdName (createdNode.name);
+                    if (createdName != requestedName) {
+                        // Archicad names a new node after its source file (measured in 28 to 30); the name is set
+                        // once more on the node it created, and read back again.
+                        GS::ucsncpy (createdNode.name, requestedName.ToUStr (), API_UniLongNameLen - 1);
+                        createdNode.name[API_UniLongNameLen - 1] = 0;
+                        if (ACAPI_Hotlink_ModifyHotlinkNode (&createdNode) == NoError) {
+                            API_HotlinkNode renamedNode = {};
+                            renamedNode.guid = hotlinkNode.guid;
+                            if (ACAPI_Hotlink_GetHotlinkNode (&renamedNode, &enableUnplaced) == NoError) {
+                                createdName = GS::UniString (renamedNode.name);
+                            }
+                        }
+                    }
                     if (createdName != requestedName) {
                         ACAPI_Hotlink_DeleteHotlinkNode (&hotlinkNode.guid);
+                        API_HotlinkNode keptNode = {};
+                        keptNode.guid = hotlinkNode.guid;
+                        const bool deleted = ACAPI_Hotlink_GetHotlinkNode (&keptNode, &enableUnplaced) != NoError;
                         results (CreateErrorResponse (APIERR_GENERAL,
                             "Archicad did not apply the name \"" + requestedName + "\" to the hotlink node of " + sourcePath +
-                            " (it named it \"" + createdName + "\"), so the node was not created. Leave out name to create it under the file name."));
+                            " (it named it \"" + createdName + "\"), " +
+                            (deleted ? GS::UniString ("so the node was not created.") : GS::UniString ("and refused to delete the node again, so it stays as " + APIGuidToString (hotlinkNode.guid) + ".")) +
+                            " Leave out name to create it under the file name."));
                         continue;
                     }
                 }
@@ -8570,10 +8647,14 @@ GS::ObjectState CreateHotlinkInstancesCommand::Execute (const GS::ObjectState& p
                     elements (CreateErrorResponse (APIERR_BADINDEX, NotALayerMessage (layerIndex)));
                     continue;
                 }
-            } else if (!LayerExists (element.header.layer)) {
-                // The hotlink tool's default layer was deleted: every placement failed with
-                // APIERR_BADINDEX. Use the built-in Archicad layer instead, which cannot be deleted.
-                element.header.layer = ACAPI_CreateAttributeIndex (1);
+            } else {
+                // The hotlink tool's default layer can be deleted, and Archicad refuses the placement
+                // with APIERR_BADINDEX: name that layer instead of placing the instance on another one.
+                const GS::Optional<GS::ObjectState> missingLayer = GetMissingDefaultLayerError (element.header, &instanceData, true);
+                if (missingLayer.HasValue ()) {
+                    elements (*missingLayer);
+                    continue;
+                }
             }
             Int32 floorIndex;
             if (instanceData.Get ("floorIndex", floorIndex)) {
@@ -9102,6 +9183,14 @@ static GS::ObjectState RemoveHotlinkNodes (const GS::ObjectState& parameters, Ho
                         : GS::UniString (" after removing its placed instances."))));
                 continue;
             }
+            // Deleting asks for the node to go, and Archicad keeps it (unplaced) after it deleted its placed
+            // instances: that is reported, as for a node that had no placed instance (#3520). Breaking keeps
+            // the node by design (its elements stay), so a break with no placed instance left is a success.
+            if (isDelete && IsHotlinkNodeReadable (node.guid)) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString::Printf ("Deleted: the %u placed instance(s) of the hotlink node ", static_cast<unsigned> (instancesBefore.GetSize ())) + name +
+                    " and their elements. Kept: the node itself, which Archicad keeps with no placed instance and does not delete; MergeFile of its file uses it and GetHotlinks lists it."));
+                continue;
+            }
             executionResults (CreateSuccessfulExecutionResult ());
         }
         return NoError;
@@ -9178,7 +9267,7 @@ GS::Optional<GS::UniString> DeleteHotlinkNodesCommand::GetInputParametersSchema 
         "properties": {
             "hotlinkNodes": {
                 "type": "array",
-                "description": "The hotlink nodes to delete, from GetHotlinks or CreateHotlinkNodes. Each node is removed together with its placed instances and their elements, as the Hotlink Manager's Delete does; Archicad keeps the node afterwards with no placed instance, and a node that had no placed instance to delete is an error item; use BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
+                "description": "The hotlink nodes to delete, from GetHotlinks or CreateHotlinkNodes. Each node's placed instances are deleted with their elements, as the Hotlink Manager's Delete does. Archicad keeps the node itself afterwards, with no placed instance, so the item is an error that says the instances were deleted and the node kept; a node that had no placed instance to delete is an error item too; use BreakHotlinkNodes instead to keep the elements. In Teamwork the Hotlink and XRef management has to be reserved first (ReserveHotlinkCacheManagement).",
                 "items": {
                     "$ref": "#/HotlinkNodeReference"
                 }

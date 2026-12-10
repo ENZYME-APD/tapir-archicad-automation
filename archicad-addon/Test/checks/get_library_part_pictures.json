@@ -1,6 +1,6 @@
 {
   "title": "GetLibraryPartPictures finds a library part by the fileName and documentName GetAvailableLibraryParts lists, and returns the pictures it read with an error field for a section it could not read (#3144)",
-  "minTapir": "2.0.2",
+  "minTapir": "2.2.1",
   "minArchicad": "28",
   "requiresEmpty": [],
   "steps": [
@@ -12,7 +12,7 @@
         "libraryParts": [
           {
             "name": "TapirCheckPictures3144",
-            "parentName": "Model Element",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "path": "TapirCheck3144/TapirCheckPictures3144.gsm",
             "script3D": "BLOCK A, B, 1"
           }

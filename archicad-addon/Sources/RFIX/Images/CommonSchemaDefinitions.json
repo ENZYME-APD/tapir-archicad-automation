@@ -8036,7 +8036,7 @@
             },
             "coordinate3D": {
                 "$ref": "#/Coordinate3D",
-                "description": "Instead of coordinate, only for a static point (without elementId): its position in 3D, written to the point's 3D location (API_Base loc3D, which GetDimensionData returns as coordinate3D) and its x and y to its plan position. A level mark placed by hand in a 3D Document stores the 3D point it measures this way (#3551). Not together with coordinate. When Archicad does not keep it, the command reports an error instead of creating the dimension."
+                "description": "Instead of coordinate, only for a static point (without elementId): its position in 3D, written to the point's 3D location (API_Base loc3D, which GetDimensionData returns as coordinate3D) and its x and y to its plan position. A level mark placed by hand in a 3D Document stores the 3D point it measures this way (#3551). Not together with coordinate. When Archicad does not keep it, the command reports an error instead of creating the dimension, naming what Archicad stored: on the floor plan Archicad stores z 0 for a static point whatever z is given (seen in Archicad 26, 29 and 30), so only z 0 is kept there."
             },
             "line": {
                 "type": "boolean",
@@ -8510,7 +8510,7 @@
             },
             "layerIndex": {
                 "type": "integer",
-                "description": "Optional layer of the instance. Defaults to the hotlink tool's current default layer, or to the built-in Archicad layer when that layer has been deleted. A layerIndex that is not a layer of the project is refused."
+                "description": "Optional layer of the instance. Defaults to the hotlink tool's current default layer; when that layer has been deleted, the instance is refused with an error that names it. A layerIndex that is not a layer of the project is refused."
             },
             "skipNested": {
                 "type": "boolean",
@@ -13607,7 +13607,7 @@
             },
             "rotation": {
                 "type": "number",
-                "description": "View rotation angle in radians, derived from transformationMatrix. Archicad keeps the rotation only together with a stored zoom, so giving it to SetViewSettings also turns saveFlags.zoom on, as SetViewRotation does: a view that stores no zoom and is given no zoom gets the extent of its elements as zoom box. The item fails, writing nothing, when saveFlags.zoom is given as false, or when the view stores no zoom, none is given and it has no elements."
+                "description": "View rotation angle in radians, derived from transformationMatrix. Archicad keeps the rotation only together with a stored zoom, so giving it to SetViewSettings also turns saveFlags.zoom on, as SetViewRotation does: a view that stores no zoom and is given no zoom gets the extent of its elements as zoom box. With saveFlags.zoom (or saveZoom) given as false, rotation 0 without a translation (the transformation of a view that stores no zoom) writes no zoom, and any other rotation or translation fails the item, writing nothing; the item also fails when the view stores no zoom, none is given and it has no elements."
             },
             "transformationMatrix": {
                 "type": "array",
@@ -20580,7 +20580,7 @@
     },
     "DimensionNote": {
         "type": "object",
-        "description": "The text box of a dimension text (API_NoteType): its angle, background and frame, the alignment of a multiline text, and the style of the leader line a dimension text can have. The angle dimension, radial dimension and linear dimension commands (CreateAssociativeDimensions, CreateAssociativeDimensionsOnSection, CreateWallThicknessDimensions, ModifyAssociativeDimensions) take any of its fields as textBox, where only the fields given change, and GetDetailsOfElements always returns all of them. The texts of a level dimension (textBox and secondTextBox of the level dimension commands) have only textAngle, opaque, frame, backgroundPen and framePen: the level dimension commands refuse the other fields (layerId too), and GetDetailsOfElements returns only these five for them. The leader line itself (whether the text has one, and its points) is not part of it: the DevKit gives leader lines only to angle dimensions, floor plan dimensions and hatches, and Archicad refuses them on level dimensions (#3059).",        "properties": {
+        "description": "The text box of a dimension text (API_NoteType): its angle, background and frame, the alignment of a multiline text, and the style of the leader line a dimension text can have. The angle dimension, radial dimension and linear dimension commands (CreateAssociativeDimensions, CreateAssociativeDimensionsOnSection, CreateWallThicknessDimensions, ModifyAssociativeDimensions) take any of its fields as textBox, where only the fields given change, and GetDetailsOfElements always returns all of them. The texts of a level dimension (textBox and secondTextBox of the level dimension commands) have only textAngle, opaque, frame, backgroundPen and framePen: the level dimension commands refuse the other fields (layerId too), and GetDetailsOfElements returns only these five for them. Whether the text has a leader line is useLeaderLine; the points of the leader line are not part of it. The DevKit gives leader lines only to angle dimensions, floor plan dimensions and hatches, and Archicad refuses them on level dimensions (#3059).",        "properties": {
             "textAngle": {
                 "type": "number",
                 "description": "The rotation angle of the text in radians (API noteAngle)."
@@ -20622,9 +20622,13 @@
                 "$ref": "#/LabelLeaderLineAnchorPoint",
                 "description": "Where the leader line is attached to the text (API anchorPoint)."
             },
+            "useLeaderLine": {
+                "type": "boolean",
+                "description": "Whether the text has a leader line (API useLeaderLine), as the Leader line checkbox of the dimension text settings. The leader line's style is set with the fields below; its points are not. anchorAtTextEnd takes effect only on a text with a leader line (#3852)."
+            },
             "anchorAtTextEnd": {
                 "type": "boolean",
-                "description": "Whether the leader line is attached to the end of the text rather than its beginning (API anchorAtTextEnd)."
+                "description": "Whether the leader line is attached to the end of the text rather than its beginning (API anchorAtTextEnd). Archicad keeps it only on a text with a leader line (useLeaderLine)."
             },
             "leaderPen": {
                 "type": "integer",
@@ -24128,7 +24132,7 @@
     },
     "ZoneCoverFill": {
         "type": "object",
-        "description": "The cover fill of a zone on the floor plan. GetDetailsOfElements returns every field; when setting, only the given fields are changed. ModifyZones and SetDetailsOfElements read the zone back: a useLocalOrigo, locOrigo or fillAngle that Archicad did not keep makes the item fail and is named in it; the other details given are applied (#3409).",
+        "description": "The cover fill of a zone on the floor plan. GetDetailsOfElements returns every field; when setting, only the given fields are changed. ModifyZones and SetDetailsOfElements read the zone back: a useLocalOrigo, locOrigo or fillAngle that Archicad did not keep makes the item fail and is named in it, and the zone is put back as it was (#3409).",
         "properties": {
             "use": {
                 "type": "boolean",
@@ -26067,7 +26071,7 @@
     },
     "MeshFloorFill": {
         "type": "object",
-        "description": "Floor plan cover fill settings of a Mesh (API_MeshType). When modifying a mesh, omitted properties keep their current values.",
+        "description": "Floor plan cover fill settings of a Mesh (API_MeshType). When modifying a mesh, omitted properties keep their current values. ModifyMeshes reads the mesh back: a useLocalOrigin, localOrigin or angle that Archicad did not keep (Archicad keeps the origin and angle an existing mesh has) makes the item fail and is named in it, and the mesh is put back as it was.",
         "properties": {
             "use": {
                 "type": "boolean",
@@ -27754,7 +27758,11 @@
             },
             "rootElementId": {
                 "$ref": "#/ElementId",
-                "description": "The element the system starts from. Missing when not set, or when Archicad cleared it because the element is not part of an MEP network."
+                "description": "The element the system starts from. Missing when not set, or when Archicad cleared it because the element is not part of an MEP network. Archicad keeps a rigid segment of the route given as the root (its type in GetMEPElementDetails), not the route itself."
+            },
+            "rootRoutingElementId": {
+                "$ref": "#/ElementId",
+                "description": "The MEP routing element (route) the root element belongs to, which GetMEPRoutingElements reads. Missing when the root is not part of a route."
             },
             "mepSystemId": {
                 "$ref": "#/AttributeId",
@@ -30352,7 +30360,11 @@
             },
             "parentId": {
                 "type": "string",
-                "description": "The parent subtype of the new library part: its unique ID ('{main}-{revision}') or its main GUID, as GetAvailableLibraryParts reports it. Either parentId or parentName is required. The General GDL Object (the root subtype) cannot be the parent: use the Model Element or one of its subtypes."
+                "description": "The parent subtype of the new library part: its unique ID ('{main}-{revision}') or its main GUID, as GetAvailableLibraryParts reports it. Either parentId or parentName is required. The General GDL Object (the root subtype) cannot be the parent: use the Model Element or one of its subtypes. The parent must be a subtype template (isSubtype): a part below another part is saved without a unique ID, so it is refused."
+            },
+            "isSubtype": {
+                "type": "boolean",
+                "description": "Optional, false by default. When true, the new library part is a subtype template, so other library parts can be made below it (parentId or parentName) (a parent must be one)."
             },
             "parentName": {
                 "type": "string",
@@ -35292,7 +35304,7 @@
     },
     "AnalyticalEdgeLoadCustomData": {
         "type": "object",
-        "description": "The curve of an analytical edge load. CreateAnalyticalLoads needs at least one curve, and stores it only for a load on a CustomEdge part.",
+        "description": "The curve of an analytical edge load on a CustomEdge part. CreateAnalyticalLoads needs at least one curve for such a load, and refuses a curve or contour for a load on any other part, which it creates without custom data (#3650).",
         "properties": {
             "curve": {
                 "type": "array",
@@ -35308,7 +35320,7 @@
     },
     "AnalyticalSurfaceLoadCustomData": {
         "type": "object",
-        "description": "The contour of an analytical surface load. CreateAnalyticalLoads needs at least one curve, and stores it only for a load on a CustomSurface part.",
+        "description": "The contour of an analytical surface load on a CustomSurface part. CreateAnalyticalLoads needs at least one curve for such a load, and refuses a curve or contour for a load on any other part, which it creates without custom data (#3650).",
         "properties": {
             "contour": {
                 "type": "array",

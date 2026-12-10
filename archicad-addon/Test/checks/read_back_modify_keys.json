@@ -485,19 +485,12 @@
       ]
     },
     {
-      "id": "an Object of the loaded library",
-      "command": "GetAvailableLibraryParts",
-      "creates": false,
-      "params": { "filterByTypeId": "Object" },
-      "save": { "objectParent": "libraryParts[0].guid" }
-    },
-    {
       "id": "an own object library part",
       "command": "CreateLibraryParts",
       "creates": false,
       "params": {
         "libraryParts": [
-          { "name": "Tapir Check Read Back Object", "parentId": "${objectParent}", "type": "Object", "path": "TapirCheckReadBack/Tapir Check Read Back Object.gsm", "a": 1.0, "b": 0.5, "script2D": "RECT2 0, 0, A, B", "script3D": "BLOCK A, B, 0.5" }
+          { "name": "Tapir Check Read Back Object", "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0", "type": "Object", "path": "TapirCheckReadBack/Tapir Check Read Back Object.gsm", "a": 1.0, "b": 0.5, "script2D": "RECT2 0, 0, A, B", "script3D": "BLOCK A, B, 0.5" }
         ],
         "overwriteExisting": true
       },

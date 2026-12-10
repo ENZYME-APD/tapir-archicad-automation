@@ -135,6 +135,60 @@ static GSErrCode ApplyRailingFavoriteToDefaults (const GS::UniString& favoriteNa
     return NoError;
 }
 
+// The Railing tool defaults, kept in a temporary favorite while a railing favorite is the tool default, so they can
+// be put back the way choosing a favorite in the Favorites palette sets them. ACAPI_Element_ChangeDefaults with
+// the defaults read before did not undo ApplyRailingFavoriteToDefaults: after one CreateRailings with favoriteName,
+// railings from the tool defaults came without baluster sets and a railing made from them could not be read back
+// once it was made a favorite (confirmed live on Archicad 30 INT, build 3001). Save makes the favorite from the
+// defaults read by ACAPI_Element_GetDefaults, as CreateFavoritesFromElements makes one from a railing; the
+// favorite is deleted again when the keeper goes out of scope.
+class RailingDefaultsKeeper {
+public:
+    RailingDefaultsKeeper () = default;
+    RailingDefaultsKeeper (const RailingDefaultsKeeper&) = delete;
+    RailingDefaultsKeeper& operator= (const RailingDefaultsKeeper&) = delete;
+
+    ~RailingDefaultsKeeper ()
+    {
+        if (saved) {
+            ACAPI_Favorite_Delete (name);
+        }
+    }
+
+    bool Save (const API_Element& defaults, const API_ElementMemo& defaultsMemo)
+    {
+        GS::Guid guid;
+        guid.Generate ();
+        name = "Tapir temporary Railing defaults " + guid.ToUniString ();
+        API_Favorite favorite (name);
+        favorite.element = defaults;
+        favorite.memo = defaultsMemo;   // the handles stay the caller's: ACAPI_Favorite_Create copies them
+        saved = ACAPI_Favorite_Create (favorite) == NoError;
+        return saved;
+    }
+
+    bool IsSaved () const { return saved; }
+
+    GSErrCode Restore () const
+    {
+        const ACAPI::Favorite::FavoriteManager manager = ACAPI::Favorite::GetFavoriteManager ();
+        const auto favorite = manager.GetFavoriteByName (name);
+        if (favorite.IsErr ()) {
+            return favorite.UnwrapErr ().kind;
+        }
+        const auto elementDefault = favorite.Unwrap ().GetElementDefault ();
+        if (elementDefault.IsErr ()) {
+            return elementDefault.UnwrapErr ().kind;
+        }
+        const auto setResult = elementDefault.Unwrap ().SetAsArchicadDefault ();
+        return setResult.IsErr () ? setResult.UnwrapErr ().kind : NoError;
+    }
+
+private:
+    GS::UniString name;
+    bool saved = false;
+};
+
 // The numbers of rails and handrails of a railing favorite. The Archicad API gives them out nowhere: the favorite
 // is exported as XML into a temporary folder and its XMLTag_NRails and XMLTag_NHandrails are read.
 static bool GetRailingFavoriteRailCounts (const GS::UniString& favoriteName, int& nRails, int& nHandrails)
@@ -281,6 +335,10 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
 
     const GS::UniString elemTypeName = GetElementTypeNonLocalizedName (elemTypeID);
     const Stories stories = GetStories ();
+    // Whether the items of this command take a layerIndex, so the error for a missing default layer
+    // can tell to pass one (CreateRailings and CreateCurtainWalls have none).
+    const GS::Optional<GS::UniString> inputSchema = GetInputParametersSchema ();
+    const bool takesLayerIndex = inputSchema.HasValue () && inputSchema.Get ().Contains ("\"layerIndex\"");
 
     // Optional top-level "databaseId" of the 2D Create* commands (#1602) and of CreateObjects
     // and CreateLamps (#2018, e.g. a legend of symbols in a worksheet): the elements are
@@ -418,6 +476,23 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
         if (anyFavoriteName) {
             ACAPI_Element_GetDefaults (&defaultsSnapshot, &defaultsSnapshotMemo);
         }
+#ifdef ServerMainVers_2900
+        // Railing defaults are put back through a temporary favorite (see RailingDefaultsKeeper).
+        RailingDefaultsKeeper railingDefaults;
+        if (anyFavoriteName && elemTypeID == API_RailingID) {
+            railingDefaults.Save (defaultsSnapshot, defaultsSnapshotMemo);
+        }
+#endif
+        const auto restoreDefaults = [&] () {
+#ifdef ServerMainVers_2900
+            if (railingDefaults.IsSaved () && railingDefaults.Restore () == NoError) {
+                return;
+            }
+#endif
+            API_Element restoreMask;
+            ACAPI_ELEMENT_MASK_SETFULL (restoreMask);
+            ACAPI_Element_ChangeDefaults (&defaultsSnapshot, &defaultsSnapshotMemo, &restoreMask);
+        };
         bool favoriteApplied = false;
 
         for (const GS::ObjectState& data : dataArray) {
@@ -446,9 +521,7 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
                     }
                     favoriteApplied = true;
                 } else if (favoriteApplied) {
-                    API_Element restoreMask;
-                    ACAPI_ELEMENT_MASK_SETFULL (restoreMask);
-                    ACAPI_Element_ChangeDefaults (&defaultsSnapshot, &defaultsSnapshotMemo, &restoreMask);
+                    restoreDefaults ();
                     favoriteApplied = false;
                 }
             }
@@ -477,10 +550,13 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
                 continue;
             }
             // A template can keep tool defaults (or a favorite) on a layer the project does not
-            // have, and Archicad then refuses every new element with APIERR_BADINDEX (#3738,
-            // #3739). The element goes on the built-in Archicad Layer instead, which cannot be
-            // deleted; a layerIndex of the item still overrides it.
-            UseArchicadLayerForMissingDefaultLayer (element.header, &data);
+            // have, and Archicad then refuses the new element with APIERR_BADINDEX (#3738): name
+            // that layer and where it came from, and create nothing.
+            const GS::Optional<GS::ObjectState> missingLayer = GetMissingDefaultLayerError (element.header, &data, takesLayerIndex);
+            if (missingLayer.HasValue ()) {
+                elements (*missingLayer);
+                continue;
+            }
 
             // Archicad creates an element on a hidden layer (the layer of the tool defaults, a
             // favorite or layerIndex), but then refuses to write its id and to delete it again,
@@ -586,9 +662,7 @@ GS::ObjectState	CreateElementsCommandBase::Execute (const GS::ObjectState& param
         // side effect that would otherwise change what the user's next manual placement
         // (or a later command) starts from.
         if (favoriteApplied) {
-            API_Element restoreMask;
-            ACAPI_ELEMENT_MASK_SETFULL (restoreMask);
-            ACAPI_Element_ChangeDefaults (&defaultsSnapshot, &defaultsSnapshotMemo, &restoreMask);
+            restoreDefaults ();
         }
 
         if (autoTextFlagRead) {
@@ -664,7 +738,7 @@ GS::Optional<GS::UniString> CreateColumnsCommand::GetInputParametersSchema () co
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
                         },
                         "coordinates": {
                             "type": "object",
@@ -954,7 +1028,7 @@ GS::Optional<GS::UniString> CreateSlabsCommand::GetInputParametersSchema () cons
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
+                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
                     },
                     "level": {
                         "type": "number",
@@ -1264,6 +1338,73 @@ GS::Optional<GS::UniString> ApplyZoneContourAndCoverFill (const GS::ObjectState&
     return {};
 }
 
+API_ElemTypeID GetElemTypeIdOfElement (const API_Element& element)
+{
+    const API_ElemTypeID typeId = GetElemTypeId (element.header);
+    if (typeId == API_ArcID && element.arc.whole) {
+        return API_CircleID;
+    }
+    return typeId;
+}
+
+GS::UniString ComparePolygonMemo (const API_ElementMemo& before, const API_ElementMemo& after, bool withMeshParts)
+{
+    const auto count = [] (GSConstHandle handle, size_t itemSize) -> Int32 {
+        return handle == nullptr ? 0 : static_cast<Int32> (BMGetHandleSize (handle) / itemSize);
+    };
+    const auto isNear = [] (double a, double b) { return std::fabs (a - b) <= 1e-6; };
+    const Int32 nEnds = count (reinterpret_cast<GSConstHandle> (before.pends), sizeof (Int32));
+    if (nEnds != count (reinterpret_cast<GSConstHandle> (after.pends), sizeof (Int32)) ||
+        count (reinterpret_cast<GSConstHandle> (before.parcs), sizeof (API_PolyArc)) != count (reinterpret_cast<GSConstHandle> (after.parcs), sizeof (API_PolyArc))) {
+        return "its polygon";
+    }
+    const Int32 nCoordsBefore = count (reinterpret_cast<GSConstHandle> (before.coords), sizeof (API_Coord));
+    const Int32 nCoordsAfter = count (reinterpret_cast<GSConstHandle> (after.coords), sizeof (API_Coord));
+    const bool withZ = withMeshParts && before.meshPolyZ != nullptr;
+    if (withZ && after.meshPolyZ == nullptr) {
+        return "the heights of its corners";
+    }
+    for (Int32 j = 1; j < nEnds; ++j) {
+        const Int32 first = (*before.pends)[j - 1] + 1;
+        const Int32 last = (*before.pends)[j];
+        if ((*after.pends)[j - 1] + 1 != first || (*after.pends)[j] != last || last >= nCoordsBefore || last >= nCoordsAfter) {
+            return "its polygon";
+        }
+        const Int32 n = last - first; // corners without the closing point
+        bool same = n <= 0;
+        for (Int32 k = 0; !same && k < n; ++k) {
+            same = true;
+            for (Int32 i = 0; same && i < n; ++i) {
+                const API_Coord& b = (*before.coords)[first + i];
+                const API_Coord& a = (*after.coords)[first + (i + k) % n];
+                same = isNear (b.x, a.x) && isNear (b.y, a.y) &&
+                    (!withZ || isNear ((*before.meshPolyZ)[first + i], (*after.meshPolyZ)[first + (i + k) % n]));
+            }
+        }
+        if (!same) {
+            return withZ ? "its polygon or the heights of its corners" : "its polygon";
+        }
+    }
+    if (withMeshParts) {
+        const Int32 nLevel = count (reinterpret_cast<GSConstHandle> (before.meshLevelCoords), sizeof (API_MeshLevelCoord));
+        const Int32 nLevelEnds = count (reinterpret_cast<GSConstHandle> (before.meshLevelEnds), sizeof (Int32));
+        bool same = nLevel == count (reinterpret_cast<GSConstHandle> (after.meshLevelCoords), sizeof (API_MeshLevelCoord)) &&
+            nLevelEnds == count (reinterpret_cast<GSConstHandle> (after.meshLevelEnds), sizeof (Int32));
+        for (Int32 i = 0; same && i < nLevelEnds; ++i) {
+            same = (*before.meshLevelEnds)[i] == (*after.meshLevelEnds)[i];
+        }
+        for (Int32 i = 0; same && i < nLevel; ++i) {
+            const API_Coord3D& b = (*before.meshLevelCoords)[i].c;
+            const API_Coord3D& a = (*after.meshLevelCoords)[i].c;
+            same = isNear (b.x, a.x) && isNear (b.y, a.y) && isNear (b.z, a.z);
+        }
+        if (!same) {
+            return "its level lines";
+        }
+    }
+    return {};
+}
+
 GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, const GS::ObjectState& details)
 {
     GS::ObjectState coverFill;
@@ -1315,7 +1456,7 @@ GS::Optional<GS::UniString> GetUnappliedZoneSettings (const API_Guid& guid, cons
     if (list.IsEmpty ()) {
         return {};
     }
-    return "Archicad did not apply " + list + " to the zone. The other details given were applied.";
+    return "Archicad did not apply " + list + " to the zone.";
 }
 
 void AddZoneSurface (const API_ZoneType& zone, GS::ObjectState& details)
@@ -2121,7 +2262,7 @@ GS::Optional<GS::UniString> CreateZonesCommand::GetInputParametersSchema () cons
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
+                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
                     },
                     "name": {
                         "type": "string",
@@ -2538,6 +2679,8 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
                 continue;
             }
 
+            // The zone as it was, to put it back when Archicad does not keep a cover fill origin or angle.
+            const API_Element original = element;
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
             auto settingsError = ApplyZoneSettings (item, element, mask);
@@ -2579,6 +2722,13 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
                 memoMask = APIMemoMask_Polygon;
             }
 
+            API_ElementMemo originalMemo = {};
+            const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
+            if (memoMask != 0 && ACAPI_Element_GetMemo (element.header.guid, &originalMemo, memoMask) != NoError) {
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Failed to read the polygon of the zone before the change, so nothing was changed."));
+                continue;
+            }
+
             err = ACAPI_Element_Change (&element, &mask, memoMask != 0 ? &memo : nullptr, memoMask, true);
             if (err != NoError) {
                 executionResults (CreateFailedExecutionResult (err, geometry != nullptr ? "Failed to modify the zone or to change its polygon." : "Failed to modify the zone."));
@@ -2595,7 +2745,10 @@ GS::ObjectState ModifyZonesCommand::Execute (const GS::ObjectState& parameters, 
             }
             const GS::Optional<GS::UniString> unappliedError = GetUnappliedZoneSettings (element.header.guid, item);
             if (unappliedError.HasValue ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError));
+                const GS::UniString notPutBack = PutElementBack (original, mask, memoMask != 0 ? &originalMemo : nullptr, memoMask,
+                    [] (const API_Element& before, const API_Element& after) { return CompareTypeBytes (before, after, sizeof (API_ZoneType)); },
+                    [] (const API_ElementMemo& before, const API_ElementMemo& after) { return ComparePolygonMemo (before, after, false); });
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError + (notPutBack.IsEmpty () ? GS::UniString (" The zone was put back as it was.") : " The zone was not put back as it was: " + notPutBack + ".")));
                 continue;
             }
 
@@ -2822,7 +2975,7 @@ GS::Optional<GS::UniString> CreatePolylinesCommand::GetInputParametersSchema () 
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description" : "Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
+                        "description" : "Layer attribute index to place the polyline on. Optional parameter, by default the current layer is used."
                     },
 )") + PolylineSettingsSchemaProperties + LineArrowsSchemaProperties + R"(
                     "penWeightMm": {
@@ -3407,6 +3560,9 @@ GS::ObjectState ModifyPolylinesCommand::Execute (const GS::ObjectState& paramete
     return response;
 }
 
+// Shorter than this a line, or smaller a radius, is no element (CreateLineElements, CreateArcs, CreateCircles).
+static constexpr double DegenerateLengthTolerance = 1e-6;
+
 CreateLineElementsCommand::CreateLineElementsCommand () :
     CreateElementsCommandBase ("CreateLineElements", API_LineID, "linesData")
 {
@@ -3422,7 +3578,7 @@ GS::Optional<GS::UniString> CreateLineElementsCommand::GetInputParametersSchema 
             "description": "Array of data to create Lines.",
             "items": {
                 "type": "object",
-                "description": "The parameters of the new Line.",
+                "description": "The parameters of the new Line. A line whose begCoordinate and endCoordinate are the same point is refused.",
                 "properties": {
                     "favoriteName": {
                         "type": "string",
@@ -3441,7 +3597,7 @@ GS::Optional<GS::UniString> CreateLineElementsCommand::GetInputParametersSchema 
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the line on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
+                        "description": "Layer attribute index to place the line on. Optional parameter, by default the current layer is used."
                     },
                     "begCoordinate": {
                         "$ref": "#/Coordinate2D"
@@ -3485,6 +3641,10 @@ GS::Optional<GS::ObjectState> CreateLineElementsCommand::SetTypeSpecificParamete
     GS::ObjectState endCoordinate;
     parameters.Get ("endCoordinate", endCoordinate);
     element.line.endC = Get2DCoordinateFromObjectState (endCoordinate);
+    // Archicad (26 and 30, at least) creates a line whose ends coincide: it is refused here.
+    if (std::hypot (element.line.endC.x - element.line.begC.x, element.line.endC.y - element.line.begC.y) < DegenerateLengthTolerance) {
+        return CreateErrorResponse (APIERR_BADPARS, "The line was not created: begCoordinate and endCoordinate are the same point.");
+    }
 
     const GS::Optional<GS::ObjectState> settingsError = SetLineFamilySettingsParameters (parameters, element.line.linePen, element.line.ltypeInd, element.line.roomSeparator, element.line.determination);
     if (settingsError.HasValue ()) {
@@ -3533,13 +3693,14 @@ GS::Optional<GS::UniString> CreateArcsCommand::GetInputParametersSchema () const
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the arc on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
+                        "description": "Layer attribute index to place the arc on. Optional parameter, by default the current layer is used."
                     },
                     "origin": {
                         "$ref": "#/Coordinate2D"
                     },
                     "radius": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Radius of the arc; an arc of radius 0 or less is refused."
                     },
                     "begAngle": {
                         "type": "number",
@@ -3598,6 +3759,10 @@ GS::Optional<GS::ObjectState> CreateArcsCommand::SetTypeSpecificParameters (API_
     element.arc.origC = Get2DCoordinateFromObjectState (origin);
 
     parameters.Get ("radius", element.arc.r);
+    // Archicad (26 and 30, at least) creates an arc of radius 0 or less: it is refused here.
+    if (element.arc.r < DegenerateLengthTolerance) {
+        return CreateErrorResponse (APIERR_BADPARS, "The arc was not created: radius must be greater than 0.");
+    }
     element.arc.angle = 0.0;
     element.arc.ratio = 1.0;
     parameters.Get ("angle", element.arc.angle);
@@ -3656,13 +3821,14 @@ GS::Optional<GS::UniString> CreateCirclesCommand::GetInputParametersSchema () co
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the circle on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
+                        "description": "Layer attribute index to place the circle on. Optional parameter, by default the current layer is used."
                     },
                     "origin": {
                         "$ref": "#/Coordinate2D"
                     },
                     "radius": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Radius of the circle; a circle of radius 0 or less is refused."
                     },)") + LineFamilySettingsSchemaProperties +R"(
                 },
                 "additionalProperties": false,
@@ -3698,6 +3864,10 @@ GS::Optional<GS::ObjectState> CreateCirclesCommand::SetTypeSpecificParameters (A
     element.circle.origC = Get2DCoordinateFromObjectState (origin);
 
     parameters.Get ("radius", element.circle.r);
+    // Archicad (26 and 30, at least) creates a circle of radius 0 or less: it is refused here.
+    if (element.circle.r < DegenerateLengthTolerance) {
+        return CreateErrorResponse (APIERR_BADPARS, "The circle was not created: radius must be greater than 0.");
+    }
     element.circle.angle = 0.0;
     element.circle.ratio = 1.0;
 
@@ -3745,7 +3915,7 @@ GS::Optional<GS::UniString> CreateHotspotsCommand::GetInputParametersSchema () c
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the hotspot on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
+                        "description": "Layer attribute index to place the hotspot on. Optional parameter, by default the current layer is used."
                     },
                     "position": {
                         "$ref": "#/Coordinate2D"
@@ -4030,7 +4200,7 @@ GS::Optional<GS::UniString> CreatePicturesCommand::GetInputParametersSchema () c
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Layer attribute index to place the picture on. Optional parameter, by default the layer of the Picture tool defaults is used, or the Archicad layer when that layer is not in the project."
+                        "description": "Layer attribute index to place the picture on. Optional parameter, by default the layer of the Picture tool defaults is used."
                     }
                 },
                 "additionalProperties": false,
@@ -4289,7 +4459,7 @@ GS::Optional<GS::UniString> CreateHatchesCommand::GetInputParametersSchema () co
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
+                        "description": "Layer attribute index to place the hatch on. Optional parameter, by default the current layer is used."
                     },
                     "coordinates": {
                         "type": "array",
@@ -4879,7 +5049,7 @@ GS::Optional<GS::UniString> CreateSplinesCommand::GetInputParametersSchema () co
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the spline on. Optional parameter, by default the current layer is used, or the Archicad layer when that layer is not in the project."
+                        "description": "Layer attribute index to place the spline on. Optional parameter, by default the current layer is used."
                     },
                     "coordinates": {
                         "type": "array",
@@ -5061,7 +5231,7 @@ static GS::UniString BuildLibraryPartBasedSchema (const char* arrayFieldName,
                         "layerIndex": {
                             "type": "integer",
                             "minimum": 1,
-                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
+                            "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
                         }
                     },
                     "additionalProperties": false,
@@ -5732,6 +5902,47 @@ static GS::Optional<GS::UniString> GetUnappliedObjectLampVisibility (const API_G
     return message + " The other details given were applied.";
 }
 
+// The story visibility once more, in a change of its own without the parameter memo: written together
+// with the memo (APIMemoMask_AddPars), Archicad 30 kept no relative stories (showRelAbove/showRelBelow)
+// on an Object or Lamp, while the same fields written alone were kept (SetElementFields, #2821).
+// The visibility given in item over the one the element has, or, without item, the visibility given.
+static GSErrCode WriteObjectLampVisibilityWithoutMemo (const API_Guid& guid, const GS::ObjectState* item, const API_StoryVisibility* exact = nullptr)
+{
+    const GS::ObjectState* visibilityOS = item != nullptr ? item->Get ("visibility") : nullptr;
+    if (visibilityOS == nullptr && exact == nullptr) {
+        return APIERR_BADPARS;
+    }
+    API_Element element = {};
+    element.header.guid = guid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return err;
+    }
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    API_StoryVisibility& vis = element.object.visibility;
+    if (exact != nullptr) {
+        vis = *exact;
+    } else {
+        visibilityOS->Get ("showOnHome", vis.showOnHome);
+        visibilityOS->Get ("showAllAbove", vis.showAllAbove);
+        visibilityOS->Get ("showAllBelow", vis.showAllBelow);
+        Int32 relative = 0;
+        if (visibilityOS->Get ("showRelAbove", relative)) {
+            vis.showRelAbove = (short) relative;
+        }
+        if (visibilityOS->Get ("showRelBelow", relative)) {
+            vis.showRelBelow = (short) relative;
+        }
+    }
+    ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, visibility.showOnHome);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, visibility.showAllAbove);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, visibility.showAllBelow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, visibility.showRelAbove);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ObjectType, visibility.showRelBelow);
+    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
 static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& parameters, const char* arrayFieldName, API_ElemTypeID elemTypeID, const char* undoableCommandName)
 {
     GS::Array<GS::ObjectState> itemsWithDetails;
@@ -5764,6 +5975,7 @@ static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& paramet
                 executionResults (CreateFailedExecutionResult (APIERR_BADID, "Element is not of the expected type."));
                 continue;
             }
+            const API_StoryVisibility oldVisibility = element.object.visibility;
 
             API_Element mask = {};
             ACAPI_ELEMENT_MASK_CLEAR (mask);
@@ -5797,7 +6009,28 @@ static GS::ObjectState ExecuteModifyObjectOrLamp (const GS::ObjectState& paramet
                 executionResults (CreateFailedExecutionResult (err, elevationFailure + ". The other given fields were changed."));
                 continue;
             }
-            const GS::Optional<GS::UniString> unappliedVisibility = GetUnappliedObjectLampVisibility (element.header.guid, item);
+            GS::Optional<GS::UniString> unappliedVisibility = GetUnappliedObjectLampVisibility (element.header.guid, item);
+            const GS::Optional<GS::UniString> firstUnapplied = unappliedVisibility;
+            if (unappliedVisibility.HasValue () && WriteObjectLampVisibilityWithoutMemo (element.header.guid, &item) == NoError) {
+                unappliedVisibility = GetUnappliedObjectLampVisibility (element.header.guid, item);
+            }
+            if (unappliedVisibility.HasValue ()) {
+                // What the first write left, as the second one may have changed other fields Archicad couples
+                // (showAllBelow alone sets showAllAbove too).
+                unappliedVisibility = firstUnapplied;
+                // A refused visibility leaves the element as it was: the visibility it had is written back
+                // and read back before the answer says so.
+                API_Element after = {};
+                after.header.guid = element.header.guid;
+                const bool putBack = WriteObjectLampVisibilityWithoutMemo (element.header.guid, nullptr, &oldVisibility) == NoError &&
+                    ACAPI_Element_Get (&after) == NoError &&
+                    after.object.visibility.showOnHome == oldVisibility.showOnHome &&
+                    after.object.visibility.showAllAbove == oldVisibility.showAllAbove &&
+                    after.object.visibility.showAllBelow == oldVisibility.showAllBelow &&
+                    after.object.visibility.showRelAbove == oldVisibility.showRelAbove &&
+                    after.object.visibility.showRelBelow == oldVisibility.showRelBelow;
+                *unappliedVisibility += putBack ? " The story visibility was put back as it was." : " The story visibility could not be put back as it was.";
+            }
             executionResults (unappliedVisibility.HasValue () ? CreateFailedExecutionResult (APIERR_GENERAL, *unappliedVisibility) : CreateSuccessfulExecutionResult ());
         }
 
@@ -6438,7 +6671,7 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetInputParametersSchema () con
                         },
                         "begCoordinate": {
                             "$ref": "#/Coordinate2D",
-                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). A label without a leader line sits at this point, so the whole label moves to it. On a label with a leader line Archicad moves the whole label with its begin point, so the begin point is not moved apart from the text or symbol: it must move by the same offset as endCoordinate (or stay where it is when endCoordinate is not given), else the item fails without changing the label (#3234). When Archicad does not put a given coordinate where it was asked for, the label is left where it was and the item fails."
+                            "description": "The new begin coordinate of the leader line: the point the label points at (where the arrow is). A label without a leader line sits at this point, so the whole label moves to it. On a label with a leader line, given alone (or not moved by the offset of endCoordinate) it re-points the leader line and the text or symbol stays where it is. When Archicad does not put a given coordinate where it was asked for, the label is put back where it was and the item fails with the points Archicad read back."
                         },
                         "midCoordinate": {
                             "$ref": "#/Coordinate2D",
@@ -6446,7 +6679,7 @@ GS::Optional<GS::UniString> ModifyLabelsCommand::GetInputParametersSchema () con
                         },
                         "endCoordinate": {
                             "$ref": "#/Coordinate2D",
-                            "description": "The new end coordinate of the leader line, where the label's text or symbol sits. On a label with a leader line the whole label moves by as much as this point moves, so its begin and mid points, when given, must be moved by the same offset: the text or symbol is not moved apart from them, as Archicad does not keep them in place, and such an item fails without changing the label. To move only the leader line's break point, give midCoordinate without endCoordinate; MoveElements also moves a label by an offset. GetDetailsOfElements returns the current ones."
+                            "description": "The new end coordinate of the leader line, where the label's text or symbol sits: the text or symbol moves by as much as this point moves, and on a label with a leader line the begin and mid points not given stay where they are. To move the whole label, give all three coordinates moved by the same offset (or use MoveElements); to move only the leader line's break point, give midCoordinate alone. GetDetailsOfElements returns the current ones."
                         }
                     },
                     "additionalProperties": false,
@@ -6504,17 +6737,13 @@ static GSErrCode ChangeLabelBegAndMidC (const API_Guid& labelGuid, const API_Coo
     return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
 }
 
-// A label with a leader line can be moved whole (all its points by one offset, a drag), and its mid
-// point can be set without endCoordinate, but its begin point and its text or symbol cannot be
-// moved apart: writing endC and the text position with ACAPI_Element_Change, or dragging and then
-// writing begC and midC back, left the label off in Archicad 26 and 27, and writing begC alone
-// moved the whole label with it in Archicad 27 and 30 (#3234). Such an item is refused before
-// anything is changed.
-static GS::Optional<GS::UniString> RefuseLabelPointsMovedApart (const API_LabelType& label, const GS::ObjectState* begCOS, const GS::ObjectState* midCOS, const GS::ObjectState* endCOS)
+// Whether the given points of a label with a leader line move it as a whole: all three moved by the
+// offset of endCoordinate (where the text or symbol sits), or only midCoordinate given. Such a move is
+// a drag, as MoveElements does (see MoveLabelToCoordinates); any other combination re-points the
+// leader line (begCoordinate alone, endCoordinate alone moving the text, points moved by different
+// offsets), the points not given staying where they are, and is written as given (RepointLeaderLabel).
+static bool IsWholeLeaderLabelMove (const API_LabelType& label, const GS::ObjectState* begCOS, const GS::ObjectState* midCOS, const GS::ObjectState* endCOS)
 {
-    if (!label.hasLeaderLine) {
-        return GS::NoValue;
-    }
     double dx = 0.0;
     double dy = 0.0;
     if (endCOS != nullptr) {
@@ -6531,10 +6760,74 @@ static GS::Optional<GS::UniString> RefuseLabelPointsMovedApart (const API_LabelT
     draggedMidC.y += dy;
     const API_Coord wantedBegC = begCOS != nullptr ? Get2DCoordinateFromObjectState (*begCOS) : label.begC;
     const API_Coord wantedMidC = midCOS != nullptr ? Get2DCoordinateFromObjectState (*midCOS) : label.midC;
-    if (IsSameLabelPoint (wantedBegC, draggedBegC) && (!dragged || IsSameLabelPoint (wantedMidC, draggedMidC))) {
+    return IsSameLabelPoint (wantedBegC, draggedBegC) && (!dragged || IsSameLabelPoint (wantedMidC, draggedMidC));
+}
+
+// Re-points a label with a leader line as it was done before #3593: the given begC, midC and endC are
+// written with one ACAPI_Element_Change, and Archicad puts the text or symbol at the new endC. The text
+// or symbol position (u.text.loc, u.symbol.pos) is not written with it: moving it by the move of endC too,
+// as the DevKit's Element_Test does (UpdateOneLabel in Element_Tools.cpp), moved the whole label by
+// about twice the offset on Archicad 30 INT (endCoordinate alone 2, 1 read back 4, 3 with the mid point
+// moved as well), while endC alone was kept with the begin and mid points in place. The label is
+// read back; when a point is not where it was asked for (the ones not given where they were), the
+// label is written back as it was and the error is returned. moved tells whether the label is in
+// another place afterwards.
+static GS::Optional<GS::UniString> RepointLeaderLabel (const API_Element& original, const GS::ObjectState* begCOS, const GS::ObjectState* midCOS, const GS::ObjectState* endCOS, bool& moved)
+{
+    moved = false;
+    const API_LabelType& label = original.label;
+    const auto writePoints = [&] (const API_Coord& begC, const API_Coord& midC, const API_Coord& endC) -> GSErrCode {
+        API_Element element = {};
+        element.header.guid = original.header.guid;
+        GSErrCode err = ACAPI_Element_Get (&element);
+        if (err != NoError) {
+            return err;
+        }
+        API_Element mask = {};
+        ACAPI_ELEMENT_MASK_CLEAR (mask);
+        element.label.begC = begC;
+        element.label.midC = midC;
+        element.label.endC = endC;
+        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, begC);
+        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, midC);
+        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, endC);
+        return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    };
+    const auto readPoints = [&] (API_Coord& begC, API_Coord& midC, API_Coord& endC) -> bool {
+        API_Element result = {};
+        result.header.guid = original.header.guid;
+        if (ACAPI_Element_Get (&result) != NoError) {
+            return false;
+        }
+        begC = result.label.begC;
+        midC = result.label.midC;
+        endC = result.label.endC;
+        return true;
+    };
+
+    const API_Coord wantedBegC = begCOS != nullptr ? Get2DCoordinateFromObjectState (*begCOS) : label.begC;
+    const API_Coord wantedMidC = midCOS != nullptr ? Get2DCoordinateFromObjectState (*midCOS) : label.midC;
+    const API_Coord wantedEndC = endCOS != nullptr ? Get2DCoordinateFromObjectState (*endCOS) : label.endC;
+    GSErrCode err = writePoints (wantedBegC, wantedMidC, wantedEndC);
+    API_Coord begC = {};
+    API_Coord midC = {};
+    API_Coord endC = {};
+    if (err == NoError && readPoints (begC, midC, endC) &&
+        IsSameLabelPoint (begC, wantedBegC) && IsSameLabelPoint (midC, wantedMidC) && IsSameLabelPoint (endC, wantedEndC)) {
+        moved = true;
         return GS::NoValue;
     }
-    return GS::UniString ("The begin point and the text or symbol of a label with a leader line cannot be moved apart: Archicad moves the whole label with its begin point and does not keep the points where they are (#3234). To move the whole label, give all three coordinates moved by the same offset, or use MoveElements; to move only the leader line's break point, give midCoordinate alone. The label was not changed.");
+    if (err != NoError) {
+        return GS::UniString ("Archicad did not change the points of the label's leader line.");
+    }
+
+    GS::UniString readBack = GS::UniString::Printf ("Archicad did not keep the leader line's points as given: it read back begCoordinate (%.4f, %.4f), midCoordinate (%.4f, %.4f), endCoordinate (%.4f, %.4f)",
+        begC.x, begC.y, midC.x, midC.y, endC.x, endC.y);
+    bool putBack = writePoints (label.begC, label.midC, label.endC) == NoError &&
+        readPoints (begC, midC, endC) &&
+        IsSameLabelPoint (begC, label.begC) && IsSameLabelPoint (midC, label.midC) && IsSameLabelPoint (endC, label.endC);
+    moved = !putBack;
+    return readBack + (putBack ? GS::UniString (", so the label was put back where it was.") : GS::UniString (", and the label could not be put back where it was."));
 }
 
 // Moves or re-points a label to the given begCoordinate, midCoordinate and endCoordinate (#2666).
@@ -6544,7 +6837,7 @@ static GS::Optional<GS::UniString> RefuseLabelPointsMovedApart (const API_LabelT
 // move of endCoordinate (where the text or symbol sits) or, for a label without a leader line,
 // which sits at its begin point, by the move of begCoordinate. Then only the mid point of a leader
 // line is set on its own where it must differ from the dragged one (midCoordinate alone); a begin
-// point that would need to be set apart from the drag was refused by RefuseLabelPointsMovedApart.
+// point that is not moved with the drag is written by RepointLeaderLabel instead.
 // The label is read back, and when a
 // given point is not where it was asked for, the label is put back where it was and the error is returned. moved tells whether
 // the label is in another place afterwards.
@@ -6557,6 +6850,9 @@ static GS::Optional<GS::UniString> MoveLabelToCoordinates (const API_Guid& label
         return GS::UniString ("The label could not be read before moving it.");
     }
     const API_LabelType& label = original.label;
+    if (label.hasLeaderLine && !IsWholeLeaderLabelMove (label, begCOS, midCOS, endCOS)) {
+        return RepointLeaderLabel (original, begCOS, midCOS, endCOS, moved);
+    }
 
     API_Vector3D moveVector = {};
     if (!label.hasLeaderLine && begCOS != nullptr) {
@@ -6683,6 +6979,8 @@ static GS::Optional<GS::UniString> CheckLabelArrowVisibleKept (const API_Guid& l
         "Archicad did not hide the arrowhead: leaderLine.arrowVisible false was not applied (the label's other changes were made).");
 }
 
+static const char* AnchorToString (API_AnchorID anchor);
+
 GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> itemsWithDetails;
@@ -6720,6 +7018,8 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
                 executionResults (CreateFailedExecutionResult (APIERR_BADID, "Element is not a Label."));
                 continue;
             }
+            // The label as it was, put back when Archicad does not keep a style field (see the read-back below).
+            const API_Element labelAsRead = element;
 
             // The fields of the other label class are refused, not silently ignored.
             {
@@ -6768,11 +7068,6 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "A label without a leader line has no mid point of its own: move it with begCoordinate or endCoordinate."));
                 continue;
             }
-            const GS::Optional<GS::UniString> pointsMovedApart = RefuseLabelPointsMovedApart (element.label, begCOS, midCOS, endCOS);
-            if (pointsMovedApart.HasValue ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_BADPARS, *pointsMovedApart));
-                continue;
-            }
 
             API_ElementMemo memo = {};
             const GS::OnExit memoGuard ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
@@ -6780,6 +7075,11 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
 
             if (element.label.labelClass == APILblClass_Text) {
                 const GS::ObjectState* styleOS = item.Get ("style");
+                auto penAndAnchorErr = TextLabelDetails::ApplyTextLabelPenAndAnchorFromStyle (styleOS, leaderLineOS, element.label, &mask);
+                if (penAndAnchorErr.HasValue ()) {
+                    executionResults (CreateFailedExecutionResult (*penAndAnchorErr));
+                    continue;
+                }
                 if (styleOS != nullptr) {
                     // Same as ModifyTexts: applied before the content rebuild, which only the
                     // run-level fields need.
@@ -6842,6 +7142,13 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
             ACAPI_ELEMENT_MASK_CLEAR (emptyMask);
             const bool otherChanges = contentChanged || std::memcmp (&mask, &emptyMask, sizeof (API_Element)) != 0 || !coordinatesGiven;
 
+            // The label as written, for the read-back below: ACAPI_Element_Change may write into element.
+            const API_LabelType wantedLabel = element.label;
+            // The content as it was, in the form ApplyTextContent takes, to put it back with a blank memo
+            // as every content write here does (see ModifyTexts).
+            GS::ObjectState contentAsReadParams;
+            const bool contentWasRead = otherChanges && contentChanged && item.Get ("style") != nullptr &&
+                !TextLabelDetails::ReadContentForStyleOnlyModify (element.header.guid, GS::ObjectState (), contentAsReadParams).HasValue ();
             if (otherChanges) {
                 // withdel=true required - see ModifyTexts.
                 err = ACAPI_Element_Change (&element, &mask, contentChanged ? &memo : nullptr, contentChanged ? TextContentMemoMask : 0, true);
@@ -6856,6 +7163,86 @@ GS::ObjectState ModifyLabelsCommand::Execute (const GS::ObjectState& parameters,
                 const GS::Optional<GS::UniString> arrowErr = CheckLabelArrowVisibleKept (element.header.guid, leaderLineOS);
                 if (arrowErr.HasValue ()) {
                     executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *arrowErr));
+                    continue;
+                }
+            }
+            const GS::ObjectState* labelStyleOS = item.Get ("style");
+            if (err == NoError && otherChanges && labelStyleOS != nullptr && element.label.labelClass == APILblClass_Text) {
+                // Read back: a Text label's anchor follows its leader line (ApplyTextLabelPenAndAnchorFromStyle).
+                // When a field did not stick the item fails, and the label is put back as it was: the
+                // fields written (the whole label is compared after it, PutElementBack), and the content
+                // when it was written and could be read before (compared with how it read before).
+                const auto putBack = [&] () -> GS::UniString {
+                    if (contentChanged && !contentWasRead) {
+                        return "its content could not be read before the change, so it could not be put back";
+                    }
+                    // The content goes back as every content write here does: a blank memo built from what
+                    // was read before (see ModifyTexts), never an empty one.
+                    API_ElementMemo restoreMemo = {};
+                    const GS::OnExit restoreMemoGuard ([&restoreMemo] () { ACAPI_DisposeElemMemoHdls (&restoreMemo); });
+                    if (contentChanged) {
+                        API_Element scratch = labelAsRead;
+                        if (TextLabelDetails::ApplyTextContent (restoreMemo, scratch.label.u.text, contentAsReadParams).HasValue ()) {
+                            return "its content could not be rebuilt from what was read before the change, so it could not be put back";
+                        }
+                    }
+                    // A content write resets the factors (KeepTextFactors), so they are written and checked after it.
+                    GS::UniString why = PutElementBack (labelAsRead, mask, contentChanged ? &restoreMemo : nullptr, TextContentMemoMask,
+                        [&mask, contentChanged] (const API_Element& before, const API_Element& after) { return TextLabelDetails::TextLabelPutBackDifferences (mask, before, after, contentChanged); },
+                        [] (const API_ElementMemo& before, const API_ElementMemo& after) { return TextLabelDetails::TextContentDifferences (before, after); });
+                    // Written and read back whatever PutElementBack answered, so the factors are back too
+                    // when another field is not.
+                    if (contentChanged) {
+                        API_Element factors = {};
+                        factors.header.guid = element.header.guid;
+                        if (TextLabelDetails::KeepTextFactors (element.header.guid, labelAsRead.label.u.text.widthFactor, labelAsRead.label.u.text.charSpaceFactor) != NoError ||
+                            ACAPI_Element_Get (&factors) != NoError ||
+                            std::abs (factors.label.u.text.widthFactor - labelAsRead.label.u.text.widthFactor) > 1e-6 ||
+                            std::abs (factors.label.u.text.charSpaceFactor - labelAsRead.label.u.text.charSpaceFactor) > 1e-6) {
+                            why += (why.IsEmpty () ? GS::UniString () : GS::UniString ("; ")) + "its width and character spacing factors were not put back";
+                        }
+                    }
+                    return why;
+                };
+                const auto refuse = [&] (const GS::UniString& notKept, const API_Element& kept) {
+                    const GS::UniString notPutBack = putBack ();
+                    executionResults (CreateFailedExecutionResult (APIERR_REFUSEDPAR, "Archicad did not keep:" + notKept +
+                        ". A Text label anchors its text on the side its leader line comes from (it held " + GS::UniString (AnchorToString (kept.label.u.text.anchor)) +
+                        "), on the line of leaderLine.anchorPoint, and draws its frame with the leader line's pen. " +
+                        (notPutBack.IsEmpty () ? GS::UniString ("The label was put back as it was.") : "The label was not put back as it was: " + notPutBack + ".")));
+                };
+                API_Element changed = {};
+                changed.header.guid = element.header.guid;
+                if (ACAPI_Element_Get (&changed) != NoError) {
+                    const GS::UniString notPutBack = putBack ();
+                    executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The label could not be read back to check that Archicad kept its style. " +
+                        (notPutBack.IsEmpty () ? GS::UniString ("The label was put back as it was.") : "The label was not put back as it was: " + notPutBack + ".")));
+                    continue;
+                }
+                GS::UniString notKept = TextLabelDetails::TextLabelStyleFieldsNotKept (*labelStyleOS, wantedLabel, changed.label);
+                if (!notKept.IsEmpty () && contentChanged) {
+                    // The change with the content memo may leave these as they were, or not as
+                    // given (contourOffset 0.5 read back as 5 together with a height, Archicad 30):
+                    // written once more without the memo, as KeepTextFactors does for the factors.
+                    API_Element againMask = {};
+                    ACAPI_ELEMENT_MASK_CLEAR (againMask);
+                    const auto keep = [&] (const char* key) { return labelStyleOS->Contains (GS::String (key)); };
+                    if (keep ("angle")) { changed.label.u.text.angle = wantedLabel.u.text.angle; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, u.text.angle); }
+                    if (keep ("anchor")) { changed.label.u.text.anchor = wantedLabel.u.text.anchor; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, u.text.anchor); }
+                    if (keep ("contourOffset")) { changed.label.contourOffset = wantedLabel.u.text.contourOffset; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, contourOffset); }
+                    if (keep ("contourPenIndex")) { changed.label.pen = wantedLabel.pen; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, pen); }
+                    if (keep ("usedContour")) { changed.label.framed = wantedLabel.framed; ACAPI_ELEMENT_MASK_SET (againMask, API_LabelType, framed); }
+                    API_Element reread = {};
+                    reread.header.guid = element.header.guid;
+                    if (ACAPI_Element_Change (&changed, &againMask, nullptr, 0, true) != NoError || ACAPI_Element_Get (&reread) != NoError) {
+                        refuse (notKept + ", and writing them once more or reading the label back failed", changed);
+                        continue;
+                    }
+                    notKept = TextLabelDetails::TextLabelStyleFieldsNotKept (*labelStyleOS, wantedLabel, reread.label);
+                    changed = reread;
+                }
+                if (!notKept.IsEmpty ()) {
+                    refuse (notKept, changed);
                     continue;
                 }
             }
@@ -7058,7 +7445,7 @@ GS::Optional<GS::UniString> CreateMeshesCommand::GetInputParametersSchema () con
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad layer when that layer is not in the project."
+                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
                     },
                     "floorIndex": {
                         "type": "integer"
@@ -7218,6 +7605,13 @@ GS::Optional<GS::ObjectState> CreateMeshesCommand::SetTypeSpecificParameters (AP
 
     Int32 lineTypeIndex = 0;
     if (parameters.Get ("lineTypeIndex", lineTypeIndex) && lineTypeIndex > 0) {
+        // Archicad 30 creates the mesh with a line type the project does not have (#3727), so it is
+        // refused here, in the words Archicad's refusals get (GetMissingIndicesOfNewElement).
+        if (!AttributeIndexExists (API_LinetypeID, lineTypeIndex)) {
+            return CreateErrorResponse (APIERR_BADINDEX, GS::UniString::Printf (
+                "Failed to create new Mesh. These indices of the new Mesh are not in this project: line type %d (mesh.ltypeInd, from the request).",
+                static_cast<int> (lineTypeIndex)));
+        }
         element.mesh.ltypeInd = ACAPI_CreateAttributeIndex (lineTypeIndex);
     }
 
@@ -7530,6 +7924,13 @@ static GS::Optional<GS::ObjectState> ApplyRailingTemplate (const GS::ObjectState
             return CreateErrorResponse (err, "Failed to read the Railing tool defaults.");
         }
 
+        // The previous tool defaults are put back through a temporary favorite where it can be made (see
+        // RailingDefaultsKeeper): ACAPI_Element_ChangeDefaults with them left the next RecreateRailings of
+        // another check unable to make its railing (confirmed live on Archicad 30 INT, build 3001).
+#ifdef ServerMainVers_2900
+        RailingDefaultsKeeper keptDefaults;
+        keptDefaults.Save (previousDefaults, previousDefaultsMemo);
+#endif
         API_Element fullMask;
         ACAPI_ELEMENT_MASK_SETFULL (fullMask);
         err = ACAPI_Element_ChangeDefaults (&templ, &templMemo, &fullMask);
@@ -7541,7 +7942,12 @@ static GS::Optional<GS::ObjectState> ApplyRailingTemplate (const GS::ObjectState
             element.header = head;
             err = ACAPI_Element_GetDefaults (&element, &memo);
         }
-        ACAPI_Element_ChangeDefaults (&previousDefaults, &previousDefaultsMemo, &fullMask);
+#ifdef ServerMainVers_2900
+        if (!keptDefaults.IsSaved () || keptDefaults.Restore () != NoError)
+#endif
+        {
+            ACAPI_Element_ChangeDefaults (&previousDefaults, &previousDefaultsMemo, &fullMask);
+        }
         if (err != NoError) {
             return CreateErrorResponse (err, "templateElementId: the settings of the railing could not be taken over.");
         }
@@ -8514,7 +8920,7 @@ GS::Optional<GS::UniString> CreateLabelsCommand::GetInputParametersSchema () con
                     "layerIndex": {
                         "type": "integer",
                         "minimum": 1,
-                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults, or the Archicad Layer (index 1) when that layer is not a layer of the project."
+                        "description": "Optional layer attribute index to place the new element on. It must be an existing, unlocked layer. When omitted the element gets the layer of the favorite or of the tool defaults."
                     },
                     "parentElementId": {
                         "$ref": "#/ElementId",
@@ -9421,13 +9827,13 @@ GSErrCode AddTextContent (GS::ObjectState& os, const API_Guid& elemGuid)
     // Element_Test example: paragraph 1 starts at 16, its runs at 0 and 9), and neither the runs nor
     // the paragraph ranges cover the line-end characters between them, so each run's text extends
     // to the start of the next run - concatenating the runs gives back the whole content.
-    struct RunSpan { UIndex start; const API_RunType* run; };
+    struct RunSpan { UIndex start; UInt32 paragraph; const API_RunType* run; };
     GS::Array<RunSpan> spans;
     for (UInt32 p = 0; p < nParagraphs; ++p) {
         const API_ParagraphType& paragraph = (*memo.paragraphs)[p];
         const UInt32 nRuns = (paragraph.run != nullptr) ? static_cast<UInt32> (BMGetPtrSize (reinterpret_cast<GSPtr> (paragraph.run)) / sizeof (API_RunType)) : 0;
         for (UInt32 i = 0; i < nRuns; ++i) {
-            spans.Push (RunSpan { static_cast<UIndex> (paragraph.from + paragraph.run[i].from), &paragraph.run[i] });
+            spans.Push (RunSpan { static_cast<UIndex> (paragraph.from + paragraph.run[i].from), p, &paragraph.run[i] });
         }
     }
     // Every run is reported, a single one too: a run created with its own pen/font/face/size keeps
@@ -9437,14 +9843,39 @@ GSErrCode AddTextContent (GS::ObjectState& os, const API_Guid& elemGuid)
         return NoError;
     }
 
+    // ACAPI_Element_ChangeContent (ChangeTextContent) can leave a run split around the place it
+    // changed, with an empty run between the parts ("Say", "", " " for one run "Say ", Archicad 30):
+    // within a paragraph, an empty run next to another is left out and neighbouring runs of the same
+    // style are read as one, so the runs are the ones the text shows.
+    const auto sameStyle = [] (const API_RunType& a, const API_RunType& b) {
+        // An autotext (a protected run) stays a run of its own.
+        return (a.effectBits & APIEffect_Protected) == 0 &&
+            a.pen == b.pen && a.font == b.font && a.faceBits == b.faceBits && a.size == b.size && a.effectBits == b.effectBits;
+    };
+    struct RunText { UInt32 paragraph; const API_RunType* run; GS::UniString text; };
+    GS::Array<RunText> runTexts;
     const USize contentLength = content.GetLength ();
-    const auto& runList = os.AddList<GS::ObjectState> ("runs");
     for (UIndex i = 0; i < spans.GetSize (); ++i) {
         const UIndex start = (i == 0) ? 0 : GS::Min (spans[i].start, contentLength);
         const UIndex end = (i + 1 < spans.GetSize ()) ? GS::Min (spans[i + 1].start, contentLength) : contentLength;
-        const API_RunType& run = *spans[i].run;
+        const GS::UniString text (content.GetSubstring (start, end > start ? end - start : 0));
+        const bool samePara = !runTexts.IsEmpty () && runTexts.GetLast ().paragraph == spans[i].paragraph;
+        const bool nextSamePara = i + 1 < spans.GetSize () && spans[i + 1].paragraph == spans[i].paragraph;
+        if (text.IsEmpty () && (samePara || nextSamePara)) {
+            continue;
+        }
+        if (samePara && sameStyle (*runTexts.GetLast ().run, *spans[i].run)) {
+            runTexts.GetLast ().text += text;
+            continue;
+        }
+        runTexts.Push (RunText { spans[i].paragraph, spans[i].run, text });
+    }
+
+    const auto& runList = os.AddList<GS::ObjectState> ("runs");
+    for (const RunText& runText : runTexts) {
+        const API_RunType& run = *runText.run;
         GS::ObjectState runOS;
-        runOS.Add ("text", GS::UniString (content.GetSubstring (start, end > start ? end - start : 0)));
+        runOS.Add ("text", runText.text);
         runOS.Add ("penIndex", run.pen);
         runOS.Add ("fontIndex", run.font);
         AddFontName (runOS, run.font);
@@ -9631,6 +10062,102 @@ GSErrCode SetTextWrapWidth (const API_Guid& elemGuid, double width)
     ACAPI_ELEMENT_MASK_SET (mask, API_TextType, width);
     // No memo, as in KeepTextFactors: the content and its runs (and any autotext in them) are kept.
     return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
+GS::Optional<GS::ObjectState> ApplyTextLabelPenAndAnchorFromStyle (const GS::ObjectState* styleOS, const GS::ObjectState* leaderLineOS, API_LabelType& label, API_Element* mask)
+{
+    if (styleOS == nullptr) {
+        return {};
+    }
+
+    Int32 contourPen = 0;
+    if (styleOS->Get ("contourPenIndex", contourPen)) {
+        Int32 leaderPen = 0;
+        if (leaderLineOS != nullptr && leaderLineOS->Get ("penIndex", leaderPen) && leaderPen != contourPen) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("A Text label draws its frame with the pen of its leader line, so style.contourPenIndex %d and leaderLine.penIndex %d contradict each other: give one of them, or the same pen in both.", (int) contourPen, (int) leaderPen));
+        }
+        label.pen = static_cast<short> (contourPen);
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, pen);
+    }
+
+    bool usedContour = false;
+    if (styleOS->Get ("usedContour", usedContour)) {
+        bool framed = false;
+        if (leaderLineOS != nullptr && leaderLineOS->Get ("framed", framed) && framed != usedContour) {
+            return CreateErrorResponse (APIERR_BADPARS, "A Text label's frame is the label's own (leaderLine.framed), so style.usedContour and leaderLine.framed contradict each other: give one of them, or the same value in both.");
+        }
+        label.framed = usedContour;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, framed);
+    }
+
+    double contourOffset = 0.0;
+    if (styleOS->Get ("contourOffset", contourOffset)) {
+        double leaderOffset = 0.0;
+        if (leaderLineOS != nullptr && leaderLineOS->Get ("contourOffset", leaderOffset) && std::abs (leaderOffset - contourOffset) > 1e-6) {
+            return CreateErrorResponse (APIERR_BADPARS, GS::UniString::Printf ("A Text label's frame offset is the label's own (leaderLine.contourOffset), so style.contourOffset %g and leaderLine.contourOffset %g contradict each other: give one of them, or the same value in both.", contourOffset, leaderOffset));
+        }
+        label.contourOffset = contourOffset;
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, contourOffset);
+    }
+
+    GS::UniString anchor;
+    if (styleOS->Get ("anchor", anchor)) {
+        API_LblAnchorID anchorPoint = APILbl_MiddleAnchor;
+        if (anchor.EndsWith ("Top")) {
+            anchorPoint = APILbl_TopAnchor;
+        } else if (anchor.EndsWith ("Bottom")) {
+            // An underlined label also puts its text on the bottom line.
+            anchorPoint = (label.anchorPoint == APILbl_Underlined) ? APILbl_Underlined : APILbl_BottomAnchor;
+        }
+        GS::UniString leaderAnchorPoint;
+        if (leaderLineOS != nullptr && leaderLineOS->Get ("anchorPoint", leaderAnchorPoint)) {
+            const API_LblAnchorID given = StringToLabelAnchorPoint (leaderAnchorPoint);
+            const bool sameLine = (given == APILbl_BottomAnchor || given == APILbl_Underlined) ? anchor.EndsWith ("Bottom") : given == anchorPoint;
+            if (!sameLine) {
+                return CreateErrorResponse (APIERR_BADPARS, "A Text label anchors its text on the line of its leader line's anchorPoint, so style.anchor '" + anchor + "' and leaderLine.anchorPoint '" + leaderAnchorPoint + "' contradict each other: give one of them, or matching values.");
+            }
+        } else {
+            label.anchorPoint = anchorPoint;
+            if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, anchorPoint);
+        }
+    }
+    return {};
+}
+
+void AddTextLabelStyleDetails (GS::ObjectState& os, const API_LabelType& label, bool includeReadOnly)
+{
+    // A Text label's frame offset is the label's own contourOffset (leaderLine.contourOffset), which
+    // style.contourOffset writes too. u.text.contourOffset holds it only while the text size is fixed:
+    // with fixedSize false Archicad reads it back ten times as large (0.5 as 5, Archicad 30, #3887).
+    // The frame pen likewise is the label's pen (leaderLine.penIndex).
+    API_TextType text = label.u.text;
+    text.contourOffset = label.contourOffset;
+    text.contourPen = label.pen;
+    text.usedContour = label.framed;
+    AddTextStyleDetails (os, text, includeReadOnly);
+}
+
+GS::UniString TextLabelStyleFieldsNotKept (const GS::ObjectState& style, const API_LabelType& wantedLabel, const API_LabelType& gotLabel)
+{
+    const API_TextType& wanted = wantedLabel.u.text;
+    const API_TextType& got = gotLabel.u.text;
+    const double tolerance = 1e-4;
+    GS::UniString notKept;
+    const auto check = [&] (const char* key, bool differs) {
+        if (style.Contains (GS::String (key)) && differs) {
+            notKept += GS::UniString (" style.") + key;
+        }
+    };
+    check ("angle", std::abs (got.angle - wanted.angle) > tolerance);
+    check ("anchor", got.anchor != wanted.anchor);
+    // The frame pen is the leader line's pen, which Archicad copies to u.text.contourPen only after the
+    // command (a read-back inside it still found the pen written to u.text, Archicad 30).
+    check ("contourPenIndex", gotLabel.pen != wanted.contourPen);
+    // The frame offset is the label's own (see AddTextLabelStyleDetails).
+    check ("contourOffset", std::abs (gotLabel.contourOffset - wanted.contourOffset) > tolerance);
+    // The frame is the label's own 'framed', which Archicad reads u.text.usedContour back from (#3887, #3888).
+    check ("usedContour", gotLabel.framed != wanted.usedContour);
+    return notKept;
 }
 
 void AddLabelLeaderLineDetails (GS::ObjectState& os, const API_LabelType& label)
@@ -9844,6 +10371,75 @@ GS::Optional<GS::ObjectState> ApplyLabelTextWay (const GS::ObjectState& item, AP
     return {};
 }
 
+GS::UniString TextLabelPutBackDifferences (const API_Element& mask, const API_Element& before, const API_Element& after, bool skipFactors)
+{
+    GS::UniString differs;
+    const auto add = [&differs] (const char* name, bool differ) {
+        if (differ) {
+            differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + name;
+        }
+    };
+    const auto coordDiffers = [] (const API_Coord& a, const API_Coord& b) { return std::abs (a.x - b.x) > 1e-6 || std::abs (a.y - b.y) > 1e-6; };
+#define LBL_EQ(f) if (ACAPI_ELEMENT_MASK_CHECK (mask, API_LabelType, f)) { add (#f, !(after.label.f == before.label.f)); }
+#define LBL_APPROX(f) if (ACAPI_ELEMENT_MASK_CHECK (mask, API_LabelType, f)) { add (#f, std::abs (after.label.f - before.label.f) > 1e-6); }
+#define LBL_COORD(f) if (ACAPI_ELEMENT_MASK_CHECK (mask, API_LabelType, f)) { add (#f, coordDiffers (after.label.f, before.label.f)); }
+    LBL_EQ (u.text.pen) LBL_EQ (u.text.faceBits) LBL_EQ (u.text.font) LBL_EQ (u.text.fixedAngle) LBL_EQ (u.text.anchor) LBL_EQ (u.text.just)
+    LBL_APPROX (u.text.size) LBL_APPROX (u.text.spacing) LBL_APPROX (u.text.angle) LBL_EQ (u.text.effectsBits)
+    LBL_EQ (u.text.fixedSize) LBL_EQ (u.text.usedContour) LBL_EQ (u.text.usedFill) LBL_EQ (u.text.contourPen) LBL_EQ (u.text.fillPen)
+    LBL_APPROX (u.text.contourOffset) LBL_EQ (u.text.flipEnabled) LBL_EQ (u.text.nonBreaking) LBL_EQ (u.text.useEolPos)
+    LBL_EQ (u.text.nLine) LBL_APPROX (u.text.width) LBL_APPROX (u.text.height)
+    if (!skipFactors) {
+        LBL_APPROX (u.text.widthFactor) LBL_APPROX (u.text.charSpaceFactor)
+    }
+#ifdef ServerMainVers_2800
+    LBL_EQ (u.text.textFrame.shapeType) LBL_EQ (u.text.textFrame.isSizeFixed) LBL_APPROX (u.text.textFrame.fixedWidth) LBL_APPROX (u.text.textFrame.fixedHeight)
+#endif
+    LBL_EQ (textWay) LBL_EQ (font) LBL_EQ (faceBits) LBL_EQ (flipEnabled) LBL_EQ (nonBreaking) LBL_APPROX (textSize) LBL_EQ (useBgFill)
+    LBL_EQ (fillBgPen) LBL_EQ (effectsBits) LBL_EQ (pen) LBL_EQ (ltypeInd) LBL_APPROX (contourOffset) LBL_EQ (framed) LBL_EQ (hasLeaderLine)
+    LBL_EQ (anchorPoint) LBL_EQ (leaderShape) LBL_APPROX (squareRootAngle) LBL_EQ (hideWithBaseElem)
+    LBL_EQ (arrowData.arrowType) LBL_EQ (arrowData.arrowPen) LBL_APPROX (arrowData.arrowSize)
+#ifdef ServerMainVers_2900
+    LBL_EQ (arrowData.arrowVisibility)
+#else
+    LBL_EQ (arrowData.begArrow) LBL_EQ (arrowData.endArrow)
+#endif
+    LBL_COORD (begC) LBL_COORD (midC) LBL_COORD (endC)
+#undef LBL_EQ
+#undef LBL_APPROX
+#undef LBL_COORD
+    return differs;
+}
+
+GS::UniString TextContentDifferences (const API_ElementMemo& before, const API_ElementMemo& after)
+{
+    if (GetTextContentFromMemo (before) != GetTextContentFromMemo (after)) {
+        return "content";
+    }
+    const UInt32 nBefore = (before.paragraphs != nullptr) ? static_cast<UInt32> (BMhGetSize (reinterpret_cast<GSHandle> (before.paragraphs)) / sizeof (API_ParagraphType)) : 0;
+    const UInt32 nAfter = (after.paragraphs != nullptr) ? static_cast<UInt32> (BMhGetSize (reinterpret_cast<GSHandle> (after.paragraphs)) / sizeof (API_ParagraphType)) : 0;
+    if (nBefore != nAfter) {
+        return "content paragraphs";
+    }
+    for (UInt32 p = 0; p < nBefore; ++p) {
+        const API_ParagraphType& a = (*before.paragraphs)[p];
+        const API_ParagraphType& b = (*after.paragraphs)[p];
+        const UInt32 runsA = (a.run != nullptr) ? static_cast<UInt32> (BMGetPtrSize (reinterpret_cast<GSPtr> (a.run)) / sizeof (API_RunType)) : 0;
+        const UInt32 runsB = (b.run != nullptr) ? static_cast<UInt32> (BMGetPtrSize (reinterpret_cast<GSPtr> (b.run)) / sizeof (API_RunType)) : 0;
+        if (runsA != runsB) {
+            return "content runs";
+        }
+        for (UInt32 r = 0; r < runsA; ++r) {
+            const API_RunType& x = a.run[r];
+            const API_RunType& y = b.run[r];
+            if (x.from != y.from || x.range != y.range || x.pen != y.pen || x.font != y.font || x.faceBits != y.faceBits ||
+                x.effectBits != y.effectBits || std::abs (x.size - y.size) > 1e-6) {
+                return "content run styles";
+            }
+        }
+    }
+    return {};
+}
+
 } // namespace TextLabelDetails
 
 // For a Slab, ACAPI_Element_CalcBounds goes through Archicad's 2D bound calculation, which
@@ -10012,18 +10608,6 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
     if (layerError.HasValue ()) {
         return layerError;
     }
-    if (!parameters.Contains ("layerIndex")) {
-        // The Label tool defaults can name a layer the project does not have (an Archicad 30 German
-        // template, #3719): Archicad then refuses every label without layerIndex with APIERR_BADINDEX.
-        // Use the built-in Archicad Layer instead, which cannot be deleted, as CreateHotlinks does.
-        API_Attribute defaultLayer = {};
-        defaultLayer.header.typeID = API_LayerID;
-        defaultLayer.header.index = element.header.layer;
-        if (ACAPI_Attribute_Get (&defaultLayer) != NoError) {
-            element.header.layer = ACAPI_CreateAttributeIndex (1);
-        }
-    }
-
     parameters.Get ("floorInd", element.header.floorInd);
 
     const GS::ObjectState* begCOS = parameters.Get ("begCoordinate");
@@ -10122,6 +10706,10 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
     }
 
     if (element.label.labelClass == APILblClass_Text) {
+        auto penAndAnchorErr = TextLabelDetails::ApplyTextLabelPenAndAnchorFromStyle (parameters.Get ("style"), leaderLineOS, element.label, nullptr);
+        if (penAndAnchorErr.HasValue ()) {
+            return penAndAnchorErr;
+        }
         // Style MUST be applied before content: CreateExt builds paragraphs/runs from
         // element.label.u.text.pen/faceBits/font/size at the time ApplyTextContent runs, and
         // Archicad ignores those top-level fields afterwards for a multistyle (paragraph-based)
@@ -10239,10 +10827,11 @@ GS::Optional<GS::ObjectState> CreateLabelsCommand::SetTypeSpecificParameters (AP
     return {};
 }
 
-// The text anchor given in style.anchor, written once more after the create: a new text label was
-// reported to keep the anchor of the Label tool default instead (#2876). Written the way ModifyLabels
-// writes it, without a memo, and only when the new label has another anchor.
-static GSErrCode KeepLabelTextAnchor (const API_Guid& labelGuid, API_AnchorID anchor)
+// The text anchor and angle given in style, written once more after the create: a new text label was
+// reported to keep the anchor of the Label tool default instead (#2876), and Archicad (26, 29 and 30) creates a
+// Text label at angle 0 whatever u.text.angle says, while a change keeps it (#3887). Written the way
+// ModifyLabels writes them, without a memo, and only when the new label holds other values.
+static GSErrCode KeepLabelTextAnchorAndAngle (const API_Guid& labelGuid, const GS::ObjectState& style, const API_TextType& wanted)
 {
     API_Element element = {};
     element.header.guid = labelGuid;
@@ -10250,15 +10839,24 @@ static GSErrCode KeepLabelTextAnchor (const API_Guid& labelGuid, API_AnchorID an
     if (err != NoError) {
         return err;
     }
-    if (element.label.labelClass != APILblClass_Text || element.label.u.text.anchor == anchor) {
+    if (element.label.labelClass != APILblClass_Text) {
         return NoError;
     }
 
     API_Element mask = {};
     ACAPI_ELEMENT_MASK_CLEAR (mask);
-    ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, u.text.anchor);
-    element.label.u.text.anchor = anchor;
-    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+    bool changed = false;
+    if (style.Contains (GS::String ("anchor")) && element.label.u.text.anchor != wanted.anchor) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, u.text.anchor);
+        element.label.u.text.anchor = wanted.anchor;
+        changed = true;
+    }
+    if (style.Contains (GS::String ("angle")) && std::abs (element.label.u.text.angle - wanted.angle) > 1e-6) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_LabelType, u.text.angle);
+        element.label.u.text.angle = wanted.angle;
+        changed = true;
+    }
+    return changed ? ACAPI_Element_Change (&element, &mask, nullptr, 0, true) : NoError;
 }
 
 GSErrCode CreateLabelsCommand::AfterCreate (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
@@ -10273,10 +10871,31 @@ GSErrCode CreateLabelsCommand::AfterCreate (const API_Element& requestedElement,
     }
 
     const GS::ObjectState* styleOS = parameters.Get ("style");
-    if (styleOS != nullptr && styleOS->Contains (GS::String ("anchor"))) {
-        err = KeepLabelTextAnchor (newElementGuid, requestedElement.label.u.text.anchor);
+    if (styleOS != nullptr) {
+        err = KeepLabelTextAnchorAndAngle (newElementGuid, *styleOS, requestedElement.label.u.text);
     }
     return err;
+}
+
+// The style fields of a new Text label that Archicad did not keep (see TextLabelStyleFieldsNotKept):
+// the label is deleted again and the item fails, naming them.
+GS::UniString CreateLabelsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    const GS::ObjectState* styleOS = parameters.Get ("style");
+    if (requestedElement.label.labelClass != APILblClass_Text || styleOS == nullptr) {
+        return {};
+    }
+    API_Element element = {};
+    element.header.guid = newElementGuid;
+    if (ACAPI_Element_Get (&element) != NoError) {
+        return " style (the new label could not be read back to check it).";
+    }
+    const GS::UniString notKept = TextLabelDetails::TextLabelStyleFieldsNotKept (*styleOS, requestedElement.label, element.label);
+    if (notKept.IsEmpty ()) {
+        return {};
+    }
+    return notKept + ". A Text label anchors its text on the side its leader line comes from (the label holds " +
+        GS::UniString (AnchorToString (element.label.u.text.anchor)) + "), on the line of leaderLine.anchorPoint.";
 }
 
 // Archicad refuses a label with nothing but an error code: APIERR_BADINDEX in an empty project of an
@@ -10371,7 +10990,7 @@ GS::Optional<GS::UniString> CreateTextsCommand::GetInputParametersSchema () cons
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Optional layer attribute index. If omitted, the Text tool default layer is used, or the Archicad layer when that layer is not in the project."
+                        "description": "Optional layer attribute index. If omitted, the Text tool default layer is used."
                     }
                 },
                 "additionalProperties": false,
@@ -10644,7 +11263,7 @@ GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_
 // dimensions, floor plan dimensions and hatches (API_NoteType) and Archicad refuses on level
 // dimensions (#3059). A level dimension text takes textAngle, opaque, frame, backgroundPen and framePen.
 static const char* const LevelDimensionTextBoxRefusedKeys[] = {
-    "layerId", "justification", "anchorRow", "anchorPoint", "anchorAtTextEnd", "leaderPen", "leaderLineTypeId",
+    "layerId", "justification", "anchorRow", "anchorPoint", "useLeaderLine", "anchorAtTextEnd", "leaderPen", "leaderLineTypeId",
     "leaderShape", "arrowType", "arrowVisible", "arrowPen", "arrowSize"
 };
 
@@ -10959,7 +11578,7 @@ GS::Optional<GS::UniString> CreateLevelDimensionsCommand::GetInputParametersSche
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Level Dimension tool default is used, or the Archicad layer when that layer is not in the project."
+                        "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Level Dimension tool default is used."
                     },)") + LevelDimensionSettingsSchemaProperties + R"(
                 },
                 "additionalProperties": false,
@@ -11102,7 +11721,7 @@ static const char* AngleDimensionSettingsSchemaProperties = R"(
                     },
                     "textBox": {
                         "$ref": "#/DimensionNote",
-                        "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. The DevKit attaches a leader line to the end of the text only on a text with a leader line (API_NoteType useLeaderLine), which these settings do not set: on Archicad 28 and 30 an angle dimension kept no anchorAtTextEnd, and the item fails naming it (#3852). Optional parameter."
+                        "description": "The text box of the dimension text: angle, background, frame, alignment and the leader line style. Only the fields given change. useLeaderLine gives the text a leader line; anchorAtTextEnd takes effect only on a text with one (API_NoteType useLeaderLine): on Archicad 28 and 30 an angle dimension text without a leader line kept no anchorAtTextEnd (#3852). The dimension is read back, and a field Archicad did not keep fails the item, naming it. Optional parameter."
                     })";
 
 GS::Optional<GS::UniString> CreateAngleDimensionsCommand::GetInputParametersSchema () const
@@ -11150,7 +11769,7 @@ GS::Optional<GS::UniString> CreateAngleDimensionsCommand::GetInputParametersSche
                     },
                     "layerIndex": {
                         "type": "integer",
-                        "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Angle Dimension tool default is used, or the Archicad layer when that layer is not in the project."
+                        "description": "Layer attribute index to place the dimension on. Optional parameter, by default the layer of the favorite or the Angle Dimension tool default is used."
                     },
                     "pen": {
                         "type": "integer",
@@ -11389,6 +12008,7 @@ GS::ObjectState CreateDimensionNoteObjectState (const API_NoteType& note)
     os.Add ("justification", JustificationToString (note.just));
     os.Add ("anchorRow", note.rowAnchor == 1 ? "Last" : "First");
     os.Add ("anchorPoint", LabelAnchorPointToString (note.anchorPoint));
+    os.Add ("useLeaderLine", note.useLeaderLine);
     os.Add ("anchorAtTextEnd", note.anchorAtTextEnd);
     os.Add ("leaderPen", static_cast<Int32> (note.leaderPen));
     os.Add ("leaderLineTypeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_LinetypeID, note.leaderLineType)));
@@ -11481,6 +12101,9 @@ GS::Optional<GS::ObjectState> ApplyDimensionNote (const GS::ObjectState& noteOS,
         if (noteMask != nullptr) {
             ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, anchorPoint);
         }
+    }
+    if (noteOS.Get ("useLeaderLine", note.useLeaderLine) && noteMask != nullptr) {
+        ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, useLeaderLine);
     }
     if (noteOS.Get ("anchorAtTextEnd", note.anchorAtTextEnd) && noteMask != nullptr) {
         ACAPI_ELEMENT_MASK_SET (*noteMask, API_NoteType, anchorAtTextEnd);
@@ -11579,6 +12202,7 @@ GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_
     check ("justification", got.just != wanted.just);
     check ("anchorRow", got.rowAnchor != wanted.rowAnchor);
     check ("anchorPoint", got.anchorPoint != wanted.anchorPoint);
+    check ("useLeaderLine", got.useLeaderLine != wanted.useLeaderLine);
     check ("anchorAtTextEnd", got.anchorAtTextEnd != wanted.anchorAtTextEnd);
     check ("leaderPen", got.leaderPen != wanted.leaderPen);
     check ("leaderLineTypeId", got.leaderLineType != wanted.leaderLineType);
@@ -11588,6 +12212,38 @@ GS::UniString GetDimensionNoteNotKept (const GS::ObjectState& noteOS, const API_
     check ("arrowPen", got.arrowData.arrowPen != wanted.arrowData.arrowPen);
     check ("arrowSize", std::abs (got.arrowData.arrowSize - wanted.arrowData.arrowSize) > tolerance);
     return notKept;
+}
+
+GS::UniString CompareWrittenDimensionNoteFields (const API_NoteType& noteMask, const API_NoteType& before, const API_NoteType& after, const GS::UniString& path)
+{
+    GS::UniString differs;
+    const auto add = [&] (const char* name, bool written, bool differ) {
+        if (written && differ) {
+            differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + path + "." + name;
+        }
+    };
+    const auto apart = [] (double a, double b) { return std::abs (a - b) > 1e-6; };
+    add ("noteAngle", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, noteAngle), apart (before.noteAngle, after.noteAngle));
+    add ("noteSize", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, noteSize), apart (before.noteSize, after.noteSize));
+    add ("notePen", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, notePen), before.notePen != after.notePen);
+    add ("opaque", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, opaque), before.opaque != after.opaque);
+    add ("frame", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, frame), before.frame != after.frame);
+    add ("backgroundPen", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, backgroundPen), before.backgroundPen != after.backgroundPen);
+    add ("framePen", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, framePen), before.framePen != after.framePen);
+    add ("just", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, just), before.just != after.just);
+    add ("rowAnchor", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, rowAnchor), before.rowAnchor != after.rowAnchor);
+    add ("anchorPoint", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, anchorPoint), before.anchorPoint != after.anchorPoint);
+    add ("useLeaderLine", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, useLeaderLine), before.useLeaderLine != after.useLeaderLine);
+    add ("anchorAtTextEnd", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, anchorAtTextEnd), before.anchorAtTextEnd != after.anchorAtTextEnd);
+    add ("leaderPen", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, leaderPen), before.leaderPen != after.leaderPen);
+    add ("leaderLineType", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, leaderLineType), before.leaderLineType != after.leaderLineType);
+    add ("leaderShape", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, leaderShape), before.leaderShape != after.leaderShape);
+    add ("arrowData.arrowType", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, arrowData.arrowType), before.arrowData.arrowType != after.arrowData.arrowType);
+    add ("arrowData.arrowPen", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, arrowData.arrowPen), before.arrowData.arrowPen != after.arrowData.arrowPen);
+    add ("arrowData.arrowSize", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, arrowData.arrowSize), apart (before.arrowData.arrowSize, after.arrowData.arrowSize));
+    add ("arrowVisible", ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, arrowData.arrowPen) || ACAPI_ELEMENT_MASK_CHECK (noteMask, API_NoteType, arrowData.arrowType),
+        GetNoteArrowVisible (before) != GetNoteArrowVisible (after));
+    return differs;
 }
 
 void AddAngleDimensionSettingsDetails (const API_AngleDimensionType& angleDimension, GS::ObjectState& details)
@@ -11945,6 +12601,8 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
                 executionResults (CreateFailedExecutionResult (APIERR_BADID, "Element is not an Angle Dimension."));
                 continue;
             }
+            // The dimension as it was, put back when an item fails after it was changed.
+            const API_Element original = element;
             if (item.GetFieldCount () <= 1) {
                 executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "No angle dimension settings to modify."));
                 continue;
@@ -11975,7 +12633,34 @@ GS::ObjectState ModifyAngleDimensionsCommand::Execute (const GS::ObjectState& pa
             }
             const GS::UniString notApplied = GetAngleDimensionSettingsNotKept (item, element.angleDimension, changed.angleDimension, true);
             if (!notApplied.IsEmpty ()) {
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply:" + notApplied + "."));
+                const GS::UniString notPutBack = PutElementBack (original, mask, nullptr, 0,
+                    [&mask] (const API_Element& before, const API_Element& after) -> GS::UniString {
+                        const API_AngleDimensionType& b = before.angleDimension;
+                        const API_AngleDimensionType& a = after.angleDimension;
+                        GS::UniString differs;
+                        const auto add = [&] (const char* name, bool written, bool differ) {
+                            if (written && differ) {
+                                differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + name;
+                            }
+                        };
+                        add ("smallArc", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, smallArc), b.smallArc != a.smallArc);
+                        add ("pen", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, linPen), b.linPen != a.linPen);
+                        add ("onlyDimensionText", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, onlyDimensionText), b.onlyDimensionText != a.onlyDimensionText);
+                        add ("textPosition", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, textPos), b.textPos != a.textPos);
+                        add ("textDirection", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, textWay), b.textWay != a.textWay);
+                        add ("witnessForm", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, witnessForm), b.witnessForm != a.witnessForm);
+                        add ("witnessValue", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, witnessVal), std::abs (b.witnessVal - a.witnessVal) > 1e-6);
+                        add ("marker.type", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerType), b.markerData.markerType != a.markerData.markerType);
+                        add ("marker.pen", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerPen), b.markerData.markerPen != a.markerData.markerPen);
+                        add ("marker.size", ACAPI_ELEMENT_MASK_CHECK (mask, API_AngleDimensionType, markerData.markerSize), std::abs (b.markerData.markerSize - a.markerData.markerSize) > 1e-6);
+                        const GS::UniString note = CompareWrittenDimensionNoteFields (mask.angleDimension.note, b.note, a.note, "textBox");
+                        if (!note.IsEmpty ()) {
+                            differs += (differs.IsEmpty () ? GS::UniString () : GS::UniString (", ")) + note;
+                        }
+                        return differs;
+                    });
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not apply:" + notApplied + "." +
+                    (notPutBack.IsEmpty () ? GS::UniString (" The angle dimension was put back as it was.") : " The angle dimension was not put back as it was: " + notPutBack + ".")));
                 continue;
             }
 

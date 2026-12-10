@@ -2565,6 +2565,13 @@ GS::Optional<GS::UniString> GetGDLParametersOfLibraryPartsCommand::GetInputParam
             "items": {
                 "$ref": "#/LibraryPartGDLParameterQuery"
             }
+        },
+        "parameterNames": {
+            "type": "array",
+            "description": "Optional. Only the parameters with these GDL variable names are returned (case-insensitive), in the order of the library part, as GetGDLParametersOfElements does. A name a library part does not have is left out. All parameters are returned when it is not given, the ones a subtype inherits from its parents included.",
+            "items": {
+                "type": "string"
+            }
         }
     },
     "additionalProperties": false,
@@ -2609,6 +2616,8 @@ GS::ObjectState GetGDLParametersOfLibraryPartsCommand::Execute (const GS::Object
 {
     GS::Array<GS::ObjectState> libraryParts;
     parameters.Get ("libraryParts", libraryParts);
+    GS::Array<GS::UniString> requestedNames;
+    const GS::Array<GS::UniString>* parameterNames = parameters.Get ("parameterNames", requestedNames) ? &requestedNames : nullptr;
 
     GS::ObjectState response;
     const auto& libPartParametersListAdder = response.AddList<GS::ObjectState> ("gdlParametersOfLibraryParts");
@@ -2670,7 +2679,7 @@ GS::ObjectState GetGDLParametersOfLibraryPartsCommand::Execute (const GS::Object
         const auto& parameterListAdder = libPartParameters.AddList<GS::ObjectState> ("parameters");
         for (GSIndex ii = 0; ii < nParams; ++ii) {
             const API_AddParType& libPartParam = (*addPars)[ii];
-            if (libPartParam.typeID == APIParT_Separator) {
+            if (libPartParam.typeID == APIParT_Separator || !IsRequestedParameter (parameterNames, libPartParam.name)) {
                 continue;
             }
 
@@ -2783,16 +2792,21 @@ static GSErrCode GetMarkerParentOf (API_ElemTypeID typeID, API_LibPart& markerPa
     return err;
 }
 
-static bool IsDerivedFromMarkerParentOf (API_ElemTypeID typeID, const API_LibPart& libPart)
+static bool IsMarkerLibraryPartOf (const API_Element& opening, const API_LibPart& libPart)
 {
+    const API_ElemTypeID openingTypeId = GetElemTypeId (opening.header);
     API_LibPart markerParent = {};
-    if (GetMarkerParentOf (typeID, markerParent) != NoError) {
+    GSErrCode err = GetMarkerParentOf (openingTypeId, markerParent);
+    if (err != NoError && openingTypeId == API_SkylightID) {
+        // The DevKit does not say whether skylights have a marker parent of their own; their
+        // markers are window/door/skylight markers (BuiltInLibrary's WindowDoorSkylightMarker), so
+        // the window's marker parent is taken when the skylight has none (#3579).
+        err = GetMarkerParentOf (API_WindowID, markerParent);
+    }
+    if (err != NoError) {
         return false;
     }
     const char* ancestor = markerParent.parentUnID[0] != '\0' ? markerParent.parentUnID : markerParent.ownUnID;
-    if (ancestor[0] == '\0') {
-        return false;
-    }
     if (strcmp (libPart.ownUnID, ancestor) == 0) {
         return true;
     }
@@ -2801,20 +2815,6 @@ static bool IsDerivedFromMarkerParentOf (API_ElemTypeID typeID, const API_LibPar
 #else
     return ACAPI_Goodies (APIAny_CheckLibPartSubtypeOfID, (void*) libPart.ownUnID, (void*) ancestor) == NoError;
 #endif
-}
-
-static bool IsMarkerLibraryPartOf (const API_Element& opening, const API_LibPart& libPart)
-{
-    const API_ElemTypeID openingTypeId = GetElemTypeId (opening.header);
-    if (IsDerivedFromMarkerParentOf (openingTypeId, libPart)) {
-        return true;
-    }
-    // The DevKit does not say what a skylight's marker parent is; its markers are window/door/skylight
-    // markers (BuiltInLibrary's WindowDoorSkylightMarker), so a window marker is taken for a skylight
-    // too, also when the skylight has a marker parent of its own that the window's marker does not
-    // derive from (#3579, #3909: AC30 GER refused 'Fensterstempel'). Whether Archicad keeps it is
-    // read back after the change, as for every skylight.
-    return openingTypeId == API_SkylightID && IsDerivedFromMarkerParentOf (API_WindowID, libPart);
 }
 
 // The marker object a window or door without a marker gets (#3236): the marker of the opening

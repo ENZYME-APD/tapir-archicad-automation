@@ -8,7 +8,7 @@ name: Field Coverage Issues
 # grasshopper_coverage_issues.yml does for commands without a component:
 #
 #   - While fewer than FIELD_COVERAGE_PARALLEL issues labelled field-coverage
-#     are busy (repository variable, default 4: the bots still work on them, as
+#     are busy (repository variable, default 1: the bots still work on them, as
 #     parts are not all opened or a pull request is still built, reviewed or
 #     fixed; an issue whose pull requests only wait for a test or a person does
 #     not count, so issues waiting for the testers never stop the loop), and
@@ -123,7 +123,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           BATCH: ${{ vars.FIELD_COVERAGE_BATCH || '15' }}
-          PARALLEL: ${{ vars.FIELD_COVERAGE_PARALLEL || '4' }}
+          PARALLEL: ${{ vars.FIELD_COVERAGE_PARALLEL || '1' }}
           # What one combined test build carries (test_bundle.yml), and how many of them the pull
           # requests waiting for a test may fill (FIELD_COVERAGE_TEST_BUILDS, default 3: two a day are
           # built, so the testers clear that in about a day and a half of sessions).
@@ -133,7 +133,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$BATCH" in ''|*[!0-9]*|0) BATCH=15 ;; esac
-          case "$PARALLEL" in ''|*[!0-9]*|0) PARALLEL=4 ;; esac
+          case "$PARALLEL" in ''|*[!0-9]*|0) PARALLEL=1 ;; esac
           case "$BUNDLE" in ''|*[!0-9]*|0) BUNDLE=40 ;; esac
           case "$BUILDS" in ''|*[!0-9]*|0) BUILDS=3 ;; esac
           BACKLOG=$((BUNDLE * BUILDS))

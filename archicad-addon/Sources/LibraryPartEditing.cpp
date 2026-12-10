@@ -306,6 +306,11 @@ GS::UniString GetResultErrorText (const ACAPI::Error& error)
     return text.IsEmpty () ? GS::UniString () : " (" + text + ")";
 }
 
+bool IsMissingLibraryPartSectionError (const ACAPI::Error& error)
+{
+    return error.kind == APIERR_NOLIB || error.kind == APIERR_NOLIBSECT;
+}
+
 const LibraryPartScriptSection* FindLibraryPartScriptSection (const GS::UniString& key)
 {
     for (const LibraryPartScriptSection& section : libraryPartScriptSections) {

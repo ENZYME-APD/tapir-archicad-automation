@@ -1937,6 +1937,14 @@ static GSErrCode GetElementsFromCurrentDatabase (const GS::ObjectState& paramete
         if (skipSubElemObjects && subElemObjectChecker.IsSubElemObject (parentGuid)) {
             continue;
         }
+        // Archicad can list the circles among the arcs as well (GetElemTypeIdOfElement): they are Circles.
+        if (elemType == API_ArcID) {
+            API_Element arc = {};
+            arc.header.guid = elemGuid;
+            if (ACAPI_Element_Get (&arc) == NoError && GetElemTypeIdOfElement (arc) == API_CircleID) {
+                continue;
+            }
+        }
         if (!listedGuids.Contains (parentGuid)) {
             listedGuids.Add (parentGuid);
         }
@@ -4734,6 +4742,66 @@ static void AddRailingComponentOwnerAndSymbol (GS::ObjectState& typeSpecificDeta
         "ownUnID", CreateGuidObjectState (GS::UnID (libPart.ownUnID).GetMainGuid ())));
 }
 
+// A pattern of a railing and the segment it belongs to.
+struct RailingPatternOfSegment {
+    API_Guid pattern;
+    API_Guid segment;
+};
+
+// The pattern that owns a railing component (inner post, panel or baluster set), or APINULLGuid when
+// its owner is not a pattern (a panel can be owned by the segment itself).
+template <typename ComponentType>
+static API_Guid GetOwningRailingPattern (const ComponentType& component)
+{
+    API_Elem_Head ownerHead = {};
+    ownerHead.guid = GetRailingComponentOwner (component.head, component.owner);
+    if (ownerHead.guid == APINULLGuid || ACAPI_Element_GetHeader (&ownerHead) != NoError || GetElemTypeId (ownerHead) != API_RailingPatternID) {
+        return APINULLGuid;
+    }
+    return ownerHead.guid;
+}
+
+template <typename ComponentType>
+static void AddOwningRailingPatterns (const ComponentType* components, GS::Array<RailingPatternOfSegment>& patterns, GS::HashSet<API_Guid>& listed)
+{
+    const GSSize count = components == nullptr ? 0 : BMGetPtrSize (reinterpret_cast<GSPtr> (const_cast<ComponentType*> (components))) / sizeof (ComponentType);
+    for (GSSize i = 0; i < count; ++i) {
+        const API_Guid patternGuid = GetOwningRailingPattern (components[i]);
+        if (patternGuid == APINULLGuid || listed.Contains (patternGuid)) {
+            continue;
+        }
+        listed.Add (patternGuid);
+        API_Element pattern = {};
+        pattern.header.guid = patternGuid;
+        if (ACAPI_Element_Get (&pattern) != NoError) {
+            continue;
+        }
+        patterns.Push ({ patternGuid, GetRailingComponentOwner (pattern.header, pattern.railingPattern.owner) });
+    }
+}
+
+// The patterns of a railing with their segments. Archicad 29 and 30 (INT; checked in Archicad 30 build 3001, and seen in #3814 on 29.2.1) leave
+// them out of the railing's memo: API_ElementMemo::railingPatterns is empty, while the inner posts and
+// baluster sets of each segment are owned by a RailingPattern element that can be read. So when the memo
+// has no pattern, the patterns are found as the owners of the inner posts, baluster sets and panels of the
+// memo, which must have been asked for (APIMemoMask_RailingInnerPost, _RailingBalusterSet, _RailingPanel).
+static GS::Array<RailingPatternOfSegment> GetRailingPatternsOfMemo (const API_ElementMemo& memo)
+{
+    GS::Array<RailingPatternOfSegment> patterns;
+    const GSSize nPatterns = memo.railingPatterns == nullptr ? 0 : BMGetPtrSize (reinterpret_cast<GSPtr> (memo.railingPatterns)) / sizeof (API_RailingPatternType);
+    for (GSSize i = 0; i < nPatterns; ++i) {
+        patterns.Push ({ memo.railingPatterns[i].head.guid, memo.railingPatterns[i].owner });
+    }
+    if (!patterns.IsEmpty ()) {
+        return patterns;
+    }
+    GS::HashSet<API_Guid> listed;
+    AddOwningRailingPatterns (memo.railingInnerPosts, patterns, listed);
+    AddOwningRailingPatterns (memo.railingBalusterSets, patterns, listed);
+    AddOwningRailingPatterns (memo.railingPanels, patterns, listed);
+    return patterns;
+}
+
 static GS::ObjectState CreateRailingVerticalPositionObjectState (const API_RailingVerticalPosData& position)
 {
     return GS::ObjectState (
@@ -5072,7 +5140,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             continue;
         }
 
-        const API_ElemTypeID typeID = GetElemTypeId (elem.header);
+        const API_ElemTypeID typeID = GetElemTypeIdOfElement (elem);
 
         if (!matchesFilter (elem.header)) {
             // A listed element keeps its place in the response, so the entries still line up with 'elements'.
@@ -5573,7 +5641,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
 
                 if (elem.label.labelClass == APILblClass_Text) {
                     GS::ObjectState styleOS;
-                    TextLabelDetails::AddTextStyleDetails (styleOS, elem.label.u.text, true);
+                    TextLabelDetails::AddTextLabelStyleDetails (styleOS, elem.label, true);
                     typeSpecificDetails.Add ("style", styleOS);
                     if (TextLabelDetails::AddTextContent (typeSpecificDetails, elem.header.guid) != NoError) {
                         // The fields are required by the schema; an unreadable memo reads as empty content.
@@ -6973,6 +7041,11 @@ struct RequestedDrawingSettings {
     }
 };
 
+// Archicad (29 and 30 seen, 26 for windows and doors) keeps a window, door or Opening on the layer of the element it is cut into:
+// a new layer of the opening itself is not kept (a window's) or refused (an Opening's), and a new
+// layer of the wall moves its openings with it.
+static const char* const OpeningFollowsHostLayerNote = "This Archicad keeps a window, door or Opening on the layer of the element it is cut into; set the layer of that element instead.";
+
 // Reported live (#2824): ACAPI_Element_Change returns NoError for a new layer or story of a
 // Curtain Wall frame or panel and keeps the old one, because these parts follow their Curtain
 // Wall. The header is read back so a value not taken is reported, not answered with success.
@@ -7009,6 +7082,11 @@ static GS::UniString DescribeHeaderNotApplied (const API_Elem_Head&       elemHe
         case API_CurtainWallJunctionID:
         case API_CurtainWallAccessoryID:
             message += " The layer and story of a Curtain Wall frame, panel, junction or accessory follow its Curtain Wall; set them on the Curtain Wall.";
+            break;
+        case API_WindowID:
+        case API_DoorID:
+        case API_OpeningID:
+            message += " " + GS::UniString (OpeningFollowsHostLayerNote);
             break;
         default:
             message += " If the element is a part of another element (of a Stair, Railing, Beam or Column, for example), its layer and story follow that element; set them on it.";
@@ -7171,6 +7249,8 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             // The header before the details are applied: a refusal is explained from the layer the
             // element is on, and from the requested layerIndex only as the target.
             const API_Elem_Head currentHead = elem.header;
+            // The element as it was, to put a zone back when Archicad does not keep its cover fill origin or angle.
+            const API_Element originalElem = elem;
 
             const GS::ObjectState* details = elementWithDetails.Get ("details");
             if (details == nullptr) {
@@ -7314,7 +7394,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                         if (typeSpecificDetails->Get ("ratio", elem.arc.ratio)) {
                             ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, ratio);
                         }
-                        if (GetElemTypeId (elem.header) == API_ArcID) {
+                        if (GetElemTypeIdOfElement (elem) == API_ArcID) {
                             if (typeSpecificDetails->Get ("begAngle", elem.arc.begAng)) {
                                 ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, begAng);
                             }
@@ -7337,7 +7417,7 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                             continue;
                         }
                         if (requestedLineCategory.HasValue ()) ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, determination);
-                        if (GetElemTypeId (elem.header) == API_CircleID &&
+                        if (GetElemTypeIdOfElement (elem) == API_CircleID &&
                             (typeSpecificDetails->Contains ("startArrow") || typeSpecificDetails->Contains ("endArrow") || typeSpecificDetails->Contains ("linkedArrowAttributes"))) {
                             ACAPI_DisposeElemMemoHdls (&clipMemo);
                             executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "A Circle has no ends, so it takes no startArrow, endArrow or linkedArrowAttributes."));
@@ -7893,8 +7973,28 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             // failed id write leaves the element untouched.
             GS::UniString id;
             const bool hasId = details->Get ("id", id);
+            GS::UniString originalId;
+            // A zone is put back if Archicad does not apply its cover fill or story link, so
+            // what is needed for that is read before anything is written.
+            const bool isZone = GetElemTypeId (elem.header) == API_ZoneID;
+            API_ElementMemo originalMemo = {};
+            const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
+            if (isZone && ((hasId && GetElementId (elem.header.guid, originalId) != NoError) ||
+                           (hasMemoChanges && ACAPI_Element_GetMemo (elem.header.guid, &originalMemo, memoMask) != NoError))) {
+                ACAPI_DisposeElemMemoHdls (&clipMemo);
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The Element ID or the polygon of the zone could not be read, so nothing was changed"));
+                continue;
+            }
             if (hasId) {
                 err = ChangeElementId (elem.header.guid, id);
+                if (err == APIERR_BADELEMENTTYPE && (GetElemTypeId (elem.header) == API_DetailID || GetElemTypeId (elem.header) == API_WorksheetID)) {
+                    // Archicad keeps no Element ID for these markers (ACAPI_Element_ChangeElementInfoString
+                    // answers APIERR_BADELEMENTTYPE, the elemInfoString memo part keeps nothing). Their
+                    // reference ID is detailIdStr, which ModifyDetailMarkers writes as 'id'.
+                    ACAPI_DisposeElemMemoHdls (&clipMemo);
+                    executionResults (CreateFailedExecutionResult (err, "Failed to set the id of the element, because Archicad keeps no Element ID for a Detail or Worksheet marker; its reference ID is set with ModifyDetailMarkers 'id'. No other details were changed"));
+                    continue;
+                }
                 if (err != NoError) {
                     ACAPI_DisposeElemMemoHdls (&clipMemo);
                     const GS::UniString refusal = DescribeElementEditRefusal (err, currentHead);
@@ -7920,6 +8020,21 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     const GS::UniString refusal = DescribeElementEditRefusal (err, currentHead, elem.header.layer);
                     if (!refusal.IsEmpty ()) {
                         message += ", because " + refusal;
+                    } else if (requestedLayerIndex.HasValue () && (IsOpeningType (currentHead) || GetElemTypeId (currentHead) == API_OpeningID)) {
+                        // Archicad refuses an Opening's own new layer this way (seen in Archicad 29 and 30).
+                        // The layer it stayed on is read back after the refused change.
+                        API_Elem_Head afterHead = {};
+                        afterHead.guid = elem.header.guid;
+                        if (ACAPI_Element_GetHeader (&afterHead) == NoError && GetAttributeIndex (afterHead.layer) != *requestedLayerIndex) {
+                            message += GS::UniString::Printf (" (its layerIndex %d was not applied; it stayed %d). ",
+                                static_cast<int> (*requestedLayerIndex), static_cast<int> (GetAttributeIndex (afterHead.layer))) +
+                                OpeningFollowsHostLayerNote;
+                            if (hasId) {
+                                message += " Only its id was set.";
+                            }
+                            executionResults (CreateFailedExecutionResult (err, message));
+                            continue;
+                        }
                     }
                     if (hasId) {
                         message += refusal.IsEmpty () ? ", only its id was set" : "; only its id was set";
@@ -7939,7 +8054,14 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     // A cover fill origin or angle (#3409) or a home story link (#3773) Archicad did not keep.
                     const GS::Optional<GS::UniString> unappliedError = GetUnappliedZoneSettings (elem.header.guid, *typeSpecificDetails);
                     if (unappliedError.HasValue ()) {
-                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError));
+                        GS::UniString notPutBack = PutElementBack (originalElem, mask, hasMemoChanges ? &originalMemo : nullptr, memoMask,
+                            [] (const API_Element& before, const API_Element& after) { return CompareTypeBytes (before, after, sizeof (API_ZoneType)); },
+                            [] (const API_ElementMemo& before, const API_ElementMemo& after) { return ComparePolygonMemo (before, after, false); });
+                        GS::UniString idBack;
+                        if (hasId && (ChangeElementId (elem.header.guid, originalId) != NoError || GetElementId (elem.header.guid, idBack) != NoError || idBack != originalId) && notPutBack.IsEmpty ()) {
+                            notPutBack = "its Element ID could not be put back";
+                        }
+                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError + (notPutBack.IsEmpty () ? GS::UniString (" The zone was put back as it was.") : " The zone was not put back as it was: " + notPutBack + ".")));
                         continue;
                     }
                 }
@@ -8904,7 +9026,13 @@ GS::ObjectState GetSubelementsOfHierarchicalElementsCommand::Execute (const GS::
         AddSubelements (railingRails);
         AddSubelements (railingToprails);
         AddSubelements (railingHandrails);
-        AddSubelements (railingPatterns);
+        const GS::Array<RailingPatternOfSegment> railingPatterns = GetRailingPatternsOfMemo (memo);
+        if (!railingPatterns.IsEmpty ()) {
+            const auto& patternIds = subelements.AddList<GS::ObjectState> ("railingPatterns");
+            for (const RailingPatternOfSegment& pattern : railingPatterns) {
+                patternIds (CreateElementIdObjectState (pattern.pattern));
+            }
+        }
         AddSubelements (railingInnerPosts);
         AddSubelements (railingPanels);
         AddSubelements (railingBalusterSets);
@@ -9093,14 +9221,16 @@ GSSize GetRailingMemoCount (const ComponentType* components)
 
 // The components of a memo array owned by the segment itself or by one of the given patterns of
 // the segment: the DevKit names the segment as the owner of a panel, and a pattern as the owner of
-// an inner post and a baluster set, so both are accepted.
+// an inner post and a baluster set, so both are accepted. Where Archicad gives the railing itself
+// in the owner field, the component's parent in the hierarchy is asked instead.
 template <typename ComponentType>
 GS::Array<GS::ObjectState> GetRailingSegmentComponents (const ComponentType* components, const API_Guid& segmentGuid, const GS::HashSet<API_Guid>& segmentPatterns)
 {
     GS::Array<GS::ObjectState> ids;
     const GSSize count = GetRailingMemoCount (components);
     for (GSSize i = 0; i < count; ++i) {
-        if (components[i].owner == segmentGuid || segmentPatterns.Contains (components[i].owner)) {
+        const API_Guid owner = GetRailingComponentOwner (components[i].head, components[i].owner);
+        if (owner == segmentGuid || segmentPatterns.Contains (owner)) {
             ids.Push (CreateElementIdObjectState (components[i].head.guid));
         }
     }
@@ -9147,16 +9277,16 @@ GS::ObjectState GetRailingSegmentPatternsCommand::Execute (const GS::ObjectState
         GS::ObjectState railing;
         const auto& segments = railing.AddList<GS::ObjectState> ("segments");
         const GSSize nSegments = GetRailingMemoCount (memo.railingSegments);
-        const GSSize nPatterns = GetRailingMemoCount (memo.railingPatterns);
+        const GS::Array<RailingPatternOfSegment> railingPatterns = GetRailingPatternsOfMemo (memo);
         for (GSSize i = 0; i < nSegments; ++i) {
             const API_RailingSegmentType& segment = memo.railingSegments[i];
 
             GS::HashSet<API_Guid> segmentPatterns;
             GS::Array<GS::ObjectState> patterns;
-            for (GSSize p = 0; p < nPatterns; ++p) {
-                if (memo.railingPatterns[p].owner == segment.head.guid) {
-                    segmentPatterns.Add (memo.railingPatterns[p].head.guid);
-                    patterns.Push (CreateElementIdObjectState (memo.railingPatterns[p].head.guid));
+            for (const RailingPatternOfSegment& pattern : railingPatterns) {
+                if (pattern.segment == segment.head.guid) {
+                    segmentPatterns.Add (pattern.pattern);
+                    patterns.Push (CreateElementIdObjectState (pattern.pattern));
                 }
             }
 
@@ -10620,7 +10750,7 @@ GS::Optional<GS::UniString> UpdateZonesCommand::GetInputParametersSchema () cons
             },
             "zones": {
                 "$ref": "#/Elements",
-                "description": "Optional list of the Zones to update, on any story. They are selected instead of the current selection and stay selected: Archicad updates the selected Zones right after the command has returned, not during it, and clears the selection when it is done. So do not change the selection until then, and read the new geometry with a later command. Every Zone is checked first; if one cannot be updated (not a Zone, listed twice, hidden or locked layer, not editable), nothing is selected or updated. An empty list updates nothing. Without the list the current selection is updated, or every Zone when nothing is selected."
+                "description": "Optional list of the Zones to update, on any story. They are selected instead of the current selection and stay selected: Archicad updates the selected Zones right after the command has returned, not during it, and may leave them selected when it is done. So do not change the selection until then, and read the new geometry with a later command. Every Zone is checked first; if one cannot be updated (not a Zone, listed twice, hidden or locked layer, not editable), nothing is selected or updated. An empty list updates nothing. Without the list the current selection is updated, or every Zone when nothing is selected; as a call with the list may leave its Zones selected, give the Zones to update in zones (all of them from GetElementsByType) rather than rely on the selection being empty."
             }
         },
         "additionalProperties": false,
@@ -15994,6 +16124,57 @@ static API_Guid ShowByRenovationFilter (const GS::Array<API_Guid>& guids, const 
     return APINULLGuid;
 }
 
+// A viewpoint window (section, elevation, interior elevation, detail, worksheet, 3D document) in front
+// while elemGuids hold the marker of a viewpoint: brings the floor plan to the front and answers true
+// with the viewpoint window in window. See DeleteElementsCommand::Execute.
+static bool BringFloorPlanToFrontToDeleteMarkers (const GS::Array<API_Guid>& elemGuids, API_WindowInfo& window)
+{
+    if (ACAPI_Window_GetCurrentWindow (&window) != NoError) {
+        return false;
+    }
+    switch (window.typeID) {
+        case APIWind_SectionID:
+        case APIWind_ElevationID:
+        case APIWind_InteriorElevationID:
+        case APIWind_DetailID:
+        case APIWind_WorksheetID:
+        case APIWind_DocumentFrom3DID:
+            break;
+        default:
+            return false;
+    }
+    API_DatabaseInfo database = {};
+    bool hasMarker = false;
+    for (const API_Guid& elemGuid : elemGuids) {
+        API_Elem_Head head = {};
+        if (ChangeToContainingDatabase (elemGuid, database) != NoError || !LoadElementHeaderByGuid (elemGuid, head)) {
+            continue;
+        }
+        switch (GetElemTypeId (head)) {
+            case API_CutPlaneID:
+            case API_ElevationID:
+            case API_InteriorElevationID:
+            case API_DetailID:
+            case API_WorksheetID:
+                hasMarker = true;
+                break;
+            default:
+                break;
+        }
+        if (hasMarker) {
+            break;
+        }
+    }
+    API_DatabaseInfo front = window;
+    ACAPI_Database_ChangeCurrentDatabase (&front);
+    if (!hasMarker) {
+        return false;
+    }
+    API_WindowInfo floorPlan = {};
+    floorPlan.typeID = APIWind_FloorPlanID;
+    return ACAPI_Window_ChangeWindow (&floorPlan) == NoError;
+}
+
 GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elements;
@@ -16029,6 +16210,21 @@ GS::ObjectState DeleteElementsCommand::Execute (const GS::ObjectState& parameter
     // deleted neither (most likely the set takes its cameras with it, so a camera guid of
     // the call no longer exists, as in #749), while the camera and then the set, one by
     // one, were deleted.
+    //
+    // Deleting the marker of a section, elevation, interior elevation, detail or worksheet while
+    // a viewpoint window is in front ended Archicad inside ACAPI_Element_Delete (an
+    // ACCESS_VIOLATION after an assertion, tool_default_properties_in_section_window.json, whose
+    // section the runner deletes with its window still in front). Then the floor plan is brought to
+    // the front for the call, and the viewpoint window again afterwards when it is still there.
+    API_WindowInfo viewpointWindow = {};
+    const bool movedFromViewpointWindow = !dryRun && BringFloorPlanToFrontToDeleteMarkers (elemGuids, viewpointWindow);
+    const GS::OnExit restoreViewpointWindow ([&] () {
+        API_DatabaseInfo stillThere = viewpointWindow;
+        if (movedFromViewpointWindow && ACAPI_Window_GetDatabaseInfo (&stillThere) == NoError) {
+            ACAPI_Window_ChangeWindow (&viewpointWindow);
+        }
+    });
+
     API_DatabaseInfo startingDatabase = {};
     const bool hasStartingDatabase = ACAPI_Database_GetCurrentDatabase (&startingDatabase) == NoError;
     API_DatabaseInfo currentDatabase = startingDatabase;
@@ -17572,7 +17768,7 @@ GS::Optional<GS::UniString> GetQuantitiesOfElementsCommand::GetInputParametersSc
             "minOpeningSize": {
                 "type": "number",
                 "minimum": 0,
-                "description": "Optional minimum opening size in square meters. Openings smaller than this are not subtracted from the conditional surfaces of a Wall (referenceSideSurfaceConditional and oppositeSideSurfaceConditional). Archicad only uses it for walls; the conditional volume follows the project's calculation rules instead. Default value is 0, so every opening is subtracted."
+                "description": "Optional minimum opening size in square meters. Openings smaller than this are not subtracted from the conditional surfaces of a Wall (referenceSideSurfaceConditional and oppositeSideSurfaceConditional). Archicad only uses it for walls; the conditional volume follows the project's calculation rules instead. A wall with an opening whose conditional surfaces Archicad does not change by it gets an error item that says so. Archicad ignores it (seen in Archicad 26 and 28 German, 29 international and 30 international and German): the conditional surfaces follow the project's calculation rules. Default value is 0, so every opening is subtracted."
             },
             "calculateInOneCall": {
                 "type": "boolean",
@@ -17865,6 +18061,45 @@ static GS::ObjectState CreateQuantitiesOfElement (API_ElemTypeID typeID, const A
     return quantitiesOfElement;
 }
 
+// Whether Archicad ignores minOpeningSize for this wall: it has a window or a door, and its conditional
+// surfaces are the same with minOpeningSize 0 as with one larger than any opening. Archicad 30 INT
+// subtracted a 4 m2 window from the conditional surface with minOpeningSize 10 as with 0, and left a
+// 1.2 m2 one in with 0 as with 2 (element_quantities.json): those values follow the project's
+// calculation rules.
+static bool ArchicadIgnoresMinOpeningSize (const API_Guid& wallGuid, API_QuantitiesMask& mask)
+{
+    GS::Array<API_Guid> openings;
+    GS::Array<API_Guid> doors;
+    ACAPI_Grouping_GetConnectedElements (wallGuid, API_WindowID, &openings);
+    ACAPI_Grouping_GetConnectedElements (wallGuid, API_DoorID, &doors);
+    openings.Append (doors);
+    if (openings.IsEmpty ()) {
+        return false;
+    }
+    const auto conditionalSurfaces = [&] (double minOpeningSize, double& surface1, double& surface2) {
+        API_QuantityPar params = {};
+        params.minOpeningSize = minOpeningSize;
+        API_ElementQuantity elementQuantity = {};
+        GS::Array<API_CompositeQuantity> composites;
+        API_Quantities quantities = {};
+        quantities.elements = &elementQuantity;
+        quantities.composites = &composites;
+        if (ACAPI_Element_GetQuantities (wallGuid, &params, &quantities, &mask) != NoError) {
+            return false;
+        }
+        surface1 = elementQuantity.wall.surface1_cond;
+        surface2 = elementQuantity.wall.surface2_cond;
+        return true;
+    };
+    double withNone1 = 0.0, withNone2 = 0.0, withAll1 = 0.0, withAll2 = 0.0;
+    if (!conditionalSurfaces (0.0, withNone1, withNone2) || !conditionalSurfaces (1.0e6, withAll1, withAll2)) {
+        return false;
+    }
+    return std::abs (withNone1 - withAll1) < 1e-6 && std::abs (withNone2 - withAll2) < 1e-6;
+}
+
+static const char* MinOpeningSizeIgnoredError = "Archicad ignored minOpeningSize for this wall: its conditional surfaces are the same with minOpeningSize 0 as with one larger than any of its openings. They follow the opening sizes of the project's calculation rules.";
+
 GS::ObjectState GetQuantitiesOfElementsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
     GS::Array<GS::ObjectState> elements;
@@ -17908,6 +18143,11 @@ GS::ObjectState GetQuantitiesOfElementsCommand::Execute (const GS::ObjectState& 
         if (!AreQuantitiesSupported (typeID)) {
             results.Push (CreateErrorResponse (APIERR_BADELEMENTTYPE,
                 GS::UniString ("Quantities are not supported for this element type: ") + GetElementTypeNonLocalizedName (typeID)));
+            continue;
+        }
+
+        if (typeID == API_WallID && quantityParams.minOpeningSize > 0.0 && ArchicadIgnoresMinOpeningSize (elemHead.guid, mask)) {
+            results.Push (CreateErrorResponse (APIERR_GENERAL, MinOpeningSizeIgnoredError));
             continue;
         }
 

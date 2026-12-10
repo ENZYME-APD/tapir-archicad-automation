@@ -1,6 +1,6 @@
 {
   "title": "Library part names: the commands that take a part's name find it with and without '.gsm' (#3511)",
-  "minTapir": "2.1.1",
+  "minTapir": "2.2.1",
   "minArchicad": "28",
   "requiresEmpty": [],
   "steps": [
@@ -12,7 +12,7 @@
         "libraryParts": [
           {
             "name": "TapirCheckNameForms",
-            "parentName": "Model Element",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
             "path": "TapirCheckNameForms/TapirCheckNameForms.gsm",
             "a": 1.0,
             "b": 1.0,
