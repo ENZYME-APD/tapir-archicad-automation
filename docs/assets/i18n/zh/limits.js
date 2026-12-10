@@ -108,8 +108,8 @@
         '设置标签的优化位置、符号标签的“use text pen as uniform pen”，或垂直的文字方向',
     'Set the text direction (parallel, horizontal, vertical or a custom angle) with textWay in <a href="../archicad-addon/#CreateLabels">CreateLabels</a> and <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a>. When the symbol label’s library part has a parameter for the other two, set it with <a href="../archicad-addon/#SetGDLParametersOfElements">SetGDLParametersOfElements</a>; otherwise set them in the Label tool settings or a favorite, and create the labels with favoriteName.':
         '用 <a href="../archicad-addon/#CreateLabels">CreateLabels</a> 和 <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a> 中的 textWay 设置文字方向（平行、水平、垂直或自定义角度）。如果符号标签的库部件有对应另外两项的参数，请用 <a href="../archicad-addon/#SetGDLParametersOfElements">SetGDLParametersOfElements</a> 设置；否则请在标签工具设置或某个收藏中设置，并用 favoriteName 创建标签。',
-    'Set the offset of a Symbol label’s symbol, link it to another home story, or turn its All Relevant Stories off again':
-        '设置符号标签的符号偏移、将其链接到另一个主楼层，或再次关闭其“所有相关楼层”',
+    'Set the offset of a Symbol label’s symbol, link it to another home story, turn its All Relevant Stories off again, or switch its light on':
+        '设置符号标签的符号偏移、将其链接到另一个主楼层、再次关闭其“所有相关楼层”，或打开其灯光',
     'Set the symbol’s mirroring, angle, level, size, fixed hotspot, fixed angle and the stories it is shown on with symbolStyle in <a href="../archicad-addon/#CreateLabels">CreateLabels</a> and <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a>, and the offset and the home story in the label’s settings in Archicad. The two commands fail an item that gives them, and ModifyLabels puts the label back as it was.':
         '用 <a href="../archicad-addon/#CreateLabels">CreateLabels</a> 和 <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a> 中的 symbolStyle 设置符号的镜像、角度、标高、尺寸、固定热点、固定角度以及显示它的楼层，在 Archicad 的标签设置中设置偏移和主楼层。这两个命令会使给出它们的项失败，ModifyLabels 会把标签恢复原样。',
     'Create a radial dimension of an arc, a circle, a curved wall or a curved slab edge': '为圆弧、圆、弧形墙或弧形楼板边缘创建半径标注',

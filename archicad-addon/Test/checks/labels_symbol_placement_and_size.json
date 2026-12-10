@@ -1,5 +1,5 @@
 {
-  "title": "CreateLabels and ModifyLabels write the mirroring, angle, level, size, fixed hotspot, fixed angle and story visibility of a Symbol label's symbol, GetDetailsOfElements reads them back, and an offset, home story link or All Relevant Stories turned off, which Archicad does not keep, fail the item and put the label back (#3672, #3676, #3690)",
+  "title": "CreateLabels and ModifyLabels write the mirroring, angle, level, size, fixed hotspot, fixed angle and story visibility of a Symbol label's symbol, GetDetailsOfElements reads them back, and an offset, home story link, All Relevant Stories turned off or a light turned on, which Archicad does not keep, fail the item and put the label back (#3672, #3676, #3690)",
   "minTapir": "2.2.1",
   "steps": [
     {
@@ -172,14 +172,14 @@
       ]
     },
     {
-      "id": "[All Relevant Stories off again, and a link to another home story]",
+      "id": "[All Relevant Stories off again, a link to another home story and the light on]",
       "command": "ModifyLabels",
       "creates": false,
-      "params": { "labelsWithDetails": [ { "elementId": { "guid": "${label}" }, "symbolStyle": { "isAutoOnStoryVisibility": false, "linkToSettings": { "homeStoryDifference": 1 }, "level": 0.75 } } ] },
+      "params": { "labelsWithDetails": [ { "elementId": { "guid": "${label}" }, "symbolStyle": { "isAutoOnStoryVisibility": false, "linkToSettings": { "homeStoryDifference": 1 }, "lightIsOn": true, "level": 0.75 } } ] },
       "expect": [
         { "path": "executionResults[0].success", "eq": false, "name": "the read-back refuses it" },
         { "path": "executionResults[0].error.code", "eq": -2130312311, "name": "APIERR_REFUSEDPAR" },
-        { "path": "executionResults[0].error.message", "contains": "Archicad did not keep these symbolStyle fields of the Label: isAutoOnStoryVisibility linkToSettings.", "name": "both fields that did not stick are named, the level is not" },
+        { "path": "executionResults[0].error.message", "contains": "Archicad did not keep these symbolStyle fields of the Label: isAutoOnStoryVisibility linkToSettings lightIsOn.", "name": "the three fields that did not stick are named, the level is not" },
         { "path": "executionResults[0].error.message", "contains": "The label was put back as it was.", "name": "and the label put back" }
       ]
     },
@@ -192,6 +192,7 @@
         { "path": "detailsOfElements[0].details.symbolStyle.isAutoOnStoryVisibility", "eq": true, "name": "All Relevant Stories as it was" },
         { "path": "detailsOfElements[0].details.symbolStyle.linkToSettings.homeStoryDifference", "eq": 0, "name": "home story link as it was (u.symbol.linkToSettings.homeStoryDifference)" },
         { "path": "detailsOfElements[0].details.symbolStyle.linkToSettings.newCreationMode", "eq": false, "name": "creation mode as it was (u.symbol.linkToSettings.newCreationMode)" },
+        { "path": "detailsOfElements[0].details.symbolStyle.lightIsOn", "eq": false, "name": "the light as it was, off (u.symbol.lightIsOn)" },
         { "path": "detailsOfElements[0].details.symbolStyle.level", "approx": 0.5, "tol": 0.001, "name": "the level written with them put back" }
       ]
     },

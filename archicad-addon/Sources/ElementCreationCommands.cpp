@@ -10354,6 +10354,7 @@ void AddLabelSymbolStyleDetails (GS::ObjectState& os, const API_LabelType& label
     os.Add ("visibility", CreateStoryVisibilityObjectState (symbol.visibility));
     os.Add ("isAutoOnStoryVisibility", symbol.isAutoOnStoryVisibility);
     os.Add ("linkToSettings", GS::ObjectState ("homeStoryDifference", (Int32) symbol.linkToSettings.homeStoryDifference, "newCreationMode", symbol.linkToSettings.newCreationMode));
+    os.Add ("lightIsOn", symbol.lightIsOn);
 }
 
 GS::Optional<GS::ObjectState> ApplyLabelSymbolStyleSettableDetails (const GS::ObjectState& details, API_LabelType& label, API_Element* mask)
@@ -10539,6 +10540,9 @@ GS::Optional<GS::ObjectState> ApplyLabelSymbolStyleSettableDetails (const GS::Ob
             ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.linkToSettings.newCreationMode);
         }
     }
+    if (details.Get ("lightIsOn", symbol.lightIsOn)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_LabelType, u.symbol.lightIsOn);
+    }
 
     return {};
 }
@@ -10582,6 +10586,7 @@ GS::UniString LabelSymbolStyleFieldsNotApplied (const GS::ObjectState& symbolSty
     check ("isAutoOnStoryVisibility", got.u.symbol.isAutoOnStoryVisibility != wanted.u.symbol.isAutoOnStoryVisibility);
     check ("linkToSettings", got.u.symbol.linkToSettings.homeStoryDifference != wanted.u.symbol.linkToSettings.homeStoryDifference ||
         got.u.symbol.linkToSettings.newCreationMode != wanted.u.symbol.linkToSettings.newCreationMode);
+    check ("lightIsOn", got.u.symbol.lightIsOn != wanted.u.symbol.lightIsOn);
     return notApplied;
 }
 
