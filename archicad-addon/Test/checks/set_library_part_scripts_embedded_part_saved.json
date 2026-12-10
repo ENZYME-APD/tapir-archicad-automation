@@ -1,0 +1,127 @@
+{
+  "title": "SetLibraryPartScripts on a part of the embedded library: the new script is kept after the project is saved and opened again (#4010); the check saves the project to the temporary folder, opens it again and ends with NewProject",
+  "minTapir": "2.2.1",
+  "minArchicad": "28",
+  "requiresEmpty": [],
+  "steps": [
+    {
+      "id": "the temporary folder",
+      "command": "GetSpecialFolders",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "folderTypes": [ "Temporary" ] },
+      "save": { "tmp": "folderPaths[0].path" },
+      "expect": [ { "path": "folderPaths[0].path", "exists": true, "name": "a temporary folder" } ]
+    },
+    {
+      "id": "part in the embedded library, under the Model Element (by main GUID)",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          {
+            "name": "TapirCheckEmbeddedSaved",
+            "parentId": "103E8D2C-8230-42E1-9597-46F84CCE28C0",
+            "path": "TapirCheckLibEmbeddedSaved/TapirCheckEmbeddedSaved.gsm",
+            "a": 0.6,
+            "b": 0.4,
+            "script2D": "RECT2 0, 0, A, B",
+            "script3D": "BLOCK A, B, 1 ! tapirCheckOldScript"
+          }
+        ],
+        "overwriteExisting": true
+      },
+      "expect": [
+        { "path": "libraryParts[0].error", "exists": false, "name": "part created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "new 3D script",
+      "command": "SetLibraryPartScripts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          { "name": "TapirCheckEmbeddedSaved.gsm", "scripts": { "3d": "BLOCK A, B, 2 ! tapirCheckNewScript" } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "3D script set" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "3D script in the same session",
+      "command": "GetLibraryPartScripts",
+      "creates": false,
+      "params": {
+        "libraryParts": [{ "libraryPartName": "TapirCheckEmbeddedSaved.gsm" }],
+        "scripts": ["3d"]
+      },
+      "expect": [
+        { "path": "libraryParts[0].scripts.3d.script", "contains": "tapirCheckNewScript", "name": "the new 3D script before the save" }
+      ]
+    },
+    {
+      "id": "save the project to a file",
+      "command": "SaveProject",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "projectPath": "${tmp}/TapirCheckEmbeddedSaved.pln" },
+      "expect": [
+        { "path": "success", "eq": true, "name": "saved" }
+      ]
+    },
+    {
+      "id": "another project, so the saved file is opened from disk",
+      "command": "NewProject",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {},
+      "expect": [
+        { "path": "success", "eq": true, "name": "new project" }
+      ]
+    },
+    {
+      "id": "open the saved project again",
+      "command": "OpenProject",
+      "creates": false,
+      "stopOnFail": true,
+      "params": { "projectFilePath": "${tmp}/TapirCheckEmbeddedSaved.pln" },
+      "expect": [
+        { "path": "success", "eq": true, "name": "opened" }
+      ]
+    },
+    {
+      "id": "the part is in the reopened project",
+      "command": "GetLibraryPartScripts",
+      "creates": false,
+      "stopOnFail": true,
+      "params": {
+        "libraryParts": [{ "libraryPartName": "TapirCheckEmbeddedSaved.gsm" }],
+        "scripts": ["2d"]
+      },
+      "expect": [
+        { "path": "libraryParts[0].scripts.2d.script", "contains": "RECT2", "name": "the embedded part was saved" }
+      ]
+    },
+    {
+      "id": "[3D script after the save and reopen]",
+      "command": "GetLibraryPartScripts",
+      "creates": false,
+      "params": {
+        "libraryParts": [{ "libraryPartName": "TapirCheckEmbeddedSaved.gsm" }],
+        "scripts": ["3d"]
+      },
+      "expect": [
+        { "path": "libraryParts[0].scripts.3d.script", "contains": "tapirCheckNewScript", "name": "the new 3D script was saved, not the old one" }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "command": "NewProject",
+      "params": {}
+    }
+  ]
+}
