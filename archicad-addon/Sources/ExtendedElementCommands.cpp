@@ -33459,6 +33459,27 @@ GS::Optional<GS::UniString> ModifyRailingsCommand::GetInputParametersSchema () c
                                     "railEnd": {
                                         "$ref": "#/RailingRailEndChange",
                                         "description": "Changes to the rail end model of this node (API_RailingNodeType::defRailEnd), from which Archicad generates the rail ends at the node, applied with the fields of the node. Only the given fields change; each is read back, and one Archicad did not keep fails the item."
+                                    },
+                                    "handrailEnds": {
+                                        "$ref": "#/RailingHandrailEndsChange"
+                                    },
+                                    "toprailEnd": {
+                                        "$ref": "#/RailingRailEndChange",
+                                        "description": "Changes to the top rail end model of this node (API_RailingNodeType::defToprailEnd), applied with the fields of the node."
+                                    },
+                                    "railConnection": {
+                                        "$ref": "#/RailingRailConnectionChange",
+                                        "description": "Changes to the rail connection model of this node (API_RailingNodeType::defRailConnection), applied with the fields of the node."
+                                    },
+                                    "handrailConnections": {
+                                        "$ref": "#/RailingHandrailConnectionsChange"
+                                    },
+                                    "toprailConnection": {
+                                        "$ref": "#/RailingRailConnectionChange",
+                                        "description": "Changes to the top rail connection model of this node (API_RailingNodeType::defToprailConnection), applied with the fields of the node."
+                                    },
+                                    "visiblePostNum": {
+                                        "$ref": "#/RailingVisiblePostNum"
                                     }
                                 },
                                 "additionalProperties": false,
@@ -33869,10 +33890,37 @@ struct RailingRailEndChange {
     }
 };
 
-// Defined below, after the names of the settings of a rail end they use.
-GS::Optional<GS::UniString> ReadRailingRailEndChange (const GS::ObjectState& os, const GS::UniString& prefix, RailingRailEndChange& change);
-void ApplyRailingRailEndChange (API_RailingRailEndType& railEnd, API_RailingRailEndType& mask, const RailingRailEndChange& change);
-void AppendRailingRailEndNotApplied (GS::UniString& notApplied, const char* what, const RailingRailEndChange& change, const API_RailingRailEndType& got, double tolerance);
+// A change to a rail connection model of a railing's default node (#3669) or of one of its nodes
+// (API_RailingRailConnectionType). lengths holds the values of RailConnectionLengths, in its order.
+constexpr UIndex RailConnectionLengthCount = 9;
+struct RailingRailConnectionChange {
+    GS::Optional<API_RailConnectionTypeID>      type;
+    GS::Optional<API_RailBaseBaseConnectionID>  baseConnection;
+    GS::Optional<double>                        lengths[RailConnectionLengthCount];
+};
+
+// Changes to the rail end and rail connection models of a railing node (API_RailingNodeType): of the
+// railing's default node (defaultNode, #3669) or of one of its nodes (nodes[], #3938), with the same keys.
+// Index 0 and 1 of the handrail models are the two handrails.
+struct RailingNodeModelsChange {
+    GS::Optional<RailingRailEndChange>          railEnd;
+    GS::Optional<RailingRailEndChange>          handrailEnds[2];
+    GS::Optional<RailingRailEndChange>          toprailEnd;
+    GS::Optional<RailingRailConnectionChange>   railConnection;
+    GS::Optional<RailingRailConnectionChange>   handrailConnections[2];
+    GS::Optional<RailingRailConnectionChange>   toprailConnection;
+
+    bool HasFields () const
+    {
+        return railEnd.HasValue () || handrailEnds[0].HasValue () || handrailEnds[1].HasValue () || toprailEnd.HasValue () ||
+            railConnection.HasValue () || handrailConnections[0].HasValue () || handrailConnections[1].HasValue () || toprailConnection.HasValue ();
+    }
+};
+
+// Defined below, after the names of the settings of a rail end and a rail connection they use.
+GS::Optional<GS::UniString> ReadRailingNodeModelsChange (const GS::ObjectState& os, const GS::UniString& prefix, RailingNodeModelsChange& change);
+void ApplyRailingNodeModelsChange (API_RailingNodeType& node, API_RailingNodeType& mask, const RailingNodeModelsChange& change);
+void AppendRailingNodeModelsNotApplied (GS::UniString& notApplied, const GS::UniString& node, const RailingNodeModelsChange& change, const API_RailingNodeType& got, double tolerance);
 
 struct RailingNodeChange {
     UInt32                          index = 0;
@@ -33886,13 +33934,14 @@ struct RailingNodeChange {
     GS::Optional<double>            endingOffset;
     GS::Array<RailingPartChange>    posts;
     GS::Optional<RailingPartChange> postModel;  // the post model of the node (API_RailingNodeType::defPost)
-    GS::Optional<RailingRailEndChange> railEnd; // the rail end model of the node (API_RailingNodeType::defRailEnd, #3938)
+    RailingNodeModelsChange         models;     // the rail end and rail connection models of the node (#3938)
+    GS::Optional<short>             visiblePostNum;
 
     bool HasNodeFields () const
     {
         return postOffset.HasValue () || elevation.HasValue () || unifyPatterns.HasValue () || visible.HasValue () ||
                tiltedPost.HasValue () || autoConnectionOffset.HasValue () || connectionOffset.HasValue () || endingOffset.HasValue () ||
-               railEnd.HasValue ();
+               visiblePostNum.HasValue () || models.HasFields ();
     }
 };
 
@@ -34024,14 +34073,13 @@ GS::Optional<GS::UniString> ReadRailingNodeChanges (const GS::ObjectState& item,
             }
             change.postModel = model;
         }
-        GS::ObjectState railEndEntry;
-        if (entry.Get ("railEnd", railEndEntry)) {
-            RailingRailEndChange railEndChange;
-            GS::Optional<GS::UniString> railEndError = ReadRailingRailEndChange (railEndEntry, GS::UniString::Printf ("nodes: node %d: railEnd: ", static_cast<int> (index)), railEndChange);
-            if (railEndError.HasValue ()) {
-                return railEndError;
-            }
-            change.railEnd = railEndChange;
+        Int32 visiblePostNum = 0;
+        if (entry.Get ("visiblePostNum", visiblePostNum)) {
+            change.visiblePostNum = static_cast<short> (visiblePostNum);
+        }
+        GS::Optional<GS::UniString> modelsError = ReadRailingNodeModelsChange (entry, GS::UniString::Printf ("nodes: node %d: ", static_cast<int> (index)), change.models);
+        if (modelsError.HasValue ()) {
+            return modelsError;
         }
         if (!change.HasNodeFields () && change.posts.IsEmpty () && !change.postModel.HasValue ()) {
             return GS::UniString::Printf ("nodes: no fields to modify for node %d.", static_cast<int> (index));
@@ -34138,9 +34186,11 @@ GSErrCode ChangeRailingNode (const API_Guid& railingGuid, const RailingNodeChang
         node.railingNode.endingOffset = change.endingOffset.Get ();
         ACAPI_ELEMENT_MASK_SET (mask, API_RailingNodeType, endingOffset);
     }
-    if (change.railEnd.HasValue ()) {
-        ApplyRailingRailEndChange (node.railingNode.defRailEnd, mask.railingNode.defRailEnd, change.railEnd.Get ());
+    if (change.visiblePostNum.HasValue ()) {
+        node.railingNode.visiblePostNum = change.visiblePostNum.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingNodeType, visiblePostNum);
     }
+    ApplyRailingNodeModelsChange (node.railingNode, mask.railingNode, change.models);
     return ACAPI_Element_Change (&node, &mask, nullptr, 0, true);
 }
 
@@ -35275,7 +35325,6 @@ const RailingEnumName<API_RailConnectionTypeID> RailConnectionTypeNames[] = {
 const RailingEnumName<API_RailBaseBaseConnectionID> RailConnectionBaseConnectionNames[] = {
     { APIBB_Horizontal, "Horizontal" }, { APIBB_Tangential, "Tangential" }
 };
-constexpr UIndex RailConnectionLengthCount = 9;
 const std::pair<const char*, double API_RailingRailConnectionType::*> RailConnectionLengths[RailConnectionLengthCount] = {
     { "railEndOffset", &API_RailingRailConnectionType::railEndOffset },
     { "railEndFillet", &API_RailingRailConnectionType::railEndFillet },
@@ -35286,14 +35335,6 @@ const std::pair<const char*, double API_RailingRailConnectionType::*> RailConnec
     { "gooseneckOffset", &API_RailingRailConnectionType::gooseneckOffset },
     { "verticalBottomFillet", &API_RailingRailConnectionType::verticalBottomFillet },
     { "directFillet", &API_RailingRailConnectionType::directFillet }
-};
-
-// A change to a rail connection model of a railing's default node (API_RailingRailConnectionType, #3669).
-// lengths holds the values of RailConnectionLengths, in its order.
-struct RailingRailConnectionChange {
-    GS::Optional<API_RailConnectionTypeID>      type;
-    GS::Optional<API_RailBaseBaseConnectionID>  baseConnection;
-    GS::Optional<double>                        lengths[RailConnectionLengthCount];
 };
 
 // Reads a RailingRailConnectionChange object. Returns an error text, or nothing.
@@ -35357,6 +35398,135 @@ void AppendRailingRailConnectionNotApplied (GS::UniString& notApplied, const cha
     }
 }
 
+// Reads one model of a pair (handrailEnds, handrailConnections: items of an index of 0 or 1 and their
+// settings) of a node change. Returns an error text, or nothing.
+template <typename Change, typename ReadSettings>
+GS::Optional<GS::UniString> ReadRailingNodeModelPair (const GS::ObjectState& os, const char* key, const char* what, const GS::UniString& prefix, ReadSettings readSettings, GS::Optional<Change> (&pair)[2])
+{
+    GS::Array<GS::ObjectState> items;
+    if (!os.Get (key, items)) {
+        return GS::NoValue;
+    }
+    for (const GS::ObjectState& item : items) {
+        Int32 index = -1;
+        if (!item.Get ("index", index) || index < 0 || index > 1) {
+            return GS::UniString (prefix + key + ": every item needs an index of 0 or 1.");
+        }
+        if (pair[index].HasValue ()) {
+            return prefix + key + GS::UniString::Printf (": %s %d is given more than once.", what, static_cast<int> (index));
+        }
+        GS::ObjectState settings;
+        if (!item.Get ("settings", settings)) {
+            return prefix + key + GS::UniString::Printf (": %s %d has no settings to modify.", what, static_cast<int> (index));
+        }
+        Change change;
+        GS::Optional<GS::UniString> error = readSettings (settings, prefix + key + GS::UniString::Printf (": %s %d: ", what, static_cast<int> (index)), change);
+        if (error.HasValue ()) {
+            return error;
+        }
+        pair[index] = change;
+    }
+    return GS::NoValue;
+}
+
+// Reads the rail end and rail connection models of a defaultNode or nodes[] item (RailingNodeModelsChange).
+// Returns an error text, or nothing.
+GS::Optional<GS::UniString> ReadRailingNodeModelsChange (const GS::ObjectState& os, const GS::UniString& prefix, RailingNodeModelsChange& change)
+{
+    const std::pair<const char*, GS::Optional<RailingRailEndChange>*> railEnds[] = {
+        { "railEnd", &change.railEnd }, { "toprailEnd", &change.toprailEnd }
+    };
+    for (const auto& entry : railEnds) {
+        GS::ObjectState settings;
+        if (os.Get (entry.first, settings)) {
+            RailingRailEndChange railEnd;
+            GS::Optional<GS::UniString> error = ReadRailingRailEndChange (settings, prefix + entry.first + ": ", railEnd);
+            if (error.HasValue ()) {
+                return error;
+            }
+            *entry.second = railEnd;
+        }
+    }
+    const std::pair<const char*, GS::Optional<RailingRailConnectionChange>*> connections[] = {
+        { "railConnection", &change.railConnection }, { "toprailConnection", &change.toprailConnection }
+    };
+    for (const auto& entry : connections) {
+        GS::ObjectState settings;
+        if (os.Get (entry.first, settings)) {
+            RailingRailConnectionChange connection;
+            GS::Optional<GS::UniString> error = ReadRailingRailConnectionChange (settings, prefix + entry.first + ": ", connection);
+            if (error.HasValue ()) {
+                return error;
+            }
+            *entry.second = connection;
+        }
+    }
+    GS::Optional<GS::UniString> error = ReadRailingNodeModelPair (os, "handrailConnections", "handrail connection", prefix, ReadRailingRailConnectionChange, change.handrailConnections);
+    if (!error.HasValue ()) {
+        error = ReadRailingNodeModelPair (os, "handrailEnds", "handrail end", prefix, ReadRailingRailEndChange, change.handrailEnds);
+    }
+    return error;
+}
+
+// Writes the model changes into a node (the default node of a railing or a node subelement) and sets the
+// changed fields in its mask.
+void ApplyRailingNodeModelsChange (API_RailingNodeType& node, API_RailingNodeType& mask, const RailingNodeModelsChange& change)
+{
+    if (change.railEnd.HasValue ()) {
+        ApplyRailingRailEndChange (node.defRailEnd, mask.defRailEnd, change.railEnd.Get ());
+    }
+    if (change.toprailEnd.HasValue ()) {
+        ApplyRailingRailEndChange (node.defToprailEnd, mask.defToprailEnd, change.toprailEnd.Get ());
+    }
+    if (change.railConnection.HasValue ()) {
+        ApplyRailingRailConnectionChange (node.defRailConnection, mask.defRailConnection, change.railConnection.Get ());
+    }
+    if (change.toprailConnection.HasValue ()) {
+        ApplyRailingRailConnectionChange (node.defToprailConnection, mask.defToprailConnection, change.toprailConnection.Get ());
+    }
+    for (UIndex i = 0; i < 2; ++i) {
+        if (change.handrailEnds[i].HasValue ()) {
+            ApplyRailingRailEndChange (node.defHandrailEnd[i], mask.defHandrailEnd[i], change.handrailEnds[i].Get ());
+        }
+        if (change.handrailConnections[i].HasValue ()) {
+            ApplyRailingRailConnectionChange (node.defHandrailConnection[i], mask.defHandrailConnection[i], change.handrailConnections[i].Get ());
+        }
+    }
+}
+
+// Compares the models of a node read back after the command with the change asked for, and appends what
+// differs to notApplied; node names the node ("the default node", "node 2").
+void AppendRailingNodeModelsNotApplied (GS::UniString& notApplied, const GS::UniString& node, const RailingNodeModelsChange& change, const API_RailingNodeType& got, double tolerance)
+{
+    const auto name = [&] (const char* model) {
+        return GS::UniString (GS::UniString (model) + " of " + node);
+    };
+    if (change.railEnd.HasValue ()) {
+        AppendRailingRailEndNotApplied (notApplied, name ("the rail end model").ToCStr ().Get (), change.railEnd.Get (), got.defRailEnd, tolerance);
+    }
+    if (change.railConnection.HasValue ()) {
+        AppendRailingRailConnectionNotApplied (notApplied, name ("the rail connection model").ToCStr ().Get (), change.railConnection.Get (), got.defRailConnection, tolerance);
+    }
+    if (change.toprailEnd.HasValue ()) {
+        AppendRailingRailEndNotApplied (notApplied, name ("the top rail end model").ToCStr ().Get (), change.toprailEnd.Get (), got.defToprailEnd, tolerance);
+    }
+    if (change.toprailConnection.HasValue ()) {
+        AppendRailingRailConnectionNotApplied (notApplied, name ("the top rail connection model").ToCStr ().Get (), change.toprailConnection.Get (), got.defToprailConnection, tolerance);
+    }
+    for (UIndex i = 0; i < 2; ++i) {
+        if (change.handrailConnections[i].HasValue ()) {
+            const GS::UniString what = GS::UniString::Printf ("handrail connection model %u of ", static_cast<unsigned> (i)) + node;
+            AppendRailingRailConnectionNotApplied (notApplied, what.ToCStr ().Get (), change.handrailConnections[i].Get (), got.defHandrailConnection[i], tolerance);
+        }
+    }
+    for (UIndex i = 0; i < 2; ++i) {
+        if (change.handrailEnds[i].HasValue ()) {
+            const GS::UniString what = GS::UniString::Printf ("handrail end model %u of ", static_cast<unsigned> (i)) + node;
+            AppendRailingRailEndNotApplied (notApplied, what.ToCStr ().Get (), change.handrailEnds[i].Get (), got.defHandrailEnd[i], tolerance);
+        }
+    }
+}
+
 // A change to the default node of a railing (API_RailingType::defNode, #3669).
 struct RailingDefaultNodeChange {
     GS::Optional<bool>                  visible;
@@ -35364,21 +35534,14 @@ struct RailingDefaultNodeChange {
     GS::Optional<bool>                  isStatic;
     GS::Optional<UInt32>                postBottomRailIndex;
     GS::Optional<UInt32>                postTopRailIndex;
-    GS::Optional<RailingRailEndChange>  railEnd;
-    GS::Optional<RailingRailConnectionChange> railConnection;
-    GS::Optional<RailingRailEndChange>  toprailEnd;
-    GS::Optional<RailingRailConnectionChange> handrailConnections[2];
-    GS::Optional<RailingRailEndChange>  handrailEnds[2];
-
-    bool HasHandrailConnections () const
-    {
-        return handrailConnections[0].HasValue () || handrailConnections[1].HasValue ();
-    }
-
-    bool HasHandrailEnds () const
-    {
-        return handrailEnds[0].HasValue () || handrailEnds[1].HasValue ();
-    }
+    GS::Optional<double>                postOffset;
+    GS::Optional<double>                elevation;
+    GS::Optional<bool>                  tiltedPost;
+    GS::Optional<bool>                  autoConnectionOffset;
+    GS::Optional<double>                connectionOffset;
+    GS::Optional<double>                endingOffset;
+    GS::Optional<short>                 visiblePostNum;
+    RailingNodeModelsChange             models;
 };
 
 // Reads the defaultNode object of a ModifyRailings item. Returns an error text, or nothing.
@@ -35389,15 +35552,33 @@ GS::Optional<GS::UniString> ReadRailingDefaultNodeChange (const GS::ObjectState&
         return GS::NoValue;
     }
     RailingDefaultNodeChange change;
-    bool flag = false;
-    if (os.Get ("visible", flag)) {
-        change.visible = flag;
+    const std::pair<const char*, GS::Optional<bool>*> flags[] = {
+        { "visible", &change.visible }, { "unifyPatterns", &change.unifyPatterns }, { "isStatic", &change.isStatic },
+        { "tiltedPost", &change.tiltedPost }, { "autoConnectionOffset", &change.autoConnectionOffset }
+    };
+    bool hasFields = false;
+    for (const auto& entry : flags) {
+        bool flag = false;
+        if (os.Get (entry.first, flag)) {
+            *entry.second = flag;
+            hasFields = true;
+        }
     }
-    if (os.Get ("unifyPatterns", flag)) {
-        change.unifyPatterns = flag;
+    const std::pair<const char*, GS::Optional<double>*> values[] = {
+        { "postOffset", &change.postOffset }, { "elevation", &change.elevation },
+        { "connectionOffset", &change.connectionOffset }, { "endingOffset", &change.endingOffset }
+    };
+    for (const auto& entry : values) {
+        double value = 0.0;
+        if (os.Get (entry.first, value)) {
+            *entry.second = value;
+            hasFields = true;
+        }
     }
-    if (os.Get ("isStatic", flag)) {
-        change.isStatic = flag;
+    Int32 visiblePostNum = 0;
+    if (os.Get ("visiblePostNum", visiblePostNum)) {
+        change.visiblePostNum = static_cast<short> (visiblePostNum);
+        hasFields = true;
     }
     GS::ObjectState post;
     GS::ObjectState verticalPosition;
@@ -35409,82 +35590,13 @@ GS::Optional<GS::UniString> ReadRailingDefaultNodeChange (const GS::ObjectState&
         }
         change.postBottomRailIndex = position.bottomRailIndex;
         change.postTopRailIndex = position.topRailIndex;
+        hasFields = hasFields || change.postBottomRailIndex.HasValue () || change.postTopRailIndex.HasValue ();
     }
-    GS::ObjectState railEnd;
-    if (os.Get ("railEnd", railEnd)) {
-        RailingRailEndChange railEndChange;
-        GS::Optional<GS::UniString> error = ReadRailingRailEndChange (railEnd, "defaultNode: railEnd: ", railEndChange);
-        if (error.HasValue ()) {
-            return error;
-        }
-        change.railEnd = railEndChange;
+    GS::Optional<GS::UniString> error = ReadRailingNodeModelsChange (os, "defaultNode: ", change.models);
+    if (error.HasValue ()) {
+        return error;
     }
-    GS::Array<GS::ObjectState> handrailEnds;
-    if (os.Get ("handrailEnds", handrailEnds)) {
-        for (const GS::ObjectState& handrailEnd : handrailEnds) {
-            Int32 index = -1;
-            if (!handrailEnd.Get ("index", index) || index < 0 || index > 1) {
-                return GS::UniString ("defaultNode: handrailEnds: every item needs an index of 0 or 1.");
-            }
-            if (change.handrailEnds[index].HasValue ()) {
-                return GS::UniString::Printf ("defaultNode: handrailEnds: handrail end %d is given more than once.", static_cast<int> (index));
-            }
-            GS::ObjectState settings;
-            if (!handrailEnd.Get ("settings", settings)) {
-                return GS::UniString::Printf ("defaultNode: handrailEnds: handrail end %d has no settings to modify.", static_cast<int> (index));
-            }
-            RailingRailEndChange handrailEndChange;
-            GS::Optional<GS::UniString> error = ReadRailingRailEndChange (settings, GS::UniString::Printf ("defaultNode: handrailEnds: handrail end %d: ", static_cast<int> (index)), handrailEndChange);
-            if (error.HasValue ()) {
-                return error;
-            }
-            change.handrailEnds[index] = handrailEndChange;
-        }
-    }
-    GS::ObjectState railConnection;
-    if (os.Get ("railConnection", railConnection)) {
-        RailingRailConnectionChange railConnectionChange;
-        GS::Optional<GS::UniString> error = ReadRailingRailConnectionChange (railConnection, "defaultNode: railConnection: ", railConnectionChange);
-        if (error.HasValue ()) {
-            return error;
-        }
-        change.railConnection = railConnectionChange;
-    }
-    GS::ObjectState toprailEnd;
-    if (os.Get ("toprailEnd", toprailEnd)) {
-        RailingRailEndChange toprailEndChange;
-        GS::Optional<GS::UniString> error = ReadRailingRailEndChange (toprailEnd, "defaultNode: toprailEnd: ", toprailEndChange);
-        if (error.HasValue ()) {
-            return error;
-        }
-        change.toprailEnd = toprailEndChange;
-    }
-    GS::Array<GS::ObjectState> handrailConnections;
-    if (os.Get ("handrailConnections", handrailConnections)) {
-        for (const GS::ObjectState& handrailConnection : handrailConnections) {
-            Int32 index = -1;
-            if (!handrailConnection.Get ("index", index) || index < 0 || index > 1) {
-                return GS::UniString ("defaultNode: handrailConnections: every item needs an index of 0 or 1.");
-            }
-            if (change.handrailConnections[index].HasValue ()) {
-                return GS::UniString::Printf ("defaultNode: handrailConnections: handrail connection %d is given more than once.", static_cast<int> (index));
-            }
-            GS::ObjectState settings;
-            if (!handrailConnection.Get ("settings", settings)) {
-                return GS::UniString::Printf ("defaultNode: handrailConnections: handrail connection %d has no settings to modify.", static_cast<int> (index));
-            }
-            RailingRailConnectionChange handrailConnectionChange;
-            GS::Optional<GS::UniString> error = ReadRailingRailConnectionChange (settings, GS::UniString::Printf ("defaultNode: handrailConnections: handrail connection %d: ", static_cast<int> (index)), handrailConnectionChange);
-            if (error.HasValue ()) {
-                return error;
-            }
-            change.handrailConnections[index] = handrailConnectionChange;
-        }
-    }
-    if (!change.visible.HasValue () && !change.unifyPatterns.HasValue () && !change.isStatic.HasValue () &&
-        !change.postBottomRailIndex.HasValue () && !change.postTopRailIndex.HasValue () && !change.railEnd.HasValue () &&
-        !change.railConnection.HasValue () && !change.toprailEnd.HasValue () && !change.HasHandrailConnections () &&
-        !change.HasHandrailEnds ()) {
+    if (!hasFields && !change.models.HasFields ()) {
         return GS::UniString ("defaultNode: no fields to modify.");
     }
     result = change;
@@ -35514,23 +35626,35 @@ void ApplyRailingDefaultNodeChange (API_Element& element, API_Element& mask, con
         element.railing.defNode.defPost.verticalPosition.topRailIndex = change.postTopRailIndex.Get ();
         ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defNode.defPost.verticalPosition.topRailIndex);
     }
-    if (change.railEnd.HasValue ()) {
-        ApplyRailingRailEndChange (element.railing.defNode.defRailEnd, mask.railing.defNode.defRailEnd, change.railEnd.Get ());
+    if (change.postOffset.HasValue ()) {
+        element.railing.defNode.postOffset = change.postOffset.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defNode.postOffset);
     }
-    if (change.railConnection.HasValue ()) {
-        ApplyRailingRailConnectionChange (element.railing.defNode.defRailConnection, mask.railing.defNode.defRailConnection, change.railConnection.Get ());
+    if (change.elevation.HasValue ()) {
+        element.railing.defNode.elevation = change.elevation.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defNode.elevation);
     }
-    if (change.toprailEnd.HasValue ()) {
-        ApplyRailingRailEndChange (element.railing.defNode.defToprailEnd, mask.railing.defNode.defToprailEnd, change.toprailEnd.Get ());
+    if (change.tiltedPost.HasValue ()) {
+        element.railing.defNode.tiltedPost = change.tiltedPost.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defNode.tiltedPost);
     }
-    for (UIndex i = 0; i < 2; ++i) {
-        if (change.handrailConnections[i].HasValue ()) {
-            ApplyRailingRailConnectionChange (element.railing.defNode.defHandrailConnection[i], mask.railing.defNode.defHandrailConnection[i], change.handrailConnections[i].Get ());
-        }
-        if (change.handrailEnds[i].HasValue ()) {
-            ApplyRailingRailEndChange (element.railing.defNode.defHandrailEnd[i], mask.railing.defNode.defHandrailEnd[i], change.handrailEnds[i].Get ());
-        }
+    if (change.autoConnectionOffset.HasValue ()) {
+        element.railing.defNode.autoConnectionOffset = change.autoConnectionOffset.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defNode.autoConnectionOffset);
     }
+    if (change.connectionOffset.HasValue ()) {
+        element.railing.defNode.connectionOffset = change.connectionOffset.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defNode.connectionOffset);
+    }
+    if (change.endingOffset.HasValue ()) {
+        element.railing.defNode.endingOffset = change.endingOffset.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defNode.endingOffset);
+    }
+    if (change.visiblePostNum.HasValue ()) {
+        element.railing.defNode.visiblePostNum = change.visiblePostNum.Get ();
+        ACAPI_ELEMENT_MASK_SET (mask, API_RailingType, defNode.visiblePostNum);
+    }
+    ApplyRailingNodeModelsChange (element.railing.defNode, mask.railing.defNode, change.models);
 }
 
 // Compares the default node read back after the command with the change asked for, and appends what
@@ -35542,11 +35666,25 @@ void AppendRailingDefaultNodeNotApplied (GS::UniString& notApplied, const Railin
             notApplied += GS::UniString::Printf (" %s of the default node is %s.", key, gotValue ? "true" : "false");
         }
     };
+    const auto checkValue = [&] (const char* key, const GS::Optional<double>& want, double gotValue) {
+        if (want.HasValue () && std::abs (gotValue - want.Get ()) > tolerance) {
+            notApplied += GS::UniString::Printf (" %s of the default node is %.4f.", key, gotValue);
+        }
+    };
     checkFlag ("visible", change.visible, got.defNode.visible);
     checkFlag ("unifyPatterns", change.unifyPatterns, got.defNode.unifyPatterns);
     checkFlag ("isStatic", change.isStatic, got.defNode.isStatic);
     if (change.isStatic.HasValue () && !change.isStatic.Get () && got.defNode.isStatic) {
         notApplied += " Archicad keeps the nodes of a railing that is not placed on an element static.";
+    }
+    checkFlag ("tiltedPost", change.tiltedPost, got.defNode.tiltedPost);
+    checkFlag ("autoConnectionOffset", change.autoConnectionOffset, got.defNode.autoConnectionOffset);
+    checkValue ("postOffset", change.postOffset, got.defNode.postOffset);
+    checkValue ("elevation", change.elevation, got.defNode.elevation);
+    checkValue ("connectionOffset", change.connectionOffset, got.defNode.connectionOffset);
+    checkValue ("endingOffset", change.endingOffset, got.defNode.endingOffset);
+    if (change.visiblePostNum.HasValue () && got.defNode.visiblePostNum != change.visiblePostNum.Get ()) {
+        notApplied += GS::UniString::Printf (" visiblePostNum of the default node is %d.", static_cast<int> (got.defNode.visiblePostNum));
     }
     if (change.postBottomRailIndex.HasValue () && got.defNode.defPost.verticalPosition.bottomRailIndex != change.postBottomRailIndex.Get ()) {
         notApplied += GS::UniString::Printf (" bottomRailIndex of the post model of the default node is %u.", static_cast<unsigned> (got.defNode.defPost.verticalPosition.bottomRailIndex));
@@ -35554,27 +35692,7 @@ void AppendRailingDefaultNodeNotApplied (GS::UniString& notApplied, const Railin
     if (change.postTopRailIndex.HasValue () && got.defNode.defPost.verticalPosition.topRailIndex != change.postTopRailIndex.Get ()) {
         notApplied += GS::UniString::Printf (" topRailIndex of the post model of the default node is %u.", static_cast<unsigned> (got.defNode.defPost.verticalPosition.topRailIndex));
     }
-    if (change.railEnd.HasValue ()) {
-        AppendRailingRailEndNotApplied (notApplied, "the rail end model of the default node", change.railEnd.Get (), got.defNode.defRailEnd, tolerance);
-    }
-    if (change.railConnection.HasValue ()) {
-        AppendRailingRailConnectionNotApplied (notApplied, "the rail connection model of the default node", change.railConnection.Get (), got.defNode.defRailConnection, tolerance);
-    }
-    if (change.toprailEnd.HasValue ()) {
-        AppendRailingRailEndNotApplied (notApplied, "the top rail end model of the default node", change.toprailEnd.Get (), got.defNode.defToprailEnd, tolerance);
-    }
-    if (change.handrailConnections[0].HasValue ()) {
-        AppendRailingRailConnectionNotApplied (notApplied, "handrail connection model 0 of the default node", change.handrailConnections[0].Get (), got.defNode.defHandrailConnection[0], tolerance);
-    }
-    if (change.handrailConnections[1].HasValue ()) {
-        AppendRailingRailConnectionNotApplied (notApplied, "handrail connection model 1 of the default node", change.handrailConnections[1].Get (), got.defNode.defHandrailConnection[1], tolerance);
-    }
-    if (change.handrailEnds[0].HasValue ()) {
-        AppendRailingRailEndNotApplied (notApplied, "handrail end model 0 of the default node", change.handrailEnds[0].Get (), got.defNode.defHandrailEnd[0], tolerance);
-    }
-    if (change.handrailEnds[1].HasValue ()) {
-        AppendRailingRailEndNotApplied (notApplied, "handrail end model 1 of the default node", change.handrailEnds[1].Get (), got.defNode.defHandrailEnd[1], tolerance);
-    }
+    AppendRailingNodeModelsNotApplied (notApplied, "the default node", change.models, got.defNode, tolerance);
 }
 
 // What ModifyRailings asked a railing for, read back once the undoable command has ended.
@@ -36205,7 +36323,7 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                     }
                 }
                 for (const RailingNodeChange& change : check.nodeChanges) {
-                    if (!change.postModel.HasValue () && !change.railEnd.HasValue ()) {
+                    if (!change.postModel.HasValue () && !change.models.HasFields () && !change.visiblePostNum.HasValue ()) {
                         continue;
                     }
                     API_Element node = {};
@@ -36222,10 +36340,10 @@ GS::ObjectState ModifyRailingsCommand::Execute (const GS::ObjectState& parameter
                         AppendRailingPartNotApplied (notApplied, change.index, change.postModel.Get (), got, tolerance,
                             GS::UniString::Printf ("the post model of node %u", static_cast<unsigned> (change.index)));
                     }
-                    if (change.railEnd.HasValue ()) {
-                        const GS::UniString what = GS::UniString::Printf ("the rail end model of node %u", static_cast<unsigned> (change.index));
-                        AppendRailingRailEndNotApplied (notApplied, what.ToCStr ().Get (), change.railEnd.Get (), node.railingNode.defRailEnd, tolerance);
+                    if (change.visiblePostNum.HasValue () && node.railingNode.visiblePostNum != change.visiblePostNum.Get ()) {
+                        notApplied += GS::UniString::Printf (" visiblePostNum of node %u is %d.", static_cast<unsigned> (change.index), static_cast<int> (node.railingNode.visiblePostNum));
                     }
+                    AppendRailingNodeModelsNotApplied (notApplied, GS::UniString::Printf ("node %u", static_cast<unsigned> (change.index)), change.models, node.railingNode, tolerance);
                 }
             }
             if (!notApplied.IsEmpty ()) {

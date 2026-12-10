@@ -4609,6 +4609,7 @@ static void AddShellGeometry (const API_Element& elem, GS::ObjectState& typeSpec
 // edited, and the settings of each segment and node that ModifyRailings can change one by one.
 static GS::ObjectState CreateRailingVerticalPositionObjectState (const API_RailingVerticalPosData& position);
 static void AddRailingRailEndSettings (GS::ObjectState& typeSpecificDetails, const API_RailingRailEndType& railEnd);
+static void AddRailingNodeModels (GS::ObjectState& os, const API_RailingNodeType& node);
 static void AddRailingReferenceLineAndSegments (const API_Element& elem, GS::ObjectState& typeSpecificDetails)
 {
     API_ElementMemo memo = {};
@@ -4682,9 +4683,7 @@ static void AddRailingReferenceLineAndSegments (const API_Element& elem, GS::Obj
                 post.Add ("symbolId", APIGuidToString (node.defPost.symbID));
             }
             nodeDetails.Add ("post", post);
-            GS::ObjectState railEnd;
-            AddRailingRailEndSettings (railEnd, node.defRailEnd);
-            nodeDetails.Add ("railEnd", railEnd);
+            AddRailingNodeModels (nodeDetails, node);
             nodes (nodeDetails);
         }
     }
@@ -4941,38 +4940,55 @@ static void AddRailingRailConnectionSettings (GS::ObjectState& typeSpecificDetai
     }
 }
 
-// The default node of a railing (API_RailingType::defNode), the model Archicad makes the nodes of the
-// railing from, with its post, rail end, rail connection, top rail end, handrail connection and handrail end models (#3669).
-static GS::ObjectState CreateRailingDefaultNodeObjectState (const API_RailingType& railing)
+// The rail end and rail connection models of a railing node and its number of visible posts, of the default
+// node of a railing (#3669) or of one of its nodes (#3938), with the same keys.
+static void AddRailingNodeModels (GS::ObjectState& os, const API_RailingNodeType& node)
 {
-    GS::ObjectState os;
-    os.Add ("visible", railing.defNode.visible);
-    os.Add ("unifyPatterns", railing.defNode.unifyPatterns);
-    os.Add ("isStatic", railing.defNode.isStatic);
-    os.Add ("post", GS::ObjectState ("verticalPosition", CreateRailingVerticalPositionObjectState (railing.defNode.defPost.verticalPosition)));
     GS::ObjectState railEnd;
-    AddRailingRailEndSettings (railEnd, railing.defNode.defRailEnd);
+    AddRailingRailEndSettings (railEnd, node.defRailEnd);
     os.Add ("railEnd", railEnd);
     GS::ObjectState railConnection;
-    AddRailingRailConnectionSettings (railConnection, railing.defNode.defRailConnection);
+    AddRailingRailConnectionSettings (railConnection, node.defRailConnection);
     os.Add ("railConnection", railConnection);
     GS::ObjectState toprailEnd;
-    AddRailingRailEndSettings (toprailEnd, railing.defNode.defToprailEnd);
+    AddRailingRailEndSettings (toprailEnd, node.defToprailEnd);
     os.Add ("toprailEnd", toprailEnd);
+    GS::ObjectState toprailConnection;
+    AddRailingRailConnectionSettings (toprailConnection, node.defToprailConnection);
+    os.Add ("toprailConnection", toprailConnection);
     GS::Array<GS::ObjectState> handrailConnections;
-    for (const API_RailingRailConnectionType& handrailConnection : railing.defNode.defHandrailConnection) {
+    for (const API_RailingRailConnectionType& handrailConnection : node.defHandrailConnection) {
         GS::ObjectState handrailConnectionOs;
         AddRailingRailConnectionSettings (handrailConnectionOs, handrailConnection);
         handrailConnections.Push (handrailConnectionOs);
     }
     os.Add ("handrailConnections", handrailConnections);
     GS::Array<GS::ObjectState> handrailEnds;
-    for (const API_RailingRailEndType& handrailEnd : railing.defNode.defHandrailEnd) {
+    for (const API_RailingRailEndType& handrailEnd : node.defHandrailEnd) {
         GS::ObjectState handrailEndOs;
         AddRailingRailEndSettings (handrailEndOs, handrailEnd);
         handrailEnds.Push (handrailEndOs);
     }
     os.Add ("handrailEnds", handrailEnds);
+    os.Add ("visiblePostNum", static_cast<Int32> (node.visiblePostNum));
+}
+
+// The default node of a railing (API_RailingType::defNode), the model Archicad makes the nodes of the
+// railing from, with its settings, its post model and its rail end and rail connection models (#3669).
+static GS::ObjectState CreateRailingDefaultNodeObjectState (const API_RailingType& railing)
+{
+    GS::ObjectState os;
+    os.Add ("visible", railing.defNode.visible);
+    os.Add ("unifyPatterns", railing.defNode.unifyPatterns);
+    os.Add ("isStatic", railing.defNode.isStatic);
+    os.Add ("postOffset", railing.defNode.postOffset);
+    os.Add ("elevation", railing.defNode.elevation);
+    os.Add ("tiltedPost", railing.defNode.tiltedPost);
+    os.Add ("autoConnectionOffset", railing.defNode.autoConnectionOffset);
+    os.Add ("connectionOffset", railing.defNode.connectionOffset);
+    os.Add ("endingOffset", railing.defNode.endingOffset);
+    os.Add ("post", GS::ObjectState ("verticalPosition", CreateRailingVerticalPositionObjectState (railing.defNode.defPost.verticalPosition)));
+    AddRailingNodeModels (os, railing.defNode);
     return os;
 }
 

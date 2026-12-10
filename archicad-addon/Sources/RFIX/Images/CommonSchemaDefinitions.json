@@ -17298,22 +17298,41 @@
                 "description": "The model of the top rail ends of the default node (API_RailingNodeType::defToprailEnd), with the settings of a RailingToprailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model. ModifyRailings cannot set them. It has no owner of its own."
             },
             "handrailConnections": {
-                "type": "array",
-                "description": "The two models of the handrail connections of the default node (API_RailingNodeType::defHandrailConnection), index 0 first, each with the settings of a RailingHandrailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model; ModifyRailings cannot set the symbolId. They have no owner of their own.",
-                "items": {
-                    "$ref": "#/RailingRailConnectionDetails"
-                },
-                "minItems": 2,
-                "maxItems": 2
+                "$ref": "#/RailingHandrailConnectionModels"
             },
             "handrailEnds": {
-                "type": "array",
-                "description": "The two models of the handrail ends of the default node (API_RailingNodeType::defHandrailEnd), index 0 first, each with the settings of a RailingHandrailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model; ModifyRailings cannot set them. They have no owner of their own.",
-                "items": {
-                    "$ref": "#/RailingRailEndDetails"
-                },
-                "minItems": 2,
-                "maxItems": 2
+                "$ref": "#/RailingHandrailEndModels"
+            },
+            "toprailConnection": {
+                "$ref": "#/RailingRailConnectionDetails",
+                "description": "The model of the top rail connections of the default node (API_RailingNodeType::defToprailConnection), with the settings of a RailingToprailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model. ModifyRailings cannot set the symbolId. It has no owner of its own."
+            },
+            "postOffset": {
+                "type": "number",
+                "description": "The offset of the posts from the nodes made from the model (API_RailingNodeType::postOffset)."
+            },
+            "elevation": {
+                "type": "number",
+                "description": "The vertical offset of the nodes made from the model (API_RailingNodeType::elevation)."
+            },
+            "tiltedPost": {
+                "type": "boolean",
+                "description": "Whether the posts of the nodes made from the model are tilted (API_RailingNodeType::tiltedPost)."
+            },
+            "autoConnectionOffset": {
+                "type": "boolean",
+                "description": "Whether the rail connections of the nodes made from the model are offset automatically (API_RailingNodeType::autoConnectionOffset)."
+            },
+            "connectionOffset": {
+                "type": "number",
+                "description": "The offset of the rail connections when it is not automatic (API_RailingNodeType::connectionOffset)."
+            },
+            "endingOffset": {
+                "type": "number",
+                "description": "The ending offset of the rails at the nodes made from the model (API_RailingNodeType::endingOffset)."
+            },
+            "visiblePostNum": {
+                "$ref": "#/RailingVisiblePostNum"
             }
         },
         "additionalProperties": false,
@@ -17326,8 +17345,34 @@
             "railConnection",
             "toprailEnd",
             "handrailConnections",
-            "handrailEnds"
+            "handrailEnds",
+            "toprailConnection",
+            "postOffset",
+            "elevation",
+            "tiltedPost",
+            "autoConnectionOffset",
+            "connectionOffset",
+            "endingOffset",
+            "visiblePostNum"
         ]
+    },
+    "RailingHandrailEndModels": {
+        "type": "array",
+        "description": "The two models of the handrail ends of a railing node (API_RailingNodeType::defHandrailEnd), of the default node or of one of the nodes, index 0 first, each with the settings of a RailingHandrailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model; ModifyRailings cannot set them. They have no owner of their own.",
+        "items": {
+            "$ref": "#/RailingRailEndDetails"
+        },
+        "minItems": 2,
+        "maxItems": 2
+    },
+    "RailingHandrailConnectionModels": {
+        "type": "array",
+        "description": "The two models of the handrail connections of a railing node (API_RailingNodeType::defHandrailConnection), of the default node or of one of the nodes, index 0 first, each with the settings of a RailingHandrailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model; ModifyRailings cannot set the symbolId. They have no owner of their own.",
+        "items": {
+            "$ref": "#/RailingRailConnectionDetails"
+        },
+        "minItems": 2,
+        "maxItems": 2
     },
     "RailingDefaultNodeChange": {
         "type": "object",
@@ -17371,59 +17416,102 @@
                 "description": "Changes to the model of the top rail ends of the default node (API_RailingNodeType::defToprailEnd)."
             },
             "handrailConnections": {
-                "type": "array",
-                "description": "Changes to the two models of the handrail connections of the default node (API_RailingNodeType::defHandrailConnection). Only the given models and fields change; each model may be given once.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "index": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 1,
-                            "description": "Which of the two handrail connection models to change: its index in handrailConnections of the default node GetDetailsOfElements returns."
-                        },
-                        "settings": {
-                            "$ref": "#/RailingRailConnectionChange",
-                            "description": "The changes to the settings of this handrail connection model."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "index",
-                        "settings"
-                    ]
-                },
-                "minItems": 1,
-                "maxItems": 2
+                "$ref": "#/RailingHandrailConnectionsChange"
             },
             "handrailEnds": {
-                "type": "array",
-                "description": "Changes to the two models of the handrail ends of the default node (API_RailingNodeType::defHandrailEnd). Only the given models and fields change; each model may be given once.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "index": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 1,
-                            "description": "Which of the two handrail end models to change: its index in handrailEnds of the default node GetDetailsOfElements returns."
-                        },
-                        "settings": {
-                            "$ref": "#/RailingRailEndChange",
-                            "description": "The changes to the settings of this handrail end model."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "index",
-                        "settings"
-                    ]
-                },
-                "minItems": 1,
-                "maxItems": 2
+                "$ref": "#/RailingHandrailEndsChange"
+            },
+            "toprailConnection": {
+                "$ref": "#/RailingRailConnectionChange",
+                "description": "Changes to the model of the top rail connections of the default node (API_RailingNodeType::defToprailConnection)."
+            },
+            "postOffset": {
+                "type": "number",
+                "description": "The offset of the posts from the nodes made from the model (API_RailingNodeType::postOffset)."
+            },
+            "elevation": {
+                "type": "number",
+                "description": "The vertical offset of the nodes made from the model (API_RailingNodeType::elevation)."
+            },
+            "tiltedPost": {
+                "type": "boolean",
+                "description": "Whether the posts of the nodes made from the model are tilted (API_RailingNodeType::tiltedPost)."
+            },
+            "autoConnectionOffset": {
+                "type": "boolean",
+                "description": "Whether the rail connections of the nodes made from the model are offset automatically (API_RailingNodeType::autoConnectionOffset)."
+            },
+            "connectionOffset": {
+                "type": "number",
+                "description": "The offset of the rail connections when it is not automatic (API_RailingNodeType::connectionOffset)."
+            },
+            "endingOffset": {
+                "type": "number",
+                "description": "The ending offset of the rails at the nodes made from the model (API_RailingNodeType::endingOffset)."
+            },
+            "visiblePostNum": {
+                "$ref": "#/RailingVisiblePostNum"
             }
         },
         "additionalProperties": false
+    },
+    "RailingVisiblePostNum": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 32767,
+        "description": "The number of visible posts of a railing node (API_RailingNodeType::visiblePostNum), as GetDetailsOfElements returns it."
+    },
+    "RailingHandrailEndsChange": {
+        "type": "array",
+        "description": "Changes to the two models of the handrail ends of a railing node (API_RailingNodeType::defHandrailEnd). Only the given models and fields change; each model may be given once.",
+        "items": {
+            "type": "object",
+            "properties": {
+                "index": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Which of the two handrail end models to change: its index in handrailEnds of the node GetDetailsOfElements returns."
+                },
+                "settings": {
+                    "$ref": "#/RailingRailEndChange",
+                    "description": "The changes to the settings of this handrail end model."
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "index",
+                "settings"
+            ]
+        },
+        "minItems": 1,
+        "maxItems": 2
+    },
+    "RailingHandrailConnectionsChange": {
+        "type": "array",
+        "description": "Changes to the two models of the handrail connections of a railing node (API_RailingNodeType::defHandrailConnection). Only the given models and fields change; each model may be given once.",
+        "items": {
+            "type": "object",
+            "properties": {
+                "index": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Which of the two handrail connection models to change: its index in handrailConnections of the node GetDetailsOfElements returns."
+                },
+                "settings": {
+                    "$ref": "#/RailingRailConnectionChange",
+                    "description": "The changes to the settings of this handrail connection model."
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "index",
+                "settings"
+            ]
+        },
+        "minItems": 1,
+        "maxItems": 2
     },
     "RailingRailEndChange": {
         "type": "object",
@@ -17703,6 +17791,27 @@
             "railEnd": {
                 "$ref": "#/RailingRailEndDetails",
                 "description": "The rail end model of the node (API_RailingNodeType::defRailEnd), from which Archicad generates the rail ends at the node, with the settings of a RailingRailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model. ModifyRailings changes the settings with nodes[].railEnd; it cannot set the symbols. It has no owner of its own."
+            },
+            "handrailEnds": {
+                "$ref": "#/RailingHandrailEndModels"
+            },
+            "toprailEnd": {
+                "$ref": "#/RailingRailEndDetails",
+                "description": "The top rail end model of the node (API_RailingNodeType::defToprailEnd), with the settings of a RailingToprailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model. ModifyRailings changes the settings with nodes[].toprailEnd; it cannot set the symbols. It has no owner of its own."
+            },
+            "railConnection": {
+                "$ref": "#/RailingRailConnectionDetails",
+                "description": "The rail connection model of the node (API_RailingNodeType::defRailConnection), with the settings of a RailingRailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model. ModifyRailings changes the settings with nodes[].railConnection; it cannot set the symbolId. It has no owner of its own."
+            },
+            "handrailConnections": {
+                "$ref": "#/RailingHandrailConnectionModels"
+            },
+            "toprailConnection": {
+                "$ref": "#/RailingRailConnectionDetails",
+                "description": "The top rail connection model of the node (API_RailingNodeType::defToprailConnection), with the settings of a RailingToprailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model. ModifyRailings changes the settings with nodes[].toprailConnection; it cannot set the symbolId. It has no owner of its own."
+            },
+            "visiblePostNum": {
+                "$ref": "#/RailingVisiblePostNum"
             }
         },
         "additionalProperties": false,
@@ -17718,7 +17827,13 @@
             "connectionOffset",
             "endingOffset",
             "post",
-            "railEnd"
+            "railEnd",
+            "handrailEnds",
+            "toprailEnd",
+            "railConnection",
+            "handrailConnections",
+            "toprailConnection",
+            "visiblePostNum"
         ]
     },
     "RailingComponentOwnerElementId": {
