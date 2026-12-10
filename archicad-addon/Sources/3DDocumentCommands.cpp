@@ -573,7 +573,7 @@ static void ReadProjection (SettingsReader& reader, const GS::ObjectState& os, A
         if (axono.Contains ("tranmat")) {
             GS::Array<double> tranmat;
             const USize tranmatSize = sizeof (API_Tranmat::tmx) / sizeof (double);
-            if (!axono.Get ("tranmat", tranmat) || tranmat.GetSize () != tranmatSize) {
+            if (!GetDoubleList (axono, "tranmat", tranmat) || tranmat.GetSize () != tranmatSize) {
                 reader.Fail ("tranmat", "an array of 12 numbers");
                 return;
             }
