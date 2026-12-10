@@ -175,6 +175,10 @@
     {
      "text": "GetElementTable's description now explains that each page without elements lists the whole project again, and that a large project is read much faster by calling GetAllElements once and passing its elements to GetElementTable in chunks of about 2000.",
      "highlight": false
+    },
+    {
+     "text": "GetMEPSystemGroups gives the route a physical system starts from (rootRoutingElementId), and GetMEPDistributionSystems lists the physical systems rooted in each distribution system.",
+     "highlight": false
     }
    ],
    "count": 4
@@ -187,10 +191,7 @@
   "When Archicad refuses to create an element, the Create commands now name the layer, attribute or library part the project does not have, and whether it came from the tool defaults or the request, instead of only \"Failed to create new Line\".",
   "CreateObjects, ModifyObjects, CreateLamps and ModifyLamps keep the height (z) you give instead of leaving the object at level 0.",
   "When CreateLabels cannot create a label, its error now names the layer the label was to go on and says whether that layer exists.",
-  "CreateLabels creates a label without a layerIndex also in templates whose Label tool settings name a layer the project does not have, placing it on the Archicad Layer instead of failing.",
-  "CreateCircles, CreateLines and the other Create commands no longer fail with \"Failed to create new ...\" when the layer of the tool defaults is not in the project; the element is placed on the Archicad Layer.",
   "When CreateDetailMarkers or CreateWorksheetMarkers cannot place a marker, the error now says whether the tool's default layer and marker symbol are missing from the project.",
-  "Create commands such as CreateRailings, CreateCurtainWalls, CreateSections, CreateDetailMarkers, CreateLabels and CreateHatches no longer fail with \"Failed to create new ...\" in a project from an office template whose tool settings name a missing layer; the new element goes on the Archicad layer.",
   "GetCurrentViewImage reports the real width and height in pixels of the image it returns on a Retina Mac, instead of half of them.",
   "UpdateLibraryPartSections changes the scripts, Comment and Keywords of a part made by CreateLibraryPartFromElements, or of the embedded library of a saved project, instead of refusing it as not editable.",
   "GetUnusedAttributes no longer lists a layer, fill, surface or other attribute as unused when only an MEP (Pipe, Duct, Cable Carrier) Favorite uses it, and deleting or replacing an attribute now updates those Favorites too (Archicad 29 and later).",
@@ -229,7 +230,29 @@
   "CreatePropertyDefinitions tells you to leave out nonLocalizedValue when Archicad refuses it on an option of a custom enum property, instead of only saying it failed to create the property.",
   "ChangeFavorite and CreateFavorite with conflictPolicy OverwriteExisting now really give the Favorite its new settings instead of reporting success and keeping the old ones.",
   "CheckMEPPortConnectability answers false for ports of two domains in Archicad 30 too, instead of an answer without isConnectable.",
-  "DeleteAndReplaceAttributes deletes a layer whose elements sit on layouts or master layouts even when the layer is hidden or locked in the Layout Book, instead of failing on every one of them."
+  "DeleteAndReplaceAttributes deletes a layer whose elements sit on layouts or master layouts even when the layer is hidden or locked in the Layout Book, instead of failing on every one of them.",
+  "DeleteElements no longer ends Archicad when it deletes a section, elevation, detail or worksheet marker while that viewpoint's own window is in front.",
+  "Archicad no longer quits some time after a notification client was registered with SetElementNotificationClient, while a command such as deleting a layout sent its events.",
+  "When the layer of the tool defaults or of a favorite is not in the project, the Create commands refuse the new element with an error that names that layer and where it came from and says to pass layerIndex, instead of a bare \"Failed to create\" (or, in the last days' builds, quietly placing it on the Archicad Layer).",
+  "CreateHotlinkInstances no longer places an instance on the Archicad Layer when the layer of the Hotlink tool defaults was deleted; it refuses it with an error that names that layer and says to pass layerIndex.",
+  "CreateMorphs keeps the whole-morph surfaceId when the faces have their own surfaces too.",
+  "ModifySlabs keeps a slab's side surface when it writes the surfaces of single edges or the polygon.",
+  "CreateSkylights, ModifySkylights and ModifyShells report an error instead of success when Archicad does not keep a skylight's azimuth or display option or a shell's edge surfaces, and ModifySkylights puts the skylight back.",
+  "ModifyStairs makes a stair's going smaller instead of refusing it.",
+  "CreateStairs no longer reports success for a structureVisibilityOnStories, finishVisible or RCP showNumbering/showUpDownText Archicad did not keep, and both CreateStairs and ModifyStairs say to give uniformSymbolRepresentationEnabled false when Archicad kept a view's story items.",
+  "ModifyStairs puts a stair back as it was when Archicad does not apply a given setting, instead of leaving it half changed.",
+  "GetSubelementsOfHierarchicalElements and GetRailingSegmentPatterns list the patterns of a railing, with the baluster sets and inner posts that belong to them, also where Archicad leaves the patterns out of the railing's data.",
+  "CreateRailings with favoriteName and RecreateRailings leave the Railing tool defaults as they were, so railings made afterwards keep their baluster sets.",
+  "CreateMEPSystemGroups no longer makes a system group without a name; it answers an error, as ModifyMEPSystemGroups does.",
+  "CreateMeshes refuses a lineTypeIndex the project does not have instead of making a mesh with a missing line type.",
+  "SetMEPRoutingParameters no longer reports success for a routing node's elbow radius factor that Archicad did not apply.",
+  "CreateProjectInfoGroups adds the new groups at the end of the Project Info group list, in the order given, instead of first and reversed.",
+  "ModifyMEPPhysicalSystems and CreateMEPPhysicalSystems answer an error when Archicad leaves the root element out of the physical system because it is of another MEP system, instead of success.",
+  "ModifyMEPPhysicalSystems puts the old name, root element and MEP system back when Archicad would leave the root element out of the physical system, and says so.",
+  "GetQuantitiesOfElements answers an error for a wall whose conditional surfaces Archicad does not change with minOpeningSize, which Archicad ignores (the project's calculation rules decide), instead of quantities that look as if it had been applied.",
+  "ModifyObjects and ModifyLamps keep a number of stories above or below that an Object or Lamp is shown on, instead of failing it.",
+  "SetBuiltInPropertyValuesOfAttributes says when Archicad keeps a built-in property read-only, such as a Building Material's Description, instead of only that it failed.",
+  "SetViewSettings no longer turns on a view's stored zoom when it gets rotation 0 together with saveZoom false."
  ],
  "newScripts": [],
  "newCommands": [
