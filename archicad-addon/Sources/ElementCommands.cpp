@@ -7904,9 +7904,18 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             GS::UniString id;
             const bool hasId = details->Get ("id", id);
             GS::UniString originalId;
-            bool originalIdRead = false;
+            // A zone is put back if Archicad does not apply its cover fill or story link, so
+            // what is needed for that is read before anything is written.
+            const bool isZone = GetElemTypeId (elem.header) == API_ZoneID;
+            API_ElementMemo originalMemo = {};
+            const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
+            if (isZone && ((hasId && GetElementId (elem.header.guid, originalId) != NoError) ||
+                           (hasMemoChanges && ACAPI_Element_GetMemo (elem.header.guid, &originalMemo, memoMask) != NoError))) {
+                ACAPI_DisposeElemMemoHdls (&clipMemo);
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The Element ID or the polygon of the zone could not be read, so nothing was changed"));
+                continue;
+            }
             if (hasId) {
-                originalIdRead = GetElementId (elem.header.guid, originalId) == NoError;
                 err = ChangeElementId (elem.header.guid, id);
                 if (err != NoError) {
                     ACAPI_DisposeElemMemoHdls (&clipMemo);
@@ -7923,10 +7932,6 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             }
 
             constexpr bool withDel = true;
-            API_ElementMemo originalMemo = {};
-            const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
-            const bool originalMemoRead = !(hasMemoChanges && GetElemTypeId (elem.header) == API_ZoneID) ||
-                ACAPI_Element_GetMemo (elem.header.guid, &originalMemo, memoMask) == NoError;
             if (hasElementChanges || hasMemoChanges) {
                 err = ACAPI_Element_Change (&elem, &mask,
                                             hasMemoChanges ? &clipMemo : nullptr,
@@ -7956,17 +7961,12 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                     // A cover fill origin or angle (#3409) or a home story link (#3773) Archicad did not keep.
                     const GS::Optional<GS::UniString> unappliedError = GetUnappliedZoneSettings (elem.header.guid, *typeSpecificDetails);
                     if (unappliedError.HasValue ()) {
-                        GS::UniString notPutBack;
-                        if (!originalMemoRead || (hasId && !originalIdRead)) {
-                            notPutBack = "it could not be read before the change";
-                        } else {
-                            notPutBack = PutElementBack (originalElem, mask, hasMemoChanges ? &originalMemo : nullptr, memoMask,
-                                [] (const API_Element& before, const API_Element& after) { return CompareTypeBytes (before, after, sizeof (API_ZoneType)); },
-                                [] (const API_ElementMemo& before, const API_ElementMemo& after) { return ComparePolygonMemo (before, after, false); });
-                            GS::UniString idBack;
-                            if (hasId && (ChangeElementId (elem.header.guid, originalId) != NoError || GetElementId (elem.header.guid, idBack) != NoError || idBack != originalId) && notPutBack.IsEmpty ()) {
-                                notPutBack = "its Element ID could not be put back";
-                            }
+                        GS::UniString notPutBack = PutElementBack (originalElem, mask, hasMemoChanges ? &originalMemo : nullptr, memoMask,
+                            [] (const API_Element& before, const API_Element& after) { return CompareTypeBytes (before, after, sizeof (API_ZoneType)); },
+                            [] (const API_ElementMemo& before, const API_ElementMemo& after) { return ComparePolygonMemo (before, after, false); });
+                        GS::UniString idBack;
+                        if (hasId && (ChangeElementId (elem.header.guid, originalId) != NoError || GetElementId (elem.header.guid, idBack) != NoError || idBack != originalId) && notPutBack.IsEmpty ()) {
+                            notPutBack = "its Element ID could not be put back";
                         }
                         executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError + (notPutBack.IsEmpty () ? GS::UniString (" The zone was put back as it was.") : " The zone was not put back as it was: " + notPutBack + ".")));
                         continue;

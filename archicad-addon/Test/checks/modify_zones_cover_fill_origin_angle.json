@@ -1,5 +1,5 @@
 {
-  "title": "ModifyZones and SetDetailsOfElements apply a zone's cover fill origin and angle, or fail naming them and put the zone back (#3409); Archicad keeps those an existing zone has",
+  "title": "ModifyZones and SetDetailsOfElements apply a zone's cover fill origin and angle, or fail naming them and put the zone back (#3409) when Archicad does not apply them. Expected: run alone on Archicad 30 INT and GER Archicad does not apply them and the item fails; in the AC30 INT full run of #3759 Archicad applied the values (run order, cause not found), so in that order these steps fail.",
   "minTapir": "2.2.1",
   "minArchicad": "27",
   "steps": [
@@ -73,7 +73,7 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": false, "name": "Archicad keeps the cover fill origin and angle of an existing zone, and the item says so" },
+        { "path": "executionResults[0].success", "eq": false, "name": "the item fails naming the cover fill origin and angle Archicad did not apply" },
         { "path": "executionResults[0].error.code", "eq": -2130313215 },
         { "path": "executionResults[0].error.message", "contains": "coverFill.locOrigo", "name": "the error names coverFill.locOrigo" },
         { "path": "executionResults[0].error.message", "contains": "coverFill.fillAngle", "name": "the error names coverFill.fillAngle" },
@@ -106,7 +106,7 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": false, "name": "Archicad keeps the origin, and SetDetailsOfElements says so" },
+        { "path": "executionResults[0].success", "eq": false, "name": "SetDetailsOfElements fails naming the origin Archicad did not apply" },
         { "path": "executionResults[0].error.code", "eq": -2130313215 },
         { "path": "executionResults[0].error.message", "contains": "coverFill.locOrigo", "name": "the error names coverFill.locOrigo" },
         { "path": "executionResults[0].error.message", "contains": "The zone was put back as it was.", "name": "the error says the zone was put back" }

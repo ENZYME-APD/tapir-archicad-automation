@@ -1,5 +1,5 @@
 {
-  "title": "Zone cover fill: use the surface's fill and the fill orientation in CreateZones, ModifyZones, SetDetailsOfElements and GetDetailsOfElements (#2631); Archicad keeps the fill origin and angle an existing zone has, and ModifyZones says so and puts the zone back",
+  "title": "Zone cover fill: use the surface's fill and the fill orientation in CreateZones, ModifyZones, SetDetailsOfElements and GetDetailsOfElements (#2631); ModifyZones fails naming coverFill.fillAngle or coverFill.locOrigo when Archicad does not apply it, and puts the zone back. Expected: run alone on Archicad 30 INT and GER Archicad does not apply them and the item fails; in the AC30 INT full run of #3759 Archicad applied the values (run order, cause not found), so in that order these steps fail.",
   "minTapir": "2.2.1",
   "minArchicad": "27",
   "steps": [
@@ -59,7 +59,7 @@
       ]
     },
     {
-      "id": "the surface's fill, then the fill angle, which Archicad keeps",
+      "id": "the surface's fill, then the fill angle, which fails naming coverFill.fillAngle when not applied",
       "command": "ModifyZones",
       "creates": false,
       "params": {
@@ -76,7 +76,7 @@
       },
       "expect": [
         { "path": "executionResults[0].success", "eq": true, "name": "zone modified" },
-        { "path": "executionResults[1].success", "eq": false, "name": "Archicad keeps the cover fill angle of an existing zone, and the item says so" },
+        { "path": "executionResults[1].success", "eq": false, "name": "the item fails naming the cover fill angle Archicad did not apply" },
         { "path": "executionResults[1].error.code", "eq": -2130313215 },
         { "path": "executionResults[1].error.message", "contains": "coverFill.fillAngle", "name": "the error names coverFill.fillAngle" },
         { "path": "executionResults[1].error.message", "contains": "The zone was put back as it was.", "name": "the error says the zone was put back" }
@@ -98,7 +98,7 @@
       ]
     },
     {
-      "id": "move the fill origin with ModifyZones, which Archicad keeps",
+      "id": "move the fill origin with ModifyZones, which fails naming coverFill.locOrigo when not applied",
       "command": "ModifyZones",
       "creates": false,
       "params": {
@@ -110,7 +110,7 @@
         ]
       },
       "expect": [
-        { "path": "executionResults[0].success", "eq": false, "name": "Archicad keeps the cover fill origin of an existing zone, and the item says so" },
+        { "path": "executionResults[0].success", "eq": false, "name": "the item fails naming the cover fill origin Archicad did not apply" },
         { "path": "executionResults[0].error.code", "eq": -2130313215 },
         { "path": "executionResults[0].error.message", "contains": "coverFill.locOrigo", "name": "the error names coverFill.locOrigo" },
         { "path": "executionResults[0].error.message", "contains": "The zone was put back as it was.", "name": "the error says the zone was put back" }
