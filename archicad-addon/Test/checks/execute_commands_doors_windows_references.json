@@ -1,0 +1,564 @@
+{
+  "title": "ExecuteCommands runs CreateDoors and CreateWindows, and a command uses an element an earlier command of the same batch created (resultOf)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "a wall with a door and a window in it, in one batch",
+      "command": "ExecuteCommands",
+      "params": {
+        "undoName": "Tapir check wall with openings",
+        "commands": [
+          {
+            "command": "CreateWalls",
+            "parameters": {
+              "wallsData": [
+                {
+                  "begCoordinate": {
+                    "x": 1870.0,
+                    "y": 1870.0
+                  },
+                  "endCoordinate": {
+                    "x": 1880.0,
+                    "y": 1870.0
+                  },
+                  "zCoordinate": 0.0,
+                  "height": 3.0,
+                  "thickness": 0.3
+                }
+              ]
+            }
+          },
+          {
+            "command": "CreateDoors",
+            "parameters": {
+              "doorsData": [
+                {
+                  "ownerWallId": {
+                    "resultOf": {
+                      "commandIndex": 0,
+                      "path": "elements[0].elementId"
+                    }
+                  },
+                  "centerOffset": 2.123456789012345,
+                  "width": 0.9,
+                  "height": 2.1
+                }
+              ]
+            }
+          },
+          {
+            "command": "CreateWindows",
+            "parameters": {
+              "windowsData": [
+                {
+                  "ownerWallId": {
+                    "resultOf": {
+                      "commandIndex": 0,
+                      "path": "elements[0].elementId"
+                    }
+                  },
+                  "centerOffset": 6.5
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "save": {
+        "wall": "results[0].response.elements[0].elementId.guid",
+        "door": "results[1].response.elements[0].elementId.guid",
+        "window": "results[2].response.elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "the batch succeeded"
+        },
+        {
+          "path": "results",
+          "len": 3,
+          "name": "one result per command"
+        },
+        {
+          "path": "results[1].command",
+          "eq": "CreateDoors"
+        },
+        {
+          "path": "results[1].response.elements[0].elementId.guid",
+          "exists": true,
+          "name": "the door was created in the batch"
+        },
+        {
+          "path": "results[2].response.elements[0].elementId.guid",
+          "exists": true,
+          "name": "the window was created in the batch"
+        },
+        {
+          "path": "failure",
+          "exists": false,
+          "name": "no failure"
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "the door and the window are in the wall the batch created",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${door}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${window}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].type",
+          "eq": "Door",
+          "name": "it is a door"
+        },
+        {
+          "path": "detailsOfElements[0].details.ownerElementId.guid",
+          "eq": "${wall}",
+          "name": "the door is in the wall of the first command"
+        },
+        {
+          "path": "detailsOfElements[0].details.centerOffset",
+          "approx": 2.123456789012345,
+          "tol": 1e-09,
+          "name": "the door's centerOffset was passed on (Archicad's JSON answer carries about 10 significant digits, so a smaller loss cannot be seen through the API)"
+        },
+        {
+          "path": "detailsOfElements[1].type",
+          "eq": "Window",
+          "name": "it is a window"
+        },
+        {
+          "path": "detailsOfElements[1].details.ownerElementId.guid",
+          "eq": "${wall}",
+          "name": "the window is in the wall of the first command"
+        }
+      ]
+    },
+    {
+      "id": "a dry run of a wall with a door",
+      "command": "ExecuteCommands",
+      "creates": false,
+      "params": {
+        "dryRun": true,
+        "commands": [
+          {
+            "command": "CreateWalls",
+            "parameters": {
+              "wallsData": [
+                {
+                  "begCoordinate": {
+                    "x": 1870.0,
+                    "y": 1876.0
+                  },
+                  "endCoordinate": {
+                    "x": 1880.0,
+                    "y": 1876.0
+                  },
+                  "zCoordinate": 0.0,
+                  "height": 3.0,
+                  "thickness": 0.3
+                }
+              ]
+            }
+          },
+          {
+            "command": "CreateDoors",
+            "parameters": {
+              "doorsData": [
+                {
+                  "ownerWallId": {
+                    "resultOf": {
+                      "commandIndex": 0,
+                      "path": "elements[0].elementId"
+                    }
+                  },
+                  "centerOffset": 3.0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "save": {
+        "ghostWall": "results[0].response.elements[0].elementId.guid",
+        "ghostDoor": "results[1].response.elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": true,
+          "name": "the batch would succeed"
+        },
+        {
+          "path": "results[1].response.elements[0].elementId.guid",
+          "exists": true,
+          "name": "the door would be created in the new wall"
+        },
+        {
+          "path": "rolledBack",
+          "eq": true
+        },
+        {
+          "path": "dryRun",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "the dry run left nothing behind",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${ghostWall}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${ghostDoor}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].error.code",
+          "exists": true,
+          "name": "the wall of the dry run does not exist"
+        },
+        {
+          "path": "detailsOfElements[1].error.code",
+          "exists": true,
+          "name": "the door of the dry run does not exist"
+        }
+      ]
+    },
+    {
+      "id": "a reference to a command that has not run yet is refused before anything runs",
+      "command": "ExecuteCommands",
+      "creates": false,
+      "params": {
+        "commands": [
+          {
+            "command": "CreateDoors",
+            "parameters": {
+              "doorsData": [
+                {
+                  "ownerWallId": {
+                    "resultOf": {
+                      "commandIndex": 1,
+                      "path": "elements[0].elementId"
+                    }
+                  },
+                  "centerOffset": 3.0
+                }
+              ]
+            }
+          },
+          {
+            "command": "CreateWalls",
+            "parameters": {
+              "wallsData": [
+                {
+                  "begCoordinate": {
+                    "x": 1870.0,
+                    "y": 1876.0
+                  },
+                  "endCoordinate": {
+                    "x": 1880.0,
+                    "y": 1876.0
+                  },
+                  "zCoordinate": 0.0,
+                  "height": 3.0,
+                  "thickness": 0.3
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false,
+          "name": "the batch was refused"
+        },
+        {
+          "path": "failure.commandIndex",
+          "eq": 0,
+          "name": "the door's command is named"
+        },
+        {
+          "path": "rolledBack",
+          "eq": false,
+          "name": "nothing ran"
+        },
+        {
+          "path": "results",
+          "len": 0,
+          "name": "no command answered"
+        }
+      ]
+    },
+    {
+      "id": "a reference whose path names nothing rolls back the batch",
+      "command": "ExecuteCommands",
+      "creates": false,
+      "params": {
+        "commands": [
+          {
+            "command": "CreateWalls",
+            "parameters": {
+              "wallsData": [
+                {
+                  "begCoordinate": {
+                    "x": 1870.0,
+                    "y": 1876.0
+                  },
+                  "endCoordinate": {
+                    "x": 1880.0,
+                    "y": 1876.0
+                  },
+                  "zCoordinate": 0.0,
+                  "height": 3.0,
+                  "thickness": 0.3
+                }
+              ]
+            }
+          },
+          {
+            "command": "CreateDoors",
+            "parameters": {
+              "doorsData": [
+                {
+                  "ownerWallId": {
+                    "resultOf": {
+                      "commandIndex": 0,
+                      "path": "elements[5].elementId"
+                    }
+                  },
+                  "centerOffset": 3.0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "save": {
+        "rolledBackWall": "results[0].response.elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false,
+          "name": "the batch failed"
+        },
+        {
+          "path": "failure.commandIndex",
+          "eq": 1,
+          "name": "the door's command is named"
+        },
+        {
+          "path": "failure.message",
+          "contains": "elements[5]",
+          "name": "the failure names the path"
+        },
+        {
+          "path": "rolledBack",
+          "eq": true,
+          "name": "the batch was rolled back"
+        }
+      ]
+    },
+    {
+      "id": "the wall of the rolled-back batch does not exist",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${rolledBackWall}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].error.code",
+          "exists": true,
+          "name": "the rolled-back wall is gone"
+        }
+      ]
+    },
+    {
+      "id": "a reference whose value has the wrong type rolls back the batch",
+      "command": "ExecuteCommands",
+      "creates": false,
+      "params": {
+        "commands": [
+          {
+            "command": "CreateWalls",
+            "parameters": {
+              "wallsData": [
+                {
+                  "begCoordinate": {
+                    "x": 1870.0,
+                    "y": 1876.0
+                  },
+                  "endCoordinate": {
+                    "x": 1880.0,
+                    "y": 1876.0
+                  },
+                  "zCoordinate": 0.0,
+                  "height": 3.0,
+                  "thickness": 0.3
+                }
+              ]
+            }
+          },
+          {
+            "command": "CreateDoors",
+            "parameters": {
+              "doorsData": [
+                {
+                  "ownerWallId": {
+                    "resultOf": {
+                      "commandIndex": 0,
+                      "path": "elements[0].elementId.guid"
+                    }
+                  },
+                  "centerOffset": 3.0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "save": {
+        "wrongTypeWall": "results[0].response.elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false,
+          "name": "the batch failed"
+        },
+        {
+          "path": "failure.commandIndex",
+          "eq": 1,
+          "name": "the door's command is named"
+        },
+        {
+          "path": "rolledBack",
+          "eq": true,
+          "name": "the batch was rolled back"
+        }
+      ]
+    },
+    {
+      "id": "the wall of the batch rolled back for the wrong type does not exist",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${wrongTypeWall}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].error.code",
+          "exists": true,
+          "name": "the rolled-back wall is gone"
+        }
+      ]
+    },
+    {
+      "id": "a malformed reference (no path) is refused before anything runs",
+      "command": "ExecuteCommands",
+      "creates": false,
+      "params": {
+        "commands": [
+          {
+            "command": "CreateWalls",
+            "parameters": {
+              "wallsData": [
+                {
+                  "begCoordinate": {
+                    "x": 1870.0,
+                    "y": 1876.0
+                  },
+                  "endCoordinate": {
+                    "x": 1880.0,
+                    "y": 1876.0
+                  },
+                  "zCoordinate": 0.0,
+                  "height": 3.0,
+                  "thickness": 0.3
+                }
+              ]
+            }
+          },
+          {
+            "command": "CreateDoors",
+            "parameters": {
+              "doorsData": [
+                {
+                  "ownerWallId": {
+                    "resultOf": {
+                      "commandIndex": 0
+                    }
+                  },
+                  "centerOffset": 3.0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "success",
+          "eq": false,
+          "name": "the batch was refused"
+        },
+        {
+          "path": "failure.commandIndex",
+          "eq": 1,
+          "name": "the door's command is named"
+        },
+        {
+          "path": "rolledBack",
+          "eq": false,
+          "name": "nothing ran"
+        },
+        {
+          "path": "results",
+          "len": 0,
+          "name": "no command answered"
+        }
+      ]
+    }
+  ]
+}
