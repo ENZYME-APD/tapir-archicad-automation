@@ -1,5 +1,5 @@
 {
-  "title": "Analytical load groups, load cases and load combinations: create, read back by id, add load cases, delete, and fail on bad input (the template may have load groups of its own, the German one has). The dialog auto close is on from the first step, so a note Archicad shows at the end of a command's undo step (#3698: elements on stories that are not visible) is answered with its default button, Undo, and the read-back after that command fails and names it",
+  "title": "Analytical load groups, load cases and load combinations: create, read back by id, add load cases, delete, and fail on bad input (the template may have load groups of its own, the German one has). The dialog auto close is on from the first step, so a note Archicad shows at the end of a command's undo step (#3698: elements on stories that are not visible) is answered with its default button, Undo, and the read-back after that command fails and names it; the teardown sets it back as it was",
   "minTapir": "2.2.1",
   "steps": [
     {
