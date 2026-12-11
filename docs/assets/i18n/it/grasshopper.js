@@ -23,6 +23,8 @@
         '<b>Progetto</b><strong>Il resto del file</strong><span>Piani, attributi, viste del navigatore, layout, segnalazioni, preferiti e librerie.</span>',
     'Which Tapir commands have a component, and which settings each covers, is on the <a href="../gh-coverage/">Grasshopper coverage</a> page.':
         'Quali comandi Tapir hanno un componente, e quali impostazioni copre ciascuno, è nella pagina <a href="../gh-coverage/">Copertura Grasshopper</a>.',
+    'An input that takes a story, a layer, an attribute, a favorite or one of a few fixed words can get a drop-down to pick from: right-click the component and choose <strong>Add options lists</strong>. The lists of the project are read from Archicad; right-click a list to read it again.':
+        'Un ingresso che prende un piano, un layer, un attributo, un preferito o una di poche parole fisse può avere un elenco a discesa: fai clic destro sul componente e scegli <strong>Add options lists</strong>. Gli elenchi del progetto vengono letti da Archicad; un clic destro su un elenco lo rilegge.',
 
     // Tool components
     'Tool components': 'Componenti strumento',
@@ -43,6 +45,8 @@
         '<b>Create</b><strong>Crea nuovi elementi</strong><span>Dagli ingressi di geometria, partendo dai valori predefiniti dello strumento o da un <code>FavoriteName</code>.</span>',
     'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute only writes the ID, layer and draw order, as the table shows.':
         'Nulla viene scritto in Archicad finché non premi Execute o Create. Un\'uscita JSON letta da Refresh può tornare direttamente nello stesso ingresso. Quando Tapir non ha un comando per modificare un elemento dopo averlo posizionato, Execute scrive solo l\'ID, il layer e l\'ordine di visualizzazione, come mostra la tabella.',
+    'Prefer plain inputs to JSON? The <strong>Settings</strong> component turns one panel of a tool\'s settings dialog into one input per setting, named as in the dialog, and gives the JSON for that panel\'s input. Pick the tool and the panel in its menu. <strong>Read Settings</strong> splits a panel\'s JSON output the same way.':
+        'Preferisci ingressi semplici al JSON? Il componente <strong>Settings</strong> trasforma un pannello della finestra delle impostazioni di uno strumento in un ingresso per impostazione, con il nome della finestra, e restituisce il JSON per l’ingresso di quel pannello. Scegli lo strumento e il pannello nel suo menu. <strong>Read Settings</strong> divide allo stesso modo l’uscita JSON di un pannello.',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Some tool components, such as Walls and Slabs, remember the elements their Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
         '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Nota</strong> Alcuni componenti strumento, come Walls e Slabs, ricordano gli elementi creati dal loro Create, nel file <code>.gh</code>. Il Create successivo li aggiorna invece di crearne di nuovi. Puoi disattivarlo, o farli dimenticare, nel menu del componente.',
 

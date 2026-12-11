@@ -199,6 +199,76 @@ namespace TapirGrasshopperPlugin.Components
         protected virtual void AddInputs() { }
         protected virtual void AddOutputs() { }
 
+        // ------------------------------------------------ options lists --
+
+        // The command whose fixed input words the options lists offer: the
+        // component's CommandName, which most components have.
+        public virtual string OptionsCommand =>
+            GetType().GetProperty("CommandName")?.GetValue(this, null) as string;
+
+        // The key an input stands for, which its options are found by: its
+        // name, unless the component names its inputs otherwise (the Settings
+        // components name them after the dialog and give the Add-On's key).
+        public virtual string OptionsKey(
+            IGH_Param input) => input.Name;
+
+        // The element type whose favorites a FavoriteName input lists; null
+        // lists the favorites of every type.
+        public virtual string OptionsElementType =>
+            InputOptions.ElementTypeOf(OptionsCommand) ?? InputOptions.ElementTypeOf(Name);
+
+        // "Add options lists" places a drop-down on each empty input that
+        // takes fixed words or a project item (InputOptions), and "Add options
+        // list" on the one chosen.
+        protected override void AppendAdditionalComponentMenuItems(
+            ToolStripDropDown menu)
+        {
+            base.AppendAdditionalComponentMenuItems(menu);
+
+            var inputs = new List<KeyValuePair<int, InputOption>>();
+            for (var i = 0; i < Params.Input.Count; i++)
+            {
+                var option = InputOptions.Find(this, Params.Input[i]);
+                if (option != null)
+                {
+                    inputs.Add(new KeyValuePair<int, InputOption>(i, option));
+                }
+            }
+            if (inputs.Count == 0)
+            {
+                return;
+            }
+
+            Menu_AppendSeparator(menu);
+            var empty = inputs.Where(x => Params.Input[x.Key].SourceCount == 0).ToList();
+            Menu_AppendItem(
+                menu,
+                "Add options lists",
+                (s, e) => AddOptionsLists(empty),
+                empty.Count > 0);
+            var one = Menu_AppendItem(menu, "Add options list");
+            foreach (var input in inputs)
+            {
+                var chosen = input;
+                Menu_AppendItem(
+                    one.DropDown,
+                    Params.Input[input.Key].Name,
+                    (s, e) => AddOptionsLists(new List<KeyValuePair<int, InputOption>> { chosen }),
+                    Params.Input[input.Key].SourceCount == 0);
+            }
+        }
+
+        private void AddOptionsLists(
+            List<KeyValuePair<int, InputOption>> inputs)
+        {
+            foreach (var input in inputs)
+            {
+                var list = new UtilitiesComponents.ArchicadOptionsValueList();
+                list.Configure(input.Value, Params.Input[input.Key].Name);
+                list.AddAsSource(this, input.Key);
+            }
+        }
+
         // For SchemaCommand, which adds the inputs and outputs of the
         // components built from their command's schemas. An optional input
         // has no default value, so a command parameter left empty is left out.

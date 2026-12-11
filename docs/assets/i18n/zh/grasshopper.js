@@ -23,6 +23,8 @@
         '<b>项目</b><strong>文件的其余部分</strong><span>楼层、属性、导航器视图、布图、问题、收藏夹和库。</span>',
     'Which Tapir commands have a component, and which settings each covers, is on the <a href="../gh-coverage/">Grasshopper coverage</a> page.':
         '哪些 Tapir 命令有对应的组件、每个组件覆盖哪些设置，请见 <a href="../gh-coverage/">Grasshopper 覆盖率</a>页面。',
+    'An input that takes a story, a layer, an attribute, a favorite or one of a few fixed words can get a drop-down to pick from: right-click the component and choose <strong>Add options lists</strong>. The lists of the project are read from Archicad; right-click a list to read it again.':
+        '需要楼层、图层、属性、收藏夹或少数固定词之一的输入可以获得一个下拉列表：右键单击组件并选择 <strong>Add options lists</strong>。项目中的列表从 Archicad 读取；右键单击列表可重新读取。',
 
     // Tool components
     'Tool components': '工具组件',
@@ -43,6 +45,8 @@
         '<b>Create</b><strong>创建新构件</strong><span>根据几何输入创建，以工具的默认设置或某个 <code>FavoriteName</code> 为起点。</span>',
     'Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute only writes the ID, layer and draw order, as the table shows.':
         '在您按下 Execute 或 Create 之前，不会向 Archicad 写入任何内容。Refresh 读取的 JSON 输出可以直接送回同一个输入。对于 Tapir 没有放置后修改命令的构件，Execute 只写入 ID、图层和绘制顺序，如表中所示。',
+    'Prefer plain inputs to JSON? The <strong>Settings</strong> component turns one panel of a tool\'s settings dialog into one input per setting, named as in the dialog, and gives the JSON for that panel\'s input. Pick the tool and the panel in its menu. <strong>Read Settings</strong> splits a panel\'s JSON output the same way.':
+        '更喜欢普通输入而不是 JSON？<strong>Settings</strong> 组件把工具设置对话框的一个面板变成每项设置一个输入，名称与对话框中相同，并输出该面板输入所需的 JSON。在其菜单中选择工具和面板。<strong>Read Settings</strong> 以同样方式拆分面板的 JSON 输出。',
     '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> Note</strong> Some tool components, such as Walls and Slabs, remember the elements their Create made, in the <code>.gh</code> file. The next Create updates them instead of making new ones. Turn this off, or forget them, in the component\'s menu.':
         '<strong class="callout-label"><span aria-hidden="true">ⓘ</span> 注意</strong> Walls、Slabs 等部分工具组件会在 <code>.gh</code> 文件中记住其 Create 创建的构件。下一次 Create 会更新这些构件，而不是新建。可在组件的菜单中关闭此功能或让它忘记这些构件。',
 

@@ -66,6 +66,13 @@ jobs:
     # component, and each component's icon has its PNG and resource entries.
     - name: Check the components' icons
       run: python tools/new_gh_component.py check
+    # The fixed words of the commands' inputs the options lists offer. A stale
+    # table only lacks the options of a newer command, so it warns, never fails.
+    - name: Check the input options table
+      shell: bash
+      run: |
+        python tools/generate_gh_input_options.py --check ||
+          echo "::warning::Resources/InputOptions.json is not current: run python tools/generate_gh_input_options.py"
     - name: Setup msbuild
       uses: microsoft/setup-msbuild@v3
     - name: Setup nuget

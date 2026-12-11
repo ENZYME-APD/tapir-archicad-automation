@@ -90,6 +90,11 @@
                 Which Tapir commands have a component, and which settings each covers, is on the
                 <a href="../gh-coverage/">Grasshopper coverage</a> page.
             </p>
+            <p class="lead-out" data-i18n>
+                An input that takes a story, a layer, an attribute, a favorite or one of a few fixed words can get
+                a drop-down to pick from: right-click the component and choose <strong>Add options lists</strong>.
+                The lists of the project are read from Archicad; right-click a list to read it again.
+            </p>
             <p class="lead-out">
                 Every component with its inputs, outputs and JSON keys is in the
                 <a href="../grasshopper-components/">Grasshopper components</a> reference.
@@ -272,6 +277,11 @@
                         Nothing is written to Archicad until you press Execute or Create. A JSON output read by Refresh can be fed
                         straight back into the same input. Where Tapir has no command to change an element after it is placed, Execute
                         only writes the ID, layer and draw order, as the table shows.
+                    </p>
+                    <p data-i18n>
+                        Prefer plain inputs to JSON? The <strong>Settings</strong> component turns one panel of a tool's settings
+                        dialog into one input per setting, named as in the dialog, and gives the JSON for that panel's input. Pick
+                        the tool and the panel in its menu. <strong>Read Settings</strong> splits a panel's JSON output the same way.
                     </p>
                     <p class="callout" data-i18n>
                         <strong class="callout-label"><span aria-hidden="true">&#9432;</span> Note</strong>
