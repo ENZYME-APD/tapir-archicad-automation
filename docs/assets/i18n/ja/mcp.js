@@ -40,7 +40,8 @@
     'Check names first': 'まず名前を確認する',
     'Graphisoft': 'Graphisoft',
     'Tapir or Graphisoft’s MCP?': 'Tapir と Graphisoft の MCP、どちら？',
-    'Either, or both: an AI app can use both servers at once and pick the one that has the command it needs.': 'どちらでも、両方でも使えます。AI アプリは 2 つのサーバーに同時につなぎ、必要なコマンドがある方を使えます。',
+    'Either, or both. Graphisoft’s needs Archicad 30 and a Collaborate or Max subscription; Tapir’s is free in every Archicad version Tapir supports. An AI app can use both at once and pick the one with the command it needs.':
+        'どちらか一方でも、両方でも。Graphisoft のものは Archicad 30 と Collaborate または Max のサブスクリプションが必要です。Tapir のものは無料で、Tapir が対応するすべての Archicad バージョンで使えます。AI アプリは両方を同時に使い、必要なコマンドがある方を選べます。',
     'How they compare': '両者の比較',
     'Apps': 'アプリ',
     'Which AI app?': 'どの AI アプリ？',
