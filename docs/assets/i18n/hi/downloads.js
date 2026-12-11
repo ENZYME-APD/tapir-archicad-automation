@@ -45,8 +45,8 @@
         "Installer को unzip करने के बाद Terminal में चलाएँ",
     "Installers of releases after 2.2.0 download nothing for an Archicad whose Tapir is up to date; earlier ones download the Add-On every time they run. Fetching the installer counts too, so run it only for a new release: once a day, ask <code>api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest</code> for its <code>tag_name</code> and compare it with the version you installed. Never fetch the files on a timer to see whether they changed: every fetch counts as a download.":
         "2.2.0 के बाद की releases के installers उस Archicad के लिए कुछ भी download नहीं करते जिसका Tapir up to date है; पुराने installers हर बार चलने पर Add-On download करते हैं। Installer का download भी गिना जाता है, इसलिए इसे सिर्फ़ नई release के लिए चलाएँ: दिन में एक बार <code>api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest</code> से उसका <code>tag_name</code> पूछें और उसे अपने installed version से मिलाएँ। Files बदलीं या नहीं, यह देखने के लिए उन्हें कभी timer पर download न करें: हर fetch एक download गिना जाता है।",
-    "Or let a script do it: <a href=\"office/tapir-office-update.ps1\" download=\"\">tapir-office-update.ps1</a> for Windows and <a href=\"office/tapir-office-update.sh\" download=\"\">tapir-office-update.sh</a> for macOS download the installer only when a new release is out, wait while Archicad is open and try a failed install again the next day, so they may run as often as you like.":
-        "या यह काम किसी script पर छोड़ दें: Windows के लिए <a href=\"office/tapir-office-update.ps1\" download=\"\">tapir-office-update.ps1</a> और macOS के लिए <a href=\"office/tapir-office-update.sh\" download=\"\">tapir-office-update.sh</a> installer तभी download करती हैं जब नया release आया हो, Archicad खुला रहने तक रुकती हैं और असफल install को अगले दिन ही दोबारा आज़माती हैं, इसलिए इन्हें जितनी बार चाहें चला सकते हैं।",
+    "Or let a script do it: <a href=\"office/tapir-office-update.ps1\" download=\"\">tapir-office-update.ps1</a> for Windows and <a href=\"office/tapir-office-update.sh\" download=\"\">tapir-office-update.sh</a> for macOS download the installer only when a new release is out, wait while Archicad is open and try a failed install again the next day, so they may run as often as you like. They download a copy of the installer of their own, so the installs they make are counted apart below.":
+        "या यह काम किसी script पर छोड़ दें: Windows के लिए <a href=\"office/tapir-office-update.ps1\" download=\"\">tapir-office-update.ps1</a> और macOS के लिए <a href=\"office/tapir-office-update.sh\" download=\"\">tapir-office-update.sh</a> installer तभी download करती हैं जब नया release आया हो, Archicad खुला रहने तक रुकती हैं और असफल install को अगले दिन ही दोबारा आज़माती हैं, इसलिए इन्हें जितनी बार चाहें चला सकते हैं। ये installer की अपनी अलग copy download करती हैं, इसलिए इनसे हुए installs नीचे अलग गिने जाते हैं।",
     "Run as administrator in PowerShell":
         "PowerShell में administrator के रूप में चलाएँ",
     "Run in Terminal":
@@ -103,6 +103,10 @@
         "Tapir Installer",
     "From this page, the README and the Add-On's own update, which runs the same installer.":
         "इस पेज से, README से और Add-On के अपने update से, जो वही installer चलाता है।",
+    "Installers for office scripts":
+        "Office scripts के installers",
+    "Downloaded only by the office update scripts, once per computer and release: the installs they made.":
+        "सिर्फ़ office update scripts द्वारा download, हर computer और release पर एक बार: इनसे हुए installs।",
     "Installers from the release page":
         "Release पेज के installers",
     "The installers with the version in their name, linked only from each release's page.":

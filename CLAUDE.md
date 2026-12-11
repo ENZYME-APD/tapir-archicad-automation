@@ -729,8 +729,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   `archicad_addon.yml` also builds the Tapir Installer executables
   (`TapirInstaller_Win.exe`, `TapirInstaller_Mac.zip`), and attaches them a second time
   under versioned names (`TapirInstaller_Win_<version>.exe`, `TapirInstaller_Mac_<version>.zip`,
-  #1646); `weekly_release.yml` expects two assets per version in `devkits.json` plus these
-  four installer files (`EXPECTED_ASSETS`). The add-on carries its version as a resource
+  #1646), and a third time as `TapirInstaller_Win_office.exe` and `TapirInstaller_Mac_office.zip`,
+  which only the office update scripts (`docs/downloads/office/`) download, so the Downloads page
+  counts their installs apart; `weekly_release.yml` expects two assets per version in `devkits.json`
+  plus these six installer files (`EXPECTED_ASSETS`). The add-on carries its version as a resource
   (Windows VERSIONINFO written by `Tools/CompileResources.py`, macOS
   `CFBundleShortVersionString`), which the installer shows. The Mac installer is
   universal2 (Intel and Apple silicon): both workflows build it with the

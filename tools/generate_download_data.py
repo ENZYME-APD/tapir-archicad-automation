@@ -23,7 +23,8 @@ history: per day, the downloads of all releases summed, in total and per kind of
 A file's kind is its name without the extension and with the release's version written
 "<version>": the versioned installers (TapirInstaller_Win_<version>, #1646) are linked only from
 the release page, so they are kept apart from TapirInstaller_Win, which the website, the README
-and the add-on's auto-update download. A total that falls (a release deleted) is a real
+and the add-on's auto-update download, as are the office update scripts' own copies
+(TapirInstaller_Win_office, docs/downloads/office/). A total that falls (a release deleted) is a real
 drop in the stored counts, not negative downloads.
 
     python tools/generate_download_data.py --repo ENZYME-APD/tapir-archicad-automation \

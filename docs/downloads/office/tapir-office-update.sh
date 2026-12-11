@@ -17,6 +17,9 @@
 #   - While Archicad is open it waits for the next run, downloading nothing.
 #   - A release it could not install is tried again on the next day at the
 #     earliest, not on every run.
+#   - It downloads the release's TapirInstaller_Mac_office.zip, the same installer
+#     that only these scripts download, so the Downloads page can count the
+#     installs they make (releases before it have none: then TapirInstaller_Mac.zip).
 # Exit code 0 when Tapir is up to date or was installed, another one when not.
 
 set -u
@@ -82,8 +85,9 @@ printf 'installed=%s\ntried=%s %s\n' "$INSTALLED" "$LATEST" "$TODAY" > "$STATE_F
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 echo "Installing Tapir $LATEST..."
-if ! curl -fsSL --max-time 600 -o "$WORK/TapirInstaller_Mac.zip" \
-        "https://github.com/$REPO/releases/download/$LATEST/TapirInstaller_Mac.zip"; then
+DOWNLOAD="https://github.com/$REPO/releases/download/$LATEST"
+if ! curl -fsSL --max-time 600 -o "$WORK/TapirInstaller_Mac.zip" "$DOWNLOAD/TapirInstaller_Mac_office.zip" 2>/dev/null \
+    && ! curl -fsSL --max-time 600 -o "$WORK/TapirInstaller_Mac.zip" "$DOWNLOAD/TapirInstaller_Mac.zip"; then
     echo "Could not download the installer of Tapir $LATEST; it is tried again tomorrow." >&2
     exit 1
 fi

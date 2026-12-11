@@ -17,6 +17,9 @@ How it keeps downloads down:
   - While Archicad is open it waits for the next run, downloading nothing.
   - A release it could not install is tried again on the next day at the earliest,
     not on every run.
+  - It downloads the release's TapirInstaller_Win_office.exe, the same installer that
+    only these scripts download, so the Downloads page can count the installs they make
+    (releases before it have none: then TapirInstaller_Win.exe).
 Exit code 0 when Tapir is up to date or was installed, another one when not.
 #>
 param (
@@ -107,7 +110,12 @@ try {
     $installer = Join-Path $work 'TapirInstaller_Win.exe'
     try {
         $ProgressPreference = 'SilentlyContinue'
-        Invoke-WebRequest -Uri "https://github.com/$Repo/releases/download/$latest/TapirInstaller_Win.exe" -OutFile $installer -UseBasicParsing -TimeoutSec 600
+        $download = "https://github.com/$Repo/releases/download/$latest"
+        try {
+            Invoke-WebRequest -Uri "$download/TapirInstaller_Win_office.exe" -OutFile $installer -UseBasicParsing -TimeoutSec 600
+        } catch {
+            Invoke-WebRequest -Uri "$download/TapirInstaller_Win.exe" -OutFile $installer -UseBasicParsing -TimeoutSec 600
+        }
     } catch {
         [Console]::Error.WriteLine("Could not download the installer of Tapir $latest; it is tried again tomorrow.")
         exit 1
