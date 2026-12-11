@@ -26,8 +26,9 @@ const DOCS = path.join (__dirname, '..', 'docs');
 const OUT = path.join (DOCS, 'assets', 'share');
 
 // name: [page, the figure drawn, options]; options: index (which of the page's matches, 0 when
-// left out), scale (the largest enlargement, 2.2 when left out) and style (CSS added to the copy,
-// e.g. to lay a figure out on one row or cut a long table after its first rows).
+// left out), scale (the largest enlargement, 2.2 when left out), style (CSS added to the copy,
+// e.g. to lay a figure out on one row or cut a long table after its first rows) and click (what to
+// click first, e.g. a page of the Page links map, whose links show only once it is picked).
 const CARDS = {
     'default': ['', '#plan'],
     'about': ['about/', 'table'],
@@ -55,7 +56,7 @@ const CARDS = {
     'export-properties-to-excel': ['tutorials/export-properties-to-excel/', 'figure.ui-result > .ui-frame'],
     'first-python-script': ['tutorials/first-python-script/', 'figure.ui-result > .ui-frame'],
     'number-doors-and-windows-by-zone': ['tutorials/number-doors-and-windows-by-zone/', 'figure.ui-result > .ui-frame'],
-    'page-links': ['page-links/', '.pl-map-wrap']
+    'page-links': ['page-links/', '.pl-map-wrap', { click: '.pl-node[data-path="start/"]' }]
 };
 
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml',
@@ -102,6 +103,10 @@ async function main () {
         const [address, selector, options] = CARDS[name];
         await page.goto (base + address + '?nomotion', { waitUntil: 'networkidle' });
         await page.evaluate (() => document.fonts.ready);
+        if (options && options.click) {
+            await page.click (options.click);
+            await page.waitForTimeout (300);
+        }
         const found = await page.evaluate (([selector, options]) => {
             const figure = document.querySelectorAll (selector)[options.index || 0];
             if (!figure) {

@@ -8,10 +8,13 @@
    link left that leads to another page of the site counts once per pair of pages. A link to a file
    (sitemap.xml, a .md copy, a download) or within the page does not count.
 
-   For each page it shows how many other pages link to it, which, and how many clicks it is from the
-   home page following those links only; the map puts each page under the header section its nav link
-   marks with aria-current (the home page and the 404 page have none), and the table lists the pages
-   least linked first.
+   It first lists what to fix (#pl-todo): the pages no other page, or only one, links to, the pages whose
+   text links to no other page, and the pages three clicks or more from the home page (or out of its
+   reach) through the pages' text, each with up to three pages where a link would fit (suggest: first
+   the pages on the other side of a link that goes only one way, then the other pages of its section).
+   The map puts each page under the header section its nav link marks with aria-current (the home page
+   and the 404 page have none) and draws a page's links only while it is pointed at or picked, as all of
+   them at once are a tangle; the table lists every page, least linked first.
 
    tools/check_site_lists.py counts the links the same way (check_page_links) and fails a pull request
    that leaves a page no other page's text links to: change both together. */
@@ -21,7 +24,11 @@
     const READ_AT_ONCE = 6;
     // A column of the map holds at most this many pages; a larger section goes on in the next column.
     const COLUMN_PAGES = 8;
-    const NODE_W = 156, NODE_H = 46, GAP_X = 24, GAP_Y = 12, TOP = 40, LEFT = 8;
+    const NODE_W = 156, NODE_H = 46, GAP_X = 24, GAP_Y = 12, TOP = 52, LEFT = 8, LANE = 36;
+    // A page this many clicks or more from the home page, through the pages' text, is far.
+    const FAR = 3;
+    // At most this many pages where a link would fit, for each thing to fix.
+    const SUGGEST = 3;
     const SVG = 'http://www.w3.org/2000/svg';
 
     const root = new URL ('../', location.href);
@@ -205,23 +212,30 @@
             });
         }
 
+        const out = new Map (list.map (page => [page.path, Array.from (page.links).filter (path => into.has (path) && path !== page.path)]));
+
         // The ones a reader is meant to reach: not the 404 page, not the home page.
-        // the pages the header links to are one click from every page, so they are never hard to find.
+        // The pages the header links to are one click from every page, so they are never hard to find.
         const counted = list.filter (page => page.path !== '' && page.path !== '404.html');
         const weak = counted.filter (page => !inNav.has (page.path));
         const none = weak.filter (page => !into.get (page.path).length);
         const one = weak.filter (page => into.get (page.path).length === 1);
+        const dead = counted.filter (page => !out.get (page.path).length);
         const figure = (key, value) => {
-            document.querySelector ('[data-pl="' + key + '"]').textContent = Number (value).toLocaleString ();
+            document.querySelector ('[data-pl="' + key + '"]').textContent = Number (value).toLocaleString (window.TapirI18n ? window.TapirI18n.language : undefined);
         };
         figure ('pages', list.length);
-        figure ('links', linkCount);
         figure ('none', none.length);
         figure ('one', one.length);
-        document.getElementById ('pl-status').textContent = format ('Read from {n} pages of this website just now.', list.length);
+        figure ('dead', dead.length);
+        document.getElementById ('pl-status').textContent = t ('Read just now: {links} links between {pages} pages.')
+            .replace ('{links}', Number (linkCount).toLocaleString (window.TapirI18n ? window.TapirI18n.language : undefined))
+            .replace ('{pages}', Number (list.length).toLocaleString (window.TapirI18n ? window.TapirI18n.language : undefined));
 
-        drawMap (list, nav, name, into, clicks, inNav, inFooter);
-        fillTable (counted, nav, name, into, clicks, inNav);
+        const site = { list: list, nav: nav, name: name, into: into, out: out, clicks: clicks, inNav: inNav, inFooter: inFooter };
+        const map = drawMap (site);
+        fillTodo (site, counted, map);
+        fillTable (site, counted);
     }
 
     function sectionName (page, nav) {
@@ -233,7 +247,83 @@
         return count === 0 ? 'none' : count === 1 ? 'one' : '';
     }
 
-    function drawMap (list, nav, name, into, clicks, inNav, inFooter) {
+    // Where a link would fit. For a page few pages link to: the pages it links to that do not link back,
+    // then the other pages of its section. For a page that links nowhere: the pages that link to it, then
+    // the other pages of its section. Never a page that already has that link, the home page or the 404
+    // page; pages whose text has the most links come first among equals, as a list of links takes one more.
+    function suggest (site, page, way) {
+        const linked = way === 'in' ? site.into.get (page.path) : site.out.get (page.path);
+        const other = way === 'in' ? site.out.get (page.path) : site.into.get (page.path);
+        return site.list.filter (q => q.path !== page.path && q.path !== '' && q.path !== '404.html' && !linked.includes (q.path))
+            .map (q => ({ path: q.path, score: (other.includes (q.path) ? 2 : 0) + (q.section && q.section === page.section ? 1 : 0) }))
+            .filter (q => q.score > 0)
+            .sort ((a, b) => (b.score - a.score) || (site.out.get (b.path).length - site.out.get (a.path).length)
+                || site.name (a.path).localeCompare (site.name (b.path)))
+            .slice (0, SUGGEST)
+            .map (q => q.path);
+    }
+
+    function fillTodo (site, counted, map) {
+        const box = document.getElementById ('pl-todo');
+        const name = site.name;
+        const items = [];
+        counted.forEach (page => {
+            const from = site.into.get (page.path);
+            const steps = site.clicks.get (page.path);
+            const reasons = [];
+            let rank = 9, way = null;
+            if (!site.inNav.has (page.path) && from.length < 2) {
+                reasons.push (from.length ? t ('Only {page} links to it.').replace ('{page}', name (from[0]))
+                    : t ('No other page links to it, only the footer.'));
+                rank = from.length ? 2 : 0;
+                way = 'in';
+            }
+            if (!site.out.get (page.path).length) {
+                reasons.push (t ('Its text links to no other page: a reader who arrives here has only the header and the footer.'));
+                rank = Math.min (rank, 1);
+                way = way || 'out';
+            }
+            if (!site.inNav.has (page.path) && (steps === undefined || steps >= FAR)) {
+                reasons.push (steps === undefined ? t ('Not reached from the home page through the pages\' text.')
+                    : format ('{n} clicks from the home page.', steps));
+                rank = Math.min (rank, 3);
+                way = way || 'in';
+            }
+            if (reasons.length) {
+                items.push ({ page: page, reasons: reasons, rank: rank, way: way });
+            }
+        });
+        items.sort ((a, b) => (a.rank - b.rank) || (site.into.get (a.page.path).length - site.into.get (b.page.path).length)
+            || name (a.page.path).localeCompare (name (b.page.path)));
+        box.textContent = '';
+        if (!items.length) {
+            box.append (html ('p', { class: 'callout' }, html ('strong', { class: 'callout-label', text: t ('Nothing to fix.') }),
+                ' ' + t ('Every page has at least two ways in and one way on, all within two clicks of the home page.')));
+            return;
+        }
+        const list = html ('ol', { class: 'pl-todo' });
+        items.forEach (item => {
+            const path = item.page.path;
+            const places = suggest (site, item.page, item.way);
+            const where = item.way === 'in' ? t ('A link to it would fit on') : t ('It could link to');
+            list.append (html ('li', {},
+                html ('h3', {}, html ('a', { href: '../' + path, text: name (path) })),
+                html ('p', { class: 'pl-why' }, item.reasons.join (' ')),
+                places.length ? html ('p', { class: 'pl-where' }, html ('span', { class: 'muted', text: where + ' ' }),
+                    ...places.flatMap ((place, i) => [i ? ', ' : '', html ('a', { href: '../' + place, text: name (place) })])) : '',
+                html ('button', { type: 'button', class: 'chip', 'data-path': path, 'data-map': '', text: t ('Show on the map') })));
+        });
+        box.append (list);
+        box.addEventListener ('click', event => {
+            const button = event.target.closest ('button[data-map]');
+            if (button) {
+                map.pick (button.dataset.path);
+            }
+        });
+    }
+
+    function drawMap (site) {
+        const { list, nav, name, into, out, clicks, inNav, inFooter } = site;
         const map = document.getElementById ('pl-map');
         const detail = document.getElementById ('pl-detail');
         // Columns: the home page, then the header's sections in its order, then pages under none.
@@ -255,7 +345,7 @@
                 column += 1;
             }
         });
-        const width = LEFT * 2 + column * (NODE_W + GAP_X) - GAP_X;
+        const width = LEFT * 2 + column * (NODE_W + GAP_X);
         const height = TOP + rows * (NODE_H + GAP_Y);
         map.setAttribute ('viewBox', '0 0 ' + width + ' ' + height);
         map.setAttribute ('width', width);
@@ -265,16 +355,28 @@
             svg ('text', { class: 'pl-col', x: LEFT + head.column * (NODE_W + GAP_X), y: 20 }, map).textContent = head.name;
         });
         const edges = svg ('g', { class: 'pl-edges', 'aria-hidden': 'true' }, map);
+        // A link to the next column, or within one, is a direct curve; a longer one rises into the lane
+        // above the pages (LANE), crosses there and comes down beside its page, so it never runs behind
+        // the pages between.
         const curve = (from, to) => {
             const a = position.get (from), b = position.get (to);
             const y1 = a.y + NODE_H / 2, y2 = b.y + NODE_H / 2;
             if (a.column === b.column) {
-                const x = a.x + NODE_W, bend = 12 + Math.abs (y2 - y1) * 0.2;
+                const x = a.x + NODE_W, bend = Math.min (GAP_X - 4, 10 + Math.abs (y2 - y1) * 0.05);
                 return 'M' + x + ' ' + y1 + 'C' + (x + bend) + ' ' + y1 + ',' + (x + bend) + ' ' + y2 + ',' + x + ' ' + y2;
             }
             const right = b.column > a.column;
-            const x1 = right ? a.x + NODE_W : a.x, x2 = right ? b.x : b.x + NODE_W, m = (x2 - x1) * 0.45;
-            return 'M' + x1 + ' ' + y1 + 'C' + (x1 + m) + ' ' + y1 + ',' + (x2 - m) + ' ' + y2 + ',' + x2 + ' ' + y2;
+            const x1 = right ? a.x + NODE_W : a.x, x2 = right ? b.x : b.x + NODE_W;
+            if (Math.abs (b.column - a.column) === 1) {
+                const m = (x2 - x1) * 0.45;
+                return 'M' + x1 + ' ' + y1 + 'C' + (x1 + m) + ' ' + y1 + ',' + (x2 - m) + ' ' + y2 + ',' + x2 + ' ' + y2;
+            }
+            const d = right ? GAP_X / 2 : -GAP_X / 2, r = Math.min (8, Math.abs (d));
+            const g1 = x1 + d, g2 = x2 - d, s = right ? 1 : -1;
+            return 'M' + x1 + ' ' + y1 + 'H' + (g1 - s * r) + 'Q' + g1 + ' ' + y1 + ',' + g1 + ' ' + (y1 - r)
+                + 'V' + (LANE + r) + 'Q' + g1 + ' ' + LANE + ',' + (g1 + s * r) + ' ' + LANE
+                + 'H' + (g2 - s * r) + 'Q' + g2 + ' ' + LANE + ',' + g2 + ' ' + (LANE + r)
+                + 'V' + (y2 - r) + 'Q' + g2 + ' ' + y2 + ',' + (g2 + s * r) + ' ' + y2 + 'H' + x2;
         };
         list.forEach (page => page.links.forEach (target => {
             if (position.has (target)) {
@@ -287,11 +389,16 @@
             const count = into.get (page.path).length;
             const special = page.path === '' || page.path === '404.html';
             const node = svg ('g', {
-                class: 'pl-node ' + (inNav.has (page.path) ? 'nav' : special ? '' : strength (count)),
+                class: 'pl-node ' + (inNav.has (page.path) ? 'nav' : special ? '' : strength (count))
+                    + (special || out.get (page.path).length ? '' : ' dead'),
                 tabindex: '0', role: 'button', 'aria-pressed': 'false', 'data-path': page.path,
                 'aria-label': special ? name (page.path) : name (page.path) + ': ' + format (count === 1 ? '{n} page links to it' : '{n} pages link to it', count)
             }, map);
             svg ('rect', { x: p.x, y: p.y, width: NODE_W, height: NODE_H, rx: 8 }, node);
+            if (!special && !out.get (page.path).length) {
+                // a page that leads nowhere: a bar on its right side, where its links would leave
+                svg ('path', { class: 'pl-dead', d: 'M' + (p.x + NODE_W) + ' ' + (p.y + 10) + 'v' + (NODE_H - 20) }, node);
+            }
             // the name on one line, or two when it is too long, the second shortened with an ellipsis
             // until it leaves room for the count (the title has the whole name)
             const room = NODE_W - (special ? 20 : 44);
@@ -330,6 +437,19 @@
         });
 
         let selected = null;
+        // Light one page's links: the curves into it and out of it, and the pages at their other ends.
+        const light = path => {
+            map.classList.toggle ('lit', path !== null);
+            const page = path === null ? null : list.find (p => p.path === path);
+            nodes.forEach ((node, key) => {
+                node.classList.toggle ('near', page !== null && (page.links.has (key) || into.get (path).includes (key)));
+                node.classList.toggle ('lit', key === path);
+            });
+            map.querySelectorAll ('.pl-edge').forEach (edge => {
+                edge.classList.toggle ('in', edge.dataset.to === path);
+                edge.classList.toggle ('out', edge.dataset.from === path);
+            });
+        };
         const chips = paths => {
             if (!paths.length) {
                 return html ('p', { class: 'muted', text: t ('None.') });
@@ -340,23 +460,16 @@
         };
         const select = path => {
             selected = path === selected ? null : path;
-            map.classList.toggle ('picked', selected !== null);
+            nodes.forEach ((node, key) => node.setAttribute ('aria-pressed', String (key === selected)));
+            light (selected);
             const page = selected === null ? null : list.find (p => p.path === selected);
-            nodes.forEach ((node, key) => {
-                node.setAttribute ('aria-pressed', String (key === selected));
-                node.classList.toggle ('near', page !== null && (page.links.has (key) || into.get (selected).includes (key)));
-            });
-            map.querySelectorAll ('.pl-edge').forEach (edge => {
-                edge.classList.toggle ('in', edge.dataset.to === selected);
-                edge.classList.toggle ('out', edge.dataset.from === selected);
-            });
             detail.textContent = '';
             if (!page) {
-                detail.append (html ('p', { class: 'muted', text: t ('Pick a page on the map, or in the list below, to see its links.') }));
+                detail.append (html ('p', { class: 'muted', text: t ('Point at a page on the map to see its links, or pick it to keep them.') }));
                 return;
             }
             const from = into.get (selected);
-            const to = Array.from (page.links).filter (path => into.has (path)).sort ((a, b) => name (a).localeCompare (name (b)));
+            const to = out.get (selected).slice ().sort ((a, b) => name (a).localeCompare (name (b)));
             const facts = [];
             const section = sectionName (page, nav);
             if (section) {
@@ -373,6 +486,15 @@
                 html ('div', {}, html ('h4', { text: format ('Linked from {n}', from.length) }), chips (from)),
                 html ('div', {}, html ('h4', { text: format ('Links to {n}', to.length) }), chips (to)));
         };
+        const pick = path => {
+            selected = null;
+            select (path);
+            const node = nodes.get (path);
+            if (node) {
+                node.focus ({ preventScroll: true });
+                document.querySelector ('.pl-legend').scrollIntoView ({ block: 'start' });
+            }
+        };
         map.addEventListener ('click', event => {
             const node = event.target.closest ('.pl-node');
             select (node ? node.dataset.path : selected);
@@ -384,22 +506,35 @@
                 select (node.dataset.path);
             }
         });
-        document.addEventListener ('click', event => {
-            const chip = event.target.closest ('.pl-detail button[data-path]');
+        // pointing at (or tabbing to) a page shows its links until the pointer leaves; a picked page's stay
+        const peek = event => {
+            const node = event.target.closest && event.target.closest ('.pl-node');
+            if (node && selected === null) {
+                light (node.dataset.path);
+            }
+        };
+        const unpeek = event => {
+            const node = event.target.closest && event.target.closest ('.pl-node');
+            if (node && selected === null) {
+                light (null);
+            }
+        };
+        map.addEventListener ('pointerover', peek);
+        map.addEventListener ('pointerout', unpeek);
+        map.addEventListener ('focusin', peek);
+        map.addEventListener ('focusout', unpeek);
+        detail.addEventListener ('click', event => {
+            const chip = event.target.closest ('button[data-path]');
             if (chip) {
-                selected = null;
-                select (chip.dataset.path);
-                const node = nodes.get (chip.dataset.path);
-                if (node) {
-                    node.focus ({ preventScroll: true });
-                    document.getElementById ('the-map').scrollIntoView ({ block: 'start' });
-                }
+                pick (chip.dataset.path);
             }
         });
         select (null);
+        return { pick: pick };
     }
 
-    function fillTable (counted, nav, name, into, clicks, inNav) {
+    function fillTable (site, counted) {
+        const { nav, name, into, out, clicks, inNav } = site;
         const rows = document.getElementById ('pl-rows');
         rows.textContent = '';
         const ordered = counted.slice ().sort ((a, b) => (inNav.has (a.path) - inNav.has (b.path))
@@ -409,7 +544,7 @@
         const cell = (label, attrs, ...children) => html ('td', Object.assign ({ 'data-label': t (label) }, attrs), ...children);
         ordered.forEach (page => {
             const from = into.get (page.path);
-            const steps = clicks.get (page.path);
+            const onward = out.get (page.path).length;
             const header = inNav.has (page.path);
             const sources = from.map (name).join (', ');
             rows.append (html ('tr', {},
@@ -419,7 +554,7 @@
                 cell ('The pages that link to it', {}, header ? (sources ? sources + ' ' : '') : sources,
                     header ? html ('span', { class: 'muted', text: t ('(and the header of every page)') })
                         : from.length ? '' : html ('span', { class: 'muted', text: t ('None, only the footer') })),
-                cell ('Clicks from the home page', { class: 'num' }, steps === undefined ? html ('span', { class: 'muted', text: '–' }) : String (steps))));
+                cell ('Links to', { class: 'num ' + (onward ? '' : 'none') }, String (onward))));
         });
     }
 

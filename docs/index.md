@@ -228,7 +228,7 @@ print(f"{len(walls)} walls in the project.")
 
 ## Where to go *next.*
 
-Your first script, the reference, sharing your own scripts, and the people who build Tapir.
+Your first script, the reference, sharing your own scripts, and [the people who build Tapir](https://archicad-api.com/about/).
 
 New here?
 

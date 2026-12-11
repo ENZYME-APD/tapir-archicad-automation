@@ -82,7 +82,7 @@ docs/                    Generated docs (archicad-addon command reference),
                          gh-coverage/ page of the Grasshopper coverage checklist,
                          field-coverage/ page of the element field coverage,
                          limits/ page of what the Archicad API cannot do (hand-written),
-                         page-links/ page of which page of the website links to which (read from
+                         page-links/ page of which page of the website links to which and what to link next (read from
                          the pages each time it opens, nothing generated),
                          community/ and about/ pages (growth chart, momentum, origin story),
                          ai/ page (an AI with Tapir: an MCP server or a script the AI writes) and
