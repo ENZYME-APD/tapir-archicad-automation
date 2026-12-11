@@ -153,5 +153,8 @@
     'In Archicad, choose <em>Tapir &gt; Script Manager...</em>, find <strong class="detail-name-ref"></strong> in the <em>Get scripts</em> tab and click <em>Install</em>.':
         'Archicad में <em>Tapir &gt; Script Manager...</em> चुनें, <em>Get scripts</em> tab में <strong class="detail-name-ref"></strong> ढूँढें और <em>Install</em> पर click करें।',
     // What to do with each code box
-    'install it with the Script Manager': 'Script Manager से install करें'
+    'install it with the Script Manager': 'Script Manager से install करें',
+    // links between the pages (website link map)
+    'Looking for a macro recorder? <a href="../macros-in-archicad/">Macros in Archicad</a> explains why a script does that job instead.':
+        'Macro recorder ढूँढ रहे हैं? <a href="../macros-in-archicad/">Archicad में macros</a> बताता है कि यह काम script क्यों करती है।'
 });

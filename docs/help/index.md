@@ -114,6 +114,8 @@ Download the `TapirAddOn_AC<version>_Win.apx` or `TapirAddOn_AC<version>_Mac.zip
 
 Tapir's automatic update runs the same installer, so if it is blocked, update the same way: download the new file and replace the old one while Archicad is closed.
 
+The [Downloads](https://archicad-api.com/downloads/) page has both installers, and shows how IT staff install Tapir for a whole office.
+
 ## Update not *finished.*
 
 Archicad cannot replace an add-on while it runs, so a Tapir update always needs Archicad to close.

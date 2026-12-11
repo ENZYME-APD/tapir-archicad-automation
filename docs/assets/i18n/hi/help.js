@@ -143,5 +143,8 @@
     'Open the Tapir palette, pick a script and run it on your project.':
         'Tapir palette खोलें, एक script चुनें और उसे अपने project पर चलाएँ।',
     'Read the steps': 'चरण पढ़ें',
-    'Browse scripts': 'Scripts देखें'
+    'Browse scripts': 'Scripts देखें',
+    // links between the pages (website link map)
+    'The <a href="../downloads/">Downloads</a> page has both installers, and shows how IT staff install Tapir for a whole office.':
+        '<a href="../downloads/">डाउनलोड्स</a> page पर दोनों installers हैं, और यह भी कि IT टीम पूरे ऑफ़िस के लिए Tapir कैसे install करे।'
 });

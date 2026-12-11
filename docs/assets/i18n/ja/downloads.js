@@ -158,5 +158,9 @@
     "Live from GitHub, read at {time}":
         "GitHub からリアルタイムで取得、{time} に読み込み",
     "Without {count} Mac Add-On downloads fetched automatically (see below)":
-        "自動で取得された Mac 用 Add-On のダウンロード {count} 件を除く（下記参照）"
+        "自動で取得された Mac 用 Add-On のダウンロード {count} 件を除く（下記参照）",
+    // links between the pages (website link map)
+    'Installer blocked by an antivirus, or no <em>Tapir</em> menu after installing? <a href="../help/">Troubleshooting</a> has the checks.':
+        'インストーラーがウイルス対策ソフトにブロックされた、またはインストール後に <em>Tapir</em> メニューが出ない場合は、<a href="../help/">トラブルシューティング</a>で確認できます。',
+    'See what comes next': '次に来るものを見る'
 });

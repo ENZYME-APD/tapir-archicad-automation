@@ -114,5 +114,7 @@
     'What a script sends': 'スクリプトが送るもの',
     'What Archicad answers': 'Archicad の応答',
     'Coming from Dynamo?': 'Dynamo から移行する方へ',
-    'Looking for macros?': 'マクロをお探しですか？'
+    'Looking for macros?': 'マクロをお探しですか？',
+    // links between the pages (website link map)
+    'When Tapir does not load': 'Tapir が読み込まれないとき'
 });

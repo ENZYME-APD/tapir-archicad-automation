@@ -105,5 +105,8 @@
     '<strong>Rhino\'s Package Manager.</strong> On the <em>Online</em> tab, search for <span class="mono">tapir</span>, pick it and click <em>Install</em>; then restart Rhino.':
         '<strong>Rhino का Package Manager।</strong> <em>Online</em> टैब में <span class="mono">tapir</span> खोजिए, उसे चुनिए और <em>Install</em> पर क्लिक कीजिए; फिर Rhino को दोबारा शुरू कीजिए।',
     // What to do with each code box
-    'Type into a Panel connected to GeometryAndPositioning_JSON': 'GeometryAndPositioning_JSON से जुड़े Panel में लिखें'
+    'Type into a Panel connected to GeometryAndPositioning_JSON': 'GeometryAndPositioning_JSON से जुड़े Panel में लिखें',
+    // links between the pages (website link map)
+    'Coming from Revit and Dynamo? <a href="../dynamo-for-archicad/">Dynamo for Archicad</a> compares Grasshopper with the other ways Archicad offers.':
+        'Revit और Dynamo से आ रहे हैं? <a href="../dynamo-for-archicad/">Archicad के लिए Dynamo</a> Grasshopper की तुलना Archicad के दूसरे तरीक़ों से करता है।'
 });

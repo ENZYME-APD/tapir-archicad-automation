@@ -34,6 +34,8 @@ In Rhino, open the Package Manager and search for **tapir**.
 
 Prefer one Add-On file per Archicad version? Every [release](https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest) has them, and [Get started](https://archicad-api.com/start/#install) shows how to add one by hand.
 
+Installer blocked by an antivirus, or no *Tapir* menu after installing? [Troubleshooting](https://archicad-api.com/help/) has the checks.
+
 Show how to install it for a whole office
 
 The installer also runs without its window, from a script or a deployment tool such as Intune or Jamf. Close Archicad, name only the Archicad versions your office uses, and run it as administrator:
@@ -60,4 +62,4 @@ Get started
 
 The guide goes from the installer to a script that changes your project.
 
-[Open the guide](https://archicad-api.com/start/)
+[Open the guide](https://archicad-api.com/start/) [See what comes next](https://archicad-api.com/roadmap/)

@@ -17,6 +17,7 @@ No programming
 From download to your first script in about ten minutes.
 
 - [Install Tapir](https://archicad-api.com/start/#install)
+- [When Tapir does not load](https://archicad-api.com/help/)
 - [Run your first script](https://archicad-api.com/start/#palette)
 - [Connect an AI assistant](https://archicad-api.com/start/#ai)
 - [Add more scripts](https://archicad-api.com/start/#marketplace)

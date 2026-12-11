@@ -114,5 +114,7 @@
     'What a script sends': 'script क्या भेजता है',
     'What Archicad answers': 'Archicad क्या जवाब देता है',
     'Coming from Dynamo?': 'Dynamo से आ रहे हैं?',
-    'Looking for macros?': 'Macros ढूँढ रहे हैं?'
+    'Looking for macros?': 'Macros ढूँढ रहे हैं?',
+    // links between the pages (website link map)
+    'When Tapir does not load': 'जब Tapir load न हो'
 });

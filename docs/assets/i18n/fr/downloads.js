@@ -158,5 +158,9 @@
     "Live from GitHub, read at {time}":
         "En direct de GitHub, lu à {time}",
     "Without {count} Mac Add-On downloads fetched automatically (see below)":
-        "Sans {count} téléchargements de l'Add-On pour Mac récupérés automatiquement (voir ci-dessous)"
+        "Sans {count} téléchargements de l'Add-On pour Mac récupérés automatiquement (voir ci-dessous)",
+    // links between the pages (website link map)
+    'Installer blocked by an antivirus, or no <em>Tapir</em> menu after installing? <a href="../help/">Troubleshooting</a> has the checks.':
+        'Installateur bloqué par un antivirus, ou pas de menu <em>Tapir</em> après l\'installation ? Le <a href="../help/">Dépannage</a> donne les vérifications.',
+    'See what comes next': 'Voir ce qui arrive'
 });

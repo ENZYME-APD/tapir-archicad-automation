@@ -114,5 +114,7 @@
     'What a script sends': 'Lo que envía un script',
     'What Archicad answers': 'Lo que responde Archicad',
     'Coming from Dynamo?': '¿Viene de Dynamo?',
-    'Looking for macros?': '¿Busca macros?'
+    'Looking for macros?': '¿Busca macros?',
+    // links between the pages (website link map)
+    'When Tapir does not load': 'Cuando Tapir no se carga'
 });

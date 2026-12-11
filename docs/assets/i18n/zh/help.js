@@ -146,5 +146,8 @@
     'Open the Tapir palette, pick a script and run it on your project.':
         '打开 Tapir 面板，选一个脚本，在你的项目上运行。',
     'Read the steps': '阅读步骤',
-    'Browse scripts': '浏览脚本'
+    'Browse scripts': '浏览脚本',
+    // links between the pages (website link map)
+    'The <a href="../downloads/">Downloads</a> page has both installers, and shows how IT staff install Tapir for a whole office.':
+        '<a href="../downloads/">下载</a>页面提供两个安装程序，并说明 IT 人员如何为整个事务所安装 Tapir。'
 });

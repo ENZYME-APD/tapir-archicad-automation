@@ -146,5 +146,8 @@
     'Open the Tapir palette, pick a script and run it on your project.':
         'Tapir パレットを開き、スクリプトを選んでプロジェクトで実行します。',
     'Read the steps': '手順を読む',
-    'Browse scripts': 'スクリプトを見る'
+    'Browse scripts': 'スクリプトを見る',
+    // links between the pages (website link map)
+    'The <a href="../downloads/">Downloads</a> page has both installers, and shows how IT staff install Tapir for a whole office.':
+        '<a href="../downloads/">ダウンロード</a>ページには両方のインストーラーがあり、IT 担当者が事務所全体に Tapir を入れる方法も載っています。'
 });
