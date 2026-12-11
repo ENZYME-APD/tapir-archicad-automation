@@ -54,7 +54,8 @@ const CARDS = {
     'connect-grasshopper-to-archicad': ['tutorials/connect-grasshopper-to-archicad/', 'figure.ui-result > .ui-frame'],
     'export-properties-to-excel': ['tutorials/export-properties-to-excel/', 'figure.ui-result > .ui-frame'],
     'first-python-script': ['tutorials/first-python-script/', 'figure.ui-result > .ui-frame'],
-    'number-doors-and-windows-by-zone': ['tutorials/number-doors-and-windows-by-zone/', 'figure.ui-result > .ui-frame']
+    'number-doors-and-windows-by-zone': ['tutorials/number-doors-and-windows-by-zone/', 'figure.ui-result > .ui-frame'],
+    'page-links': ['page-links/', '.pl-map-wrap']
 };
 
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml',

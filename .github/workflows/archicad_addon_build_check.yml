@@ -80,7 +80,8 @@ jobs:
         python3 tools/generate_catalogue.py --self-test
     # The website's hand-written pages against the code: the Grasshopper guide's table of tool
     # components, and every link to a command or a component. A pull request that adds, removes or
-    # changes one updates the page in the same change, instead of the site falling behind.
+    # changes one updates the page in the same change, instead of the site falling behind. It also
+    # fails when a page is linked from no other page's text, only the header or footer (Page links).
     - name: Check the website's hand-written lists
       run: python3 tools/check_site_lists.py
     # The tooling's own tests, standard library only: the version rewrite rules the release runs

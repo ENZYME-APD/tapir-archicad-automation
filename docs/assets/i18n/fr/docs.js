@@ -116,5 +116,7 @@
     'Coming from Dynamo?': 'Vous venez de Dynamo ?',
     'Looking for macros?': 'Vous cherchez des macros ?',
     // links between the pages (website link map)
-    'When Tapir does not load': 'Quand Tapir ne se charge pas'
+    'When Tapir does not load': 'Quand Tapir ne se charge pas',
+    'Looking for a page of this website? <a href="../page-links/">Page links</a> shows every page, and the pages that lead to it.':
+        'Vous cherchez une page de ce site ? <a href="../page-links/">Liens entre les pages</a> montre chaque page et les pages qui y mènent.'
 });

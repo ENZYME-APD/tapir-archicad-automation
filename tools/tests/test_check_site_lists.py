@@ -110,5 +110,52 @@ class ProfilesTest (unittest.TestCase):
         self.assertEqual (len (c.check_profiles ('{"profiles": []}')), 1)
         self.assertEqual (len (c.check_profiles ('not json')), 1)
 
+def site_page (body, prefix='../'):
+    """A page with the shared header, breadcrumb and footer, each linking to every page, and body as its text."""
+    every = ''.join (f'<li><a href="{prefix}{p}">{p}</a></li>' for p in ('', 'start/', 'hidden/', 'downloads/'))
+    return (f'<header class="site-header"><nav class="site-nav"><ul>{every}</ul></nav></header>'
+            f'<main id="main"><div class="page-head"><p class="crumb" data-i18n><a href="{prefix}">Tapir</a> / '
+            f'<a href="{prefix}hidden/">Hidden</a></p></div><div class="wrap page-body">{body}</div></main>'
+            f'<footer class="site-footer"><ul>{every}</ul></footer>')
+
+
+class PageLinksTest (unittest.TestCase):
+
+    def pages (self, **bodies):
+        pages = {'': site_page ('<p><a href="start/">Get started</a> and <a href="downloads/">Downloads</a></p>', ''),
+                 '404.html': site_page ('', ''),
+                 'start/': site_page ('<p><a href="../start/">This page</a>, <a href="#install">install</a></p>'),
+                 'hidden/': site_page (''),
+                 'downloads/': site_page ('')}
+        pages.update ({key.replace ('_', '/') + '/': body for key, body in bodies.items ()})
+        return pages
+
+    def test_page_only_the_header_footer_and_crumb_link_to_fails (self):
+        errors = c.check_page_links (self.pages ())
+        self.assertEqual (len (errors), 1, errors)
+        self.assertIn ('docs/hidden/index.html', errors[0])
+
+    def test_a_link_in_another_page_text_passes (self):
+        for href in ('../hidden/', '../hidden/index.html', '/hidden/#part', 'https://archicad-api.com/hidden/'):
+            with self.subTest (href=href):
+                pages = self.pages (downloads=site_page (f'<p>See <a href="{href}">it</a>.</p>'))
+                self.assertEqual (c.check_page_links (pages), [])
+
+    def test_links_that_do_not_count (self):
+        for href in ('../hidden/index.md', 'https://example.com/hidden/', '../assets/hidden/', '#hidden'):
+            with self.subTest (href=href):
+                pages = self.pages (downloads=site_page (f'<p>See <a href="{href}">it</a>.</p>'))
+                self.assertEqual (len (c.check_page_links (pages)), 1)
+
+    def test_a_link_to_itself_does_not_count (self):
+        pages = self.pages (hidden=site_page ('<p><a href="../hidden/">Here</a></p>'))
+        self.assertEqual (len (c.check_page_links (pages)), 1)
+
+    def test_a_page_inside_the_shared_parts_is_left_out_to_their_end (self):
+        # a link after the header's nested lists is the page's own again
+        pages = self.pages (downloads=site_page ('') + '<p><a href="../hidden/">it</a></p>')
+        self.assertEqual (c.check_page_links (pages), [])
+
+
 if __name__ == '__main__':
     unittest.main ()

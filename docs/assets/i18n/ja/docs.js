@@ -116,5 +116,7 @@
     'Coming from Dynamo?': 'Dynamo から移行する方へ',
     'Looking for macros?': 'マクロをお探しですか？',
     // links between the pages (website link map)
-    'When Tapir does not load': 'Tapir が読み込まれないとき'
+    'When Tapir does not load': 'Tapir が読み込まれないとき',
+    'Looking for a page of this website? <a href="../page-links/">Page links</a> shows every page, and the pages that lead to it.':
+        'このサイトのページをお探しですか？<a href="../page-links/">ページのリンク</a>に、すべてのページと、そこへ通じるページが載っています。'
 });

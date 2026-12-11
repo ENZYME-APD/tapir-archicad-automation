@@ -66,6 +66,8 @@ LIVE_PAGES = [
                         + RAW + '/api-coverage/field-coverage.md'),
     ('grasshopper-components/', 'Every Grasshopper component with its inputs, outputs, Tapir commands and JSON keys; data: '
                                 + RAW + '/main/docs/grasshopper-components/components.js'),
+    ('page-links/', 'Which page of this website links to which, read from the pages themselves when it opens; '
+                    'the pages hardest to find first.'),
 ]
 
 
