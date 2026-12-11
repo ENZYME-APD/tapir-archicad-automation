@@ -41,6 +41,7 @@ Int32 FindLibPartIndexByFileOrDocumentName (const GS::UniString& name)
 #ifdef ServerMainVers_2800
 #include "File.hpp"
 #include "FileSystem.hpp"
+#include "Folder.hpp"
 #include "GSGuid.hpp"
 
 #include <string>
