@@ -529,13 +529,29 @@ jobs:
     # takes seconds instead of minutes (and a macOS runner for that much shorter). The release
     # (archicad_addon.yml) still builds with Xcode, from scratch. Only pushes to main save the
     # cache, so a pull request's code never reaches another one's build.
+    # ccache is ccache's own universal macOS build, pinned by its SHA-256 like build_win's: the Intel
+    # image has no ccache, and `brew install ccache` (five bottles) hung there now and then for the
+    # whole job (10 Dec 2026). Both images have Ninja; Homebrew is only its fallback. The step's
+    # time limit fails a stalled download in minutes instead of holding the run for hours.
     - name: Install Ninja and ccache
+      timeout-minutes: 5
       env:
         HOMEBREW_NO_AUTO_UPDATE: 1
         HOMEBREW_NO_INSTALL_CLEANUP: 1
+        CCACHE_URL: https://github.com/ccache/ccache/releases/download/v4.14.3/ccache-4.14.3-darwin.tar.gz
+        CCACHE_SHA256: 764dd2a8100ff83e6bbd7b9a1e2016cc401be34bee8a70ea99698186622c34d5
       run: |
         command -v ninja || brew install ninja
-        command -v ccache || brew install ccache
+        archive="$RUNNER_TEMP/ccache.tar.gz"
+        curl -fsSL --retry 5 --retry-all-errors --connect-timeout 20 --max-time 120 -o "$archive" "$CCACHE_URL"
+        hash=$(shasum -a 256 "$archive" | cut -d' ' -f1)
+        if [ "$hash" != "$CCACHE_SHA256" ]; then
+          echo "::error::SHA-256 of $CCACHE_URL is $hash, expected $CCACHE_SHA256"
+          exit 1
+        fi
+        tar -xzf "$archive" -C "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/ccache-4.14.3-darwin" >> "$GITHUB_PATH"
+        "$RUNNER_TEMP/ccache-4.14.3-darwin/ccache" --version | head -n 1
     - name: Restore the compiler cache
       uses: actions/cache/restore@v5
       with:
