@@ -31,6 +31,10 @@ on:
         type: choice
         options: [auto, arm, intel]
         default: auto
+      mac_versions:
+        description: "Off main, also build the Mac add-on for these Archicad versions (e.g. 29, or 28, 29, or all); the oldest and the newest are always built"
+        type: string
+        default: ""
   # Nightly: main's Mac builds on Intel, which keeps the Intel compiler cache current for the runs
   # that move to Intel while GitHub's Apple-silicon runners are short (see the devkits job).
   schedule:
@@ -329,7 +333,12 @@ jobs:
   # main, but on a pull request or a dispatch on a branch only for the oldest
   # and the newest Archicad: GitHub runs at most 5 macOS jobs of the
   # organisation at once, and six per pull request kept them waiting for half
-  # an hour. The code that differs between Archicad versions (#if
+  # an hour. A `Build on Mac: AC29` line in the pull request's body (written by
+  # the issue bot when the issue was reported on a Mac in such a version, so the
+  # reporter can try the fix) adds up to two versions, and a dispatch's
+  # mac_versions input any (tools/mac_build_versions.py). A dispatch on a branch
+  # (the steward's, for the bot's pull requests) reads the body of the open pull
+  # request of that branch. The code that differs between Archicad versions (#if
   # ServerMainVers_..., the DevKit's functions and structs per version) is the
   # same on both systems, so a version-specific compile error shows up in the
   # Windows build of that version and its fix holds for the Mac one too. And
@@ -352,6 +361,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     outputs:
       win: ${{ steps.list.outputs.win }}
       mac: ${{ steps.macrun.outputs.mac }}
@@ -361,13 +371,25 @@ jobs:
       uses: actions/checkout@v6
     - name: Read the DevKit list
       id: list
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        EVENT: ${{ github.event_name }}
+        BRANCH: ${{ github.ref_name }}
+        PR_BODY: ${{ github.event.pull_request.body }}
+        MAC_VERSIONS: ${{ inputs.mac_versions }}
       run: |
         echo "win=$(python3 tools/devkits.py matrix WIN)" >> "$GITHUB_OUTPUT"
         mac=$(python3 tools/devkits.py matrix MAC)
         if [ "$GITHUB_REF" != refs/heads/main ]; then
-          mac=$(printf '%s' "$mac" | python3 -c 'import json, sys; m = json.load (sys.stdin); print (json.dumps ([m[0], m[-1]] if len (m) > 1 else m))')
+          if [ "$EVENT" = workflow_dispatch ]; then
+            PR_BODY=$(gh api "repos/$REPO/pulls?head=${REPO%%/*}:$BRANCH&state=open&per_page=1" --jq '.[0].body // ""' 2>/dev/null) || PR_BODY=""
+            export PR_BODY
+          fi
+          mac=$(printf '%s' "$mac" | python3 tools/mac_build_versions.py)
         fi
         echo "mac=$mac" >> "$GITHUB_OUTPUT"
+        echo "### Mac add-on built for: $(printf '%s' "$mac" | python3 -c 'import json, sys; print (", ".join ("AC%d" % e["acVersion"] for e in json.load (sys.stdin)))')" >> "$GITHUB_STEP_SUMMARY"
         echo "newest=$(python3 tools/devkits.py newest)" >> "$GITHUB_OUTPUT"
     - name: Choose the Mac runners
       id: macrun

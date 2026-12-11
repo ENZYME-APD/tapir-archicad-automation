@@ -491,6 +491,16 @@ jobs:
             every version runs, which is most changes: a wrong line lets a
             break on another version through, and the review blocks it.
 
+            A bug reported on a Mac in an Archicad version that is neither the
+            oldest nor the newest in archicad-addon/devkits.json gets a line
+            `Build on Mac: AC29` (that version) in the pull request body. A pull
+            request's build check makes the Mac add-on only for the oldest and the
+            newest version, so without it the reporter has no build of the fix to
+            try in their own Archicad; the line adds that version's Mac build
+            (at most two versions). It changes no test, unlike `Test on:`. Leave
+            it out when the issue names no Mac, or names the oldest or newest
+            version.
+
             What happens next, which the pull request body should say in its
             first paragraph: the build checks and the review start
             automatically; failures and blocking findings are fixed by the
@@ -1139,6 +1149,16 @@ jobs:
                the change reaches code every version runs, which is most
                changes: a wrong line lets a break on another version through,
                and the review blocks it.
+
+               A bug reported on a Mac in an Archicad version that is neither the
+               oldest nor the newest in archicad-addon/devkits.json gets a line
+               `Build on Mac: AC29` (that version) in the pull request body. A pull
+               request's build check makes the Mac add-on only for the oldest and the
+               newest version, so without it the reporter has no build of the fix to
+               try in their own Archicad; the line adds that version's Mac build
+               (at most two versions). It changes no test, unlike `Test on:`. Leave
+               it out when the issue names no Mac, or names the oldest or newest
+               version.
 
                What happens next, which the pull request body should say in
                its first paragraph: the build checks and the review start

@@ -120,6 +120,7 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          field_coverage_rules.json) and the next issue of its open fields
                          for the issue bot (field_coverage_issue.py),
                          Archicad version list reader and updater (devkits.py),
+                         the Mac versions a branch's build check makes (mac_build_versions.py),
                          the test-blocker issues for checks that fail on main itself
                          (baseline_failures.py),
                          where Archicad stopped in the recent combined test builds, so the next
@@ -690,7 +691,11 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   DevKit's API per version) is shared by both systems, so the Windows build of a version catches
   its compile errors for the Mac too, and most community test results come from Windows testers.
   `main` builds every Mac version; the community test runner skips a Mac version a pull request
-  did not build. `build_installer` runs only
+  did not build. A `Build on Mac: AC29` line in the pull request body adds up to two Mac versions
+  (the issue bot writes it when the bug was reported on a Mac in such a version, so the reporter can
+  try the fix; a dispatch on a bot branch reads its pull request's body), and a dispatch's
+  `mac_versions` input (`29`, `28, 29` or `all`) any, for a one-off build
+  (`tools/mac_build_versions.py`); unlike `Test on:` it changes no test. `build_installer` runs only
   when the change touches what it reads (`installer` output of build-gate: `Installer/**`,
   the legacy update script, `tools/package_info.json`, its workflow, build-gate), the
   Grasshopper check's `build` likewise (`grasshopper` output: `grasshopper-plugin/**`, its
