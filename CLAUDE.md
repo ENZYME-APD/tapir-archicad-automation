@@ -82,6 +82,8 @@ docs/                    Generated docs (archicad-addon command reference),
                          gh-coverage/ page of the Grasshopper coverage checklist,
                          field-coverage/ page of the element field coverage,
                          limits/ page of what the Archicad API cannot do (hand-written),
+                         page-links/ page of which page of the website links to which and what to link next (read from
+                         the pages each time it opens, nothing generated),
                          community/ and about/ pages (growth chart, momentum, origin story),
                          ai/ page (an AI with Tapir: an MCP server or a script the AI writes) and
                          mcp/ page (the Tapir Archicad MCP server: what to ask, the set-up for each AI app,
@@ -132,7 +134,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          Scripts page catalogue (generate_catalogue.py), its download counts from
                          jsDelivr's public statistics (generate_script_downloads.py) and its plain index of
                          every script in the page, for search engines (generate_script_list.py),
-                         website's hand-written lists checker (check_site_lists.py),
+                         website's hand-written lists checker (check_site_lists.py; also fails
+                         a page no other page's text links to),
                          Grasshopper component reference (generate_gh_docs.py),
                          site copies for AI assistants (generate_llm_files.py),
                          the link preview images (render_share_images.js, Node and Playwright,
@@ -666,7 +669,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   check also runs `tools/check_examples.py` (one example per command), `tools/check_contracts.py`
   (every `Test/checks` step against the schema of the command it calls),
   `tools/check_marketplace.py` with `tools/generate_catalogue.py --self-test`, and
-  `tools/check_site_lists.py` (the website's hand-written pages against the code), and its `guardrails`
+  `tools/check_site_lists.py` (the website's hand-written pages against the code, and that every page
+  is linked from another page's text, not only the header or footer), and its `guardrails`
   job runs `tools/check_guardrails.py` on pull requests (*Checks: never weaken to pass*). The installer
   check also runs `Installer/test_update_mode.py` and syntax-checks the legacy
   auto-update script; the Grasshopper check runs `tools/new_gh_component.py check` (no
