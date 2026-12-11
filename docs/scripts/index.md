@@ -148,6 +148,8 @@ Install
 
 In Archicad, choose *Tapir > Script Manager...*: its *Get scripts* tab lists the scripts of this page, and *Install* puts one in the Tapir palette. The website is for browsing; scripts run in Archicad.
 
+Looking for a macro recorder? [Macros in Archicad](https://archicad-api.com/macros-in-archicad/) explains why a script does that job instead.
+
 [Step by step in Get started](https://archicad-api.com/start/#marketplace)
 
 Share

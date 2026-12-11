@@ -158,5 +158,9 @@
     "Live from GitHub, read at {time}":
         "来自 GitHub 的实时数据，读取于 {time}",
     "Without {count} Mac Add-On downloads fetched automatically (see below)":
-        "不含 {count} 次自动下载的 Mac 版 Add-On（见下文）"
+        "不含 {count} 次自动下载的 Mac 版 Add-On（见下文）",
+    // links between the pages (website link map)
+    'Installer blocked by an antivirus, or no <em>Tapir</em> menu after installing? <a href="../help/">Troubleshooting</a> has the checks.':
+        '安装程序被杀毒软件拦截，或安装后没有 <em>Tapir</em> 菜单？<a href="../help/">故障排除</a>列出了检查步骤。',
+    'See what comes next': '看看接下来有什么'
 });

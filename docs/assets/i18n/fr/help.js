@@ -133,5 +133,8 @@
     'What to do when Tapir does not load in Archicad, its menu is missing, an antivirus blocks the installer or an update does not finish, and what to send when you ask for help.':
         'Que faire quand Tapir ne se charge pas dans Archicad, que son menu manque, qu\'un antivirus bloque l\'installateur ou qu\'une mise à jour ne se termine pas, et quoi envoyer quand vous demandez de l\'aide.',
     'What do you see?': 'Que voyez-vous ?',
-    'What the Tapir menu looks like': 'À quoi ressemble le menu Tapir'
+    'What the Tapir menu looks like': 'À quoi ressemble le menu Tapir',
+    // links between the pages (website link map)
+    'The <a href="../downloads/">Downloads</a> page has both installers, and shows how IT staff install Tapir for a whole office.':
+        'La page <a href="../downloads/">Téléchargements</a> propose les deux installateurs et montre comment le service informatique installe Tapir pour toute une agence.'
 });

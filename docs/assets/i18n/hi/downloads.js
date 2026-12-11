@@ -158,5 +158,9 @@
     "Live from GitHub, read at {time}":
         "GitHub से लाइव, {time} पर पढ़ा गया",
     "Without {count} Mac Add-On downloads fetched automatically (see below)":
-        "अपने-आप डाउनलोड हुए {count} Mac Add-On downloads के बिना (नीचे देखें)"
+        "अपने-आप डाउनलोड हुए {count} Mac Add-On downloads के बिना (नीचे देखें)",
+    // links between the pages (website link map)
+    'Installer blocked by an antivirus, or no <em>Tapir</em> menu after installing? <a href="../help/">Troubleshooting</a> has the checks.':
+        'Antivirus ने installer रोक दिया, या install के बाद <em>Tapir</em> menu नहीं दिखता? <a href="../help/">समस्या निवारण</a> में जाँचें दी गई हैं।',
+    'See what comes next': 'देखें आगे क्या आ रहा है'
 });
