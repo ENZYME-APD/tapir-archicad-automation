@@ -1,6 +1,12 @@
 /* Français: the Pager page (pager/index.html), with the texts its script writes
    (pager.js: TapirI18n.t). The page names come from the footer's translations in common.js. See ../README.md. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
+    'Links to the picked page':
+        'Mène à la page choisie',
+    'The picked page links to it':
+        'La page choisie y mène',
+    'Close':
+        'Fermer',
     'Which pages of this website are hard to reach, and where a link to them would fit. This page reads the other pages each time it opens, so it is never out of date.':
         'Quelles pages de ce site sont difficiles à atteindre, et où un lien vers elles aurait sa place. Cette page lit les autres pages à chaque ouverture, elle n\'est donc jamais périmée.',
     'Pages whose text links to no other page':
@@ -11,8 +17,8 @@
         'À lier <em>ensuite.</em>',
     'The pages readers have the hardest time reaching, and the pages that leave them nowhere to go, the most urgent first. Each comes with the pages where a link would fit best: a sentence there that leads on, where a reader would look for it, does more than another line in a list.':
         'Les pages que les lecteurs atteignent le plus difficilement, et les pages qui ne les mènent nulle part, les plus urgentes d\'abord. Chacune vient avec les pages où un lien aurait le mieux sa place : une phrase qui mène plus loin, là où un lecteur la chercherait, fait plus qu\'une ligne de plus dans une liste.',
-    'Each page sits under the section of the header it belongs to. The number on it is how many other pages link to it in their text. Point at a page to see the links into it and out of it.':
-        'Chaque page se trouve sous la section de l\'en-tête à laquelle elle appartient. Son nombre indique combien d\'autres pages y mènent dans leur texte. Pointez une page pour voir les liens qui y mènent et qui en partent.',
+    'Each page sits under the section of the header it belongs to. The number on it is how many other pages link to it in their text. Point at a page, or tap it, to see the links into it and out of it.':
+        'Chaque page se trouve sous la section de l\'en-tête à laquelle elle appartient. Son nombre indique combien d\'autres pages y mènent dans leur texte. Pointez ou touchez une page pour voir les liens qui y mènent et qui en partent.',
     'Links to no other page':
         'Ne mène à aucune autre page',
     'Every page, the hardest to find at the top, with the pages that link to it and how many pages it links to.':

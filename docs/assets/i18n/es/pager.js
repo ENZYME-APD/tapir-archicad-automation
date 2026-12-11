@@ -1,6 +1,12 @@
 /* Español: the Pager page (pager/index.html), with the texts its script writes
    (pager.js: TapirI18n.t). The page names come from the footer's translations in common.js. See ../README.md. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
+    'Links to the picked page':
+        'Enlaza a la página elegida',
+    'The picked page links to it':
+        'La página elegida la enlaza',
+    'Close':
+        'Cerrar',
     'Which pages of this website are hard to reach, and where a link to them would fit. This page reads the other pages each time it opens, so it is never out of date.':
         'Qué páginas de este sitio son difíciles de alcanzar, y dónde encajaría un enlace a ellas. Esta página lee las demás cada vez que se abre, así que nunca está desactualizada.',
     'Pages whose text links to no other page':
@@ -11,8 +17,8 @@
         'Enlazar estas <em>después.</em>',
     'The pages readers have the hardest time reaching, and the pages that leave them nowhere to go, the most urgent first. Each comes with the pages where a link would fit best: a sentence there that leads on, where a reader would look for it, does more than another line in a list.':
         'Las páginas a las que los lectores llegan con más dificultad, y las páginas que no los llevan a ninguna parte, las más urgentes primero. Cada una viene con las páginas donde mejor encajaría un enlace: una frase allí que lleve más lejos, donde un lector lo buscaría, hace más que otra línea en una lista.',
-    'Each page sits under the section of the header it belongs to. The number on it is how many other pages link to it in their text. Point at a page to see the links into it and out of it.':
-        'Cada página está bajo la sección del encabezado a la que pertenece. Su número indica cuántas otras páginas la enlazan en su texto. Señala una página para ver los enlaces que llegan a ella y los que salen.',
+    'Each page sits under the section of the header it belongs to. The number on it is how many other pages link to it in their text. Point at a page, or tap it, to see the links into it and out of it.':
+        'Cada página está bajo la sección del encabezado a la que pertenece. Su número indica cuántas otras páginas la enlazan en su texto. Señala o toca una página para ver los enlaces que llegan a ella y los que salen.',
     'Links to no other page':
         'No enlaza a ninguna otra página',
     'Every page, the hardest to find at the top, with the pages that link to it and how many pages it links to.':

@@ -14,7 +14,8 @@
    the pages on the other side of a link that goes only one way, then the other pages of its section).
    The map puts each page under the header section its nav link marks with aria-current (the home page
    and the 404 page have none) and draws a page's links only while it is pointed at or picked, as all of
-   them at once are a tangle; the table lists every page, least linked first.
+   them at once are a tangle; on a phone the sections go one under the other and the pages at the other
+   end of the links light up instead. The table lists every page, least linked first.
 
    tools/check_site_lists.py counts the links the same way (check_page_links) and fails a pull request
    that leaves a page no other page's text links to: change both together. */
@@ -25,6 +26,8 @@
     // A column of the map holds at most this many pages; a larger section goes on in the next column.
     const COLUMN_PAGES = 8;
     const NODE_W = 156, NODE_H = 46, GAP_X = 24, GAP_Y = 12, TOP = 52, LEFT = 8, LANE = 36;
+    // Narrower than this (a phone), the sections go one under the other, with pages at least NARROW_NODE_W wide.
+    const NARROW = 720, NARROW_NODE_W = 140;
     // A page this many clicks or more from the home page, through the pages' text, is far.
     const FAR = 3;
     // At most this many pages where a link would fit, for each thing to fix.
@@ -325,124 +328,170 @@
     function drawMap (site) {
         const { list, nav, name, into, out, clicks, inNav, inFooter } = site;
         const map = document.getElementById ('pl-map');
+        const wrap = map.parentNode;
         const detail = document.getElementById ('pl-detail');
-        // Columns: the home page, then the header's sections in its order, then pages under none.
+        // The home page, then the header's sections in its order, then pages under none.
         const groups = [{ name: t ('Home'), pages: list.filter (p => p.path === '') }]
             .concat (nav.map (n => ({ name: n.name, pages: list.filter (p => p.path !== '' && p.section === n.path) })))
             .concat ([{ name: t ('Other'), pages: list.filter (p => p.path !== '' && !nav.some (n => n.path === p.section)) }])
             .filter (g => g.pages.length);
-        const position = new Map ();
-        const heads = [];
-        let column = 0, rows = 0;
-        groups.forEach (group => {
-            group.pages.sort ((a, b) => (inNav.has (b.path) - inNav.has (a.path)) || a.path.localeCompare (b.path));
-            for (let i = 0; i < group.pages.length; i += COLUMN_PAGES) {
-                heads.push ({ column: column, name: i ? '' : group.name });
-                group.pages.slice (i, i + COLUMN_PAGES).forEach ((page, row) => {
-                    position.set (page.path, { x: LEFT + column * (NODE_W + GAP_X), y: TOP + row * (NODE_H + GAP_Y), column: column });
-                    rows = Math.max (rows, row + 1);
-                });
-                column += 1;
-            }
-        });
-        const width = LEFT * 2 + column * (NODE_W + GAP_X);
-        const height = TOP + rows * (NODE_H + GAP_Y);
-        map.setAttribute ('viewBox', '0 0 ' + width + ' ' + height);
-        map.setAttribute ('width', width);
-        map.setAttribute ('height', height);
-        map.textContent = '';
-        heads.forEach (head => {
-            svg ('text', { class: 'pl-col', x: LEFT + head.column * (NODE_W + GAP_X), y: 20 }, map).textContent = head.name;
-        });
-        const edges = svg ('g', { class: 'pl-edges', 'aria-hidden': 'true' }, map);
-        // A link to the next column, or within one, is a direct curve; a longer one rises into the lane
-        // above the pages (LANE), crosses there and comes down beside its page, so it never runs behind
-        // the pages between.
-        const curve = (from, to) => {
-            const a = position.get (from), b = position.get (to);
-            const y1 = a.y + NODE_H / 2, y2 = b.y + NODE_H / 2;
-            if (a.column === b.column) {
-                const x = a.x + NODE_W, bend = Math.min (GAP_X - 4, 10 + Math.abs (y2 - y1) * 0.05);
-                return 'M' + x + ' ' + y1 + 'C' + (x + bend) + ' ' + y1 + ',' + (x + bend) + ' ' + y2 + ',' + x + ' ' + y2;
-            }
-            const right = b.column > a.column;
-            const x1 = right ? a.x + NODE_W : a.x, x2 = right ? b.x : b.x + NODE_W;
-            if (Math.abs (b.column - a.column) === 1) {
-                const m = (x2 - x1) * 0.45;
-                return 'M' + x1 + ' ' + y1 + 'C' + (x1 + m) + ' ' + y1 + ',' + (x2 - m) + ' ' + y2 + ',' + x2 + ' ' + y2;
-            }
-            const d = right ? GAP_X / 2 : -GAP_X / 2, r = Math.min (8, Math.abs (d));
-            const g1 = x1 + d, g2 = x2 - d, s = right ? 1 : -1;
-            return 'M' + x1 + ' ' + y1 + 'H' + (g1 - s * r) + 'Q' + g1 + ' ' + y1 + ',' + g1 + ' ' + (y1 - r)
-                + 'V' + (LANE + r) + 'Q' + g1 + ' ' + LANE + ',' + (g1 + s * r) + ' ' + LANE
-                + 'H' + (g2 - s * r) + 'Q' + g2 + ' ' + LANE + ',' + g2 + ' ' + (LANE + r)
-                + 'V' + (y2 - r) + 'Q' + g2 + ' ' + y2 + ',' + (g2 + s * r) + ' ' + y2 + 'H' + x2;
-        };
-        list.forEach (page => page.links.forEach (target => {
-            if (position.has (target)) {
-                svg ('path', { class: 'pl-edge', d: curve (page.path, target), 'data-from': page.path, 'data-to': target }, edges);
-            }
-        }));
-        const nodes = new Map ();
-        list.forEach (page => {
-            const p = position.get (page.path);
-            const count = into.get (page.path).length;
-            const special = page.path === '' || page.path === '404.html';
-            const node = svg ('g', {
-                class: 'pl-node ' + (inNav.has (page.path) ? 'nav' : special ? '' : strength (count))
-                    + (special || out.get (page.path).length ? '' : ' dead'),
-                tabindex: '0', role: 'button', 'aria-pressed': 'false', 'data-path': page.path,
-                'aria-label': special ? name (page.path) : name (page.path) + ': ' + format (count === 1 ? '{n} page links to it' : '{n} pages link to it', count)
-            }, map);
-            svg ('rect', { x: p.x, y: p.y, width: NODE_W, height: NODE_H, rx: 8 }, node);
-            if (!special && !out.get (page.path).length) {
-                // a page that leads nowhere: a bar on its right side, where its links would leave
-                svg ('path', { class: 'pl-dead', d: 'M' + (p.x + NODE_W) + ' ' + (p.y + 10) + 'v' + (NODE_H - 20) }, node);
-            }
-            // the name on one line, or two when it is too long, the second shortened with an ellipsis
-            // until it leaves room for the count (the title has the whole name)
-            const room = NODE_W - (special ? 20 : 44);
-            const label = svg ('text', { class: 'pl-name', x: p.x + 10, y: p.y + NODE_H / 2 + 5 }, node);
-            const line = (y) => svg ('tspan', { x: p.x + 10, y: y }, label);
-            const first = line (p.y + NODE_H / 2 + 5);
-            const words = name (page.path).split (' ');
-            first.textContent = words.join (' ');
-            if (words.length === 1) {
-                let rest = words[0];
-                while (rest.length > 1 && first.getComputedTextLength () > room) {
-                    rest = rest.slice (0, -1);
-                    first.textContent = rest + '…';
-                }
-            } else if (first.getComputedTextLength () > room) {
-                first.setAttribute ('y', p.y + NODE_H / 2 - 3);
-                const second = line (p.y + NODE_H / 2 + 13);
-                let cut = words.length - 1;
-                first.textContent = words.slice (0, cut).join (' ');
-                while (cut > 1 && first.getComputedTextLength () > room) {
-                    cut -= 1;
-                    first.textContent = words.slice (0, cut).join (' ');
-                }
-                let rest = words.slice (cut).join (' ');
-                second.textContent = rest;
-                while (rest.length > 1 && second.getComputedTextLength () > room) {
-                    rest = rest.slice (0, -1);
-                    second.textContent = rest.trim () + '…';
-                }
-            }
-            if (!special) {
-                svg ('text', { class: 'pl-count', x: p.x + NODE_W - 10, y: p.y + NODE_H / 2 + 5, 'text-anchor': 'end' }, node).textContent = count;
-            }
-            svg ('title', {}, node).textContent = name (page.path) + ' (/' + page.path + ')';
-            nodes.set (page.path, node);
-        });
+        groups.forEach (group => group.pages.sort ((a, b) => (inNav.has (b.path) - inNav.has (a.path)) || a.path.localeCompare (b.path)));
 
+        // Wide: one column per section, side by side, with a page's links drawn as curves.
+        const layoutWide = () => {
+            const position = new Map ();
+            const heads = [];
+            let column = 0, rows = 0;
+            groups.forEach (group => {
+                for (let i = 0; i < group.pages.length; i += COLUMN_PAGES) {
+                    heads.push ({ x: LEFT + column * (NODE_W + GAP_X), y: 20, name: i ? '' : group.name });
+                    group.pages.slice (i, i + COLUMN_PAGES).forEach ((page, row) => {
+                        position.set (page.path, { x: LEFT + column * (NODE_W + GAP_X), y: TOP + row * (NODE_H + GAP_Y), column: column });
+                        rows = Math.max (rows, row + 1);
+                    });
+                    column += 1;
+                }
+            });
+            return { position: position, heads: heads, w: NODE_W, width: LEFT * 2 + column * (NODE_W + GAP_X), height: TOP + rows * (NODE_H + GAP_Y) };
+        };
+        // Narrow (a phone): the sections one under the other, each page as wide as the columns that fit
+        // allow, and no curves, which would cross the whole map: the pages at the other end of a link
+        // light up instead (.from, .to), as they do on the wide map too.
+        const layoutNarrow = room => {
+            const columns = Math.max (1, Math.floor ((room - 2 * LEFT + GAP_Y) / (NARROW_NODE_W + GAP_Y)));
+            const w = Math.floor ((room - 2 * LEFT - (columns - 1) * GAP_Y) / columns);
+            const position = new Map ();
+            const heads = [];
+            let y = 0;
+            groups.forEach (group => {
+                heads.push ({ x: LEFT, y: y + 20, name: group.name });
+                y += 32;
+                group.pages.forEach ((page, i) => {
+                    position.set (page.path, { x: LEFT + (i % columns) * (w + GAP_Y), y: y + Math.floor (i / columns) * (NODE_H + GAP_Y) });
+                });
+                y += Math.ceil (group.pages.length / columns) * (NODE_H + GAP_Y) + 8;
+            });
+            return { position: position, heads: heads, w: w, width: room, height: y };
+        };
+
+        let nodes = new Map ();
         let selected = null;
-        // Light one page's links: the curves into it and out of it, and the pages at their other ends.
+        let laidOut = '';
+        // Draw the map for the room it has, again only when that changes (a turned phone, a resized window).
+        const render = () => {
+            const style = getComputedStyle (wrap);
+            const room = Math.floor (wrap.clientWidth - parseFloat (style.paddingLeft) - parseFloat (style.paddingRight));
+            const narrow = room > 0 && room < NARROW;
+            const key = narrow ? String (room) : 'wide';
+            if (key === laidOut) {
+                return;
+            }
+            laidOut = key;
+            const { position, heads, w, width, height } = narrow ? layoutNarrow (room) : layoutWide ();
+            map.classList.toggle ('narrow', narrow);
+            detail.classList.toggle ('sheet', narrow);
+            map.setAttribute ('viewBox', '0 0 ' + width + ' ' + height);
+            map.setAttribute ('width', width);
+            map.setAttribute ('height', height);
+            map.textContent = '';
+            heads.forEach (head => {
+                svg ('text', { class: 'pl-col', x: head.x, y: head.y }, map).textContent = head.name;
+            });
+            if (!narrow) {
+                const edges = svg ('g', { class: 'pl-edges', 'aria-hidden': 'true' }, map);
+                // A link to the next column, or within one, is a direct curve; a longer one rises into the lane
+                // above the pages (LANE), crosses there and comes down beside its page, so it never runs behind
+                // the pages between.
+                const curve = (from, to) => {
+                    const a = position.get (from), b = position.get (to);
+                    const y1 = a.y + NODE_H / 2, y2 = b.y + NODE_H / 2;
+                    if (a.column === b.column) {
+                        const x = a.x + NODE_W, bend = Math.min (GAP_X - 4, 10 + Math.abs (y2 - y1) * 0.05);
+                        return 'M' + x + ' ' + y1 + 'C' + (x + bend) + ' ' + y1 + ',' + (x + bend) + ' ' + y2 + ',' + x + ' ' + y2;
+                    }
+                    const right = b.column > a.column;
+                    const x1 = right ? a.x + NODE_W : a.x, x2 = right ? b.x : b.x + NODE_W;
+                    if (Math.abs (b.column - a.column) === 1) {
+                        const m = (x2 - x1) * 0.45;
+                        return 'M' + x1 + ' ' + y1 + 'C' + (x1 + m) + ' ' + y1 + ',' + (x2 - m) + ' ' + y2 + ',' + x2 + ' ' + y2;
+                    }
+                    const d = right ? GAP_X / 2 : -GAP_X / 2, r = Math.min (8, Math.abs (d));
+                    const g1 = x1 + d, g2 = x2 - d, s = right ? 1 : -1;
+                    return 'M' + x1 + ' ' + y1 + 'H' + (g1 - s * r) + 'Q' + g1 + ' ' + y1 + ',' + g1 + ' ' + (y1 - r)
+                        + 'V' + (LANE + r) + 'Q' + g1 + ' ' + LANE + ',' + (g1 + s * r) + ' ' + LANE
+                        + 'H' + (g2 - s * r) + 'Q' + g2 + ' ' + LANE + ',' + g2 + ' ' + (LANE + r)
+                        + 'V' + (y2 - r) + 'Q' + g2 + ' ' + y2 + ',' + (g2 + s * r) + ' ' + y2 + 'H' + x2;
+                };
+                list.forEach (page => page.links.forEach (target => {
+                    if (position.has (target)) {
+                        svg ('path', { class: 'pl-edge', d: curve (page.path, target), 'data-from': page.path, 'data-to': target }, edges);
+                    }
+                }));
+            }
+            nodes = new Map ();
+            list.forEach (page => {
+                const p = position.get (page.path);
+                const count = into.get (page.path).length;
+                const special = page.path === '' || page.path === '404.html';
+                const node = svg ('g', {
+                    class: 'pl-node ' + (inNav.has (page.path) ? 'nav' : special ? '' : strength (count))
+                        + (special || out.get (page.path).length ? '' : ' dead'),
+                    tabindex: '0', role: 'button', 'aria-pressed': String (page.path === selected), 'data-path': page.path,
+                    'aria-label': special ? name (page.path) : name (page.path) + ': ' + format (count === 1 ? '{n} page links to it' : '{n} pages link to it', count)
+                }, map);
+                svg ('rect', { x: p.x, y: p.y, width: w, height: NODE_H, rx: 8 }, node);
+                if (!special && !out.get (page.path).length) {
+                    // a page that leads nowhere: a bar on its right side, where its links would leave
+                    svg ('path', { class: 'pl-dead', d: 'M' + (p.x + w) + ' ' + (p.y + 10) + 'v' + (NODE_H - 20) }, node);
+                }
+                // the name on one line, or two when it is too long, the second shortened with an ellipsis
+                // until it leaves room for the count (the title has the whole name)
+                const room = w - (special ? 20 : 44);
+                const label = svg ('text', { class: 'pl-name', x: p.x + 10, y: p.y + NODE_H / 2 + 5 }, node);
+                const line = (y) => svg ('tspan', { x: p.x + 10, y: y }, label);
+                const first = line (p.y + NODE_H / 2 + 5);
+                const words = name (page.path).split (' ');
+                first.textContent = words.join (' ');
+                if (words.length === 1) {
+                    let rest = words[0];
+                    while (rest.length > 1 && first.getComputedTextLength () > room) {
+                        rest = rest.slice (0, -1);
+                        first.textContent = rest + '…';
+                    }
+                } else if (first.getComputedTextLength () > room) {
+                    first.setAttribute ('y', p.y + NODE_H / 2 - 3);
+                    const second = line (p.y + NODE_H / 2 + 13);
+                    let cut = words.length - 1;
+                    first.textContent = words.slice (0, cut).join (' ');
+                    while (cut > 1 && first.getComputedTextLength () > room) {
+                        cut -= 1;
+                        first.textContent = words.slice (0, cut).join (' ');
+                    }
+                    let rest = words.slice (cut).join (' ');
+                    second.textContent = rest;
+                    while (rest.length > 1 && second.getComputedTextLength () > room) {
+                        rest = rest.slice (0, -1);
+                        second.textContent = rest.trim () + '…';
+                    }
+                }
+                if (!special) {
+                    svg ('text', { class: 'pl-count', x: p.x + w - 10, y: p.y + NODE_H / 2 + 5, 'text-anchor': 'end' }, node).textContent = count;
+                }
+                svg ('title', {}, node).textContent = name (page.path) + ' (/' + page.path + ')';
+                nodes.set (page.path, node);
+            });
+            light (selected);
+        };
+
+        // Light one page's links: the pages that link to it (.from), the pages it links to (.to) and, on the
+        // wide map, the curves between.
         const light = path => {
             map.classList.toggle ('lit', path !== null);
-            const page = path === null ? null : list.find (p => p.path === path);
+            const from = path === null ? [] : into.get (path);
+            const to = path === null ? [] : out.get (path);
             nodes.forEach ((node, key) => {
-                node.classList.toggle ('near', page !== null && (page.links.has (key) || into.get (path).includes (key)));
+                node.classList.toggle ('from', from.includes (key));
+                node.classList.toggle ('to', to.includes (key));
                 node.classList.toggle ('lit', key === path);
             });
             map.querySelectorAll ('.pl-edge').forEach (edge => {
@@ -458,12 +507,15 @@
             paths.forEach (path => list.append (html ('li', {}, html ('button', { type: 'button', class: 'chip', 'data-path': path, text: name (path) }))));
             return list;
         };
+        // The picked page's details, under the map; on a phone they stay at the foot of the screen (.sheet)
+        // while the map scrolls, with a button that closes them.
         const select = path => {
             selected = path === selected ? null : path;
             nodes.forEach ((node, key) => node.setAttribute ('aria-pressed', String (key === selected)));
             light (selected);
             const page = selected === null ? null : list.find (p => p.path === selected);
             detail.textContent = '';
+            detail.classList.toggle ('picked', page !== null);
             if (!page) {
                 detail.append (html ('p', { class: 'muted', text: t ('Point at a page on the map to see its links, or pick it to keep them.') }));
                 return;
@@ -480,19 +532,26 @@
                 : steps === 0 ? t ('The home page') : format (steps === 1 ? '{n} click from the home page' : '{n} clicks from the home page', steps));
             facts.push (inFooter.has (selected) ? t ('In the footer') : t ('Not in the footer'));
             detail.append (
+                html ('button', { type: 'button', class: 'pl-close', 'data-close': '', 'aria-label': t ('Close'), text: '×' }),
                 html ('div', {},
                     html ('h3', {}, html ('a', { href: '../' + selected, text: name (selected) })),
                     html ('p', { class: 'muted', text: facts.join (' · ') })),
                 html ('div', {}, html ('h4', { text: format ('Linked from {n}', from.length) }), chips (from)),
                 html ('div', {}, html ('h4', { text: format ('Links to {n}', to.length) }), chips (to)));
         };
+        // Pick a page from elsewhere (a card of what to fix, a chip) and bring it into view: the whole map
+        // on a wide screen, the page itself on a phone, above the details at the foot of the screen.
         const pick = path => {
             selected = null;
             select (path);
             const node = nodes.get (path);
             if (node) {
                 node.focus ({ preventScroll: true });
-                document.querySelector ('.pl-legend').scrollIntoView ({ block: 'start' });
+                if (map.classList.contains ('narrow')) {
+                    window.scrollTo ({ top: Math.max (0, node.getBoundingClientRect ().top + window.scrollY - 140) });
+                } else {
+                    document.querySelector ('.pl-legend').scrollIntoView ({ block: 'start' });
+                }
             }
         };
         map.addEventListener ('click', event => {
@@ -524,12 +583,27 @@
         map.addEventListener ('focusin', peek);
         map.addEventListener ('focusout', unpeek);
         detail.addEventListener ('click', event => {
+            if (event.target.closest ('[data-close]')) {
+                const node = nodes.get (selected);
+                select (selected);
+                // back to the page from the keyboard; a tap leaves nothing focused, which would light it again
+                if (node && event.detail === 0) {
+                    node.focus ({ preventScroll: true });
+                }
+                return;
+            }
             const chip = event.target.closest ('button[data-path]');
             if (chip) {
                 pick (chip.dataset.path);
             }
         });
+        render ();
         select (null);
+        let waiting = 0;
+        window.addEventListener ('resize', () => {
+            clearTimeout (waiting);
+            waiting = setTimeout (render, 150);
+        });
         return { pick: pick };
     }
 
