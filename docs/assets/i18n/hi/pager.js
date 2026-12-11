@@ -1,5 +1,5 @@
-/* हिन्दी: the Page links page (page-links/index.html), with the texts its script writes
-   (page-links.js: TapirI18n.t). The page names come from the footer's translations in common.js. See ../README.md. */
+/* हिन्दी: the Pager page (pager/index.html), with the texts its script writes
+   (pager.js: TapirI18n.t). The page names come from the footer's translations in common.js. See ../README.md. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     'Which pages of this website are hard to reach, and where a link to them would fit. This page reads the other pages each time it opens, so it is never out of date.':
         'इस website के कौन से पेज तक पहुँचना मुश्किल है, और उनका link कहाँ ठीक बैठेगा। यह पेज हर बार खुलने पर बाकी पेज पढ़ता है, इसलिए कभी पुराना नहीं होता।',
@@ -49,11 +49,10 @@
         'नक्शे पर दिखाएँ',
     'Point at a page on the map to see its links, or pick it to keep them.':
         'Links देखने के लिए नक्शे पर किसी पेज पर pointer ले जाएँ, या उन्हें बनाए रखने के लिए उसे चुनें।',
-    'How the pages of this website link to each other | Tapir': 'इस website के पेज आपस में कैसे link होते हैं | Tapir',
-    'Which page of the Tapir website links to which, read from the pages themselves each time it opens, so pages that are hard to find stand out.':
-        'Tapir website का कौन-सा पेज किस पेज को link करता है, हर बार खुलने पर पेजों से ही पढ़ा जाता है, ताकि मुश्किल से मिलने वाले पेज सामने आ जाएँ।',
-    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Page links': '<a href="../">Tapir</a> / <a href="../docs/">दस्तावेज़</a> / पेज लिंक',
-    'How the pages <em>link.</em>': 'पेज आपस में कैसे <em>link होते हैं।</em>',
+    'Pager: which pages of this website are hard to reach | Tapir': 'Pager: इस website के कौन से पेज तक पहुँचना मुश्किल है | Tapir',
+    'Pager reads every page of the Tapir website each time it opens and shows which pages are hard to reach, which lead nowhere, and where a link to them would fit.': 'Pager हर बार खुलने पर Tapir website का हर पेज पढ़ता है और दिखाता है कि किन पेजों तक पहुँचना मुश्किल है, कौन से कहीं नहीं ले जाते, और उनका link कहाँ ठीक बैठेगा।',
+    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Pager': '<a href="../">Tapir</a> / <a href="../docs/">दस्तावेज़</a> / Pager',
+    'The <em>Pager.</em>': '<em>Pager।</em>',
     'At a glance': 'एक नज़र में',
     'Pages': 'पेज',
     'Pages no other page links to': 'पेज जिन्हें कोई और पेज link नहीं करता',

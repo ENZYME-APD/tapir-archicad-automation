@@ -1,4 +1,4 @@
-/* The Page links page (/page-links/): which page of this website links to which.
+/* Pager (/pager/): which page of this website links to which, and what to link next.
 
    Nothing is generated for it: each time it opens it reads the pages themselves, so it is never out of
    date. The pages are the ones this page's own footer links to (the footer lists every page, see
@@ -162,7 +162,7 @@
 
     function show (pages) {
         // The names: the footer's (translated with the rest of the footer), else the header's, else the
-        // last part of the page's breadcrumb (pagelinks.js translates those), else its title.
+        // last part of the page's breadcrumb (the pager.js dictionaries translate those), else its title.
         const names = new Map ([['', t ('Home')]]);
         const footer = document.querySelector ('.site-footer');
         footer.querySelectorAll ('a[href]').forEach (a => {

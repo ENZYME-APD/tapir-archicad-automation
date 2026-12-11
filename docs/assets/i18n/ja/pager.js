@@ -1,5 +1,5 @@
-/* 日本語: the Page links page (page-links/index.html), with the texts its script writes
-   (page-links.js: TapirI18n.t). The page names come from the footer's translations in common.js. See ../README.md. */
+/* 日本語: the Pager page (pager/index.html), with the texts its script writes
+   (pager.js: TapirI18n.t). The page names come from the footer's translations in common.js. See ../README.md. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     'Which pages of this website are hard to reach, and where a link to them would fit. This page reads the other pages each time it opens, so it is never out of date.':
         'このサイトのどのページがたどり着きにくいか、そしてそこへのリンクをどこに置くとよいか。このページは開くたびにほかのページを読むので、いつも最新です。',
@@ -49,11 +49,10 @@
         'マップで見る',
     'Point at a page on the map to see its links, or pick it to keep them.':
         'マップのページにポインターを合わせるとリンクが表示されます。選ぶと表示したままになります。',
-    'How the pages of this website link to each other | Tapir': 'このサイトのページ同士のリンク | Tapir',
-    'Which page of the Tapir website links to which, read from the pages themselves each time it opens, so pages that are hard to find stand out.':
-        'Tapir のサイトのどのページがどのページにリンクしているかを、開くたびにページそのものから読み取り、見つけにくいページを浮かび上がらせます。',
-    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Page links': '<a href="../">Tapir</a> / <a href="../docs/">ドキュメント</a> / ページのリンク',
-    'How the pages <em>link.</em>': 'ページ同士の<em>リンク。</em>',
+    'Pager: which pages of this website are hard to reach | Tapir': 'Pager：このサイトでたどり着きにくいページ | Tapir',
+    'Pager reads every page of the Tapir website each time it opens and shows which pages are hard to reach, which lead nowhere, and where a link to them would fit.': 'Pager は開くたびに Tapir サイトの全ページを読み、たどり着きにくいページ、どこへも導かないページ、そしてそこへのリンクを置くとよい場所を示します。',
+    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Pager': '<a href="../">Tapir</a> / <a href="../docs/">ドキュメント</a> / Pager',
+    'The <em>Pager.</em>': '<em>Pager。</em>',
     'At a glance': '概要',
     'Pages': 'ページ',
     'Pages no other page links to': 'ほかのどのページからもリンクされていないページ',

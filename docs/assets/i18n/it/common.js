@@ -53,7 +53,6 @@
     'API coverage': 'Copertura dell’API',
     'Grasshopper coverage': 'Copertura Grasshopper',
     'API limits': 'Limiti dell’API',
-    'Page links': 'Link tra le pagine',
     'Tutorials': 'Tutorial',
     'How fixes happen': 'Come nascono le correzioni',
     'Roadmap': 'Roadmap',
