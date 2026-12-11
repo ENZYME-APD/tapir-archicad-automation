@@ -286,7 +286,8 @@
   "SetInteriorElevationsDetails no longer resets an interior elevation's common marker or writes one segment's change onto the others: such a change fails and the interior elevation is put back.",
   "GetDimensionData and GetDetailsOfElements return a witness point's custom text with its measured value autotext again, and ModifyAssociativeDimensions no longer replaces that autotext with its current value.",
   "GetDrawingPrimitivesOfElements returns the texts of a zone's stamp again in Archicad 29 and 30.",
-  "ModifyShells now really flips an existing shell (isFlipped), keeping its GUID, instead of answering success while the shell stayed as it was."
+  "ModifyShells now really flips an existing shell (isFlipped), keeping its GUID, instead of answering success while the shell stayed as it was.",
+  "CreateAssociativeDimensions creates dimensions on elements in Archicad 30 again, such as a wall's reference line end points, instead of failing with an error about wall faces."
  ],
  "newScripts": [],
  "newCommands": [
