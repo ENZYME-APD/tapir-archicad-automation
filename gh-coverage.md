@@ -34,7 +34,7 @@ Parameters of the 840 used commands: 🟢 758 every parameter has an input, 🟡
 | Script UI Commands | 100 % | 12 | 12 |  |  |  |  |  | 1 | 12 |  |  |
 | Developer Commands | 0 % | 0 |  |  |  |  |  |  | 3 |  |  |  |
 
-Updated 2026-12-10 23:30 UTC.
+Updated 2026-12-11 15:45 UTC.
 
 | | Status |
 |---|---|
@@ -113,7 +113,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `RenameProjectInfoGroups` 🟢 1/1 parameters – `RenameProjectInfoGroupsComponent`
 - ✅ `DeleteProjectInfoGroups` 🟢 1/1 parameters – `DeleteProjectInfoGroupsComponent`
 - ✅ `MoveProjectInfoGroups` 🟢 1/1 parameters – `MoveProjectInfoGroupsComponent`
-- ✅ `GetStories` 🟢 0/0 parameters – `GetDetailsOfElementsComponent`, `GetStoriesComponent` — [#4005](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4005 "Grasshopper: drop-down lists for inputs with set options")
+- ✅ `GetStories` 🟢 0/0 parameters – `GetDetailsOfElementsComponent`, `GetStoriesComponent` — [#4017](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4017 "Do not merge: Grasshopper task force test build (#4001, #4005, #4008, #4009)"), [#4005](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4005 "Grasshopper: drop-down lists for inputs with set options")
 - ✅ `SetStories` 🟠 1/2 parameters – `SetStoriesComponent`<br><sub>no input: `dryRun`</sub>
 - ✅ `InsertStory` 🟢 5/5 parameters – `InsertStoryComponent`
 - ✅ `DeleteStory` 🟢 3/3 parameters – `DeleteStoryComponent`
@@ -406,7 +406,7 @@ A parameter counts as covered when the component's code names it (a static check
 
 ## Favorites Commands
 
-- ✅ `GetFavoritesByType` 🟢 1/1 parameters – `GetFavoritesByTypeComponent` — [#4005](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4005 "Grasshopper: drop-down lists for inputs with set options")
+- ✅ `GetFavoritesByType` 🟢 1/1 parameters – `GetFavoritesByTypeComponent` — [#4017](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4017 "Do not merge: Grasshopper task force test build (#4001, #4005, #4008, #4009)"), [#4005](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4005 "Grasshopper: drop-down lists for inputs with set options")
 - ✅ `GetAllFavorites` 🟢 1/1 parameters – `GetAllFavoritesComponent`
 - ✅ `GetFavoritePreviewImage` 🟢 5/5 parameters – `GetFavoritePreviewImageComponent`
 - ✅ `GetFavoriteDetails` 🟢 1/1 parameters – `GetFavoriteDetailsComponent`
@@ -480,7 +480,7 @@ A parameter counts as covered when the component's code names it (a static check
 - ✅ `GetClassificationsOfElementDefaults` 🟢 2/2 parameters – `GetClassificationsOfElementDefaultsComponent`
 - ✅ `SetClassificationsOfElementDefaults` 🟢 1/1 parameters – `SetClassificationsOfElementDefaultsComponent`
 - ✅ `GetClassificationsOfToolDefaults` 🟢 1/1 parameters – `GetClassificationsOfToolDefaultsComponent`
-- ✅ `GetAllClassificationSystems` 🟢 0/0 parameters – `GetClassificationSystemsComponent` — [#4005](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4005 "Grasshopper: drop-down lists for inputs with set options")
+- ✅ `GetAllClassificationSystems` 🟢 0/0 parameters – `GetClassificationSystemsComponent` — [#4017](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4017 "Do not merge: Grasshopper task force test build (#4001, #4005, #4008, #4009)"), [#4005](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4005 "Grasshopper: drop-down lists for inputs with set options")
 - ✅ `CreateClassificationSystems` 🟢 1/1 parameters – `CreateClassificationSystemsComponent`
 - ✅ `CreateClassificationItems` 🟢 1/1 parameters – `CreateClassificationItemsComponent`
 - ✅ `DeleteClassificationSystems` 🟢 2/2 parameters – `DeleteClassificationSystemsComponent`
@@ -493,7 +493,7 @@ A parameter counts as covered when the component's code names it (a static check
 
 ## Attribute Commands
 
-- ✅ `GetAttributesByType` 🟢 1/1 parameters – `GetAttributesByTypeComponent`, `PolylinesComponent` — [#4005](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4005 "Grasshopper: drop-down lists for inputs with set options")
+- ✅ `GetAttributesByType` 🟢 1/1 parameters – `GetAttributesByTypeComponent`, `PolylinesComponent` — [#4017](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4017 "Do not merge: Grasshopper task force test build (#4001, #4005, #4008, #4009)"), [#4005](https://github.com/ENZYME-APD/tapir-archicad-automation/pull/4005 "Grasshopper: drop-down lists for inputs with set options")
 - ✅ `GetAttributeIndexes` 🟢 1/1 parameters – `GetAttributeIndexesComponent`
 - ✅ `GetAttributesFromProject` 🟢 2/2 parameters – `GetAttributesFromProjectComponent`
 - ✅ `DeleteAttributes` 🟢 4/4 parameters – `DeleteAttributesComponent`
