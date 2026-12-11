@@ -50,7 +50,7 @@ DISCORD = 'https://discord.gg/NAnSennmpY'
 # The pages, in the order an AI should read them, with the section of llms.txt each goes in.
 # Pages drawn by script from live data (the coverage checklists) point to that data instead.
 PAGES = [
-    ('', 'Docs'), ('start/', 'Docs'), ('docs/', 'Docs'), ('scripts/', 'Docs'), ('scripts/share/', 'Docs'),
+    ('', 'Docs'), ('start/', 'Docs'), ('help/', 'Docs'), ('docs/', 'Docs'), ('scripts/', 'Docs'), ('scripts/share/', 'Docs'),
     ('grasshopper/', 'Docs'), ('ai/', 'Docs'), ('mcp/', 'Docs'), ('tutorials/', 'Docs'),
     ('community/', 'Project'), ('roadmap/', 'Project'), ('test/', 'Project'), ('downloads/', 'Project'), ('about/', 'Project'),
 ]

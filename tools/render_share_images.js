@@ -44,6 +44,7 @@ const CARDS = {
     'scripts': ['scripts/', 'figure.ui-ba', { index: 1, scale: 4, style: 'display:flex;align-items:center;gap:20px;width:max-content;max-width:none' }],
     'share-a-script': ['scripts/share/', '.ui-frame'],
     'start': ['start/', '.ui-frame'],
+    'help': ['help/', '.ui-frame'],
     'test': ['test/', '.ui-frame'],
     'tutorials': ['tutorials/', '.ui-draw', { index: 2 }],
     'ai': ['ai/', 'main .two'],
