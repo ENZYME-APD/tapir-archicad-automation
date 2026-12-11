@@ -45,6 +45,12 @@
         "解压安装程序后在终端中运行",
     "Installers of releases after 2.2.0 download nothing for an Archicad whose Tapir is up to date; earlier ones download the Add-On every time they run. Fetching the installer counts too, so run it only for a new release: once a day, ask <code>api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest</code> for its <code>tag_name</code> and compare it with the version you installed. Never fetch the files on a timer to see whether they changed: every fetch counts as a download.":
         "2.2.0 之后版本的安装程序不会为 Tapir 已是最新的 Archicad 下载任何内容；更早的安装程序每次运行都会下载 Add-On。下载安装程序本身也会被计数，因此只在有新版本时运行：每天向 <code>api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest</code> 查询一次其 <code>tag_name</code>，并与已安装的版本比较。切勿定时下载这些文件来查看是否有变化：每次获取都会被计为一次下载。",
+    "Or let a script do it: <a href=\"office/tapir-office-update.ps1\" download=\"\">tapir-office-update.ps1</a> for Windows and <a href=\"office/tapir-office-update.sh\" download=\"\">tapir-office-update.sh</a> for macOS download the installer only when a new release is out, wait while Archicad is open and try a failed install again the next day, so they may run as often as you like.":
+        "也可以交给脚本完成：适用于 Windows 的 <a href=\"office/tapir-office-update.ps1\" download=\"\">tapir-office-update.ps1</a> 和适用于 macOS 的 <a href=\"office/tapir-office-update.sh\" download=\"\">tapir-office-update.sh</a> 只在有新版本发布时才下载安装程序，在 Archicad 打开期间等待，安装失败则最早于第二天再试，因此可以随意多次运行。",
+    "Run as administrator in PowerShell":
+        "以管理员身份在 PowerShell 中运行",
+    "Run in Terminal":
+        "在终端中运行",
     "Every option, and how to let your deployment decide when users update, is in the <a href=\"https://github.com/ENZYME-APD/tapir-archicad-automation#installing-for-a-whole-office\">README</a>.":
         "所有选项，以及如何由您的部署决定用户何时更新，请见 <a href=\"https://github.com/ENZYME-APD/tapir-archicad-automation#installing-for-a-whole-office\">README</a>。",
     "Downloads in numbers":

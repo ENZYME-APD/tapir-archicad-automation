@@ -52,6 +52,20 @@ sudo TapirInstaller.app/Contents/MacOS/TapirInstaller --console --allUsers --ver
 
 Installers of releases after 2.2.0 download nothing for an Archicad whose Tapir is up to date; earlier ones download the Add-On every time they run. Fetching the installer counts too, so run it only for a new release: once a day, ask `api.github.com/repos/ENZYME-APD/tapir-archicad-automation/releases/latest` for its `tag_name` and compare it with the version you installed. Never fetch the files on a timer to see whether they changed: every fetch counts as a download.
 
+Or let a script do it: [tapir-office-update.ps1](https://archicad-api.com/downloads/office/tapir-office-update.ps1) for Windows and [tapir-office-update.sh](https://archicad-api.com/downloads/office/tapir-office-update.sh) for macOS download the installer only when a new release is out, wait while Archicad is open and try a failed install again the next day, so they may run as often as you like.
+
+Run as administrator in PowerShellWindows
+
+```
+powershell -ExecutionPolicy Bypass -File tapir-office-update.ps1 -Versions 28,29
+```
+
+Run in TerminalmacOS
+
+```
+sudo bash tapir-office-update.sh --versions 28,29
+```
+
 Every option, and how to let your deployment decide when users update, is in the [README](https://github.com/ENZYME-APD/tapir-archicad-automation#installing-for-a-whole-office).
 
 Get started
