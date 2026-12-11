@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-10T18:03:59Z",
+ "generatedAt": "2026-12-11T13:48:03Z",
  "months": [
   {
    "month": "2022-07",
@@ -420,7 +420,7 @@
   },
   {
    "month": "2026-11",
-   "commits": 351,
+   "commits": 352,
    "issuesOpened": 529,
    "pullRequestsMerged": 1071,
    "discordMembers": 710,
@@ -428,14 +428,14 @@
   }
  ],
  "totals": {
-  "commits": 1800,
-  "discordMessages": 13142,
-  "discordMembers": 734,
+  "commits": 1802,
+  "discordMessages": 13172,
+  "discordMembers": 741,
   "discordMembersChange": {
    "diff": 85,
    "days": 30
   },
-  "participants": 607
+  "participants": 616
  },
  "topContributors": [
   {
@@ -512,12 +512,12 @@
    "parts": [
     "automation",
     "tests",
-    "addon",
-    "website"
+    "website",
+    "addon"
    ],
-   "assisted": 71,
+   "assisted": 72,
    "pulls": {
-    "count": 294,
+    "count": 301,
     "largest": [
      {
       "number": 3555,
@@ -770,7 +770,7 @@
   {
    "name": "SzamosiMate",
    "login": "SzamosiMate",
-   "commits": 125,
+   "commits": 127,
    "reports": 6,
    "tests": 0,
    "since": "2025-04",
@@ -791,7 +791,7 @@
     "scripts"
    ],
    "pulls": {
-    "count": 50,
+    "count": 51,
     "largest": [
      {
       "number": 1557,
@@ -1892,6 +1892,10 @@
   {
    "date": "2026-12-10",
    "members": 734
+  },
+  {
+   "date": "2026-12-11",
+   "members": 741
   }
  ]
 }

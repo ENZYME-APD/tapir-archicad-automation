@@ -1,10 +1,10 @@
 {
  "version": 1,
- "generatedAt": "2026-12-10T18:04:37Z",
+ "generatedAt": "2026-12-11T13:48:28Z",
  "totals": {
-  "people": 59,
-  "places": 52,
-  "countries": 32
+  "people": 62,
+  "places": 54,
+  "countries": 33
  },
  "places": [
   {
@@ -31,6 +31,15 @@
    "lat": 47.5,
    "lon": 19.04,
    "people": 2
+  },
+  {
+   "name": "France",
+   "country": "France",
+   "countryCode": "FR",
+   "lat": 46.6,
+   "lon": 1.89,
+   "people": 2,
+   "countryOnly": true
   },
   {
    "name": "Hawaii",
@@ -282,6 +291,15 @@
    "people": 1
   },
   {
+   "name": "Poland",
+   "country": "Poland",
+   "countryCode": "PL",
+   "lat": 52.22,
+   "lon": 19.13,
+   "people": 1,
+   "countryOnly": true
+  },
+  {
    "name": "Pontevedra",
    "country": "Spain",
    "countryCode": "ES",
@@ -472,6 +490,11 @@
    "people": 3
   },
   {
+   "name": "Poland",
+   "code": "PL",
+   "people": 3
+  },
+  {
    "name": "Brazil",
    "code": "BR",
    "people": 2
@@ -479,6 +502,11 @@
   {
    "name": "Finland",
    "code": "FI",
+   "people": 2
+  },
+  {
+   "name": "France",
+   "code": "FR",
    "people": 2
   },
   {
@@ -499,11 +527,6 @@
   {
    "name": "New Zealand",
    "code": "NZ",
-   "people": 2
-  },
-  {
-   "name": "Poland",
-   "code": "PL",
    "people": 2
   },
   {
@@ -689,6 +712,14 @@
    "lat": 60.2,
    "lon": 24.66,
    "kind": "settlement"
+  },
+  "france": {
+   "name": "France",
+   "country": "France",
+   "countryCode": "FR",
+   "lat": 46.6,
+   "lon": 1.89,
+   "kind": "country"
   },
   "fürth, germany": {
    "name": "Fürth",
@@ -887,6 +918,14 @@
    "lat": 42.44,
    "lon": 19.26,
    "kind": "settlement"
+  },
+  "poland": {
+   "name": "Poland",
+   "country": "Poland",
+   "countryCode": "PL",
+   "lat": 52.22,
+   "lon": 19.13,
+   "kind": "country"
   },
   "pontevedra": {
    "name": "Pontevedra",
