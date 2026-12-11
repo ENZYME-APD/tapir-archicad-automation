@@ -494,6 +494,13 @@ python test_examples.py
   attributes, favorites and classification systems read from Archicad. So name an input after its key
   (`FloorIndex`, `BuildingMaterialGuids`, `ReferenceLineLocations`), and its list comes by itself.
 
+- **Pass-through output:** a component whose name says it changes elements (`Set…`, `Modify…`, `Move…`,
+  `Rotate…`, `Apply…`, … in `Component.ChangesElements`) and that takes `ElementGuids`, `Elements` or
+  `ElementGuid` but gives none back gets a last output of the same name, which hands those elements on
+  unchanged (`Component.AddPassThroughOutput`, filled in `AfterSolveInstance`), so such components chain and run
+  in order. `Component.Read` reads a definition's outputs by their saved names, so one saved before an output
+  was added opens without Grasshopper's "Output parameter chunk is missing" message.
+
 ### Naming from the Archicad GUI
 
 Every Grasshopper component uses the names a user sees in Archicad, not the API names.

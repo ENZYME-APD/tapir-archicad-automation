@@ -25,6 +25,8 @@
         'किन Tapir कमांड का component है, और हर एक कौन-सी settings cover करता है, यह <a href="../gh-coverage/">Grasshopper कवरेज</a> पेज पर है।',
     'An input that takes a story, a layer, an attribute, a favorite or one of a few fixed words can get a drop-down to pick from: right-click the component and choose <strong>Add options lists</strong>. The lists of the project are read from Archicad; right-click a list to read it again.':
         'जो input कोई story, layer, attribute, favorite या कुछ तय शब्दों में से एक लेता है, उसे चुनने के लिए एक drop-down मिल सकता है: component पर right-click करें और <strong>Add options lists</strong> चुनें। Project की lists Archicad से पढ़ी जाती हैं; किसी list पर right-click करके उसे फिर से पढ़ें।',
+    'A component that changes elements, such as MoveElements or SetClassifications, hands the elements it got on in its last output. Wire that into the next component that changes them: Grasshopper then runs the two in that order.':
+        'जो component elements बदलता है, जैसे MoveElements या SetClassifications, वह मिले हुए elements को अपने आख़िरी output से आगे देता है। उसे अगले component से जोड़ें जो उन्हें बदलता है: तब Grasshopper दोनों को इसी क्रम में चलाता है।',
 
     // Tool components
     'Tool components': 'Tool के components',

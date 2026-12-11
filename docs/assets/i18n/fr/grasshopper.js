@@ -25,6 +25,8 @@
         'Les commandes Tapir qui ont un composant, et les paramètres que couvre chacun, sont sur la page <a href="../gh-coverage/">Couverture Grasshopper</a>.',
     'An input that takes a story, a layer, an attribute, a favorite or one of a few fixed words can get a drop-down to pick from: right-click the component and choose <strong>Add options lists</strong>. The lists of the project are read from Archicad; right-click a list to read it again.':
         'Une entrée qui attend un étage, un calque, un attribut, un favori ou l’un de quelques mots fixes peut recevoir une liste déroulante : cliquez avec le bouton droit sur le composant et choisissez <strong>Add options lists</strong>. Les listes du projet sont lues dans Archicad ; un clic droit sur une liste la relit.',
+    'A component that changes elements, such as MoveElements or SetClassifications, hands the elements it got on in its last output. Wire that into the next component that changes them: Grasshopper then runs the two in that order.':
+        'Un composant qui modifie des éléments, comme MoveElements ou SetClassifications, transmet les éléments reçus par sa dernière sortie. Reliez-la au composant suivant qui les modifie : Grasshopper exécute alors les deux dans cet ordre.',
 
     // Tool components
     'Tool components': 'Composants d\'outil',
