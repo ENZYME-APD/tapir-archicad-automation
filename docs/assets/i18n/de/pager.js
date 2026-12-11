@@ -1,6 +1,12 @@
 /* Deutsch: the Pager page (pager/index.html), with the texts its script writes
    (pager.js: TapirI18n.t). The page names come from the footer's translations in common.js. See ../README.md. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
+    'Links to the picked page':
+        'Verlinkt auf die gewählte Seite',
+    'The picked page links to it':
+        'Die gewählte Seite verlinkt darauf',
+    'Close':
+        'Schließen',
     'Which pages of this website are hard to reach, and where a link to them would fit. This page reads the other pages each time it opens, so it is never out of date.':
         'Welche Seiten dieser Website schwer zu erreichen sind und wo ein Link zu ihnen passen würde. Diese Seite liest die anderen Seiten bei jedem Öffnen, ist also nie veraltet.',
     'Pages whose text links to no other page':
@@ -11,8 +17,8 @@
         'Diese als <em>Nächstes verlinken.</em>',
     'The pages readers have the hardest time reaching, and the pages that leave them nowhere to go, the most urgent first. Each comes with the pages where a link would fit best: a sentence there that leads on, where a reader would look for it, does more than another line in a list.':
         'Die Seiten, die Leser am schwersten erreichen, und die Seiten, von denen aus sie nirgendwohin weiterkommen, die dringendsten zuerst. Zu jeder stehen die Seiten, auf denen ein Link am besten passt: Ein Satz dort, der weiterführt und in dem ein Leser ihn suchen würde, bringt mehr als eine weitere Zeile in einer Liste.',
-    'Each page sits under the section of the header it belongs to. The number on it is how many other pages link to it in their text. Point at a page to see the links into it and out of it.':
-        'Jede Seite steht unter dem Bereich der Kopfzeile, zu dem sie gehört. Die Zahl darauf sagt, wie viele andere Seiten in ihrem Text auf sie verlinken. Zeigen Sie auf eine Seite, um die Links zu ihr und von ihr zu sehen.',
+    'Each page sits under the section of the header it belongs to. The number on it is how many other pages link to it in their text. Point at a page, or tap it, to see the links into it and out of it.':
+        'Jede Seite steht unter dem Bereich der Kopfzeile, zu dem sie gehört. Die Zahl darauf sagt, wie viele andere Seiten in ihrem Text auf sie verlinken. Zeigen Sie auf eine Seite oder tippen Sie sie an, um die Links zu ihr und von ihr zu sehen.',
     'Links to no other page':
         'Verlinkt auf keine andere Seite',
     'Every page, the hardest to find at the top, with the pages that link to it and how many pages it links to.':

@@ -1,6 +1,12 @@
 /* हिन्दी: the Pager page (pager/index.html), with the texts its script writes
    (pager.js: TapirI18n.t). The page names come from the footer's translations in common.js. See ../README.md. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
+    'Links to the picked page':
+        'चुने गए पेज को link करता है',
+    'The picked page links to it':
+        'चुना गया पेज इसे link करता है',
+    'Close':
+        'बंद करें',
     'Which pages of this website are hard to reach, and where a link to them would fit. This page reads the other pages each time it opens, so it is never out of date.':
         'इस website के कौन से पेज तक पहुँचना मुश्किल है, और उनका link कहाँ ठीक बैठेगा। यह पेज हर बार खुलने पर बाकी पेज पढ़ता है, इसलिए कभी पुराना नहीं होता।',
     'Pages whose text links to no other page':
@@ -11,8 +17,8 @@
         'इन्हें <em>आगे link करें।</em>',
     'The pages readers have the hardest time reaching, and the pages that leave them nowhere to go, the most urgent first. Each comes with the pages where a link would fit best: a sentence there that leads on, where a reader would look for it, does more than another line in a list.':
         'वे पेज जिन तक पाठक सबसे मुश्किल से पहुँचते हैं, और वे पेज जिनसे वे कहीं आगे नहीं जा पाते, सबसे ज़रूरी पहले। हर एक के साथ वे पेज हैं जहाँ link सबसे अच्छा बैठेगा: वहाँ आगे ले जाने वाला एक वाक्य, जहाँ पाठक उसे ढूँढेगा, सूची में एक और पंक्ति से ज़्यादा काम करता है।',
-    'Each page sits under the section of the header it belongs to. The number on it is how many other pages link to it in their text. Point at a page to see the links into it and out of it.':
-        'हर पेज header के उस section के नीचे है जिसका वह हिस्सा है। उस पर लिखी संख्या बताती है कि कितने दूसरे पेज अपने text में उसे link करते हैं। किसी पेज पर pointer ले जाएँ, तो उस तक आने वाले और उससे जाने वाले links दिखेंगे।',
+    'Each page sits under the section of the header it belongs to. The number on it is how many other pages link to it in their text. Point at a page, or tap it, to see the links into it and out of it.':
+        'हर पेज header के उस section के नीचे है जिसका वह हिस्सा है। उस पर लिखी संख्या बताती है कि कितने दूसरे पेज अपने text में उसे link करते हैं। किसी पेज पर pointer ले जाएँ या उसे tap करें, तो उस तक आने वाले और उससे जाने वाले links दिखेंगे।',
     'Links to no other page':
         'किसी और पेज को link नहीं करता',
     'Every page, the hardest to find at the top, with the pages that link to it and how many pages it links to.':

@@ -1,6 +1,12 @@
 /* 中文: the Pager page (pager/index.html), with the texts its script writes
    (pager.js: TapirI18n.t). The page names come from the footer's translations in common.js. See ../README.md. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
+    'Links to the picked page':
+        '链接到所选页面',
+    'The picked page links to it':
+        '所选页面链接到它',
+    'Close':
+        '关闭',
     'Which pages of this website are hard to reach, and where a link to them would fit. This page reads the other pages each time it opens, so it is never out of date.':
         '本网站哪些页面难以到达，以及指向它们的链接放在哪里合适。本页每次打开都会读取其他页面，因此从不过时。',
     'Pages whose text links to no other page':
@@ -11,8 +17,8 @@
         '接下来<em>链接这些。</em>',
     'The pages readers have the hardest time reaching, and the pages that leave them nowhere to go, the most urgent first. Each comes with the pages where a link would fit best: a sentence there that leads on, where a reader would look for it, does more than another line in a list.':
         '读者最难到达的页面，以及让读者无路可走的页面，最紧急的排在前面。每个页面都附有最适合放链接的页面：在那里读者会寻找的地方写一句引向它的话，比在列表里多加一行更有用。',
-    'Each page sits under the section of the header it belongs to. The number on it is how many other pages link to it in their text. Point at a page to see the links into it and out of it.':
-        '每个页面都位于它所属的页眉栏目之下。上面的数字表示有多少其他页面在正文中链接到它。将指针移到一个页面上，查看链接到它和从它链出的链接。',
+    'Each page sits under the section of the header it belongs to. The number on it is how many other pages link to it in their text. Point at a page, or tap it, to see the links into it and out of it.':
+        '每个页面都位于它所属的页眉栏目之下。上面的数字表示有多少其他页面在正文中链接到它。将指针移到一个页面上或点按它，查看链接到它和从它链出的链接。',
     'Links to no other page':
         '没有链接到其他页面',
     'Every page, the hardest to find at the top, with the pages that link to it and how many pages it links to.':
