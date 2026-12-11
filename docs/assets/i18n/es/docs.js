@@ -117,6 +117,5 @@
     'Looking for macros?': '¿Busca macros?',
     // links between the pages (website link map)
     'When Tapir does not load': 'Cuando Tapir no se carga',
-    'Looking for a page of this website? <a href="../page-links/">Page links</a> shows every page, and the pages that lead to it.':
-        '¿Buscas una página de este sitio? <a href="../page-links/">Enlaces entre páginas</a> muestra cada página y las páginas que llevan a ella.'
+    'Looking for a page of this website? <a href="../pager/">Pager</a> shows every page, and the pages that lead to it.': '¿Buscas una página de este sitio? <a href="../pager/">Pager</a> muestra cada página y las páginas que llevan a ella.'
 });

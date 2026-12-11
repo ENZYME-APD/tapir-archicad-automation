@@ -120,7 +120,7 @@ Where to check
 | Can a command change this setting of an element? | [Field coverage](https://archicad-api.com/field-coverage/): the settings of each element type, and which a command has a key for. |
 | Is there a Grasshopper component for this command? | [Grasshopper coverage](https://archicad-api.com/gh-coverage/): which commands have a component, and which inputs each component still lacks. |
 
-Looking for a page of this website? [Page links](https://archicad-api.com/page-links/) shows every page, and the pages that lead to it.
+Looking for a page of this website? [Pager](https://archicad-api.com/pager/) shows every page, and the pages that lead to it.
 
 ## How it *works.*
 

@@ -16,8 +16,8 @@ request that changes what it describes. This checks what a script can compare:
 
 - The links between the website's pages: every page (an index.html under docs/, not the home page
   or the 404 page) is linked from the text of at least one other page, not only from the header
-  or the footer, which are the same on every page, so a reader finds it. The Page links page
-  (docs/page-links/, page-links.js) counts the links the same way and shows them all.
+  or the footer, which are the same on every page, so a reader finds it. Pager
+  (docs/pager/, pager.js) counts the links the same way and shows them all.
 
 - The lines contributors write about their own work for the Community page
   (docs/community/profiles.json): each GitHub login has at most three lines of plain text, one
@@ -156,7 +156,7 @@ def check_links (pages, commands, components, groups=()):
 
 
 SITE = 'https://archicad-api.com/'
-# Links in these parts of a page do not count: they are the same on every page (as in page-links.js).
+# Links in these parts of a page do not count: they are the same on every page (as in pager.js).
 SHARED_PARTS = ('site-header', 'site-footer', 'crumb')
 # The pages no link needs to lead to.
 NOT_LINKED = ('', '404.html')
@@ -190,7 +190,7 @@ class TextLinks (html.parser.HTMLParser):
 
 def page_of (href, base):
     """The page a link leads to, as a path from the site's root ('' for the home page), or None for a
-    link to a file, another site or the same page's anchors (as pageOf in page-links.js)."""
+    link to a file, another site or the same page's anchors (as pageOf in pager.js)."""
     url = urllib.parse.urlsplit (urllib.parse.urljoin (base, href))
     if url.scheme not in ('http', 'https') or url.netloc != urllib.parse.urlsplit (SITE).netloc:
         return None
@@ -234,7 +234,7 @@ def check_page_links (pages):
             name = 'docs/' + (path + 'index.html' if path.endswith ('/') else path)
             errors.append (f'{name}: no other page links to it in its text, only the header or the footer, so readers '
                            'hardly find it. Add a link to it in a sentence of a page that leads there (and translate '
-                           'the sentence); https://archicad-api.com/page-links/ shows which pages link where.')
+                           'the sentence); https://archicad-api.com/pager/ (Pager) shows which pages link where.')
     return errors
 
 

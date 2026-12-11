@@ -1,5 +1,5 @@
-/* 中文: the Page links page (page-links/index.html), with the texts its script writes
-   (page-links.js: TapirI18n.t). The page names come from the footer's translations in common.js. See ../README.md. */
+/* 中文: the Pager page (pager/index.html), with the texts its script writes
+   (pager.js: TapirI18n.t). The page names come from the footer's translations in common.js. See ../README.md. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     'Which pages of this website are hard to reach, and where a link to them would fit. This page reads the other pages each time it opens, so it is never out of date.':
         '本网站哪些页面难以到达，以及指向它们的链接放在哪里合适。本页每次打开都会读取其他页面，因此从不过时。',
@@ -49,11 +49,10 @@
         '在地图上显示',
     'Point at a page on the map to see its links, or pick it to keep them.':
         '将指针移到地图上的页面上查看它的链接，或选择它以保持显示。',
-    'How the pages of this website link to each other | Tapir': '本网站各页面如何互相链接 | Tapir',
-    'Which page of the Tapir website links to which, read from the pages themselves each time it opens, so pages that are hard to find stand out.':
-        'Tapir 网站的哪个页面链接到哪个页面，每次打开时都直接从页面本身读取，让难以找到的页面一目了然。',
-    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Page links': '<a href="../">Tapir</a> / <a href="../docs/">文档</a> / 页面链接',
-    'How the pages <em>link.</em>': '页面如何<em>互相链接。</em>',
+    'Pager: which pages of this website are hard to reach | Tapir': 'Pager：本网站哪些页面难以到达 | Tapir',
+    'Pager reads every page of the Tapir website each time it opens and shows which pages are hard to reach, which lead nowhere, and where a link to them would fit.': 'Pager 每次打开都会读取 Tapir 网站的每个页面，显示哪些页面难以到达、哪些页面无路可走，以及指向它们的链接放在哪里合适。',
+    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Pager': '<a href="../">Tapir</a> / <a href="../docs/">文档</a> / Pager',
+    'The <em>Pager.</em>': '<em>Pager。</em>',
     'At a glance': '概览',
     'Pages': '页面',
     'Pages no other page links to': '没有其他页面链接到的页面',

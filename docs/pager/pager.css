@@ -1,5 +1,5 @@
-/* The Page links page (/page-links/): the legend, the map and its detail panel, and the table's counts.
-   page-links.js draws the map as an SVG: one column per section of the header, a rectangle per page
+/* Pager (/pager/): what to fix, the legend, the map and its detail panel, and the table's counts.
+   pager.js draws the map as an SVG: one column per section of the header, a rectangle per page
    (.pl-node, .none when no other page links to it, .one when one page does, .nav when the header links to
    it, .dead with a bar on its right, .pl-dead, when its text links to no other page) and a curve per link
    (.pl-edge, shown only as .in and .out of the page pointed at or picked, .lit). Above it, .pl-todo lists

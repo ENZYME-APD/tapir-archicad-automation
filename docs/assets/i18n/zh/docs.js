@@ -117,6 +117,5 @@
     'Looking for macros?': '在找宏？',
     // links between the pages (website link map)
     'When Tapir does not load': 'Tapir 无法加载时',
-    'Looking for a page of this website? <a href="../page-links/">Page links</a> shows every page, and the pages that lead to it.':
-        '在找本网站的某个页面？<a href="../page-links/">页面链接</a>列出了每个页面，以及通往它的页面。'
+    'Looking for a page of this website? <a href="../pager/">Pager</a> shows every page, and the pages that lead to it.': '在找本网站的某个页面？<a href="../pager/">Pager</a>列出了每个页面，以及通往它的页面。'
 });

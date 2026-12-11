@@ -1,5 +1,5 @@
-/* Español: the Page links page (page-links/index.html), with the texts its script writes
-   (page-links.js: TapirI18n.t). The page names come from the footer's translations in common.js. See ../README.md. */
+/* Español: the Pager page (pager/index.html), with the texts its script writes
+   (pager.js: TapirI18n.t). The page names come from the footer's translations in common.js. See ../README.md. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
     'Which pages of this website are hard to reach, and where a link to them would fit. This page reads the other pages each time it opens, so it is never out of date.':
         'Qué páginas de este sitio son difíciles de alcanzar, y dónde encajaría un enlace a ellas. Esta página lee las demás cada vez que se abre, así que nunca está desactualizada.',
@@ -49,11 +49,10 @@
         'Mostrar en el mapa',
     'Point at a page on the map to see its links, or pick it to keep them.':
         'Señala una página del mapa para ver sus enlaces, o elígela para que se queden.',
-    'How the pages of this website link to each other | Tapir': 'Cómo se enlazan las páginas de este sitio | Tapir',
-    'Which page of the Tapir website links to which, read from the pages themselves each time it opens, so pages that are hard to find stand out.':
-        'Qué página del sitio de Tapir enlaza a cuál, leído de las propias páginas cada vez que se abre, para que destaquen las páginas difíciles de encontrar.',
-    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Page links': '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Enlaces entre páginas',
-    'How the pages <em>link.</em>': 'Cómo se <em>enlazan las páginas.</em>',
+    'Pager: which pages of this website are hard to reach | Tapir': 'Pager: qué páginas de este sitio son difíciles de alcanzar | Tapir',
+    'Pager reads every page of the Tapir website each time it opens and shows which pages are hard to reach, which lead nowhere, and where a link to them would fit.': 'Pager lee cada página del sitio de Tapir cada vez que se abre y muestra qué páginas son difíciles de alcanzar, cuáles no llevan a ninguna parte y dónde encajaría un enlace a ellas.',
+    '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Pager': '<a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Pager',
+    'The <em>Pager.</em>': 'El <em>Pager.</em>',
     'At a glance': 'De un vistazo',
     'Pages': 'Páginas',
     'Pages no other page links to': 'Páginas a las que no enlaza ninguna otra',

@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" data-copy="Copy" data-copied="Copied" data-i18n-pages="pagelinks">
+<html lang="en" data-copy="Copy" data-copied="Copied" data-i18n-pages="pager">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n>How the pages of this website link to each other | Tapir</title>
-<meta name="description" data-i18n-attrs="content" content="Which page of the Tapir website links to which, read from the pages themselves each time it opens, so pages that are hard to find stand out.">
-<link rel="canonical" href="https://archicad-api.com/page-links/">
+<title data-i18n>Pager: which pages of this website are hard to reach | Tapir</title>
+<meta name="description" data-i18n-attrs="content" content="Pager reads every page of the Tapir website each time it opens and shows which pages are hard to reach, which lead nowhere, and where a link to them would fit.">
+<link rel="canonical" href="https://archicad-api.com/pager/">
 <!-- search engines: the page's place in the site, as the crumb above its heading shows it -->
 <script type="application/ld+json">
 {
@@ -14,17 +14,17 @@
     "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "Tapir", "item": "https://archicad-api.com/" },
         { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://archicad-api.com/docs/" },
-        { "@type": "ListItem", "position": 3, "name": "Page links", "item": "https://archicad-api.com/page-links/" }
+        { "@type": "ListItem", "position": 3, "name": "Pager", "item": "https://archicad-api.com/pager/" }
     ]
 }
 </script>
 <!-- link-preview: the preview of a link to this page shared on Discord, WhatsApp and the like -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tapir">
-<meta property="og:title" content="How the pages of this website link to each other | Tapir">
-<meta property="og:description" content="Which page of the Tapir website links to which, read from the pages themselves each time it opens, so pages that are hard to find stand out.">
-<meta property="og:url" content="https://archicad-api.com/page-links/">
-<meta property="og:image" content="https://archicad-api.com/assets/share/page-links.png">
+<meta property="og:title" content="Pager: which pages of this website are hard to reach | Tapir">
+<meta property="og:description" content="Pager reads every page of the Tapir website each time it opens and shows which pages are hard to reach, which lead nowhere, and where a link to them would fit.">
+<meta property="og:url" content="https://archicad-api.com/pager/">
+<meta property="og:image" content="https://archicad-api.com/assets/share/pager.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" data-i18n-attrs="content" content="Tapir: Automation for Archicad">
@@ -43,8 +43,8 @@
 <link rel="stylesheet" href="../assets/motion.css"><script src="../assets/motion.js" defer></script>
 <script>try { if ((!sessionStorage.getItem ('tapir-splash') || /[?&]splash/.test (location.search)) && !/nomotion/.test (location.search + location.hash) && 'IntersectionObserver' in window && !matchMedia ('(prefers-reduced-motion: reduce)').matches) { var h = document.documentElement; h.classList.add ('m-splash'); var f = function () { h.classList.add ('m-font'); }; setTimeout (f, 2500); if (document.fonts && document.fonts.load) { var g = function () { var y = h.getAttribute ('data-font'); if (y === 'system') { f (); return; } document.fonts.load (y === 'readable' ? '700 56px "Atkinson Hyperlegible"' : '700 56px Inter').then (f, f); }, k = document.getElementById ('font-readable'); if (k && !k.sheet) { k.addEventListener ('load', g); k.addEventListener ('error', f); } else g (); } else f (); } } catch (e) {}</script>
 <!-- /site-assets -->
-<link rel="stylesheet" href="page-links.css">
-<script src="page-links.js" defer></script>
+<link rel="stylesheet" href="pager.css">
+<script src="pager.js" defer></script>
 </head>
 <body>
 <!-- site-header -->
@@ -71,8 +71,8 @@
 <main id="main">
     <div class="page-head">
         <div class="wrap">
-            <p class="crumb" data-i18n><a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Page links</p>
-            <h1 data-i18n>How the pages <em>link.</em></h1>
+            <p class="crumb" data-i18n><a href="../">Tapir</a> / <a href="../docs/">Docs</a> / Pager</p>
+            <h1 data-i18n>The <em>Pager.</em></h1>
             <p data-i18n>Which pages of this website are hard to reach, and where a link to them would fit. This page reads the other pages each time it opens, so it is never out of date.</p>
         </div>
     </div>
@@ -188,7 +188,7 @@
                     <li><a href="../gh-coverage/">Grasshopper coverage</a></li>
                     <li><a href="../field-coverage/">Field coverage</a></li>
                     <li><a href="../limits/">API limits</a></li>
-                    <li><a href="../page-links/">Page links</a></li>
+                    <li><a href="../pager/">Pager</a></li>
                 </ul>
             </div>
             <div>

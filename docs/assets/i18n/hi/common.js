@@ -55,7 +55,6 @@
     'API coverage': 'API कवरेज',
     'Grasshopper coverage': 'Grasshopper कवरेज',
     'API limits': 'API की सीमाएँ',
-    'Page links': 'पेज लिंक',
     'Tutorials': 'ट्यूटोरियल',
     'How fixes happen': 'बग कैसे ठीक होते हैं',
     'Roadmap': 'रोडमैप',
