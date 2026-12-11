@@ -1,8 +1,12 @@
+using Grasshopper.Kernel;
 using System;
 using System.Collections.Generic;
 
 namespace TapirGrasshopperPlugin.Components.ElementsComponents
 {
+    // Replaced by the Columns tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class CreateColumnsComponent : CreateElementsComponentBase
     {
         public override string CommandName => "CreateColumns";
@@ -10,12 +14,15 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         public CreateColumnsComponent()
             : base(
                 "CreateColumns",
+                "Replaced by the Columns component. " +
                 "Create Column elements based on the given parameters. " +
                 "Unlinked width and depth can be given through the AdditionalSettings input " +
                 "(isWidthAndHeightLinked).",
                 GroupNames.ElementCreation)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override string ArrayKey => "columnsData";
 

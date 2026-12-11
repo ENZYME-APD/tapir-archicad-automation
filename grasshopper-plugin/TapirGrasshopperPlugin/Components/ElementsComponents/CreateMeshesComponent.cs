@@ -1,8 +1,12 @@
+using Grasshopper.Kernel;
 using System;
 using System.Collections.Generic;
 
 namespace TapirGrasshopperPlugin.Components.ElementsComponents
 {
+    // Replaced by the Meshes tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class CreateMeshesComponent : CreateElementsComponentBase
     {
         public override string CommandName => "CreateMeshes";
@@ -10,12 +14,15 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         public CreateMeshesComponent()
             : base(
                 "CreateMeshes",
+                "Replaced by the Meshes component. " +
                 "Create Mesh elements based on the given parameters. " +
                 "Holes, arcs and sublines can be given through the AdditionalSettings input " +
                 "(polygonArcs, holes, sublines).",
                 GroupNames.ElementCreation)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override string ArrayKey => "meshesData";
 

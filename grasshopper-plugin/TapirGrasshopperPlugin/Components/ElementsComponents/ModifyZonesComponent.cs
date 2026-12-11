@@ -1,3 +1,4 @@
+using Grasshopper.Kernel;
 using System;
 using System.Collections.Generic;
 using TapirGrasshopperPlugin.Types.ToolSettings;
@@ -7,6 +8,9 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
     // The inputs of the Zone settings are named after the labels of the Zone
     // Settings dialog (ToolSettings/Zone.json); a setting without a label
     // there keeps its API name.
+    // Replaced by the Zones tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class ModifyZonesComponent : ModifyElementsComponentBase
     {
         public override string CommandName => "ModifyZones";
@@ -14,12 +18,15 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         public ModifyZonesComponent()
             : base(
                 "ModifyZones",
+                "Replaced by the Zones component. " +
                 "Modify Zone elements: name, number, category, zone stamp, height, base offset, top link and " +
                 "floor thickness. Only the connected optional inputs are changed on the elements; the " +
                 "polygon is kept.",
                 GroupNames.ElementModification)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override string ArrayKey => "zonesWithDetails";
 
