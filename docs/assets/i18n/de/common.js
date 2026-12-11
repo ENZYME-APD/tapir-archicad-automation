@@ -3,6 +3,7 @@
     'Skip to content': 'Zum Inhalt springen',
     'Site': 'Website',
     'Get started': 'Loslegen',
+    'Troubleshooting': 'Fehlerbehebung',
     'Docs': 'Doku',
     'Scripts': 'Skripte',
     'In Archicad': 'In Archicad',
