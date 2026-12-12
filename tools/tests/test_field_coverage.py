@@ -101,6 +101,21 @@ class FieldCoverageTest (unittest.TestCase):
             ''')
         self.assertEqual (status[('API_WallType', 'contPen')], 'key, written')
 
+    def test_mask_macro_names_the_field_of_each_use (self):
+        status = self.run_on ('''
+            void Apply (API_Element* mask)
+            {
+            #define ROOF_MASK_SET(fieldPath) \\
+                if (mask != nullptr) { \\
+                    ACAPI_ELEMENT_MASK_SET (*mask, API_RoofType, shellBase.fieldPath); \\
+                }
+                ROOF_MASK_SET (pen)
+            #undef ROOF_MASK_SET
+            }
+            ''')
+        self.assertEqual (status[('API_RoofType', 'shellBase.pen')], 'key, written')
+        self.assertEqual (status[('API_RoofType', 'shellBase.buildingMaterial')], 'generic only')
+
     def test_comparison_and_comments_are_not_writes (self):
         status = self.run_on ('''
             bool Same (const API_Element& element, double t)

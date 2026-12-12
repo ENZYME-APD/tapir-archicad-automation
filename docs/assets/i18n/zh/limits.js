@@ -111,6 +111,10 @@
         '设置标签的优化位置、符号标签的“use text pen as uniform pen”，或垂直的文字方向',
     'Set the text direction (parallel, horizontal, vertical or a custom angle) with textWay in <a href="../archicad-addon/#CreateLabels">CreateLabels</a> and <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a>. When the symbol label’s library part has a parameter for the other two, set it with <a href="../archicad-addon/#SetGDLParametersOfElements">SetGDLParametersOfElements</a>; otherwise set them in the Label tool settings or a favorite, and create the labels with favoriteName.':
         '用 <a href="../archicad-addon/#CreateLabels">CreateLabels</a> 和 <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a> 中的 textWay 设置文字方向（平行、水平、垂直或自定义角度）。如果符号标签的库部件有对应另外两项的参数，请用 <a href="../archicad-addon/#SetGDLParametersOfElements">SetGDLParametersOfElements</a> 设置；否则请在标签工具设置或某个收藏中设置，并用 favoriteName 创建标签。',
+    'Set the offset of a Symbol label’s symbol, link it to another home story, turn its All Relevant Stories off again, or switch its light on':
+        '设置符号标签的符号偏移、将其链接到另一个主楼层、再次关闭其“所有相关楼层”，或打开其灯光',
+    'Set the symbol’s mirroring, angle, level, size, fixed hotspot, fixed angle and the stories it is shown on with symbolStyle in <a href="../archicad-addon/#CreateLabels">CreateLabels</a> and <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a>, and the offset and the home story in the label’s settings in Archicad. The two commands fail an item that gives them, and ModifyLabels puts the label back as it was.':
+        '用 <a href="../archicad-addon/#CreateLabels">CreateLabels</a> 和 <a href="../archicad-addon/#ModifyLabels">ModifyLabels</a> 中的 symbolStyle 设置符号的镜像、角度、标高、尺寸、固定热点、固定角度以及显示它的楼层，在 Archicad 的标签设置中设置偏移和主楼层。这两个命令会使给出它们的项失败，ModifyLabels 会把标签恢复原样。',
     'Create a radial dimension of an arc, a circle, a curved wall or a curved slab edge': '为圆弧、圆、弧形墙或弧形楼板边缘创建半径标注',
     'Place the radial dimension in Archicad and read it with <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>, which returns how Archicad stored it. Those readings are what a create command needs.':
         '在 Archicad 中放置半径标注，再用 <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 读取它，它会返回 Archicad 存储该标注的方式。创建命令需要的正是这些读数。',
@@ -146,6 +150,10 @@
         '新建、修改或导入尺寸标准 (Options &gt; Project Preferences &gt; Dimensions)',
     'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
         '用 <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> 读取尺寸标准 (Archicad 27 起)，并在 Archicad 中手动创建。视图可用 <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> 按名称使用已有的尺寸标准。',
+    'Change the name, ID or settings of one segment of an Interior Elevation of several segments':
+        '只修改多段室内立面中某一段的名称、ID 或设置',
+    'Change the segment in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> changes the segment of an Interior Elevation of one segment, and the settings of the Interior Elevation itself.':
+        '在 Archicad 的室内立面设置中修改该段。<a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> 可修改只有一段的室内立面的该段，以及室内立面本身的设置。',
     'Make a 3D style the current one': '将某个 3D 样式设为当前样式',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         '用 <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>（<code>d3styleName</code>）为某个视图指定该 3D 样式，再用 <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a>（<code>navigatorItemId</code>，Archicad 27 起）打开该视图。',
@@ -287,5 +295,13 @@
     'Turn a straight or trapezoid wall into a polygonal one, or back':
         '将直墙或梯形墙变为多边形墙，或反过来',
     'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
-        '用 <a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> 和 <code>polygonOutline</code>）创建新墙，再用 <a href="../archicad-addon/#DeleteElements">DeleteElements</a> 删除旧墙。对于已经是多边形的墙，<a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> 可以修改其轮廓。'
+        '用 <a href="../archicad-addon/#CreateWalls">CreateWalls</a>（<code>geometryType</code> <code>Polygonal</code> 和 <code>polygonOutline</code>）创建新墙，再用 <a href="../archicad-addon/#DeleteElements">DeleteElements</a> 删除旧墙。对于已经是多边形的墙，<a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> 可以修改其轮廓。',
+    'Give a curtain wall panel class whose panels are library part objects an outer, inner or edge surface':
+        '为面板是库部件对象的幕墙面板类设置外侧、内侧或边缘表面',
+    'Set the surfaces in the curtain wall panel settings in Archicad. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> answers an error that names the surface Archicad did not keep and puts the curtain wall back as it was; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> tells such a class by its <code>hasLibraryPart</code>.':
+        '请在 Archicad 的幕墙面板设置中设置表面。<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> 会返回一个错误，指出 Archicad 未保留的表面，并将幕墙恢复原样；<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 通过 <code>hasLibraryPart</code> 标明这样的类。',
+    'Change the pen, font, size, text size or visibility of an Interior Elevation\'s common marker':
+        '更改室内立面图公共标记的画笔、字体、大小、文字大小或可见性',
+    'Set them in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them; <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> refuses a change of them and puts the Interior Elevation back as it was.':
+        '请在 Archicad 的室内立面图设置中设置它们。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 可读取它们；<a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> 会拒绝对它们的更改，并将室内立面图恢复原样。',
 });

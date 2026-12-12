@@ -233,5 +233,18 @@
     'The comment with the downloads':
         'ダウンロード付きのコメント',
     '<strong>The comment with the downloads.</strong> Pick the one for your Archicad version and system, here Archicad 29 on Windows.':
-        '<strong>ダウンロード付きのコメント。</strong>あなたの Archicad のバージョンとシステムに合うものを選びます（ここでは Windows の Archicad 29）。'
+        '<strong>ダウンロード付きのコメント。</strong>あなたの Archicad のバージョンとシステムに合うものを選びます（ここでは Windows の Archicad 29）。',
+    // links between the pages (website link map)
+    'The project': 'プロジェクト',
+    'Coming next': '近日公開',
+    'What ships on Monday, what people are asking for, and how to ask for a feature.':
+        '月曜日に出るもの、いま求められているもの、そして機能のリクエスト方法。',
+    'Every download': 'すべてのダウンロード',
+    'The installers, and how often each release, file and Archicad version is downloaded.':
+        'インストーラーと、各リリース・各ファイル・各 Archicad バージョンのダウンロード数。',
+    'See the downloads': 'ダウンロードを見る',
+    'Where Tapir came from': 'Tapir の始まり',
+    'Why it exists, how it started, the people behind it and how to support it.':
+        'なぜあるのか、どう始まったのか、支えている人たち、そして支援の方法。',
+    'Read the story': '経緯を読む'
 });

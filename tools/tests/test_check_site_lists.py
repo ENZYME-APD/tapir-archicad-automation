@@ -110,5 +110,84 @@ class ProfilesTest (unittest.TestCase):
         self.assertEqual (len (c.check_profiles ('{"profiles": []}')), 1)
         self.assertEqual (len (c.check_profiles ('not json')), 1)
 
+def site_page (body, prefix='../'):
+    """A page with the shared header, breadcrumb and footer, each linking to every page, and body as its text."""
+    every = ''.join (f'<li><a href="{prefix}{p}">{p}</a></li>' for p in ('', 'start/', 'hidden/', 'downloads/'))
+    return (f'<header class="site-header"><nav class="site-nav"><ul>{every}</ul></nav></header>'
+            f'<main id="main"><div class="page-head"><p class="crumb" data-i18n><a href="{prefix}">Tapir</a> / '
+            f'<a href="{prefix}hidden/">Hidden</a></p></div><div class="wrap page-body">{body}</div></main>'
+            f'<footer class="site-footer"><ul>{every}</ul></footer>')
+
+
+class PageLinksTest (unittest.TestCase):
+
+    def pages (self, **bodies):
+        pages = {'': site_page ('<p><a href="start/">Get started</a> and <a href="downloads/">Downloads</a></p>', ''),
+                 '404.html': site_page ('', ''),
+                 'start/': site_page ('<p><a href="../start/">This page</a>, <a href="#install">install</a></p>'),
+                 'hidden/': site_page (''),
+                 'downloads/': site_page ('')}
+        pages.update ({key.replace ('_', '/') + '/': body for key, body in bodies.items ()})
+        return pages
+
+    def test_page_only_the_header_footer_and_crumb_link_to_fails (self):
+        errors = c.check_page_links (self.pages ())
+        self.assertEqual (len (errors), 1, errors)
+        self.assertIn ('docs/hidden/index.html', errors[0])
+
+    def test_a_link_in_another_page_text_passes (self):
+        for href in ('../hidden/', '../hidden/index.html', '/hidden/#part', 'https://archicad-api.com/hidden/'):
+            with self.subTest (href=href):
+                pages = self.pages (downloads=site_page (f'<p>See <a href="{href}">it</a>.</p>'))
+                self.assertEqual (c.check_page_links (pages), [])
+
+    def test_links_that_do_not_count (self):
+        for href in ('../hidden/index.md', 'https://example.com/hidden/', '../assets/hidden/', '#hidden'):
+            with self.subTest (href=href):
+                pages = self.pages (downloads=site_page (f'<p>See <a href="{href}">it</a>.</p>'))
+                self.assertEqual (len (c.check_page_links (pages)), 1)
+
+    def test_a_link_to_itself_does_not_count (self):
+        pages = self.pages (hidden=site_page ('<p><a href="../hidden/">Here</a></p>'))
+        self.assertEqual (len (c.check_page_links (pages)), 1)
+
+    def test_a_page_inside_the_shared_parts_is_left_out_to_their_end (self):
+        # a link after the header's nested lists is the page's own again
+        pages = self.pages (downloads=site_page ('') + '<p><a href="../hidden/">it</a></p>')
+        self.assertEqual (c.check_page_links (pages), [])
+
+
 if __name__ == '__main__':
     unittest.main ()
+
+
+class MarkdownLinksTest (unittest.TestCase):
+
+    HEAD = ('<head><link rel="canonical" href="https://archicad-api.com/{0}">'
+            '<link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">'
+            '<link rel="alternate" type="text/plain" href="{1}llms.txt" title="llms.txt"></head><body></body>')
+
+    def test_pages_with_both_links_pass (self):
+        pages = {'': self.HEAD.format ('', ''), 'mcp/': self.HEAD.format ('mcp/', '../'),
+                 'tutorials/first-python-script/': self.HEAD.format ('tutorials/first-python-script/', '../../')}
+        self.assertEqual (c.check_markdown_links (pages, list (pages)), [])
+
+    def test_a_page_without_its_links_fails_and_names_them (self):
+        errors = c.check_markdown_links ({'mcp/': '<head></head>'}, ['mcp/'])
+        self.assertEqual (len (errors), 1)
+        self.assertIn ('docs/mcp/index.html', errors[0])
+        self.assertIn ('href="index.md"', errors[0])
+        self.assertIn ('href="../llms.txt"', errors[0])
+
+    def test_a_wrong_depth_to_llms_txt_fails (self):
+        pages = {'tutorials/first-python-script/': self.HEAD.format ('tutorials/first-python-script/', '../')}
+        errors = c.check_markdown_links (pages, list (pages))
+        self.assertEqual (len (errors), 1)
+        self.assertIn ('href="../../llms.txt"', errors[0])
+
+    def test_links_in_the_body_do_not_count (self):
+        text = '<head></head><body>' + self.HEAD.format ('mcp/', '../') + '</body>'
+        self.assertEqual (len (c.check_markdown_links ({'mcp/': text}, ['mcp/'])), 1)
+
+    def test_pages_without_a_copy_are_left_alone (self):
+        self.assertEqual (c.check_markdown_links ({'pager/': '<head></head>'}, ['mcp/']), [])
