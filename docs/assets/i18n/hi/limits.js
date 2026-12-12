@@ -73,6 +73,9 @@
     'Change the height of a slanted curtain wall': 'किसी slanted curtain wall की height बदलना',
     'Create it again with <a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a>, with its <code>angle</code> and the new <code>height</code>.':
         '<a href="../archicad-addon/#CreateCurtainWalls">CreateCurtainWalls</a> से उसे उसके <code>angle</code> और नई <code>height</code> के साथ फिर से बनाएँ।',
+    'Change the surface of a curtain wall’s corner frames, or flip its default junction and accessory': 'किसी curtain wall के corner frames का surface बदलना, या उसके default junction और accessory को flip करना',
+    'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
+        'इन्हें Archicad में curtain wall की settings में बदलें; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> इन्हें पढ़ता है।',
     'Move the lines or the arc of an angle dimension': 'किसी angle dimension की lines या arc को खिसकाना',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'उसे हटाएँ और <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> से फिर से बनाएँ।',

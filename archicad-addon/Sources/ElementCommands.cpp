@@ -4383,6 +4383,9 @@ static void AddCurtainWallDefaultFrame (const API_CWFrameType& frame, const char
     if (frame.buildingMaterial != APIInvalidAttributeIndex) {
         settings.Add ("buildingMaterialId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_BuildingMaterialID, frame.buildingMaterial)));
     }
+    if (frame.material != APIInvalidAttributeIndex) {
+        settings.Add ("surfaceId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_MaterialID, frame.material)));
+    }
     settings.Add ("panelConnectionHole", GS::ObjectState ("d", frame.d, "w", frame.w));
     settings.Add ("frameContour", GS::ObjectState ("a1", frame.a1, "a2", frame.a2, "b1", frame.b1, "b2", frame.b2));
     settings.Add ("angle", frame.angle);
@@ -6611,6 +6614,11 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("clampingFrameCount", static_cast<Int32> (elem.cwJunction.clampFramesNum));
                 typeSpecificDetails.Add ("clampingPanelCount", static_cast<Int32> (elem.cwJunction.clampPanelsNum));
                 typeSpecificDetails.Add ("curtainWallId", CreateGuidObjectState (elem.cwJunction.owner));
+                // Read only, under the names of CurtainWallMemberInfo (#3772).
+                typeSpecificDetails.Add ("pen", static_cast<Int32> (elem.cwJunction.pen));
+                typeSpecificDetails.Add ("hasLibraryPart", elem.cwJunction.hasSymbol);
+                typeSpecificDetails.Add ("libraryPartGuid", APIGuidToString (elem.cwJunction.symbolID));
+                typeSpecificDetails.Add ("clampingFrameOrientationCount", static_cast<Int32> (elem.cwJunction.clampFrameOrientsNum));
                 break;
 
             case API_CurtainWallAccessoryID:
@@ -6618,6 +6626,10 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("flipped", elem.cwAccessory.flipped);
                 typeSpecificDetails.Add ("referenceFrameId", CreateGuidObjectState (elem.cwAccessory.refFrame));
                 typeSpecificDetails.Add ("curtainWallId", CreateGuidObjectState (elem.cwAccessory.owner));
+                // Read only, under the names of the curtain wall's accessoryInfo (#3772).
+                typeSpecificDetails.Add ("pen", static_cast<Int32> (elem.cwAccessory.pen));
+                typeSpecificDetails.Add ("hasLibraryPart", elem.cwAccessory.hasSymbol);
+                typeSpecificDetails.Add ("libraryPartGuid", APIGuidToString (elem.cwAccessory.symbolID));
                 break;
 
 #ifdef ServerMainVers_2800

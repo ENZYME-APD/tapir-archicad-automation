@@ -173,6 +173,34 @@ class FieldCoverageTest (unittest.TestCase):
         self.assertEqual (status[('API_ShellType', 'shellBase.pen')], 'key, written')
         self.assertEqual (status[('API_RoofType', 'shellBase.buildingMaterial')], 'generic only')
 
+    def test_helper_handed_an_element_struct_held_by_another_element (self):
+        # API_CWFrameType is an element of its own (cwFrame) and the curtain wall's cornerFrameData: a
+        # helper's typed parameter counts for the frame element only, so the arguments of its calls say
+        # that it reads the curtain wall's, also for a template helper that names no type.
+        blank = fc.blank_comments_and_strings (textwrap.dedent ('''
+            static void AddFrame (const API_CWFrameType& frame, const char* key)
+            {
+                Add (key, frame.pen);
+            }
+            template <typename MemberType>
+            static void AddMember (const MemberType& member)
+            {
+                Add ("flipped", member.flipped);
+            }
+            static void Details (const API_Element& elem)
+            {
+                AddFrame (elem.curtainWall.cornerFrameData, "cornerFrame");
+                AddMember (elem.curtainWall.junctionData);
+                AddMember (elem.curtainWall.zoneRel);
+            }
+            '''))
+        element_members = {('API_CurtainWallType', 'cornerFrameData'): 'API_CWFrameType',
+                           ('API_CurtainWallType', 'junctionData'): 'API_CWJunctionType'}
+        found = fc.helper_parameters ([blank], 'curtainWall', {'curtainWall': {'API_CurtainWallType'}}, element_members)
+        self.assertEqual (sorted ((name, owners) for _, _, _, name, owners in found),
+                          [('frame', [('API_CurtainWallType', 'cornerFrameData.')]),
+                           ('member', [('API_CurtainWallType', 'junctionData.')])])
+
     def test_array_elements_match_an_indexed_access (self):
         status = self.run_on ('''
             void Apply (API_Element& element, int i, short pen)
