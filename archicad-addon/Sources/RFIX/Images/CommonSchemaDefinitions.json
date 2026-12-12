@@ -6156,6 +6156,18 @@
             "width"
         ]
     },
+    "BeamHoleDefaults": {
+        "type": "object",
+        "description": "The settings a new hole of the beam starts from (Beam Settings: the hole defaults, API_BeamType holeType, holeContureOn, holeWidth, holeHeight, holeLevel). CreateBeams and ModifyBeams write only the given fields, read them back and fail the item, naming them, for those Archicad does not keep (CreateBeams then deletes the new beam, ModifyBeams puts the beam back): Archicad keeps none of them on a new or an existing beam (see the limits page). GetDetailsOfElements returns every field.",
+        "properties": {
+            "type": { "$ref": "#/BeamHoleType", "description": "The shape of a new hole." },
+            "showContour": { "type": "boolean", "description": "Whether a new hole shows its contour on the floor plan." },
+            "width": { "type": "number", "description": "The width (diameter of a circular hole) of a new hole, in meters." },
+            "height": { "type": "number", "description": "The height of a new rectangular hole, in meters." },
+            "level": { "type": "number", "description": "The level of a new hole: the distance between its center and the top of the beam, in meters." }
+        },
+        "additionalProperties": false
+    },
     "BeamHoleModification": {
         "type": "object",
         "properties": {
@@ -6670,6 +6682,11 @@
             }
         },
         "additionalProperties": false
+    },
+    "ShellContourEdgeType": {
+        "type": "string",
+        "description": "The edge type a shell's contour edges get by default (Shell Settings, API_ShellType::defEdgeType): Undefined, Ridge, Valley, Gable, Hip, Eaves, Peak, SideWall, EndWall, RoofTransitionDome or RoofTransitionHollow.",
+        "enum": ["Undefined", "Ridge", "Valley", "Gable", "Hip", "Eaves", "Peak", "SideWall", "EndWall", "RoofTransitionDome", "RoofTransitionHollow"]
     },
     "RoofEdgeType": {
         "type": "string",
@@ -16568,6 +16585,9 @@
                     "$ref": "#/BeamHole"
                 }
             },
+            "holeDefaults": {
+                "$ref": "#/BeamHoleDefaults"
+            },
             "width": {
                 "type": "number",
                 "description": "Cross section width of the beam (all segments)."
@@ -17478,6 +17498,14 @@
             },
             "morphingRule": {
                 "$ref": "#/ShellMorphingRule"
+            },
+            "defaultEdgeType": {
+                "$ref": "#/ShellContourEdgeType",
+                "description": "The edge type the shell's contour edges get by default."
+            },
+            "shapeDirection": {
+                "$ref": "#/Coordinate2D",
+                "description": "Extruded only: the direction of the profile in its plane (API_ExtrudedShellData::shapeDirection), a 2D vector."
             },
             "extrusionStart": {
                 "$ref": "#/Coordinate3D",
@@ -18557,6 +18585,10 @@
             "libPart": {
                 "$ref": "#/LibPartDetails"
             },
+            "lookId": {
+                "type": "integer",
+                "description": "Read only: the number Archicad gives objects and lamps that look the same in 2D, to draw them once (API_ObjectType::lookId). Not a setting; no command writes it."
+            },
             "ownerElementId": {
                 "$ref": "#/ElementId"
             },
@@ -19305,6 +19337,10 @@
             "contourPenIndex": {
                 "type": "integer",
                 "description": "Pen of the contour; 0 means the contour is switched off."
+            },
+            "contourPenWeight": {
+                "type": "number",
+                "description": "The line weight of the contour, in millimeters, overriding the weight of the contour's pen; -1 uses the weight of the pen."
             },
             "contourLineTypeId": {
                 "$ref": "#/AttributeId",
@@ -20116,6 +20152,18 @@
             "nosingSlant": {
                 "type": "number",
                 "description": "The slant of the nosing in radians."
+            },
+            "isCustom": {
+                "type": "boolean",
+                "description": "Whether the treads of this part are custom ones (API_StairTreadType::isCustom). CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was). Archicad keeps it neither on a new nor on an existing element (see the limits page)."
+            },
+            "zOffset": {
+                "type": "number",
+                "description": "The custom vertical offset of the treads of this part, in meters (API_StairTreadType::zOffset). CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was). Archicad keeps it neither on a new nor on an existing element (see the limits page)."
+            },
+            "libraryPartGuid": {
+                "$ref": "#/Guid",
+                "description": "The GUID of the library part the treads of this part are built from (API_StairTreadType::libId), as GetDetailsOfElements returns it. CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was)."
             }
         },
         "additionalProperties": false,
@@ -20152,6 +20200,10 @@
             },
             "position": {
                 "$ref": "#/StairRiserPosition"
+            },
+            "libraryPartGuid": {
+                "$ref": "#/Guid",
+                "description": "The GUID of the library part the risers of this part are built from (API_StairRiserType::libId), as GetDetailsOfElements returns it. CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was)."
             }
         },
         "additionalProperties": false,
@@ -20195,6 +20247,10 @@
             "sideStair": {
                 "$ref": "#/StairSideStructureSettings",
                 "description": "The stringer data of the structure: only for a Side structure (its structureType, given in the same item or already set), refused otherwise."
+            },
+            "libraryPartGuid": {
+                "$ref": "#/Guid",
+                "description": "The GUID of the library part the structures of this part and side are built from (API_StairStructureType::libId), as GetDetailsOfElements returns it. CreateStairs and ModifyStairs read it back and fail the item, naming it, when Archicad does not keep it (CreateStairs then deletes the new stair, ModifyStairs puts the stair back as it was)."
             }
         },
         "additionalProperties": false,
@@ -24909,7 +24965,7 @@
             },
             "libraryPartGuid": {
                 "$ref": "#/Guid",
-                "description": "Only for a StairStructure subelement: the GUID of the library part it is built from (API_StairStructureType::libId). Read only: Archicad sets it when it builds the stair."
+                "description": "The GUID of the library part the structure is built from (API_StairStructureType::libId). On a StairStructure subelement it is read only: Archicad sets it when it builds the stair; in a stair's structures it is the library part of that part and side, which CreateStairs and ModifyStairs write."
             },
             "stepNumber": {
                 "type": "integer",
@@ -25247,7 +25303,10 @@
                 "$ref": "#/StairTreadNosingType"
             },
             "nosingValue": { "type": "number", "description": "The length of the nosing." },
-            "nosingSlant": { "type": "number", "description": "The slant of the nosing in radians." }
+            "nosingSlant": { "type": "number", "description": "The slant of the nosing in radians." },
+            "isCustom": { "type": "boolean", "description": "Whether the treads of this part are custom ones (API_StairTreadType::isCustom)." },
+            "zOffset": { "type": "number", "description": "The custom vertical offset of the treads of this part, in meters (API_StairTreadType::zOffset)." },
+            "libraryPartGuid": { "$ref": "#/Guid", "description": "The GUID of the library part the treads of this part are built from (API_StairTreadType::libId)." }
         },
         "additionalProperties": false,
         "required": [ "role" ]
@@ -25268,7 +25327,8 @@
             "angle": { "type": "number", "description": "The angle of a slanted riser in radians." },
             "position": {
                 "$ref": "#/StairRiserPosition"
-            }
+            },
+            "libraryPartGuid": { "$ref": "#/Guid", "description": "The GUID of the library part the risers of this part are built from (API_StairRiserType::libId)." }
         },
         "additionalProperties": false,
         "required": [ "role" ]

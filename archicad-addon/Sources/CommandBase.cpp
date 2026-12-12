@@ -1053,6 +1053,151 @@ void AddBeamHolesFromMemo (const API_Guid& elemGuid, GS::ObjectState& os, const 
     }
 }
 
+GS::ObjectState CreateBeamHoleDefaultsObjectState (const API_BeamType& beam)
+{
+    return GS::ObjectState (
+        "type", beam.holeType == APIBHole_Circular ? GS::UniString ("Circular") : GS::UniString ("Rectangular"),
+        "showContour", beam.holeContureOn,
+        "width", beam.holeWidth,
+        "height", beam.holeHeight,
+        "level", beam.holeLevel);
+}
+
+bool ApplyBeamHoleDefaults (const GS::ObjectState& holeDefaults, API_Element& element, API_Element& mask)
+{
+    bool given = false;
+    GS::UniString type;
+    if (holeDefaults.Get ("type", type)) {
+        element.beam.holeType = (type == "Circular") ? APIBHole_Circular : APIBHole_Rectangular;
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, holeType);
+        given = true;
+    }
+    if (holeDefaults.Get ("showContour", element.beam.holeContureOn)) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, holeContureOn);
+        given = true;
+    }
+    if (holeDefaults.Get ("width", element.beam.holeWidth)) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, holeWidth);
+        given = true;
+    }
+    if (holeDefaults.Get ("height", element.beam.holeHeight)) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, holeHeight);
+        given = true;
+    }
+    if (holeDefaults.Get ("level", element.beam.holeLevel)) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, holeLevel);
+        given = true;
+    }
+    return given;
+}
+
+GS::UniString BeamHoleDefaultsNotKept (const API_Element& wanted, const API_Element& got, const API_Element& mask)
+{
+    GS::UniString notKept;
+    const auto add = [&notKept] (const GS::UniString& text) {
+        notKept += notKept.IsEmpty () ? text : ", " + text;
+    };
+    const API_BeamType& w = wanted.beam;
+    const API_BeamType& g = got.beam;
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_BeamType, holeType) && g.holeType != w.holeType) {
+        add (GS::UniString ("holeDefaults.type (read back ") + (g.holeType == APIBHole_Circular ? "Circular" : "Rectangular") + ")");
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_BeamType, holeContureOn) && g.holeContureOn != w.holeContureOn) {
+        add (GS::UniString ("holeDefaults.showContour (read back ") + (g.holeContureOn ? "true" : "false") + ")");
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_BeamType, holeWidth) && std::fabs (g.holeWidth - w.holeWidth) > 1e-6) {
+        add (GS::UniString::Printf ("holeDefaults.width (read back %g)", g.holeWidth));
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_BeamType, holeHeight) && std::fabs (g.holeHeight - w.holeHeight) > 1e-6) {
+        add (GS::UniString::Printf ("holeDefaults.height (read back %g)", g.holeHeight));
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_BeamType, holeLevel) && std::fabs (g.holeLevel - w.holeLevel) > 1e-6) {
+        add (GS::UniString::Printf ("holeDefaults.level (read back %g)", g.holeLevel));
+    }
+    return notKept;
+}
+
+static const struct { API_ShellBaseContourEdgeTypeID type; const char* name; } ShellContourEdgeTypeNames[] = {
+    { APIShellBaseContour_Undefined, "Undefined" },
+    { APIShellBaseContour_Ridge, "Ridge" },
+    { APIShellBaseContour_Valley, "Valley" },
+    { APIShellBaseContour_Gable, "Gable" },
+    { APIShellBaseContour_Hip, "Hip" },
+    { APIShellBaseContour_Eaves, "Eaves" },
+    { APIShellBaseContour_Peak, "Peak" },
+    { APIShellBaseContour_SideWall, "SideWall" },
+    { APIShellBaseContour_EndWall, "EndWall" },
+    { APIShellBaseContour_RTDome, "RoofTransitionDome" },
+    { APIShellBaseContour_RTHollow, "RoofTransitionHollow" }
+};
+
+GS::UniString ShellContourEdgeTypeToString (API_ShellBaseContourEdgeTypeID edgeType)
+{
+    for (const auto& entry : ShellContourEdgeTypeNames) {
+        if (entry.type == edgeType) {
+            return entry.name;
+        }
+    }
+    return "Undefined";
+}
+
+bool ShellContourEdgeTypeFromString (const GS::UniString& name, API_ShellBaseContourEdgeTypeID& edgeType)
+{
+    for (const auto& entry : ShellContourEdgeTypeNames) {
+        if (name == entry.name) {
+            edgeType = entry.type;
+            return true;
+        }
+    }
+    return false;
+}
+
+GS::Optional<GS::UniString> ApplyShellEdgeTypeAndShapeDirection (const GS::ObjectState& details, API_Element& element, API_Element& mask, bool& given)
+{
+    given = false;
+    GS::UniString edgeTypeName;
+    if (details.Get ("defaultEdgeType", edgeTypeName)) {
+        if (!ShellContourEdgeTypeFromString (edgeTypeName, element.shell.defEdgeType)) {
+            return GS::UniString ("Invalid defaultEdgeType.");
+        }
+        ACAPI_ELEMENT_MASK_SET (mask, API_ShellType, defEdgeType);
+        given = true;
+    }
+    const GS::ObjectState* direction = details.Get ("shapeDirection");
+    if (direction != nullptr) {
+        if (element.shell.shellClass != API_ExtrudedShellID) {
+            return GS::UniString ("'shapeDirection' can only be given for an Extruded shell.");
+        }
+        double x = 0.0;
+        double y = 0.0;
+        if (!direction->Get ("x", x) || !direction->Get ("y", y)) {
+            return GS::UniString ("'shapeDirection' needs x and y.");
+        }
+        element.shell.u.extrudedShell.shapeDirection.x = x;
+        element.shell.u.extrudedShell.shapeDirection.y = y;
+        ACAPI_ELEMENT_MASK_SET (mask, API_ShellType, u.extrudedShell.shapeDirection);
+        given = true;
+    }
+    return {};
+}
+
+GS::UniString ShellEdgeTypeAndShapeDirectionNotKept (const API_Element& wanted, const API_Element& got, const API_Element& mask)
+{
+    GS::UniString notKept;
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_ShellType, defEdgeType) && got.shell.defEdgeType != wanted.shell.defEdgeType) {
+        notKept = "defaultEdgeType (read back " + ShellContourEdgeTypeToString (got.shell.defEdgeType) + ")";
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_ShellType, u.extrudedShell.shapeDirection)) {
+        const API_Vector& w = wanted.shell.u.extrudedShell.shapeDirection;
+        const API_Vector& g = got.shell.u.extrudedShell.shapeDirection;
+        if (std::fabs (g.x - w.x) > 1e-6 || std::fabs (g.y - w.y) > 1e-6) {
+            const GS::UniString text = GS::UniString::Printf ("shapeDirection (read back %g, %g)", g.x, g.y);
+            notKept += notKept.IsEmpty () ? text : ", " + text;
+        }
+    }
+    return notKept;
+}
+
 void AddColumnSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
 {
     API_ElementMemo memo = {};
@@ -2052,6 +2197,8 @@ GS::UniString CompareTypeBytes (const API_Element& before, const API_Element& af
                         reinterpret_cast<const char*> (&before) + headSize, typeSize - headSize) == 0
         ? GS::UniString () : GS::UniString ("its settings");
 }
+
+
 
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID)
 {

@@ -350,6 +350,122 @@ GSErrCode SwitchCurrentDatabase (API_WindowTypeID databaseType, API_DatabaseInfo
     return NoError;
 }
 
+// The write-and-read-back helpers (#3693), declared in ExtendedElementCommands.hpp for the create
+// and modify commands of both files, so outside the anonymous namespace.
+GS::UniString ChangeFieldsAndReadBack (const API_Element& original, const API_Element& wanted, const API_Element& fieldMask,
+                                       const ElementCompare& notKept, GSErrCode& err, bool putBack)
+{
+    API_Element toWrite = wanted;
+    API_Element mask = fieldMask;
+    err = ACAPI_Element_Change (&toWrite, &mask, nullptr, 0, true);
+    if (err != NoError) {
+        return GS::UniString::Printf ("Archicad refused the change (error %d).", static_cast<int> (err));
+    }
+    const auto readBack = [&] (GS::UniString& differs) -> bool {
+        API_Element got = {};
+        got.header.guid = wanted.header.guid;
+        err = ACAPI_Element_Get (&got);
+        if (err != NoError) {
+            return false;
+        }
+        differs = notKept (wanted, got);
+        return true;
+    };
+    GS::UniString differs;
+    if (!readBack (differs)) {
+        return GS::UniString::Printf ("The element could not be read back after the change (error %d).", static_cast<int> (err));
+    }
+    if (differs.IsEmpty ()) {
+        return {};
+    }
+    // Written once more through the other write path of the API.
+    toWrite = wanted;
+    mask = fieldMask;
+    const GSErrCode paramsErr = ACAPI_Element_ChangeParameters ({ wanted.header.guid }, &toWrite, nullptr, &mask);
+    if (paramsErr == NoError) {
+        if (!readBack (differs)) {
+            return GS::UniString::Printf ("The element could not be read back after the change (error %d).", static_cast<int> (err));
+        }
+        if (differs.IsEmpty ()) {
+            return {};
+        }
+    }
+    // And once more with every mask bit set: the whole element as it is stored, with the given fields.
+    API_Element stored = {};
+    stored.header.guid = wanted.header.guid;
+    if (ACAPI_Element_Get (&stored) == NoError) {
+        const char* maskBytes = reinterpret_cast<const char*> (&fieldMask);
+        const char* wantedBytes = reinterpret_cast<const char*> (&wanted);
+        char* storedBytes = reinterpret_cast<char*> (&stored);
+        for (size_t i = sizeof (API_Elem_Head); i < sizeof (API_Element); ++i) {
+            if (maskBytes[i] != 0) {
+                storedBytes[i] = wantedBytes[i];
+            }
+        }
+        API_Element fullMask = {};
+        ACAPI_ELEMENT_MASK_SETFULL (fullMask);
+        if (ACAPI_Element_Change (&stored, &fullMask, nullptr, 0, true) == NoError) {
+            if (!readBack (differs)) {
+                return GS::UniString::Printf ("The element could not be read back after the change (error %d).", static_cast<int> (err));
+            }
+            if (differs.IsEmpty ()) {
+                return {};
+            }
+        }
+    }
+    err = APIERR_REFUSEDPAR;
+    if (!putBack) {
+        return differs + ".";
+    }
+    const GS::UniString notPutBack = PutElementBack (original, fieldMask, nullptr, 0, notKept);
+    return "Archicad did not keep " + differs + "." +
+        (notPutBack.IsEmpty () ? GS::UniString (" It was put back as it was.") : " It was not put back as it was: " + notPutBack + ".");
+}
+
+GS::UniString KeepFieldsOfNewElement (const API_Element& requested, const API_Guid& newElementGuid, const API_Element& fieldMask,
+                                      const ElementCompare& notKept)
+{
+    API_Element created = {};
+    created.header.guid = newElementGuid;
+    GSErrCode err = ACAPI_Element_Get (&created);
+    if (err != NoError) {
+        return GS::UniString::Printf (" The new element could not be read back (error %d).", static_cast<int> (err));
+    }
+    if (notKept (requested, created).IsEmpty ()) {
+        return {};
+    }
+    // The fields of the mask (the mask bytes that are set) are taken from requested, the rest as created.
+    API_Element wanted = created;
+    const char* maskBytes = reinterpret_cast<const char*> (&fieldMask);
+    const char* requestedBytes = reinterpret_cast<const char*> (&requested);
+    char* wantedBytes = reinterpret_cast<char*> (&wanted);
+    for (size_t i = sizeof (API_Elem_Head); i < sizeof (API_Element); ++i) {
+        if (maskBytes[i] != 0) {
+            wantedBytes[i] = requestedBytes[i];
+        }
+    }
+    const GS::UniString text = ChangeFieldsAndReadBack (created, wanted, fieldMask, notKept, err, false);
+    return text.IsEmpty () ? text : " " + text;
+}
+
+GS::UniString FieldsNotKeptOnElement (const API_Guid& elementGuid,
+                                      const std::function<void (API_Element& wanted, API_Element& mask)>& apply,
+                                      const std::function<GS::UniString (const API_Element& wanted, const API_Element& got, const API_Element& mask)>& notKept)
+{
+    API_Element got = {};
+    got.header.guid = elementGuid;
+    const GSErrCode err = ACAPI_Element_Get (&got);
+    if (err != NoError) {
+        return GS::UniString::Printf (" It could not be read back (error %d).", static_cast<int> (err));
+    }
+    API_Element wanted = got;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    apply (wanted, mask);
+    const GS::UniString text = notKept (wanted, got, mask);
+    return text.IsEmpty () ? text : " " + text + ".";
+}
+
 namespace {
 
 GSErrCode PrepareWindowOrDoorDefaultsWithMarker (API_ElemTypeID elemTypeId, API_Element& element, API_ElementMemo& memo, API_SubElement& marker)
@@ -11115,7 +11231,8 @@ GS::Optional<GS::UniString> CreateBeamsCommand::GetInputParametersSchema () cons
                             "items": {
                                 "$ref": "#/BeamHoleModification"
                             }
-                        },)") + BeamSurfaceAndFillSchemaProperties + R"(
+                        },
+                        "holeDefaults": { "$ref": "#/BeamHoleDefaults", "description": "Optional settings a new hole of the beam starts from; only the given fields are written. The item fails, naming them, for those Archicad does not keep, and the new beam is deleted. Archicad keeps none of them on a new or an existing beam (see the limits page)." },)") + BeamSurfaceAndFillSchemaProperties + R"(
                     },
                     "additionalProperties": false,
                     "required": ["begCoordinate", "endCoordinate", "zCoordinate"]
@@ -11200,6 +11317,11 @@ GS::Optional<GS::ObjectState> CreateBeamsCommand::SetTypeSpecificParameters (API
     const GS::Optional<GS::UniString> settingsError = ApplyBeamSurfaceAndFillSettings (element, unusedMask, parameters, settingsChanged);
     if (settingsError.HasValue ()) {
         return CreateErrorResponse (APIERR_BADPARS, settingsError.Get ());
+    }
+    // The hole defaults (#3693), read back by GetSettingsNotKept.
+    const GS::ObjectState* holeDefaults = parameters.Get ("holeDefaults");
+    if (holeDefaults != nullptr) {
+        ApplyBeamHoleDefaults (*holeDefaults, element, unusedMask);
     }
 
     // segmentCount first, so the cross section given for all segments and the segments array
@@ -11390,6 +11512,43 @@ GSErrCode CreateBeamsCommand::AfterCreate (const API_Element& requestedElement, 
 // AfterCreate, then the begCut and endCut of the item (#3238), written on the new beam as
 // ModifyBeams writes them, so the create itself stays as it was. A cut Archicad did not keep
 // deletes the new beam again, and the item's error names it.
+// The hole defaults given to CreateBeams (#3693): the ones Archicad did not keep at the create are
+// written once more on the new beam (ACAPI_Element_Change, then ACAPI_Element_ChangeParameters), and
+// those it still does not keep fail the item (the new beam is deleted).
+GS::UniString CreateBeamsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    const GS::ObjectState* holeDefaults = parameters.Get ("holeDefaults");
+    if (holeDefaults == nullptr) {
+        return {};
+    }
+    API_Element scratch = requestedElement;
+    API_Element holeMask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (holeMask);
+    if (!ApplyBeamHoleDefaults (*holeDefaults, scratch, holeMask)) {
+        return {};
+    }
+    return KeepFieldsOfNewElement (requestedElement, newElementGuid, holeMask,
+        [&holeMask] (const API_Element& w, const API_Element& g) { return BeamHoleDefaultsNotKept (w, g, holeMask); });
+}
+
+bool CreateBeamsCommand::HasSettingsToCheckAfterCommand (const GS::ObjectState& parameters) const
+{
+    return parameters.Contains ("holeDefaults");
+}
+
+// Archicad still held the hole width, height and level of a new beam at the end of the create
+// and dropped them when the undoable command ended (#3693), so they are read back once more then.
+GS::UniString CreateBeamsCommand::GetSettingsNotKeptAfterCommand (const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    const GS::ObjectState* holeDefaults = parameters.Get ("holeDefaults");
+    if (holeDefaults == nullptr) {
+        return {};
+    }
+    return FieldsNotKeptOnElement (newElementGuid,
+        [holeDefaults] (API_Element& wanted, API_Element& mask) { ApplyBeamHoleDefaults (*holeDefaults, wanted, mask); },
+        BeamHoleDefaultsNotKept);
+}
+
 GSErrCode CreateBeamsCommand::AfterCreateWithReason (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters, GS::UniString& failureReason) const
 {
     const GSErrCode err = AfterCreate (requestedElement, newElementGuid, parameters);
@@ -12794,6 +12953,8 @@ GS::Optional<GS::UniString> CreateShellsCommand::GetInputParametersSchema () con
                     },
                     "buildingMaterialId": { "$ref": "#/AttributeId" },
                     "compositeId": { "$ref": "#/AttributeId" },
+                    "defaultEdgeType": { "$ref": "#/ShellContourEdgeType", "description": "The edge type the shell's contour edges get by default. Read back; the item fails, naming it, when Archicad does not keep it, and the new shell is deleted. Archicad keeps it neither on a new nor on an existing element (see the limits page)." },
+                    "shapeDirection": { "$ref": "#/Coordinate2D", "description": "Extruded only: the direction of the profile in its plane, a 2D vector. Read back; the item fails, naming it, when Archicad does not keep it, and the new shell is deleted. Archicad keeps it neither on a new nor on an existing element (see the limits page)." },
                     "extrusionVector": {
                         "$ref": "#/Coordinate3D",
                         "description": "Extruded only, required: the direction and length of the extrusion, in base plane coordinates."
@@ -12954,7 +13115,47 @@ GS::Optional<GS::ObjectState> CreateShellsCommand::SetTypeSpecificParameters (AP
     }
     ApplyShellEdgeTrims (element, parameters);
 
+    // The default edge type and the profile direction (#3693), read back by GetSettingsNotKept.
+    API_Element unusedMask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (unusedMask);
+    bool edgeTypeOrDirectionGiven = false;
+    error = ApplyShellEdgeTypeAndShapeDirection (parameters, element, unusedMask, edgeTypeOrDirectionGiven);
+    if (error.HasValue ()) {
+        return CreateErrorResponse (APIERR_BADPARS, error.Get ());
+    }
+
     return {};
+}
+
+bool CreateShellsCommand::HasSettingsToCheckAfterCommand (const GS::ObjectState& parameters) const
+{
+    return parameters.Contains ("defaultEdgeType") || parameters.Contains ("shapeDirection");
+}
+
+// Archicad still held the profile direction of a new shell at the end of the create and dropped
+// it when the undoable command ended (#3693), so both are read back once more then.
+GS::UniString CreateShellsCommand::GetSettingsNotKeptAfterCommand (const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    return FieldsNotKeptOnElement (newElementGuid,
+        [&parameters] (API_Element& wanted, API_Element& mask) { bool given = false; ApplyShellEdgeTypeAndShapeDirection (parameters, wanted, mask, given); },
+        ShellEdgeTypeAndShapeDirectionNotKept);
+}
+
+// The default edge type and the profile direction given to CreateShells (#3693): the ones Archicad
+// did not keep at the create are written once more on the new shell (ACAPI_Element_Change, then
+// ACAPI_Element_ChangeParameters), and those it still does not keep fail the item (the new shell is
+// deleted).
+GS::UniString CreateShellsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    API_Element scratch = requestedElement;
+    API_Element fieldMask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (fieldMask);
+    bool given = false;
+    if (ApplyShellEdgeTypeAndShapeDirection (parameters, scratch, fieldMask, given).HasValue () || !given) {
+        return {};
+    }
+    return KeepFieldsOfNewElement (requestedElement, newElementGuid, fieldMask,
+        [&fieldMask] (const API_Element& w, const API_Element& g) { return ShellEdgeTypeAndShapeDirectionNotKept (w, g, fieldMask); });
 }
 
 CreateSkylightsCommand::CreateSkylightsCommand () :
@@ -14662,6 +14863,99 @@ static GS::UniString CheckStairFlagsApplied (const API_Element& wanted, const AP
 // uses one representation on every story (uniformSymbolRepresentationEnabled true) without an error;
 // for finishVisible (#3408), which Archicad keeps true, and for the reflected ceiling plan
 // showNumbering and showUpDownText (#3425), which it keeps false.
+// The fields of the stair's tread, riser and structure settings of #3693 (a tread's isCustom and
+// zOffset, and the library part of each tread, riser and structure) marked in mask, and only those:
+// CreateStairs and ModifyStairs write them on their own and read them back (ChangeFieldsAndReadBack).
+static API_Element GetStairPartLibraryFieldsMask (const API_Element& mask)
+{
+    API_Element fields = {};
+    ACAPI_ELEMENT_MASK_CLEAR (fields);
+    for (Int32 role = 0; role < API_StairPartRoleNum; ++role) {
+        if (ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, tread[role].isCustom)) {
+            ACAPI_ELEMENT_MASK_SET (fields, API_StairType, tread[role].isCustom);
+        }
+        if (ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, tread[role].zOffset)) {
+            ACAPI_ELEMENT_MASK_SET (fields, API_StairType, tread[role].zOffset);
+        }
+        if (ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, tread[role].libId)) {
+            ACAPI_ELEMENT_MASK_SET (fields, API_StairType, tread[role].libId);
+        }
+        if (ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, riser[role].libId)) {
+            ACAPI_ELEMENT_MASK_SET (fields, API_StairType, riser[role].libId);
+        }
+        for (Int32 side = 0; side < API_StairStructureSideNum; ++side) {
+            if (ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, structure[role][side].libId)) {
+                ACAPI_ELEMENT_MASK_SET (fields, API_StairType, structure[role][side].libId);
+            }
+        }
+    }
+    return fields;
+}
+
+// Names the fields of GetStairPartLibraryFieldsMask marked in mask that differ between wanted and got.
+static GS::UniString StairPartLibraryFieldsNotKept (const API_Element& wanted, const API_Element& got, const API_Element& mask)
+{
+    static const char* roleNames[] = { "Run", "Landing" };
+    static const char* sideNames[] = { "LeftSide", "RightSide", "UnderSide" };
+    GS::UniString notKept;
+    const auto add = [&notKept] (const GS::UniString& text) {
+        notKept += notKept.IsEmpty () ? text : ", " + text;
+    };
+    for (Int32 role = 0; role < API_StairPartRoleNum && role < 2; ++role) {
+        const GS::UniString treadName = GS::UniString ("treads[") + roleNames[role] + "]";
+        const API_StairTreadType& wt = wanted.stair.tread[role];
+        const API_StairTreadType& gt = got.stair.tread[role];
+        if (ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, tread[role].isCustom) && gt.isCustom != wt.isCustom) {
+            add (treadName + ".isCustom (read back " + (gt.isCustom ? "true" : "false") + ")");
+        }
+        if (ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, tread[role].zOffset) && std::fabs (gt.zOffset - wt.zOffset) > 1e-6) {
+            add (treadName + GS::UniString::Printf (".zOffset (read back %g)", gt.zOffset));
+        }
+        if (ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, tread[role].libId) && gt.libId != wt.libId) {
+            add (treadName + ".libraryPartGuid (read back " + APIGuidToString (gt.libId) + ")");
+        }
+        if (ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, riser[role].libId) && got.stair.riser[role].libId != wanted.stair.riser[role].libId) {
+            add (GS::UniString ("risers[") + roleNames[role] + "].libraryPartGuid (read back " + APIGuidToString (got.stair.riser[role].libId) + ")");
+        }
+        for (Int32 side = 0; side < API_StairStructureSideNum && side < 3; ++side) {
+            if (ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, structure[role][side].libId) &&
+                got.stair.structure[role][side].libId != wanted.stair.structure[role][side].libId) {
+                add (GS::UniString ("structures[") + roleNames[role] + " " + sideNames[side] + "].libraryPartGuid (read back " +
+                     APIGuidToString (got.stair.structure[role][side].libId) + ")");
+            }
+        }
+    }
+    return notKept;
+}
+
+// Whether GetStairPartLibraryFieldsMask marked any field.
+static bool IsAnyStairPartLibraryFieldMasked (const API_Element& fields)
+{
+    API_Element empty = {};
+    ACAPI_ELEMENT_MASK_CLEAR (empty);
+    return std::memcmp (&fields.stair, &empty.stair, sizeof (API_StairType)) != 0;
+}
+
+bool CreateStairsCommand::HasSettingsToCheckAfterCommand (const GS::ObjectState& parameters) const
+{
+    return parameters.Contains ("treads") || parameters.Contains ("risers") || parameters.Contains ("structures");
+}
+
+// Archicad still held the tread offset (zOffset) of a new stair at the end of the create and
+// dropped it when the undoable command ended (#3693), so the tread, riser and structure fields of
+// #3693 are read back once more then.
+GS::UniString CreateStairsCommand::GetSettingsNotKeptAfterCommand (const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
+{
+    return FieldsNotKeptOnElement (newElementGuid,
+        [&parameters] (API_Element& wanted, API_Element& mask) {
+            API_Element allMask = {};
+            ACAPI_ELEMENT_MASK_CLEAR (allMask);
+            ApplyStairSettings (parameters, wanted, allMask);
+            mask = GetStairPartLibraryFieldsMask (allMask);
+        },
+        StairPartLibraryFieldsNotKept);
+}
+
 GS::UniString CreateStairsCommand::GetSettingsNotKept (const API_Element& requestedElement, const API_Guid& newElementGuid, const GS::ObjectState& parameters) const
 {
     GS::UniString notKept = CheckStairDirectionAndWalkingLineApplied (newElementGuid, requestedElement.stair,
@@ -14692,6 +14986,13 @@ GS::UniString CreateStairsCommand::GetSettingsNotKept (const API_Element& reques
         ACAPI_ELEMENT_MASK_SET (checkedMask, API_StairType, rcpdLayout.showUpDownText);
     }
     notKept += CheckStairDisplayApplied (requestedElement, checkedMask, readBack);
+    // The tread, riser and structure fields of #3693, written once more on the new stair when the
+    // create did not keep them (ACAPI_Element_Change, then ACAPI_Element_ChangeParameters).
+    const API_Element partFields = GetStairPartLibraryFieldsMask (givenMask);
+    if (IsAnyStairPartLibraryFieldMasked (partFields)) {
+        notKept += KeepFieldsOfNewElement (requestedElement, newElementGuid, partFields,
+            [&partFields] (const API_Element& w, const API_Element& g) { return StairPartLibraryFieldsNotKept (w, g, partFields); });
+    }
     return notKept;
 }
 
@@ -14970,6 +15271,19 @@ static GS::Optional<GS::UniString> ApplyStairSettings (const GS::ObjectState& de
             target.nosingSlant = nosingSlant.Get ();
             ACAPI_ELEMENT_MASK_SET (mask, API_StairType, tread[role].nosingSlant);
         }
+        if (tread.Get ("isCustom", target.isCustom)) {
+            ACAPI_ELEMENT_MASK_SET (mask, API_StairType, tread[role].isCustom);
+        }
+        auto zOffset = GetOptionalDouble (tread, "zOffset");
+        if (zOffset.HasValue ()) {
+            target.zOffset = zOffset.Get ();
+            ACAPI_ELEMENT_MASK_SET (mask, API_StairType, tread[role].zOffset);
+        }
+        GS::UniString treadLibId;
+        if (tread.Get ("libraryPartGuid", treadLibId)) {
+            target.libId = APIGuidFromString (treadLibId.ToCStr ().Get ());
+            ACAPI_ELEMENT_MASK_SET (mask, API_StairType, tread[role].libId);
+        }
     }
 
     GS::Array<GS::ObjectState> risers;
@@ -15020,6 +15334,11 @@ static GS::Optional<GS::UniString> ApplyStairSettings (const GS::ObjectState& de
                 return GS::UniString ("Invalid position in risers.");
             }
             ACAPI_ELEMENT_MASK_SET (mask, API_StairType, riser[role].riserPosition);
+        }
+        GS::UniString riserLibId;
+        if (riser.Get ("libraryPartGuid", riserLibId)) {
+            target.libId = APIGuidFromString (riserLibId.ToCStr ().Get ());
+            ACAPI_ELEMENT_MASK_SET (mask, API_StairType, riser[role].libId);
         }
     }
 
@@ -15077,6 +15396,11 @@ static GS::Optional<GS::UniString> ApplyStairSettings (const GS::ObjectState& de
         if (horizontalThickness.HasValue ()) {
             target.horizontalThickness = horizontalThickness.Get ();
             ACAPI_ELEMENT_MASK_SET (mask, API_StairType, structure[role][side].horizontalThickness);
+        }
+        GS::UniString structureLibId;
+        if (structure.Get ("libraryPartGuid", structureLibId)) {
+            target.libId = APIGuidFromString (structureLibId.ToCStr ().Get ());
+            ACAPI_ELEMENT_MASK_SET (mask, API_StairType, structure[role][side].libId);
         }
 
         // The data of the structure's type (#2866). API_StairStructureType::data is a union, so
@@ -15747,6 +16071,21 @@ GS::ObjectState ModifyStairsCommand::Execute (const GS::ObjectState& parameters,
             // below the old minimum, while it took the same limits written one after the other
             // (#2525). So the minimum is lowered first, on its own; the change below then writes the
             // pinned going, and puts the old minimum back if it fails.
+            // The tread, riser and structure fields of #3693 are written first, on their own, and read
+            // back (ACAPI_Element_Change, then ACAPI_Element_ChangeParameters): one Archicad does not
+            // keep fails the item, naming it, and the stair is put back as it was before anything else
+            // of the item is written.
+            const API_Element partFields = GetStairPartLibraryFieldsMask (mask);
+            if (IsAnyStairPartLibraryFieldMasked (partFields)) {
+                GSErrCode partErr = NoError;
+                const GS::UniString notKept = ChangeFieldsAndReadBack (originalElement, element, partFields,
+                    [&partFields] (const API_Element& w, const API_Element& g) { return StairPartLibraryFieldsNotKept (w, g, partFields); }, partErr);
+                if (!notKept.IsEmpty ()) {
+                    executionResults (CreateFailedExecutionResult (partErr, "The stair was not changed: " + notKept));
+                    continue;
+                }
+            }
+
             const bool minimumGoingLowered = treadDepth.HasValue () && treadDepth.Get () < originalRules.treadDepthMinValue;
             if (minimumGoingLowered) {
                 API_Element lowered = {};
@@ -21437,6 +21776,7 @@ GS::Optional<GS::UniString> ModifyBeamsCommand::GetInputParametersSchema () cons
                                 "$ref": "#/BeamHoleModification"
                             }
                         },
+                        "holeDefaults": { "$ref": "#/BeamHoleDefaults", "description": "The settings a new hole of the beam starts from; only the given fields are written. ModifyBeams reads them back and fails the item, naming them, for those Archicad does not keep, and puts the beam back as it was. Archicad keeps none of them on a new or an existing beam (see the limits page)." },
                         "segments": {
                             "type": "array",
                             "description": "Optional changes to single segments of the beam: their cross section, taper, length and surfaces. Only the segments and keys given change, so the neighbouring segments stay as they are. Applied after the cross section given for all segments. Segments are not added or removed; a segmentIndex the beam does not have, or a wrong surface, fails the item before anything of it is written.",
@@ -21501,6 +21841,35 @@ GS::ObjectState ModifyBeamsCommand::Execute (const GS::ObjectState& parameters, 
             if (err != NoError) {
                 results.Push (CreateFailedExecutionResult (err, "Failed to load beam."));
                 continue;
+            }
+            // The hole defaults (#3693) are written first, on their own, and read back: a field
+            // Archicad does not keep fails the item, naming it, and the beam is put back as it was
+            // before anything else of the item is written.
+            bool holeDefaultsWritten = false;
+            const GS::ObjectState* holeDefaults = item.Get ("holeDefaults");
+            if (holeDefaults != nullptr) {
+                if (GetElemTypeId (element.header) != API_BeamID) {
+                    results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "'holeDefaults' can only be given for a Beam."));
+                    continue;
+                }
+                API_Element wanted = element;
+                API_Element holeMask = {};
+                ACAPI_ELEMENT_MASK_CLEAR (holeMask);
+                if (ApplyBeamHoleDefaults (*holeDefaults, wanted, holeMask)) {
+                    GSErrCode holeErr = NoError;
+                    const GS::UniString notKept = ChangeFieldsAndReadBack (element, wanted, holeMask,
+                        [&holeMask] (const API_Element& w, const API_Element& g) { return BeamHoleDefaultsNotKept (w, g, holeMask); }, holeErr);
+                    if (!notKept.IsEmpty ()) {
+                        results.Push (CreateFailedExecutionResult (holeErr, "The hole defaults of the beam were not changed: " + notKept));
+                        continue;
+                    }
+                    err = ACAPI_Element_Get (&element);
+                    if (err != NoError) {
+                        results.Push (CreateFailedExecutionResult (err, "Failed to read the beam back after its hole defaults were changed."));
+                        continue;
+                    }
+                    holeDefaultsWritten = true;
+                }
             }
             if (item.Contains ("verticalCurveHeight") || item.Contains ("beamShape") || item.Contains ("isWidthAndHeightLinked") || item.Contains ("circleBased")) {
                 // This item's result is the next one pushed; it is checked after the command.
@@ -21612,7 +21981,7 @@ GS::ObjectState ModifyBeamsCommand::Execute (const GS::ObjectState& parameters, 
             }
 
             if (!changed && !hasSectionFields && !hasSegments && !endCuts.HasAny ()) {
-                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "No beam fields to modify."));
+                results.Push (holeDefaultsWritten ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No beam fields to modify."));
                 continue;
             }
 
@@ -26259,6 +26628,8 @@ GS::Optional<GS::UniString> ModifyShellsCommand::GetInputParametersSchema () con
                         "bottomMaterial": { "$ref": "#/OverriddenMaterial", "description": "Overrides the surface of the other face of the shell (bottomMaterial of GetDetailsOfElements); overridden false clears the override." },
                         "materialsChained": { "type": "boolean", "description": "Whether the surface materials are chained, as GetDetailsOfElements reports it." },
                         "edgeMaterials": { "$ref": "#/ShellEdgeMaterials", "description": "The custom surface of individual edges of the shell, as GetDetailsOfElements reports them. Only the edges given are written; overridden false clears an edge's custom surface. They are read back, and the item fails when Archicad did not keep them: Archicad 26, 29 and 30 keep none (see the limits page)." },
+                        "defaultEdgeType": { "$ref": "#/ShellContourEdgeType", "description": "The edge type the shell's contour edges get by default. Read back; the item fails, naming it, when Archicad does not keep it, and the shell is put back as it was. Archicad keeps it neither on a new nor on an existing element (see the limits page)." },
+                        "shapeDirection": { "$ref": "#/Coordinate2D", "description": "Extruded shells only: the direction of the profile in its plane, a 2D vector. Read back; the item fails, naming it, when Archicad does not keep it, and the shell is put back as it was. Archicad keeps it neither on a new nor on an existing element (see the limits page)." },
                         "extrusionVector": {
                             "$ref": "#/Coordinate3D",
                             "description": "Extruded shells only: the new direction and length of the extrusion, in base plane coordinates (as GetDetailsOfElements returns it). The profile, the base plane and the extrusion start are kept, so only the end of the shell moves. Cannot be given together with extrusionLength."
@@ -26377,6 +26748,36 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
             if (GetElemTypeId (element.header) != API_ShellID) {
                 results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "The element is not a shell."));
                 continue;
+            }
+            // The default edge type and the profile direction (#3693) are written first, on their
+            // own, and read back: one Archicad does not keep fails the item, naming it, and the shell
+            // is put back as it was before anything else of the item is written.
+            bool edgeTypeOrDirectionWritten = false;
+            {
+                API_Element wanted = element;
+                API_Element fieldMask = {};
+                ACAPI_ELEMENT_MASK_CLEAR (fieldMask);
+                bool given = false;
+                const GS::Optional<GS::UniString> fieldError = ApplyShellEdgeTypeAndShapeDirection (item, wanted, fieldMask, given);
+                if (fieldError.HasValue ()) {
+                    results.Push (CreateFailedExecutionResult (APIERR_BADPARS, fieldError.Get ()));
+                    continue;
+                }
+                if (given) {
+                    GSErrCode fieldErr = NoError;
+                    const GS::UniString notKept = ChangeFieldsAndReadBack (element, wanted, fieldMask,
+                        [&fieldMask] (const API_Element& w, const API_Element& g) { return ShellEdgeTypeAndShapeDirectionNotKept (w, g, fieldMask); }, fieldErr);
+                    if (!notKept.IsEmpty ()) {
+                        results.Push (CreateFailedExecutionResult (fieldErr, "The shell was not changed: " + notKept));
+                        continue;
+                    }
+                    err = ACAPI_Element_Get (&element);
+                    if (err != NoError) {
+                        results.Push (CreateFailedExecutionResult (err, "Failed to read the shell back after its defaultEdgeType or shapeDirection was changed."));
+                        continue;
+                    }
+                    edgeTypeOrDirectionWritten = true;
+                }
             }
 
             // isFlipped first, read back (#2432): when Archicad did not keep it, the shell is created
@@ -26500,7 +26901,7 @@ GS::ObjectState ModifyShellsCommand::Execute (const GS::ObjectState& parameters,
             }
 
             if (!changed && !edgeMaterials.any) {
-                results.Push (CreateFailedExecutionResult (APIERR_BADPARS, "No shell fields to modify."));
+                results.Push (edgeTypeOrDirectionWritten ? CreateSuccessfulExecutionResult () : CreateFailedExecutionResult (APIERR_BADPARS, "No shell fields to modify."));
                 continue;
             }
 
