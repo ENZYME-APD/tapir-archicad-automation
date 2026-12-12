@@ -8,6 +8,9 @@ using TapirGrasshopperPlugin.Helps;
 
 namespace TapirGrasshopperPlugin.Components.ElementsComponents
 {
+    // Replaced by the Zones tool component, which covers all of its inputs
+    // (tools/gh_inventory.py parity); hidden for one release so that saved
+    // definitions keep working, then removed.
     public class CreateZonesComponent : ArchicadExecutorComponent
     {
         public override string CommandName => "CreateZones";
@@ -15,6 +18,7 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
         public CreateZonesComponent()
             : base(
                 "CreateZones",
+                "Replaced by the Zones component. " +
                 "Create Zone elements based on the given parameters. Give either the zone polygons " +
                 "(one branch per zone) for manually drawn zones, or the reference positions for " +
                 "automatic zones detected from the surrounding walls. Category, stamp position and " +
@@ -22,6 +26,8 @@ namespace TapirGrasshopperPlugin.Components.ElementsComponents
                 GroupNames.ElementCreation)
         {
         }
+
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override void AddInputs()
         {
