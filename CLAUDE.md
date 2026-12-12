@@ -1145,7 +1145,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   DevKit evidence, in `tools/field_coverage_rules/` (one file per family of types); the share of fields with a key
   leaves them and the read-only fields out. A rule never outranks a key: a field code names
   counts as having one, and the generator warns about a rule that matches nothing. Never add
-  a rule for a setting a user makes, only to raise the number. When
+  a rule for a setting a user makes, only to raise the number. A field Archicad provably keeps no value of goes in
+  a `refused` list there, naming its row of `docs/limits/index.html` and the check file and row that assert the
+  refusal, which the generator finds or stops with an error; it counts as "refused (proven)", its own number,
+  never as a key. When
   `archicad-addon/Test/FieldAudit/results/field-round-trip.json` is in the repository (a person's run of the
   field round trip audit on a live Archicad, #3227), the generator joins its results to the fields
   (`measured`: through the type's own command and through `SetElementFields`), and the page and summary show
