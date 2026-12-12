@@ -316,6 +316,22 @@
         '为参考线在右侧的栏杆默认分段设置与所写符号相同的横向偏移',
     'Write the offset with the opposite sign: Archicad stores it negated on a Right reference line. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> reports the stored value.':
         '请用相反的符号写入偏移：参考线在右侧时 Archicad 以相反符号保存。<a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> 会返回保存的值。',
+    'Set the hole defaults of a beam: the shape, contour, size and level its new holes start from':
+        '设置梁的洞口默认值：新洞口起始的形状、轮廓、尺寸和标高',
+    'Place the holes themselves with holes in <a href="../archicad-addon/#CreateBeams">CreateBeams</a> and <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>, each with its own shape, size and contour. The two commands fail an item with holeDefaults and name the fields; ModifyBeams puts the beam back.':
+        '用 <a href="../archicad-addon/#CreateBeams">CreateBeams</a> 和 <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a> 中的 holes 直接放置洞口，每个洞口都有自己的形状、尺寸和轮廓。这两个命令会让带 holeDefaults 的条目失败并指出字段；ModifyBeams 会把梁恢复原状。',
+    'Set the default edge type of a shell, or turn the profile of an extruded shell in its plane':
+        '设置壳体的默认边类型，或在其平面内旋转拉伸壳体的轮廓',
+    'Set them in the Shell Settings in Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads both (defaultEdgeType, shapeDirection); <a href="../archicad-addon/#CreateShells">CreateShells</a> and <a href="../archicad-addon/#ModifyShells">ModifyShells</a> fail an item that gives them and name the fields; ModifyShells puts the shell back.':
+        '请在 Archicad 的壳体设置中设置。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 可读取两者（defaultEdgeType、shapeDirection）；<a href="../archicad-addon/#CreateShells">CreateShells</a> 和 <a href="../archicad-addon/#ModifyShells">ModifyShells</a> 会让给出它们的条目失败并指出字段；ModifyShells 会把壳体恢复原状。',
+    'Set the contour line weight of a hatch':
+        '设置填充的轮廓线粗细',
+    'Give the contour a pen with the weight you need with contourPenIndex in <a href="../archicad-addon/#CreateHatches">CreateHatches</a> or <a href="../archicad-addon/#ModifyHatches">ModifyHatches</a>. Both fail an item with contourPenWeight and name it; ModifyHatches puts the hatch back.':
+        '用 <a href="../archicad-addon/#CreateHatches">CreateHatches</a> 或 <a href="../archicad-addon/#ModifyHatches">ModifyHatches</a> 中的 contourPenIndex 给轮廓指定一支所需粗细的画笔。两者都会让带 contourPenWeight 的条目失败并指出它；ModifyHatches 会把填充恢复原状。',
+    'Make the treads of a stair custom, or give them a custom vertical offset':
+        '把楼梯的踏板设为自定义，或给它们自定义的竖向偏移',
+    'Edit the treads in Archicad. The offset of the treads (offset in treads) and their library part (libraryPartGuid) are set with <a href="../archicad-addon/#CreateStairs">CreateStairs</a> and <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a>; the two commands fail an item with isCustom or zOffset in treads and name the fields; ModifyStairs puts the stair back.':
+        '请在 Archicad 中编辑踏板。踏板的偏移（treads 中的 offset）及其库部件（libraryPartGuid）可用 <a href="../archicad-addon/#CreateStairs">CreateStairs</a> 和 <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> 设置；这两个命令会让 treads 中带 isCustom 或 zOffset 的条目失败并指出字段；ModifyStairs 会把楼梯恢复原状。',
     'Give a line, arc, circle, spline or polyline a pen weight of its own, overriding the weight of its pen':
         '给直线、圆弧、圆、样条曲线或多段线设置自己的笔宽，替代其画笔的笔宽',
     'Give it a pen that has the weight wanted, with <code>linePenIndex</code> of <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> or of the commands that create it; the weight of each pen is set in the project’s pen set. <a href="../archicad-addon/#CreatePolylines">CreatePolylines</a> fails a polyline given a <code>penWeightMm</code> Archicad does not keep.':
