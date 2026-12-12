@@ -22534,6 +22534,22 @@ GS::Optional<GS::UniString> ModifyCurtainWallsCommand::GetInputParametersSchema 
                         "boundaryFrame": {
                             "$ref": "#/CurtainWallFrameSettings",
                             "description": "The new settings of the curtain wall's boundary frames, the frames along its outer edges (API_CurtainWallType::boundaryFrameData, the boundaryFrame value GetDetailsOfElements returns). Only the given keys are changed; at least one must be given."
+                        },)" R"(
+                        "cutFillPen": {
+                            "$ref": "#/OverriddenPen",
+                            "description": "The new foreground pen of the cut fill (API_CurtainWallType::cutFillPen, the cutFillPen value GetDetailsOfElements returns): overridden true with a penIndex overrides the pen of the building material, overridden false uses it again. Read back; the item fails and the curtain wall is put back when Archicad does not keep it."
+                        },
+                        "cutFillBackgroundPen": {
+                            "$ref": "#/OverriddenPen",
+                            "description": "The new background pen of the cut fill (API_CurtainWallType::cutFillBackgroundPen), as cutFillPen."
+                        },
+                        "boundaryFramePosition": {
+                            "$ref": "#/CurtainWallBoundaryFramePosition",
+                            "description": "Where the boundary frames sit on the edge of the grid (API_CurtainWallType::boundaryFramePosition, the boundaryFramePosition value GetDetailsOfElements returns). Archicad does not keep it (tried with ACAPI_Element_Change and ACAPI_Element_ChangeParameters; see the limits page): the item fails naming it, unless it is the value the curtain wall has, and the curtain wall is put back."
+                        },
+                        "junctionPlacement": {
+                            "$ref": "#/CurtainWallJunctionPlacement",
+                            "description": "Where the junctions are placed (API_CurtainWallType::placementMethod, the junctionPlacement value GetDetailsOfElements returns): at every grid point, or by hand. Archicad does not keep it (tried with ACAPI_Element_Change and ACAPI_Element_ChangeParameters; see the limits page): the item fails naming it, unless it is the value the curtain wall has, and the curtain wall is put back."
                         },
                         "zoneRel": {
                             "$ref": "#/WallZoneRelation",
@@ -23049,47 +23065,69 @@ GS::Optional<GS::UniString> ApplyCurtainWallFrameSettings (const GS::ObjectState
         frame.cutLinePen = static_cast<short> (pen);
         setMask (maskFrame.cutLinePen);
     }
-    const struct { const char* name; API_AttrTypeID type; API_AttributeIndex& target; API_AttributeIndex& maskTarget; } attributes[] = {
-        { "cutLineTypeId",      API_LinetypeID,         frame.cutLineType,      maskFrame.cutLineType },
-        { "buildingMaterialId", API_BuildingMaterialID, frame.buildingMaterial, maskFrame.buildingMaterial },
-        { "surfaceId",          API_MaterialID,         frame.material,         maskFrame.material }
-    };
-    for (const auto& attribute : attributes) {
-        bool hasValue = false;
-        API_AttributeIndex index = APIInvalidAttributeIndex;
-        const GS::Optional<GS::UniString> attributeError = TryResolveAttributeField (settings, attribute.name, attribute.type, hasValue, index);
+    // Each attribute is resolved first and then written to its member by name.
+    const auto resolveAttribute = [&settings, key] (const char* name, API_AttrTypeID type, bool& hasValue, API_AttributeIndex& index) -> GS::Optional<GS::UniString> {
+        const GS::Optional<GS::UniString> attributeError = TryResolveAttributeField (settings, name, type, hasValue, index);
         if (attributeError.HasValue ()) {
             return GS::UniString (key) + ": " + attributeError.Get ();
         }
-        if (hasValue) {
-            attribute.target = index;
-            setMask (attribute.maskTarget);
-        }
+        return {};
+    };
+    bool hasAttribute = false;
+    API_AttributeIndex attributeIndex = APIInvalidAttributeIndex;
+    GS::Optional<GS::UniString> attributeError = resolveAttribute ("cutLineTypeId", API_LinetypeID, hasAttribute, attributeIndex);
+    if (attributeError.HasValue ()) {
+        return attributeError;
+    }
+    if (hasAttribute) {
+        frame.cutLineType = attributeIndex;
+        setMask (maskFrame.cutLineType);
+    }
+    hasAttribute = false;
+    attributeError = resolveAttribute ("buildingMaterialId", API_BuildingMaterialID, hasAttribute, attributeIndex);
+    if (attributeError.HasValue ()) {
+        return attributeError;
+    }
+    if (hasAttribute) {
+        frame.buildingMaterial = attributeIndex;
+        setMask (maskFrame.buildingMaterial);
+    }
+    hasAttribute = false;
+    attributeError = resolveAttribute ("surfaceId", API_MaterialID, hasAttribute, attributeIndex);
+    if (attributeError.HasValue ()) {
+        return attributeError;
+    }
+    if (hasAttribute) {
+        frame.material = attributeIndex;
+        setMask (maskFrame.material);
     }
     bool useOwnSurface = false;
     if (settings.Get ("useOwnSurface", useOwnSurface)) {
         frame.useOwnMaterial = useOwnSurface;
         setMask (maskFrame.useOwnMaterial);
     }
+    double length = 0.0;
     const GS::ObjectState* hole = settings.Get ("panelConnectionHole");
     if (hole != nullptr) {
-        if (hole->Get ("d", frame.d)) setMask (maskFrame.d);
-        if (hole->Get ("w", frame.w)) setMask (maskFrame.w);
+        if (hole->Get ("d", length)) { frame.d = length; setMask (maskFrame.d); }
+        if (hole->Get ("w", length)) { frame.w = length; setMask (maskFrame.w); }
         if (frame.d < 0.0 || frame.w < 0.0) {
             return GS::UniString::Printf ("'%s.panelConnectionHole' d and w must not be negative.", key);
         }
     }
     const GS::ObjectState* contour = settings.Get ("frameContour");
     if (contour != nullptr) {
-        if (contour->Get ("a1", frame.a1)) setMask (maskFrame.a1);
-        if (contour->Get ("a2", frame.a2)) setMask (maskFrame.a2);
-        if (contour->Get ("b1", frame.b1)) setMask (maskFrame.b1);
-        if (contour->Get ("b2", frame.b2)) setMask (maskFrame.b2);
+        if (contour->Get ("a1", length)) { frame.a1 = length; setMask (maskFrame.a1); }
+        if (contour->Get ("a2", length)) { frame.a2 = length; setMask (maskFrame.a2); }
+        if (contour->Get ("b1", length)) { frame.b1 = length; setMask (maskFrame.b1); }
+        if (contour->Get ("b2", length)) { frame.b2 = length; setMask (maskFrame.b2); }
         if (frame.a1 < 0.0 || frame.a2 < 0.0 || frame.b1 < 0.0 || frame.b2 < 0.0) {
             return GS::UniString::Printf ("'%s.frameContour' a1, a2, b1 and b2 must not be negative.", key);
         }
     }
-    if (settings.Get ("angle", frame.angle)) {
+    double angle = 0.0;
+    if (settings.Get ("angle", angle)) {
+        frame.angle = angle;
         setMask (maskFrame.angle);
     }
     GS::UniString objectType;
@@ -23143,6 +23181,79 @@ GS::UniString CheckCurtainWallFrameSettings (const GS::ObjectState& settings, co
     check (settings.Contains ("angle"), sameValue (wanted.angle, got.angle), "angle");
     check (settings.Contains ("objectType"), wanted.objectType == got.objectType, "objectType");
     check (settings.Contains ("connectionPriority"), wanted.connPriority == got.connPriority, "connectionPriority");
+    return notApplied;
+}
+
+// The cut fill pens, the boundary frame position and the junction placement of a curtain wall, under
+// the names GetDetailsOfElements reads them with. Writes the given ones into element and their flags
+// into mask; returns an error text and leaves the curtain wall unchanged when one is not valid.
+// CheckCurtainWallSettings reads them back, and an item whose value Archicad did not keep fails and
+// is put back with the frame settings.
+GS::Optional<GS::UniString> ApplyCurtainWallSettings (const GS::ObjectState& item, API_Element& element, API_Element& mask, bool& changed)
+{
+    const GS::ObjectState* cutFillPen = item.Get ("cutFillPen");
+    const GS::ObjectState* cutFillBackgroundPen = item.Get ("cutFillBackgroundPen");
+    for (const GS::ObjectState* pen : { cutFillPen, cutFillBackgroundPen }) {
+        bool overridden = false;
+        Int32 penIndex = 0;
+        if (pen != nullptr && pen->Get ("overridden", overridden) && overridden && (!pen->Get ("penIndex", penIndex) || penIndex < 1 || penIndex > 255)) {
+            return GS::UniString (pen == cutFillPen ? "cutFillPen" : "cutFillBackgroundPen") + ": an overridden pen needs a penIndex between 1 and 255.";
+        }
+    }
+#ifdef ServerMainVers_2700
+    if (cutFillPen != nullptr) {
+        element.curtainWall.cutFillPen = GetOverriddenPenFromObjectState (*cutFillPen);
+        ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, cutFillPen);
+        changed = true;
+    }
+    if (cutFillBackgroundPen != nullptr) {
+        element.curtainWall.cutFillBackgroundPen = GetOverriddenPenFromObjectState (*cutFillBackgroundPen);
+        ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, cutFillBackgroundPen);
+        changed = true;
+    }
+#else
+    if (cutFillPen != nullptr || cutFillBackgroundPen != nullptr) {
+        return GS::UniString ("cutFillPen and cutFillBackgroundPen of a curtain wall need Archicad 27 or later.");
+    }
+#endif
+    GS::UniString str;
+    if (item.Get ("boundaryFramePosition", str)) {
+        if (str == "Outside")       element.curtainWall.boundaryFramePosition = APICW_Boundary_OutSide;
+        else if (str == "Center")   element.curtainWall.boundaryFramePosition = APICW_Boundary_Center;
+        else if (str == "Inside")   element.curtainWall.boundaryFramePosition = APICW_Boundary_Inside;
+        else return GS::UniString ("Invalid boundaryFramePosition: use Outside, Center or Inside.");
+        ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, boundaryFramePosition);
+        changed = true;
+    }
+    if (item.Get ("junctionPlacement", str)) {
+        if (str == "AllGridPoints")  element.curtainWall.placementMethod = APICW_Placement_AllGridPoints;
+        else if (str == "Manual")    element.curtainWall.placementMethod = APICW_Placement_Manual;
+        else return GS::UniString ("Invalid junctionPlacement: use AllGridPoints or Manual.");
+        ACAPI_ELEMENT_MASK_SET (mask, API_CurtainWallType, placementMethod);
+        changed = true;
+    }
+    return {};
+}
+
+// The keys of ApplyCurtainWallSettings given in item that got does not have as wanted, as a text
+// naming them, empty when every given one was applied.
+GS::UniString CheckCurtainWallSettings (const GS::ObjectState& item, const API_CurtainWallType& wanted, const API_CurtainWallType& got)
+{
+    GS::UniString notApplied;
+    const auto check = [&] (const char* name, bool same) {
+        if (item.Contains (name) && !same) {
+            notApplied += GS::UniString::Printf (" %s was not applied.", name);
+        }
+    };
+#ifdef ServerMainVers_2700
+    const auto samePen = [] (const API_OverriddenPen& a, const API_OverriddenPen& b) {
+        return a.hasValue == b.hasValue && (!a.hasValue || a.value == b.value);
+    };
+    check ("cutFillPen", samePen (wanted.cutFillPen, got.cutFillPen));
+    check ("cutFillBackgroundPen", samePen (wanted.cutFillBackgroundPen, got.cutFillBackgroundPen));
+#endif
+    check ("boundaryFramePosition", wanted.boundaryFramePosition == got.boundaryFramePosition);
+    check ("junctionPlacement", wanted.placementMethod == got.placementMethod);
     return notApplied;
 }
 
@@ -23299,6 +23410,11 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
         if (frameError.HasValue ()) {
             return CreateFailedExecutionResult (APIERR_BADPARS, frameError.Get ());
         }
+    }
+    // The cut fill pens, boundary frame position and junction placement, read back with the frames.
+    const auto settingsError = ApplyCurtainWallSettings (item, element, mask, changed);
+    if (settingsError.HasValue ()) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, settingsError.Get ());
     }
 
     GS::Array<GS::ObjectState> coordinates;
@@ -23526,7 +23642,7 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
         if (!displayNotApplied.IsEmpty ()) {
             return CreateFailedExecutionResult (APIERR_GENERAL, GS::UniString ("Archicad did not apply every floor plan display field to the curtain wall:") + displayNotApplied);
         }
-        // A frame setting Archicad did not keep (the surface of the corner frames, #3772) fails the
+        // A frame or curtain wall setting Archicad did not keep (the surface of the corner frames, #3772) fails the
         // item, and what this change wrote is put back: the curtain wall and the memo parts it wrote,
         // compared field by field (API_CurtainWallType holds pointers) with what was given.
         GS::UniString frameNotApplied;
@@ -23536,9 +23652,27 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
         if (boundaryFrame != nullptr) {
             frameNotApplied += CheckCurtainWallFrameSettings (*boundaryFrame, "boundaryFrame", element.curtainWall.boundaryFrameData, readBack.curtainWall.boundaryFrameData);
         }
+        GS::UniString settingsNotApplied = CheckCurtainWallSettings (item, element.curtainWall, readBack.curtainWall);
+        if (!settingsNotApplied.IsEmpty ()) {
+            // The other write path of the API: those settings alone, through ACAPI_Element_ChangeParameters.
+            API_Element settingsElement = element;
+            API_Element settingsMask = {};
+            ACAPI_ELEMENT_MASK_CLEAR (settingsMask);
+            bool settingsChanged = false;
+            ApplyCurtainWallSettings (item, settingsElement, settingsMask, settingsChanged);
+            ACAPI_Element_ChangeParameters ({ element.header.guid }, &settingsElement, nullptr, &settingsMask);
+            API_Element settingsReadBack = {};
+            settingsReadBack.header.guid = element.header.guid;
+            if (ACAPI_Element_Get (&settingsReadBack) != NoError) {
+                return CreateFailedExecutionResult (APIERR_GENERAL, "Failed to read back the modified curtain wall.");
+            }
+            settingsNotApplied = CheckCurtainWallSettings (item, element.curtainWall, settingsReadBack.curtainWall);
+        }
+        frameNotApplied += settingsNotApplied;
         if (!frameNotApplied.IsEmpty ()) {
             const auto compare = [&] (const API_Element& before, const API_Element& after) {
                 GS::UniString differs = CheckCurtainWallDisplay (item, before.curtainWall, after.curtainWall);
+                differs += CheckCurtainWallSettings (item, before.curtainWall, after.curtainWall);
                 if (cornerFrame != nullptr) {
                     differs += CheckCurtainWallFrameSettings (*cornerFrame, "cornerFrame", before.curtainWall.cornerFrameData, after.curtainWall.cornerFrameData);
                 }
@@ -23598,7 +23732,7 @@ GS::ObjectState ModifyCurtainWall (const GS::ObjectState& item, const Stories& s
             }
             const GS::UniString putBackText = notPutBack.IsEmpty () ? GS::UniString (" The curtain wall was put back as it was.") :
                 " The curtain wall was not put back as it was: " + notPutBack + ".";
-            return CreateFailedExecutionResult (APIERR_REFUSEDPAR, GS::UniString ("Archicad did not apply every frame setting to the curtain wall:") + frameNotApplied + putBackText);
+            return CreateFailedExecutionResult (APIERR_REFUSEDPAR, GS::UniString ("Archicad did not apply every frame and curtain wall setting to the curtain wall:") + frameNotApplied + putBackText);
         }
     }
 
@@ -23653,6 +23787,10 @@ GS::Optional<GS::UniString> ModifyCurtainWallFramesCommand::GetInputParametersSc
                             "type": "integer",
                             "description": "The frame class (classID) of the frame: 0 to 3 for the built-in classes, 4 and up for the frame classes of the owner curtain wall."
                         },
+                        "settings": {
+                            "$ref": "#/CurtainWallFrameSettings",
+                            "description": "The new settings of the frame (its API_CWFrameType), under the names of the settings GetDetailsOfElements reads on the frame and of the cornerFrame and boundaryFrame of ModifyCurtainWalls. Only the given keys are changed; at least one must be given. A frame that does not take them as a frame of its class is made a customized frame (classIndex -1), unless classIndex is given. Read back; the item fails naming the keys Archicad did not keep, and the frame is put back. panelConnectionHole.d is refused before anything is written: Archicad sets the hole depth of a placed frame to 0 and does not take the old one back (see the limits page)."
+                        },
                         "type": {
                             "$ref": "#/CurtainWallFrameObjectType",
                             "description": "The object type of the frame (API_CWFrameObjectTypeID), which GetDetailsOfElements reads as objectType. Not the frame class that GetDetailsOfElements reads as type: that one is classIndex here."
@@ -23676,7 +23814,7 @@ GS::Optional<GS::UniString> ModifyCurtainWallFramesCommand::GetRawResponseSchema
 namespace {
 
 // Reads the frame back and tells whether it has the given values of the checked fields.
-bool CurtainWallFrameHasValues (const API_Guid& frameGuid, const API_CWFrameType& expected, bool checkContour, bool checkClass, bool checkType)
+bool CurtainWallFrameHasValues (const API_Guid& frameGuid, const API_CWFrameType& expected, bool checkContour, bool checkClass, bool checkType, const GS::ObjectState* settings)
 {
     API_Element actual = {};
     actual.header.guid = frameGuid;
@@ -23692,6 +23830,9 @@ bool CurtainWallFrameHasValues (const API_Guid& frameGuid, const API_CWFrameType
         return false;
     }
     if (checkType && actual.cwFrame.objectType != expected.objectType) {
+        return false;
+    }
+    if (settings != nullptr && !CheckCurtainWallFrameSettings (*settings, "settings", expected, actual.cwFrame).IsEmpty ()) {
         return false;
     }
     return true;
@@ -23781,7 +23922,24 @@ GS::ObjectState ModifyCurtainWallFrame (const GS::ObjectState& item)
         hasType = true;
     }
 
-    if (!hasContour && !hasClass && !hasType) {
+    // The frame settings of ModifyCurtainWalls' cornerFrame and boundaryFrame, by the same function.
+    const GS::ObjectState* settings = item.Get ("settings");
+    bool hasSettings = false;
+    // Archicad 30 set the hole depth of a placed frame to 0 whatever depth was written (0.021 and 0.04
+    // on boundary and custom class frames), and writing the old depth back left it 0, so the frame
+    // could not be put back: the depth is refused before anything is written.
+    const GS::ObjectState* hole = settings != nullptr ? settings->Get ("panelConnectionHole") : nullptr;
+    if (hole != nullptr && hole->Contains ("d")) {
+        return CreateFailedExecutionResult (APIERR_REFUSEDPAR, "settings.panelConnectionHole.d is refused: Archicad sets the panel connection hole depth of a placed frame to 0 instead of the depth written, and does not take the old depth back. Nothing was changed. ModifyCurtainWalls writes the depth of the corner and boundary frames of a curtain wall.");
+    }
+    if (settings != nullptr) {
+        const auto settingsError = ApplyCurtainWallFrameSettings (*settings, "settings", changed.cwFrame, mask.cwFrame, hasSettings);
+        if (settingsError.HasValue ()) {
+            return CreateFailedExecutionResult (APIERR_BADPARS, settingsError.Get ());
+        }
+    }
+
+    if (!hasContour && !hasClass && !hasType && !hasSettings) {
         return CreateSuccessfulExecutionResult ();
     }
 
@@ -23791,20 +23949,20 @@ GS::ObjectState ModifyCurtainWallFrame (const GS::ObjectState& item)
     }
 
     // Read it back: the experiment is only worth keeping when Archicad really applies the change.
-    if (CurtainWallFrameHasValues (frameGuid, changed.cwFrame, hasContour, hasClass, hasType)) {
+    if (CurtainWallFrameHasValues (frameGuid, changed.cwFrame, hasContour, hasClass, hasType, settings)) {
         return CreateSuccessfulExecutionResult ();
     }
 
     // A frame of a class may take its contour and type from the class, so a frame given its own contour or
     // type without a class is made a customized frame, as the DevKit does for a panel given its own thickness.
-    if (!hasClass && (hasContour || hasType)) {
+    if (!hasClass && (hasContour || hasType || hasSettings)) {
         changed.cwFrame.classID = APICWFrameClass_Customized;
         ACAPI_ELEMENT_MASK_SET (mask, API_CWFrameType, classID);
         err = ACAPI_Element_Change (&changed, &mask, nullptr, 0, true);
         if (err != NoError) {
             return CreateFailedExecutionResult (err, "Failed to change the frame into a customized frame.");
         }
-        if (CurtainWallFrameHasValues (frameGuid, changed.cwFrame, hasContour, false, hasType)) {
+        if (CurtainWallFrameHasValues (frameGuid, changed.cwFrame, hasContour, false, hasType, settings)) {
             return CreateSuccessfulExecutionResult ();
         }
     }
@@ -23814,7 +23972,31 @@ GS::ObjectState ModifyCurtainWallFrame (const GS::ObjectState& item)
     if (ACAPI_Element_Get (&check) != NoError) {
         return CreateFailedExecutionResult (APIERR_GENERAL, "The frame no longer exists after the change (its GUID may have changed).");
     }
-    return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad accepted the change but did not apply it (or rebuilt the frame).");
+    if (!hasSettings) {
+        return CreateFailedExecutionResult (APIERR_GENERAL, "Archicad accepted the change but did not apply it (or rebuilt the frame).");
+    }
+    // A frame setting Archicad did not keep fails the item, and the frame is put back: everything
+    // this change wrote, its class included, compared field by field with what it was.
+    const GS::UniString notApplied = CheckCurtainWallFrameSettings (*settings, "settings", changed.cwFrame, check.cwFrame);
+    const auto compare = [&] (const API_Element& before, const API_Element& after) {
+        GS::UniString differs = CheckCurtainWallFrameSettings (*settings, "settings", before.cwFrame, after.cwFrame);
+        const auto sameValue = [] (double a, double b) { return std::fabs (a - b) <= 1e-6; };
+        if (hasContour && !(sameValue (before.cwFrame.a1, after.cwFrame.a1) && sameValue (before.cwFrame.a2, after.cwFrame.a2) &&
+                            sameValue (before.cwFrame.b1, after.cwFrame.b1) && sameValue (before.cwFrame.b2, after.cwFrame.b2))) {
+            differs += " frameContour";
+        }
+        if (before.cwFrame.classID != after.cwFrame.classID) {
+            differs += " classIndex";
+        }
+        if (hasType && before.cwFrame.objectType != after.cwFrame.objectType) {
+            differs += " type";
+        }
+        return differs;
+    };
+    const GS::UniString notPutBack = PutElementBack (frameElement, mask, nullptr, 0, compare);
+    return CreateFailedExecutionResult (APIERR_REFUSEDPAR, GS::UniString ("Archicad did not apply every frame setting to the frame:") +
+        (notApplied.IsEmpty () ? GS::UniString (" it accepted the change but did not apply it (or rebuilt the frame).") : notApplied) +
+        (notPutBack.IsEmpty () ? GS::UniString (" The frame was put back as it was.") : " The frame was not put back as it was: " + notPutBack + "."));
 }
 
 }

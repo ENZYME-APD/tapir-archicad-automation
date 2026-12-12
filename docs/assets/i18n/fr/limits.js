@@ -150,6 +150,10 @@
         'Changer la surface des cadres d’angle d’un mur-rideau, ou retourner sa jonction et son accessoire par défaut',
     'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'Changez-les dans les paramètres du mur-rideau dans Archicad ; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> les lit.',
+    'Change where a curtain wall’s boundary frames sit or how its junctions are placed, or the panel connection hole depth of a placed frame':
+        'Changer la position des cadres de bordure d’un mur-rideau ou le placement de ses jonctions, ou la profondeur de la feuillure de panneau d’un cadre placé',
+    'Change them in the curtain wall’s or the frame’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
+        'Changez-les dans les paramètres du mur-rideau ou du cadre dans Archicad ; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> les lit.',
     'Move the lines or the arc of an angle dimension': 'Déplacer les lignes ou l’arc d’une cote angulaire',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Supprimez-la et créez-la à nouveau avec <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.',

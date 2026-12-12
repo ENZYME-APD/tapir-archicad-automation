@@ -147,6 +147,10 @@
         'किसी curtain wall के corner frames का surface बदलना, या उसके default junction और accessory को flip करना',
     'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'इन्हें Archicad में curtain wall की settings में बदलें; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> इन्हें पढ़ता है।',
+    'Change where a curtain wall’s boundary frames sit or how its junctions are placed, or the panel connection hole depth of a placed frame':
+        'किसी curtain wall के boundary frames की जगह या उसके junctions की placement बदलना, या किसी placed frame के panel connection hole की depth बदलना',
+    'Change them in the curtain wall’s or the frame’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
+        'इन्हें Archicad में curtain wall या frame की settings में बदलें; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> इन्हें पढ़ता है।',
     'Move the lines or the arc of an angle dimension': 'किसी angle dimension की lines या arc को खिसकाना',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'उसे हटाएँ और <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> से फिर से बनाएँ।',

@@ -151,6 +151,10 @@
         'Die Oberfläche der Eckrahmen einer Vorhangfassade ändern oder ihr Standard-Verbindungselement und -Zubehör spiegeln',
     'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'Ändern Sie sie in den Einstellungen der Vorhangfassade in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> liest sie.',
+    'Change where a curtain wall’s boundary frames sit or how its junctions are placed, or the panel connection hole depth of a placed frame':
+        'Die Lage der Randrahmen einer Vorhangfassade oder die Platzierung ihrer Verbindungselemente ändern, oder die Tiefe der Paneelaufnahme eines platzierten Rahmens',
+    'Change them in the curtain wall’s or the frame’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
+        'Ändern Sie sie in den Einstellungen der Vorhangfassade oder des Rahmens in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> liest sie.',
     'Move the lines or the arc of an angle dimension': 'Die Linien oder den Bogen einer Winkelbemaßung verschieben',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Löschen Sie sie und erstellen Sie sie mit <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a> neu.',

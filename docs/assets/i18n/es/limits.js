@@ -150,6 +150,10 @@
         'Cambiar la superficie de los montantes de esquina de un muro cortina, o invertir su junta y su accesorio por defecto',
     'Change them in the curtain wall’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
         'Cámbielos en la configuración del muro cortina en Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> los lee.',
+    'Change where a curtain wall’s boundary frames sit or how its junctions are placed, or the panel connection hole depth of a placed frame':
+        'Cambiar dónde se sitúan los montantes de borde de un muro cortina o cómo se colocan sus juntas, o la profundidad del hueco de conexión de panel de un montante colocado',
+    'Change them in the curtain wall’s or the frame’s settings in Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them.':
+        'Cámbielos en la configuración del muro cortina o del montante en Archicad; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> los lee.',
     'Move the lines or the arc of an angle dimension': 'Mover las líneas o el arco de una cota angular',
     'Delete it and create it again with <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.':
         'Bórrela y vuelva a crearla con <a href="../archicad-addon/#CreateAngleDimensions">CreateAngleDimensions</a>.',

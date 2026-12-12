@@ -7847,6 +7847,14 @@
             "FromTopLeftToBottomRight"
         ]
     },
+    "CurtainWallJunctionPlacement": {
+        "type": "string",
+        "description": "Where the junctions of a curtain wall are placed (API_CurtainWallType::placementMethod): at every grid point, or one by one by hand.",
+        "enum": [
+            "AllGridPoints",
+            "Manual"
+        ]
+    },
     "CurtainWallBoundaryFramePosition": {
         "type": "string",
         "description": "Where the boundary frames of a curtain wall sit on the edge of its grid (API_CurtainWallType::boundaryFramePosition): outside the grid, centered on it, or inside it.",
@@ -22071,16 +22079,15 @@
             },
             "boundaryFramePosition": {
                 "$ref": "#/CurtainWallBoundaryFramePosition",
-                "description": "Where the boundary frames sit on the edge of the grid (API_CurtainWallType::boundaryFramePosition). Read only: ModifyCurtainWalls does not set it, as Archicad kept its value when a test changed it through the API. Omitted when Archicad reports it as unknown."
+                "description": "Where the boundary frames sit on the edge of the grid (API_CurtainWallType::boundaryFramePosition). Read only: ModifyCurtainWalls takes it, but Archicad does not keep a new value, so the item fails (see the limits page). Omitted when Archicad reports it as unknown."
             },
             "linkToSettings": {
                 "$ref": "#/LinkToSettings",
                 "description": "The link of the curtain wall to its home story (API_CurtainWallType::linkToSettings). Read only: Archicad fills homeStoryDifference from the home story, and newCreationMode is an instruction for creating an element; ModifyCurtainWalls moves a curtain wall to another story with floorIndex."
             },
             "junctionPlacement": {
-                "type": "string",
-                "enum": ["AllGridPoints", "Manual"],
-                "description": "Where the curtain wall's junctions are placed (API_CurtainWallType::placementMethod): at every grid point, or one by one by hand. Read only: the DevKit marks it a default-only member, kept for the Curtain Wall tool defaults."
+                "$ref": "#/CurtainWallJunctionPlacement",
+                "description": "Where the curtain wall's junctions are placed (API_CurtainWallType::placementMethod): at every grid point, or one by one by hand. Read only: ModifyCurtainWalls takes it, but Archicad does not keep a new value, so the item fails (see the limits page)."
             },
             "segmentDefaults": {
                 "type": "object",
@@ -22650,7 +22657,7 @@
     },
     "CurtainWallFrameSettings": {
         "type": "object",
-        "description": "The settings of a kind of default frame of a curtain wall (an API_CWFrameType of the curtain wall itself, cornerFrameData or boundaryFrameData), which GetDetailsOfElements reads and ModifyCurtainWalls writes. Lengths are in meters. When written, only the given keys are changed.",
+        "description": "The settings of a curtain wall frame (an API_CWFrameType): of a kind of default frame of the curtain wall itself (cornerFrameData or boundaryFrameData), which ModifyCurtainWalls writes, or of a placed frame, which ModifyCurtainWallFrames writes; GetDetailsOfElements reads both. Lengths are in meters. When written, only the given keys are changed.",
         "properties": {
             "cutLinePen": {
                 "type": "integer",
@@ -22887,6 +22894,10 @@
             "objectType": {
                 "$ref": "#/CurtainWallFrameObjectType",
                 "description": "The object type of the frame, as ModifyCurtainWallFrames takes it in type."
+            },
+            "settings": {
+                "$ref": "#/CurtainWallFrameSettings",
+                "description": "The settings of the frame (its API_CWFrameType) as ModifyCurtainWallFrames takes them in settings, under the names of the curtain wall's cornerFrame and boundaryFrame."
             }
         },
         "additionalProperties": false,
