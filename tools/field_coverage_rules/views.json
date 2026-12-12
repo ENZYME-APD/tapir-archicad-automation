@@ -1,0 +1,33 @@
+{
+    "_comment": "Field coverage rules of sections, elevations and interior elevations; see README.md in this folder.",
+    "notNeeded": [
+        {
+            "struct": "API_CutPlaneType",
+            "paths": [
+                "segment.iePolygonEdge.*",
+                "segment.ieCreationSegmentHorizontalOffset",
+                "segment.ieCreationSegmentDepth"
+            ],
+            "reason": "Interior Elevation fields of the shared API_SectionSegment, which a Section does not use: the link of a segment to an edge of an Interior Elevation, and two values used only when an Interior Elevation is created",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_SectionSegment: iePolygonEdge 'used for link the segment to an edge of the Interior Elevation.', ieCreationSegmentHorizontalOffset and ieCreationSegmentDepth 'used only for Interior Elevation creation.'"
+        },
+        {
+            "struct": "API_ElevationType",
+            "paths": [
+                "segment.iePolygonEdge.*",
+                "segment.ieCreationSegmentHorizontalOffset",
+                "segment.ieCreationSegmentDepth"
+            ],
+            "reason": "Interior Elevation fields of the shared API_SectionSegment, which an Elevation does not use: the link of a segment to an edge of an Interior Elevation, and two values used only when an Interior Elevation is created",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_SectionSegment: iePolygonEdge 'used for link the segment to an edge of the Interior Elevation.', ieCreationSegmentHorizontalOffset and ieCreationSegmentDepth 'used only for Interior Elevation creation.'"
+        },
+        {
+            "struct": "API_InteriorElevationType",
+            "paths": [
+                "segment.iePolygonEdge.*"
+            ],
+            "reason": "the link of a segment to an edge of the interior elevation's polygon; the edges are the nodeCoordinates that CreateInteriorElevations writes and GetDetailsOfElements reads back per segment",
+            "note": "APIdefs_Elements.h (AC25 to AC30), API_SectionSegment: iePolygonEdge 'used for link the segment to an edge of the Interior Elevation.' On a created interior elevation (AC30 INT) the element's own segment reads iePolygonEdge back as all zero: it describes no setting of the interior elevation."
+        }
+    ]
+}

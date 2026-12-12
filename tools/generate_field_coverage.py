@@ -26,7 +26,7 @@ Status of a field:
   table marks it read only, SetElementFields writes it;
 - read only: no code names it, and the table marks it read only (owners and
   counts Archicad computes, and the fields that choose an element's shape);
-- not needed: no code names it, and tools/field_coverage_rules.json rules it out,
+- not needed: no code names it, and a rule of tools/field_coverage_rules/ rules it out,
   with a reason (a field that describes one placed sub-element rather than a
   setting, for example). A field that code names keeps its key status whatever a
   rule says, and a rule that matches no generic-only field is reported, so a rule
@@ -62,7 +62,8 @@ Standard library only. Usage:
         --sources archicad-addon/Sources \
         --out-dir out
 
---rules gives another rules file than tools/field_coverage_rules.json.
+--rules gives another rules folder (or one rules file) than tools/field_coverage_rules/, whose
+*.json files are read sorted by file name (see its README.md).
 
 The newest given DevKit that ElementFieldTable.cpp has a table for is used.
 
@@ -85,7 +86,7 @@ STATUS_ORDER = ['key, written', 'key, read', 'generic only', 'not needed', 'read
 STATUS_MARK = {'key, written': '✏️', 'key, read': '👁️', 'generic only': '🔧', 'not needed': '➖', 'read only': '🔒'}
 # Left out of the share of fields with a key: they can have no key, or need none.
 NOT_APPLICABLE = ('not needed', 'read only')
-RULES = pathlib.Path (__file__).resolve ().parent / 'field_coverage_rules.json'
+RULES = pathlib.Path (__file__).resolve ().parent / 'field_coverage_rules'
 
 IDENT = r'[A-Za-z_][A-Za-z0-9_]*'
 CHAIN = r'((?:\s*(?:\.|->)\s*' + IDENT + r'(?:\s*\[[^\]\n]*\])*)*)'
@@ -432,16 +433,25 @@ def named_kinds (path, named, member_type):
 
 
 def read_rules (path):
-    """The not-needed rules of a rules file: [{'struct', 'paths', 'reason', 'matched': 0}]. A path is a field's
-    path as the table writes it, or a prefix ending in '.*' for every field under it; array indices are
-    ignored, so 'part.pen' matches part[0].pen and part[1].pen."""
-    if path is None or not path.is_file ():
+    """The not-needed rules: [{'struct', 'paths', 'reason', 'matched': 0}], from a rules file or from every *.json
+    file of a rules folder (tools/field_coverage_rules/), sorted by file name. A path is a field's path as the
+    table writes it, or a prefix ending in '.*' for every field under it; array indices are ignored, so
+    'part.pen' matches part[0].pen and part[1].pen. Two rules for the same struct and path are an error."""
+    if path is None or not path.exists ():
         return []
-    rules = json.loads (read_text (path)).get ('notNeeded', [])
-    for rule in rules:
-        if not rule.get ('struct') or not rule.get ('paths') or not rule.get ('reason'):
-            raise SystemExit (f'{path}: a notNeeded rule needs struct, paths and reason: {rule}')
-        rule['matched'] = 0
+    files = sorted (path.glob ('*.json')) if path.is_dir () else [path]
+    rules, seen = [], {}
+    for file in files:
+        for rule in json.loads (read_text (file)).get ('notNeeded', []):
+            if not rule.get ('struct') or not rule.get ('paths') or not rule.get ('reason'):
+                raise SystemExit (f'{file}: a notNeeded rule needs struct, paths and reason: {rule}')
+            for p in rule['paths']:
+                key = (rule['struct'], re.sub (r'\[[^\]]*\]', '', p))
+                if key in seen:
+                    raise SystemExit (f'{file}: {key[0]} {p} has a rule in {seen[key]} already')
+                seen[key] = file.name
+            rule['matched'] = 0
+            rules.append (rule)
     return rules
 
 
@@ -637,7 +647,7 @@ def write_outputs (types, version, out_dir, generated_at=None, measured_on=None)
         f'| {STATUS_MARK["key, written"]} | code writes it by name: a command most likely takes it |',
         f'| {STATUS_MARK["key, read"]} | code reads it by name, none writes it: a command most likely returns it |',
         f'| {STATUS_MARK["generic only"]} | no key of its own: only GetElementFields / SetElementFields (Archicad 29 and 30) |',
-        f'| {STATUS_MARK["not needed"]} | no key of its own, and ruled out in `tools/field_coverage_rules.json`, with the reason given |',
+        f'| {STATUS_MARK["not needed"]} | no key of its own, and ruled out in `tools/field_coverage_rules/`, with the reason given |',
         f'| {STATUS_MARK["read only"]} | no key of its own, and read only: Archicad computes it, or it chooses the element\'s shape |',
         '',
         'How it is read: a field counts as named when the code reaches it, a struct it is in, or one of its members, '
@@ -677,7 +687,7 @@ def main ():
     parser.add_argument ('--sources', required=True, type=pathlib.Path)
     parser.add_argument ('--out-dir', required=True, type=pathlib.Path)
     parser.add_argument ('--rules', type=pathlib.Path, default=RULES,
-                         help='the not-needed rules (default: tools/field_coverage_rules.json)')
+                         help='the rules folder or file (default: tools/field_coverage_rules/)')
     parser.add_argument ('--measured', type=pathlib.Path, default=MEASURED,
                          help='field-round-trip.json of archicad-addon/Test/FieldAudit/field_round_trip_audit.py, the '
                               'measured results (default: archicad-addon/Test/FieldAudit/results/field-round-trip.json; '

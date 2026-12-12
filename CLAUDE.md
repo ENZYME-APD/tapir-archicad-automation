@@ -119,7 +119,7 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          Grasshopper coverage generator (generate_gh_coverage.py,
                          gh_coverage_rules.json),
                          element field coverage generator (generate_field_coverage.py,
-                         field_coverage_rules.json) and the next issue of its open fields
+                         field_coverage_rules/) and the next issue of its open fields
                          for the issue bot (field_coverage_issue.py),
                          Archicad version list reader and updater (devkits.py),
                          the test-blocker issues for checks that fail on main itself
@@ -1142,7 +1142,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   as `field-coverage.*` to the same branch, read by `docs/field-coverage/index.html`.
   Fields that need no key of their own (the position of one placed sub-element, a count
   Archicad computes, a link to another element) are ruled out, each with a reason and its
-  DevKit evidence, in `tools/field_coverage_rules.json`; the share of fields with a key
+  DevKit evidence, in `tools/field_coverage_rules/` (one file per family of types); the share of fields with a key
   leaves them and the read-only fields out. A rule never outranks a key: a field code names
   counts as having one, and the generator warns about a rule that matches nothing. Never add
   a rule for a setting a user makes, only to raise the number. When

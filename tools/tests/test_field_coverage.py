@@ -381,6 +381,16 @@ class FieldCoverageTest (unittest.TestCase):
                 fc.read_rules (path)
             self.assertEqual (fc.read_rules (pathlib.Path (tmp) / 'missing.json'), [])
 
+    def test_read_rules_merges_a_folder_sorted_and_rejects_a_rule_in_two_files (self):
+        with tempfile.TemporaryDirectory () as tmp:
+            folder = pathlib.Path (tmp)
+            (folder / 'b.json').write_text (json.dumps ({'notNeeded': [{'struct': 'API_WallType', 'paths': ['height'], 'reason': 'b'}]}), encoding='utf-8')
+            (folder / 'a.json').write_text (json.dumps ({'notNeeded': [{'struct': 'API_StairType', 'paths': ['part[0].pen'], 'reason': 'a'}]}), encoding='utf-8')
+            self.assertEqual ([r['reason'] for r in fc.read_rules (folder)], ['a', 'b'])
+            (folder / 'c.json').write_text (json.dumps ({'notNeeded': [{'struct': 'API_StairType', 'paths': ['part.pen'], 'reason': 'c'}]}), encoding='utf-8')
+            with self.assertRaises (SystemExit):
+                fc.read_rules (folder)
+
     def test_the_repository_rules_name_existing_types_and_give_reasons (self):
         rules = fc.read_rules (fc.RULES)
         for rule in rules:
