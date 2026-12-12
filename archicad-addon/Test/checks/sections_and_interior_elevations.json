@@ -65,7 +65,7 @@
       "creates": false,
       "params": { "types": [ "Section" ] },
       "expect": [
-        { "path": "databases[*].databaseId.guid", "ne": "${sectionsBefore}", "name": "a viewpoint more than before" },
+        { "path": "databases", "len": "count(${sectionsBefore}) + 1", "name": "exactly one viewpoint more than before" },
         { "path": "databases[*].type", "contains": "Section" },
         { "path": "databases[*].name", "contains": "TapirCheck Section A" },
         { "path": "databases[*].referenceId", "contains": "TC-A" }
