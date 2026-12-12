@@ -179,8 +179,8 @@
     // More
     'More': '更多',
     'Where to go <em>next.</em>': '<em>下一步</em>去哪里。',
-    'Your first script, the reference, sharing your own scripts, and the people who build Tapir.':
-        '你的第一个脚本、参考文档、分享你自己的脚本，以及打造 Tapir 的人们。',
+    'Your first script, the reference, sharing your own scripts, and <a href="about/">the people who build Tapir</a>.':
+        '你的第一个脚本、参考文档、分享你自己的脚本，以及<a href="about/">打造 Tapir 的人们</a>。',
     'New here?': '新来的？',
     'Your first script in ten minutes': '十分钟完成第一个脚本',
     'Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.':

@@ -1603,7 +1603,7 @@ static GS::Optional<GS::UniString> SetLineArrowsFields (const GS::ObjectState& t
     bool changed = false;
     GS::Optional<GS::UniString> error = ApplyLineArrows (typeSpecificDetails, GetLineArrows (lineElem), changed);
     if (!error.HasValue () && changed) {
-        SetLineArrowsMask (GetLineArrows (lineMask));
+        SetLineArrowsMask (lineMask);
     }
     return error;
 }
@@ -4258,7 +4258,8 @@ static void AddCurtainWallClasses (const API_Element& elem, GS::ObjectState& typ
                 "classIndex", static_cast<Int32> (APICWPanelClass_FirstCustomClass + i),
                 "className", GS::UniString (panelClass.className),
                 "thickness", panelClass.thickness,
-                "isDefault", panelClass.defaultSubElem);
+                "isDefault", panelClass.defaultSubElem,
+                "hasLibraryPart", panelClass.objectType == APICWPaObjectType_GDL);
             const auto addSurface = [&panelClassOS] (const char* key, const API_OverriddenAttribute& surface) {
                 API_AttributeIndex index = ACAPI_CreateAttributeIndex (0);
                 if (GetOverriddenAttribute (surface, index)) {
@@ -7491,12 +7492,6 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                             continue;
                         }
                         if (requestedLineCategory.HasValue ()) ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, determination);
-                        if (GetElemTypeIdOfElement (elem) == API_CircleID &&
-                            (typeSpecificDetails->Contains ("startArrow") || typeSpecificDetails->Contains ("endArrow") || typeSpecificDetails->Contains ("linkedArrowAttributes"))) {
-                            ACAPI_DisposeElemMemoHdls (&clipMemo);
-                            executionResults (CreateFailedExecutionResult (APIERR_BADPARS, "A Circle has no ends, so it takes no startArrow, endArrow or linkedArrowAttributes."));
-                            continue;
-                        }
                         const GS::Optional<GS::UniString> arrowsError = SetLineArrowsFields (*typeSpecificDetails, elem.arc, mask.arc);
                         if (arrowsError.HasValue ()) {
                             ACAPI_DisposeElemMemoHdls (&clipMemo);
@@ -8116,13 +8111,16 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
             GS::UniString originalId;
             // A zone is put back if Archicad does not apply its cover fill or story link, so
             // what is needed for that is read before anything is written.
+            // So is a Line, PolyLine, Arc, Circle or Spline whose arrowheads Archicad does not keep.
             const bool isZone = GetElemTypeId (elem.header) == API_ZoneID;
+            const bool lineArrowsGiven = typeSpecificDetails != nullptr && LineFamilyTypeSize (elem.header) > 0 &&
+                (typeSpecificDetails->Contains ("startArrow") || typeSpecificDetails->Contains ("endArrow") || typeSpecificDetails->Contains ("linkedArrowAttributes"));
             API_ElementMemo originalMemo = {};
             const GS::OnExit originalMemoGuard ([&originalMemo] () { ACAPI_DisposeElemMemoHdls (&originalMemo); });
-            if (isZone && ((hasId && GetElementId (elem.header.guid, originalId) != NoError) ||
+            if ((isZone || lineArrowsGiven) && ((hasId && GetElementId (elem.header.guid, originalId) != NoError) ||
                            (hasMemoChanges && ACAPI_Element_GetMemo (elem.header.guid, &originalMemo, memoMask) != NoError))) {
                 ACAPI_DisposeElemMemoHdls (&clipMemo);
-                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "The Element ID or the polygon of the zone could not be read, so nothing was changed"));
+                executionResults (CreateFailedExecutionResult (APIERR_GENERAL, isZone ? "The Element ID or the polygon of the zone could not be read, so nothing was changed" : "The Element ID or the polygon of the element could not be read, so nothing was changed"));
                 continue;
             }
             if (hasId) {
@@ -8202,6 +8200,29 @@ GS::ObjectState SetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                             notPutBack = "its Element ID could not be put back";
                         }
                         executionResults (CreateFailedExecutionResult (APIERR_GENERAL, *unappliedError + (notPutBack.IsEmpty () ? GS::UniString (" The zone was put back as it was.") : " The zone was not put back as it was: " + notPutBack + ".")));
+                        continue;
+                    }
+                }
+
+                // The arrowheads of a Line, PolyLine, Arc, Circle or Spline are read back: Archicad
+                // answers NoError but keeps none on a Circle, which has no ends.
+                if (lineArrowsGiven) {
+                    API_Element kept = {};
+                    kept.header.guid = elem.header.guid;
+                    const GS::UniString notKept = ACAPI_Element_Get (&kept) == NoError ? CompareLineArrows (*typeSpecificDetails, elem, kept) : GS::UniString ("the element could not be read back");
+                    if (!notKept.IsEmpty ()) {
+                        const size_t typeSize = LineFamilyTypeSize (elem.header);
+                        GS::UniString notPutBack = PutElementBack (originalElem, mask, hasMemoChanges ? &originalMemo : nullptr, memoMask,
+                            [typeSize] (const API_Element& before, const API_Element& after) { return CompareTypeBytes (before, after, typeSize); },
+                            [] (const API_ElementMemo& before, const API_ElementMemo& after) { return ComparePolygonMemo (before, after, false); });
+                        GS::UniString idBack;
+                        if (hasId && (ChangeElementId (elem.header.guid, originalId) != NoError || GetElementId (elem.header.guid, idBack) != NoError || idBack != originalId) && notPutBack.IsEmpty ()) {
+                            notPutBack = "its Element ID could not be put back";
+                        }
+                        const bool isCircle = GetElemTypeId (elem.header) == API_CircleID;
+                        executionResults (CreateFailedExecutionResult (APIERR_GENERAL, "Archicad did not keep the arrowheads (" + notKept + ")" +
+                            (isCircle ? GS::UniString (": a Circle has no ends.") : GS::UniString (".")) +
+                            (notPutBack.IsEmpty () ? GS::UniString (" The element was put back as it was.") : " The element was not put back as it was: " + notPutBack + ".")));
                         continue;
                     }
                 }
@@ -9229,69 +9250,7 @@ GS::Optional<GS::UniString> GetRailingSegmentPatternsCommand::GetRawResponseSche
                     "type": "object",
                     "oneOf": [
                         {
-                            "type": "object",
-                            "properties": {
-                                "segments": {
-                                    "type": "array",
-                                    "description": "The segments of the railing, in the order of GetDetailsOfElements' segments.",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "segmentIndex": {
-                                                "type": "integer",
-                                                "description": "The index of the segment in the railing, from 0, as in GetDetailsOfElements' segments."
-                                            },
-                                            "segmentId": {
-                                                "$ref": "#/ElementId",
-                                                "description": "The RailingSegment subelement."
-                                            },
-                                            "entry": {
-                                                "$ref": "#/RailingPatternEntry"
-                                            },
-                                            "instances": {
-                                                "type": "object",
-                                                "description": "The subelements Archicad generated for this segment from its entry. Their own settings are read with GetDetailsOfElements.",
-                                                "properties": {
-                                                    "patterns": {
-                                                        "$ref": "#/Elements",
-                                                        "description": "The RailingPattern subelements the segment owns."
-                                                    },
-                                                    "panels": {
-                                                        "$ref": "#/Elements",
-                                                        "description": "The RailingPanel subelements owned by the segment or by one of its patterns."
-                                                    },
-                                                    "balusterSets": {
-                                                        "$ref": "#/Elements",
-                                                        "description": "The RailingBalusterSet subelements owned by the segment or by one of its patterns."
-                                                    },
-                                                    "innerPosts": {
-                                                        "$ref": "#/Elements",
-                                                        "description": "The RailingInnerPost subelements owned by the segment or by one of its patterns."
-                                                    }
-                                                },
-                                                "additionalProperties": false,
-                                                "required": [
-                                                    "patterns",
-                                                    "panels",
-                                                    "balusterSets",
-                                                    "innerPosts"
-                                                ]
-                                            }
-                                        },
-                                        "additionalProperties": false,
-                                        "required": [
-                                            "segmentIndex",
-                                            "segmentId",
-                                            "entry",
-                                            "instances"
-                                        ]
-                                    }
-                                }
-                            },
-                            "additionalProperties": false,
-                            "required": [
-                                "segments"
-                            ]
+                            "$ref": "#/RailingSegmentPatternsResult"
                         },
                         {
                             "$ref": "#/ErrorItem"

@@ -34,6 +34,7 @@ plugin send the same JSON. Every command is listed in [commands.md](https://arch
 
 - [Tapir – free Archicad add-on: Python scripts, AI and Grasshopper](https://archicad-api.com/index.md): Tapir is a free, open-source Archicad add-on: hundreds of extra JSON commands, a palette that runs scripts in one click, and a Grasshopper plugin.
 - [Automate Archicad with Python – get started | Tapir](https://archicad-api.com/start/index.md): Install Tapir, run a script from the Tapir palette in Archicad, add more scripts, write a first Python script and install the Grasshopper plugin.
+- [Tapir not working in Archicad? Fix it here | Tapir](https://archicad-api.com/help/index.md): What to do when Tapir does not load in Archicad, its menu is missing, an antivirus blocks the installer or an update does not finish, and what to send when you ask for help.
 - [Archicad automation docs | Tapir](https://archicad-api.com/docs/index.md): Tapir's documentation: guides and tutorials, every JSON command, the Grasshopper components, the Python client, what Tapir covers of the Archicad API, and how a call to Tapir works.
 - [Free Archicad Python scripts | Tapir](https://archicad-api.com/scripts/index.md): Free Python scripts for the Tapir palette in Archicad, shared by architects, each one reviewed and adapted to work in any office before it is listed.
 - [Share an Archicad script | Tapir](https://archicad-api.com/scripts/share/index.md): Share an Archicad script you wrote: send it on Discord or as a pull request, and it is checked, adapted to work in any office and listed with your name.
@@ -91,6 +92,7 @@ plugin send the same JSON. Every command is listed in [commands.md](https://arch
 - [gh-coverage](https://archicad-api.com/gh-coverage/): Which Tapir commands have a Grasshopper component; data: https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/gh-coverage.md
 - [field-coverage](https://archicad-api.com/field-coverage/): Which settings of each Archicad element type a Tapir command has a key of its own for, and which only GetElementFields / SetElementFields reach; data: https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/api-coverage/field-coverage.md
 - [grasshopper-components](https://archicad-api.com/grasshopper-components/): Every Grasshopper component with its inputs, outputs, Tapir commands and JSON keys; data: https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation/main/docs/grasshopper-components/components.js
+- [pager](https://archicad-api.com/pager/): Which pages of this website are hard to reach or lead nowhere, and where a link to them would fit, read from the pages themselves when it opens, with a map of every page's links.
 
 ## Optional
 

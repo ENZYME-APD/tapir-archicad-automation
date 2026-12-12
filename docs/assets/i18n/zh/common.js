@@ -3,6 +3,7 @@
     'Skip to content': '跳到正文',
     'Site': '网站',
     'Get started': '快速开始',
+    'Troubleshooting': '故障排除',
     'Docs': '文档',
     'Scripts': '脚本',
     'In Archicad': '在 Archicad 中',

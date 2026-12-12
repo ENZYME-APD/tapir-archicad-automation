@@ -1808,25 +1808,185 @@ GS::Optional<GS::UniString> ApplyLineArrows (const GS::ObjectState& parameters, 
     return {};
 }
 
-void SetLineArrowsMask (const LineArrows& maskArrows)
+void SetLineArrowsMask (API_LineType& mask)
 {
-    // ACAPI_ELEMENT_MASK_SET marks a member by its first byte, so each member is marked by itself.
-    const auto mark = [] (auto& member) { *reinterpret_cast<char*> (&member) = -1; };
 #ifdef ServerMainVers_2900
-    for (API_ArrowData* data : { &maskArrows.start, &maskArrows.end }) {
-        mark (data->arrowType);
-        mark (data->arrowVisibility);
-        mark (data->arrowPen);
-        mark (data->arrowSize);
-    }
-    mark (maskArrows.linked);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, startArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, startArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, startArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, startArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, endArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, endArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, endArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, endArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, linkedArrowAttributes);
 #else
-    mark (maskArrows.data.arrowType);
-    mark (maskArrows.data.begArrow);
-    mark (maskArrows.data.endArrow);
-    mark (maskArrows.data.arrowPen);
-    mark (maskArrows.data.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, arrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, arrowData.begArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, arrowData.endArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, arrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, arrowData.arrowSize);
 #endif
+}
+
+void SetLineArrowsMask (API_PolyLineType& mask)
+{
+#ifdef ServerMainVers_2900
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, startArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, startArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, startArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, startArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, endArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, endArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, endArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, endArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, linkedArrowAttributes);
+#else
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, arrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, arrowData.begArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, arrowData.endArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, arrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, arrowData.arrowSize);
+#endif
+}
+
+void SetLineArrowsMask (API_ArcType& mask)
+{
+#ifdef ServerMainVers_2900
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, startArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, startArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, startArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, startArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, endArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, endArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, endArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, endArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, linkedArrowAttributes);
+#else
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, arrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, arrowData.begArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, arrowData.endArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, arrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, arrowData.arrowSize);
+#endif
+}
+
+void SetLineArrowsMask (API_SplineType& mask)
+{
+#ifdef ServerMainVers_2900
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, startArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, startArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, startArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, startArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, endArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, endArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, endArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, endArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, linkedArrowAttributes);
+#else
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, arrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, arrowData.begArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, arrowData.endArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, arrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, arrowData.arrowSize);
+#endif
+}
+
+namespace {
+
+// Which of the "startArrow"/"endArrow" members and "linkedArrowAttributes" the parameters give.
+struct GivenLineArrows {
+    struct End {
+        bool visible = false;
+        bool type = false;
+        bool size = false;
+        bool pen = false;
+    };
+    End  start;
+    End  end;
+    bool linked = false;
+};
+
+}
+
+static GivenLineArrows GetGivenLineArrows (const GS::ObjectState& parameters)
+{
+    GivenLineArrows given;
+    const auto readEnd = [&parameters] (const char* key, GivenLineArrows::End& end) {
+        const GS::ObjectState* arrow = parameters.Get (key);
+        if (arrow != nullptr) {
+            // A given arrow object shows its arrowhead unless visible is false.
+            end.visible = true;
+            end.type = arrow->Contains ("type");
+            end.size = arrow->Contains ("size");
+            end.pen = arrow->Contains ("pen");
+        }
+    };
+    readEnd ("startArrow", given.start);
+    readEnd ("endArrow", given.end);
+    given.linked = parameters.Contains ("linkedArrowAttributes");
+    return given;
+}
+
+// The given arrowhead members of two Line, PolyLine, Arc or Spline structs that differ (T as for
+// GetLineArrows). Archicad clears the type, size and pen of an end whose arrowhead is hidden, so
+// those are compared only for a shown one (before Archicad 29, when either end is shown).
+template <typename T>
+static GS::UniString CompareLineArrowMembers (const GivenLineArrows& given, const T& wanted, const T& kept)
+{
+    GS::UniString differ;
+    const auto add = [&differ] (bool isGiven, const char* name, double wantedValue, double keptValue) {
+        if (isGiven && std::abs (wantedValue - keptValue) > 1e-6) {
+            differ += GS::UniString::Printf ("%s%s is %g, not %g", differ.IsEmpty () ? "" : "; ", name, keptValue, wantedValue);
+        }
+    };
+#ifdef ServerMainVers_2900
+    const auto addEnd = [&add] (const GivenLineArrows::End& givenEnd, const char* visible, const char* type, const char* size, const char* pen, const API_ArrowData& wantedData, const API_ArrowData& keptData) {
+        add (givenEnd.visible, visible, wantedData.arrowVisibility, keptData.arrowVisibility);
+        if (wantedData.arrowVisibility) {
+            add (givenEnd.type, type, wantedData.arrowType, keptData.arrowType);
+            add (givenEnd.size, size, wantedData.arrowSize, keptData.arrowSize);
+            add (givenEnd.pen, pen, wantedData.arrowPen, keptData.arrowPen);
+        }
+    };
+    addEnd (given.start, "startArrow.visible", "startArrow.type", "startArrow.size", "startArrow.pen", wanted.startArrowData, kept.startArrowData);
+    addEnd (given.end, "endArrow.visible", "endArrow.type", "endArrow.size", "endArrow.pen", wanted.endArrowData, kept.endArrowData);
+    add (given.linked, "linkedArrowAttributes", wanted.linkedArrowAttributes, kept.linkedArrowAttributes);
+#else
+    add (given.start.visible, "startArrow.visible", wanted.arrowData.begArrow, kept.arrowData.begArrow);
+    add (given.end.visible, "endArrow.visible", wanted.arrowData.endArrow, kept.arrowData.endArrow);
+    if (wanted.arrowData.begArrow || wanted.arrowData.endArrow) {
+        add (given.start.type || given.end.type, "arrowhead type", wanted.arrowData.arrowType, kept.arrowData.arrowType);
+        add (given.start.size || given.end.size, "arrowhead size", wanted.arrowData.arrowSize, kept.arrowData.arrowSize);
+        add (given.start.pen || given.end.pen, "arrowhead pen", wanted.arrowData.arrowPen, kept.arrowData.arrowPen);
+    }
+#endif
+    return differ;
+}
+
+GS::UniString CompareLineArrows (const GS::ObjectState& parameters, const API_Element& wanted, const API_Element& kept)
+{
+    const GivenLineArrows given = GetGivenLineArrows (parameters);
+    switch (GetElemTypeId (wanted.header)) {
+        case API_LineID:     return CompareLineArrowMembers (given, wanted.line, kept.line);
+        case API_PolyLineID: return CompareLineArrowMembers (given, wanted.polyLine, kept.polyLine);
+        case API_ArcID:
+        case API_CircleID:   return CompareLineArrowMembers (given, wanted.arc, kept.arc);
+        case API_SplineID:   return CompareLineArrowMembers (given, wanted.spline, kept.spline);
+        default:             return {};
+    }
+}
+
+size_t LineFamilyTypeSize (const API_Elem_Head& head)
+{
+    switch (GetElemTypeId (head)) {
+        case API_LineID:     return sizeof (API_LineType);
+        case API_PolyLineID: return sizeof (API_PolyLineType);
+        case API_ArcID:
+        case API_CircleID:   return sizeof (API_ArcType);
+        case API_SplineID:   return sizeof (API_SplineType);
+        default:             return 0;
+    }
 }
 
 GS::UniString PutElementBack (const API_Element& original, const API_Element& mask,

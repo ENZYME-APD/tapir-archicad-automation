@@ -179,8 +179,8 @@
     // More
     'More': 'और',
     'Where to go <em>next.</em>': 'आगे <em>कहाँ जाएँ।</em>',
-    'Your first script, the reference, sharing your own scripts, and the people who build Tapir.':
-        'आपकी पहली script, संदर्भ, अपनी scripts शेयर करना, और वे लोग जो Tapir बनाते हैं।',
+    'Your first script, the reference, sharing your own scripts, and <a href="about/">the people who build Tapir</a>.':
+        'आपकी पहली script, संदर्भ, अपनी scripts शेयर करना, और <a href="about/">वे लोग जो Tapir बनाते हैं</a>।',
     'New here?': 'नए हैं?',
     'Your first script in ten minutes': 'दस मिनट में आपकी पहली script',
     'Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.':
