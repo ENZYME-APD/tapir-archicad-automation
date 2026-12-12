@@ -21,10 +21,12 @@ Status of a field:
 - key, written: code outside the field table writes it by name (assigns it or
   sets its change mask), so a command most likely takes it;
 - key, read: code reads it by name and none writes it, so a command most likely
-  returns it;
+  returns it; a rule of tools/field_coverage_rules/ makes it refused (proven) or
+  not needed as for a generic-only field, and a refused rule makes a field that a
+  command writes only to fail the item (Archicad does not keep it) refused (proven);
 - generic only: no code names it; GetElementFields reads it and, unless the
   table marks it read only, SetElementFields writes it;
-- refused (proven): no code names it, and Archicad provably keeps no value written
+- refused (proven): no code writes it, and Archicad provably keeps no value written
   there: a "refused" rule of tools/field_coverage_rules/ names the field, its row of
   docs/limits/index.html (an anchor or a text of the page) and the check file and
   row that assert the refusal, and the generator stops with an error when the row,
@@ -32,10 +34,10 @@ Status of a field:
   key, so the share can only rise by a refusal a check proves;
 - read only: no code names it, and the table marks it read only (owners and
   counts Archicad computes, and the fields that choose an element's shape);
-- not needed: no code names it, and a rule of tools/field_coverage_rules/ rules it out,
+- not needed: no code writes it, and a rule of tools/field_coverage_rules/ rules it out,
   with a reason (a field that describes one placed sub-element rather than a
-  setting, for example). A field that code names keeps its key status whatever a
-  rule says, and a rule that matches no generic-only field is reported, so a rule
+  setting, for example). A field that code writes keeps its key status whatever a
+  rule says, and a rule that matches no field without a write is reported, so a rule
   that a new key has made stale is found.
 
 The headline share (and the badge) is the fields a command can set (key, written);
@@ -591,9 +593,11 @@ def rule_matches (pattern, path):
     return plain == pattern
 
 
-def matching_rule (rules, struct, path):
-    """The rule of a generic-only field, counted as matched, or None."""
+def matching_rule (rules, struct, path, kinds=None):
+    """The rule of a field no code writes (or, with kinds, the rule of one of those kinds), counted as matched, or None."""
     for rule in rules:
+        if kinds is not None and rule.get ('kind', 'notNeeded') not in kinds:
+            continue
         if rule['struct'] == struct and any (rule_matches (p, path) for p in rule['paths']):
             rule['matched'] += 1
             return rule
@@ -673,8 +677,10 @@ def build (support, sources, version, rules=(), measured=None):
             else:
                 status = 'generic only'
             row = dict (field, status=status)
-            if status == 'generic only':
-                rule = matching_rule (rules, struct, field['path'])
+            # A rule also rules out a field code only reads: GetDetailsOfElements returning it is no write key.
+            # A field a command writes only to fail the item, as Archicad does not keep it, is refused.
+            if status in ('generic only', 'key, read', 'key, written'):
+                rule = matching_rule (rules, struct, field['path'], ('refused',) if status == 'key, written' else None)
                 if rule and rule.get ('kind', 'notNeeded') == 'refused':
                     row.update (status=REFUSED, reason=rule['reason'],
                                 evidence={'limits': rule['limits'], 'check': rule['check']['file'], 'row': rule['check']['row']})
@@ -850,7 +856,7 @@ def main ():
     # A rule that matches nothing names a field that has a key now, or that the table no longer has.
     for rule in rules:
         if not rule['matched']:
-            print (f'warning: the {rule["kind"]} rule for {rule["struct"]} {rule["paths"]} matches no generic-only field')
+            print (f'warning: the {rule["kind"]} rule for {rule["struct"]} {rule["paths"]} matches no field without a write')
 
 
 if __name__ == '__main__':
