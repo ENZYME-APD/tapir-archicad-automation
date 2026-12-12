@@ -192,6 +192,14 @@
     'Arrowheads on a circle': 'Pfeilspitzen an einem Kreis',
     'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
         'Zeichnen Sie einen Bogen mit <a href="../archicad-addon/#CreateArcs">CreateArcs</a> oder eine Polylinie mit den Pfeilspitzen: Ein Kreis hat keine Enden. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> antwortet mit einem Fehler für einen Kreis, dessen <code>startArrow</code>, <code>endArrow</code> oder <code>linkedArrowAttributes</code> Archicad nicht übernommen hat, und setzt den Kreis zurück.',
+    'Change a placed railing pattern, post or baluster on its own: its library part, frame, distribution or position':
+        'Ein platziertes Geländermuster, einen Pfosten oder eine Baluster für sich ändern: Bibliothekselement, Rahmen, Verteilung oder Position',
+    'Change the model Archicad makes them from with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a>: <code>segments[].pattern</code> (or <code>defaultSegment.pattern</code>) for the patterns and balusters of a segment, <code>nodes[].post</code> for the posts of a node.':
+        'Das Modell, aus dem Archicad sie erzeugt, mit <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> ändern: <code>segments[].pattern</code> (oder <code>defaultSegment.pattern</code>) für die Muster und Baluster eines Segments, <code>nodes[].post</code> für die Pfosten eines Knotens.',
+    'Switch a railing node between static and associative (<code>isStatic</code>)':
+        'Einen Geländerknoten zwischen statisch und assoziativ umschalten (<code>isStatic</code>)',
+    'Nothing: a railing <a href="../archicad-addon/#CreateRailings">CreateRailings</a> makes is static; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.':
+        'Nichts: Ein Geländer, das <a href="../archicad-addon/#CreateRailings">CreateRailings</a> erstellt, ist statisch; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> liest <code>isStatic</code> jedes Knotens.',
 
     // Design options
     'Design options': 'Varianten',

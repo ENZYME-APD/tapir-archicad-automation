@@ -191,6 +191,14 @@
     'Arrowheads on a circle': 'Des pointes de flèche sur un cercle',
     'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
         'Dessinez un arc avec <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, ou une polyligne, avec les pointes de flèche : un cercle n\'a pas d\'extrémités. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> répond par une erreur pour un cercle dont Archicad n\'a pas gardé <code>startArrow</code>, <code>endArrow</code> ou <code>linkedArrowAttributes</code>, et remet le cercle comme il était.',
+    'Change a placed railing pattern, post or baluster on its own: its library part, frame, distribution or position':
+        'Modifier à part un motif, un poteau ou un balustre placé d’un garde-corps : son élément de bibliothèque, son cadre, sa répartition ou sa position',
+    'Change the model Archicad makes them from with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a>: <code>segments[].pattern</code> (or <code>defaultSegment.pattern</code>) for the patterns and balusters of a segment, <code>nodes[].post</code> for the posts of a node.':
+        'Modifiez le modèle à partir duquel Archicad les crée avec <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> : <code>segments[].pattern</code> (ou <code>defaultSegment.pattern</code>) pour les motifs et balustres d’un segment, <code>nodes[].post</code> pour les poteaux d’un nœud.',
+    'Switch a railing node between static and associative (<code>isStatic</code>)':
+        'Basculer un nœud de garde-corps entre statique et associatif (<code>isStatic</code>)',
+    'Nothing: a railing <a href="../archicad-addon/#CreateRailings">CreateRailings</a> makes is static; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.':
+        'Rien : un garde-corps créé par <a href="../archicad-addon/#CreateRailings">CreateRailings</a> est statique ; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> lit <code>isStatic</code> de chaque nœud.',
 
     // Design options
     'Design options': 'Options de conception',

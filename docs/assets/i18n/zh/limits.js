@@ -176,6 +176,14 @@
     'Arrowheads on a circle': '在圆上加箭头',
     'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
         '用 <a href="../archicad-addon/#CreateArcs">CreateArcs</a> 画带箭头的圆弧，或画多段线：圆没有端点。对 Archicad 没有保留其 <code>startArrow</code>, <code>endArrow</code> 或 <code>linkedArrowAttributes</code> 的圆，<a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> 返回错误，并将圆恢复原样。',
+    'Change a placed railing pattern, post or baluster on its own: its library part, frame, distribution or position':
+        '单独更改栏杆中已放置的图案、立柱或栏杆柱：其库部件、框架、分布或位置',
+    'Change the model Archicad makes them from with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a>: <code>segments[].pattern</code> (or <code>defaultSegment.pattern</code>) for the patterns and balusters of a segment, <code>nodes[].post</code> for the posts of a node.':
+        '用 <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> 更改 Archicad 生成它们所依据的模型：段的图案和栏杆柱用 <code>segments[].pattern</code>（或 <code>defaultSegment.pattern</code>），节点的立柱用 <code>nodes[].post</code>。',
+    'Switch a railing node between static and associative (<code>isStatic</code>)':
+        '在静态和关联之间切换栏杆节点（<code>isStatic</code>）',
+    'Nothing: a railing <a href="../archicad-addon/#CreateRailings">CreateRailings</a> makes is static; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.':
+        '无：<a href="../archicad-addon/#CreateRailings">CreateRailings</a> 创建的栏杆是静态的；<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> 读取每个节点的 <code>isStatic</code>。',
 
     // Design options
     'Design options': '设计选项',

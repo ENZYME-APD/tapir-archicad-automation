@@ -191,6 +191,14 @@
     'Arrowheads on a circle': 'Puntas de flecha en un círculo',
     'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
         'Dibuje un arco con <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, o una polilínea, con las puntas de flecha: un círculo no tiene extremos. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> responde con un error para un círculo con <code>startArrow</code>, <code>endArrow</code> o <code>linkedArrowAttributes</code> que Archicad no conservó, y deja el círculo como estaba.',
+    'Change a placed railing pattern, post or baluster on its own: its library part, frame, distribution or position':
+        'Cambiar por sí solo un patrón, un poste o un balaustre colocado de una barandilla: su elemento de biblioteca, marco, distribución o posición',
+    'Change the model Archicad makes them from with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a>: <code>segments[].pattern</code> (or <code>defaultSegment.pattern</code>) for the patterns and balusters of a segment, <code>nodes[].post</code> for the posts of a node.':
+        'Cambie el modelo a partir del cual Archicad los crea con <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a>: <code>segments[].pattern</code> (o <code>defaultSegment.pattern</code>) para los patrones y balaustres de un segmento, <code>nodes[].post</code> para los postes de un nodo.',
+    'Switch a railing node between static and associative (<code>isStatic</code>)':
+        'Cambiar un nodo de barandilla entre estático y asociativo (<code>isStatic</code>)',
+    'Nothing: a railing <a href="../archicad-addon/#CreateRailings">CreateRailings</a> makes is static; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.':
+        'Nada: una barandilla que crea <a href="../archicad-addon/#CreateRailings">CreateRailings</a> es estática; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> lee <code>isStatic</code> de cada nodo.',
 
     // Design options
     'Design options': 'Opciones de diseño',

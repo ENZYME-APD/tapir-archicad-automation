@@ -188,6 +188,14 @@
     'Arrowheads on a circle': 'वृत्त पर तीर के सिरे',
     'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
         'तीर के सिरों के साथ <a href="../archicad-addon/#CreateArcs">CreateArcs</a> से एक चाप, या एक पॉलीलाइन बनाएँ: वृत्त के कोई सिरे नहीं होते। <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> उस वृत्त के लिए त्रुटि देता है जिसके <code>startArrow</code>, <code>endArrow</code> या <code>linkedArrowAttributes</code> Archicad ने नहीं रखे, और वृत्त को पहले जैसा कर देता है।',
+    'Change a placed railing pattern, post or baluster on its own: its library part, frame, distribution or position':
+        'रेलिंग के रखे गए पैटर्न, पोस्ट या बालस्टर को अकेले बदलना: उसका लाइब्रेरी पार्ट, फ़्रेम, वितरण या स्थिति',
+    'Change the model Archicad makes them from with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a>: <code>segments[].pattern</code> (or <code>defaultSegment.pattern</code>) for the patterns and balusters of a segment, <code>nodes[].post</code> for the posts of a node.':
+        'Archicad जिस मॉडल से इन्हें बनाता है उसे <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> से बदलें: किसी सेगमेंट के पैटर्न और बालस्टर के लिए <code>segments[].pattern</code> (या <code>defaultSegment.pattern</code>), किसी नोड की पोस्ट के लिए <code>nodes[].post</code>।',
+    'Switch a railing node between static and associative (<code>isStatic</code>)':
+        'रेलिंग नोड को स्थिर और संबद्ध के बीच बदलना (<code>isStatic</code>)',
+    'Nothing: a railing <a href="../archicad-addon/#CreateRailings">CreateRailings</a> makes is static; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.':
+        'कुछ नहीं: <a href="../archicad-addon/#CreateRailings">CreateRailings</a> से बनी रेलिंग स्थिर होती है; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> हर नोड का <code>isStatic</code> पढ़ता है।',
 
     // Design options
     'Design options': 'Design options',

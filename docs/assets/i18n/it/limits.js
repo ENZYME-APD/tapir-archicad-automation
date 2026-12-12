@@ -190,6 +190,14 @@
     'Arrowheads on a circle': 'Punte di freccia su un cerchio',
     'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
         'Disegnate un arco con <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, o una polilinea, con le punte di freccia: un cerchio non ha estremità. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> risponde con un errore per un cerchio con <code>startArrow</code>, <code>endArrow</code> o <code>linkedArrowAttributes</code> che Archicad non ha mantenuto, e rimette il cerchio com\'era.',
+    'Change a placed railing pattern, post or baluster on its own: its library part, frame, distribution or position':
+        'Modificare da solo un motivo, un montante o una balaustra posizionati di un parapetto: oggetto di libreria, telaio, distribuzione o posizione',
+    'Change the model Archicad makes them from with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a>: <code>segments[].pattern</code> (or <code>defaultSegment.pattern</code>) for the patterns and balusters of a segment, <code>nodes[].post</code> for the posts of a node.':
+        'Modificare il modello da cui Archicad li genera con <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a>: <code>segments[].pattern</code> (o <code>defaultSegment.pattern</code>) per i motivi e le balaustre di un segmento, <code>nodes[].post</code> per i montanti di un nodo.',
+    'Switch a railing node between static and associative (<code>isStatic</code>)':
+        'Passare un nodo di parapetto da statico ad associativo e viceversa (<code>isStatic</code>)',
+    'Nothing: a railing <a href="../archicad-addon/#CreateRailings">CreateRailings</a> makes is static; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.':
+        'Niente: un parapetto creato da <a href="../archicad-addon/#CreateRailings">CreateRailings</a> è statico; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> legge <code>isStatic</code> di ogni nodo.',
 
     // Design options
     'Design options': 'Opzioni di design',

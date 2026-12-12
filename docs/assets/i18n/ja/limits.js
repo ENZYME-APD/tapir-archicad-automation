@@ -181,6 +181,14 @@
     'Arrowheads on a circle': '円に矢印を付ける',
     'Draw an arc with <a href="../archicad-addon/#CreateArcs">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.':
         '矢印付きの円弧を <a href="../archicad-addon/#CreateArcs">CreateArcs</a> で、またはポリラインで描いてください。円には端がありません。<a href="../archicad-addon/#SetDetailsOfElements">SetDetailsOfElements</a> は、Archicad が保持しなかった <code>startArrow</code>, <code>endArrow</code> または <code>linkedArrowAttributes</code> を指定した円にエラーを返し、円を元に戻します。',
+    'Change a placed railing pattern, post or baluster on its own: its library part, frame, distribution or position':
+        '配置済みの手すりのパターン、支柱、手すり子を単独で変更する: ライブラリパーツ、フレーム、配分、位置',
+    'Change the model Archicad makes them from with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a>: <code>segments[].pattern</code> (or <code>defaultSegment.pattern</code>) for the patterns and balusters of a segment, <code>nodes[].post</code> for the posts of a node.':
+        'Archicad が生成元とするモデルを <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> で変更します: セグメントのパターンと手すり子は <code>segments[].pattern</code> (または <code>defaultSegment.pattern</code>)、ノードの支柱は <code>nodes[].post</code>。',
+    'Switch a railing node between static and associative (<code>isStatic</code>)':
+        '手すりのノードを静的と関連付けの間で切り替える (<code>isStatic</code>)',
+    'Nothing: a railing <a href="../archicad-addon/#CreateRailings">CreateRailings</a> makes is static; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads <code>isStatic</code> of each node.':
+        'なし: <a href="../archicad-addon/#CreateRailings">CreateRailings</a> で作成した手すりは静的です。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> は各ノードの <code>isStatic</code> を読み取ります。',
 
     // Design options
     'Design options': 'デザインオプション',

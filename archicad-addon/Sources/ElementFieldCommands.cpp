@@ -1316,7 +1316,12 @@ GS::ObjectState SetElementFieldsCommand::Execute (const GS::ObjectState& paramet
             if (changeErr != NoError) {
                 p.ok = false;
                 const GS::UniString refusal = DescribeElementEditRefusal (changeErr, p.wanted.header);
-                GS::UniString message = GS::UniString ("Archicad refused the change") + (refusal.IsEmpty () ? GS::UniString (".") : GS::UniString (": ") + refusal + ".");
+                // The given fields, so that a refused item names what was not changed.
+                GS::UniString given;
+                for (const FieldInfo* field : p.fields) {
+                    given += (given.IsEmpty () ? GS::UniString (" of ") : GS::UniString (", ")) + field->path;
+                }
+                GS::UniString message = GS::UniString ("Archicad refused the change") + given + (refusal.IsEmpty () ? GS::UniString (".") : GS::UniString (": ") + refusal + ".");
                 // The conditions known to make Archicad refuse the given values (#3054), checked on the
                 // element as it was to be written; not for a refusal whose reason is already known (a
                 // locked layer, a Teamwork reservation).

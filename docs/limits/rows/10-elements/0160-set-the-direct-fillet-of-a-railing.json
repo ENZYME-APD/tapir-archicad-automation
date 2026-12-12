@@ -20,7 +20,7 @@
     "ja": "まだ方法はありません。<a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> は接続モデルのほかの設定を行い、ダイレクトフィレットは保持されなかったと報告します。",
     "zh": "暂无办法：<a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> 会设置连接模型的其他参数，并报告直接圆角未被保留。"
   },
-  "evidence": "<code>API_RailingRailConnectionType::directFillet</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30) of <code>defRailConnection</code>, <code>defHandrailConnection</code> and <code>defToprailConnection</code> reads back 0 after <code>ACAPI_Element_Change</code> with its mask bytes, for Gooseneck and Direct connections, on <code>API_RailingType::defNode</code> and on a node subelement (Archicad 30 INT build 3001, checked in Archicad).",
+  "evidence": "<code>API_RailingRailConnectionType::directFillet</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30) of <code>defRailConnection</code>, <code>defHandrailConnection</code> and <code>defToprailConnection</code> reads back 0 after <code>ACAPI_Element_Change</code> with its mask bytes, for Gooseneck and Direct connections, on <code>API_RailingType::defNode</code> and on a node subelement, and an <code>API_RailingRailConnectionType</code> placed at a node keeps none written to it as an element of its own (Archicad 30 INT build 3001, checked in Archicad).",
   "issues": [
     3669
   ]
