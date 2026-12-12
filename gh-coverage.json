@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-11 15:45 UTC",
+ "generatedAt": "2026-12-12 05:55 UTC",
  "counts": {
   "done": 840,
   "open": 2,
@@ -3219,7 +3219,7 @@
    "id": "SetDetailsOfElements",
    "group": "Element Commands",
    "version": "1.0.7",
-   "brief": "Sets the details of the given elements. Every element type: Element ID (id), story (floorIndex), layer (layerIndex) and display order (drawIndex). In typeSpecificDetails: Wall - start and end point, height, base offset, and the start and end thickness of a trapezoid wall; Zone - the ZoneSettings fields (the same as ModifyZones); Line - start and end point, pen, line type, room separator; Arc and Circle - origin, radius, angle, ratio, start and end angle (arcs only), reflected, pen, line type, room separator; Polyline - points and arcs, pen, line type, room separator; Spline - pen, line type, room separator; Hatch - outline, holes, contour pen, fill pen and background pen or colors, fill or building material, area display, room special, fill orientation, fill category and contour line type; Hotspot - position, height, pen; Text - text, position, angle, height, justification; Label - the text of a text label; Drawing - position, angle, ratio, model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale in Autotext, border, title library part, pen table (penTableUsageMode, penTableIndex), colorMode, isTransparentBackground, rasterizeDPI, the anchor (anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's update type (manualUpdate). Not written, because the Archicad API does not take them: the geometry of a Spline, the source of a Drawing (use ChangeDrawingLink), the Drawing Manager's stored in project, and often a placed Drawing's drawingScale, which comes from its source view (the element's result then names the kept value). Other wall, slab, column, beam, stair and object settings are written by their Modify commands, and the name, ID and clip polygon of Detail and Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail the item, and nothing of it is changed. An element of another database than the current one (a 3D Document, a worksheet, a detail, a layout ...) is changed in its own database, and the front window stays as it is; when Archicad cannot switch to that database, the item fails and nothing of it is changed. An element Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason; a Drawing setting or a display order level (drawIndex) Archicad kept unchanged, such as a door, window or skylight below level 7 or below its host, is named in a failed execution result too.",
+   "brief": "Sets the details of the given elements. Every element type: Element ID (id), story (floorIndex), layer (layerIndex) and display order (drawIndex). In typeSpecificDetails: Wall - start and end point, height, base offset, and the start and end thickness of a trapezoid wall; Zone - the ZoneSettings fields (the same as ModifyZones); Line - start and end point, pen, line type, room separator; Arc and Circle - origin, radius, angle, ratio, start and end angle (arcs only), reflected, pen, line type, room separator; Polyline - points and arcs, pen, line type, room separator; Spline - pen, line type, room separator; Hatch - outline, holes, contour pen, fill pen and background pen or colors, fill or building material, area display, room special, fill orientation, fill category and contour line type; Hotspot - position, height, pen; Text - text, position, angle, height, justification; Label - the text of a text label; Drawing - position, angle, ratio, model offset, clip polygon (isCutWithFrame), name, ID and numbering, scale in Autotext, border, title library part, the title's text and pens (titlePreviewMode, titleFontName, titleTextSize, titlePenIndex, ...), pen table (penTableUsageMode, penTableIndex), colorMode, isTransparentBackground, rasterizeDPI, the anchor (anchorPoint, useOwnOriginAsAnchor) and the Drawing Manager's update type (manualUpdate). Not written, because the Archicad API does not take them: the geometry of a Spline, the source of a Drawing (use ChangeDrawingLink), the Drawing Manager's stored in project, and often a placed Drawing's drawingScale, which comes from its source view (the element's result then names the kept value). Other wall, slab, column, beam, stair and object settings are written by their Modify commands, and the name, ID and clip polygon of Detail and Worksheet markers by ModifyDetailMarkers: typeSpecificDetails given for a Detail or Worksheet marker fail the item, and nothing of it is changed. An element of another database than the current one (a 3D Document, a worksheet, a detail, a layout ...) is changed in its own database, and the front window stays as it is; when Archicad cannot switch to that database, the item fails and nothing of it is changed. An element Archicad does not let you edit (its layer is hidden or locked, it is locked, or it is not reserved by you in teamwork) gets a failed execution result naming the reason; a Drawing setting or a display order level (drawIndex) Archicad kept unchanged, such as a door, window or skylight below level 7 or below its host, is named in a failed execution result too.",
    "status": "done",
    "reason": "",
    "components": [
@@ -5534,7 +5534,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 30,
+   "parameterCount": 31,
    "coveredParameters": [
     "beamsData",
     "beamsData.anchorPoint",
@@ -5566,6 +5566,7 @@
    "missingParameters": [
     "beamsData.begCut",
     "beamsData.endCut",
+    "beamsData.holeDefaults",
     "beamsData.segmentCount",
     "beamsData.segments"
    ],
@@ -6195,7 +6196,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 35,
+   "parameterCount": 37,
    "coveredParameters": [
     "shellsData",
     "shellsData.buildingMaterialId",
@@ -6219,6 +6220,7 @@
     "shellsData.begSideEdgeTrim",
     "shellsData.beginAngle",
     "shellsData.contour",
+    "shellsData.defaultEdgeType",
     "shellsData.distortionAngle",
     "shellsData.drawIndex",
     "shellsData.endPlaneTilt",
@@ -6233,6 +6235,7 @@
     "shellsData.secondProfile",
     "shellsData.secondProfilePlane",
     "shellsData.segmentsByCircle",
+    "shellsData.shapeDirection",
     "shellsData.shapePlaneTilt"
    ],
    "pullRequests": [],
@@ -7049,7 +7052,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 25,
+   "parameterCount": 26,
    "coveredParameters": [
     "hatchesData",
     "hatchesData.arcs",
@@ -7076,6 +7079,7 @@
     "hatchesData.areaTextPen",
     "hatchesData.areaTextSize",
     "hatchesData.contourLineTypeId",
+    "hatchesData.contourPenWeight",
     "hatchesData.fillCategory",
     "hatchesData.fillOrientation"
    ],
@@ -7096,7 +7100,7 @@
     }
    ],
    "parameters": "partial",
-   "parameterCount": 21,
+   "parameterCount": 22,
    "coveredParameters": [
     "databaseId",
     "hatchesWithDetails",
@@ -7120,7 +7124,8 @@
    "missingParameters": [
     "hatchesWithDetails.areaTextLeaderLine",
     "hatchesWithDetails.areaTextPen",
-    "hatchesWithDetails.areaTextSize"
+    "hatchesWithDetails.areaTextSize",
+    "hatchesWithDetails.contourPenWeight"
    ],
    "pullRequests": [],
    "issues": []
@@ -7410,7 +7415,7 @@
    "id": "CreateLabels",
    "group": "Element Commands",
    "version": "1.2.5",
-   "brief": "Creates Label elements based on the given parameters, optionally on a given layer. A Symbol label can name its label library part in libraryPartName; it starts from the Symbol label settings of the Label tool default or of the favorite in favoriteName. A text label given neither text nor runs keeps the content of the favorite or of the Label tool's current settings, autotext included; with parentElementId and no coordinates this is Document > Label Selected Items: an associative label at its default position.",
+   "brief": "Creates Label elements based on the given parameters, optionally on a given layer. A Symbol label can name its label library part in libraryPartName; it starts from the Symbol label settings of the Label tool default or of the favorite in favoriteName, or, when those are a Text label, from the Object tool's pens and attributes at the part's own size. A text label given neither text nor runs keeps the content of the favorite or of the Label tool's current settings, autotext included; with parentElementId and no coordinates this is Document > Label Selected Items: an associative label at its default position.",
    "status": "done",
    "reason": "",
    "components": [
@@ -7846,7 +7851,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 47,
+   "parameterCount": 48,
    "coveredParameters": [
     "beamsWithDetails",
     "beamsWithDetails.anchorPoint",
@@ -7887,6 +7892,7 @@
     "beamsWithDetails.endCut",
     "beamsWithDetails.hiddenLinePen",
     "beamsWithDetails.hiddenLineTypeId",
+    "beamsWithDetails.holeDefaults",
     "beamsWithDetails.isAutoOnStoryVisibility",
     "beamsWithDetails.overheadProjectionMode",
     "beamsWithDetails.referenceLinePen",
@@ -8317,7 +8323,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 47,
+   "parameterCount": 49,
    "coveredParameters": [
     "shellsWithDetails",
     "shellsWithDetails.buildingMaterialId",
@@ -8341,6 +8347,7 @@
     "shellsWithDetails.cutBodyType",
     "shellsWithDetails.cutFillBackgroundPen",
     "shellsWithDetails.cutFillPen",
+    "shellsWithDetails.defaultEdgeType",
     "shellsWithDetails.displayOption",
     "shellsWithDetails.distortionAngle",
     "shellsWithDetails.edgeMaterials",
@@ -8364,6 +8371,7 @@
     "shellsWithDetails.segmentedSurfaces",
     "shellsWithDetails.segmentsByArc",
     "shellsWithDetails.segmentsByCircle",
+    "shellsWithDetails.shapeDirection",
     "shellsWithDetails.sideMaterial",
     "shellsWithDetails.topMaterial",
     "shellsWithDetails.viewDepthLimitation",
@@ -8414,7 +8422,7 @@
     }
    ],
    "parameters": "json",
-   "parameterCount": 12,
+   "parameterCount": 13,
    "coveredParameters": [
     "railingsWithDetails",
     "railingsWithDetails.bottomOffset",
@@ -8428,6 +8436,7 @@
    ],
    "missingParameters": [
     "railingsWithDetails.defaultNode",
+    "railingsWithDetails.defaultSegment",
     "railingsWithDetails.nodes",
     "railingsWithDetails.segments"
    ],
@@ -8643,7 +8652,7 @@
    "id": "ModifyCurtainWalls",
    "group": "Element Commands",
    "version": "1.8.0",
-   "brief": "Modifies Curtain Wall elements in place, keeping their GUID, properties and classifications: the height, the bottom elevation and story, the reference line (with the same number of segments), and the column (primary) and row (secondary) pattern with its cell assignments, in the fields of CreateCurtainWalls; the side of the reference line (flipped), the panel offset from the reference line and the nominal width; the relation to zones and the theoretical inside and outside borders; the settings of the corner and boundary frames (cornerFrame, boundaryFrame: cut line, building material, panel connection hole, contour, angle, object type and connection priority); and the floor plan display settings GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and overhead projection modes, and the pens and line types of the frame and panel cut lines and of the uncut and overhead lines.",
+   "brief": "Modifies Curtain Wall elements in place, keeping their GUID, properties and classifications: the height, the bottom elevation and story, the reference line (with the same number of segments), and the column (primary) and row (secondary) pattern with its cell assignments, in the fields of CreateCurtainWalls; the side of the reference line (flipped), the panel offset from the reference line and the nominal width; the relation to zones and the theoretical inside and outside borders; the settings of the corner and boundary frames (cornerFrame, boundaryFrame: cut line, building material, surface, panel connection hole, contour, angle, object type and connection priority); and the floor plan display settings GetDetailsOfElements reads: story visibility, display option, view depth, cut, uncut and overhead projection modes, and the pens and line types of the frame and panel cut lines and of the uncut and overhead lines.",
    "status": "done",
    "reason": "",
    "components": [
@@ -17173,7 +17182,7 @@
    "id": "CreateInteriorElevations",
    "group": "Navigator Commands",
    "version": "1.5.8",
-   "brief": "Creates Interior Elevation elements on the floor plan. Every consecutive pair of the given points becomes one segment, each with its own viewpoint - feed it the corner points of a room to get an interior elevation of that room.",
+   "brief": "Creates Interior Elevation elements on the floor plan. Every consecutive pair of the given points becomes one segment, each with its own viewpoint - feed it the corner points of a room to get an interior elevation of that room. depth sets how far each segment looks and horizontalOffset how far its depth line lies beyond its edge; the depth lines are read back, and an offset Archicad did not apply fails the item and deletes the new interior elevation.",
    "status": "done",
    "reason": "",
    "components": [

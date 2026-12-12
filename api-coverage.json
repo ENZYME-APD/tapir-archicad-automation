@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-11 15:45 UTC",
+ "generatedAt": "2026-12-12 05:55 UTC",
  "versions": [
   25,
   26,
@@ -3613,12 +3613,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3917,
-     "title": "[1/2] Dimension texts: witness point autotexts read as keys; level dimension checks for the German template"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -3687,12 +3682,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3917,
-     "title": "[1/2] Dimension texts: witness point autotexts read as keys; level dimension checks for the German template"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -4041,10 +4031,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3995,
-     "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
-    },
     {
      "number": 3847,
      "title": "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails"
@@ -4646,12 +4632,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3992,
-     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -5796,32 +5777,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3993,
-     "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
-    },
-    {
-     "number": 3992,
-     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
-    },
-    {
      "number": 3932,
      "title": "TriangulatePolygonsOfElements: never answer an empty convexPolygons list as success (#3921)"
-    },
-    {
-     "number": 3821,
-     "title": "CreateLabels: make a Symbol label from libraryPartName when the Label tool default is a Text label"
-    },
-    {
-     "number": 3795,
-     "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
-    },
-    {
-     "number": 3696,
-     "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
-    },
-    {
-     "number": 3568,
-     "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
     }
    ],
    "issues": []
@@ -6764,28 +6721,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3996,
-     "title": "Railings field coverage: nodes, segments, patterns and baluster sets, refusals put back"
-    },
-    {
-     "number": 3995,
-     "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
-    },
-    {
-     "number": 3992,
-     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
-    },
-    {
-     "number": 3991,
-     "title": "Labels field coverage: every API_LabelType field has a key, refusals put back, Symbol labels from a Text-label default"
-    },
-    {
-     "number": 3795,
-     "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
-    }
-   ],
+   "pullRequests": [],
    "issues": [
     {
      "number": 3567,
@@ -6899,12 +6835,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3568,
-     "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
-    }
-   ],
+   "pullRequests": [],
    "issues": [
     {
      "number": 3567,
@@ -6989,16 +6920,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3995,
-     "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
-    },
-    {
-     "number": 3991,
-     "title": "Labels field coverage: every API_LabelType field has a key, refusals put back, Symbol labels from a Text-label default"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7020,10 +6942,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3991,
-     "title": "Labels field coverage: every API_LabelType field has a key, refusals put back, Symbol labels from a Text-label default"
-    },
     {
      "number": 3847,
      "title": "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails"
@@ -7105,12 +7023,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3993,
-     "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -7307,34 +7220,6 @@
    "status": "done",
    "reason": "",
    "pullRequests": [
-    {
-     "number": 3995,
-     "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
-    },
-    {
-     "number": 3994,
-     "title": "Line arrowheads field coverage: every arrowhead field read back, circle arrowheads and pen weights refused"
-    },
-    {
-     "number": 3992,
-     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
-    },
-    {
-     "number": 3991,
-     "title": "Labels field coverage: every API_LabelType field has a key, refusals put back, Symbol labels from a Text-label default"
-    },
-    {
-     "number": 3676,
-     "title": "[2/5] Labels: symbolStyle keys for a Symbol label's placement and size"
-    },
-    {
-     "number": 3674,
-     "title": "[1/5] Labels: symbolStyle keys for the pens and attributes of a Symbol label"
-    },
-    {
-     "number": 3568,
-     "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
-    },
     {
      "number": 2797,
      "title": "CreateBeams, CreateColumns: take the floor plan display settings"
@@ -7553,20 +7438,12 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3991,
-     "title": "Labels field coverage: every API_LabelType field has a key, refusals put back, Symbol labels from a Text-label default"
-    },
-    {
      "number": 3990,
      "title": "Fix CreateAnalyticalLoads making Archicad quit (#3650); loads on their member's layer"
     },
     {
      "number": 3847,
      "title": "CreateAnalyticalSupports/Links: an item Archicad throws on gets its own error, and the check names which support fails"
-    },
-    {
-     "number": 3821,
-     "title": "CreateLabels: make a Symbol label from libraryPartName when the Label tool default is a Text label"
     }
    ],
    "issues": [
@@ -7847,10 +7724,6 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3993,
-     "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
-    },
-    {
      "number": 3990,
      "title": "Fix CreateAnalyticalLoads making Archicad quit (#3650); loads on their member's layer"
     },
@@ -7908,28 +7781,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3993,
-     "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
-    },
-    {
-     "number": 3992,
-     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
-    },
-    {
-     "number": 3917,
-     "title": "[1/2] Dimension texts: witness point autotexts read as keys; level dimension checks for the German template"
-    },
-    {
-     "number": 3795,
-     "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
-    },
-    {
-     "number": 3568,
-     "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -11999,16 +11851,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3996,
-     "title": "Railings field coverage: nodes, segments, patterns and baluster sets, refusals put back"
-    },
-    {
-     "number": 3821,
-     "title": "CreateLabels: make a Symbol label from libraryPartName when the Label tool default is a Text label"
-    }
-   ],
+   "pullRequests": [],
    "issues": [
     {
      "number": 3920,
@@ -12105,12 +11948,7 @@
    ],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3996,
-     "title": "Railings field coverage: nodes, segments, patterns and baluster sets, refusals put back"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -12287,12 +12125,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3996,
-     "title": "Railings field coverage: nodes, segments, patterns and baluster sets, refusals put back"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -12668,12 +12501,7 @@
    "olderNames": [],
    "status": "done",
    "reason": "",
-   "pullRequests": [
-    {
-     "number": 3821,
-     "title": "CreateLabels: make a Symbol label from libraryPartName when the Label tool default is a Text label"
-    }
-   ],
+   "pullRequests": [],
    "issues": []
   },
   {
@@ -25410,48 +25238,12 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3995,
-     "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
-    },
-    {
-     "number": 3994,
-     "title": "Line arrowheads field coverage: every arrowhead field read back, circle arrowheads and pen weights refused"
-    },
-    {
-     "number": 3993,
-     "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
-    },
-    {
-     "number": 3992,
-     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
-    },
-    {
      "number": 3949,
      "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
     },
     {
-     "number": 3940,
-     "title": "[1/6] Railing nodes: the post and rail end models of each node"
-    },
-    {
      "number": 3864,
      "title": "Openings: arcs in a polygonal Opening's outline (SetOpeningDetails/GetOpeningDetails polygonArcs)"
-    },
-    {
-     "number": 3795,
-     "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
-    },
-    {
-     "number": 3696,
-     "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
-    },
-    {
-     "number": 3678,
-     "title": "[2/6] Railing default node: the two handrail end models"
-    },
-    {
-     "number": 3568,
-     "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
     },
     {
      "number": 3129,
@@ -31109,32 +30901,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3996,
-     "title": "Railings field coverage: nodes, segments, patterns and baluster sets, refusals put back"
-    },
-    {
-     "number": 3995,
-     "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
-    },
-    {
-     "number": 3993,
-     "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
-    },
-    {
-     "number": 3992,
-     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
-    },
-    {
      "number": 3949,
      "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    },
-    {
-     "number": 3940,
-     "title": "[1/6] Railing nodes: the post and rail end models of each node"
-    },
-    {
-     "number": 3870,
-     "title": "ModifyCurtainWallClasses: find where a panel class's outer surface is lost (#3867)"
     },
     {
      "number": 3864,
@@ -31143,26 +30911,6 @@
     {
      "number": 3863,
      "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    },
-    {
-     "number": 3795,
-     "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
-    },
-    {
-     "number": 3778,
-     "title": "[4/6] GetDetailsOfElements: a curtain wall accessory's pen and library part"
-    },
-    {
-     "number": 3776,
-     "title": "[2/6] GetDetailsOfElements: a curtain wall junction's pen, library part and clamped frame orientations"
-    },
-    {
-     "number": 3696,
-     "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
-    },
-    {
-     "number": 3678,
-     "title": "[2/6] Railing default node: the two handrail end models"
     },
     {
      "number": 3129,
@@ -37787,28 +37535,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3995,
-     "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
-    },
-    {
-     "number": 3993,
-     "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
-    },
-    {
-     "number": 3992,
-     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
-    },
-    {
-     "number": 3991,
-     "title": "Labels field coverage: every API_LabelType field has a key, refusals put back, Symbol labels from a Text-label default"
-    },
-    {
      "number": 3949,
      "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    },
-    {
-     "number": 3940,
-     "title": "[1/6] Railing nodes: the post and rail end models of each node"
     },
     {
      "number": 3864,
@@ -37817,34 +37545,6 @@
     {
      "number": 3863,
      "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    },
-    {
-     "number": 3821,
-     "title": "CreateLabels: make a Symbol label from libraryPartName when the Label tool default is a Text label"
-    },
-    {
-     "number": 3795,
-     "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
-    },
-    {
-     "number": 3696,
-     "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
-    },
-    {
-     "number": 3678,
-     "title": "[2/6] Railing default node: the two handrail end models"
-    },
-    {
-     "number": 3676,
-     "title": "[2/5] Labels: symbolStyle keys for a Symbol label's placement and size"
-    },
-    {
-     "number": 3674,
-     "title": "[1/5] Labels: symbolStyle keys for the pens and attributes of a Symbol label"
-    },
-    {
-     "number": 3568,
-     "title": "SetInteriorElevationsDetails: undo a change that hits another segment or viewpoint"
     },
     {
      "number": 3129,
@@ -44644,32 +44344,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3996,
-     "title": "Railings field coverage: nodes, segments, patterns and baluster sets, refusals put back"
-    },
-    {
-     "number": 3995,
-     "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
-    },
-    {
-     "number": 3993,
-     "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
-    },
-    {
-     "number": 3992,
-     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
-    },
-    {
      "number": 3949,
      "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    },
-    {
-     "number": 3940,
-     "title": "[1/6] Railing nodes: the post and rail end models of each node"
-    },
-    {
-     "number": 3870,
-     "title": "ModifyCurtainWallClasses: find where a panel class's outer surface is lost (#3867)"
     },
     {
      "number": 3864,
@@ -44678,26 +44354,6 @@
     {
      "number": 3863,
      "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    },
-    {
-     "number": 3795,
-     "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
-    },
-    {
-     "number": 3778,
-     "title": "[4/6] GetDetailsOfElements: a curtain wall accessory's pen and library part"
-    },
-    {
-     "number": 3776,
-     "title": "[2/6] GetDetailsOfElements: a curtain wall junction's pen, library part and clamped frame orientations"
-    },
-    {
-     "number": 3696,
-     "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
-    },
-    {
-     "number": 3678,
-     "title": "[2/6] Railing default node: the two handrail end models"
     },
     {
      "number": 3129,
@@ -47878,32 +47534,8 @@
    "reason": "",
    "pullRequests": [
     {
-     "number": 3996,
-     "title": "Railings field coverage: nodes, segments, patterns and baluster sets, refusals put back"
-    },
-    {
-     "number": 3995,
-     "title": "Model misc field coverage: stair part library parts, lookId, refused hole, shell, hatch and tread fields put back"
-    },
-    {
-     "number": 3993,
-     "title": "Drawings, dimensions and markers field coverage: drawing title keys, 3D dimension placement, interior elevation offset"
-    },
-    {
-     "number": 3992,
-     "title": "Curtain walls field coverage: frame surface, junction and accessory keys, refusals put back, generator follows helpers"
-    },
-    {
      "number": 3949,
      "title": "Openings on Archicad 30: rectangular opening from CreateOpenings, and a check that narrows down the refused transformation"
-    },
-    {
-     "number": 3940,
-     "title": "[1/6] Railing nodes: the post and rail end models of each node"
-    },
-    {
-     "number": 3870,
-     "title": "ModifyCurtainWallClasses: find where a panel class's outer surface is lost (#3867)"
     },
     {
      "number": 3864,
@@ -47912,26 +47544,6 @@
     {
      "number": 3863,
      "title": "ModifyMEPPreferenceTables: add reference ids to the reference set (referenceIdsToAdd)"
-    },
-    {
-     "number": 3795,
-     "title": "[1/2] Linear dimensions: textLeaderLine, and the 3D placement in GetDetailsOfElements"
-    },
-    {
-     "number": 3778,
-     "title": "[4/6] GetDetailsOfElements: a curtain wall accessory's pen and library part"
-    },
-    {
-     "number": 3776,
-     "title": "[2/6] GetDetailsOfElements: a curtain wall junction's pen, library part and clamped frame orientations"
-    },
-    {
-     "number": 3696,
-     "title": "[1/6] Drawing title settings and read-only drawing fields in Get/SetDetailsOfElements"
-    },
-    {
-     "number": 3678,
-     "title": "[2/6] Railing default node: the two handrail end models"
     },
     {
      "number": 3129,
