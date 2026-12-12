@@ -2559,6 +2559,27 @@ GSErrCode Set3DCutawayEnabled (bool enabled)
 #endif
 }
 
+GSErrCode Get3DCutawayEnabled (bool& enabled)
+{
+#ifdef TAPIR_HAS_CUTTING_PLANE
+    auto cuttingPlane = ACAPI::Cutaway::GetCuttingPlane ();
+    if (cuttingPlane.IsErr ()) {
+        return cuttingPlane.UnwrapErr ().kind;
+    }
+    auto result = cuttingPlane->Is3DCutawayEnabled ();
+    if (result.IsErr ()) {
+        return result.UnwrapErr ().kind;
+    }
+    enabled = *result;
+    return NoError;
+#elif !defined (ServerMainVers_2800)
+    return ACAPI_CuttingPlane_Is3DCutawayEnabled (&enabled);
+#else
+    UNUSED_PARAMETER (enabled);
+    return APIERR_NOTSUPPORTED;
+#endif
+}
+
 GS::ObjectState Set3DCutawayStatusCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& /*processControl*/) const
 {
 #ifdef TAPIR_HAS_CUTTING_PLANE
