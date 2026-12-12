@@ -26,6 +26,8 @@
         '<strong>ख़ुद इंस्टॉल करना चाहते हैं?</strong> <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest">नवीनतम release</a> से अपने Archicad संस्करण के लिए <code>TapirAddOn_AC&lt;version&gt;_Win.apx</code> या <code>TapirAddOn_AC&lt;version&gt;_Mac.zip</code> फ़ाइल डाउनलोड करें, फिर Archicad में: <em>Options &gt; Add-On Manager &gt; Edit List of Available Add-Ons &gt; Add</em>, फ़ाइल चुनें और <em>OK</em> पर क्लिक करें।',
     'Tapir keeps itself up to date: it tells you when a new version is out and installs it for you.':
         'Tapir ख़ुद को अपडेट रखता है: नया संस्करण आने पर यह आपको बताता है और उसे आपके लिए इंस्टॉल कर देता है।',
+    'No <em>Tapir</em> menu after a restart, or the installer blocked? <a href="../help/">Troubleshooting</a> walks through the checks.':
+        'Restart के बाद भी <em>Tapir</em> menu नहीं दिखता, या installer ब्लॉक हो गया? <a href="../help/">समस्या निवारण</a> में सारी जाँचें क्रम से दी गई हैं।',
     'Uninstall or remove Tapir': 'Tapir अनइंस्टॉल करें या हटाएँ',
     'Close Archicad, run the installer again, select the Archicad versions and click <em>Uninstall</em>. If Tapir was installed for all users of the computer, choose that option first (it needs administrator rights).':
         'Archicad बंद करें, installer फिर से चलाएँ, Archicad संस्करण चुनें और <em>Uninstall</em> पर क्लिक करें। अगर Tapir कंप्यूटर के सभी users के लिए इंस्टॉल किया गया था, तो पहले वही विकल्प चुनें (इसके लिए administrator rights चाहिए)।',

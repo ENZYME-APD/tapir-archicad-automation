@@ -11288,17 +11288,15 @@ static const char* LevelDimensionSettingsSchemaProperties = R"(
                         "description": "Hide the dimension together with its associated element (the 'Hide with associated element' setting). Available from Archicad 29; on earlier versions the command fails when it is given. Optional parameter."
                     },
                     "textContent": {
-                        "type": "string",
-                        "enum": ["Measured", "Custom"],
-                        "description": "Content of the dimension text: 'Measured' shows the level value, 'Custom' shows customText. Optional parameter; giving customText alone also switches to 'Custom'."
+                        "$ref": "#/LevelDimensionTextContent",
+                        "description": "Optional. Giving customText alone also switches to Custom."
                     },
                     "customText": {
                         "type": "string",
                         "description": "The custom content of the dimension text, own text and Autotext keys, e.g. 'FBOK <MEASUREDVALUE>'. Write the Autotext keys as GetDetailsOfElements returns them in customText for a level dimension set up in Archicad with the wanted Autotext (they are read with the autotext flag off). Sets textContent to 'Custom'; fails together with textContent 'Measured'. Optional parameter."
                     },
                     "secondTextContent": {
-                        "type": "string",
-                        "enum": ["Measured", "Custom"],
+                        "$ref": "#/LevelDimensionTextContent",
                         "description": "Content of the second text, shown by the marker types with two texts: 'Measured' or 'Custom' (secondCustomText). Optional parameter; giving secondCustomText alone also switches to 'Custom'."
                     },
                     "secondCustomText": {
@@ -11807,13 +11805,11 @@ static const char* AngleDimensionSettingsSchemaProperties = R"(
                         "description": "Where the dimension text is: above, in or below the dimension arc (API textPos). Optional parameter."
                     },
                     "textDirection": {
-                        "type": "string",
-                        "enum": ["Parallel", "Horizontal", "Perpendicular"],
-                        "description": "The direction of the dimension text: parallel or perpendicular to the dimension arc, or horizontal (API textWay). Optional parameter."
+                        "$ref": "#/AngleDimensionTextDirection",
+                        "description": "Optional."
                     },
                     "witnessForm": {
-                        "type": "string",
-                        "enum": ["None", "Small", "Large", "Fix"],
+                        "$ref": "#/DimensionWitnessForm",
                         "description": "The witness line form: none, small, large (witnessValue is their length) or fixed gap (witnessValue is the gap) (API witnessForm). Optional parameter."
                     },
                     "witnessValue": {
@@ -13100,24 +13096,7 @@ GS::Optional<GS::UniString> MeasureTextsCommand::GetInputParametersSchema () con
                 "type": "array",
                 "description": "The texts to measure, each with the font, style and height it would be placed with. Nothing is created.",
                 "items": {
-                    "type": "object",
-                    "properties": {
-                        "text": { "type": "string", "description": "The text to measure. Newlines separate lines, each measured on its own; Windows-style CRLF (and bare CR) line endings are treated as LF." },
-                        "fontIndex": { "type": "integer", "description": "The index of the font, as GetDetailsOfElements and GetFontsByName report it in fontIndex. One of fontName and fontIndex is required." },
-                        "fontName": { "type": "string", "description": "Name of the font as Archicad's font list carries it (GetDetailsOfElements reports it in fontName), which is not always the operating system's font name; GetFontsByName tells whether a name is found. Resolved to the font's index (exact match first, then case-insensitive, then Archicad's font search as GetFontsByName does, so a family name such as 'Arial' finds 'Arial Western'); the text fails when no loaded font has the name. Takes precedence over fontIndex if both are given. One of fontName and fontIndex is required." },
-                        "height": { "type": "number", "description": "The character height in millimetres, as a Text's height." },
-                        "bold": { "type": "boolean", "description": "Bold style. Optional, default false." },
-                        "italic": { "type": "boolean", "description": "Italic style. Optional, default false." },
-                        "underline": { "type": "boolean", "description": "Underline style. Optional, default false." },
-                        "slant": { "type": "number", "description": "The slant angle of the characters in radians; pi/2 (the default) is upright text." },
-                        "inModelUnits": { "type": "boolean", "description": "When true, Archicad applies the drawing scale correction and the lengths are model distances at the current drawing scale; when false (the default), they are lengths on paper in millimetres." }
-                    },
-                    "additionalProperties": false,
-                    "required": ["text", "height"],
-                    "anyOf": [
-                        { "required": ["fontIndex"] },
-                        { "required": ["fontName"] }
-                    ]
+                    "$ref": "#/TextMeasurementData"
                 }
             }
         },

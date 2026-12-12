@@ -145,6 +145,10 @@
         '寸法標準を作成、変更、またはインポートする (Options &gt; Project Preferences &gt; Dimensions)',
     'Read the dimension standards with <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> (from Archicad 27) and make them in Archicad by hand. A view takes an existing one by name with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>.':
         '寸法標準は <a href="../archicad-addon/#GetDimensionStandards">GetDimensionStandards</a> で読み取り (Archicad 27 以降)、Archicad で手作業で作成します。ビューには <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> で既存の寸法標準を名前で指定できます。',
+    'Change the name, ID or settings of one segment of an Interior Elevation of several segments':
+        '複数のセグメントからなる展開図の、1 つのセグメントだけの名前、ID、設定を変更する',
+    'Change the segment in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> changes the segment of an Interior Elevation of one segment, and the settings of the Interior Elevation itself.':
+        'Archicad の展開図設定でセグメントを変更します。<a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> は、セグメントが 1 つの展開図のセグメントと、展開図自体の設定を変更します。',
     'Make a 3D style the current one': '3D スタイルを現在のスタイルにする',
     'Give a view the 3D style with <a href="../archicad-addon/#SetViewSettings">SetViewSettings</a> (<code>d3styleName</code>) and open that view with <a href="../archicad-addon/#ChangeWindow">ChangeWindow</a> (<code>navigatorItemId</code>, from Archicad 27).':
         '<a href="../archicad-addon/#SetViewSettings">SetViewSettings</a>（<code>d3styleName</code>）でビューにその 3D スタイルを設定し、<a href="../archicad-addon/#ChangeWindow">ChangeWindow</a>（<code>navigatorItemId</code>、Archicad 27 以降）でそのビューを開いてください。',
@@ -304,4 +308,12 @@
         '階段の踏板をカスタムにする、または独自の垂直オフセットを与える',
     'Edit the treads in Archicad. The offset of the treads (offset in treads) and their library part (libraryPartGuid) are set with <a href="../archicad-addon/#CreateStairs">CreateStairs</a> and <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a>; the two commands fail an item with isCustom or zOffset in treads and name the fields; ModifyStairs puts the stair back.':
         'Archicad で踏板を編集してください。踏板のオフセット（treads の offset）とそのライブラリパーツ（libraryPartGuid）は <a href="../archicad-addon/#CreateStairs">CreateStairs</a> と <a href="../archicad-addon/#ModifyStairs">ModifyStairs</a> で設定できます。両コマンドは treads に isCustom または zOffset を含む項目を失敗とし、フィールドを示します。ModifyStairs は階段を元に戻します。',
+    'Give a curtain wall panel class whose panels are library part objects an outer, inner or edge surface':
+        'パネルがライブラリ部品オブジェクトであるカーテンウォールのパネルクラスに、外側・内側・エッジの表面を設定する',
+    'Set the surfaces in the curtain wall panel settings in Archicad. <a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> answers an error that names the surface Archicad did not keep and puts the curtain wall back as it was; <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> tells such a class by its <code>hasLibraryPart</code>.':
+        'Archicad のカーテンウォールのパネル設定で表面を設定してください。<a href="../archicad-addon/#ModifyCurtainWallClasses">ModifyCurtainWallClasses</a> は Archicad が保持しなかった表面を示すエラーを返し、カーテンウォールを元の状態に戻します。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> はそのようなクラスを <code>hasLibraryPart</code> で示します。',
+    'Change the pen, font, size, text size or visibility of an Interior Elevation\'s common marker':
+        '展開図の共通マーカーのペン、フォント、サイズ、テキストサイズ、表示を変更する',
+    'Set them in Archicad\'s Interior Elevation Settings. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads them; <a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a> refuses a change of them and puts the Interior Elevation back as it was.':
+        'Archicadの展開図設定で設定してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a>はそれらを読み取ります。<a href="../archicad-addon/#SetInteriorElevationsDetails">SetInteriorElevationsDetails</a>はその変更を拒否し、展開図を元の状態に戻します。',
 });
