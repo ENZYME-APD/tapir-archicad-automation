@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Give the fill of a hatch or the cover fill of a morph a circular distortion (inner radius)",
+    "de": "Der Schraffur eines Füllelements oder der Deckschraffur eines Morphs eine kreisförmige Verzerrung (Innenradius) geben",
+    "es": "Dar al relleno de un sombreado o al relleno de cubierta de un morph una distorsión circular (radio interior)",
+    "fr": "Donner au motif d'un hachurage ou au hachurage de recouvrement d'un morph une déformation circulaire (rayon intérieur)",
+    "hi": "हैच की फ़िल या मॉर्फ़ की कवर फ़िल को वृत्ताकार विरूपण (आंतरिक त्रिज्या) देना",
+    "it": "Dare al retino di un'area tratteggiata o al retino di copertura di un morph una distorsione circolare (raggio interno)",
+    "ja": "塗りつぶしやモーフのカバー塗りつぶしに円形の変形（内半径）を与える",
+    "zh": "给填充或变形体的覆盖填充设置圆形变形（内半径）"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Set the circular distortion in Archicad. <a href=\"../archicad-addon/#ModifyHatches\">ModifyHatches</a> and <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> write the rest of the orientation (type, origin, matrix) and fail an item that gives <code>innerRadius</code>, naming it, and put the element back.",
+    "de": "Setzen Sie die kreisförmige Verzerrung in Archicad. <a href=\"../archicad-addon/#ModifyHatches\">ModifyHatches</a> und <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> schreiben den Rest der Ausrichtung (Typ, Ursprung, Matrix), lassen ein Element mit <code>innerRadius</code> scheitern, nennen es und setzen das Element zurück.",
+    "es": "Defina la distorsión circular en Archicad. <a href=\"../archicad-addon/#ModifyHatches\">ModifyHatches</a> y <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> escriben el resto de la orientación (tipo, origen, matriz), hacen fallar un elemento que da <code>innerRadius</code>, lo nombran y dejan el elemento como estaba.",
+    "fr": "Définissez la déformation circulaire dans Archicad. <a href=\"../archicad-addon/#ModifyHatches\">ModifyHatches</a> et <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> écrivent le reste de l'orientation (type, origine, matrice), font échouer un élément qui donne <code>innerRadius</code>, le nomment et remettent l'élément comme il était.",
+    "hi": "वृत्ताकार विरूपण Archicad में सेट करें। <a href=\"../archicad-addon/#ModifyHatches\">ModifyHatches</a> और <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> बाकी ओरिएंटेशन (प्रकार, मूल बिंदु, मैट्रिक्स) लिखते हैं, <code>innerRadius</code> देने वाले आइटम को विफल करते हैं, उसका नाम बताते हैं और एलिमेंट को पहले जैसा कर देते हैं।",
+    "it": "Impostate la distorsione circolare in Archicad. <a href=\"../archicad-addon/#ModifyHatches\">ModifyHatches</a> e <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> scrivono il resto dell'orientamento (tipo, origine, matrice), fanno fallire un elemento che dà <code>innerRadius</code>, lo nominano e rimettono l'elemento com'era.",
+    "ja": "円形の変形は Archicad で設定してください。<a href=\"../archicad-addon/#ModifyHatches\">ModifyHatches</a> と <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> は方向の他の部分（タイプ、原点、マトリクス）を書き込み、<code>innerRadius</code> を指定した項目をその名前を示して失敗させ、要素を元に戻します。",
+    "zh": "请在 Archicad 中设置圆形变形。<a href=\"../archicad-addon/#ModifyHatches\">ModifyHatches</a> 和 <a href=\"../archicad-addon/#ModifyMorphs\">ModifyMorphs</a> 会写入方向的其余部分（类型、原点、矩阵），并使给出 <code>innerRadius</code> 的项失败并指出它，将元素恢复原样。"
+  },
+  "evidence": "<code>API_HatchOrientation::innerRadius</code> 'Radius for circular fill distortion.' of <code>API_HatchType::hatchOrientation</code> and <code>API_MorphType::coverFillOrientation</code> (<code>APIdefs_Elements.h</code>, AC30). In Archicad 30 INT 0.75 written with <code>ACAPI_Element_Change</code> with the field in the mask, <code>ACAPI_Element_ChangeParameters</code>, and <code>ACAPI_Element_Change</code> with every mask bit set (the whole element as stored, with the field) read back 0 on a hatch with a vector fill and on a morph, while their Distorted matrix was kept.",
+  "issues": []
+}

@@ -18827,23 +18827,23 @@
             },
             "jambDepthHead": {
                 "type": "number",
-                "description": "Read only. Inset on top (API_WindowType::jambDepthHead)."
+                "description": "Inset on top (API_WindowType::jambDepthHead). ModifyWindows and ModifyDoors write it and read it back."
             },
             "jambDepthSill": {
                 "type": "number",
-                "description": "Read only. Inset on bottom (API_WindowType::jambDepthSill)."
+                "description": "Inset on bottom (API_WindowType::jambDepthSill). ModifyWindows and ModifyDoors write it and read it back."
             },
             "jambDepthLeft": {
                 "type": "number",
-                "description": "Read only. Inset on the left (API_WindowType::jambDepth)."
+                "description": "Inset on the left (API_WindowType::jambDepth). ModifyWindows and ModifyDoors write it and read it back."
             },
             "jambDepthRight": {
                 "type": "number",
-                "description": "Read only. Inset on the right (API_WindowType::jambDepth2)."
+                "description": "Inset on the right (API_WindowType::jambDepth2). ModifyWindows and ModifyDoors write it and read it back."
             },
             "wallCutUsing": {
                 "type": "boolean",
-                "description": "Read only. Whether the opening inherits the gables of its owner wall (API_OpeningBaseType::wallCutUsing)."
+                "description": "Whether the opening inherits the gables of its owner wall (API_OpeningBaseType::wallCutUsing). ModifyWindows and ModifyDoors write it and read it back."
             },
             "startPoint": {
                 "$ref": "#/Coordinate2D",
@@ -19018,6 +19018,10 @@
             },
             "useObjectSectionAttributes": {
                 "type": "boolean"
+            },
+            "wallCutUsing": {
+                "type": "boolean",
+                "description": "Whether the skylight inherits the gables of its owner (API_OpeningBaseType::wallCutUsing). Read only: Archicad keeps no new value through any write path of the API, so ModifySkylights fails an item that changes it and puts the skylight back (see the limits page)."
             }
         },
         "additionalProperties": false,
@@ -22916,6 +22920,10 @@
         "type": "object",
         "description": "The fields to modify on the Mesh. Only provided fields are changed; omitted fields are left as-is.",
         "properties": {
+            "linkToSettings": {
+                "$ref": "#/LinkToSettings",
+                "description": "The link of the mesh to its home story, as GetDetailsOfElements returns it. Written on its own, first, and read back: the item fails, naming the field, when Archicad does not keep it (it keeps no newCreationMode, an instruction for creating an element), and the mesh is put back as it was."
+            },
             "floorIndex": {
                 "type": "integer"
             },

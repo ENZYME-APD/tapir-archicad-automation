@@ -3,6 +3,7 @@
 #include "CommandBase.hpp"
 #include "ElementCreationCommands.hpp"
 #include "ObjectState.hpp"
+#include <initializer_list>
 
 GS::Optional<GS::UniString> BuildMeshPolyMemoFromGeometry (
     API_Element& elem,
@@ -831,3 +832,14 @@ GS::UniString KeepFieldsOfNewElement (const API_Element& requested, const API_Gu
 GS::UniString FieldsNotKeptOnElement (const API_Guid& elementGuid,
                                       const std::function<void (API_Element& wanted, API_Element& mask)>& apply,
                                       const std::function<GS::UniString (const API_Element& wanted, const API_Element& got, const API_Element& mask)>& notKept);
+
+// For a Modify command: lets apply write the given keys of an item into a copy of element and mark
+// them in a mask (it answers whether any was given), and writes them on their own, first, with
+// ChangeFieldsAndReadBack (every write path), reading them back with notKept (wanted, read back,
+// mask); types are the element types that take them (another one fails the item). When Archicad did not keep one, answers the failed result to give for the item (naming the
+// fields; the element is put back as it was and read back); otherwise reads element again, sets
+// written when something was written and answers nothing. what names the element ("beam").
+GS::Optional<GS::ObjectState> WriteFieldsFirstAndReadBack (API_Element& element, const char* what, std::initializer_list<API_ElemTypeID> types,
+                                                           const std::function<bool (API_Element& wanted, API_Element& mask)>& apply,
+                                                           const std::function<GS::UniString (const API_Element& wanted, const API_Element& got, const API_Element& mask)>& notKept,
+                                                           bool& written);
