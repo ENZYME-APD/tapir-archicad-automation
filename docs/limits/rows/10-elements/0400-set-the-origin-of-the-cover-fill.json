@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Set the origin of the cover fill of a roof or shell"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Set the orientation type with floorFill in <a href=\"../archicad-addon/#ModifyRoofs\">ModifyRoofs</a> or <a href=\"../archicad-addon/#ModifyShells\">ModifyShells</a>, which report an origin Archicad did not keep, and set the origin in Archicad. A roof&rsquo;s cover fill can instead follow its pivot line with floorFill.useFillLocBaseLine."
+  },
+  "evidence": "The cover fill origin of a roof or shell is only <code>API_ShellBaseType::hatchOrientation.origo</code> (<code>API_HatchOrientation</code>, <code>APIdefs_Elements.h</code>, AC25&ndash;AC30), and no other function sets it; the <code>API_RoofID</code> row of <code>ACAPI_Element_Change</code> (<code>ACAPinc.h</code>) says the setting parameters can be modified. Archicad 30 keeps the old origin after <code>ACAPI_Element_Change</code> with <code>hatchOrientation</code> in the mask, also with the type Rotated and <code>APIHatchOrinFlag_GlobalOrigo</code> cleared, while it keeps the type and the cover fill pen of the same change; the field round trip audit measured the same for a shell.",
+  "issues": [
+    3233
+  ],
+  "untranslated": true
+}

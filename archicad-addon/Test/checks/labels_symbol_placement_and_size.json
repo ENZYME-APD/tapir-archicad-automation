@@ -1,0 +1,216 @@
+{
+  "title": "CreateLabels and ModifyLabels write the mirroring, angle, level, size, fixed hotspot, fixed angle and story visibility of a Symbol label's symbol, GetDetailsOfElements reads them back, and an offset, home story link, All Relevant Stories turned off or a light turned on, which Archicad does not keep, fail the item and put the label back (#3672, #3676, #3690)",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "the check's own label library part, under the Label subtype (by main GUID)",
+      "command": "CreateLibraryParts",
+      "creates": false,
+      "params": {
+        "libraryParts": [
+          { "name": "Tapir Check Label 3672 Placement", "parentId": "BDB8C3EE-4019-46C8-91D0-7A8DE0A5EC6D", "type": "Label",
+            "path": "TapirCheckLabel3672/Tapir Check Label 3672 Placement.gsm", "a": 1.0, "b": 0.5, "script2D": "RECT2 0, 0, A, B" }
+        ]
+      },
+      "expect": [
+        { "path": "libraryParts[0].path", "exists": true, "name": "label part created" }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "[symbol label mirrored, at a custom angle and level, with a fixed size, a fixed hotspot and a fixed angle]",
+      "command": "CreateLabels",
+      "stopOnFail": true,
+      "params": {
+        "labelsData": [
+          { "labelClass": "Symbol", "libraryPartName": "Tapir Check Label 3672 Placement",
+            "begCoordinate": { "x": 1800, "y": 1800 }, "midCoordinate": { "x": 1801, "y": 1801 }, "endCoordinate": { "x": 1803, "y": 1801 },
+            "symbolStyle": {
+              "textWay": "General", "reflected": true, "angle": 0.5, "level": 0.25,
+              "useFixSize": true, "xRatio": 0.4, "yRatio": 0.3, "fixPoint": 3, "useFixedAngle": true
+            } }
+        ]
+      },
+      "save": { "label": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements", "len": 1, "name": "one result per label" },
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "symbol label created, also when the Label tool default is a Text label" }
+      ]
+    },
+    {
+      "id": "read the new label",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${label}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.labelClass", "eq": "Symbol", "name": "a symbol label" },
+        { "path": "detailsOfElements[0].details.symbolStyle.reflected", "eq": true, "name": "created: mirrored (u.symbol.reflected)" },
+        { "path": "detailsOfElements[0].details.symbolStyle.angle", "approx": 0.5, "tol": 0.001, "name": "created: angle (u.symbol.angle)" },
+        { "path": "detailsOfElements[0].details.symbolStyle.level", "approx": 0.25, "tol": 0.001, "name": "created: level (u.symbol.level)" },
+        { "path": "detailsOfElements[0].details.symbolStyle.useFixSize", "eq": true, "name": "created: fixed size (u.symbol.useXYFixSize)" },
+        { "path": "detailsOfElements[0].details.symbolStyle.xRatio", "approx": 0.4, "tol": 0.001, "name": "created: width (u.symbol.xRatio)" },
+        { "path": "detailsOfElements[0].details.symbolStyle.yRatio", "approx": 0.3, "tol": 0.001, "name": "created: height (u.symbol.yRatio)" },
+        { "path": "detailsOfElements[0].details.symbolStyle.fixPoint", "eq": 3, "name": "created: fixed hotspot (u.symbol.fixPoint)" },
+        { "path": "detailsOfElements[0].details.symbolStyle.useFixedAngle", "eq": true, "name": "created: fixed angle (u.symbol.fixedAngle)" },
+        { "path": "detailsOfElements[0].details.symbolStyle.offset.x", "approx": 0, "tol": 0.000001, "name": "no offset" }
+      ]
+    },
+    {
+      "id": "[every placement and size field changed]",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": {
+        "labelsWithDetails": [
+          { "elementId": { "guid": "${label}" },
+            "symbolStyle": { "reflected": false, "angle": 0.25, "level": 0.5, "useFixSize": false, "xRatio": 1.5, "yRatio": 2.0, "useFixedAngle": false } }
+        ]
+      },
+      "expect": [
+        { "path": "executionResults", "len": 1, "name": "one result per label" },
+        { "path": "executionResults[0].success", "eq": true, "name": "modified (an error names the keys Archicad did not keep)" }
+      ]
+    },
+    {
+      "id": "read the modified label",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${label}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.symbolStyle.reflected", "eq": false, "name": "modified: not mirrored" },
+        { "path": "detailsOfElements[0].details.symbolStyle.angle", "approx": 0.25, "tol": 0.001, "name": "modified: angle" },
+        { "path": "detailsOfElements[0].details.symbolStyle.level", "approx": 0.5, "tol": 0.001, "name": "modified: level" },
+        { "path": "detailsOfElements[0].details.symbolStyle.useFixSize", "eq": false, "name": "modified: size as factors" },
+        { "path": "detailsOfElements[0].details.symbolStyle.xRatio", "approx": 1.5, "tol": 0.001, "name": "modified: width factor" },
+        { "path": "detailsOfElements[0].details.symbolStyle.yRatio", "approx": 2.0, "tol": 0.001, "name": "modified: height factor" },
+        { "path": "detailsOfElements[0].details.symbolStyle.useFixedAngle", "eq": false, "name": "modified: angle not fixed" }
+      ]
+    },
+    {
+      "id": "[another fixed hotspot]",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": { "labelsWithDetails": [ { "elementId": { "guid": "${label}" }, "symbolStyle": { "fixPoint": 2 } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "fixed hotspot changed" }
+      ]
+    },
+    {
+      "id": "read the fixed hotspot",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${label}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.symbolStyle.fixPoint", "eq": 2, "name": "modified: fixed hotspot" }
+      ]
+    },
+    {
+      "id": "[an offset of the symbol, with a level]",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": { "labelsWithDetails": [ { "elementId": { "guid": "${label}" }, "symbolStyle": { "offset": { "x": 0.2, "y": 0.1 }, "level": 0.75 } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the read-back refuses it: Archicad does not keep a label symbol's offset" },
+        { "path": "executionResults[0].error.code", "eq": -2130312311, "name": "APIERR_REFUSEDPAR" },
+        { "path": "executionResults[0].error.message", "contains": "Archicad did not keep these symbolStyle fields of the Label: offset.", "name": "the field that did not stick is named, the level is not" },
+        { "path": "executionResults[0].error.message", "contains": "The label was put back as it was.", "name": "and the label put back" }
+      ]
+    },
+    {
+      "id": "the refused item changed nothing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${label}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.symbolStyle.offset.x", "approx": 0, "tol": 0.000001, "name": "offset x as it was" },
+        { "path": "detailsOfElements[0].details.symbolStyle.offset.y", "approx": 0, "tol": 0.000001, "name": "offset y as it was" },
+        { "path": "detailsOfElements[0].details.symbolStyle.level", "approx": 0.5, "tol": 0.001, "name": "the level written with it put back" },
+        { "path": "detailsOfElements[0].details.symbolStyle.angle", "approx": 0.25, "tol": 0.001, "name": "angle unchanged" },
+        { "path": "detailsOfElements[0].details.symbolStyle.xRatio", "approx": 1.5, "tol": 0.001, "name": "width unchanged" }
+      ]
+    },
+    {
+      "id": "[the stories the symbol is shown on]",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": { "labelsWithDetails": [ { "elementId": { "guid": "${label}" }, "symbolStyle": { "visibility": { "showOnHome": false, "showAllAbove": true, "showAllBelow": true, "showRelAbove": 1, "showRelBelow": 1 } } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "story visibility changed" }
+      ]
+    },
+    {
+      "id": "read the story visibility",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${label}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.symbolStyle.visibility.showOnHome", "eq": false, "name": "modified: not on its home story (u.symbol.visibility.showOnHome)" },
+        { "path": "detailsOfElements[0].details.symbolStyle.visibility.showAllAbove", "eq": true, "name": "modified: on all stories above (showAllAbove)" },
+        { "path": "detailsOfElements[0].details.symbolStyle.visibility.showAllBelow", "eq": true, "name": "modified: on all stories below (showAllBelow)" },
+        { "path": "detailsOfElements[0].details.symbolStyle.visibility.showRelAbove", "eq": 1, "name": "modified: one story above (showRelAbove)" },
+        { "path": "detailsOfElements[0].details.symbolStyle.visibility.showRelBelow", "eq": 1, "name": "modified: one story below (showRelBelow)" }
+      ]
+    },
+    {
+      "id": "[the story visibility back on the home story only, and All Relevant Stories]",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": { "labelsWithDetails": [ { "elementId": { "guid": "${label}" }, "symbolStyle": { "visibility": { "showOnHome": true, "showAllAbove": false, "showAllBelow": false, "showRelAbove": 0, "showRelBelow": 0 }, "isAutoOnStoryVisibility": true } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": true, "name": "story visibility changed again" }
+      ]
+    },
+    {
+      "id": "read All Relevant Stories",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${label}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.symbolStyle.visibility.showOnHome", "eq": true, "name": "modified: on its home story again" },
+        { "path": "detailsOfElements[0].details.symbolStyle.visibility.showRelAbove", "eq": 0, "name": "modified: no story above" },
+        { "path": "detailsOfElements[0].details.symbolStyle.isAutoOnStoryVisibility", "eq": true, "name": "modified: All Relevant Stories (u.symbol.isAutoOnStoryVisibility)" },
+        { "path": "detailsOfElements[0].details.symbolStyle.linkToSettings.homeStoryDifference", "eq": 0, "name": "linked to its own story" }
+      ]
+    },
+    {
+      "id": "[All Relevant Stories off again, a link to another home story and the light on]",
+      "command": "ModifyLabels",
+      "creates": false,
+      "params": { "labelsWithDetails": [ { "elementId": { "guid": "${label}" }, "symbolStyle": { "isAutoOnStoryVisibility": false, "linkToSettings": { "homeStoryDifference": 1 }, "lightIsOn": true, "level": 0.75 } } ] },
+      "expect": [
+        { "path": "executionResults[0].success", "eq": false, "name": "the read-back refuses it" },
+        { "path": "executionResults[0].error.code", "eq": -2130312311, "name": "APIERR_REFUSEDPAR" },
+        { "path": "executionResults[0].error.message", "contains": "Archicad did not keep these symbolStyle fields of the Label: isAutoOnStoryVisibility linkToSettings lightIsOn.", "name": "the three fields that did not stick are named, the level is not" },
+        { "path": "executionResults[0].error.message", "contains": "The label was put back as it was.", "name": "and the label put back" }
+      ]
+    },
+    {
+      "id": "the refused story settings changed nothing",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": { "elements": [ { "elementId": { "guid": "${label}" } } ] },
+      "expect": [
+        { "path": "detailsOfElements[0].details.symbolStyle.isAutoOnStoryVisibility", "eq": true, "name": "All Relevant Stories as it was" },
+        { "path": "detailsOfElements[0].details.symbolStyle.linkToSettings.homeStoryDifference", "eq": 0, "name": "home story link as it was (u.symbol.linkToSettings.homeStoryDifference)" },
+        { "path": "detailsOfElements[0].details.symbolStyle.linkToSettings.newCreationMode", "eq": false, "name": "creation mode as it was (u.symbol.linkToSettings.newCreationMode)" },
+        { "path": "detailsOfElements[0].details.symbolStyle.lightIsOn", "eq": false, "name": "the light as it was, off (u.symbol.lightIsOn)" },
+        { "path": "detailsOfElements[0].details.symbolStyle.level", "approx": 0.5, "tol": 0.001, "name": "the level written with them put back" }
+      ]
+    },
+    {
+      "id": "[a new label with an offset]",
+      "command": "CreateLabels",
+      "params": {
+        "labelsData": [
+          { "libraryPartName": "Tapir Check Label 3672 Placement",
+            "begCoordinate": { "x": 1810, "y": 1800 }, "midCoordinate": { "x": 1811, "y": 1801 }, "endCoordinate": { "x": 1813, "y": 1801 },
+            "symbolStyle": { "offset": { "x": 0.2, "y": 0.1 } } }
+        ]
+      },
+      "expect": [
+        { "path": "elements[0].elementId", "exists": false, "name": "the read-back refuses it, no label is created" },
+        { "path": "elements[0].error.message", "contains": "symbolStyle offset.", "name": "the field Archicad did not keep is named" },
+        { "path": "elements[0].error.message", "contains": "so it was not created", "name": "and the new label deleted again" }
+      ]
+    }
+  ]
+}

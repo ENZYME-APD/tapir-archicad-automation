@@ -1,0 +1,20 @@
+{
+  "want": {
+    "en": "Read or set the joint type (Vertical Cut and the others) and the dx offset of a stair structure",
+    "de": "Den Verbindungstyp (Vertical Cut und die anderen) und den dx-Versatz einer Treppenstruktur lesen oder einstellen",
+    "es": "Leer o fijar el tipo de unión (Vertical Cut y los demás) y el desfase dx de una estructura de escalera",
+    "fr": "Lire ou régler le type de jonction (Vertical Cut et les autres) et le décalage dx d’une structure d’escalier",
+    "hi": "Stair structure का joint type (Vertical Cut और बाकी) और dx offset पढ़ना या सेट करना",
+    "it": "Leggere o impostare il tipo di giunto (Vertical Cut e gli altri) e lo scostamento dx di una struttura della scala",
+    "ja": "階段構造の接合タイプ（Vertical Cut など）と dx オフセットを読み取る、または設定する",
+    "zh": "读取或设置楼梯结构的连接类型（Vertical Cut 等）和 dx 偏移"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Nothing yet"
+  },
+  "evidence": "<code>API_StairStructureType</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30) holds <code>structType</code>, <code>bottomType</code>, thicknesses, <code>role</code>, <code>side</code>, <code>isLanding</code>, <code>sequenceNumber</code>, <code>subElemId</code> and <code>API_SideStairStructData</code> or <code>API_MonolithStairStructData</code>; no field, enum or function for the joint type or dx. <code>GetGDLParametersOfElements</code> on stair structure sub-elements fails in Archicad 29 build 3200 (&ldquo;Failed to get parameters of element&rdquo;).",
+  "issues": [
+    2536
+  ]
+}

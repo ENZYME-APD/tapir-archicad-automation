@@ -85,6 +85,7 @@
         <div class="hero">
             <div>
                 <div class="hero-number" id="hero-percent">…</div>
+                <div class="hero-second" id="hero-second"></div>
                 <div class="hero-caption" id="hero-caption">Loading the checklist…</div>
             </div>
             <div class="tiles" id="tiles"></div>
@@ -194,11 +195,12 @@ const REPO = 'https://github.com/ENZYME-APD/tapir-archicad-automation';
 // status (as in the data, tools/generate_field_coverage.py), short name on its pill, label, swatch and bar
 // class, counted as applicable. The swatches are those of ../api-coverage/ and ../gh-coverage/ (coverage.css):
 // written is the ramp's strongest step, read the next one, generic only the open track, not needed (a rule in
-// tools/field_coverage_rules.json) skipped, read only N/A.
+// tools/field_coverage_rules/) skipped, refused (a refusal a check proves, ruled in the same folder) and read only N/A.
 const STATUSES = [
     ['key, written', 'Written', 'code writes it by name (not proof that it takes effect)', 'done', true],
     ['key, read', 'Read', 'code reads it by name, none writes it', 'merged', true],
     ['generic only', 'Generic', 'only through GetElementFields and SetElementFields', 'open', true],
+    ['refused (proven)', 'Refused', 'Archicad keeps no value written there: a limits row and a check prove it', 'na', false],
     ['not needed', 'Not needed', 'needs no key: ruled out by a maintainer, with the reason', 'skipped', false],
     ['read only', 'Read only', 'read only: Archicad computes it', 'na', false],
 ];
@@ -227,14 +229,16 @@ function statusPill (status) {
     return el ('span', { class: 'pill status', title: label }, swatch (cls), short);
 }
 
-// The coverage of a set of fields: a field that is read only can have no key, and one ruled out as not needed
-// needs none, so they are left out of the share, as the N/A and skipped items are on the other coverage pages.
+// The coverage of a set of fields: a field that is read only or proven refused can have no key, and one ruled out as
+// not needed needs none, so they are left out of the share, as the N/A and skipped items are on the other coverage pages.
+// percent is the share a command can set (key, written), the headline; reachPercent the share it can read or set.
 function tally (fields) {
     const counts = Object.fromEntries (STATUSES.map (s => [s[0], 0]));
     for (const field of fields) counts[field.status] = (counts[field.status] || 0) + 1;
-    counts.applicable = fields.length - counts['read only'] - counts['not needed'];
+    counts.applicable = fields.length - counts['read only'] - counts['not needed'] - counts['refused (proven)'];
     counts.keyed = counts['key, written'] + counts['key, read'];
-    counts.percent = counts.applicable ? Math.floor (100 * counts.keyed / counts.applicable) : 0;
+    counts.percent = counts.applicable ? Math.floor (100 * counts['key, written'] / counts.applicable) : 0;
+    counts.reachPercent = counts.applicable ? Math.floor (100 * counts.keyed / counts.applicable) : 0;
     return counts;
 }
 
@@ -315,9 +319,12 @@ function renderOverview () {
     const all = data.types.flatMap (t => t.fields);
     const counts = tally (all);
     document.getElementById ('hero-percent').textContent = counts.percent + ' %';
+    document.getElementById ('hero-second').textContent = `${counts.reachPercent} % can be read or set`;
     document.getElementById ('hero-caption').replaceChildren (
-        `of the ${counts.applicable.toLocaleString ()} writable or readable fields of ${data.types.length} element types have a command key of their own (${counts.keyed.toLocaleString ()}), estimated from the code: a key does not prove that the value takes effect. `,
-        `${counts['read only'].toLocaleString ()} more are read only` + (counts['not needed'] ? ` and ${counts['not needed'].toLocaleString ()} need no key` : '') +
+        `Tapir can set ${counts['key, written'].toLocaleString ()} of the ${counts.applicable.toLocaleString ()} fields of ${data.types.length} element types by name; ` +
+        `${counts['key, read'].toLocaleString ()} more can be read but not set yet. This is estimated from the code: a key does not prove that the value takes effect. `,
+        `Left out of both shares: ${counts['read only'].toLocaleString ()} fields are read only` + (counts['not needed'] ? ` and ${counts['not needed'].toLocaleString ()} need no key` : '') +
+        (counts['refused (proven)'] ? `; Archicad provably keeps none written to ${counts['refused (proven)'].toLocaleString ()}` : '') +
         `. Fields of the Archicad ${data.devkit} DevKit, updated ${data.generatedAt}.`);
     renderMeasured (all);
     const tiles = document.getElementById ('tiles');
@@ -371,7 +378,8 @@ function renderTypeTable () {
     types.sort (sorters[typeSort]);
     const shown = showAllTypes ? types : types.slice (0, TYPES_SHOWN);
     const table = document.getElementById ('types');
-    const head = el ('tr', {}, el ('th', { text: 'Element type' }), el ('th', { class: 'num', text: 'With a key' }),
+    const head = el ('tr', {}, el ('th', { text: 'Element type' }), el ('th', { class: 'num', text: 'Can set' }),
+        el ('th', { class: 'num', text: 'Read or set' }),
         el ('th', { text: 'Progress' }), el ('th', { class: 'num', text: 'Generic only' }));
     if (data.measuredOn) head.append (el ('th', { class: 'num', text: 'Measured', title: `Fields written through their own key on Archicad ${data.measuredOn} that took effect` }));
     table.replaceChildren (el ('thead', {}, head));
@@ -380,7 +388,8 @@ function renderTypeTable () {
         const button = el ('button', { type: 'button', class: 'linkbutton', title: t.type.struct, text: t.name });
         button.addEventListener ('click', () => showType (t.type.struct));
         const row = el ('tr', {}, el ('td', {}, button),
-            el ('td', { class: 'num' }, `${t.counts.percent} %`, el ('span', { class: 'sub', text: `${t.counts.keyed} of ${t.counts.applicable}` })),
+            el ('td', { class: 'num' }, `${t.counts.percent} %`, el ('span', { class: 'sub', text: `${t.counts['key, written']} of ${t.counts.applicable}` })),
+            el ('td', { class: 'num' }, `${t.counts.reachPercent} %`, el ('span', { class: 'sub', text: `${t.counts.keyed} of ${t.counts.applicable}` })),
             el ('td', { class: 'barcell' }, bar (t.counts)), el ('td', { class: 'num', text: String (t.counts['generic only']) }));
         if (data.measuredOn) {
             const m = measuredTally (t.type.fields);
@@ -422,7 +431,8 @@ function fieldRow (type, field) {
     const li = el ('li', {}, statusPill (field.status), ' ', el ('code', { text: field.path }));
     li.append (' ', el ('span', { class: 'tag', text: field.kind }));
     if (field.variant) li.append (' – only when the element uses ', el ('code', { text: field.variant }));
-    if (field.reason) li.append (' ', el ('em', { class: 'muted', text: '(not needed: ' + field.reason + ')' }));
+    if (field.evidence) li.append (' ', el ('em', { class: 'muted', text: '(refused: ' + field.reason + '; check ' + field.evidence.check + ')' }));
+    else if (field.reason) li.append (' ', el ('em', { class: 'muted', text: '(not needed: ' + field.reason + ')' }));
     if (field.status === 'generic only') li.append (' · ', requestLink (type, field));
     if (field.measured && data.measuredOn) {
         if (field.measured.typed) li.append (' ', measuredPill ('own key', field.measured.typed.result, field.measured.typed));
@@ -466,7 +476,7 @@ function render () {
     list.replaceChildren (...shown.map (([type, fields]) => {
         const counts = tally (type.fields);
         const summary = el ('summary', {}, el ('span', { class: 'name', text: type.struct }),
-            el ('span', { class: 'counts', text: `${fields.length} shown · ${counts.percent} % with a key` }));
+            el ('span', { class: 'counts', text: `${fields.length} shown · ${counts.percent} % can be set, ${counts.reachPercent} % read or set` }));
         if (counts.applicable) summary.append (bar (counts));
         const details = el ('details', { class: 'group' }, summary);
         // Fields are rendered when a type is opened; the stair has more than 800.

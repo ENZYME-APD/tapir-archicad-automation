@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Merge a file into the project, as File &gt; Interoperability &gt; Merge does",
+    "de": "Eine Datei in das Projekt einfügen, wie es File &gt; Interoperability &gt; Merge tut",
+    "es": "Fusionar un archivo en el proyecto, como hace File &gt; Interoperability &gt; Merge",
+    "fr": "Fusionner un fichier dans le projet, comme le fait File &gt; Interoperability &gt; Merge",
+    "hi": "किसी file को project में merge करना, जैसे File &gt; Interoperability &gt; Merge करता है",
+    "it": "Unire un file al progetto, come fa File &gt; Interoperability &gt; Merge",
+    "ja": "File &gt; Interoperability &gt; Merge のようにファイルをプロジェクトに結合する",
+    "zh": "像 File &gt; Interoperability &gt; Merge 那样把文件合并到项目中"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Place the file as a hotlink with <a href=\"../archicad-addon/#CreateHotlinkNodes\">CreateHotlinkNodes</a> and <a href=\"../archicad-addon/#CreateHotlinkInstances\">CreateHotlinkInstances</a>, then <a href=\"../archicad-addon/#BreakHotlinkNodes\">BreakHotlinkNodes</a>.",
+    "de": "Platzieren Sie die Datei als Hotlink mit <a href=\"../archicad-addon/#CreateHotlinkNodes\">CreateHotlinkNodes</a> und <a href=\"../archicad-addon/#CreateHotlinkInstances\">CreateHotlinkInstances</a>, dann <a href=\"../archicad-addon/#BreakHotlinkNodes\">BreakHotlinkNodes</a>.",
+    "es": "Coloque el archivo como hotlink con <a href=\"../archicad-addon/#CreateHotlinkNodes\">CreateHotlinkNodes</a> y <a href=\"../archicad-addon/#CreateHotlinkInstances\">CreateHotlinkInstances</a>, y luego <a href=\"../archicad-addon/#BreakHotlinkNodes\">BreakHotlinkNodes</a>.",
+    "fr": "Placez le fichier comme hotlink avec <a href=\"../archicad-addon/#CreateHotlinkNodes\">CreateHotlinkNodes</a> et <a href=\"../archicad-addon/#CreateHotlinkInstances\">CreateHotlinkInstances</a>, puis <a href=\"../archicad-addon/#BreakHotlinkNodes\">BreakHotlinkNodes</a>.",
+    "hi": "File को <a href=\"../archicad-addon/#CreateHotlinkNodes\">CreateHotlinkNodes</a> और <a href=\"../archicad-addon/#CreateHotlinkInstances\">CreateHotlinkInstances</a> से hotlink के रूप में रखें, फिर <a href=\"../archicad-addon/#BreakHotlinkNodes\">BreakHotlinkNodes</a> चलाएँ।",
+    "it": "Posizionate il file come hotlink con <a href=\"../archicad-addon/#CreateHotlinkNodes\">CreateHotlinkNodes</a> e <a href=\"../archicad-addon/#CreateHotlinkInstances\">CreateHotlinkInstances</a>, poi <a href=\"../archicad-addon/#BreakHotlinkNodes\">BreakHotlinkNodes</a>.",
+    "ja": "<a href=\"../archicad-addon/#CreateHotlinkNodes\">CreateHotlinkNodes</a> と <a href=\"../archicad-addon/#CreateHotlinkInstances\">CreateHotlinkInstances</a> でファイルをホットリンクとして配置し、続けて <a href=\"../archicad-addon/#BreakHotlinkNodes\">BreakHotlinkNodes</a> を使います。",
+    "zh": "用 <a href=\"../archicad-addon/#CreateHotlinkNodes\">CreateHotlinkNodes</a> 和 <a href=\"../archicad-addon/#CreateHotlinkInstances\">CreateHotlinkInstances</a> 把文件作为热链接放入，然后用 <a href=\"../archicad-addon/#BreakHotlinkNodes\">BreakHotlinkNodes</a>。"
+  },
+  "evidence": "The project functions (<code>ACAPI_ProjectOperation_*</code>; <code>APIDo_*ID</code> in AC25&ndash;AC26) open, create, save, close, print and publish, but none merges. <code>ACAPI_Element_Merge_Elements</code> is the Merge of construction elements, not of files.",
+  "issues": []
+}

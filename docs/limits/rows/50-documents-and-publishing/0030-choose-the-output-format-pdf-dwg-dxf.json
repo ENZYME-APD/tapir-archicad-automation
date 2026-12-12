@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Choose the output format (PDF, DWG, DXF &hellip;) of a publisher set per call",
+    "de": "Das Ausgabeformat (PDF, DWG, DXF …) eines Publisher Sets pro Aufruf wählen",
+    "es": "Elegir el formato de salida (PDF, DWG, DXF …) de un publisher set en cada llamada",
+    "fr": "Choisir le format de sortie (PDF, DWG, DXF …) d’un publisher set à chaque appel",
+    "hi": "हर call पर publisher set का output format (PDF, DWG, DXF …) चुनना",
+    "it": "Scegliere il formato di uscita (PDF, DWG, DXF …) di un publisher set a ogni chiamata",
+    "ja": "呼び出しごとにパブリッシャーセットの出力形式（PDF、DWG、DXF …）を選ぶ",
+    "zh": "每次调用时选择发布集的输出格式（PDF、DWG、DXF …）"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Make one publisher set per format in Archicad&rsquo;s Organizer once, then publish the one you need with <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>; its answer lists the files written (<code>writtenFiles</code>).",
+    "de": "Legen Sie einmal im Organizer von Archicad ein Publisher Set pro Format an und veröffentlichen Sie dann das benötigte mit <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>; seine Antwort listet die geschriebenen Dateien auf (<code>writtenFiles</code>).",
+    "es": "Cree una vez un publisher set por formato en el Organizer de Archicad y luego publique el que necesite con <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>; su respuesta enumera los archivos escritos (<code>writtenFiles</code>).",
+    "fr": "Créez une fois un publisher set par format dans l’Organizer d’Archicad, puis publiez celui dont vous avez besoin avec <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> ; sa réponse liste les fichiers écrits (<code>writtenFiles</code>).",
+    "hi": "Archicad के Organizer में एक बार हर format के लिए एक publisher set बनाएँ, फिर जिसकी ज़रूरत हो उसे <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> से publish करें; उसका जवाब लिखी गई files की सूची देता है (<code>writtenFiles</code>)।",
+    "it": "Create una volta un publisher set per formato nell’Organizer di Archicad, poi pubblicate quello che vi serve con <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a>; la sua risposta elenca i file scritti (<code>writtenFiles</code>).",
+    "ja": "Archicad の Organizer で形式ごとにパブリッシャーセットを一度作っておき、必要なものを <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> でパブリッシュしてください。その応答に、書き出されたファイルの一覧（<code>writtenFiles</code>）が含まれます。",
+    "zh": "在 Archicad 的 Organizer 中为每种格式各建一个发布集（只需一次），然后用 <a href=\"../archicad-addon/#PublishPublisherSet\">PublishPublisherSet</a> 发布需要的那个；它的返回结果会列出写出的文件（<code>writtenFiles</code>）。"
+  },
+  "evidence": "<code>API_PublishPars</code> (<code>APIdefs_Automate.h</code>, AC25&ndash;AC30) has only the set&rsquo;s <code>guid</code> and an output <code>path</code>. The format of an item is <code>API_NavigatorItem::mimeType</code> (<code>APIdefs_Navigator.h</code>, AC29&ndash;AC30 only), which nothing writes: <code>ACAPI_Navigator_ChangeNavigatorItem</code> changes the name or ID of View Map items only.",
+  "issues": [
+    2801
+  ]
+}

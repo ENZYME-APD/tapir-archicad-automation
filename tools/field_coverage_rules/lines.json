@@ -1,0 +1,58 @@
+{
+    "_comment": "Field coverage rules of lines, arcs, circles, splines and polylines; see README.md in this folder.",
+    "notNeeded": [],
+    "refused": [
+        {
+            "struct": "API_LineType",
+            "paths": [
+                "penWeight"
+            ],
+            "reason": "Archicad keeps no pen weight of its own on a line: a value written reads back the weight it had; give it a pen of that weight instead",
+            "limits": "Give a line, arc, circle, spline or polyline a pen weight of its own, overriding the weight of its pen",
+            "check": {
+                "file": "line_pen_weight_not_kept.json",
+                "row": "line: a pen weight of its own is refused"
+            },
+            "note": "docs/limits #3693; FieldAudit results field-round-trip.json (Archicad 30 3001): SetElementFields of penWeight refused, read back 0.2"
+        },
+        {
+            "struct": "API_ArcType",
+            "paths": [
+                "penWeight"
+            ],
+            "reason": "Archicad keeps no pen weight of its own on an arc: a value written reads back the weight it had; give it a pen of that weight instead",
+            "limits": "Give a line, arc, circle, spline or polyline a pen weight of its own, overriding the weight of its pen",
+            "check": {
+                "file": "line_pen_weight_not_kept.json",
+                "row": "arc: a pen weight of its own is refused"
+            },
+            "note": "docs/limits #3693; FieldAudit results field-round-trip.json (Archicad 30 3001): SetElementFields of penWeight refused, read back 0.2"
+        },
+        {
+            "struct": "API_CircleType",
+            "paths": [
+                "penWeight"
+            ],
+            "reason": "Archicad keeps no pen weight of its own on a circle: a value written reads back the weight it had; give it a pen of that weight instead",
+            "limits": "Give a line, arc, circle, spline or polyline a pen weight of its own, overriding the weight of its pen",
+            "check": {
+                "file": "line_pen_weight_not_kept.json",
+                "row": "circle: a pen weight of its own is refused"
+            },
+            "note": "docs/limits #3693; FieldAudit results field-round-trip.json (Archicad 30 3001): SetElementFields of penWeight refused, read back 0.2"
+        },
+        {
+            "struct": "API_SplineType",
+            "paths": [
+                "penWeight"
+            ],
+            "reason": "Archicad keeps no pen weight of its own on a spline: a value written reads back the weight it had; give it a pen of that weight instead",
+            "limits": "Give a line, arc, circle, spline or polyline a pen weight of its own, overriding the weight of its pen",
+            "check": {
+                "file": "line_pen_weight_not_kept.json",
+                "row": "spline: a pen weight of its own is refused"
+            },
+            "note": "docs/limits #3693; FieldAudit results field-round-trip.json (Archicad 30 3001): SetElementFields of penWeight refused, read back 0.2"
+        }
+    ]
+}

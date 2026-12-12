@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Give a line, arc, circle, spline or polyline a pen weight of its own, overriding the weight of its pen",
+    "de": "Einer Linie, einem Bogen, einem Kreis, einem Spline oder einer Polylinie eine eigene Stiftstärke geben, die die Stärke ihres Stifts ersetzt",
+    "es": "Dar a una línea, un arco, un círculo, un spline o una polilínea un grosor de pluma propio, que sustituya al de su pluma",
+    "fr": "Donner à une ligne, un arc, un cercle, une spline ou une polyligne une épaisseur de plume propre, qui remplace celle de sa plume",
+    "hi": "किसी रेखा, चाप, वृत्त, स्प्लाइन या पॉलीलाइन को उसकी अपनी पेन मोटाई देना, जो उसके पेन की मोटाई की जगह ले",
+    "it": "Dare a una linea, un arco, un cerchio, una spline o una polilinea uno spessore penna proprio, che sostituisca quello della sua penna",
+    "ja": "線、円弧、円、スプライン、ポリラインに、ペンの太さに代わる独自のペンの太さを付ける",
+    "zh": "给直线、圆弧、圆、样条曲线或多段线设置自己的笔宽，替代其画笔的笔宽"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Give it a pen that has the weight wanted, with <code>linePenIndex</code> of <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> or of the commands that create it; the weight of each pen is set in the project&rsquo;s pen set. <a href=\"../archicad-addon/#CreatePolylines\">CreatePolylines</a> fails a polyline given a <code>penWeightMm</code> Archicad does not keep.",
+    "de": "Geben Sie ihr einen Stift mit der gewünschten Stärke, mit <code>linePenIndex</code> von <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> oder der Befehle, die sie erstellen; die Stärke jedes Stifts wird im Stiftsatz des Projekts festgelegt. <a href=\"../archicad-addon/#CreatePolylines\">CreatePolylines</a> lässt eine Polylinie fehlschlagen, deren <code>penWeightMm</code> Archicad nicht übernimmt.",
+    "es": "Asígnele una pluma con el grosor deseado, con <code>linePenIndex</code> de <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> o de los comandos que la crean; el grosor de cada pluma se define en el juego de plumas del proyecto. <a href=\"../archicad-addon/#CreatePolylines\">CreatePolylines</a> hace fallar una polilínea con un <code>penWeightMm</code> que Archicad no conserva.",
+    "fr": "Donnez-lui une plume de l'épaisseur voulue, avec <code>linePenIndex</code> de <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> ou des commandes qui la créent ; l'épaisseur de chaque plume se règle dans le jeu de plumes du projet. <a href=\"../archicad-addon/#CreatePolylines\">CreatePolylines</a> fait échouer une polyligne dont Archicad ne garde pas le <code>penWeightMm</code>.",
+    "hi": "उसे वह पेन दें जिसकी मोटाई चाहिए, <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> या उसे बनाने वाले कमांड के <code>linePenIndex</code> से; हर पेन की मोटाई प्रोजेक्ट के पेन सेट में तय होती है। <a href=\"../archicad-addon/#CreatePolylines\">CreatePolylines</a> उस पॉलीलाइन को विफल करता है जिसका <code>penWeightMm</code> Archicad नहीं रखता।",
+    "it": "Assegnatele una penna con lo spessore voluto, con <code>linePenIndex</code> di <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> o dei comandi che la creano; lo spessore di ogni penna si imposta nel set di penne del progetto. <a href=\"../archicad-addon/#CreatePolylines\">CreatePolylines</a> fa fallire una polilinea con un <code>penWeightMm</code> che Archicad non mantiene.",
+    "ja": "<a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> または作成コマンドの <code>linePenIndex</code> で、目的の太さのペンを付けてください。各ペンの太さはプロジェクトのペンセットで設定します。<a href=\"../archicad-addon/#CreatePolylines\">CreatePolylines</a> は、Archicad が保持しない <code>penWeightMm</code> を指定したポリラインを失敗にします。",
+    "zh": "用 <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> 或创建它的命令的 <code>linePenIndex</code> 给它一支具有所需笔宽的画笔；每支画笔的笔宽在项目的画笔集中设置。<a href=\"../archicad-addon/#CreatePolylines\">CreatePolylines</a> 会让 Archicad 不保留其 <code>penWeightMm</code> 的多段线失败。"
+  },
+  "evidence": "<code>penWeight</code> of <code>API_LineType</code>, <code>API_ArcType</code> (a circle&rsquo;s too), <code>API_SplineType</code> and <code>API_PolyLineType</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30) is the only pen weight of these elements. In Archicad 30 INT 0.5 written with <code>ACAPI_Element_Change</code> or <code>ACAPI_Element_ChangeParameters</code> (its mask bit set) answered <code>NoError</code> and read back 0.2 on all five, <code>ACAPI_Element_ChangeDefaults</code> kept it for none of lines, arcs and circles, and a polyline created with 0.7 or &minus;1 (<code>ACAPI_Element_Create</code>) read back 0.2. Archicad 29 (29.0.0 5101) kept none written with <code>ACAPI_Element_Change</code> either.",
+  "issues": [
+    3693
+  ]
+}

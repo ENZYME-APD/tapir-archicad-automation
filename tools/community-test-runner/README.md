@@ -437,7 +437,9 @@ every three hours, unless `"autoUpdate": false`), it also puts `main`'s skill ov
 The runner installs native code from a pull request. Hence:
 
 - only pull requests whose branch is in this repository are tested, plus forks you list in
-  `trustedForks` (`setup` suggests only your own); `allowForks: true` trusts every fork;
+  `trustedForks` (`setup` suggests only your own), and a pull request from its author's own fork
+  when the author is an owner, member or collaborator of the repository (who could push the same
+  branch to it; the same people whose results count); `allowForks: true` trusts every fork;
 - only builds made by this repository's own build check are installed;
 - checks are data. The runner itself is the only code that runs; a check can send Tapir
   commands to an untitled, empty project and nothing else. Expressions allow `+ - * /` only;

@@ -1,0 +1,21 @@
+{
+  "want": {
+    "en": "Undo or redo, as Edit &gt; Undo does",
+    "de": "Rückgängig machen oder wiederherstellen, wie Edit &gt; Undo",
+    "es": "Deshacer o rehacer, como Edit &gt; Undo",
+    "fr": "Annuler ou rétablir, comme Edit &gt; Undo",
+    "hi": "Undo या redo, जैसे Edit &gt; Undo करता है",
+    "it": "Annullare o ripetere, come Edit &gt; Undo",
+    "ja": "Edit &gt; Undo のように元に戻す、またはやり直す",
+    "zh": "像 Edit &gt; Undo 那样撤销或重做"
+  },
+  "status": "Partly possible",
+  "instead": {
+    "en": "Run Edit &gt; Undo or Redo as the menu would with <a href=\"../archicad-addon/#ExecuteAppCommand\">ExecuteAppCommand</a> (command 769 or 770, the ids <a href=\"../archicad-addon/#GetAppCommands\">GetAppCommands</a> lists); give it the menu text GetAppCommands read, e.g. &ldquo;Undo Create Morphs / Ground Floor&rdquo;, so it can&rsquo;t take back someone else&rsquo;s step. Archicad runs it after the command answers. Most Tapir commands change the model in an undo step; the command reference says which cannot be undone. Save the project with <a href=\"../archicad-addon/#SaveProject\">SaveProject</a> before a script that may need to be taken back."
+  },
+  "evidence": "<code>ACAPI_CallUndoableCommand</code> (<code>ACAPinc.h</code>) only opens an undo step; <code>APINotifyElement_Undo</code> and <code>APINotifyElement_Redo</code> (<code>APIdefs_Callback.h</code>) only notify. No function runs an undo or a redo (AC25&ndash;AC30); ExecuteAppCommand posts the menu command with <code>DG::Application::PostCommandMessage</code> (<code>DGApplication.hpp</code>), found in <code>DG::CommandDescriptor::GetCommandTable</code> (<code>DGCommandDescriptor.hpp</code>), tested on Archicad 29 and 30.",
+  "issues": [
+    1820
+  ],
+  "untranslated": true
+}

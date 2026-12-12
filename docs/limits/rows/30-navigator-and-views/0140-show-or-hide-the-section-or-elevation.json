@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Show or hide the section or elevation line at its beginning, middle or end"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Set them in the Section or Elevation Settings dialog in Archicad. <a href=\"../archicad-addon/#GetSectionsAndElevationsDetails\">GetSectionsAndElevationsDetails</a> reads them; <a href=\"../archicad-addon/#SetSectionsAndElevationsDetails\">SetSectionsAndElevationsDetails</a> fails the item, naming the flag, when Archicad does not keep one."
+  },
+  "evidence": "<code>API_SectionSegment</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30) has <code>begLine</code>, <code>middleLine</code> and <code>endLine</code>, and no other structure or function holds them. Reported on Archicad 29: <code>ACAPI_Element_Change</code> with these members and their <code>ACAPI_ELEMENT_MASK_SET</code> bits on a section or an elevation (<code>cutPlane.segment</code>, <code>elevation.segment</code>) returns <code>NoError</code>, and reading the element back gives the old values.",
+  "issues": [
+    3484
+  ],
+  "untranslated": true
+}

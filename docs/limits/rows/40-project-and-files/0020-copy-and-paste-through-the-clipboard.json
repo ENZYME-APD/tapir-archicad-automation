@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Copy and paste through the clipboard",
+    "de": "Über die Zwischenablage kopieren und einfügen",
+    "es": "Copiar y pegar mediante el portapapeles",
+    "fr": "Copier et coller par le presse-papiers",
+    "hi": "Clipboard से copy और paste",
+    "it": "Copiare e incollare tramite gli appunti",
+    "ja": "クリップボードを使ったコピーと貼り付け",
+    "zh": "通过剪贴板复制和粘贴"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "In a project, copy 2D elements to another view with <a href=\"../archicad-addon/#CopyElementsToDatabase\">CopyElementsToDatabase</a>. Between projects, save the elements as a module with <a href=\"../archicad-addon/#SaveAsModuleFile\">SaveAsModuleFile</a>, place it in the other project with <a href=\"../archicad-addon/#CreateHotlinkNodes\">CreateHotlinkNodes</a> and <a href=\"../archicad-addon/#CreateHotlinkInstances\">CreateHotlinkInstances</a>, and, to keep plain elements, <a href=\"../archicad-addon/#BreakHotlinkNodes\">BreakHotlinkNodes</a>.",
+    "de": "Innerhalb eines Projekts kopieren Sie 2D-Elemente mit <a href=\"../archicad-addon/#CopyElementsToDatabase\">CopyElementsToDatabase</a> in eine andere Ansicht. Zwischen Projekten sichern Sie die Elemente mit <a href=\"../archicad-addon/#SaveAsModuleFile\">SaveAsModuleFile</a> als Modul, platzieren es im anderen Projekt mit <a href=\"../archicad-addon/#CreateHotlinkNodes\">CreateHotlinkNodes</a> und <a href=\"../archicad-addon/#CreateHotlinkInstances\">CreateHotlinkInstances</a> und lösen es, um einfache Elemente zu behalten, mit <a href=\"../archicad-addon/#BreakHotlinkNodes\">BreakHotlinkNodes</a> auf.",
+    "es": "Dentro de un proyecto, copie elementos 2D a otra vista con <a href=\"../archicad-addon/#CopyElementsToDatabase\">CopyElementsToDatabase</a>. Entre proyectos, guarde los elementos como módulo con <a href=\"../archicad-addon/#SaveAsModuleFile\">SaveAsModuleFile</a>, colóquelo en el otro proyecto con <a href=\"../archicad-addon/#CreateHotlinkNodes\">CreateHotlinkNodes</a> y <a href=\"../archicad-addon/#CreateHotlinkInstances\">CreateHotlinkInstances</a> y, para quedarse con elementos simples, <a href=\"../archicad-addon/#BreakHotlinkNodes\">BreakHotlinkNodes</a>.",
+    "fr": "Dans un projet, copiez des éléments 2D vers une autre vue avec <a href=\"../archicad-addon/#CopyElementsToDatabase\">CopyElementsToDatabase</a>. Entre projets, enregistrez les éléments comme module avec <a href=\"../archicad-addon/#SaveAsModuleFile\">SaveAsModuleFile</a>, placez-le dans l’autre projet avec <a href=\"../archicad-addon/#CreateHotlinkNodes\">CreateHotlinkNodes</a> et <a href=\"../archicad-addon/#CreateHotlinkInstances\">CreateHotlinkInstances</a> puis, pour garder de simples éléments, <a href=\"../archicad-addon/#BreakHotlinkNodes\">BreakHotlinkNodes</a>.",
+    "hi": "एक project के अंदर, 2D elements को <a href=\"../archicad-addon/#CopyElementsToDatabase\">CopyElementsToDatabase</a> से दूसरे view में copy करें। Projects के बीच, elements को <a href=\"../archicad-addon/#SaveAsModuleFile\">SaveAsModuleFile</a> से module के रूप में save करें, उसे <a href=\"../archicad-addon/#CreateHotlinkNodes\">CreateHotlinkNodes</a> और <a href=\"../archicad-addon/#CreateHotlinkInstances\">CreateHotlinkInstances</a> से दूसरे project में रखें, और साधारण elements रखने के लिए <a href=\"../archicad-addon/#BreakHotlinkNodes\">BreakHotlinkNodes</a> चलाएँ।",
+    "it": "In un progetto, copiate elementi 2D in un’altra vista con <a href=\"../archicad-addon/#CopyElementsToDatabase\">CopyElementsToDatabase</a>. Tra progetti, salvate gli elementi come modulo con <a href=\"../archicad-addon/#SaveAsModuleFile\">SaveAsModuleFile</a>, posizionatelo nell’altro progetto con <a href=\"../archicad-addon/#CreateHotlinkNodes\">CreateHotlinkNodes</a> e <a href=\"../archicad-addon/#CreateHotlinkInstances\">CreateHotlinkInstances</a> e, per tenere elementi semplici, <a href=\"../archicad-addon/#BreakHotlinkNodes\">BreakHotlinkNodes</a>.",
+    "ja": "プロジェクト内では、<a href=\"../archicad-addon/#CopyElementsToDatabase\">CopyElementsToDatabase</a> で 2D 要素を別のビューにコピーします。プロジェクト間では、<a href=\"../archicad-addon/#SaveAsModuleFile\">SaveAsModuleFile</a> で要素をモジュールとして保存し、<a href=\"../archicad-addon/#CreateHotlinkNodes\">CreateHotlinkNodes</a> と <a href=\"../archicad-addon/#CreateHotlinkInstances\">CreateHotlinkInstances</a> で別のプロジェクトに配置し、通常の要素として残すには <a href=\"../archicad-addon/#BreakHotlinkNodes\">BreakHotlinkNodes</a> を使います。",
+    "zh": "在同一项目中，用 <a href=\"../archicad-addon/#CopyElementsToDatabase\">CopyElementsToDatabase</a> 把 2D 元素复制到另一个视图。在项目之间，用 <a href=\"../archicad-addon/#SaveAsModuleFile\">SaveAsModuleFile</a> 把元素保存为模块，用 <a href=\"../archicad-addon/#CreateHotlinkNodes\">CreateHotlinkNodes</a> 和 <a href=\"../archicad-addon/#CreateHotlinkInstances\">CreateHotlinkInstances</a> 将其放入另一个项目；如要保留为普通元素，再用 <a href=\"../archicad-addon/#BreakHotlinkNodes\">BreakHotlinkNodes</a>。"
+  },
+  "evidence": "No clipboard, copy or paste function in <code>ACAPinc.h</code>, the <code>ACAPI_*.h</code> headers or the <code>ACAPI::</code> modules (AC25&ndash;AC30).",
+  "issues": []
+}

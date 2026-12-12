@@ -1,0 +1,319 @@
+{
+  "title": "Lines, arcs, circles and splines: Archicad keeps no pen weight of their own (penWeight); SetElementFields fails each item naming the field, and they read back their old weight (docs/limits, #3693)",
+  "minTapir": "2.2.1",
+  "minArchicad": "29",
+  "steps": [
+    {
+      "id": "a line",
+      "command": "CreateLineElements",
+      "params": {
+        "linesData": [
+          {
+            "begCoordinate": {
+              "x": 8800.0,
+              "y": 830.0
+            },
+            "endCoordinate": {
+              "x": 8804.0,
+              "y": 830.0
+            },
+            "floorInd": 0
+          }
+        ]
+      },
+      "save": {
+        "l": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "line created"
+        }
+      ]
+    },
+    {
+      "id": "a arc",
+      "command": "CreateArcs",
+      "params": {
+        "arcsData": [
+          {
+            "origin": {
+              "x": 8800.0,
+              "y": 840.0
+            },
+            "radius": 2.0,
+            "begAngle": 0.0,
+            "endAngle": 3.141592653589793
+          }
+        ]
+      },
+      "save": {
+        "a": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "arc created"
+        }
+      ]
+    },
+    {
+      "id": "a circle",
+      "command": "CreateCircles",
+      "params": {
+        "circlesData": [
+          {
+            "origin": {
+              "x": 8810.0,
+              "y": 840.0
+            },
+            "radius": 2.0
+          }
+        ]
+      },
+      "save": {
+        "c": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "circle created"
+        }
+      ]
+    },
+    {
+      "id": "a spline",
+      "command": "CreateSplines",
+      "params": {
+        "splinesData": [
+          {
+            "coordinates": [
+              {
+                "x": 8800.0,
+                "y": 850.0
+              },
+              {
+                "x": 8802.0,
+                "y": 853.0
+              },
+              {
+                "x": 8804.0,
+                "y": 850.0
+              }
+            ]
+          }
+        ]
+      },
+      "save": {
+        "s": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "spline created"
+        }
+      ]
+    },
+    {
+      "id": "the pen weights before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${l}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${a}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${c}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${s}"
+            }
+          }
+        ],
+        "fields": [
+          "penWeight"
+        ]
+      },
+      "save": {
+        "lw": "elementFields[0].fields.penWeight",
+        "aw": "elementFields[1].fields.penWeight",
+        "cw": "elementFields[2].fields.penWeight",
+        "sw": "elementFields[3].fields.penWeight"
+      },
+      "expect": [
+        {
+          "path": "elementFields[0].fields.penWeight",
+          "exists": true,
+          "name": "the line has a penWeight"
+        },
+        {
+          "path": "elementFields[1].fields.penWeight",
+          "exists": true,
+          "name": "the arc has a penWeight"
+        },
+        {
+          "path": "elementFields[2].fields.penWeight",
+          "exists": true,
+          "name": "the circle has a penWeight"
+        },
+        {
+          "path": "elementFields[3].fields.penWeight",
+          "exists": true,
+          "name": "the spline has a penWeight"
+        }
+      ]
+    },
+    {
+      "id": "a pen weight of their own: Archicad keeps none, and each item fails naming penWeight",
+      "command": "SetElementFields",
+      "creates": false,
+      "params": {
+        "elementsWithFields": [
+          {
+            "elementId": {
+              "guid": "${l}"
+            },
+            "fields": {
+              "penWeight": 0.5
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${a}"
+            },
+            "fields": {
+              "penWeight": 0.5
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${c}"
+            },
+            "fields": {
+              "penWeight": 0.5
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${s}"
+            },
+            "fields": {
+              "penWeight": 0.5
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "line: a pen weight of its own is refused"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "penWeight",
+          "name": "line: the error names penWeight"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": false,
+          "name": "arc: a pen weight of its own is refused"
+        },
+        {
+          "path": "executionResults[1].error.message",
+          "contains": "penWeight",
+          "name": "arc: the error names penWeight"
+        },
+        {
+          "path": "executionResults[2].success",
+          "eq": false,
+          "name": "circle: a pen weight of its own is refused"
+        },
+        {
+          "path": "executionResults[2].error.message",
+          "contains": "penWeight",
+          "name": "circle: the error names penWeight"
+        },
+        {
+          "path": "executionResults[3].success",
+          "eq": false,
+          "name": "spline: a pen weight of its own is refused"
+        },
+        {
+          "path": "executionResults[3].error.message",
+          "contains": "penWeight",
+          "name": "spline: the error names penWeight"
+        }
+      ]
+    },
+    {
+      "id": "the pen weights are as before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${l}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${a}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${c}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${s}"
+            }
+          }
+        ],
+        "fields": [
+          "penWeight"
+        ]
+      },
+      "expect": [
+        {
+          "path": "elementFields[0].fields.penWeight",
+          "eq": "${lw}",
+          "name": "line: penWeight as before"
+        },
+        {
+          "path": "elementFields[1].fields.penWeight",
+          "eq": "${aw}",
+          "name": "arc: penWeight as before"
+        },
+        {
+          "path": "elementFields[2].fields.penWeight",
+          "eq": "${cw}",
+          "name": "circle: penWeight as before"
+        },
+        {
+          "path": "elementFields[3].fields.penWeight",
+          "eq": "${sw}",
+          "name": "spline: penWeight as before"
+        }
+      ]
+    }
+  ]
+}

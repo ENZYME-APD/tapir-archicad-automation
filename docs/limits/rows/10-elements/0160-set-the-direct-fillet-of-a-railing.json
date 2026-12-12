@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Set the direct fillet of a railing node&rsquo;s rail connection models",
+    "de": "Die direkte Ausrundung der Geländerverbindungs-Modelle eines Geländerknotens festlegen",
+    "es": "Definir el empalme directo de los modelos de conexión de barandas de un nodo de barandilla",
+    "fr": "Définir le raccord direct des modèles de raccord de lisses d’un nœud de garde-corps",
+    "hi": "किसी रेलिंग नोड के रेल कनेक्शन मॉडलों का डायरेक्ट फ़िलेट सेट करना",
+    "it": "Impostare il raccordo diretto dei modelli di collegamento delle traverse di un nodo di ringhiera",
+    "ja": "手すりノードのレール接続モデルのダイレクトフィレットを設定する",
+    "zh": "设置栏杆节点的栏杆连接模型的直接圆角"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Nothing yet: <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> sets the other settings of the rail connection models and reports the direct fillet as not kept.",
+    "de": "Noch keine: <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> setzt die übrigen Einstellungen der Verbindungsmodelle und meldet die direkte Ausrundung als nicht übernommen.",
+    "es": "Nada por ahora: <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> define los demás ajustes de los modelos de conexión e informa de que el empalme directo no se conserva.",
+    "fr": "Rien pour l’instant : <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> définit les autres réglages des modèles de raccord et signale que le raccord direct n’est pas conservé.",
+    "hi": "अभी कुछ नहीं: <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> कनेक्शन मॉडलों की बाकी सेटिंग्स सेट करता है और बताता है कि डायरेक्ट फ़िलेट नहीं रखा गया।",
+    "it": "Per ora niente: <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> imposta le altre impostazioni dei modelli di collegamento e segnala che il raccordo diretto non viene mantenuto.",
+    "ja": "まだ方法はありません。<a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> は接続モデルのほかの設定を行い、ダイレクトフィレットは保持されなかったと報告します。",
+    "zh": "暂无办法：<a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> 会设置连接模型的其他参数，并报告直接圆角未被保留。"
+  },
+  "evidence": "<code>API_RailingRailConnectionType::directFillet</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30) of <code>defRailConnection</code>, <code>defHandrailConnection</code> and <code>defToprailConnection</code> reads back 0 after <code>ACAPI_Element_Change</code> with its mask bytes, for Gooseneck and Direct connections, on <code>API_RailingType::defNode</code> and on a node subelement (Archicad 30 INT build 3001, checked in Archicad).",
+  "issues": [
+    3669
+  ]
+}

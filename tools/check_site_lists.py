@@ -19,6 +19,11 @@ request that changes what it describes. This checks what a script can compare:
   or the footer, which are the same on every page, so a reader finds it. Pager
   (docs/pager/, pager.js) counts the links the same way and shows them all.
 
+- The links of each page to its copies for AI assistants: every page that
+  tools/generate_llm_files.py writes a Markdown copy of has, in its head, a
+  <link rel="alternate" type="text/markdown" href="index.md"> to that copy and one to the site's
+  llms.txt, so an AI that lands on any page, not only the home page, finds them.
+
 - The lines contributors write about their own work for the Community page
   (docs/community/profiles.json): each GitHub login has at most three lines of plain text, one
   sentence each, at most 200 characters.
@@ -40,6 +45,7 @@ sys.path.insert (0, str (pathlib.Path (__file__).resolve ().parent))
 
 import check_examples
 import generate_gh_docs
+import generate_llm_files
 
 ROOT = pathlib.Path (__file__).resolve ().parent.parent
 DOCS = ROOT / 'docs'
@@ -238,6 +244,33 @@ def check_page_links (pages):
     return errors
 
 
+def markdown_link_problems (path, text):
+    """What the head of the page at path (from the site's root, '' for the home page) lacks of its
+    links to its Markdown copy and to llms.txt."""
+    head = text.split ('</head>', 1)[0]
+    wanted = {'index.md': ('text/markdown', 'index.md'),
+              'llms.txt': ('text/plain', '../' * path.count ('/') + 'llms.txt')}
+    missing = []
+    for name, (kind, href) in wanted.items ():
+        if not re.search (rf'<link rel="alternate" type="{re.escape (kind)}" href="{re.escape (href)}"', head):
+            missing.append (f'<link rel="alternate" type="{kind}" href="{href}" title="'
+                            + ('This page as Markdown' if name == 'index.md' else 'llms.txt') + '">')
+    return missing
+
+
+def check_markdown_links (pages, copied):
+    """copied: the pages tools/generate_llm_files.py writes an index.md of."""
+    errors = []
+    for path in copied:
+        if path not in pages:
+            continue
+        missing = markdown_link_problems (path, pages[path])
+        if missing:
+            errors.append (f'docs/{path}index.html: its head does not link its copies for AI assistants. Add after '
+                           'the canonical link: ' + ' '.join (missing))
+    return errors
+
+
 PROFILES = DOCS / 'community' / 'profiles.json'
 PROFILES_NAME = 'docs/community/profiles.json'
 LOGIN = re.compile (r'[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}')
@@ -283,6 +316,7 @@ def main ():
     errors += check_profiles (PROFILES.read_text (encoding='utf-8'))
     pages = site_pages ()
     errors += check_page_links (pages)
+    errors += check_markdown_links (pages, [path for path, _ in generate_llm_files.all_pages ()])
     for error in errors:
         print (error)
     if errors:

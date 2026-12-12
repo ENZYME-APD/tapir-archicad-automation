@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Load a folder of one&rsquo;s own library parts as a read-only built-in library, in every project"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Save the folder as a library container (.lcf, File &rsaquo; Libraries and Objects &rsaquo; Create Container), whose parts cannot be edited, and add it with <a href=\"../archicad-addon/#AddLibraries\">AddLibraries</a> (or <a href=\"../archicad-addon/#ModifyLibraryList\">ModifyLibraryList</a>) in each project, or once in the project template, which new projects copy their libraries from. <a href=\"../archicad-addon/#GetLibraries\">GetLibraries</a> tells whether it is loaded."
+  },
+  "evidence": "<code>ACAPI_AddOnIntegration_RegisterBuiltInLibrary</code> (<code>ACAPinc.h</code>, AC27&ndash;AC30; <code>ACAPI_Register_BuiltInLibrary</code> in AC25&ndash;AC26) takes no parameter: it only loads the library parts compiled into the add-on as <code>'FILE'</code> resources, and is called at startup. A folder is added with <code>ACAPI_LibraryManagement_AddLibraries</code> or <code>ACAPI_LibraryManagement_SetLibraries</code> (<code>ACAPI_Environment.h</code>) and <code>ACAPI::Library::LibraryManager::AddLibrary</code> (AC28&ndash;AC30), which take only its location; <code>API_LibraryInfo::readOnly</code> (<code>APIdefs_Environment.h</code>) only reports that a library is not writable (AC25&ndash;AC30).",
+  "issues": [
+    3080
+  ],
+  "untranslated": true
+}

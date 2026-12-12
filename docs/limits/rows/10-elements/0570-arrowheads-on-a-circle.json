@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Arrowheads on a circle",
+    "de": "Pfeilspitzen an einem Kreis",
+    "es": "Puntas de flecha en un círculo",
+    "fr": "Des pointes de flèche sur un cercle",
+    "hi": "वृत्त पर तीर के सिरे",
+    "it": "Punte di freccia su un cerchio",
+    "ja": "円に矢印を付ける",
+    "zh": "在圆上加箭头"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Draw an arc with <a href=\"../archicad-addon/#CreateArcs\">CreateArcs</a>, or a polyline, with the arrowheads: a circle has no ends. <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> answers an error for a circle given <code>startArrow</code>, <code>endArrow</code> or <code>linkedArrowAttributes</code> that Archicad did not keep, and puts the circle back.",
+    "de": "Zeichnen Sie einen Bogen mit <a href=\"../archicad-addon/#CreateArcs\">CreateArcs</a> oder eine Polylinie mit den Pfeilspitzen: Ein Kreis hat keine Enden. <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> antwortet mit einem Fehler für einen Kreis, dessen <code>startArrow</code>, <code>endArrow</code> oder <code>linkedArrowAttributes</code> Archicad nicht übernommen hat, und setzt den Kreis zurück.",
+    "es": "Dibuje un arco con <a href=\"../archicad-addon/#CreateArcs\">CreateArcs</a>, o una polilínea, con las puntas de flecha: un círculo no tiene extremos. <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> responde con un error para un círculo con <code>startArrow</code>, <code>endArrow</code> o <code>linkedArrowAttributes</code> que Archicad no conservó, y deja el círculo como estaba.",
+    "fr": "Dessinez un arc avec <a href=\"../archicad-addon/#CreateArcs\">CreateArcs</a>, ou une polyligne, avec les pointes de flèche : un cercle n'a pas d'extrémités. <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> répond par une erreur pour un cercle dont Archicad n'a pas gardé <code>startArrow</code>, <code>endArrow</code> ou <code>linkedArrowAttributes</code>, et remet le cercle comme il était.",
+    "hi": "तीर के सिरों के साथ <a href=\"../archicad-addon/#CreateArcs\">CreateArcs</a> से एक चाप, या एक पॉलीलाइन बनाएँ: वृत्त के कोई सिरे नहीं होते। <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> उस वृत्त के लिए त्रुटि देता है जिसके <code>startArrow</code>, <code>endArrow</code> या <code>linkedArrowAttributes</code> Archicad ने नहीं रखे, और वृत्त को पहले जैसा कर देता है।",
+    "it": "Disegnate un arco con <a href=\"../archicad-addon/#CreateArcs\">CreateArcs</a>, o una polilinea, con le punte di freccia: un cerchio non ha estremità. <a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> risponde con un errore per un cerchio con <code>startArrow</code>, <code>endArrow</code> o <code>linkedArrowAttributes</code> che Archicad non ha mantenuto, e rimette il cerchio com'era.",
+    "ja": "矢印付きの円弧を <a href=\"../archicad-addon/#CreateArcs\">CreateArcs</a> で、またはポリラインで描いてください。円には端がありません。<a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> は、Archicad が保持しなかった <code>startArrow</code>, <code>endArrow</code> または <code>linkedArrowAttributes</code> を指定した円にエラーを返し、円を元に戻します。",
+    "zh": "用 <a href=\"../archicad-addon/#CreateArcs\">CreateArcs</a> 画带箭头的圆弧，或画多段线：圆没有端点。对 Archicad 没有保留其 <code>startArrow</code>, <code>endArrow</code> 或 <code>linkedArrowAttributes</code> 的圆，<a href=\"../archicad-addon/#SetDetailsOfElements\">SetDetailsOfElements</a> 返回错误，并将圆恢复原样。"
+  },
+  "evidence": "A circle is an <code>API_ArcType</code> (<code>API_CircleType</code>, <code>APIdefs_Elements.h</code>, AC29&ndash;AC30), with <code>startArrowData</code>, <code>endArrowData</code> and <code>linkedArrowAttributes</code>. In Archicad 30 INT each arrowhead member written alone with <code>ACAPI_Element_Change</code> or <code>ACAPI_Element_ChangeParameters</code> (its mask bit set), and all of them together, answered <code>NoError</code> and read back unchanged with both arrowheads hidden; <code>ACAPI_Element_ChangeDefaults</code> did not keep them for the Circle tool, and a new circle had none.",
+  "issues": []
+}

@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Change the name, ID or settings of one segment of an Interior Elevation of several segments",
+    "de": "Name, ID oder Einstellungen eines einzelnen Segments einer Innenansicht mit mehreren Segmenten ändern",
+    "es": "Cambiar el nombre, el ID o los ajustes de un solo segmento de un Alzado Interior de varios segmentos",
+    "fr": "Modifier le nom, l’ID ou les réglages d’un seul segment d’une Élévation intérieure de plusieurs segments",
+    "hi": "कई segments वाले Interior Elevation के सिर्फ़ एक segment का नाम, ID या settings बदलना",
+    "it": "Modificare il nome, l’ID o le impostazioni di un solo segmento di un Prospetto Interno di più segmenti",
+    "ja": "複数のセグメントからなる展開図の、1 つのセグメントだけの名前、ID、設定を変更する",
+    "zh": "只修改多段室内立面中某一段的名称、ID 或设置"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Change the segment in Archicad's Interior Elevation Settings. <a href=\"../archicad-addon/#SetInteriorElevationsDetails\">SetInteriorElevationsDetails</a> changes the segment of an Interior Elevation of one segment, and the settings of the Interior Elevation itself.",
+    "de": "Ändern Sie das Segment in den Einstellungen der Innenansicht in Archicad. <a href=\"../archicad-addon/#SetInteriorElevationsDetails\">SetInteriorElevationsDetails</a> ändert das Segment einer Innenansicht mit nur einem Segment und die Einstellungen der Innenansicht selbst.",
+    "es": "Cambie el segmento en la configuración de Alzado Interior de Archicad. <a href=\"../archicad-addon/#SetInteriorElevationsDetails\">SetInteriorElevationsDetails</a> cambia el segmento de un Alzado Interior de un solo segmento, y la configuración del propio Alzado Interior.",
+    "fr": "Modifiez le segment dans les réglages d’Élévation intérieure d’Archicad. <a href=\"../archicad-addon/#SetInteriorElevationsDetails\">SetInteriorElevationsDetails</a> modifie le segment d’une Élévation intérieure d’un seul segment, ainsi que les réglages de l’Élévation intérieure elle-même.",
+    "hi": "Segment को Archicad की Interior Elevation Settings में बदलें। <a href=\"../archicad-addon/#SetInteriorElevationsDetails\">SetInteriorElevationsDetails</a> एक segment वाले Interior Elevation का segment, और Interior Elevation की अपनी settings बदलता है।",
+    "it": "Modificate il segmento nelle Impostazioni Prospetto Interno di Archicad. <a href=\"../archicad-addon/#SetInteriorElevationsDetails\">SetInteriorElevationsDetails</a> modifica il segmento di un Prospetto Interno di un solo segmento e le impostazioni del Prospetto Interno stesso.",
+    "ja": "Archicad の展開図設定でセグメントを変更します。<a href=\"../archicad-addon/#SetInteriorElevationsDetails\">SetInteriorElevationsDetails</a> は、セグメントが 1 つの展開図のセグメントと、展開図自体の設定を変更します。",
+    "zh": "在 Archicad 的室内立面设置中修改该段。<a href=\"../archicad-addon/#SetInteriorElevationsDetails\">SetInteriorElevationsDetails</a> 可修改只有一段的室内立面的该段，以及室内立面本身的设置。"
+  },
+  "evidence": "<code>ACAPI_Element_ChangeExt</code> takes the segment to change as <code>subIndex</code> (<code>ACAPinc.h</code>, AC25&ndash;AC30); <code>ACAPI_Element_ChangeMemo</code> takes only <code>APIMemoMask_Polygon</code> (AC30). Tried on a four-segment Interior Elevation: the changed fields in the mask with the segments in the memo wrote them onto every segment (AC26, AC27) or onto segment 0 (AC30); the segments in the memo alone and no mask, as <code>Do_CutPlane_Or_Elevation_Edit_Coords</code> of the DevKit's Element_Test does, kept nothing (AC26, AC28, AC30); the changed fields in the mask and no memo were refused (AC26, AC28, AC30); a full mask with the memo, as its <code>Do_ChangeInteriorElevation</code> does, wrote the name, ID and vertical range of segment 2 onto all four segments (AC25&ndash;AC30). On Archicad 30 INT (#3567) <code>ACAPI_Element_ChangeParameters</code> with the changed fields in <code>interiorElevation.segment</code> and their mask bits wrote them onto every segment too, and <code>ACAPI_Element_ChangeExt</code> with <code>ACAPI_ELEMENT_CHANGEEXT_ALLSEGMENTS</code> or without withdel kept nothing.",
+  "issues": [
+    3567
+  ]
+}

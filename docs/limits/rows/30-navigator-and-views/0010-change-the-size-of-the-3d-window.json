@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Change the size of the 3D window and its zoom in one call"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Set the size with <a href=\"../archicad-addon/#Set3DWindowSettings\">Set3DWindowSettings</a>, then the zoom in a call of its own. A call that gives a new size and a zoom is refused."
+  },
+  "evidence": "<code>ACAPI_View_Change3DWindowSets</code> with <code>setWindowSize</code>, then again with <code>setZoom</code>, reads the zoom back kept in the same call, but Archicad resets it (the scale fitted to the window, the displacement half its size) after the command has answered: <code>Get3DWindowSettings</code> in the next call reads it reset, in Archicad 25 to 30, German and international. <code>ACAPI_View_Rebuild</code> or <code>ACAPI_View_Redraw</code> after the resize do not change that (Archicad 30 build 3001). A zoom set in a later call stays.",
+  "issues": [
+    3831
+  ],
+  "untranslated": true
+}

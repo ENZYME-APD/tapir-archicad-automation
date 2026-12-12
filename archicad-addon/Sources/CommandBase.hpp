@@ -258,6 +258,22 @@ GS::Optional<GS::UniString> ValidateHoles (const GS::Array<GS::ObjectState>& hol
 GS::Array<GS::ObjectState> GetOpenHatchOutline (const GS::Array<GS::ObjectState>& coordinates);
 bool BuildHatchPolygonMemo (const GS::Array<GS::ObjectState>& coordinates, const GS::Array<GS::ObjectState>& arcs, const GS::Array<GS::ObjectState>& holes, API_Polygon& poly, API_ElementMemo& memo);
 void AddBeamHolesFromMemo (const API_Guid& elemGuid, GS::ObjectState& os, const GS::String& holesFieldName);
+// The settings a new hole of a beam starts from (API_BeamType holeType, holeContureOn, holeWidth,
+// holeHeight, holeLevel), in the BeamHoleDefaults shape; written by CreateBeams and ModifyBeams.
+GS::ObjectState CreateBeamHoleDefaultsObjectState (const API_BeamType& beam);
+// Writes the given fields of holeDefaults into element and marks them in mask; false when none is given.
+bool ApplyBeamHoleDefaults (const GS::ObjectState& holeDefaults, API_Element& element, API_Element& mask);
+// Names the hole default fields marked in mask that differ between wanted and got (empty: none).
+GS::UniString BeamHoleDefaultsNotKept (const API_Element& wanted, const API_Element& got, const API_Element& mask);
+// The default edge type of a shell's contour edges (API_ShellType::defEdgeType) by its name in the
+// ShellContourEdgeType definition, and back (false for an unknown name).
+GS::UniString ShellContourEdgeTypeToString (API_ShellBaseContourEdgeTypeID edgeType);
+bool ShellContourEdgeTypeFromString (const GS::UniString& name, API_ShellBaseContourEdgeTypeID& edgeType);
+// Writes defaultEdgeType and (Extruded only) shapeDirection of a shell item into element and marks them
+// in mask. Answers an error for a wrong value; given is set when one of them is given.
+GS::Optional<GS::UniString> ApplyShellEdgeTypeAndShapeDirection (const GS::ObjectState& details, API_Element& element, API_Element& mask, bool& given);
+// Names the fields of those two marked in mask that differ between wanted and got (empty: none).
+GS::UniString ShellEdgeTypeAndShapeDirectionNotKept (const API_Element& wanted, const API_Element& got, const API_Element& mask);
 void AddColumnSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 void AddBeamSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os);
 GS::ObjectState CreateAssemblySegmentCutObjectState (const API_AssemblySegmentCutData& cut);
@@ -396,8 +412,22 @@ void AddLineArrowsDetails (GS::ObjectState& os, const LineArrows& arrows);
 // types, sizes or pens or for linkedArrowAttributes false.
 GS::Optional<GS::UniString> ApplyLineArrows (const GS::ObjectState& parameters, const LineArrows& arrows, bool& changed);
 
-// Marks every arrowhead member in the mask (pass GetLineArrows of the mask's union member).
-void SetLineArrowsMask (const LineArrows& maskArrows);
+// Marks every arrowhead member in the mask's union member (a Circle is an API_ArcType), each named
+// with ACAPI_ELEMENT_MASK_SET.
+void SetLineArrowsMask (API_LineType& mask);
+void SetLineArrowsMask (API_PolyLineType& mask);
+void SetLineArrowsMask (API_ArcType& mask);
+void SetLineArrowsMask (API_SplineType& mask);
+
+// The arrowhead members the parameters give ("startArrow"/"endArrow" and, from Archicad 29,
+// "linkedArrowAttributes") of a Line, PolyLine, Arc, Circle or Spline that differ between the element
+// as written and as read back, each with both values (empty when all are the same, and for other
+// element types). Members the parameters leave out are Archicad's to fill (a shown arrowhead's pen 0
+// reads back 1).
+GS::UniString CompareLineArrows (const GS::ObjectState& parameters, const API_Element& wanted, const API_Element& kept);
+
+// sizeof the type struct of a Line, PolyLine, Arc, Circle or Spline (0 for other element types).
+size_t LineFamilyTypeSize (const API_Elem_Head& head);
 
 struct Story {
     Story (short _index, double _level)

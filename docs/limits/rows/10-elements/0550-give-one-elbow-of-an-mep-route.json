@@ -1,0 +1,12 @@
+{
+  "want": {
+    "en": "Give one elbow of an MEP route its own radius factor, or any radius factor to a pipe elbow"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Set the elbow radius factor of the whole duct or cable carrier route with <code>routingNodeParameters</code> in <a href=\"../archicad-addon/#SetMEPRoutingParameters\">SetMEPRoutingParameters</a>; with <code>elbowParameters</code> on a routing node it answers an error that says the node kept its factor."
+  },
+  "evidence": "<code>RoutingNode::Modifier::SetElbowDefaultParameters</code> and <code>RoutingNode::Modifier::Inject</code> with an <code>ElbowDefault</code> whose <code>SetFactorRadius</code> succeeded return no error, and <code>GetElbowDefaultParameters ().GetFactorRadius ()</code> reads the old value back, for a duct of the default cross section and a rectangular one (Archicad 30 INT); <code>Elbow</code> (<code>Modules/MEPAPI/ACAPI/MEPElbow.hpp</code>, AC29&ndash;AC30) has no modifier. For a pipe Archicad answers &ldquo;Factor radius is only available for Ducts and Cable Carriers&rdquo;; the same check failed the same way in Archicad 29 international and 30 German.",
+  "issues": [],
+  "untranslated": true
+}

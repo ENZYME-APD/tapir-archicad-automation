@@ -202,7 +202,8 @@ def Body (file, failing, passing):
               'to get it to pass.',
               '3. **Archicad**, when its API refuses it in that version: the command returns an error item that '
               'says so (CLAUDE.md, *Command design*), the check expects that error there (`minArchicad` or a '
-              'step of its own), and `docs/limits/index.html` gets a row with the DevKit evidence.',
+              'step of its own), and the limits page gets a row with the DevKit evidence (a file in '
+              '`docs/limits/rows/`, then `python tools/generate_limits_page.py`).',
               '',
               "The runners test a pull request that fixes an open `test-blocker` issue before the others, and "
               "the next results of `main` show whether it is gone. A `Release-fix:` line names the command when "

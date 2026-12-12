@@ -1053,6 +1053,151 @@ void AddBeamHolesFromMemo (const API_Guid& elemGuid, GS::ObjectState& os, const 
     }
 }
 
+GS::ObjectState CreateBeamHoleDefaultsObjectState (const API_BeamType& beam)
+{
+    return GS::ObjectState (
+        "type", beam.holeType == APIBHole_Circular ? GS::UniString ("Circular") : GS::UniString ("Rectangular"),
+        "showContour", beam.holeContureOn,
+        "width", beam.holeWidth,
+        "height", beam.holeHeight,
+        "level", beam.holeLevel);
+}
+
+bool ApplyBeamHoleDefaults (const GS::ObjectState& holeDefaults, API_Element& element, API_Element& mask)
+{
+    bool given = false;
+    GS::UniString type;
+    if (holeDefaults.Get ("type", type)) {
+        element.beam.holeType = (type == "Circular") ? APIBHole_Circular : APIBHole_Rectangular;
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, holeType);
+        given = true;
+    }
+    if (holeDefaults.Get ("showContour", element.beam.holeContureOn)) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, holeContureOn);
+        given = true;
+    }
+    if (holeDefaults.Get ("width", element.beam.holeWidth)) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, holeWidth);
+        given = true;
+    }
+    if (holeDefaults.Get ("height", element.beam.holeHeight)) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, holeHeight);
+        given = true;
+    }
+    if (holeDefaults.Get ("level", element.beam.holeLevel)) {
+        ACAPI_ELEMENT_MASK_SET (mask, API_BeamType, holeLevel);
+        given = true;
+    }
+    return given;
+}
+
+GS::UniString BeamHoleDefaultsNotKept (const API_Element& wanted, const API_Element& got, const API_Element& mask)
+{
+    GS::UniString notKept;
+    const auto add = [&notKept] (const GS::UniString& text) {
+        notKept += notKept.IsEmpty () ? text : ", " + text;
+    };
+    const API_BeamType& w = wanted.beam;
+    const API_BeamType& g = got.beam;
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_BeamType, holeType) && g.holeType != w.holeType) {
+        add (GS::UniString ("holeDefaults.type (read back ") + (g.holeType == APIBHole_Circular ? "Circular" : "Rectangular") + ")");
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_BeamType, holeContureOn) && g.holeContureOn != w.holeContureOn) {
+        add (GS::UniString ("holeDefaults.showContour (read back ") + (g.holeContureOn ? "true" : "false") + ")");
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_BeamType, holeWidth) && std::fabs (g.holeWidth - w.holeWidth) > 1e-6) {
+        add (GS::UniString::Printf ("holeDefaults.width (read back %g)", g.holeWidth));
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_BeamType, holeHeight) && std::fabs (g.holeHeight - w.holeHeight) > 1e-6) {
+        add (GS::UniString::Printf ("holeDefaults.height (read back %g)", g.holeHeight));
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_BeamType, holeLevel) && std::fabs (g.holeLevel - w.holeLevel) > 1e-6) {
+        add (GS::UniString::Printf ("holeDefaults.level (read back %g)", g.holeLevel));
+    }
+    return notKept;
+}
+
+static const struct { API_ShellBaseContourEdgeTypeID type; const char* name; } ShellContourEdgeTypeNames[] = {
+    { APIShellBaseContour_Undefined, "Undefined" },
+    { APIShellBaseContour_Ridge, "Ridge" },
+    { APIShellBaseContour_Valley, "Valley" },
+    { APIShellBaseContour_Gable, "Gable" },
+    { APIShellBaseContour_Hip, "Hip" },
+    { APIShellBaseContour_Eaves, "Eaves" },
+    { APIShellBaseContour_Peak, "Peak" },
+    { APIShellBaseContour_SideWall, "SideWall" },
+    { APIShellBaseContour_EndWall, "EndWall" },
+    { APIShellBaseContour_RTDome, "RoofTransitionDome" },
+    { APIShellBaseContour_RTHollow, "RoofTransitionHollow" }
+};
+
+GS::UniString ShellContourEdgeTypeToString (API_ShellBaseContourEdgeTypeID edgeType)
+{
+    for (const auto& entry : ShellContourEdgeTypeNames) {
+        if (entry.type == edgeType) {
+            return entry.name;
+        }
+    }
+    return "Undefined";
+}
+
+bool ShellContourEdgeTypeFromString (const GS::UniString& name, API_ShellBaseContourEdgeTypeID& edgeType)
+{
+    for (const auto& entry : ShellContourEdgeTypeNames) {
+        if (name == entry.name) {
+            edgeType = entry.type;
+            return true;
+        }
+    }
+    return false;
+}
+
+GS::Optional<GS::UniString> ApplyShellEdgeTypeAndShapeDirection (const GS::ObjectState& details, API_Element& element, API_Element& mask, bool& given)
+{
+    given = false;
+    GS::UniString edgeTypeName;
+    if (details.Get ("defaultEdgeType", edgeTypeName)) {
+        if (!ShellContourEdgeTypeFromString (edgeTypeName, element.shell.defEdgeType)) {
+            return GS::UniString ("Invalid defaultEdgeType.");
+        }
+        ACAPI_ELEMENT_MASK_SET (mask, API_ShellType, defEdgeType);
+        given = true;
+    }
+    const GS::ObjectState* direction = details.Get ("shapeDirection");
+    if (direction != nullptr) {
+        if (element.shell.shellClass != API_ExtrudedShellID) {
+            return GS::UniString ("'shapeDirection' can only be given for an Extruded shell.");
+        }
+        double x = 0.0;
+        double y = 0.0;
+        if (!direction->Get ("x", x) || !direction->Get ("y", y)) {
+            return GS::UniString ("'shapeDirection' needs x and y.");
+        }
+        element.shell.u.extrudedShell.shapeDirection.x = x;
+        element.shell.u.extrudedShell.shapeDirection.y = y;
+        ACAPI_ELEMENT_MASK_SET (mask, API_ShellType, u.extrudedShell.shapeDirection);
+        given = true;
+    }
+    return {};
+}
+
+GS::UniString ShellEdgeTypeAndShapeDirectionNotKept (const API_Element& wanted, const API_Element& got, const API_Element& mask)
+{
+    GS::UniString notKept;
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_ShellType, defEdgeType) && got.shell.defEdgeType != wanted.shell.defEdgeType) {
+        notKept = "defaultEdgeType (read back " + ShellContourEdgeTypeToString (got.shell.defEdgeType) + ")";
+    }
+    if (ACAPI_ELEMENT_MASK_CHECK (mask, API_ShellType, u.extrudedShell.shapeDirection)) {
+        const API_Vector& w = wanted.shell.u.extrudedShell.shapeDirection;
+        const API_Vector& g = got.shell.u.extrudedShell.shapeDirection;
+        if (std::fabs (g.x - w.x) > 1e-6 || std::fabs (g.y - w.y) > 1e-6) {
+            const GS::UniString text = GS::UniString::Printf ("shapeDirection (read back %g, %g)", g.x, g.y);
+            notKept += notKept.IsEmpty () ? text : ", " + text;
+        }
+    }
+    return notKept;
+}
+
 void AddColumnSectionFromMemo (const API_Guid& elemGuid, GS::ObjectState& os)
 {
     API_ElementMemo memo = {};
@@ -1808,25 +1953,185 @@ GS::Optional<GS::UniString> ApplyLineArrows (const GS::ObjectState& parameters, 
     return {};
 }
 
-void SetLineArrowsMask (const LineArrows& maskArrows)
+void SetLineArrowsMask (API_LineType& mask)
 {
-    // ACAPI_ELEMENT_MASK_SET marks a member by its first byte, so each member is marked by itself.
-    const auto mark = [] (auto& member) { *reinterpret_cast<char*> (&member) = -1; };
 #ifdef ServerMainVers_2900
-    for (API_ArrowData* data : { &maskArrows.start, &maskArrows.end }) {
-        mark (data->arrowType);
-        mark (data->arrowVisibility);
-        mark (data->arrowPen);
-        mark (data->arrowSize);
-    }
-    mark (maskArrows.linked);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, startArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, startArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, startArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, startArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, endArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, endArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, endArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, endArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, linkedArrowAttributes);
 #else
-    mark (maskArrows.data.arrowType);
-    mark (maskArrows.data.begArrow);
-    mark (maskArrows.data.endArrow);
-    mark (maskArrows.data.arrowPen);
-    mark (maskArrows.data.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, arrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, arrowData.begArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, arrowData.endArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, arrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_LineType, arrowData.arrowSize);
 #endif
+}
+
+void SetLineArrowsMask (API_PolyLineType& mask)
+{
+#ifdef ServerMainVers_2900
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, startArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, startArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, startArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, startArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, endArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, endArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, endArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, endArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, linkedArrowAttributes);
+#else
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, arrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, arrowData.begArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, arrowData.endArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, arrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_PolyLineType, arrowData.arrowSize);
+#endif
+}
+
+void SetLineArrowsMask (API_ArcType& mask)
+{
+#ifdef ServerMainVers_2900
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, startArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, startArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, startArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, startArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, endArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, endArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, endArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, endArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, linkedArrowAttributes);
+#else
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, arrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, arrowData.begArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, arrowData.endArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, arrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_ArcType, arrowData.arrowSize);
+#endif
+}
+
+void SetLineArrowsMask (API_SplineType& mask)
+{
+#ifdef ServerMainVers_2900
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, startArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, startArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, startArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, startArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, endArrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, endArrowData.arrowVisibility);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, endArrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, endArrowData.arrowSize);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, linkedArrowAttributes);
+#else
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, arrowData.arrowType);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, arrowData.begArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, arrowData.endArrow);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, arrowData.arrowPen);
+    ACAPI_ELEMENT_MASK_SET (mask, API_SplineType, arrowData.arrowSize);
+#endif
+}
+
+namespace {
+
+// Which of the "startArrow"/"endArrow" members and "linkedArrowAttributes" the parameters give.
+struct GivenLineArrows {
+    struct End {
+        bool visible = false;
+        bool type = false;
+        bool size = false;
+        bool pen = false;
+    };
+    End  start;
+    End  end;
+    bool linked = false;
+};
+
+}
+
+static GivenLineArrows GetGivenLineArrows (const GS::ObjectState& parameters)
+{
+    GivenLineArrows given;
+    const auto readEnd = [&parameters] (const char* key, GivenLineArrows::End& end) {
+        const GS::ObjectState* arrow = parameters.Get (key);
+        if (arrow != nullptr) {
+            // A given arrow object shows its arrowhead unless visible is false.
+            end.visible = true;
+            end.type = arrow->Contains ("type");
+            end.size = arrow->Contains ("size");
+            end.pen = arrow->Contains ("pen");
+        }
+    };
+    readEnd ("startArrow", given.start);
+    readEnd ("endArrow", given.end);
+    given.linked = parameters.Contains ("linkedArrowAttributes");
+    return given;
+}
+
+// The given arrowhead members of two Line, PolyLine, Arc or Spline structs that differ (T as for
+// GetLineArrows). Archicad clears the type, size and pen of an end whose arrowhead is hidden, so
+// those are compared only for a shown one (before Archicad 29, when either end is shown).
+template <typename T>
+static GS::UniString CompareLineArrowMembers (const GivenLineArrows& given, const T& wanted, const T& kept)
+{
+    GS::UniString differ;
+    const auto add = [&differ] (bool isGiven, const char* name, double wantedValue, double keptValue) {
+        if (isGiven && std::abs (wantedValue - keptValue) > 1e-6) {
+            differ += GS::UniString::Printf ("%s%s is %g, not %g", differ.IsEmpty () ? "" : "; ", name, keptValue, wantedValue);
+        }
+    };
+#ifdef ServerMainVers_2900
+    const auto addEnd = [&add] (const GivenLineArrows::End& givenEnd, const char* visible, const char* type, const char* size, const char* pen, const API_ArrowData& wantedData, const API_ArrowData& keptData) {
+        add (givenEnd.visible, visible, wantedData.arrowVisibility, keptData.arrowVisibility);
+        if (wantedData.arrowVisibility) {
+            add (givenEnd.type, type, wantedData.arrowType, keptData.arrowType);
+            add (givenEnd.size, size, wantedData.arrowSize, keptData.arrowSize);
+            add (givenEnd.pen, pen, wantedData.arrowPen, keptData.arrowPen);
+        }
+    };
+    addEnd (given.start, "startArrow.visible", "startArrow.type", "startArrow.size", "startArrow.pen", wanted.startArrowData, kept.startArrowData);
+    addEnd (given.end, "endArrow.visible", "endArrow.type", "endArrow.size", "endArrow.pen", wanted.endArrowData, kept.endArrowData);
+    add (given.linked, "linkedArrowAttributes", wanted.linkedArrowAttributes, kept.linkedArrowAttributes);
+#else
+    add (given.start.visible, "startArrow.visible", wanted.arrowData.begArrow, kept.arrowData.begArrow);
+    add (given.end.visible, "endArrow.visible", wanted.arrowData.endArrow, kept.arrowData.endArrow);
+    if (wanted.arrowData.begArrow || wanted.arrowData.endArrow) {
+        add (given.start.type || given.end.type, "arrowhead type", wanted.arrowData.arrowType, kept.arrowData.arrowType);
+        add (given.start.size || given.end.size, "arrowhead size", wanted.arrowData.arrowSize, kept.arrowData.arrowSize);
+        add (given.start.pen || given.end.pen, "arrowhead pen", wanted.arrowData.arrowPen, kept.arrowData.arrowPen);
+    }
+#endif
+    return differ;
+}
+
+GS::UniString CompareLineArrows (const GS::ObjectState& parameters, const API_Element& wanted, const API_Element& kept)
+{
+    const GivenLineArrows given = GetGivenLineArrows (parameters);
+    switch (GetElemTypeId (wanted.header)) {
+        case API_LineID:     return CompareLineArrowMembers (given, wanted.line, kept.line);
+        case API_PolyLineID: return CompareLineArrowMembers (given, wanted.polyLine, kept.polyLine);
+        case API_ArcID:
+        case API_CircleID:   return CompareLineArrowMembers (given, wanted.arc, kept.arc);
+        case API_SplineID:   return CompareLineArrowMembers (given, wanted.spline, kept.spline);
+        default:             return {};
+    }
+}
+
+size_t LineFamilyTypeSize (const API_Elem_Head& head)
+{
+    switch (GetElemTypeId (head)) {
+        case API_LineID:     return sizeof (API_LineType);
+        case API_PolyLineID: return sizeof (API_PolyLineType);
+        case API_ArcID:
+        case API_CircleID:   return sizeof (API_ArcType);
+        case API_SplineID:   return sizeof (API_SplineType);
+        default:             return 0;
+    }
 }
 
 GS::UniString PutElementBack (const API_Element& original, const API_Element& mask,
@@ -1892,6 +2197,8 @@ GS::UniString CompareTypeBytes (const API_Element& before, const API_Element& af
                         reinterpret_cast<const char*> (&before) + headSize, typeSize - headSize) == 0
         ? GS::UniString () : GS::UniString ("its settings");
 }
+
+
 
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID)
 {

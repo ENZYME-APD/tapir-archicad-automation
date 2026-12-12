@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Read which slab or stair edge a railing is linked to, or link a railing to one",
+    "de": "Auslesen, mit welcher Decken- oder Treppenkante ein Geländer verknüpft ist, oder ein Geländer mit einer verknüpfen",
+    "es": "Leer a qué borde de forjado o escalera está vinculada una barandilla, o vincular una barandilla a uno",
+    "fr": "Lire à quel bord de dalle ou d'escalier un garde-corps est lié, ou lier un garde-corps à l'un d'eux",
+    "hi": "पढ़ना कि railing किस slab या stair के किनारे से जुड़ी है, या railing को किसी किनारे से जोड़ना",
+    "it": "Leggere a quale bordo di solaio o scala è collegato un parapetto, o collegare un parapetto a uno di essi",
+    "ja": "手すりがどのスラブまたは階段のエッジに関連付けられているかを読み取る、または手すりをエッジに関連付ける",
+    "zh": "读取栏杆关联到哪个楼板或楼梯的边缘，或将栏杆关联到某个边缘"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Read the slab's outline with <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> and create a static railing along the edge with <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a>. When the slab changes, delete the railing and create it again.",
+    "de": "Lesen Sie den Umriss der Decke mit <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> aus und erstellen Sie mit <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> ein statisches Geländer entlang der Kante. Wenn sich die Decke ändert, löschen Sie das Geländer und erstellen Sie es neu.",
+    "es": "Lea el contorno del forjado con <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> y cree una barandilla estática a lo largo del borde con <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a>. Cuando cambie el forjado, borre la barandilla y vuelva a crearla.",
+    "fr": "Lisez le contour de la dalle avec <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> et créez un garde-corps statique le long du bord avec <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a>. Quand la dalle change, supprimez le garde-corps et créez-le à nouveau.",
+    "hi": "<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> से slab की outline पढ़ें और <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> से किनारे के साथ एक static railing बनाएँ। जब slab बदले, railing हटाकर फिर से बनाएँ।",
+    "it": "Leggete il contorno del solaio con <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> e create un parapetto statico lungo il bordo con <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a>. Quando il solaio cambia, eliminate il parapetto e createlo di nuovo.",
+    "ja": "<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> でスラブの輪郭を読み取り、<a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> でそのエッジに沿って静的な手すりを作成してください。スラブが変わったら、手すりを削除して作成し直します。",
+    "zh": "用 <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> 读取楼板的轮廓，再用 <a href=\"../archicad-addon/#CreateRailings\">CreateRailings</a> 沿该边缘创建静态栏杆。楼板改变时，删除栏杆并重新创建。"
+  },
+  "evidence": "<code>API_RailingType</code>, <code>API_RailingSegmentType</code> and <code>API_RailingNodeType</code> hold no host element or edge; the node has only <code>isStatic</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30). <code>ACAPI_Grouping_GetConnectedElements</code> and <code>ACAPI_Element_GetRelations</code> (<code>ACAPinc.h</code>) list no railing connection, and the <code>ACAPI::</code> modules have no railing API.",
+  "issues": [
+    2445
+  ]
+}

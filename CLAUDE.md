@@ -81,7 +81,8 @@ docs/                    Generated docs (archicad-addon command reference),
                          api-coverage/ page of the Archicad API coverage checklist,
                          gh-coverage/ page of the Grasshopper coverage checklist,
                          field-coverage/ page of the element field coverage,
-                         limits/ page of what the Archicad API cannot do (hand-written),
+                         limits/ page of what the Archicad API cannot do (its rows one file each in
+                         limits/rows/, written into the page and its limits.js by generate_limits_page.py),
                          pager/ page (Pager) of which page of the website links to which and what to link next (read from
                          the pages each time it opens, nothing generated),
                          community/ and about/ pages (growth chart, momentum, origin story),
@@ -119,7 +120,7 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          Grasshopper coverage generator (generate_gh_coverage.py,
                          gh_coverage_rules.json),
                          element field coverage generator (generate_field_coverage.py,
-                         field_coverage_rules.json) and the next issue of its open fields
+                         field_coverage_rules/) and the next issue of its open fields
                          for the issue bot (field_coverage_issue.py),
                          Archicad version list reader and updater (devkits.py),
                          the test-blocker issues for checks that fail on main itself
@@ -134,6 +135,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          Scripts page catalogue (generate_catalogue.py), its download counts from
                          jsDelivr's public statistics (generate_script_downloads.py) and its plain index of
                          every script in the page, for search engines (generate_script_list.py),
+                         the API limits page's rows and their translations from docs/limits/rows/
+                         (generate_limits_page.py; its --check runs in the tools tests),
                          website's hand-written lists checker (check_site_lists.py; also fails
                          a page no other page's text links to),
                          Grasshopper component reference (generate_gh_docs.py),
@@ -294,7 +297,8 @@ by hand.
 6. Docs at <https://archicad-api.com/...> are generated from the registered
    descriptions and schemas by `python tools/generate_addon_docs.py` (no Archicad
    needed; same output as the `GenerateDocumentation` developer command). The weekly
-   release regenerates them automatically; run it yourself to update them earlier.
+   release regenerates them automatically; run it yourself to see them, never to commit them (see
+   *Conventions & tips for changes*).
 7. Bump the version consistently (see Versioning below) when releasing.
 
 ### Command design: expose what the API call gives, and fail when it can't
@@ -765,7 +769,7 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   that holds every command's schemas, Grasshopper components and example, each page as
   `index.md`, `sitemap.xml`, `robots.txt`; a failure there only
   warns), and pushes them to `main` when they changed (never hand-edit those docs).
-  Run the three scripts yourself to update them earlier; `--check` reports stale files.
+  Run the scripts yourself only to see their output, never to commit it; `--check` reports stale files.
   A release that stops on a failed build job (not a runner that never started)
   opens one `release-failure` issue for its version, with the failed jobs and
   their error lines, and starts the issue bot on it (`request_fix` job;
@@ -1141,10 +1145,13 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   as `field-coverage.*` to the same branch, read by `docs/field-coverage/index.html`.
   Fields that need no key of their own (the position of one placed sub-element, a count
   Archicad computes, a link to another element) are ruled out, each with a reason and its
-  DevKit evidence, in `tools/field_coverage_rules.json`; the share of fields with a key
+  DevKit evidence, in `tools/field_coverage_rules/` (one file per family of types); the share of fields with a key
   leaves them and the read-only fields out. A rule never outranks a key: a field code names
   counts as having one, and the generator warns about a rule that matches nothing. Never add
-  a rule for a setting a user makes, only to raise the number. When
+  a rule for a setting a user makes, only to raise the number. A field Archicad provably keeps no value of goes in
+  a `refused` list there, naming its row of `docs/limits/index.html` and the check file and row that assert the
+  refusal, which the generator finds or stops with an error; it counts as "refused (proven)", its own number,
+  never as a key. When
   `archicad-addon/Test/FieldAudit/results/field-round-trip.json` is in the repository (a person's run of the
   field round trip audit on a live Archicad, #3227), the generator joins its results to the fields
   (`measured`: through the type's own command and through `SetElementFields`), and the page and summary show
@@ -1316,6 +1323,15 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
 - A file a tool writes (never by hand) is listed in [.gitattributes](.gitattributes) as
   `linguist-generated`, so GitHub collapses it in pull request diffs and leaves it out of the
   language statistics. Add a new generator's output there.
+- **Never commit or push what a workflow generates on its own schedule.** The weekly release writes
+  the command reference (`docs/archicad-addon/`), the Grasshopper component reference
+  (`docs/grasshopper-components/`), the Scripts page's plain list of scripts and the copies for AI
+  assistants (`llms.txt`, `llms-full.txt`, `commands.json`/`.md`, `docs/commands/`, each page's
+  `index.md`, `sitemap.xml`, `robots.txt`); `site_data.yml` and `api_coverage.yml` write the
+  `site-data` and `api-coverage` branches. Running their generators to look at the result is fine;
+  then put the files back (`git checkout -- <files>`, and `git clean` for new ones) before committing.
+  A change to a generator goes in without its output, which the next scheduled run writes, and
+  "the generated files are out of date" is no reason for a pull request.
 - A change to a website page or stylesheet under `docs/` follows
   [branding/WEBSITE_STYLE.md](branding/WEBSITE_STYLE.md): the look and modes every page must keep
   working, the colour, type and spacing scales, the page structure, the components, numbering,
@@ -1351,10 +1367,18 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
     port -` (the steward does this for bot pull requests). The bots run copies of these scripts
     taken from the workflow's own commit (`$RUNNER_TEMP/tapir-tools/`), never the working tree's.
 - When a bot or a person finds that the DevKit has no function for something people ask
-  for, add a row to [docs/limits/index.html](docs/limits/index.html) ("What the Archicad API
-  can't do") in the same pull request: what people want, the status, what to do instead, the
-  evidence (headers, function names and the Archicad versions checked in
-  `archicad-addon/Build/DevKits/`) and the issue. Only rows checked in the headers. Never
+  for, add a row to the limits page ("What the Archicad API can't do") in the same pull request:
+  a new file `docs/limits/rows/<NN>-<area>/<NNNN>-<slug>.json` with what people want, the status,
+  what to do instead (both in English and the 7 languages of the site), the evidence (headers,
+  function names and the Archicad versions checked in `archicad-addon/Build/DevKits/`) and the
+  issue; the format is in [tools/generate_limits_page.py](tools/generate_limits_page.py). Its number
+  places it among the area's rows (by file name, so a row's place never depends on which pull request
+  merged first). Then run `python tools/generate_limits_page.py`, which writes the table of
+  [docs/limits/index.html](docs/limits/index.html) and the rows part of each
+  `docs/assets/i18n/<lang>/limits.js`, and commit them with the row; never edit those parts by hand
+  (the tools tests fail when they are out of date). Two pull requests with rows in different places
+  touch different lines; when they conflict in the generated lines, take either side and run the
+  generator again. Only rows checked in the headers. Never
   hand-edit `index.md`, `llms.txt`, `llms-full.txt` or `sitemap.xml`; the weekly release runs
   `python tools/generate_llm_files.py` to update them, and the `guardrails` job fails a PR that changes
   `docs/llms-full.txt`, `docs/commands/**` or `docs/limits/index.md`.

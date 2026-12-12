@@ -60,7 +60,7 @@
     'JSON commands': 'Comandi JSON',
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Versioni di Archicad, <span data-live-value="archicad-range"></span>',
     'Of the Archicad API': 'Dell\'API di Archicad',
-    'Of element settings named by a command': 'Delle impostazioni degli elementi con nome in un comando',
+    'Of element settings a command can set': 'Delle impostazioni degli elementi che un comando può modificare',
     'Scripts to install': 'Script da installare',
     'Weekly': 'Ogni 7 giorni',
     'Yearly|Monthly|Biweekly': 'Ogni anno|Ogni mese|Ogni due settimane',

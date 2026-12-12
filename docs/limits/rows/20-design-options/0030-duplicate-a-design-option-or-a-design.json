@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Duplicate a design option or a design option set, as the duplicate button of the Design Options palette does",
+    "de": "Eine Variante oder ein Variantenset duplizieren, wie es die Schaltfläche Duplizieren der Varianten-Palette tut",
+    "es": "Duplicar una opción de diseño o un conjunto de opciones de diseño, como hace el botón de duplicar de la paleta Design Options",
+    "fr": "Dupliquer une option de conception ou un jeu d’options de conception, comme le fait le bouton de duplication de la palette Design Options",
+    "hi": "किसी design option या design option set को duplicate करना, जैसे Design Options palette का duplicate button करता है",
+    "it": "Duplicare un’opzione di design o un set di opzioni di design, come fa il pulsante Duplica della palette Design Options",
+    "ja": "Design Options パレットの複製ボタンのように、デザインオプションまたはデザインオプションセットを複製する",
+    "zh": "复制设计选项或设计选项集，就像 Design Options 面板中的复制按钮那样"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Create the set and its options with <a href=\"../archicad-addon/#CreateDesignOptionSets\">CreateDesignOptionSets</a> and <a href=\"../archicad-addon/#CreateDesignOptions\">CreateDesignOptions</a>. For the elements, list them with <a href=\"../archicad-addon/#GetElementsOfDesignOptions\">GetElementsOfDesignOptions</a>, copy them with <a href=\"../archicad-addon/#CopyElements\">CopyElements</a> and move the copies to the new option with <a href=\"../archicad-addon/#MoveElementsToDesignOptions\">MoveElementsToDesignOptions</a>.",
+    "de": "Erstellen Sie das Set und seine Varianten mit <a href=\"../archicad-addon/#CreateDesignOptionSets\">CreateDesignOptionSets</a> und <a href=\"../archicad-addon/#CreateDesignOptions\">CreateDesignOptions</a>. Für die Elemente listen Sie sie mit <a href=\"../archicad-addon/#GetElementsOfDesignOptions\">GetElementsOfDesignOptions</a> auf, kopieren sie mit <a href=\"../archicad-addon/#CopyElements\">CopyElements</a> und verschieben die Kopien mit <a href=\"../archicad-addon/#MoveElementsToDesignOptions\">MoveElementsToDesignOptions</a> in die neue Variante.",
+    "es": "Cree el conjunto y sus opciones con <a href=\"../archicad-addon/#CreateDesignOptionSets\">CreateDesignOptionSets</a> y <a href=\"../archicad-addon/#CreateDesignOptions\">CreateDesignOptions</a>. Para los elementos, enumérelos con <a href=\"../archicad-addon/#GetElementsOfDesignOptions\">GetElementsOfDesignOptions</a>, cópielos con <a href=\"../archicad-addon/#CopyElements\">CopyElements</a> y mueva las copias a la nueva opción con <a href=\"../archicad-addon/#MoveElementsToDesignOptions\">MoveElementsToDesignOptions</a>.",
+    "fr": "Créez le jeu et ses options avec <a href=\"../archicad-addon/#CreateDesignOptionSets\">CreateDesignOptionSets</a> et <a href=\"../archicad-addon/#CreateDesignOptions\">CreateDesignOptions</a>. Pour les éléments, listez-les avec <a href=\"../archicad-addon/#GetElementsOfDesignOptions\">GetElementsOfDesignOptions</a>, copiez-les avec <a href=\"../archicad-addon/#CopyElements\">CopyElements</a> et déplacez les copies dans la nouvelle option avec <a href=\"../archicad-addon/#MoveElementsToDesignOptions\">MoveElementsToDesignOptions</a>.",
+    "hi": "Set और उसके options <a href=\"../archicad-addon/#CreateDesignOptionSets\">CreateDesignOptionSets</a> और <a href=\"../archicad-addon/#CreateDesignOptions\">CreateDesignOptions</a> से बनाएँ। Elements के लिए, उन्हें <a href=\"../archicad-addon/#GetElementsOfDesignOptions\">GetElementsOfDesignOptions</a> से list करें, <a href=\"../archicad-addon/#CopyElements\">CopyElements</a> से copy करें और copies को <a href=\"../archicad-addon/#MoveElementsToDesignOptions\">MoveElementsToDesignOptions</a> से नए option में ले जाएँ।",
+    "it": "Create il set e le sue opzioni con <a href=\"../archicad-addon/#CreateDesignOptionSets\">CreateDesignOptionSets</a> e <a href=\"../archicad-addon/#CreateDesignOptions\">CreateDesignOptions</a>. Per gli elementi, elencateli con <a href=\"../archicad-addon/#GetElementsOfDesignOptions\">GetElementsOfDesignOptions</a>, copiateli con <a href=\"../archicad-addon/#CopyElements\">CopyElements</a> e spostate le copie nella nuova opzione con <a href=\"../archicad-addon/#MoveElementsToDesignOptions\">MoveElementsToDesignOptions</a>.",
+    "ja": "セットとそのオプションは <a href=\"../archicad-addon/#CreateDesignOptionSets\">CreateDesignOptionSets</a> と <a href=\"../archicad-addon/#CreateDesignOptions\">CreateDesignOptions</a> で作成します。要素は <a href=\"../archicad-addon/#GetElementsOfDesignOptions\">GetElementsOfDesignOptions</a> で一覧にし、<a href=\"../archicad-addon/#CopyElements\">CopyElements</a> でコピーして、<a href=\"../archicad-addon/#MoveElementsToDesignOptions\">MoveElementsToDesignOptions</a> でコピーを新しいオプションに移動してください。",
+    "zh": "用 <a href=\"../archicad-addon/#CreateDesignOptionSets\">CreateDesignOptionSets</a> 和 <a href=\"../archicad-addon/#CreateDesignOptions\">CreateDesignOptions</a> 创建选项集及其选项。对于元素，用 <a href=\"../archicad-addon/#GetElementsOfDesignOptions\">GetElementsOfDesignOptions</a> 列出它们，用 <a href=\"../archicad-addon/#CopyElements\">CopyElements</a> 复制，再用 <a href=\"../archicad-addon/#MoveElementsToDesignOptions\">MoveElementsToDesignOptions</a> 把副本移到新选项中。"
+  },
+  "evidence": "<code>DesignOptionManager</code> (<code>DesignOptionsAPI/ACAPI/DesignOptionManager.hpp</code>, AC29&ndash;AC30) duplicates only a combination (<code>DuplicateDesignOptionCombination</code>); it has no function that duplicates a design option or a set. AC27&ndash;AC28 have none either.",
+  "issues": [
+    2693
+  ]
+}

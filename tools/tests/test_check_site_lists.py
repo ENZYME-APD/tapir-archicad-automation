@@ -159,3 +159,35 @@ class PageLinksTest (unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main ()
+
+
+class MarkdownLinksTest (unittest.TestCase):
+
+    HEAD = ('<head><link rel="canonical" href="https://archicad-api.com/{0}">'
+            '<link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">'
+            '<link rel="alternate" type="text/plain" href="{1}llms.txt" title="llms.txt"></head><body></body>')
+
+    def test_pages_with_both_links_pass (self):
+        pages = {'': self.HEAD.format ('', ''), 'mcp/': self.HEAD.format ('mcp/', '../'),
+                 'tutorials/first-python-script/': self.HEAD.format ('tutorials/first-python-script/', '../../')}
+        self.assertEqual (c.check_markdown_links (pages, list (pages)), [])
+
+    def test_a_page_without_its_links_fails_and_names_them (self):
+        errors = c.check_markdown_links ({'mcp/': '<head></head>'}, ['mcp/'])
+        self.assertEqual (len (errors), 1)
+        self.assertIn ('docs/mcp/index.html', errors[0])
+        self.assertIn ('href="index.md"', errors[0])
+        self.assertIn ('href="../llms.txt"', errors[0])
+
+    def test_a_wrong_depth_to_llms_txt_fails (self):
+        pages = {'tutorials/first-python-script/': self.HEAD.format ('tutorials/first-python-script/', '../')}
+        errors = c.check_markdown_links (pages, list (pages))
+        self.assertEqual (len (errors), 1)
+        self.assertIn ('href="../../llms.txt"', errors[0])
+
+    def test_links_in_the_body_do_not_count (self):
+        text = '<head></head><body>' + self.HEAD.format ('mcp/', '../') + '</body>'
+        self.assertEqual (len (c.check_markdown_links ({'mcp/': text}, ['mcp/'])), 1)
+
+    def test_pages_without_a_copy_are_left_alone (self):
+        self.assertEqual (c.check_markdown_links ({'pager/': '<head></head>'}, ['mcp/']), [])

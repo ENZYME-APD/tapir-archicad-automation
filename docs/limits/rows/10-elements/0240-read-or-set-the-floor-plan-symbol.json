@@ -1,0 +1,20 @@
+{
+  "want": {
+    "en": "Read or set the floor plan symbol of a railing: its break mark, which symbol components it shows, their 2D attributes and the symbol overrides",
+    "de": "Das Grundrisssymbol eines Geländers lesen oder einstellen: seine Bruchlinie, welche Symbolkomponenten es zeigt, deren 2D-Attribute und die Symbolüberschreibungen",
+    "es": "Leer o fijar el símbolo en planta de una barandilla: su línea de corte, qué componentes del símbolo muestra, sus atributos 2D y las sustituciones del símbolo",
+    "fr": "Lire ou régler le symbole en plan d'un garde-corps : sa ligne de coupure, les composants du symbole qu'il affiche, leurs attributs 2D et les remplacements du symbole",
+    "hi": "रेलिंग का floor plan symbol पढ़ना या सेट करना: उसका break mark, वह कौन-से symbol components दिखाती है, उनके 2D attributes और symbol overrides",
+    "it": "Leggere o impostare il simbolo in pianta di un parapetto: la linea di interruzione, quali componenti del simbolo mostra, i loro attributi 2D e le sostituzioni del simbolo",
+    "ja": "手すりの平面図シンボルを読み取る、または設定する：切断線、表示するシンボル構成要素、その2D属性、シンボルの上書き",
+    "zh": "读取或设置栏杆的平面图符号：其折断线、显示哪些符号构件、它们的二维属性以及符号覆盖"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Nothing yet"
+  },
+  "evidence": "<code>API_RailingType</code> holds only <code>head</code>, <code>linkToSettings</code>, <code>defNode</code>, <code>defSegment</code>, <code>visibility</code>, <code>isAutoOnStoryVisibility</code>, <code>nVertices</code>, <code>referenceLinePen</code>, <code>contourPen</code>, <code>nNodes</code>, <code>nSegments</code> and <code>bottomOffset</code>; neither it nor <code>API_RailingSegmentType</code>, <code>API_RailingNodeType</code> and their post, rail, panel and baluster types has a break mark, symbol component, symbol override or 2D attribute field (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30). The break mark fields (<code>breakLinePositionType</code>, <code>breakLineDistance</code>, <code>breakLineAngle</code>) are only in <code>API_StairType</code>, and the <code>ACAPI::</code> modules have no railing API.",
+  "issues": [
+    2573
+  ]
+}

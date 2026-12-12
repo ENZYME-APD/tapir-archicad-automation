@@ -247,7 +247,7 @@ def Body (coverage, chosen, batch, available):
                   'say so in the pull request and add a row to `docs/limits/index.html` instead of a key.')
     lines.append ('5. **A field that is not a setting.** One that describes a single placed sub-element, a count Archicad '
                   'computes or a link to another element needs no key: add it to `notNeeded` in '
-                  '`tools/field_coverage_rules.json` with its reason and the DevKit comment it rests on. Never for a '
+                  'the family\'s file in `tools/field_coverage_rules/` with its reason and the DevKit comment it rests on. Never for a '
                   'setting a user makes in the dialog, and never only to raise the number.')
     lines.append ('6. The example of each command you change (`archicad-addon/Examples/`) shows one new key where it '
                   'helps; `python3 tools/check_examples.py` and `python3 tools/check_contracts.py` must pass. Each '
