@@ -11603,6 +11603,7 @@ static const char* StairSettingsSchemaProperties = R"(
                         "uniformFinish": { "type": "boolean", "description": "Whether the flights and the landings share one finish setting." },
                         "uniformMonolithAttributes": { "type": "boolean", "description": "Whether the monolithic structures of the flights and the landings share one set of attributes." },
                         "uniformDrainings": { "type": "boolean", "description": "Whether the flights and the landings share one draining setting." },
+                        "linkToSettings": { "$ref": "#/LinkToSettings", "description": "The link of the stair to its home story. In CreateStairs, newCreationMode true places the stair on the story homeStoryDifference stories from the current one (Archicad does not store the flag; without it the floorIndex decides, and a homeStoryDifference Archicad did not keep is an error). ModifyStairs moves the stair to the story homeStoryDifference names and reads it back; newCreationMode is not kept on an existing stair, so ModifyStairs answers it as an error and puts the stair back." },
                         "structureVisibility": { "type": "boolean", "description": "Whether the structure of the stair is shown." },
                         "stairDisplayType": {
                             "$ref": "#/StairDisplayTypeInput"
@@ -14980,6 +14981,9 @@ GS::UniString CreateStairsCommand::GetSettingsNotKept (const API_Element& reques
     if (ACAPI_ELEMENT_MASK_CHECK (givenMask, API_StairType, finishVisible)) {
         ACAPI_ELEMENT_MASK_SET (checkedMask, API_StairType, finishVisible);
     }
+    if (ACAPI_ELEMENT_MASK_CHECK (givenMask, API_StairType, linkToSettings.homeStoryDifference)) {
+        ACAPI_ELEMENT_MASK_SET (checkedMask, API_StairType, linkToSettings.homeStoryDifference);
+    }
     notKept += CheckStairFlagsApplied (requestedElement, checkedMask, readBack);
     ACAPI_ELEMENT_MASK_CLEAR (checkedMask);
     if (ACAPI_ELEMENT_MASK_CHECK (givenMask, API_StairType, rcpdLayout.showNumbering)) {
@@ -15193,6 +15197,23 @@ static GS::Optional<GS::UniString> ApplyStairSettings (const GS::ObjectState& de
     }
     if (details.Get ("uniformDrainings", stair.uniformDrainings)) {
         ACAPI_ELEMENT_MASK_SET (mask, API_StairType, uniformDrainings);
+    }
+    // The link of the stair to its home story (LinkToSettings). CreateStairs reads homeStoryDifference
+    // back: Archicad places a new stair by it only with newCreationMode true, an instruction it does
+    // not store (it reads false). ModifyStairs reads both back, so newCreationMode on an existing
+    // stair (Archicad 30 INT: read back false, also through SetElementFields) is an error, put back.
+    const GS::ObjectState* linkOs = details.Get ("linkToSettings");
+    if (linkOs != nullptr) {
+        Int32 homeStoryDifference = 0;
+        if (linkOs->Get ("homeStoryDifference", homeStoryDifference)) {
+            stair.linkToSettings.homeStoryDifference = static_cast<short> (homeStoryDifference);
+            ACAPI_ELEMENT_MASK_SET (mask, API_StairType, linkToSettings.homeStoryDifference);
+        }
+        bool newCreationMode = false;
+        if (linkOs->Get ("newCreationMode", newCreationMode)) {
+            stair.linkToSettings.newCreationMode = newCreationMode;
+            ACAPI_ELEMENT_MASK_SET (mask, API_StairType, linkToSettings.newCreationMode);
+        }
     }
     if (details.Get ("structureVisibility", stair.structureVisibility)) {
         ACAPI_ELEMENT_MASK_SET (mask, API_StairType, structureVisibility);
@@ -15744,7 +15765,8 @@ static GS::UniString CheckStairStructuresApplied (const API_Element& wanted, con
     bool anyGiven = false;
     for (Int32 role = 0; role < API_StairPartRoleNum && !anyGiven; ++role) {
         for (Int32 side = 0; side < API_StairStructureSideNum && !anyGiven; ++side) {
-            anyGiven = IsAnyMaskByteSet (mask.stair.structure[role][side].data);
+            anyGiven = IsAnyMaskByteSet (mask.stair.structure[role][side].data) ||
+                       ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, structure[role][side].structType);
         }
     }
     if (!anyGiven) {
@@ -15762,10 +15784,15 @@ static GS::UniString CheckStairStructuresApplied (const API_Element& wanted, con
             const API_StairStructureType& want = wanted.stair.structure[role][side];
             const API_StairStructureType& got = changed->stair.structure[role][side];
             const API_StairStructureType& m = mask.stair.structure[role][side];
+            const GS::UniString prefix = GS::UniString ("structures[") + (role < 2 ? roleNames[role] : "?") + " " + (side < 3 ? sideNames[side] : "?") + "]";
             if (!IsAnyMaskByteSet (m.data)) {
+                // A structureType given alone: Archicad (30 INT) kept a side structure a Side one when
+                // Monolith was given, and the change was answered as a success.
+                if (ACAPI_ELEMENT_MASK_CHECK (mask, API_StairType, structure[role][side].structType) && got.structType != want.structType) {
+                    notApplied += " " + prefix + ".structureType was not kept: Archicad keeps the structure's type.";
+                }
                 continue;
             }
-            const GS::UniString prefix = GS::UniString ("structures[") + (role < 2 ? roleNames[role] : "?") + " " + (side < 3 ? sideNames[side] : "?") + "]";
             if (got.structType != want.structType) {
                 notApplied += " " + prefix + ".structureType is not the type its data was given for.";
             } else if (want.structType == APIST_Monolith) {
@@ -15846,6 +15873,20 @@ static GS::UniString CheckStairFlagsApplied (const API_Element& wanted, const AP
         const bool got = changed->stair.*field.member;
         if (got != wanted.stair.*field.member) {
             notApplied += GS::UniString (" ") + field.name + " is " + StairVisibleText (got) + ".";
+        }
+    }
+    if (*reinterpret_cast<const char*> (&mask.stair.linkToSettings.homeStoryDifference) != 0 ||
+        *reinterpret_cast<const char*> (&mask.stair.linkToSettings.newCreationMode) != 0) {
+        const API_Element* changed = readBack.Get ();
+        if (changed == nullptr) {
+            return StairNotReadBackText;
+        }
+        const API_LinkToSettings& got = changed->stair.linkToSettings;
+        if (*reinterpret_cast<const char*> (&mask.stair.linkToSettings.homeStoryDifference) != 0 && got.homeStoryDifference != wanted.stair.linkToSettings.homeStoryDifference) {
+            notApplied += GS::UniString::Printf (" linkToSettings.homeStoryDifference is %d.", static_cast<int> (got.homeStoryDifference));
+        }
+        if (*reinterpret_cast<const char*> (&mask.stair.linkToSettings.newCreationMode) != 0 && got.newCreationMode != wanted.stair.linkToSettings.newCreationMode) {
+            notApplied += GS::UniString (" linkToSettings.newCreationMode is ") + StairVisibleText (got.newCreationMode) + ".";
         }
     }
     return notApplied;
