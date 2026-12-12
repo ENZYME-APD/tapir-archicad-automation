@@ -53,6 +53,10 @@
         'Den ausgeblendeten Handlauf oben eines Geländersegments mit den übrigen Bauteilen des Segments auflisten',
     'Keep the top rail’s id from <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> and <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> still take that id.':
         'Merken Sie sich die ID des oberen Handlaufs aus <a href="../archicad-addon/#GetSubelementsOfHierarchicalElements">GetSubelementsOfHierarchicalElements</a>, bevor Sie ihn ausblenden: <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> und <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> nehmen diese ID weiterhin an.',
+    'Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, the inner post model of a railing’s default segment, or inner posts that do not stretch with their pattern':
+        'Die oberen und unteren Abstände der Füllungen und Stabsätze eines Geländermusters, sein Stabmodell, das Modell der Zwischenpfosten des Standardsegments eines Geländers oder Zwischenpfosten, die sich nicht mit ihrem Muster dehnen, festlegen',
+    'For the inner post model, change the pattern of segment 0 with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): the default segment’s inner post model follows it. Nothing yet for the others.':
+        'Für das Zwischenpfostenmodell ändern Sie das Muster von Segment 0 mit <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (segments[].pattern.innerPost): Das Zwischenpfostenmodell des Standardsegments folgt ihm. Für die übrigen noch nichts.',
     'Turn off the automatic story visibility of a railing, so the stories it is shown on can be set':
         'Die automatische Geschosssichtbarkeit eines Geländers ausschalten, damit sich die Geschosse festlegen lassen, auf denen es gezeigt wird',
     'Set the Floor Plan Display, Show Projection, uncut and overhead lines or the cut line type of a mesh':
@@ -303,6 +307,22 @@
         'Eine gerade oder trapezförmige Wand in eine polygonale umwandeln, oder zurück',
     'Create the new wall with <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> and <code>polygonOutline</code>) and delete the old one with <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> changes the outline of a wall that is already polygonal.':
         'Erstellen Sie die neue Wand mit <a href="../archicad-addon/#CreateWalls">CreateWalls</a> (<code>geometryType</code> <code>Polygonal</code> und <code>polygonOutline</code>) und löschen Sie die alte mit <a href="../archicad-addon/#DeleteElements">DeleteElements</a>. <a href="../archicad-addon/#ModifyWalls">ModifyWalls</a> ändert den Umriss einer Wand, die bereits polygonal ist.',
+    'Set the direct fillet of a railing node’s rail connection models':
+        'Die direkte Ausrundung der Geländerverbindungs-Modelle eines Geländerknotens festlegen',
+    'Nothing yet: <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> sets the other settings of the rail connection models and reports the direct fillet as not kept.':
+        'Noch keine: <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> setzt die übrigen Einstellungen der Verbindungsmodelle und meldet die direkte Ausrundung als nicht übernommen.',
+    'Set the handrail models of a railing’s default segment, the models of the rails and handrails added to a segment, or show a segment’s default rail or handrail through its model':
+        'Die Handlaufmodelle des Standardsegments eines Geländers, die Modelle der einem Segment hinzugefügten Geländerstäbe und Handläufe festlegen oder den Standard-Geländerstab bzw. -Handlauf eines Segments über sein Modell einblenden',
+    'Change the rails and handrails a segment has with <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (<code>segments[].rails</code> and <code>handrails</code>), and its default rail and handrail models with <code>railModel</code> and <code>handrailModel</code>.':
+        'Ändern Sie die Geländerstäbe und Handläufe eines Segments mit <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> (<code>segments[].rails</code> und <code>handrails</code>) und seine Standardmodelle mit <code>railModel</code> und <code>handrailModel</code>.',
+    'Choose the library part of the rail ends or rail connections of a railing node model':
+        'Das Bibliothekselement der Geländerenden oder -verbindungen eines Knotenmodells wählen',
+    'Create the railing from a favorite or from a railing that already uses that library part, with <code>favoriteName</code> or <code>templateElementId</code> of <a href="../archicad-addon/#CreateRailings">CreateRailings</a>.':
+        'Erstellen Sie das Geländer aus einem Favoriten oder einem Geländer, das dieses Bibliothekselement schon verwendet, mit <code>favoriteName</code> oder <code>templateElementId</code> von <a href="../archicad-addon/#CreateRailings">CreateRailings</a>.',
+    'Give the default segment of a railing on a Right reference line a lateral offset with the sign written':
+        'Dem Standardsegment eines Geländers mit Referenzlinie rechts einen seitlichen Versatz mit dem geschriebenen Vorzeichen geben',
+    'Write the offset with the opposite sign: Archicad stores it negated on a Right reference line. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> reports the stored value.':
+        'Schreiben Sie den Versatz mit umgekehrtem Vorzeichen: Archicad speichert ihn bei Referenzlinie rechts negiert. <a href="../archicad-addon/#ModifyRailings">ModifyRailings</a> meldet den gespeicherten Wert.',
     'Set the hole defaults of a beam: the shape, contour, size and level its new holes start from':
         'Die Öffnungsvorgaben eines Unterzugs setzen: Form, Kontur, Größe und Höhe, mit denen seine neuen Öffnungen beginnen',
     'Place the holes themselves with holes in <a href="../archicad-addon/#CreateBeams">CreateBeams</a> and <a href="../archicad-addon/#ModifyBeams">ModifyBeams</a>, each with its own shape, size and contour. The two commands fail an item with holeDefaults and name the fields; ModifyBeams puts the beam back.':

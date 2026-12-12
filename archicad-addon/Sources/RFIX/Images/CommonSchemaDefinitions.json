@@ -19604,6 +19604,9 @@
             },
             "defaultNode": {
                 "$ref": "#/RailingDefaultNode"
+            },
+            "defaultSegment": {
+                "$ref": "#/RailingDefaultSegment"
             }
         },
         "additionalProperties": false,
@@ -19620,7 +19623,8 @@
             "isAutoOnStoryVisibility",
             "referenceLinePen",
             "contourPen",
-            "defaultNode"
+            "defaultNode",
+            "defaultSegment"
         ]
     },
     "RailingDefaultNode": {
@@ -19646,6 +19650,10 @@
                     "verticalPosition": {
                         "$ref": "#/RailingVerticalPosition",
                         "description": "Between which rails of the segment the posts stand (API_RailingPostType::verticalPosition)."
+                    },
+                    "symbolId": {
+                        "$ref": "#/Guid",
+                        "description": "The library part the posts are drawn with (API_RailingPostType::symbID), left out when it is empty. ModifyRailings changes it with post.symbolId."
                     }
                 },
                 "additionalProperties": false,
@@ -19655,24 +19663,52 @@
             },
             "railEnd": {
                 "$ref": "#/RailingRailEndDetails",
-                "description": "The model of the rail ends of the default node (API_RailingNodeType::defRailEnd), with the settings of a RailingRailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model (a new railing's rail end model has none). ModifyRailings cannot set them: Archicad 30 did not keep a symbol written to a model of the default node. It has no owner of its own."
+                "description": "The model of the rail ends of the default node (API_RailingNodeType::defRailEnd), with the settings of a RailingRailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model (a new railing's rail end model has none). ModifyRailings takes symbolId, reads it back and puts the railing back when Archicad does not keep it (Archicad 30 INT keeps no rail end symbol written to a node model); finishSymbolId is read only. It has no owner of its own."
             },
             "railConnection": {
                 "$ref": "#/RailingRailConnectionDetails",
-                "description": "The model of the rail connections of the default node (API_RailingNodeType::defRailConnection), with the settings of a RailingRailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model. ModifyRailings cannot set the symbolId. It has no owner of its own."
+                "description": "The model of the rail connections of the default node (API_RailingNodeType::defRailConnection), with the settings of a RailingRailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model. ModifyRailings takes symbolId and reads it back. It has no owner of its own."
             },
             "toprailEnd": {
                 "$ref": "#/RailingRailEndDetails",
-                "description": "The model of the top rail ends of the default node (API_RailingNodeType::defToprailEnd), with the settings of a RailingToprailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model. ModifyRailings cannot set them. It has no owner of its own."
+                "description": "The model of the top rail ends of the default node (API_RailingNodeType::defToprailEnd), with the settings of a RailingToprailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model. ModifyRailings takes symbolId and reads it back; finishSymbolId is read only. It has no owner of its own."
             },
             "handrailConnections": {
-                "type": "array",
-                "description": "The two models of the handrail connections of the default node (API_RailingNodeType::defHandrailConnection), index 0 first, each with the settings of a RailingHandrailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model; ModifyRailings cannot set the symbolId. They have no owner of their own.",
-                "items": {
-                    "$ref": "#/RailingRailConnectionDetails"
-                },
-                "minItems": 2,
-                "maxItems": 2
+                "$ref": "#/RailingHandrailConnectionModels"
+            },
+            "handrailEnds": {
+                "$ref": "#/RailingHandrailEndModels"
+            },
+            "toprailConnection": {
+                "$ref": "#/RailingRailConnectionDetails",
+                "description": "The model of the top rail connections of the default node (API_RailingNodeType::defToprailConnection), with the settings of a RailingToprailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model. ModifyRailings takes symbolId and reads it back. It has no owner of its own."
+            },
+            "postOffset": {
+                "type": "number",
+                "description": "The offset of the posts from the nodes made from the model (API_RailingNodeType::postOffset)."
+            },
+            "elevation": {
+                "type": "number",
+                "description": "The vertical offset of the nodes made from the model (API_RailingNodeType::elevation)."
+            },
+            "tiltedPost": {
+                "type": "boolean",
+                "description": "Whether the posts of the nodes made from the model are tilted (API_RailingNodeType::tiltedPost)."
+            },
+            "autoConnectionOffset": {
+                "type": "boolean",
+                "description": "Whether the rail connections of the nodes made from the model are offset automatically (API_RailingNodeType::autoConnectionOffset)."
+            },
+            "connectionOffset": {
+                "type": "number",
+                "description": "The offset of the rail connections when it is not automatic (API_RailingNodeType::connectionOffset)."
+            },
+            "endingOffset": {
+                "type": "number",
+                "description": "The ending offset of the rails at the nodes made from the model (API_RailingNodeType::endingOffset)."
+            },
+            "visiblePostNum": {
+                "$ref": "#/RailingVisiblePostNum"
             }
         },
         "additionalProperties": false,
@@ -19684,8 +19720,35 @@
             "railEnd",
             "railConnection",
             "toprailEnd",
-            "handrailConnections"
+            "handrailConnections",
+            "handrailEnds",
+            "toprailConnection",
+            "postOffset",
+            "elevation",
+            "tiltedPost",
+            "autoConnectionOffset",
+            "connectionOffset",
+            "endingOffset",
+            "visiblePostNum"
         ]
+    },
+    "RailingHandrailEndModels": {
+        "type": "array",
+        "description": "The two models of the handrail ends of a railing node (API_RailingNodeType::defHandrailEnd), of the default node or of one of the nodes, index 0 first, each with the settings of a RailingHandrailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model; ModifyRailings takes symbolId and reads it back, finishSymbolId is read only. They have no owner of their own.",
+        "items": {
+            "$ref": "#/RailingRailEndDetails"
+        },
+        "minItems": 2,
+        "maxItems": 2
+    },
+    "RailingHandrailConnectionModels": {
+        "type": "array",
+        "description": "The two models of the handrail connections of a railing node (API_RailingNodeType::defHandrailConnection), of the default node or of one of the nodes, index 0 first, each with the settings of a RailingHandrailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model; ModifyRailings takes symbolId and reads it back. They have no owner of their own.",
+        "items": {
+            "$ref": "#/RailingRailConnectionDetails"
+        },
+        "minItems": 2,
+        "maxItems": 2
     },
     "RailingDefaultNodeChange": {
         "type": "object",
@@ -19709,12 +19772,13 @@
                 "properties": {
                     "verticalPosition": {
                         "$ref": "#/RailingVerticalPositionChange"
+                    },
+                    "symbolId": {
+                        "$ref": "#/RailingPostSymbolChange"
                     }
                 },
                 "additionalProperties": false,
-                "required": [
-                    "verticalPosition"
-                ]
+                "minProperties": 1
             },
             "railEnd": {
                 "$ref": "#/RailingRailEndChange",
@@ -19729,38 +19793,115 @@
                 "description": "Changes to the model of the top rail ends of the default node (API_RailingNodeType::defToprailEnd)."
             },
             "handrailConnections": {
-                "type": "array",
-                "description": "Changes to the two models of the handrail connections of the default node (API_RailingNodeType::defHandrailConnection). Only the given models and fields change; each model may be given once.",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "index": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 1,
-                            "description": "Which of the two handrail connection models to change: its index in handrailConnections of the default node GetDetailsOfElements returns."
-                        },
-                        "settings": {
-                            "$ref": "#/RailingRailConnectionChange",
-                            "description": "The changes to the settings of this handrail connection model."
-                        }
-                    },
-                    "additionalProperties": false,
-                    "required": [
-                        "index",
-                        "settings"
-                    ]
-                },
-                "minItems": 1,
-                "maxItems": 2
+                "$ref": "#/RailingHandrailConnectionsChange"
+            },
+            "handrailEnds": {
+                "$ref": "#/RailingHandrailEndsChange"
+            },
+            "toprailConnection": {
+                "$ref": "#/RailingRailConnectionChange",
+                "description": "Changes to the model of the top rail connections of the default node (API_RailingNodeType::defToprailConnection)."
+            },
+            "postOffset": {
+                "type": "number",
+                "description": "The offset of the posts from the nodes made from the model (API_RailingNodeType::postOffset)."
+            },
+            "elevation": {
+                "type": "number",
+                "description": "The vertical offset of the nodes made from the model (API_RailingNodeType::elevation)."
+            },
+            "tiltedPost": {
+                "type": "boolean",
+                "description": "Whether the posts of the nodes made from the model are tilted (API_RailingNodeType::tiltedPost)."
+            },
+            "autoConnectionOffset": {
+                "type": "boolean",
+                "description": "Whether the rail connections of the nodes made from the model are offset automatically (API_RailingNodeType::autoConnectionOffset)."
+            },
+            "connectionOffset": {
+                "type": "number",
+                "description": "The offset of the rail connections when it is not automatic (API_RailingNodeType::connectionOffset)."
+            },
+            "endingOffset": {
+                "type": "number",
+                "description": "The ending offset of the rails at the nodes made from the model (API_RailingNodeType::endingOffset)."
+            },
+            "visiblePostNum": {
+                "$ref": "#/RailingVisiblePostNum"
             }
         },
         "additionalProperties": false
+    },
+    "RailingVisiblePostNum": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 32767,
+        "description": "The number of visible posts of a railing node (API_RailingNodeType::visiblePostNum), as GetDetailsOfElements returns it."
+    },
+    "RailingHandrailEndsChange": {
+        "type": "array",
+        "description": "Changes to the two models of the handrail ends of a railing node (API_RailingNodeType::defHandrailEnd). Only the given models and fields change; each model may be given once.",
+        "items": {
+            "type": "object",
+            "properties": {
+                "index": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Which of the two handrail end models to change: its index in handrailEnds of the node GetDetailsOfElements returns."
+                },
+                "settings": {
+                    "$ref": "#/RailingRailEndChange",
+                    "description": "The changes to the settings of this handrail end model."
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "index",
+                "settings"
+            ]
+        },
+        "minItems": 1,
+        "maxItems": 2
+    },
+    "RailingHandrailConnectionsChange": {
+        "type": "array",
+        "description": "Changes to the two models of the handrail connections of a railing node (API_RailingNodeType::defHandrailConnection). Only the given models and fields change; each model may be given once.",
+        "items": {
+            "type": "object",
+            "properties": {
+                "index": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Which of the two handrail connection models to change: its index in handrailConnections of the node GetDetailsOfElements returns."
+                },
+                "settings": {
+                    "$ref": "#/RailingRailConnectionChange",
+                    "description": "The changes to the settings of this handrail connection model."
+                }
+            },
+            "additionalProperties": false,
+            "required": [
+                "index",
+                "settings"
+            ]
+        },
+        "minItems": 1,
+        "maxItems": 2
     },
     "RailingRailEndChange": {
         "type": "object",
         "description": "Changes to the settings of a rail end model (API_RailingRailEndType), with the fields GetDetailsOfElements returns for it. Only the given fields change. Lengths are in meters.",
         "properties": {
+            "finishSymbolId": {
+                "type": "string",
+                "description": "The library part of the finish of the rail end (API_RailingRailEndType::finishDef.symbID): the main GUID of a loaded library part derived from the Railing End Component subtype, such as one CreateLibraryParts makes with that parentName; any other GUID is refused before anything changes. It is read back, and the item fails and is put back when Archicad does not keep it."
+            },
+            "symbolId": {
+                "type": "string",
+                "description": "The library part of the rail end (API_RailingRailEndType::symbID), as the symbolId GetDetailsOfElements returns for a rail end model or a RailingRailEnd, RailingToprailEnd or RailingHandrailEnd: a symbol a rail end of a railing in this project uses, or a loaded library part derived from the Railing End Component or Railing Rail Component subtype; any other GUID is refused before anything changes. It is read back; Archicad 30 INT kept none written to a node model, and the item then fails and is put back."
+            },
             "endType": {
                 "type": "string",
                 "description": "The shape of the end (API_RailingRailEndType::type).",
@@ -19845,6 +19986,10 @@
         "type": "object",
         "description": "Changes to the settings of a rail connection model (API_RailingRailConnectionType): how two rails meet at a node, with the fields GetDetailsOfElements returns for it. Only the given fields change. Lengths are in meters.",
         "properties": {
+            "symbolId": {
+                "type": "string",
+                "description": "The library part of the rail connection (API_RailingRailConnectionType::symbID), as the symbolId GetDetailsOfElements returns for a rail connection model or a RailingRailConnection, RailingToprailConnection or RailingHandrailConnection: a symbol a rail connection of a railing in this project uses, or a loaded library part derived from the Railing End Component or Railing Rail Component subtype; any other GUID is refused before anything changes. It is read back; Archicad 30 INT kept none written to a node model, and the item then fails and is put back."
+            },
             "connectionType": {
                 "type": "string",
                 "description": "The kind of connection: none (the rails are disconnected), a gooseneck or a direct connection (API_RailingRailConnectionType::type).",
@@ -19946,6 +20091,29 @@
             "relativeSkewingAngle": {
                 "type": "boolean",
                 "description": "Whether skewAngle is relative (API_RailingSegmentType::relativeSkewingAngle)."
+            },
+            "toprailModel": {
+                "$ref": "#/RailingToprailModel"
+            },
+            "handrailModel": {
+                "$ref": "#/RailingHandrailModel",
+                "description": "The model of the upper handrail Archicad makes for the segment (API_RailingSegmentType::defDefaultHandrail). ModifyRailings changes it with handrailModel."
+            },
+            "handrailsModel": {
+                "$ref": "#/RailingHandrailModel",
+                "description": "The model of the lower handrails added to the segment (API_RailingSegmentType::defHandrails). Archicad keeps it in step with handrailModel (Archicad 30 INT reads back the height of handrailModel after a write of this height alone), so a change ModifyRailings makes to it is not kept: the item fails and is put back."
+            },
+            "railModel": {
+                "$ref": "#/RailingRailModel",
+                "description": "The model of the default rail Archicad makes for the segment (API_RailingSegmentType::defDefaultRail). ModifyRailings changes it with railModel."
+            },
+            "railsModel": {
+                "$ref": "#/RailingRailModel",
+                "description": "The model of the rails added to the segment (API_RailingSegmentType::defRails). Archicad keeps it in step with railModel (Archicad 30 INT reads back the height of railModel after a write of this height alone), so a change ModifyRailings makes to it is not kept: the item fails and is put back."
+            },
+            "pattern": {
+                "$ref": "#/RailingPatternEntry",
+                "description": "The railing pattern of the segment (API_RailingSegmentType::defPattern): the panel, baluster set, baluster and inner post models and the distribution Archicad makes the segment's patterns from. ModifyRailings changes it with pattern."
             }
         },
         "additionalProperties": false,
@@ -19958,8 +20126,305 @@
             "verticalOffset",
             "slantAngle",
             "skewAngle",
-            "relativeSkewingAngle"
+            "relativeSkewingAngle",
+            "toprailModel",
+            "handrailModel",
+            "handrailsModel",
+            "railModel",
+            "railsModel",
+            "pattern"
         ]
+    },
+    "RailingDefaultSegment": {
+        "type": "object",
+        "description": "The default segment of the railing (API_RailingType::defSegment): the segment model Archicad makes the segments of the railing from, with its top rail, handrail and rail models. The segments the railing already has keep their own settings (segments); ModifyRailings changes the model with defaultSegment.",
+        "properties": {
+            "height": {
+                "type": "number",
+                "description": "The height of the segments made from the model (API_RailingSegmentType::height), the railing's height."
+            },
+            "lateralOffset": {
+                "type": "number",
+                "description": "The sideways offset of the segments made from the model from the reference line (API_RailingSegmentType::yOffset). Archicad keeps it only while referenceLineLocation is Left or Right, and stores it with the opposite sign when referenceLineLocation is Right (Archicad 30 INT: 0.08 written, -0.08 read back)."
+            },
+            "referenceLineLocation": {
+                "$ref": "#/RailingReferenceLineLocation"
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the segments made from the model are shown (API_RailingSegmentType::visible)."
+            },
+            "verticalOffset": {
+                "type": "number",
+                "description": "The vertical offset of the segments made from the model (API_RailingSegmentType::zOffset)."
+            },
+            "slantAngle": {
+                "type": "number",
+                "description": "The slant angle of the segments made from the model, in radians (API_RailingSegmentType::slantAngle)."
+            },
+            "skewAngle": {
+                "type": "number",
+                "description": "The skew angle of the segments made from the model, in radians (API_RailingSegmentType::skewAngle)."
+            },
+            "relativeSkewingAngle": {
+                "type": "boolean",
+                "description": "Whether skewAngle is relative (API_RailingSegmentType::relativeSkewingAngle)."
+            },
+            "toprailModel": {
+                "$ref": "#/RailingToprailModel"
+            },
+            "handrailModel": {
+                "$ref": "#/RailingHandrailModel",
+                "description": "The model of the upper handrail Archicad makes for the segment (API_RailingSegmentType::defDefaultHandrail). ModifyRailings changes it with handrailModel."
+            },
+            "handrailsModel": {
+                "$ref": "#/RailingHandrailModel",
+                "description": "The model of the lower handrails added to the segment (API_RailingSegmentType::defHandrails). Archicad keeps it in step with handrailModel (Archicad 30 INT reads back the height of handrailModel after a write of this height alone), so a change ModifyRailings makes to it is not kept: the item fails and is put back."
+            },
+            "railModel": {
+                "$ref": "#/RailingRailModel",
+                "description": "The model of the default rail Archicad makes for the segment (API_RailingSegmentType::defDefaultRail). ModifyRailings changes it with railModel."
+            },
+            "railsModel": {
+                "$ref": "#/RailingRailModel",
+                "description": "The model of the rails added to the segment (API_RailingSegmentType::defRails). Archicad keeps it in step with railModel (Archicad 30 INT reads back the height of railModel after a write of this height alone), so a change ModifyRailings makes to it is not kept: the item fails and is put back."
+            },
+            "pattern": {
+                "$ref": "#/RailingPatternEntry",
+                "description": "The railing pattern of the segment (API_RailingSegmentType::defPattern): the panel, baluster set, baluster and inner post models and the distribution Archicad makes the segment's patterns from. ModifyRailings changes it with pattern."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "height",
+            "lateralOffset",
+            "referenceLineLocation",
+            "visible",
+            "verticalOffset",
+            "slantAngle",
+            "skewAngle",
+            "relativeSkewingAngle",
+            "toprailModel",
+            "handrailModel",
+            "handrailsModel",
+            "railModel",
+            "railsModel",
+            "pattern"
+        ]
+    },
+    "RailingDefaultSegmentChange": {
+        "type": "object",
+        "description": "Changes to the default segment of the railing (API_RailingType::defSegment), the segment model Archicad makes the segments of the railing from, with the fields GetDetailsOfElements returns in defaultSegment. Only the given fields change; each is read back, and one Archicad did not keep fails the item. Its height is the railing's height. Archicad 30 INT keeps no change to the handrail models of the default segment, nor to the added rails model (railsModel): such a change fails the item, which is put back.",
+        "properties": {
+            "lateralOffset": {
+                "type": "number",
+                "description": "The sideways offset from the reference line (API_RailingSegmentType::yOffset). Archicad keeps it only while referenceLineLocation is Left or Right, and stores it with the opposite sign when referenceLineLocation is Right, which fails the item."
+            },
+            "referenceLineLocation": {
+                "$ref": "#/RailingReferenceLineLocation"
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the segments made from the model are shown (API_RailingSegmentType::visible)."
+            },
+            "verticalOffset": {
+                "type": "number",
+                "description": "The vertical offset (API_RailingSegmentType::zOffset)."
+            },
+            "slantAngle": {
+                "type": "number",
+                "description": "The slant angle, in radians (API_RailingSegmentType::slantAngle)."
+            },
+            "skewAngle": {
+                "type": "number",
+                "description": "The skew angle, in radians (API_RailingSegmentType::skewAngle)."
+            },
+            "relativeSkewingAngle": {
+                "type": "boolean",
+                "description": "Whether skewAngle is relative (API_RailingSegmentType::relativeSkewingAngle)."
+            },
+            "toprailModel": {
+                "$ref": "#/RailingToprailModelChange"
+            },
+            "handrailModel": {
+                "$ref": "#/RailingHandrailModelChange"
+            },
+            "handrailsModel": {
+                "$ref": "#/RailingHandrailModelChange"
+            },
+            "railModel": {
+                "$ref": "#/RailingRailModelChange"
+            },
+            "railsModel": {
+                "$ref": "#/RailingRailModelChange"
+            },
+            "pattern": {
+                "$ref": "#/RailingPatternChange",
+                "description": "Changes to the railing pattern of the default segment (API_RailingSegmentType::defPattern), the pattern the segments made from the model get."
+            }
+        },
+        "additionalProperties": false
+    },
+    "RailingToprailModel": {
+        "type": "object",
+        "description": "The top rail model of a railing segment (API_RailingSegmentType::defToprail), from which Archicad makes the segment's top rail.",
+        "properties": {
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the top rail is shown (API_RailingToprailType::visible)."
+            },
+            "symbolId": {
+                "$ref": "#/Guid",
+                "description": "Archicad's identifier of the symbol the top rail is drawn with (API_RailingToprailType::symbID), left out when it is empty. ModifyRailings changes it with symbolId."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "visible"
+        ]
+    },
+    "RailingHandrailModel": {
+        "type": "object",
+        "description": "A handrail model of a railing segment (API_RailingHandrailType).",
+        "properties": {
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the handrails made from the model are shown (API_RailingHandrailType::visible). Archicad 30 INT kept visible false on the model of a segment after a write of true through ACAPI_Element_Change with its mask bit, so ModifyRailings fails such a write and puts the segment back."
+            },
+            "doubleHandrail": {
+                "type": "boolean",
+                "description": "API_RailingHandrailType::doubleHandrail."
+            },
+            "horizontalOffset": {
+                "type": "number",
+                "description": "The horizontal offset of the handrails from the segment (API_RailingHandrailType::horizontalOffset)."
+            },
+            "height": {
+                "type": "number",
+                "description": "The height of the handrails (API_RailingHandrailType::height)."
+            },
+            "symbolId": {
+                "$ref": "#/Guid",
+                "description": "Archicad's identifier of the symbol the handrails are drawn with (API_RailingHandrailType::symbID), left out when it is empty. ModifyRailings changes it with symbolId."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "visible",
+            "doubleHandrail",
+            "horizontalOffset",
+            "height"
+        ]
+    },
+    "RailingRailModel": {
+        "type": "object",
+        "description": "A rail model of a railing segment (API_RailingRailType).",
+        "properties": {
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the rails made from the model are shown (API_RailingRailType::visible). Archicad 30 INT kept visible false on the model of a segment after a write of true through ACAPI_Element_Change with its mask bit, so ModifyRailings fails such a write and puts the segment back."
+            },
+            "relative": {
+                "type": "boolean",
+                "description": "Whether the height of the rails is relative (API_RailingRailType::relative)."
+            },
+            "horizontalOffset": {
+                "type": "number",
+                "description": "The horizontal offset of the rails from the segment (API_RailingRailType::horizontalOffset)."
+            },
+            "height": {
+                "type": "number",
+                "description": "The height of the rails (API_RailingRailType::height)."
+            },
+            "symbolId": {
+                "$ref": "#/Guid",
+                "description": "Archicad's identifier of the symbol the rails are drawn with (API_RailingRailType::symbID), left out when it is empty. ModifyRailings changes it with symbolId."
+            }
+        },
+        "additionalProperties": false,
+        "required": [
+            "visible",
+            "relative",
+            "horizontalOffset",
+            "height"
+        ]
+    },
+    "RailingRailSymbolChange": {
+        "type": "string",
+        "description": "The library part a top rail, handrail or rail model is drawn with (symbID): the main GUID of a loaded library part derived from the Railing Rail Component subtype, such as one CreateLibraryParts makes with that parentName; any other GUID is refused before anything changes. It is read back; Archicad 30 INT keeps it on toprailModel, handrailModel and railModel; handrailsModel and railsModel follow the symbol of handrailModel and railModel, so a symbol given to them alone is not kept, and the item fails and is put back."
+    },
+    "RailingPostSymbolChange": {
+        "type": "string",
+        "description": "The library part the posts of a node model are drawn with (API_RailingPostType::symbID): the main GUID of a loaded library part derived from the Railing Post Component subtype, such as one CreateLibraryParts makes with that parentName; any other GUID is refused before anything changes. It is read back after the command."
+    },
+    "RailingToprailModelChange": {
+        "type": "object",
+        "description": "Changes to the top rail model of a railing segment (API_RailingSegmentType::defToprail), read back after the command.",
+        "properties": {
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the top rail made from the model is shown (API_RailingToprailType::visible)."
+            },
+            "symbolId": {
+                "$ref": "#/RailingRailSymbolChange"
+            }
+        },
+        "additionalProperties": false,
+        "minProperties": 1
+    },
+    "RailingHandrailModelChange": {
+        "type": "object",
+        "description": "Changes to a handrail model of a railing segment (API_RailingHandrailType): handrailModel (defDefaultHandrail) or handrailsModel (defHandrails), with the fields GetDetailsOfElements returns for it. Only the given fields change; each is read back, and one Archicad did not keep fails the item. Lengths are in meters.",
+        "properties": {
+            "symbolId": {
+                "$ref": "#/RailingRailSymbolChange"
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the handrails made from the model are shown (API_RailingHandrailType::visible). Read back: Archicad 30 INT kept visible false after a write of true, so such a write fails the item, which is put back."
+            },
+            "doubleHandrail": {
+                "type": "boolean",
+                "description": "API_RailingHandrailType::doubleHandrail."
+            },
+            "horizontalOffset": {
+                "type": "number",
+                "description": "The horizontal offset of the handrail from the segment (API_RailingHandrailType::horizontalOffset)."
+            },
+            "height": {
+                "type": "number",
+                "description": "The height of the handrail (API_RailingHandrailType::height)."
+            }
+        },
+        "additionalProperties": false,
+        "minProperties": 1
+    },
+    "RailingRailModelChange": {
+        "type": "object",
+        "description": "Changes to a rail model of a railing segment (API_RailingRailType): railModel (defDefaultRail) or railsModel (defRails), with the fields GetDetailsOfElements returns for it. Only the given fields change; each is read back, and one Archicad did not keep fails the item. Lengths are in meters.",
+        "properties": {
+            "symbolId": {
+                "$ref": "#/RailingRailSymbolChange"
+            },
+            "visible": {
+                "type": "boolean",
+                "description": "Whether the rails made from the model are shown (API_RailingRailType::visible). Read back: Archicad 30 INT kept visible false after a write of true, so such a write fails the item, which is put back."
+            },
+            "relative": {
+                "type": "boolean",
+                "description": "Whether the height of the rail is relative (API_RailingRailType::relative)."
+            },
+            "horizontalOffset": {
+                "type": "number",
+                "description": "The horizontal offset of the rail from the segment (API_RailingRailType::horizontalOffset)."
+            },
+            "height": {
+                "type": "number",
+                "description": "The height of the rail (API_RailingRailType::height)."
+            }
+        },
+        "additionalProperties": false,
+        "minProperties": 1
     },
     "RailingReferenceLineLocation": {
         "type": "string",
@@ -20013,6 +20478,49 @@
             "endingOffset": {
                 "type": "number",
                 "description": "The ending offset of the rails at the node (API_RailingNodeType::endingOffset)."
+            },
+            "post": {
+                "type": "object",
+                "description": "The post model of the node (API_RailingNodeType::defPost), from which Archicad generates the posts of the node. ModifyRailings changes it with nodes[].post.",
+                "properties": {
+                    "verticalPosition": {
+                        "$ref": "#/RailingVerticalPosition",
+                        "description": "Between which rails of the segment the posts of the node stand (API_RailingPostType::verticalPosition)."
+                    },
+                    "symbolId": {
+                        "$ref": "#/Guid",
+                        "description": "Archicad's identifier of the symbol the posts of the node are drawn with (API_RailingPostType::symbID), as Archicad stores it. Left out when it is empty. ModifyRailings changes it with nodes[].post.symbolId."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "verticalPosition"
+                ]
+            },
+            "railEnd": {
+                "$ref": "#/RailingRailEndDetails",
+                "description": "The rail end model of the node (API_RailingNodeType::defRailEnd), from which Archicad generates the rail ends at the node, with the settings of a RailingRailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model. ModifyRailings changes it with nodes[].railEnd (symbolId too; finishSymbolId is read only). It has no owner of its own."
+            },
+            "handrailEnds": {
+                "$ref": "#/RailingHandrailEndModels"
+            },
+            "toprailEnd": {
+                "$ref": "#/RailingRailEndDetails",
+                "description": "The top rail end model of the node (API_RailingNodeType::defToprailEnd), with the settings of a RailingToprailEnd and the symbolId and finishSymbolId of the library parts it is drawn with, each left out when Archicad keeps none for the model. ModifyRailings changes it with nodes[].toprailEnd (symbolId too; finishSymbolId is read only). It has no owner of its own."
+            },
+            "railConnection": {
+                "$ref": "#/RailingRailConnectionDetails",
+                "description": "The rail connection model of the node (API_RailingNodeType::defRailConnection), with the settings of a RailingRailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model. ModifyRailings changes it with nodes[].railConnection, symbolId included. It has no owner of its own."
+            },
+            "handrailConnections": {
+                "$ref": "#/RailingHandrailConnectionModels"
+            },
+            "toprailConnection": {
+                "$ref": "#/RailingRailConnectionDetails",
+                "description": "The top rail connection model of the node (API_RailingNodeType::defToprailConnection), with the settings of a RailingToprailConnection and the symbolId of the library part it is drawn with, left out when Archicad keeps none for the model. ModifyRailings changes it with nodes[].toprailConnection, symbolId included. It has no owner of its own."
+            },
+            "visiblePostNum": {
+                "$ref": "#/RailingVisiblePostNum"
             }
         },
         "additionalProperties": false,
@@ -20026,7 +20534,15 @@
             "tiltedPost",
             "autoConnectionOffset",
             "connectionOffset",
-            "endingOffset"
+            "endingOffset",
+            "post",
+            "railEnd",
+            "handrailEnds",
+            "toprailEnd",
+            "railConnection",
+            "handrailConnections",
+            "toprailConnection",
+            "visiblePostNum"
         ]
     },
     "RailingComponentOwnerElementId": {
@@ -20354,7 +20870,11 @@
             "height": {
                 "type": "number",
                 "minimum": 0.0,
-                "not": {"enum": [0.0]},
+                "not": {
+                    "enum": [
+                        0.0
+                    ]
+                },
                 "description": "The new height of this segment."
             },
             "lateralOffset": {
@@ -20375,7 +20895,22 @@
             },
             "toprail": {
                 "$ref": "#/RailingToprailUpdate",
-                "description": "Applied after the fields of the segment."
+                "description": "Changes to the top rail of this segment (API_RailingToprailType), applied after the fields of the segment."
+            },
+            "toprailModel": {
+                "$ref": "#/RailingToprailModelChange"
+            },
+            "handrailModel": {
+                "$ref": "#/RailingHandrailModelChange"
+            },
+            "handrailsModel": {
+                "$ref": "#/RailingHandrailModelChange"
+            },
+            "railModel": {
+                "$ref": "#/RailingRailModelChange"
+            },
+            "railsModel": {
+                "$ref": "#/RailingRailModelChange"
             },
             "rails": {
                 "type": "array",
@@ -20413,8 +20948,8 @@
                 }
             },
             "pattern": {
-                "$ref": "#/RailingPatternUpdate",
-                "description": "Applied after balusterSets."
+                "$ref": "#/RailingPatternChange",
+                "description": "Changes to the railing pattern of this segment (API_RailingSegmentType::defPattern), applied after balusterSets: the models of its inner posts, panels and baluster sets and its distribution. The model is written, then the inner posts, panels and baluster sets the railing already has are changed through the railing's memo, and each of them is read back. Archicad 29 does not take a change to a single one of them (innerPosts, panels, balusterSets), and makes every segment of a railing follow the pattern of its first segment: a pattern change of segment 0 reaches every segment, one of another segment is not kept and is reported as a failure (confirmed on Archicad 29 build 5101). In Archicad 30 INT an inner post keeps horizontalPosition.isStretchable true after a model change to false: the item fails, names it and puts the segment back."
             }
         },
         "additionalProperties": false,
@@ -20425,7 +20960,6 @@
     },
     "RailingToprailUpdate": {
         "type": "object",
-        "description": "Changes to the top rail of a segment (API_RailingToprailType).",
         "properties": {
             "visible": {
                 "type": "boolean",
@@ -20435,7 +20969,8 @@
         "additionalProperties": false,
         "required": [
             "visible"
-        ]
+        ],
+        "description": "Changes to the top rail of a segment (API_RailingToprailType)."
     },
     "RailingRailUpdate": {
         "type": "object",
@@ -20565,6 +21100,9 @@
             },
             "distribution": {
                 "$ref": "#/RailingDistributionChange"
+            },
+            "baluster": {
+                "$ref": "#/RailingBalusterChange"
             }
         },
         "additionalProperties": false,
@@ -20572,80 +21110,6 @@
             "index"
         ],
         "description": "Partial changes to a baluster set in a railing segment."
-    },
-    "RailingPatternUpdate": {
-        "type": "object",
-        "description": "The railing pattern of a segment (API_RailingSegmentType::defPattern): the models of its inner posts, panels and baluster sets and its distribution. The model is written, then the inner posts, panels and baluster sets the railing already has are changed through the railing's memo, and each of them is read back. Archicad 29 does not take a change to a single one of them (innerPosts, panels, balusterSets), and makes every segment of a railing follow the pattern of its first segment: a pattern change of segment 0 reaches every segment, one of another segment is not kept and is reported as a failure (confirmed on Archicad 29 build 5101).",
-        "properties": {
-            "distribution": {
-                "$ref": "#/RailingDistributionChange",
-                "description": "How the pattern repeats along the segment (API_RailingPatternType::distribution)."
-            },
-            "innerPost": {
-                "$ref": "#/RailingPatternInnerPostUpdate"
-            },
-            "panel": {
-                "$ref": "#/RailingPatternPanelUpdate"
-            },
-            "balusterSet": {
-                "$ref": "#/RailingPatternBalusterSetUpdate"
-            }
-        },
-        "additionalProperties": false
-    },
-    "RailingPatternPanelUpdate": {
-        "type": "object",
-        "description": "The panel model of the pattern (API_RailingPatternType::defPanel).",
-        "properties": {
-            "symbolId": {
-                "type": "string",
-                "description": "The library part the panels are made of (API_RailingPanelType::symbID), as the symbolId GetRailingSegmentPatterns returns in entry.panel or GetDetailsOfElements for a RailingPanel. Only the symbol of a railing panel already in the project is taken, for example one copied from another railing; any other GUID is refused before anything is changed. The panels of the segment are read back, so a symbol Archicad does not take is reported as a failure. Untested in Archicad (#2447)."
-            },
-            "visible": {
-                "type": "boolean",
-                "description": "Whether the panels are shown (API_RailingPanelType::visible)."
-            },
-            "frame": {
-                "$ref": "#/RailingFrameChange"
-            }
-        },
-        "additionalProperties": false
-    },
-    "RailingPatternBalusterSetUpdate": {
-        "type": "object",
-        "description": "The baluster set model of the pattern (API_RailingPatternType::defBalusterSet).",
-        "properties": {
-            "frame": {
-                "$ref": "#/RailingFrameChange"
-            },
-            "distribution": {
-                "$ref": "#/RailingDistributionChange"
-            }
-        },
-        "additionalProperties": false
-    },
-    "RailingPatternInnerPostUpdate": {
-        "type": "object",
-        "description": "The inner post model of the pattern (API_RailingPatternType::defInnerPost).",
-        "properties": {
-            "doublePostOffset": {
-                "type": "number",
-                "description": "The offset between the two posts of a double inner post (API_RailingInnerPostType::doublePostOffset)."
-            },
-            "postCount": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 2,
-                "description": "The number of posts in each inner post, 1 or 2 (API_RailingInnerPostType::postNum)."
-            },
-            "verticalPosition": {
-                "$ref": "#/RailingVerticalPositionChange"
-            },
-            "horizontalPosition": {
-                "$ref": "#/RailingHorizontalPositionChange"
-            }
-        },
-        "additionalProperties": false
     },
     "RailingNodeUpdate": {
         "type": "object",
@@ -20696,7 +21160,32 @@
             },
             "post": {
                 "$ref": "#/RailingNodePostUpdate",
-                "description": "Applied after posts."
+                "description": "Changes to the post model of this node (API_RailingNodeType::defPost), applied after posts. Archicad generates the posts of a node from it; Archicad 29 does not take a change to a single post (posts) and regenerates it from this model (confirmed on Archicad 29 build 5101)."
+            },
+            "railEnd": {
+                "$ref": "#/RailingRailEndChange",
+                "description": "Changes to the rail end model of this node (API_RailingNodeType::defRailEnd), from which Archicad generates the rail ends at the node, applied with the fields of the node. Only the given fields change; each is read back, and one Archicad did not keep fails the item."
+            },
+            "handrailEnds": {
+                "$ref": "#/RailingHandrailEndsChange"
+            },
+            "toprailEnd": {
+                "$ref": "#/RailingRailEndChange",
+                "description": "Changes to the top rail end model of this node (API_RailingNodeType::defToprailEnd), applied with the fields of the node."
+            },
+            "railConnection": {
+                "$ref": "#/RailingRailConnectionChange",
+                "description": "Changes to the rail connection model of this node (API_RailingNodeType::defRailConnection), applied with the fields of the node."
+            },
+            "handrailConnections": {
+                "$ref": "#/RailingHandrailConnectionsChange"
+            },
+            "toprailConnection": {
+                "$ref": "#/RailingRailConnectionChange",
+                "description": "Changes to the top rail connection model of this node (API_RailingNodeType::defToprailConnection), applied with the fields of the node."
+            },
+            "visiblePostNum": {
+                "$ref": "#/RailingVisiblePostNum"
             }
         },
         "additionalProperties": false,
@@ -20726,16 +21215,17 @@
     },
     "RailingNodePostUpdate": {
         "type": "object",
-        "description": "The post model of a node (API_RailingNodeType::defPost). Archicad generates the posts of a node from it; Archicad 29 does not take a change to a single post (posts) and regenerates it from this model (confirmed on Archicad 29 build 5101).",
         "properties": {
             "verticalPosition": {
                 "$ref": "#/RailingVerticalPositionChange"
+            },
+            "symbolId": {
+                "$ref": "#/RailingPostSymbolChange"
             }
         },
         "additionalProperties": false,
-        "required": [
-            "verticalPosition"
-        ]
+        "minProperties": 1,
+        "description": "The post model of a node (API_RailingNodeType::defPost). Archicad generates the posts of a node from it; Archicad 29 does not take a change to a single post (posts) and regenerates it from this model (confirmed on Archicad 29 build 5101)."
     },
     "RailingDistributionType": {
         "type": "string",
@@ -20997,6 +21487,92 @@
         },
         "additionalProperties": false
     },
+    "RailingPatternChange": {
+        "type": "object",
+        "properties": {
+            "distribution": {
+                "$ref": "#/RailingDistributionChange",
+                "description": "How the pattern repeats along the segment (API_RailingPatternType::distribution)."
+            },
+            "innerPost": {
+                "type": "object",
+                "description": "The inner post model of the pattern (API_RailingPatternType::defInnerPost).",
+                "properties": {
+                    "symbolId": {
+                        "type": "string",
+                        "description": "The library part the inner posts are made of (API_RailingInnerPostType::symbID), as the symbolId GetRailingSegmentPatterns returns in entry.innerPost or GetDetailsOfElements for a RailingInnerPost. Only the symbol of a railing inner post already in the project, or a loaded library part in its subtype (a subtype of its libPart.parentUnID), is taken."
+                    },
+                    "doublePostOffset": {
+                        "type": "number",
+                        "description": "The offset between the two posts of a double inner post (API_RailingInnerPostType::doublePostOffset)."
+                    },
+                    "postCount": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2,
+                        "description": "The number of posts in each inner post, 1 or 2 (API_RailingInnerPostType::postNum)."
+                    },
+                    "verticalPosition": {
+                        "$ref": "#/RailingVerticalPositionChange"
+                    },
+                    "horizontalPosition": {
+                        "$ref": "#/RailingHorizontalPositionChange"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "panel": {
+                "type": "object",
+                "description": "The panel model of the pattern (API_RailingPatternType::defPanel).",
+                "properties": {
+                    "symbolId": {
+                        "type": "string",
+                        "description": "The library part the panels are made of (API_RailingPanelType::symbID), as the symbolId GetRailingSegmentPatterns returns in entry.panel or GetDetailsOfElements for a RailingPanel. Only the symbol of a railing panel already in the project, or a loaded library part in its subtype (a subtype of its libPart.parentUnID), is taken; any other GUID is refused before anything is changed. The panels of the segment are read back, so a symbol Archicad does not take is reported as a failure. Archicad 30 INT keeps the symbol of a library part in the subtype of the panel the railing uses."
+                    },
+                    "visible": {
+                        "type": "boolean",
+                        "description": "Whether the panels are shown (API_RailingPanelType::visible)."
+                    },
+                    "frame": {
+                        "$ref": "#/RailingFrameChange"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "balusterSet": {
+                "type": "object",
+                "description": "The baluster set model of the pattern (API_RailingPatternType::defBalusterSet).",
+                "properties": {
+                    "frame": {
+                        "$ref": "#/RailingFrameChange"
+                    },
+                    "distribution": {
+                        "$ref": "#/RailingDistributionChange"
+                    },
+                    "baluster": {
+                        "$ref": "#/RailingBalusterChange"
+                    }
+                },
+                "additionalProperties": false
+            }
+        },
+        "additionalProperties": false,
+        "description": "Changes to the railing pattern of a segment (API_RailingSegmentType::defPattern): the models of its inner posts, panels and baluster sets, the baluster of its baluster sets, and its distribution, with the fields GetDetailsOfElements returns in pattern. Only the given fields change; each is written through the segment's change mask and read back, and one Archicad did not keep fails the item. A symbolId is the main GUID of a library part (libPart.ownUnID in GetDetailsOfElements); it is only taken when a railing component of the same kind in the project already uses it, or when it is a loaded library part in the subtype of one of those (a subtype of its libPart.parentUnID); any other GUID is refused before anything is changed. Archicad 30 INT keeps neither the topOffset and bottomOffset of the panel and baluster set frames nor the baluster (symbolId, horizontalPosition), nor, on the default segment, the inner post model, which follows the inner post model of segment 0: a change to them fails the item and leaves them as they were."
+    },
+    "RailingBalusterChange": {
+        "type": "object",
+        "description": "Changes to the baluster of a baluster set (API_RailingBalusterSetType::defBaluster), the model of the balusters Archicad makes in the set, with the fields GetDetailsOfElements returns in baluster. Only the given fields change.",
+        "properties": {
+            "symbolId": {
+                "type": "string",
+                "description": "The library part the balusters are made of (API_RailingBalusterType::symbID), as the symbolId GetRailingSegmentPatterns returns in entry.baluster or GetDetailsOfElements for a RailingBaluster or a RailingBalusterSet. Only the symbol of a railing baluster already in the project, or a loaded library part in its subtype (a subtype of its libPart.parentUnID), is taken; any other GUID is refused before anything is changed. Archicad 30 INT keeps no change to the baluster of a baluster set or of a pattern (its symbolId stays empty): it fails the item and leaves the baluster as it was."
+            },
+            "horizontalPosition": {
+                "$ref": "#/RailingHorizontalPositionChange"
+            }
+        },
+        "additionalProperties": false
+    },
     "RailingPostDetails": {
         "type": "object",
         "description": "The details of a railing post (RailingPost, API_RailingPostType).",
@@ -21147,6 +21723,10 @@
             "balusterCount": {
                 "type": "integer",
                 "description": "The number of balusters in the set (API_RailingBalusterSetType::nBalusters)."
+            },
+            "baluster": {
+                "$ref": "#/RailingBalusterDetails",
+                "description": "The baluster model of the set (API_RailingBalusterSetType::defBaluster), which Archicad makes the set's balusters from. GetDetailsOfElements returns it for a RailingBalusterSet; ModifyRailings changes it with segments[].balusterSets[].baluster."
             }
         },
         "additionalProperties": false,
@@ -21222,7 +21802,7 @@
     },
     "RailingPatternEntry": {
         "type": "object",
-        "description": "The pattern entry of a railing segment (API_RailingSegmentType::defPattern): the settings Archicad generates the segment's RailingPattern, RailingPanel, RailingBalusterSet and RailingInnerPost subelements (the instances) from. The components in it are settings, not placed elements, so they have no owner and no libPart.",
+        "description": "The pattern entry of a railing segment (API_RailingSegmentType::defPattern): the settings Archicad generates the segment's RailingPattern, RailingPanel, RailingBalusterSet and RailingInnerPost subelements (the instances) from. The components in it are settings, not placed elements, so they have no owner; libPart is the library part their symbolId names (its main GUID), when it is loaded.",
         "properties": {
             "distribution": {
                 "$ref": "#/RailingDistribution",

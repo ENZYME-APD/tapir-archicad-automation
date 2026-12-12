@@ -43,28 +43,26 @@
       ]
     },
     {
-      "id": "a rail end model symbol is refused by the schema",
+      "id": "a rail end model symbol no railing of the project uses is refused",
       "command": "ModifyRailings",
       "creates": false,
-      "allowEnvelopeError": true,
       "params": {
         "railingsWithDetails": [
           { "elementId": { "guid": "${r}" }, "defaultNode": { "railEnd": { "endType": "Curve", "symbolId": "00000000-0000-0000-0000-00000000BEEF" } } }
         ]
       },
-      "expect": [ { "path": "__envelopeError__", "exists": true, "name": "symbolId of the rail end model refused" } ]
+      "expect": [ { "path": "executionResults[0].error.message", "contains": "is not the symbol of a rail end", "name": "symbolId of the rail end model refused" } ]
     },
     {
-      "id": "a rail connection model symbol is refused by the schema",
+      "id": "a rail connection model symbol no railing of the project uses is refused",
       "command": "ModifyRailings",
       "creates": false,
-      "allowEnvelopeError": true,
       "params": {
         "railingsWithDetails": [
           { "elementId": { "guid": "${r}" }, "defaultNode": { "railConnection": { "connectionType": "GooseneckRailConnection", "symbolId": "00000000-0000-0000-0000-00000000BEEF" } } }
         ]
       },
-      "expect": [ { "path": "__envelopeError__", "exists": true, "name": "symbolId of the rail connection model refused" } ]
+      "expect": [ { "path": "executionResults[0].error.message", "contains": "is not the symbol of a rail connection", "name": "symbolId of the rail connection model refused" } ]
     },
     {
       "id": "nothing was changed by the refused steps",
@@ -73,7 +71,9 @@
       "params": { "elements": [ { "elementId": { "guid": "${r}" } } ] },
       "expect": [
         { "path": "detailsOfElements[0].details.defaultNode.railEnd.endType", "ne": "Curve", "name": "rail end model type unchanged" },
-        { "path": "detailsOfElements[0].details.defaultNode.railConnection.connectionType", "ne": "GooseneckRailConnection", "name": "rail connection model type unchanged" }
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.connectionType", "ne": "GooseneckRailConnection", "name": "rail connection model type unchanged" },
+        { "path": "detailsOfElements[0].details.defaultNode.railEnd.symbolId", "exists": false, "name": "rail end model symbol unchanged (none)" },
+        { "path": "detailsOfElements[0].details.defaultNode.railConnection.symbolId", "exists": false, "name": "rail connection model symbol unchanged (none)" }
       ]
     }
   ]

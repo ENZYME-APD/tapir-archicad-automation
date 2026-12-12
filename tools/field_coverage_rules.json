@@ -211,6 +211,15 @@
             ],
             "reason": "a lamp's light colour; a label's symbol has no light",
             "note": "APIdefs_Elements.h (AC30), API_ObjectType::lightColor 'Color of the light (for lamps only).'; API_LabelType::u.symbol is an API_ObjectType ('Represents an object or a lamp, or a symbol label.')."
+        },
+        {
+            "struct": "API_RailingType",
+            "paths": [
+                "defSegment.defPattern.defPanel.frame.placeIndex",
+                "defSegment.defPattern.defBalusterSet.frame.placeIndex"
+            ],
+            "reason": "which inner post of a placed pattern a panel or baluster set starts at; in the pattern model (defPattern) it is not a setting, and Archicad 30 INT keeps no other value written there",
+            "note": "APIdefs_Elements.h (AC30), API_RailingFrameData: placeIndex 'Index of the left Inner Post.' Written 1 through ModifyRailings (ACAPI_Element_Change with its mask byte) on defSegment.defPattern and on a segment's defPattern of a one-panel pattern, read back 0 (Archicad 30 INT build 3001)."
         }
     ]
 }

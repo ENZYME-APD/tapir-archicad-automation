@@ -4631,6 +4631,48 @@ static void AddShellGeometry (const API_Element& elem, GS::ObjectState& typeSpec
 // (memo.parcs; API_RailingType has no nArcs, so their number is the size of the handle), the
 // height of each generated segment, which can differ from defSegment.height once a segment was
 // edited, and the settings of each segment and node that ModifyRailings can change one by one.
+static GS::ObjectState CreateRailingVerticalPositionObjectState (const API_RailingVerticalPosData& position);
+static void AddRailingRailEndSettings (GS::ObjectState& typeSpecificDetails, const API_RailingRailEndType& railEnd);
+static void AddRailingNodeModels (GS::ObjectState& os, const API_RailingNodeType& node);
+namespace {
+GS::ObjectState CreateRailingPatternEntryObjectState (const API_RailingPatternType& pattern);
+}
+
+// The settings of a railing segment and its top rail, handrail and rail models, of the default segment
+// of a railing or of one of its segments, with the same keys.
+static void AddRailingSegmentSettings (GS::ObjectState& os, const API_RailingSegmentType& segment)
+{
+    os.Add ("height", segment.height);
+    os.Add ("lateralOffset", segment.yOffset);
+    os.Add ("referenceLineLocation", segment.refLineLocation == APIRLL_Left ? "Left" : (segment.refLineLocation == APIRLL_Right ? "Right" : "Center"));
+    os.Add ("visible", segment.visible);
+    os.Add ("verticalOffset", segment.zOffset);
+    os.Add ("slantAngle", segment.slantAngle);
+    os.Add ("skewAngle", segment.skewAngle);
+    os.Add ("relativeSkewingAngle", segment.relativeSkewingAngle);
+    const auto addSymbol = [] (GS::ObjectState& model, const API_Guid& symbol) {
+        if (symbol != APINULLGuid) {
+            model.Add ("symbolId", APIGuidToString (symbol));
+        }
+    };
+    GS::ObjectState toprail ("visible", segment.defToprail.visible);
+    addSymbol (toprail, segment.defToprail.symbID);
+    os.Add ("toprailModel", toprail);
+    const auto handrailModel = [&] (const API_RailingHandrailType& handrail) {
+        GS::ObjectState model ("visible", handrail.visible, "doubleHandrail", handrail.doubleHandrail, "horizontalOffset", handrail.horizontalOffset, "height", handrail.height);
+        addSymbol (model, handrail.symbID);
+        return model;
+    };
+    os.Add ("handrailModel", handrailModel (segment.defDefaultHandrail));
+    os.Add ("handrailsModel", handrailModel (segment.defHandrails));
+    const auto railModel = [&] (const API_RailingRailType& rail) {
+        GS::ObjectState model ("visible", rail.visible, "relative", rail.relative, "horizontalOffset", rail.horizontalOffset, "height", rail.height);
+        addSymbol (model, rail.symbID);
+        return model;
+    };
+    os.Add ("railModel", railModel (segment.defDefaultRail));
+    os.Add ("railsModel", railModel (segment.defRails));
+}
 static void AddRailingReferenceLineAndSegments (const API_Element& elem, GS::ObjectState& typeSpecificDetails)
 {
     API_ElementMemo memo = {};
@@ -4672,14 +4714,8 @@ static void AddRailingReferenceLineAndSegments (const API_Element& elem, GS::Obj
             segmentHeights (segment.height);
             GS::ObjectState segmentDetails;
             segmentDetails.Add ("elementId", CreateGuidObjectState (segment.head.guid));
-            segmentDetails.Add ("height", segment.height);
-            segmentDetails.Add ("lateralOffset", segment.yOffset);
-            segmentDetails.Add ("referenceLineLocation", segment.refLineLocation == APIRLL_Left ? "Left" : (segment.refLineLocation == APIRLL_Right ? "Right" : "Center"));
-            segmentDetails.Add ("visible", segment.visible);
-            segmentDetails.Add ("verticalOffset", segment.zOffset);
-            segmentDetails.Add ("slantAngle", segment.slantAngle);
-            segmentDetails.Add ("skewAngle", segment.skewAngle);
-            segmentDetails.Add ("relativeSkewingAngle", segment.relativeSkewingAngle);
+            AddRailingSegmentSettings (segmentDetails, segment);
+            segmentDetails.Add ("pattern", CreateRailingPatternEntryObjectState (segment.defPattern));
             segments (segmentDetails);
         }
     }
@@ -4698,6 +4734,13 @@ static void AddRailingReferenceLineAndSegments (const API_Element& elem, GS::Obj
             nodeDetails.Add ("autoConnectionOffset", node.autoConnectionOffset);
             nodeDetails.Add ("connectionOffset", node.connectionOffset);
             nodeDetails.Add ("endingOffset", node.endingOffset);
+            // The post and rail end models the node's posts and rail ends are generated from (#3938).
+            GS::ObjectState post ("verticalPosition", CreateRailingVerticalPositionObjectState (node.defPost.verticalPosition));
+            if (node.defPost.symbID != APINULLGuid) {
+                post.Add ("symbolId", APIGuidToString (node.defPost.symbID));
+            }
+            nodeDetails.Add ("post", post);
+            AddRailingNodeModels (nodeDetails, node);
             nodes (nodeDetails);
         }
     }
@@ -4954,31 +4997,59 @@ static void AddRailingRailConnectionSettings (GS::ObjectState& typeSpecificDetai
     }
 }
 
+// The rail end and rail connection models of a railing node and its number of visible posts, of the default
+// node of a railing (#3669) or of one of its nodes (#3938), with the same keys.
+static void AddRailingNodeModels (GS::ObjectState& os, const API_RailingNodeType& node)
+{
+    GS::ObjectState railEnd;
+    AddRailingRailEndSettings (railEnd, node.defRailEnd);
+    os.Add ("railEnd", railEnd);
+    GS::ObjectState railConnection;
+    AddRailingRailConnectionSettings (railConnection, node.defRailConnection);
+    os.Add ("railConnection", railConnection);
+    GS::ObjectState toprailEnd;
+    AddRailingRailEndSettings (toprailEnd, node.defToprailEnd);
+    os.Add ("toprailEnd", toprailEnd);
+    GS::ObjectState toprailConnection;
+    AddRailingRailConnectionSettings (toprailConnection, node.defToprailConnection);
+    os.Add ("toprailConnection", toprailConnection);
+    GS::Array<GS::ObjectState> handrailConnections;
+    for (const API_RailingRailConnectionType& handrailConnection : node.defHandrailConnection) {
+        GS::ObjectState handrailConnectionOs;
+        AddRailingRailConnectionSettings (handrailConnectionOs, handrailConnection);
+        handrailConnections.Push (handrailConnectionOs);
+    }
+    os.Add ("handrailConnections", handrailConnections);
+    GS::Array<GS::ObjectState> handrailEnds;
+    for (const API_RailingRailEndType& handrailEnd : node.defHandrailEnd) {
+        GS::ObjectState handrailEndOs;
+        AddRailingRailEndSettings (handrailEndOs, handrailEnd);
+        handrailEnds.Push (handrailEndOs);
+    }
+    os.Add ("handrailEnds", handrailEnds);
+    os.Add ("visiblePostNum", static_cast<Int32> (node.visiblePostNum));
+}
+
 // The default node of a railing (API_RailingType::defNode), the model Archicad makes the nodes of the
-// railing from, with its post, rail end, rail connection, top rail end and handrail connection models (#3669).
+// railing from, with its settings, its post model and its rail end and rail connection models (#3669).
 static GS::ObjectState CreateRailingDefaultNodeObjectState (const API_RailingType& railing)
 {
     GS::ObjectState os;
     os.Add ("visible", railing.defNode.visible);
     os.Add ("unifyPatterns", railing.defNode.unifyPatterns);
     os.Add ("isStatic", railing.defNode.isStatic);
-    os.Add ("post", GS::ObjectState ("verticalPosition", CreateRailingVerticalPositionObjectState (railing.defNode.defPost.verticalPosition)));
-    GS::ObjectState railEnd;
-    AddRailingRailEndSettings (railEnd, railing.defNode.defRailEnd);
-    os.Add ("railEnd", railEnd);
-    GS::ObjectState railConnection;
-    AddRailingRailConnectionSettings (railConnection, railing.defNode.defRailConnection);
-    os.Add ("railConnection", railConnection);
-    GS::ObjectState toprailEnd;
-    AddRailingRailEndSettings (toprailEnd, railing.defNode.defToprailEnd);
-    os.Add ("toprailEnd", toprailEnd);
-    GS::Array<GS::ObjectState> handrailConnections;
-    for (const API_RailingRailConnectionType& handrailConnection : railing.defNode.defHandrailConnection) {
-        GS::ObjectState handrailConnectionOs;
-        AddRailingRailConnectionSettings (handrailConnectionOs, handrailConnection);
-        handrailConnections.Push (handrailConnectionOs);
+    os.Add ("postOffset", railing.defNode.postOffset);
+    os.Add ("elevation", railing.defNode.elevation);
+    os.Add ("tiltedPost", railing.defNode.tiltedPost);
+    os.Add ("autoConnectionOffset", railing.defNode.autoConnectionOffset);
+    os.Add ("connectionOffset", railing.defNode.connectionOffset);
+    os.Add ("endingOffset", railing.defNode.endingOffset);
+    GS::ObjectState post ("verticalPosition", CreateRailingVerticalPositionObjectState (railing.defNode.defPost.verticalPosition));
+    if (railing.defNode.defPost.symbID != APINULLGuid) {
+        post.Add ("symbolId", APIGuidToString (railing.defNode.defPost.symbID));
     }
-    os.Add ("handrailConnections", handrailConnections);
+    os.Add ("post", post);
+    AddRailingNodeModels (os, railing.defNode);
     return os;
 }
 
@@ -5981,6 +6052,10 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("referenceLinePen", (Int32) elem.railing.referenceLinePen);
                 typeSpecificDetails.Add ("contourPen", (Int32) elem.railing.contourPen);
                 typeSpecificDetails.Add ("defaultNode", CreateRailingDefaultNodeObjectState (elem.railing));
+                GS::ObjectState defaultSegment;
+                AddRailingSegmentSettings (defaultSegment, elem.railing.defSegment);
+                defaultSegment.Add ("pattern", CreateRailingPatternEntryObjectState (elem.railing.defSegment.defPattern));
+                typeSpecificDetails.Add ("defaultSegment", defaultSegment);
             } break;
 
             // The components of a railing, as GetSubelementsOfHierarchicalElements lists them (#2572).
@@ -6028,6 +6103,11 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 typeSpecificDetails.Add ("frame", CreateRailingFrameObjectState (elem.railingBalusterSet.frame));
                 typeSpecificDetails.Add ("distribution", CreateRailingDistributionObjectState (elem.railingBalusterSet.distribution));
                 typeSpecificDetails.Add ("balusterCount", static_cast<Int32> (elem.railingBalusterSet.nBalusters));
+                GS::ObjectState baluster ("horizontalPosition", CreateRailingHorizontalPositionObjectState (elem.railingBalusterSet.defBaluster.horizontalPosition));
+                if (elem.railingBalusterSet.defBaluster.symbID != APINULLGuid) {
+                    baluster.Add ("symbolId", APIGuidToString (elem.railingBalusterSet.defBaluster.symbID));
+                }
+                typeSpecificDetails.Add ("baluster", baluster);
             } break;
 
             case API_RailingPanelID: {
@@ -9298,6 +9378,34 @@ void AddRailingEntrySymbol (GS::ObjectState& os, const API_Guid& symbolId)
     }
 }
 
+// The library parts of the given symbols (the main GUIDs in symbID), as libPart objects, found in
+// one pass over the loaded library parts: a pattern model is no placed element, so
+// ACAPI_LibraryPart_GetElemLibPartUnId has nothing to read for it.
+GS::HashTable<API_Guid, GS::ObjectState> GetRailingSymbolLibParts (const GS::HashSet<API_Guid>& symbols)
+{
+    GS::HashTable<API_Guid, GS::ObjectState> found;
+    Int32 partCount = 0;
+    if (symbols.IsEmpty () || ACAPI_LibraryPart_GetNum (&partCount) != NoError) {
+        return found;
+    }
+    for (Int32 i = 1; i <= partCount && found.GetSize () < symbols.GetSize (); ++i) {
+        API_LibPart libPart = {};
+        libPart.index = i;
+        if (ACAPI_LibraryPart_Get (&libPart) != NoError) {
+            continue;
+        }
+        delete libPart.location;
+        const API_Guid mainGuid = GSGuid2APIGuid (GS::UnID (libPart.ownUnID).GetMainGuid ());
+        if (symbols.Contains (mainGuid) && !found.ContainsKey (mainGuid)) {
+            found.Add (mainGuid, GS::ObjectState (
+                "name", GS::UniString (libPart.docu_UName),
+                "parentUnID", CreateGuidObjectState (GS::UnID (libPart.parentUnID).GetMainGuid ()),
+                "ownUnID", CreateGuidObjectState (GS::UnID (libPart.ownUnID).GetMainGuid ())));
+        }
+    }
+    return found;
+}
+
 GS::ObjectState CreateRailingPatternEntryObjectState (const API_RailingPatternType& pattern)
 {
     GS::ObjectState panel;
@@ -9326,6 +9434,21 @@ GS::ObjectState CreateRailingPatternEntryObjectState (const API_RailingPatternTy
     entry.Add ("panelCount", static_cast<Int32> (pattern.nPanels));
     entry.Add ("balusterSetCount", static_cast<Int32> (pattern.nBalusterSets));
     entry.Add ("innerPostCount", static_cast<Int32> (pattern.nInnerPosts));
+    GS::HashSet<API_Guid> symbols;
+    for (const API_Guid& symbol : { pattern.defPanel.symbID, pattern.defBalusterSet.defBaluster.symbID, pattern.defInnerPost.symbID }) {
+        if (symbol != APINULLGuid) {
+            symbols.Add (symbol);
+        }
+    }
+    const GS::HashTable<API_Guid, GS::ObjectState> libParts = GetRailingSymbolLibParts (symbols);
+    const auto addLibPart = [&libParts] (GS::ObjectState& os, const API_Guid& symbol) {
+        if (libParts.ContainsKey (symbol)) {
+            os.Add ("libPart", libParts[symbol]);
+        }
+    };
+    addLibPart (panel, pattern.defPanel.symbID);
+    addLibPart (baluster, pattern.defBalusterSet.defBaluster.symbID);
+    addLibPart (innerPost, pattern.defInnerPost.symbID);
     entry.Add ("panel", panel);
     entry.Add ("balusterSet", balusterSet);
     entry.Add ("baluster", baluster);
