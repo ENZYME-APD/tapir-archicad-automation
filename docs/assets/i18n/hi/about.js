@@ -1,6 +1,8 @@
 /* हिन्दी: the About page (about/index.html). See ../README.md.
    The names of the people stay as they are. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
+    'What comes next is on the <a href="../roadmap/">Roadmap</a>, and every release since the first on <a href="../downloads/">Downloads</a>.':
+        'आगे क्या आ रहा है, वह <a href="../roadmap/">रोडमैप</a> पर है, और पहली से अब तक की हर रिलीज़ <a href="../downloads/">डाउनलोड्स</a> पर।',
     'About the open-source Archicad add-on | Tapir': 'Open-source Archicad add-on का परिचय | Tapir',
     'Why the open-source Archicad add-on Tapir exists, how it grew from Enzyme\'s R&D and Tibor Lorántfy\'s JSON template, who builds it and how to support it.':
         'Open-source Archicad add-on Tapir क्यों है, यह Enzyme के R&D और Tibor Lorántfy के JSON template से कैसे बना, इसे कौन बनाता है और इसका समर्थन कैसे करें।',

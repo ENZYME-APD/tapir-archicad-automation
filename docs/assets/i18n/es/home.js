@@ -180,8 +180,8 @@
     // More
     'More': 'Más',
     'Where to go <em>next.</em>': 'Y <em>ahora qué.</em>',
-    'Your first script, the reference, sharing your own scripts, and the people who build Tapir.':
-        'Su primer script, la referencia, cómo compartir sus propios scripts y las personas que construyen Tapir.',
+    'Your first script, the reference, sharing your own scripts, and <a href="about/">the people who build Tapir</a>.':
+        'Su primer script, la referencia, cómo compartir sus propios scripts y <a href="about/">las personas que construyen Tapir</a>.',
     'New here?': '¿Es nuevo aquí?',
     'Your first script in ten minutes': 'Su primer script en diez minutos',
     'Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.':

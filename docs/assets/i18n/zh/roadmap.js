@@ -138,5 +138,8 @@
     'The update in Archicad':
         '在 Archicad 中更新',
     '<strong>On Monday, in Archicad.</strong> Tapir offers the new version itself, and updates and restarts Archicad when you agree.':
-        '<strong>周一，在 Archicad 中。</strong>Tapir 会自己提示新版本，你同意后就更新并重启 Archicad。'
+        '<strong>周一，在 Archicad 中。</strong>Tapir 会自己提示新版本，你同意后就更新并重启 Archicad。',
+    // links between the pages (website link map)
+    'The installers of the newest release, and how often each release is downloaded, are on the <a href="../downloads/">Downloads</a> page.':
+        '最新版本的安装程序，以及每个版本的下载次数，都在<a href="../downloads/">下载</a>页面。'
 });

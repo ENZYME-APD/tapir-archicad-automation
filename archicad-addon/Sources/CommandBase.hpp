@@ -412,8 +412,22 @@ void AddLineArrowsDetails (GS::ObjectState& os, const LineArrows& arrows);
 // types, sizes or pens or for linkedArrowAttributes false.
 GS::Optional<GS::UniString> ApplyLineArrows (const GS::ObjectState& parameters, const LineArrows& arrows, bool& changed);
 
-// Marks every arrowhead member in the mask (pass GetLineArrows of the mask's union member).
-void SetLineArrowsMask (const LineArrows& maskArrows);
+// Marks every arrowhead member in the mask's union member (a Circle is an API_ArcType), each named
+// with ACAPI_ELEMENT_MASK_SET.
+void SetLineArrowsMask (API_LineType& mask);
+void SetLineArrowsMask (API_PolyLineType& mask);
+void SetLineArrowsMask (API_ArcType& mask);
+void SetLineArrowsMask (API_SplineType& mask);
+
+// The arrowhead members the parameters give ("startArrow"/"endArrow" and, from Archicad 29,
+// "linkedArrowAttributes") of a Line, PolyLine, Arc, Circle or Spline that differ between the element
+// as written and as read back, each with both values (empty when all are the same, and for other
+// element types). Members the parameters leave out are Archicad's to fill (a shown arrowhead's pen 0
+// reads back 1).
+GS::UniString CompareLineArrows (const GS::ObjectState& parameters, const API_Element& wanted, const API_Element& kept);
+
+// sizeof the type struct of a Line, PolyLine, Arc, Circle or Spline (0 for other element types).
+size_t LineFamilyTypeSize (const API_Elem_Head& head);
 
 struct Story {
     Story (short _index, double _level)

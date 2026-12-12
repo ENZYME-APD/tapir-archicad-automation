@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://archicad-api.com/</loc></url>
   <url><loc>https://archicad-api.com/start/</loc></url>
+  <url><loc>https://archicad-api.com/help/</loc></url>
   <url><loc>https://archicad-api.com/docs/</loc></url>
   <url><loc>https://archicad-api.com/scripts/</loc></url>
   <url><loc>https://archicad-api.com/scripts/share/</loc></url>
@@ -27,6 +28,7 @@
   <url><loc>https://archicad-api.com/gh-coverage/</loc></url>
   <url><loc>https://archicad-api.com/field-coverage/</loc></url>
   <url><loc>https://archicad-api.com/grasshopper-components/</loc></url>
+  <url><loc>https://archicad-api.com/pager/</loc></url>
   <url><loc>https://archicad-api.com/scripts/?s=assign-home-story</loc></url>
   <url><loc>https://archicad-api.com/scripts/?s=building-material-property-audit</loc></url>
   <url><loc>https://archicad-api.com/scripts/?s=bulk-view-renamer</loc></url>

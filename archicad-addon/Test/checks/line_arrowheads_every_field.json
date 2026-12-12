@@ -1,0 +1,957 @@
+{
+  "title": "Every arrowhead field (startArrow and endArrow visible, type, size and pen, and linkedArrowAttributes) of Lines, Polylines, Arcs and Splines: written by the Create commands and SetDetailsOfElements, read back by GetDetailsOfElements",
+  "minTapir": "2.2.1",
+  "minArchicad": "29",
+  "requiresEmpty": [
+    "Line",
+    "PolyLine",
+    "Arc",
+    "Spline"
+  ],
+  "steps": [
+    {
+      "id": "a Line with different arrowheads at its ends, unlinked",
+      "command": "CreateLineElements",
+      "params": {
+        "linesData": [
+          {
+            "begCoordinate": {
+              "x": 8600,
+              "y": 800
+            },
+            "endCoordinate": {
+              "x": 8606,
+              "y": 800
+            },
+            "startArrow": {
+              "visible": true,
+              "type": "FullArrow30",
+              "size": 2.0,
+              "pen": 3
+            },
+            "endArrow": {
+              "visible": true,
+              "type": "ClosedArrow45",
+              "size": 4.0,
+              "pen": 5
+            },
+            "linkedArrowAttributes": false,
+            "floorInd": 0
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "Line created"
+        }
+      ],
+      "save": {
+        "l": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "a PolyLine with different arrowheads at its ends, unlinked",
+      "command": "CreatePolylines",
+      "params": {
+        "polylinesData": [
+          {
+            "coordinates": [
+              {
+                "x": 8600,
+                "y": 810
+              },
+              {
+                "x": 8604,
+                "y": 810
+              },
+              {
+                "x": 8604,
+                "y": 813
+              }
+            ],
+            "startArrow": {
+              "visible": true,
+              "type": "FullArrow30",
+              "size": 2.0,
+              "pen": 3
+            },
+            "endArrow": {
+              "visible": true,
+              "type": "ClosedArrow45",
+              "size": 4.0,
+              "pen": 5
+            },
+            "linkedArrowAttributes": false,
+            "floorInd": 0
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "PolyLine created"
+        }
+      ],
+      "save": {
+        "p": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "a Arc with different arrowheads at its ends, unlinked",
+      "command": "CreateArcs",
+      "params": {
+        "arcsData": [
+          {
+            "origin": {
+              "x": 8600,
+              "y": 820
+            },
+            "radius": 3.0,
+            "begAngle": 0.0,
+            "endAngle": 1.5707963267948966,
+            "startArrow": {
+              "visible": true,
+              "type": "FullArrow30",
+              "size": 2.0,
+              "pen": 3
+            },
+            "endArrow": {
+              "visible": true,
+              "type": "ClosedArrow45",
+              "size": 4.0,
+              "pen": 5
+            },
+            "linkedArrowAttributes": false,
+            "floorInd": 0
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "Arc created"
+        }
+      ],
+      "save": {
+        "a": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "a Spline with different arrowheads at its ends, unlinked",
+      "command": "CreateSplines",
+      "params": {
+        "splinesData": [
+          {
+            "coordinates": [
+              {
+                "x": 8600,
+                "y": 830
+              },
+              {
+                "x": 8602,
+                "y": 832
+              },
+              {
+                "x": 8604,
+                "y": 830
+              }
+            ],
+            "startArrow": {
+              "visible": true,
+              "type": "FullArrow30",
+              "size": 2.0,
+              "pen": 3
+            },
+            "endArrow": {
+              "visible": true,
+              "type": "ClosedArrow45",
+              "size": 4.0,
+              "pen": 5
+            },
+            "linkedArrowAttributes": false,
+            "floorInd": 0
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "Spline created"
+        }
+      ],
+      "save": {
+        "s": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "read every arrowhead field back",
+      "command": "GetDetailsOfElements",
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${l}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${p}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${a}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${s}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].type",
+          "eq": "Line"
+        },
+        {
+          "path": "detailsOfElements[0].details.startArrow.visible",
+          "eq": true,
+          "name": "Line: startArrow.visible created"
+        },
+        {
+          "path": "detailsOfElements[0].details.startArrow.type",
+          "eq": "FullArrow30",
+          "name": "Line: startArrow.type created"
+        },
+        {
+          "path": "detailsOfElements[0].details.startArrow.size",
+          "approx": 2.0,
+          "name": "Line: startArrow.size created"
+        },
+        {
+          "path": "detailsOfElements[0].details.startArrow.pen",
+          "eq": 3,
+          "name": "Line: startArrow.pen created"
+        },
+        {
+          "path": "detailsOfElements[0].details.endArrow.visible",
+          "eq": true,
+          "name": "Line: endArrow.visible created"
+        },
+        {
+          "path": "detailsOfElements[0].details.endArrow.type",
+          "eq": "ClosedArrow45",
+          "name": "Line: endArrow.type created"
+        },
+        {
+          "path": "detailsOfElements[0].details.endArrow.size",
+          "approx": 4.0,
+          "name": "Line: endArrow.size created"
+        },
+        {
+          "path": "detailsOfElements[0].details.endArrow.pen",
+          "eq": 5,
+          "name": "Line: endArrow.pen created"
+        },
+        {
+          "path": "detailsOfElements[0].details.linkedArrowAttributes",
+          "eq": false,
+          "name": "Line: linkedArrowAttributes created"
+        },
+        {
+          "path": "detailsOfElements[1].type",
+          "eq": "PolyLine"
+        },
+        {
+          "path": "detailsOfElements[1].details.startArrow.visible",
+          "eq": true,
+          "name": "PolyLine: startArrow.visible created"
+        },
+        {
+          "path": "detailsOfElements[1].details.startArrow.type",
+          "eq": "FullArrow30",
+          "name": "PolyLine: startArrow.type created"
+        },
+        {
+          "path": "detailsOfElements[1].details.startArrow.size",
+          "approx": 2.0,
+          "name": "PolyLine: startArrow.size created"
+        },
+        {
+          "path": "detailsOfElements[1].details.startArrow.pen",
+          "eq": 3,
+          "name": "PolyLine: startArrow.pen created"
+        },
+        {
+          "path": "detailsOfElements[1].details.endArrow.visible",
+          "eq": true,
+          "name": "PolyLine: endArrow.visible created"
+        },
+        {
+          "path": "detailsOfElements[1].details.endArrow.type",
+          "eq": "ClosedArrow45",
+          "name": "PolyLine: endArrow.type created"
+        },
+        {
+          "path": "detailsOfElements[1].details.endArrow.size",
+          "approx": 4.0,
+          "name": "PolyLine: endArrow.size created"
+        },
+        {
+          "path": "detailsOfElements[1].details.endArrow.pen",
+          "eq": 5,
+          "name": "PolyLine: endArrow.pen created"
+        },
+        {
+          "path": "detailsOfElements[1].details.linkedArrowAttributes",
+          "eq": false,
+          "name": "PolyLine: linkedArrowAttributes created"
+        },
+        {
+          "path": "detailsOfElements[2].type",
+          "eq": "Arc"
+        },
+        {
+          "path": "detailsOfElements[2].details.startArrow.visible",
+          "eq": true,
+          "name": "Arc: startArrow.visible created"
+        },
+        {
+          "path": "detailsOfElements[2].details.startArrow.type",
+          "eq": "FullArrow30",
+          "name": "Arc: startArrow.type created"
+        },
+        {
+          "path": "detailsOfElements[2].details.startArrow.size",
+          "approx": 2.0,
+          "name": "Arc: startArrow.size created"
+        },
+        {
+          "path": "detailsOfElements[2].details.startArrow.pen",
+          "eq": 3,
+          "name": "Arc: startArrow.pen created"
+        },
+        {
+          "path": "detailsOfElements[2].details.endArrow.visible",
+          "eq": true,
+          "name": "Arc: endArrow.visible created"
+        },
+        {
+          "path": "detailsOfElements[2].details.endArrow.type",
+          "eq": "ClosedArrow45",
+          "name": "Arc: endArrow.type created"
+        },
+        {
+          "path": "detailsOfElements[2].details.endArrow.size",
+          "approx": 4.0,
+          "name": "Arc: endArrow.size created"
+        },
+        {
+          "path": "detailsOfElements[2].details.endArrow.pen",
+          "eq": 5,
+          "name": "Arc: endArrow.pen created"
+        },
+        {
+          "path": "detailsOfElements[2].details.linkedArrowAttributes",
+          "eq": false,
+          "name": "Arc: linkedArrowAttributes created"
+        },
+        {
+          "path": "detailsOfElements[3].type",
+          "eq": "Spline"
+        },
+        {
+          "path": "detailsOfElements[3].details.startArrow.visible",
+          "eq": true,
+          "name": "Spline: startArrow.visible created"
+        },
+        {
+          "path": "detailsOfElements[3].details.startArrow.type",
+          "eq": "FullArrow30",
+          "name": "Spline: startArrow.type created"
+        },
+        {
+          "path": "detailsOfElements[3].details.startArrow.size",
+          "approx": 2.0,
+          "name": "Spline: startArrow.size created"
+        },
+        {
+          "path": "detailsOfElements[3].details.startArrow.pen",
+          "eq": 3,
+          "name": "Spline: startArrow.pen created"
+        },
+        {
+          "path": "detailsOfElements[3].details.endArrow.visible",
+          "eq": true,
+          "name": "Spline: endArrow.visible created"
+        },
+        {
+          "path": "detailsOfElements[3].details.endArrow.type",
+          "eq": "ClosedArrow45",
+          "name": "Spline: endArrow.type created"
+        },
+        {
+          "path": "detailsOfElements[3].details.endArrow.size",
+          "approx": 4.0,
+          "name": "Spline: endArrow.size created"
+        },
+        {
+          "path": "detailsOfElements[3].details.endArrow.pen",
+          "eq": 5,
+          "name": "Spline: endArrow.pen created"
+        },
+        {
+          "path": "detailsOfElements[3].details.linkedArrowAttributes",
+          "eq": false,
+          "name": "Spline: linkedArrowAttributes created"
+        }
+      ]
+    },
+    {
+      "id": "hide the start arrowhead, change every field of the end one, and link the ends",
+      "command": "SetDetailsOfElements",
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${l}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "startArrow": {
+                  "visible": false
+                },
+                "endArrow": {
+                  "visible": true,
+                  "type": "EmptyCircle",
+                  "size": 3.5,
+                  "pen": 6
+                },
+                "linkedArrowAttributes": true
+              }
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${p}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "startArrow": {
+                  "visible": false
+                },
+                "endArrow": {
+                  "visible": true,
+                  "type": "EmptyCircle",
+                  "size": 3.5,
+                  "pen": 6
+                },
+                "linkedArrowAttributes": true
+              }
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${a}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "startArrow": {
+                  "visible": false
+                },
+                "endArrow": {
+                  "visible": true,
+                  "type": "EmptyCircle",
+                  "size": 3.5,
+                  "pen": 6
+                },
+                "linkedArrowAttributes": true
+              }
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${s}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "startArrow": {
+                  "visible": false
+                },
+                "endArrow": {
+                  "visible": true,
+                  "type": "EmptyCircle",
+                  "size": 3.5,
+                  "pen": 6
+                },
+                "linkedArrowAttributes": true
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "Line changed"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": true,
+          "name": "PolyLine changed"
+        },
+        {
+          "path": "executionResults[2].success",
+          "eq": true,
+          "name": "Arc changed"
+        },
+        {
+          "path": "executionResults[3].success",
+          "eq": true,
+          "name": "Spline changed"
+        }
+      ]
+    },
+    {
+      "id": "read the arrowheads back (changed)",
+      "command": "GetDetailsOfElements",
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${l}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${p}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${a}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${s}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.startArrow.visible",
+          "eq": false,
+          "name": "Line: startArrow.visible changed"
+        },
+        {
+          "path": "detailsOfElements[0].details.endArrow.visible",
+          "eq": true,
+          "name": "Line: endArrow.visible changed"
+        },
+        {
+          "path": "detailsOfElements[0].details.endArrow.type",
+          "eq": "EmptyCircle",
+          "name": "Line: endArrow.type changed"
+        },
+        {
+          "path": "detailsOfElements[0].details.endArrow.size",
+          "approx": 3.5,
+          "name": "Line: endArrow.size changed"
+        },
+        {
+          "path": "detailsOfElements[0].details.endArrow.pen",
+          "eq": 6,
+          "name": "Line: endArrow.pen changed"
+        },
+        {
+          "path": "detailsOfElements[0].details.linkedArrowAttributes",
+          "eq": true,
+          "name": "Line: linkedArrowAttributes changed"
+        },
+        {
+          "path": "detailsOfElements[1].details.startArrow.visible",
+          "eq": false,
+          "name": "PolyLine: startArrow.visible changed"
+        },
+        {
+          "path": "detailsOfElements[1].details.endArrow.visible",
+          "eq": true,
+          "name": "PolyLine: endArrow.visible changed"
+        },
+        {
+          "path": "detailsOfElements[1].details.endArrow.type",
+          "eq": "EmptyCircle",
+          "name": "PolyLine: endArrow.type changed"
+        },
+        {
+          "path": "detailsOfElements[1].details.endArrow.size",
+          "approx": 3.5,
+          "name": "PolyLine: endArrow.size changed"
+        },
+        {
+          "path": "detailsOfElements[1].details.endArrow.pen",
+          "eq": 6,
+          "name": "PolyLine: endArrow.pen changed"
+        },
+        {
+          "path": "detailsOfElements[1].details.linkedArrowAttributes",
+          "eq": true,
+          "name": "PolyLine: linkedArrowAttributes changed"
+        },
+        {
+          "path": "detailsOfElements[2].details.startArrow.visible",
+          "eq": false,
+          "name": "Arc: startArrow.visible changed"
+        },
+        {
+          "path": "detailsOfElements[2].details.endArrow.visible",
+          "eq": true,
+          "name": "Arc: endArrow.visible changed"
+        },
+        {
+          "path": "detailsOfElements[2].details.endArrow.type",
+          "eq": "EmptyCircle",
+          "name": "Arc: endArrow.type changed"
+        },
+        {
+          "path": "detailsOfElements[2].details.endArrow.size",
+          "approx": 3.5,
+          "name": "Arc: endArrow.size changed"
+        },
+        {
+          "path": "detailsOfElements[2].details.endArrow.pen",
+          "eq": 6,
+          "name": "Arc: endArrow.pen changed"
+        },
+        {
+          "path": "detailsOfElements[2].details.linkedArrowAttributes",
+          "eq": true,
+          "name": "Arc: linkedArrowAttributes changed"
+        },
+        {
+          "path": "detailsOfElements[3].details.startArrow.visible",
+          "eq": false,
+          "name": "Spline: startArrow.visible changed"
+        },
+        {
+          "path": "detailsOfElements[3].details.endArrow.visible",
+          "eq": true,
+          "name": "Spline: endArrow.visible changed"
+        },
+        {
+          "path": "detailsOfElements[3].details.endArrow.type",
+          "eq": "EmptyCircle",
+          "name": "Spline: endArrow.type changed"
+        },
+        {
+          "path": "detailsOfElements[3].details.endArrow.size",
+          "approx": 3.5,
+          "name": "Spline: endArrow.size changed"
+        },
+        {
+          "path": "detailsOfElements[3].details.endArrow.pen",
+          "eq": 6,
+          "name": "Spline: endArrow.pen changed"
+        },
+        {
+          "path": "detailsOfElements[3].details.linkedArrowAttributes",
+          "eq": true,
+          "name": "Spline: linkedArrowAttributes changed"
+        }
+      ]
+    },
+    {
+      "id": "show the start arrowhead with every field changed, hide the end one, and unlink the ends",
+      "command": "SetDetailsOfElements",
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${l}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "startArrow": {
+                  "visible": true,
+                  "type": "BandArrow",
+                  "size": 1.5,
+                  "pen": 4
+                },
+                "endArrow": {
+                  "visible": false
+                },
+                "linkedArrowAttributes": false
+              }
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${p}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "startArrow": {
+                  "visible": true,
+                  "type": "BandArrow",
+                  "size": 1.5,
+                  "pen": 4
+                },
+                "endArrow": {
+                  "visible": false
+                },
+                "linkedArrowAttributes": false
+              }
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${a}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "startArrow": {
+                  "visible": true,
+                  "type": "BandArrow",
+                  "size": 1.5,
+                  "pen": 4
+                },
+                "endArrow": {
+                  "visible": false
+                },
+                "linkedArrowAttributes": false
+              }
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${s}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "startArrow": {
+                  "visible": true,
+                  "type": "BandArrow",
+                  "size": 1.5,
+                  "pen": 4
+                },
+                "endArrow": {
+                  "visible": false
+                },
+                "linkedArrowAttributes": false
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "Line changed again"
+        },
+        {
+          "path": "executionResults[1].success",
+          "eq": true,
+          "name": "PolyLine changed again"
+        },
+        {
+          "path": "executionResults[2].success",
+          "eq": true,
+          "name": "Arc changed again"
+        },
+        {
+          "path": "executionResults[3].success",
+          "eq": true,
+          "name": "Spline changed again"
+        }
+      ]
+    },
+    {
+      "id": "read the arrowheads back (changed again)",
+      "command": "GetDetailsOfElements",
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${l}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${p}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${a}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${s}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.startArrow.visible",
+          "eq": true,
+          "name": "Line: startArrow.visible changed again"
+        },
+        {
+          "path": "detailsOfElements[0].details.startArrow.type",
+          "eq": "BandArrow",
+          "name": "Line: startArrow.type changed again"
+        },
+        {
+          "path": "detailsOfElements[0].details.startArrow.size",
+          "approx": 1.5,
+          "name": "Line: startArrow.size changed again"
+        },
+        {
+          "path": "detailsOfElements[0].details.startArrow.pen",
+          "eq": 4,
+          "name": "Line: startArrow.pen changed again"
+        },
+        {
+          "path": "detailsOfElements[0].details.endArrow.visible",
+          "eq": false,
+          "name": "Line: endArrow.visible changed again"
+        },
+        {
+          "path": "detailsOfElements[0].details.linkedArrowAttributes",
+          "eq": false,
+          "name": "Line: linkedArrowAttributes changed again"
+        },
+        {
+          "path": "detailsOfElements[1].details.startArrow.visible",
+          "eq": true,
+          "name": "PolyLine: startArrow.visible changed again"
+        },
+        {
+          "path": "detailsOfElements[1].details.startArrow.type",
+          "eq": "BandArrow",
+          "name": "PolyLine: startArrow.type changed again"
+        },
+        {
+          "path": "detailsOfElements[1].details.startArrow.size",
+          "approx": 1.5,
+          "name": "PolyLine: startArrow.size changed again"
+        },
+        {
+          "path": "detailsOfElements[1].details.startArrow.pen",
+          "eq": 4,
+          "name": "PolyLine: startArrow.pen changed again"
+        },
+        {
+          "path": "detailsOfElements[1].details.endArrow.visible",
+          "eq": false,
+          "name": "PolyLine: endArrow.visible changed again"
+        },
+        {
+          "path": "detailsOfElements[1].details.linkedArrowAttributes",
+          "eq": false,
+          "name": "PolyLine: linkedArrowAttributes changed again"
+        },
+        {
+          "path": "detailsOfElements[2].details.startArrow.visible",
+          "eq": true,
+          "name": "Arc: startArrow.visible changed again"
+        },
+        {
+          "path": "detailsOfElements[2].details.startArrow.type",
+          "eq": "BandArrow",
+          "name": "Arc: startArrow.type changed again"
+        },
+        {
+          "path": "detailsOfElements[2].details.startArrow.size",
+          "approx": 1.5,
+          "name": "Arc: startArrow.size changed again"
+        },
+        {
+          "path": "detailsOfElements[2].details.startArrow.pen",
+          "eq": 4,
+          "name": "Arc: startArrow.pen changed again"
+        },
+        {
+          "path": "detailsOfElements[2].details.endArrow.visible",
+          "eq": false,
+          "name": "Arc: endArrow.visible changed again"
+        },
+        {
+          "path": "detailsOfElements[2].details.linkedArrowAttributes",
+          "eq": false,
+          "name": "Arc: linkedArrowAttributes changed again"
+        },
+        {
+          "path": "detailsOfElements[3].details.startArrow.visible",
+          "eq": true,
+          "name": "Spline: startArrow.visible changed again"
+        },
+        {
+          "path": "detailsOfElements[3].details.startArrow.type",
+          "eq": "BandArrow",
+          "name": "Spline: startArrow.type changed again"
+        },
+        {
+          "path": "detailsOfElements[3].details.startArrow.size",
+          "approx": 1.5,
+          "name": "Spline: startArrow.size changed again"
+        },
+        {
+          "path": "detailsOfElements[3].details.startArrow.pen",
+          "eq": 4,
+          "name": "Spline: startArrow.pen changed again"
+        },
+        {
+          "path": "detailsOfElements[3].details.endArrow.visible",
+          "eq": false,
+          "name": "Spline: endArrow.visible changed again"
+        },
+        {
+          "path": "detailsOfElements[3].details.linkedArrowAttributes",
+          "eq": false,
+          "name": "Spline: linkedArrowAttributes changed again"
+        }
+      ]
+    },
+    {
+      "command": "DeleteElements",
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${l}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${p}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${a}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${s}"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

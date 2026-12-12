@@ -1,6 +1,8 @@
 /* 日本語: the About page (about/index.html). See ../README.md.
    The names of the people stay as they are. */
 (window.TAPIR_I18N = window.TAPIR_I18N || []).push ({
+    'What comes next is on the <a href="../roadmap/">Roadmap</a>, and every release since the first on <a href="../downloads/">Downloads</a>.':
+        'これから来るものは<a href="../roadmap/">ロードマップ</a>に、最初のリリースからのすべてのリリースは<a href="../downloads/">ダウンロード</a>にあります。',
     'About the open-source Archicad add-on | Tapir': 'オープンソースの Archicad アドオンについて | Tapir',
     'Why the open-source Archicad add-on Tapir exists, how it grew from Enzyme\'s R&D and Tibor Lorántfy\'s JSON template, who builds it and how to support it.':
         'オープンソースの Archicad アドオン Tapir が生まれた理由、Enzyme の研究開発と Tibor Lorántfy の JSON テンプレートから育った経緯、開発している人々、そして支援の方法。',

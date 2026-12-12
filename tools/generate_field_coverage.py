@@ -93,6 +93,8 @@ ROW_RE = re.compile (r'\{\s*"([^"]+)",\s*TF_OFF\s*\(\s*(API_[A-Za-z0-9_]+)\s*,[^
 TABLE_RE = re.compile (r'static const FieldTable table = \{\s*"(API_[A-Za-z0-9_]+)",\s*"(' + IDENT + r')"')
 STRUCT_START_RE = re.compile (r'\b(?:struct|union)\s+(API_[A-Za-z0-9_]+)\s*(?::[^{;]*)?\{')
 MASK_RE = re.compile (r'\bACAPI_ELEMENT_MASK_(SET|CHECK)\s*\(\s*[^,()]+,\s*(API_[A-Za-z0-9_]+)\s*,\s*([A-Za-z0-9_.\[\]]+)\s*\)')
+# #define NAME(param) ... with its continued lines: the macro's name, parameter and body.
+MASK_MACRO_RE = re.compile (r'#define\s+(' + IDENT + r')\s*\(\s*(' + IDENT + r')\s*\)((?:[^\n]*\\\n)*[^\n]*)')
 MAX_TYPED_OWNERS = 6
 COMMON_TYPES = {'API_Coord', 'API_Coord3D', 'API_Box', 'API_Box3D', 'API_Guid', 'API_Vector', 'API_Vector3D', 'API_Tranmat',
                 'API_RGBColor', 'API_Elem_Head', 'API_OverriddenAttribute', 'API_OverriddenPen', 'API_ExtendedPenType',
@@ -296,6 +298,17 @@ def scan_sources (sources, members, nested):
         for m in MASK_RE.finditer (blank):
             if m.group (2) in members:
                 record ([(m.group (2), '')], chain_path ('.' + m.group (3)), 'write' if m.group (1) == 'SET' else 'read')
+        # A macro that sets a mask bit by a field path it is given (TEXT_MASK_SET (pen) in the text style
+        # helper, for a Text and a Text label's u.text): each use in the file names the field it is given.
+        for d in MASK_MACRO_RE.finditer (blank):
+            name, param, body = d.group (1), d.group (2), d.group (3)
+            for m in MASK_RE.finditer (body):
+                prefix, _, last = m.group (3).rpartition ('.')
+                if m.group (2) not in members or last != param:
+                    continue
+                for use in re.finditer (r'\b' + name + r'\s*\(\s*([A-Za-z0-9_.\[\]]+)\s*\)', blank[d.end ():]):
+                    path = (prefix + '.' if prefix else '') + use.group (1)
+                    record ([(m.group (2), '')], chain_path ('.' + path), 'write' if m.group (1) == 'SET' else 'read')
         for start, end in function_bodies (blank):
             head = blank.rfind ('\n\n', 0, start)
             scope = blank[max (0, head):end]
