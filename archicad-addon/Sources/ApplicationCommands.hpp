@@ -9,6 +9,9 @@ GS::UniString ConvertWindowTypeToString (API_WindowTypeID type);
 // builds without the cutting plane API.
 GSErrCode Set3DCutawayEnabled (bool enabled);
 
+// Reads whether 3D Cutaway is on. APIERR_NOTSUPPORTED where Set3DCutawayEnabled has it.
+GSErrCode Get3DCutawayEnabled (bool& enabled);
+
 class GetAddOnVersionCommand : public CommandBase
 {
 public:
