@@ -38,8 +38,9 @@ Status of a field:
   rule says, and a rule that matches no generic-only field is reported, so a rule
   that a new key has made stale is found.
 
-The share of fields with a key leaves out the read only, not needed and refused
-ones, which can have no key or need none.
+The headline share (and the badge) is the fields a command can set (key, written);
+the share it can read or set counts key, read too. Both leave out the read only,
+not needed and refused ones, which can have no key or need none.
 
 It is a static estimate, not a test. A field counts as named when the code
 reaches it or one of its members (topMat.hasValue)
@@ -722,6 +723,9 @@ def write_outputs (types, version, out_dir, generated_at=None, measured_on=None)
     def keyed (c):
         return c['key, written'] + c['key, read']
 
+    def written (c):
+        return c['key, written']
+
     def all_fields (c):
         return sum (c.values ())
 
@@ -730,9 +734,9 @@ def write_outputs (types, version, out_dir, generated_at=None, measured_on=None)
 
     order = sorted (types, key=lambda t: (-all_fields (t['counts']), t['struct']))
     summary = [
-        f'**{keyed (total)} of {applicable (total)}** fields of the Archicad element types that a command can write or read '
-        f'have a command key of their own ({percent (keyed (total), applicable (total))} %; '
-        f'{all_fields (total)} fields in all): '
+        f'A command can set **{written (total)} of {applicable (total)}** fields of the Archicad element types by name '
+        f'({percent (written (total), applicable (total))} %); {total["key, read"]} more can be read but not set yet, '
+        f'so {percent (keyed (total), applicable (total))} % can be read or set ({all_fields (total)} fields in all): '
         + ', '.join (f'{STATUS_MARK[s]} {total[s]} {s}' for s in STATUS_ORDER if total[s]) + '. '
         f'On Archicad 29 and 30, GetElementFields and SetElementFields reach every field by its path.',
         '',
@@ -749,20 +753,21 @@ def write_outputs (types, version, out_dir, generated_at=None, measured_on=None)
             '',
         ]
     summary += [
-        '| Element type | With a key | Fields | ' + ' | '.join (STATUS_MARK[s] for s in STATUS_ORDER) + ' |',
-        '|---|---|---|' + '---|' * len (STATUS_ORDER),
+        '| Element type | Can set | Read or set | Fields | ' + ' | '.join (STATUS_MARK[s] for s in STATUS_ORDER) + ' |',
+        '|---|---|---|---|' + '---|' * len (STATUS_ORDER),
     ]
     for t in order:
         c = t['counts']
-        summary.append (f'| [`{t["struct"]}`](#{t["struct"].lower ()}) | {percent (keyed (c), applicable (c))} % | {all_fields (c)} | '
+        summary.append (f'| [`{t["struct"]}`](#{t["struct"].lower ()}) | {percent (written (c), applicable (c))} % | {percent (keyed (c), applicable (c))} % | {all_fields (c)} | '
                         + ' | '.join (str (c[s] or '') for s in STATUS_ORDER) + ' |')
     summary += ['', f'Fields of the Archicad {version} DevKit; an estimate read from the code, updated {now}.']
     (out_dir / 'field-coverage-summary.md').write_text ('\n'.join (summary) + '\n', encoding='utf-8')
 
-    # The home page's figure and a README badge: https://img.shields.io/endpoint?url=<raw URL of this file>
+    # The home page's figure and a README badge: https://img.shields.io/endpoint?url=<raw URL of this file>. The share
+    # a command can set (key, written), as the field coverage page's headline: a key that only reads is not counted.
     (out_dir / 'field-coverage-badge.json').write_text (json.dumps ({
         'schemaVersion': 1, 'label': 'Field coverage',
-        'message': f'{percent (keyed (total), applicable (total))} % ({keyed (total)}/{applicable (total)})', 'color': '1c5cab',
+        'message': f'{percent (written (total), applicable (total))} % ({written (total)}/{applicable (total)})', 'color': '1c5cab',
     }), encoding='utf-8')
 
     lines = [

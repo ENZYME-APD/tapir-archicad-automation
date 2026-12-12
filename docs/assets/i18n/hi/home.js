@@ -59,7 +59,7 @@
     'JSON commands': 'JSON कमांड',
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Archicad संस्करण, <span data-live-value="archicad-range"></span>',
     'Of the Archicad API': 'Archicad API का',
-    'Of element settings named by a command': 'तत्व सेटिंग्स का, जिन्हें कमांड नाम से लेती है',
+    'Of element settings a command can set': 'तत्व सेटिंग्स का, जिन्हें कमांड सेट कर सकती है',
     'Scripts to install': 'इंस्टॉल करने लायक scripts',
     'Weekly': 'साप्ताहिक',
     'Yearly|Monthly|Biweekly': 'वार्षिक|मासिक|पाक्षिक',

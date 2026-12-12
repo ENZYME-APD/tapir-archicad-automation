@@ -371,6 +371,8 @@ class FieldCoverageTest (unittest.TestCase):
             badge = json.loads ((root / 'out' / 'field-coverage-badge.json').read_text (encoding='utf-8'))
         # The home page reads the share from the start of the message, as it does the API coverage badge's.
         self.assertRegex (badge['message'], r'^\d{1,3} % \(\d+/\d+\)$')
+        # The share a command can set, as the page's headline: a key that only reads is not counted.
+        self.assertIn (f"({total['key, written']}/", badge['message'])
         self.assertEqual (sum (total.values ()), len (ROWS))
         self.assertIn ('API_WallType', summary)
 
