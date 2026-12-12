@@ -31,18 +31,20 @@ bool EndsWithEllipsis (const GS::UniString& menuText)
     return text.EndsWith (GS::UniString ("...")) || text.EndsWith (ellipsis);
 }
 
-// Archicad's own menu commands that open a modal dialog although their text has no ellipsis, in Archicad's menus
-// too. The command table has no flag for a dialog, so these are the ones found by running them (Archicad 29.2 and
-// 30.1, macOS). Edit > Element Settings > Tool Settings is "<Tool> Default Settings" or "<Tool> Selection
-// Settings" while a tool or a selection is current.
+// Archicad's own menu commands that open a modal dialog or alert although their text has no ellipsis, in
+// Archicad's menus too. The command table has no flag for a dialog, so these are the ones found by running them
+// (Archicad 29.2 and 30.1, macOS). Edit > Element Settings > Tool Settings is "<Tool> Default Settings" or
+// "<Tool> Selection Settings" while a tool or a selection is current; Check for inverted elements always ends in
+// an alert with its result.
 bool OpensDialogWithoutEllipsis (const DG::Command& command)
 {
-    enum : ULong { ToolSettings = 797, ProjectPreviewInBIMx = 2828 };
+    enum : ULong { NewMasterLayout = 530, ToolSettings = 797, CheckForInvertedElements = 855, ProjectPreviewInBIMx = 2828 };
     if (command.GetDeveloperId () != 0 || command.GetProductId () != 0) {
         return false;
     }
     const ULong commandId = command.GetCommandId ();
-    return commandId == ToolSettings || commandId == ProjectPreviewInBIMx;
+    return commandId == NewMasterLayout || commandId == ToolSettings || commandId == CheckForInvertedElements ||
+        commandId == ProjectPreviewInBIMx;
 }
 
 bool OpensDialog (const DG::CommandDescriptor& descriptor)
@@ -161,7 +163,7 @@ GS::Optional<GS::UniString> GetAppCommandsCommand::GetRawResponseSchema () const
                         },
                         "opensDialog": {
                             "type": "boolean",
-                            "description": "The command opens a dialog: its menu text ends with an ellipsis, or it is one of Archicad's own commands that open one without, Edit > Element Settings > Tool Settings ('Wall Selection Settings' while a wall is selected) and File > Info > Project Preview & Architect Credits in BIMx. An add-on's command without an ellipsis may open one too. ExecuteAppCommand refuses it, as a modal dialog stops Archicad answering any call until someone closes it. It also refuses File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, and Close Tab while the Floor Plan is current, as its tab is the project window."
+                            "description": "The command opens a dialog: its menu text ends with an ellipsis, or it is one of Archicad's own commands that open one without, Edit > Element Settings > Tool Settings ('Wall Selection Settings' while a wall is selected), Edit > Check for inverted elements (an alert with its result), Document > Layout Book > New Master Layout and File > Info > Project Preview & Architect Credits in BIMx. An add-on's command without an ellipsis may open one too. ExecuteAppCommand refuses it, as a modal dialog stops Archicad answering any call until someone closes it. It also refuses File > New & Reset All, Save, Quit and Close Project, which can ask whether to save, and Close Tab while the Floor Plan is current, as its tab is the project window."
                         }
                     },
                     "additionalProperties": false,
