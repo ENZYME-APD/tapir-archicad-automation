@@ -457,6 +457,14 @@ double GetZPos (const short floorIndex, const double offset, const Stories& stor
 // guess that can land on the wrong floor for a Z value shared by more than one story.
 GS::Pair<short, double> ResolveFloorIndexAndOffset (const GS::ObjectState& parameters, const char* floorIndexFieldName, const double zPos, const Stories& stories);
 GS::UniString GetElementTypeNonLocalizedName (API_ElemTypeID typeID);
+// The same name for an element of type typeID (GetElemTypeId of its header, or the type read from the
+// element), except that an MEP element (API_ExternalElemID with an MEP class ID, Archicad 28 or later)
+// gets its MEP type as GetMEPElements names it ("RigidSegment", "Terminal", ...) instead of "Unknown"
+// (#4036). Defined in CommandBase.cpp.
+GS::UniString GetElementTypeNonLocalizedName (const API_Elem_Head& header, API_ElemTypeID typeID);
+// The MEP type of an MEP element's class ID, as GetMEPElements names it; empty for any other class ID and
+// before Archicad 28. Defined in MEPCommands.cpp.
+GS::UniString GetMEPElementTypeNameOfClassId (const API_Guid& classId);
 
 // Compares an element as it was with the element as read back; answers an empty text when the
 // fields that matter are the same, otherwise the names of those that differ (with both values).
