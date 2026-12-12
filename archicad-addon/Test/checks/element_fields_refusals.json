@@ -1,6 +1,6 @@
 {
   "title": "SetElementFields and the fields Archicad refuses whatever their value (#3054): the library part of a zone (use ChangeLibraryPartOfElements) is refused before Archicad sees it, listed as read-only with the reason; the leader line of a level dimension's note is written and Archicad refuses it, even the value GetElementFields just read, and the error says why; the other fields stay writable",
-  "minTapir": "2.0.2",
+  "minTapir": "2.2.1",
   "minArchicad": "29",
   "steps": [
     {
