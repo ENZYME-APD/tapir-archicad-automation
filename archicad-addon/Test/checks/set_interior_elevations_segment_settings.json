@@ -1,5 +1,5 @@
 {
-  "title": "SetInteriorElevationsDetails writes every setting of an Interior Elevation segment and GetDetailsOfElements reads each back, with two values; the distant area's shadow fill, its pens and uncut surface fill type and the four switches only an Interior Elevation segment has are refused and put back",
+  "title": "SetInteriorElevationsDetails writes every setting of an Interior Elevation segment and GetDetailsOfElements reads each back, with two values; the distant area's shadow fill, its pens and uncut surface fill type the four switches only an Interior Elevation segment has and whether it is active or in drawing mode are refused and put back; a refused change of an Interior Elevation made without a name puts its segment's name and ID back too",
   "minTapir": "2.2.1",
   "requiresEmpty": [
     "InteriorElevation"
@@ -1093,11 +1093,13 @@
         "old_solidOperationsOnZones": "detailsOfElements[0].details.segments[0].settings.solidOperationsOnZones",
         "old_excludeViewBlockingWalls": "detailsOfElements[0].details.segments[0].settings.excludeViewBlockingWalls",
         "old_showCutElements": "detailsOfElements[0].details.segments[0].settings.showCutElements",
-        "old_detectByLimitLinesOnly": "detailsOfElements[0].details.segments[0].settings.detectByLimitLinesOnly"
+        "old_detectByLimitLinesOnly": "detailsOfElements[0].details.segments[0].settings.detectByLimitLinesOnly",
+        "old_isActive": "detailsOfElements[0].details.segments[0].settings.isActive",
+        "old_isInDrawingMode": "detailsOfElements[0].details.segments[0].settings.isInDrawingMode"
       }
     },
     {
-      "id": "the settings Archicad does not keep, each alone: the distant area's shadow fill, its pens and its uncut surface fill type (Archicad keeps the ones of the shadow and PenColor), and the four switches only an Interior Elevation segment has",
+      "id": "the settings Archicad does not keep, each alone: the distant area's shadow fill, its pens and its uncut surface fill type (Archicad keeps the ones of the shadow and PenColor), the four switches and whether the segment is active or in drawing mode only an Interior Elevation segment has",
       "command": "SetInteriorElevationsDetails",
       "creates": false,
       "params": {
@@ -1219,6 +1221,36 @@
                   "segmentIndex": 0,
                   "settings": {
                     "detectByLimitLinesOnly": true
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${ie}"
+            },
+            "details": {
+              "segments": [
+                {
+                  "segmentIndex": 0,
+                  "settings": {
+                    "isActive": false
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${ie}"
+            },
+            "details": {
+              "segments": [
+                {
+                  "segmentIndex": 0,
+                  "settings": {
+                    "isInDrawingMode": true
                   }
                 }
               ]
@@ -1346,6 +1378,36 @@
           "path": "executionResults[7].error.message",
           "contains": "put back as it was",
           "name": "detectByLimitLinesOnly: put back"
+        },
+        {
+          "path": "executionResults[8].success",
+          "eq": false,
+          "name": "isActive: refused, Archicad does not keep it"
+        },
+        {
+          "path": "executionResults[8].error.message",
+          "contains": "isActive",
+          "name": "isActive: the error names it"
+        },
+        {
+          "path": "executionResults[8].error.message",
+          "contains": "put back as it was",
+          "name": "isActive: put back"
+        },
+        {
+          "path": "executionResults[9].success",
+          "eq": false,
+          "name": "isInDrawingMode: refused, Archicad does not keep it"
+        },
+        {
+          "path": "executionResults[9].error.message",
+          "contains": "isInDrawingMode",
+          "name": "isInDrawingMode: the error names it"
+        },
+        {
+          "path": "executionResults[9].error.message",
+          "contains": "put back as it was",
+          "name": "isInDrawingMode: put back"
         }
       ]
     },
@@ -1402,6 +1464,286 @@
           "path": "detailsOfElements[0].details.segments[0].settings.detectByLimitLinesOnly",
           "eq": "${old_detectByLimitLinesOnly}",
           "name": "detectByLimitLinesOnly: as it was"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].settings.isActive",
+          "eq": "${old_isActive}",
+          "name": "isActive: as it was"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].settings.isInDrawingMode",
+          "eq": "${old_isInDrawingMode}",
+          "name": "isInDrawingMode: as it was"
+        }
+      ]
+    },
+    {
+      "id": "an interior elevation made without a name or ID (Archicad names its segment itself)",
+      "command": "CreateInteriorElevations",
+      "params": {
+        "interiorElevationsData": [
+          {
+            "nodeCoordinates": [
+              {
+                "x": 1770.0,
+                "y": 1684.0
+              },
+              {
+                "x": 1776.0,
+                "y": 1684.0
+              }
+            ],
+            "depth": 2.0,
+            "floorIndex": 0
+          }
+        ]
+      },
+      "save": {
+        "ieU": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "unnamed interior elevation created"
+        }
+      ],
+      "stopOnFail": true
+    },
+    {
+      "id": "unnamed: one segment",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${ieU}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments",
+          "len": 1,
+          "name": "unnamed: one segment"
+        }
+      ]
+    },
+    {
+      "id": "unnamed: continuous false (a segmented line with only the end piece shown, then a continuous one)",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": {
+        "interiorElevationsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${ieU}"
+            },
+            "details": {
+              "segments": [
+                {
+                  "segmentIndex": 0,
+                  "settings": {
+                    "continuous": false
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "unnamed: continuous false kept"
+        }
+      ]
+    },
+    {
+      "id": "unnamed: showLineAtBeginning false (a segmented line with only the end piece shown, then a continuous one)",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": {
+        "interiorElevationsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${ieU}"
+            },
+            "details": {
+              "segments": [
+                {
+                  "segmentIndex": 0,
+                  "settings": {
+                    "showLineAtBeginning": false
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "unnamed: showLineAtBeginning false kept"
+        }
+      ]
+    },
+    {
+      "id": "unnamed: showLineAtMiddle false (a segmented line with only the end piece shown, then a continuous one)",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": {
+        "interiorElevationsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${ieU}"
+            },
+            "details": {
+              "segments": [
+                {
+                  "segmentIndex": 0,
+                  "settings": {
+                    "showLineAtMiddle": false
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "unnamed: showLineAtMiddle false kept"
+        }
+      ]
+    },
+    {
+      "id": "unnamed: continuous true (a segmented line with only the end piece shown, then a continuous one)",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": {
+        "interiorElevationsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${ieU}"
+            },
+            "details": {
+              "segments": [
+                {
+                  "segmentIndex": 0,
+                  "settings": {
+                    "continuous": true
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "unnamed: continuous true kept"
+        }
+      ]
+    },
+    {
+      "id": "unnamed: its segment's name and ID before the refused change",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${ieU}"
+            }
+          }
+        ]
+      },
+      "save": {
+        "uName": "detailsOfElements[0].details.segments[0].name",
+        "uId": "detailsOfElements[0].details.segments[0].idStr"
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments",
+          "len": 1,
+          "name": "unnamed: one segment"
+        }
+      ]
+    },
+    {
+      "id": "unnamed: a refused change (the end piece cannot be hidden when no other piece is shown)",
+      "command": "SetInteriorElevationsDetails",
+      "creates": false,
+      "params": {
+        "interiorElevationsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${ieU}"
+            },
+            "details": {
+              "segments": [
+                {
+                  "segmentIndex": 0,
+                  "settings": {
+                    "showLineAtEnd": false
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "unnamed: refused"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "put back as it was",
+          "name": "unnamed: put back as it was"
+        }
+      ]
+    },
+    {
+      "id": "unnamed: the segment's name and ID as before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${ieU}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.segments[0].name",
+          "eq": "${uName}",
+          "name": "unnamed: segment 0's name as before"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].idStr",
+          "eq": "${uId}",
+          "name": "unnamed: segment 0's ID as before"
+        },
+        {
+          "path": "detailsOfElements[0].details.segments[0].settings.showLineAtEnd",
+          "eq": true,
+          "name": "unnamed: end piece shown as before"
         }
       ]
     }

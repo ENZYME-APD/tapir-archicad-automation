@@ -43614,6 +43614,8 @@
             "boundaryDisplayMode": { "type": "string", "enum": ["UncutContours", "NoContours", "OverrideContours"], "description": "Boundary contour display mode." },
             "boundaryPenIndex": { "type": "integer", "description": "Boundary contour pen index." },
             "boundaryLineTypeId": { "$ref": "#/AttributeId", "description": "Line type attribute of the boundary contour." },
+            "isActive": { "type": "boolean", "description": "Whether the segment is turned off or active (API_SectionSegment::active). Archicad keeps no value written through the API: the item fails and the element is put back." },
+            "isInDrawingMode": { "type": "boolean", "description": "Whether the section is in drawing mode (API_SectionSegment::drawingModeON). Archicad keeps no value written through the API (intendedPlanConnectivity Drawing makes a static drawing): the item fails and the element is put back." },
             "showOnStories": { "type": "string", "enum": ["All", "OneStory", "InRange", "PartRange"], "description": "Which stories to show the cut plane on." },
             "storyToShowOn": { "type": "integer", "description": "Story index to show the cut plane on, if showOnStories is 'OneStory'." },
             "markerShowType": { "type": "string", "enum": ["MiddleMarker", "WingMarkers"], "description": "Show side (wing) markers or a single middle marker." },
@@ -44023,7 +44025,7 @@
             },
             "isActive": {
                 "type": "boolean",
-                "description": "Read-only: whether the segment is turned off or active."
+                "description": "Whether the segment is turned off or active. SetSectionsAndElevationsDetails and SetInteriorElevationsDetails refuse a change of it, which Archicad does not keep."
             },
             "isSourceMarker": {
                 "type": "boolean",
@@ -44031,7 +44033,7 @@
             },
             "isInDrawingMode": {
                 "type": "boolean",
-                "description": "Read-only: whether the section is in drawing mode."
+                "description": "Whether the section is in drawing mode. SetSectionsAndElevationsDetails and SetInteriorElevationsDetails refuse a change of it, which Archicad does not keep."
             },
             "beginMarkerElementId": {
                 "$ref": "#/ElementIdArrayItem",

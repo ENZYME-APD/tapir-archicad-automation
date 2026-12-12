@@ -207,7 +207,7 @@
       ]
     },
     {
-      "id": "refused before anything is written: a link to a view by an element's guid (Archicad 30 quit on it) and a link to a drawing, which is not taken",
+      "id": "refused before anything is written: a link to a view by an element's guid (Archicad quit on 30 INT on it) and a link to a drawing, which is not taken",
       "command": "SetSectionsAndElevationsDetails",
       "creates": false,
       "params": {

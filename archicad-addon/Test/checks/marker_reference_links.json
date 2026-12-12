@@ -1409,7 +1409,7 @@
       ]
     },
     {
-      "id": "a target that is not a viewpoint or a view is refused before anything is written (Archicad 30 quit on a link to a view by an element's guid)",
+      "id": "a target that is not a viewpoint or a view is refused before anything is written (Archicad quit on 30 INT on a link to a view by an element's guid)",
       "command": "SetSectionsAndElevationsDetails",
       "creates": false,
       "params": {

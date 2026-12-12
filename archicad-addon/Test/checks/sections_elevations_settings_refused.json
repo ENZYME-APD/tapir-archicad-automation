@@ -1,5 +1,5 @@
 {
-  "title": "SetSectionsAndElevationsDetails refuses the shadow fill, its pens and the uncut surface fill type of a Section's and an Elevation's marked distant area, which Archicad does not keep (it keeps the shadow's), puts the element back and reads it back; the Interior Elevation segment switches are refused for them",
+  "title": "SetSectionsAndElevationsDetails refuses the shadow fill, its pens and the uncut surface fill type of a Section's and an Elevation's marked distant area (Archicad keeps the shadow's) and whether its segment is active or in drawing mode, which Archicad does not keep, puts the element back and reads it back; the Interior Elevation segment switches are refused for them",
   "minTapir": "2.2.1",
   "requiresEmpty": [
     "CutPlane"
@@ -179,7 +179,11 @@
         "e_distantAreaShadowFillId": "detailsOfElements[1].distantAreaShadowFillId.guid",
         "e_distantAreaShadowFillPenIndex": "detailsOfElements[1].distantAreaShadowFillPenIndex",
         "e_distantAreaShadowFillBackgroundPenIndex": "detailsOfElements[1].distantAreaShadowFillBackgroundPenIndex",
-        "e_distantAreaUncutSurfaceFillType": "detailsOfElements[1].distantAreaUncutSurfaceFillType"
+        "e_distantAreaUncutSurfaceFillType": "detailsOfElements[1].distantAreaUncutSurfaceFillType",
+        "s_isActive": "detailsOfElements[0].isActive",
+        "s_isInDrawingMode": "detailsOfElements[0].isInDrawingMode",
+        "e_isActive": "detailsOfElements[1].isActive",
+        "e_isInDrawingMode": "detailsOfElements[1].isInDrawingMode"
       },
       "expect": [
         {
@@ -195,7 +199,7 @@
       ]
     },
     {
-      "id": "the distant area's shadow fill, its pens and its uncut surface fill type, each alone (written with ACAPI_Element_Change, then ACAPI_Element_ChangeParameters, and read back)",
+      "id": "the distant area's shadow fill, its pens and its uncut surface fill type, each alone (written with ACAPI_Element_Change, then ACAPI_Element_ChangeParameters, and read back); whether the segment is active or in drawing mode, each alone",
       "command": "SetSectionsAndElevationsDetails",
       "creates": false,
       "params": {
@@ -266,6 +270,38 @@
             },
             "details": {
               "distantAreaUncutSurfaceFillType": "MaterialColorNonShaded"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${s}"
+            },
+            "details": {
+              "isActive": false
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${s}"
+            },
+            "details": {
+              "isInDrawingMode": true
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${e}"
+            },
+            "details": {
+              "isActive": false
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${e}"
+            },
+            "details": {
+              "isInDrawingMode": true
             }
           }
         ]
@@ -390,6 +426,66 @@
           "path": "executionResults[7].error.message",
           "contains": "put back as it was",
           "name": "elevation: distantAreaUncutSurfaceFillType: put back"
+        },
+        {
+          "path": "executionResults[8].success",
+          "eq": false,
+          "name": "section: isActive refused, Archicad does not keep it"
+        },
+        {
+          "path": "executionResults[8].error.message",
+          "contains": "isActive",
+          "name": "section: isActive: the error names it"
+        },
+        {
+          "path": "executionResults[8].error.message",
+          "contains": "put back as it was",
+          "name": "section: isActive: put back"
+        },
+        {
+          "path": "executionResults[9].success",
+          "eq": false,
+          "name": "section: isInDrawingMode refused, Archicad does not keep it"
+        },
+        {
+          "path": "executionResults[9].error.message",
+          "contains": "isInDrawingMode",
+          "name": "section: isInDrawingMode: the error names it"
+        },
+        {
+          "path": "executionResults[9].error.message",
+          "contains": "put back as it was",
+          "name": "section: isInDrawingMode: put back"
+        },
+        {
+          "path": "executionResults[10].success",
+          "eq": false,
+          "name": "elevation: isActive refused, Archicad does not keep it"
+        },
+        {
+          "path": "executionResults[10].error.message",
+          "contains": "isActive",
+          "name": "elevation: isActive: the error names it"
+        },
+        {
+          "path": "executionResults[10].error.message",
+          "contains": "put back as it was",
+          "name": "elevation: isActive: put back"
+        },
+        {
+          "path": "executionResults[11].success",
+          "eq": false,
+          "name": "elevation: isInDrawingMode refused, Archicad does not keep it"
+        },
+        {
+          "path": "executionResults[11].error.message",
+          "contains": "isInDrawingMode",
+          "name": "elevation: isInDrawingMode: the error names it"
+        },
+        {
+          "path": "executionResults[11].error.message",
+          "contains": "put back as it was",
+          "name": "elevation: isInDrawingMode: put back"
         }
       ]
     },
@@ -451,6 +547,26 @@
           "path": "detailsOfElements[1].distantAreaUncutSurfaceFillType",
           "eq": "${e_distantAreaUncutSurfaceFillType}",
           "name": "elevation: distantAreaUncutSurfaceFillType as it was"
+        },
+        {
+          "path": "detailsOfElements[0].isActive",
+          "eq": "${s_isActive}",
+          "name": "section: isActive as it was"
+        },
+        {
+          "path": "detailsOfElements[0].isInDrawingMode",
+          "eq": "${s_isInDrawingMode}",
+          "name": "section: isInDrawingMode as it was"
+        },
+        {
+          "path": "detailsOfElements[1].isActive",
+          "eq": "${e_isActive}",
+          "name": "elevation: isActive as it was"
+        },
+        {
+          "path": "detailsOfElements[1].isInDrawingMode",
+          "eq": "${e_isInDrawingMode}",
+          "name": "elevation: isInDrawingMode as it was"
         }
       ]
     },

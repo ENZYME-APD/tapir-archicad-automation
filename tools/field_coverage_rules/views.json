@@ -212,7 +212,7 @@
             "reason": "Archicad keeps no shadow fill, shadow pens or uncut surface fill type of the marked distant area of its own: written, they read back the shadow fill and pen of the segment, background pen 0 and PenColor",
             "limits": "Set the shadow fill, its pens or the uncut surface fill type of the marked distant area of a Section, an Elevation or an Interior Elevation",
             "check": {
-                "file": "sections_elevations_distant_area_fill_refused.json",
+                "file": "sections_elevations_settings_refused.json",
                 "row": "section: distantAreaShadowFillId refused, Archicad does not keep it"
             },
             "note": "Archicad 30 INT: ACAPI_Element_Change and ACAPI_Element_ChangeParameters (Section, Elevation) and ACAPI_Element_ChangeParameters (Interior Elevation segment) with their mask bits read back the old values; Archicad 27: ACAPI_Element_CreateExt and ACAPI_Element_Change mirrored shadFill, shadFillPen, shadFillBGPen and PenColor."
@@ -228,7 +228,7 @@
             "reason": "Archicad keeps no shadow fill, shadow pens or uncut surface fill type of the marked distant area of its own: written, they read back the shadow fill and pen of the segment, background pen 0 and PenColor",
             "limits": "Set the shadow fill, its pens or the uncut surface fill type of the marked distant area of a Section, an Elevation or an Interior Elevation",
             "check": {
-                "file": "sections_elevations_distant_area_fill_refused.json",
+                "file": "sections_elevations_settings_refused.json",
                 "row": "elevation: distantAreaShadowFillId refused, Archicad does not keep it"
             },
             "note": "Archicad 30 INT: ACAPI_Element_Change and ACAPI_Element_ChangeParameters (Section, Elevation) and ACAPI_Element_ChangeParameters (Interior Elevation segment) with their mask bits read back the old values; Archicad 27: ACAPI_Element_CreateExt and ACAPI_Element_Change mirrored shadFill, shadFillPen, shadFillBGPen and PenColor."
@@ -273,7 +273,7 @@
             "reason": "Archicad keeps no link of a marker to a view written through its API: the marker reads back a link to a viewpoint, and is put back",
             "limits": "Link the marker of an existing Section, Elevation, Detail or Worksheet to a view or a drawing (its Marker Reference)",
             "check": {
-                "file": "sections_marker_reference_links.json",
+                "file": "marker_reference_links.json",
                 "row": "section: a link to a view is refused"
             },
             "note": "Archicad 30 INT: ACAPI_Element_Change, then ACAPI_Element_ChangeParameters, with sourceMarker, customMarker, referringLevel (ReferredToView) and referredView (a View Map item) and their mask bits, read back referringLevel ReferredToViewPoint; Archicad 28 and 30 (#3672)."
@@ -286,7 +286,7 @@
             "reason": "Archicad keeps no link of a marker to a view written through its API: the marker reads back a link to a viewpoint, and is put back",
             "limits": "Link the marker of an existing Section, Elevation, Detail or Worksheet to a view or a drawing (its Marker Reference)",
             "check": {
-                "file": "sections_marker_reference_links.json",
+                "file": "marker_reference_links.json",
                 "row": "elevation: a link to a view is refused"
             },
             "note": "Archicad 30 INT: ACAPI_Element_Change, then ACAPI_Element_ChangeParameters, with sourceMarker, customMarker, referringLevel (ReferredToView) and referredView (a View Map item) and their mask bits, read back referringLevel ReferredToViewPoint; Archicad 28 and 30 (#3672)."
@@ -299,7 +299,7 @@
             "reason": "Archicad keeps no link of a marker to a view written through its API: the marker reads back a link to a viewpoint, and is put back",
             "limits": "Link the marker of an existing Section, Elevation, Detail or Worksheet to a view or a drawing (its Marker Reference)",
             "check": {
-                "file": "sections_marker_reference_links.json",
+                "file": "marker_reference_links.json",
                 "row": "detail marker: a link to a view is refused"
             },
             "note": "Archicad 30 INT: ACAPI_Element_Change, then ACAPI_Element_ChangeParameters, with sourceMarker, customMarker, referringLevel (ReferredToView) and referredView (a View Map item) and their mask bits, read back referringLevel ReferredToViewPoint; Archicad 28 and 30 (#3672)."
@@ -312,10 +312,52 @@
             "reason": "Archicad keeps no link of a marker to a view written through its API: the marker reads back a link to a viewpoint, and is put back",
             "limits": "Link the marker of an existing Section, Elevation, Detail or Worksheet to a view or a drawing (its Marker Reference)",
             "check": {
-                "file": "sections_marker_reference_links.json",
+                "file": "marker_reference_links.json",
                 "row": "worksheet marker: a link to a view is refused"
             },
             "note": "Archicad 30 INT: ACAPI_Element_Change, then ACAPI_Element_ChangeParameters, with sourceMarker, customMarker, referringLevel (ReferredToView) and referredView (a View Map item) and their mask bits, read back referringLevel ReferredToViewPoint; Archicad 28 and 30 (#3672)."
+        },
+        {
+            "struct": "API_CutPlaneType",
+            "paths": [
+                "segment.active",
+                "segment.drawingModeON"
+            ],
+            "reason": "Archicad keeps neither whether a segment is turned off nor whether it is in drawing mode written through its API: they read back true and false",
+            "limits": "Turn a segment of a Section, an Elevation or an Interior Elevation off, or put it in drawing mode",
+            "check": {
+                "file": "sections_elevations_settings_refused.json",
+                "row": "section: isActive refused, Archicad does not keep it"
+            },
+            "note": "Archicad 30 INT: ACAPI_Element_Change, then ACAPI_Element_ChangeParameters (Section, Elevation) and ACAPI_Element_ChangeParameters (Interior Elevation segment), each with its mask bit, read back the old values; intendedPlanConnectivity Drawing (kept) leaves drawingModeON false."
+        },
+        {
+            "struct": "API_ElevationType",
+            "paths": [
+                "segment.active",
+                "segment.drawingModeON"
+            ],
+            "reason": "Archicad keeps neither whether a segment is turned off nor whether it is in drawing mode written through its API: they read back true and false",
+            "limits": "Turn a segment of a Section, an Elevation or an Interior Elevation off, or put it in drawing mode",
+            "check": {
+                "file": "sections_elevations_settings_refused.json",
+                "row": "elevation: isActive refused, Archicad does not keep it"
+            },
+            "note": "Archicad 30 INT: ACAPI_Element_Change, then ACAPI_Element_ChangeParameters (Section, Elevation) and ACAPI_Element_ChangeParameters (Interior Elevation segment), each with its mask bit, read back the old values; intendedPlanConnectivity Drawing (kept) leaves drawingModeON false."
+        },
+        {
+            "struct": "API_InteriorElevationType",
+            "paths": [
+                "segment.active",
+                "segment.drawingModeON"
+            ],
+            "reason": "Archicad keeps neither whether a segment is turned off nor whether it is in drawing mode written through its API: they read back true and false",
+            "limits": "Turn a segment of a Section, an Elevation or an Interior Elevation off, or put it in drawing mode",
+            "check": {
+                "file": "set_interior_elevations_segment_settings.json",
+                "row": "isActive: refused, Archicad does not keep it"
+            },
+            "note": "Archicad 30 INT: ACAPI_Element_Change, then ACAPI_Element_ChangeParameters (Section, Elevation) and ACAPI_Element_ChangeParameters (Interior Elevation segment), each with its mask bit, read back the old values; intendedPlanConnectivity Drawing (kept) leaves drawingModeON false."
         }
     ]
 }

@@ -28549,7 +28549,7 @@ static GS::ObjectState CreateSectionMarkerReference (const API_CutPlaneType& cut
 }
 
 // Checks the target of a link of a marker (markerReference.referredId) before it is written: Archicad
-// 30 quit when a Section marker was linked to a View by the guid of an element. A viewpoint is a
+// (30 INT) quit when a Section marker was linked to a View by the guid of an element. A viewpoint is a
 // viewpoint item of the Project Map, a view an item of the View Map. A link to a Drawing is not
 // taken: it was never written and read back (no check places a Drawing on a layout for it).
 static GS::Optional<GS::UniString> CheckMarkerLinkTarget (API_ReferringLevel level, const API_Guid& guid)
@@ -28654,8 +28654,8 @@ static GS::Optional<GS::UniString> ApplySectionMarkerReference (const GS::Object
             return {};
         }
         // The link is written (ACAPI_Element_Change, then ACAPI_Element_ChangeParameters) and read
-        // back; what Archicad does not keep fails the item, and the marker is put back. Archicad 30
-        // keeps a link of an unlinked or a linked marker to a viewpoint, and neither a link to a view
+        // back; what Archicad does not keep fails the item, and the marker is put back. Tested on
+        // 30 INT: kept a link of an unlinked or a linked marker to a viewpoint, and neither a link to a view
         // (it reads back a link to a viewpoint without one) nor any link of a source marker (#3672).
         const GS::Optional<GS::UniString> targetError = CheckMarkerLinkTarget (level.Get (), guid);
         if (targetError.HasValue ()) {
@@ -29217,6 +29217,15 @@ static GS::Optional<GS::UniString> ApplySectionSegmentSettableDetails (const GS:
             }
             if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, boundaryLineType);
         }
+    }
+    // Whether the segment is turned off or active, and whether a Section is in drawing mode (the
+    // DevKit: active "Turned off or active.", drawingModeON "Section is in drawing mode."). Tested on 30
+    // INT: neither is kept (read back, refused and put back like the other settings).
+    if (details.Get ("isActive", seg.active)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, active);
+    }
+    if (details.Get ("isInDrawingMode", seg.drawingModeON)) {
+        if (mask != nullptr) ACAPI_ELEMENT_MASK_SET (*mask, API_SectionSegment, drawingModeON);
     }
     if (details.Get ("intendedPlanConnectivity", strVal)) {
         seg.intPlanConn = StringToPlanConn (strVal);
@@ -30585,6 +30594,8 @@ static GS::UniString GetSectionLineFlagsNotKept (const GS::ObjectState& details,
     check ("storyHandleMarkerBold", (seg.shMarkerFaceBits & APIFace_Bold) != 0);
     check ("storyHandleMarkerItalic", (seg.shMarkerFaceBits & APIFace_Italic) != 0);
     check ("storyHandleMarkerUnderline", (seg.shMarkerFaceBits & APIFace_Underline) != 0);
+    check ("isActive", seg.active);
+    check ("isInDrawingMode", seg.drawingModeON);
     double lineLength = 0.0;
     if (details.Get ("lineLength", lineLength) && std::abs (lineLength - seg.lineLength) > 1e-6) {
         notKept += GS::UniString (notKept.IsEmpty () ? " " : ", ") + GS::UniString::Printf ("lineLength (stored %g)", seg.lineLength);
@@ -30905,6 +30916,8 @@ static const std::vector<SectionSegmentSetting>& SectionSegmentSettings ()
         { offsetof (API_SectionSegment, boundaryPen), sizeof (API_SectionSegment::boundaryPen), "boundaryPenIndex" },
         { offsetof (API_SectionSegment, boundaryLineType), sizeof (API_SectionSegment::boundaryLineType), "boundaryLineTypeId" },
         { offsetof (API_SectionSegment, intPlanConn), sizeof (API_SectionSegment::intPlanConn), "intendedPlanConnectivity" },
+        { offsetof (API_SectionSegment, active), sizeof (API_SectionSegment::active), "isActive" },
+        { offsetof (API_SectionSegment, drawingModeON), sizeof (API_SectionSegment::drawingModeON), "isInDrawingMode" },
         { offsetof (API_SectionSegment, solidOperationsOnZones), sizeof (API_SectionSegment::solidOperationsOnZones), "solidOperationsOnZones" },
         { offsetof (API_SectionSegment, exclBlockWalls), sizeof (API_SectionSegment::exclBlockWalls), "excludeViewBlockingWalls" },
         { offsetof (API_SectionSegment, showCutElements), sizeof (API_SectionSegment::showCutElements), "showCutElements" },
@@ -31108,6 +31121,15 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
             }
             // The bytes of a segment that the change asks to change, and the mask of every segment field it writes.
             std::vector<bool> changedBytes (sizeof (API_SectionSegment), false);
+            // The names and IDs are compared only when a change asks for one: an automatic name or
+            // ID (an Interior Elevation made without them) read back during the command can differ
+            // from the one Archicad keeps (tested on 30 INT: after a refused change it read back
+            // another one, while GetDetailsOfElements afterwards gives the one from before).
+            bool textsAsked = false;
+            for (const auto& entry : segmentMasks) {
+                textsAsked = textsAsked || ACAPI_ELEMENT_MASK_CHECK (entry.second, API_SectionSegment, cutPlName) ||
+                    ACAPI_ELEMENT_MASK_CHECK (entry.second, API_SectionSegment, cutPlIdStr);
+            }
             API_SectionSegment segmentMaskUnion = {};
             for (const auto& entry : segmentMasks) {
                 MarkChangedSegmentBytes (originalMemo.intElevSegments[entry.first], memo.intElevSegments[entry.first], changedBytes);
@@ -31170,7 +31192,7 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
                         const API_SectionSegment& got = storedMemo.intElevSegments[i];
                         const auto asked = segmentMasks.find (static_cast<Int32> (i));
                         if (asked == segmentMasks.end ()) {
-                            const GS::UniString changed = DescribeSegmentChange (originalMemo.intElevSegments[i], got, changedBytes);
+                            const GS::UniString changed = DescribeSegmentChange (originalMemo.intElevSegments[i], got, changedBytes, textsAsked);
                             if (!changed.IsEmpty ()) {
                                 otherSegmentsChanged.Push (GS::UniString::Printf ("segment %d (%T)", static_cast<int> (i), changed.ToPrintf ()));
                             }
@@ -31242,31 +31264,41 @@ GS::ObjectState SetInteriorElevationsDetailsCommand::Execute (const GS::ObjectSt
                 }
                 GS::Array<GS::UniString> differ;
                 for (GSSize i = 0; i < CountSegments (before); ++i) {
-                    const GS::UniString changed = DescribeSegmentChange (before.intElevSegments[i], after.intElevSegments[i], changedBytes);
+                    const GS::UniString changed = DescribeSegmentChange (before.intElevSegments[i], after.intElevSegments[i], changedBytes, textsAsked);
                     if (!changed.IsEmpty ()) {
                         differ.Push (GS::UniString::Printf ("segment %d (%T)", static_cast<int> (i), changed.ToPrintf ()));
                     }
                 }
                 return JoinTexts (differ);
             };
-            GS::UniString notPutBack = PutElementBack (restoreFrom, restoreMask, &originalMemo, APIMemoMask_SectionSegments, compareElement, compareSegments);
-            if (!notPutBack.IsEmpty ()) {
-                // Put back the way the change was written, with ACAPI_Element_ChangeParameters.
+            // Put back the way the change was written first, with ACAPI_Element_ChangeParameters:
+            // PutElementBack writes the segments of the memo with ACAPI_Element_Change, and an
+            // Interior Elevation made without a name read back another name and ID of segment 0
+            // after that (tested on 30 INT), which ACAPI_Element_ChangeParameters then could not
+            // put back. PutElementBack stays the way when ACAPI_Element_ChangeParameters does not
+            // put it back.
+            const auto putBackByParameters = [&] () -> GS::UniString {
                 API_Element again = restoreFrom;
-                if (ACAPI_Element_ChangeParameters ({ again.header.guid }, &again, nullptr, &restoreMask) == NoError) {
-                    API_Element back = {};
-                    back.header.guid = original.header.guid;
-                    API_ElementMemo memoBack = {};
-                    const GS::OnExit memoBackGuard ([&memoBack] () { ACAPI_DisposeElemMemoHdls (&memoBack); });
-                    if (ACAPI_Element_Get (&back) == NoError && ACAPI_Element_GetMemo (back.header.guid, &memoBack, APIMemoMask_SectionSegments) == NoError) {
-                        GS::UniString differs = compareElement (original, back);
-                        const GS::UniString segmentsDiffer = compareSegments (originalMemo, memoBack);
-                        if (!segmentsDiffer.IsEmpty ()) {
-                            differs += (differs.IsEmpty () ? "" : ", ") + segmentsDiffer;
-                        }
-                        notPutBack = differs.IsEmpty () ? GS::UniString () : "it read back different from before after it was put back (" + differs + ")";
-                    }
+                if (ACAPI_Element_ChangeParameters ({ again.header.guid }, &again, nullptr, &restoreMask) != NoError) {
+                    return GS::UniString ("Archicad refused to put it back");
                 }
+                API_Element back = {};
+                back.header.guid = original.header.guid;
+                API_ElementMemo memoBack = {};
+                const GS::OnExit memoBackGuard ([&memoBack] () { ACAPI_DisposeElemMemoHdls (&memoBack); });
+                if (ACAPI_Element_Get (&back) != NoError || ACAPI_Element_GetMemo (back.header.guid, &memoBack, APIMemoMask_SectionSegments) != NoError) {
+                    return GS::UniString ("it could not be read back after it was put back");
+                }
+                GS::UniString differs = compareElement (original, back);
+                const GS::UniString segmentsDiffer = compareSegments (originalMemo, memoBack);
+                if (!segmentsDiffer.IsEmpty ()) {
+                    differs += (differs.IsEmpty () ? "" : ", ") + segmentsDiffer;
+                }
+                return differs.IsEmpty () ? GS::UniString () : "it read back different from before after it was put back (" + differs + ")";
+            };
+            GS::UniString notPutBack = putBackByParameters ();
+            if (!notPutBack.IsEmpty ()) {
+                notPutBack = PutElementBack (restoreFrom, restoreMask, &originalMemo, APIMemoMask_SectionSegments, compareElement, compareSegments);
             }
             message += notPutBack.IsEmpty ()
                 ? GS::UniString (" The interior elevation was put back as it was.")
