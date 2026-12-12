@@ -40,13 +40,13 @@ union API_Element {
 '''
 
 
-def table (rows):
+def table (rows, union_members=None):
     lines = ['#if defined (ServerMainVers_3000) && !defined (ServerMainVers_3100)', 'namespace ElementFields {']
     for struct, path, read_only in rows:
         lines.append (f'    {{ "{path}", TF_OFF ({struct}, {path}), TF_SIZE ({struct}, {path}), FieldKind::Real, '
                       f'{"true" if read_only else "false"}, nullptr, 0, {{  }} }},')
-    for struct, member in (('API_WallType', 'wall'), ('API_DoorType', 'door'), ('API_RoofType', 'roof'),
-                           ('API_ShellType', 'shell'), ('API_StairType', 'stair')):
+    for struct, member in union_members or (('API_WallType', 'wall'), ('API_DoorType', 'door'), ('API_RoofType', 'roof'),
+                                            ('API_ShellType', 'shell'), ('API_StairType', 'stair')):
         lines.append (f'        case X: {{ static const FieldTable table = {{ "{struct}", "{member}", F, 1 }}; return &table; }}')
     lines += ['}', '#else', '#endif']
     return '\n'.join (lines)
@@ -64,8 +64,103 @@ ROWS = [
     ('API_StairType', 'width', False),
 ]
 
+# A railing holds its default node, and the node its rail end models; all three are element structs of their own.
+RAILING_HEADER = '''
+struct API_RailingRailEndType { API_Guid symbID; short type; double arcAngle; };
+struct API_RailingNodeType { API_RailingRailEndType defRailEnd; API_RailingRailEndType defHandrailEnd[2]; double elevation; };
+struct API_RailingType { API_RailingNodeType defNode; double height; };
+union API_Element {
+    API_Elem_Head header;
+    API_RailingType railing;
+    API_RailingNodeType railingNode;
+    API_RailingRailEndType railingRailEnd;
+};
+'''
+RAILING_MEMBERS = (('API_RailingType', 'railing'), ('API_RailingNodeType', 'railingNode'), ('API_RailingRailEndType', 'railingRailEnd'))
+RAILING_ROWS = [(struct, path, False) for struct, paths in (
+    ('API_RailingType', ['defNode.defRailEnd.type', 'defNode.defRailEnd.arcAngle', 'defNode.defHandrailEnd[0].type',
+                         'defNode.defHandrailEnd[1].type', 'defNode.defHandrailEnd[0].arcAngle', 'defNode.elevation', 'height']),
+    ('API_RailingNodeType', ['defRailEnd.type', 'defRailEnd.arcAngle', 'defHandrailEnd[0].type', 'defHandrailEnd[0].arcAngle', 'elevation']),
+    ('API_RailingRailEndType', ['type', 'arcAngle'])) for path in paths]
+
 
 class FieldCoverageTest (unittest.TestCase):
+
+    def run_railing (self, source):
+        with tempfile.TemporaryDirectory () as tmp:
+            root = pathlib.Path (tmp)
+            (root / 'Support' / 'Inc').mkdir (parents=True)
+            (root / 'Support' / 'Inc' / 'APIdefs_Elements.h').write_text (RAILING_HEADER, encoding='utf-8')
+            sources = root / 'Sources'
+            sources.mkdir ()
+            (sources / 'ElementFieldTable.cpp').write_text (table (RAILING_ROWS, RAILING_MEMBERS), encoding='utf-8')
+            (sources / 'Commands.cpp').write_text (textwrap.dedent (source), encoding='utf-8')
+            types = fc.build (root / 'Support', sources, 30)
+        return {(t['struct'], f['path']): f['status'] for t in types for f in t['fields']}
+
+    def test_a_model_handed_on_by_a_helper_credits_only_the_member_passed_and_what_the_helper_names (self):
+        # ApplyNode gets the railing's defNode, and hands its helper defHandrailEnd[i] only: the helper writes type,
+        # so defNode.defHandrailEnd[*].type is written, through the railing and through a node. Its arcAngle, which
+        # the helper does not name, and defRailEnd, which no call passes, stay generic only.
+        status = self.run_railing ('''
+            void ApplyRailEnd (API_RailingRailEndType& railEnd, API_RailingRailEndType& mask, short type)
+            {
+                railEnd.type = type;
+                MaskWholeMember (mask.type);
+            }
+            void ApplyNode (API_RailingNodeType& node, API_RailingNodeType& mask, short type)
+            {
+                for (UIndex i = 0; i < 2; ++i)
+                    ApplyRailEnd (node.defHandrailEnd[i], mask.defHandrailEnd[i], type);
+            }
+            void Modify (API_Element& element, API_Element& mask)
+            {
+                ApplyNode (element.railing.defNode, mask.railing.defNode, 2);
+            }
+            ''')
+        for struct, prefix in (('API_RailingType', 'defNode.'), ('API_RailingNodeType', '')):
+            self.assertEqual (status[(struct, prefix + 'defHandrailEnd[0].type')], 'key, written')
+            self.assertEqual (status[(struct, prefix + 'defHandrailEnd[0].arcAngle')], 'generic only')
+            self.assertEqual (status[(struct, prefix + 'defRailEnd.type')], 'generic only')
+            self.assertEqual (status[(struct, prefix + 'defRailEnd.arcAngle')], 'generic only')
+        self.assertEqual (status[('API_RailingType', 'defNode.defHandrailEnd[1].type')], 'key, written')
+        self.assertEqual (status[('API_RailingRailEndType', 'type')], 'key, written')
+
+    def test_a_helper_of_a_model_type_credits_no_owner_that_no_call_hands_it (self):
+        # The helper takes a rail end model, but no code hands it a node's or a railing's: only the rail end
+        # element's own fields count, never every struct holding that type. A copy hands over nothing either.
+        status = self.run_railing ('''
+            void ApplyRailEnd (API_RailingRailEndType& railEnd, short type)
+            {
+                railEnd.type = type;
+            }
+            void Modify (API_Element& element, const API_RailingNodeType& node)
+            {
+                ApplyRailEnd (element.railingRailEnd, 1);
+                API_RailingRailEndType copy = node.defRailEnd;
+                ApplyRailEnd (Copied (node.defRailEnd), 1);
+            }
+            ''')
+        self.assertEqual (status[('API_RailingRailEndType', 'type')], 'key, written')
+        self.assertEqual (status[('API_RailingNodeType', 'defRailEnd.type')], 'generic only')
+        self.assertEqual (status[('API_RailingType', 'defNode.defRailEnd.type')], 'generic only')
+        self.assertEqual (status[('API_RailingType', 'defNode.defHandrailEnd[0].type')], 'generic only')
+
+    def test_a_range_for_over_a_member_hands_each_model_on (self):
+        status = self.run_railing ('''
+            static void AddRailEnd (Os& os, const API_RailingRailEndType& railEnd)
+            {
+                os.Add ("arcAngle", railEnd.arcAngle);
+            }
+            static void AddNode (Os& os, const API_RailingNodeType& node)
+            {
+                for (const API_RailingRailEndType& handrailEnd : node.defHandrailEnd)
+                    AddRailEnd (os, handrailEnd);
+            }
+            ''')
+        self.assertEqual (status[('API_RailingNodeType', 'defHandrailEnd[0].arcAngle')], 'key, read')
+        self.assertEqual (status[('API_RailingNodeType', 'defHandrailEnd[0].type')], 'generic only')
+        self.assertEqual (status[('API_RailingNodeType', 'defRailEnd.arcAngle')], 'generic only')
 
     def run_on (self, source, rules=()):
         with tempfile.TemporaryDirectory () as tmp:
@@ -380,6 +475,76 @@ class FieldCoverageTest (unittest.TestCase):
             with self.assertRaises (SystemExit):
                 fc.read_rules (path)
             self.assertEqual (fc.read_rules (pathlib.Path (tmp) / 'missing.json'), [])
+
+    def test_read_rules_merges_a_folder_sorted_and_rejects_a_rule_in_two_files (self):
+        with tempfile.TemporaryDirectory () as tmp:
+            folder = pathlib.Path (tmp)
+            (folder / 'b.json').write_text (json.dumps ({'notNeeded': [{'struct': 'API_WallType', 'paths': ['height'], 'reason': 'b'}]}), encoding='utf-8')
+            (folder / 'a.json').write_text (json.dumps ({'notNeeded': [{'struct': 'API_StairType', 'paths': ['part[0].pen'], 'reason': 'a'}]}), encoding='utf-8')
+            self.assertEqual ([r['reason'] for r in fc.read_rules (folder)], ['a', 'b'])
+            (folder / 'c.json').write_text (json.dumps ({'notNeeded': [{'struct': 'API_StairType', 'paths': ['part.pen'], 'reason': 'c'}]}), encoding='utf-8')
+            with self.assertRaises (SystemExit):
+                fc.read_rules (folder)
+
+    def refusal_repo (self, root, limits='<tr><td>Give a wall a pen of its own</td></tr>', row='contPen refused'):
+        (root / 'docs' / 'limits').mkdir (parents=True)
+        (root / 'docs' / 'limits' / 'index.html').write_text (f'<table id="lines">{limits}</table>', encoding='utf-8')
+        (root / 'archicad-addon' / 'Test' / 'checks').mkdir (parents=True)
+        check = {'title': 't', 'steps': [{'command': 'SetElementFields', 'expect': [{'path': 'executionResults[0].success', 'eq': False, 'name': row}]}]}
+        (root / 'archicad-addon' / 'Test' / 'checks' / 'wall_pen.json').write_text (json.dumps (check), encoding='utf-8')
+
+    def write_refusal (self, root, **changes):
+        rule = dict ({'struct': 'API_WallType', 'paths': ['contPen'], 'reason': 'Archicad keeps none',
+                      'limits': 'Give a wall a pen of its own', 'check': {'file': 'wall_pen.json', 'row': 'contPen refused'}}, **changes)
+        (root / 'rules').mkdir (exist_ok=True)
+        (root / 'rules' / 'walls.json').write_text (json.dumps ({'notNeeded': [], 'refused': [rule]}), encoding='utf-8')
+        return root / 'rules'
+
+    def test_a_proven_refusal_is_its_own_status_and_no_key (self):
+        with tempfile.TemporaryDirectory () as tmp:
+            root = pathlib.Path (tmp)
+            self.refusal_repo (root)
+            rules = fc.read_rules (self.write_refusal (root), repo=root)
+            anchored = fc.read_rules (self.write_refusal (root, limits='#lines'), repo=root)
+        self.assertEqual ([r['kind'] for r in anchored], ['refused'])
+        status = self.run_on ('void F (API_Element& e) { e.wall.thickness = 1; }', rules)
+        self.assertEqual (status[('API_WallType', 'contPen')], fc.REFUSED)
+        self.assertEqual (rules[0]['matched'], 1)
+        # A key still wins over a refusal rule, which is then left unmatched.
+        rules[0]['matched'] = 0
+        status = self.run_on ('void F (API_Element& e) { e.wall.contPen = 1; }', rules)
+        self.assertEqual (status[('API_WallType', 'contPen')], 'key, written')
+        self.assertEqual (rules[0]['matched'], 0)
+
+    def test_a_refusal_without_its_evidence_is_an_error (self):
+        for changes, repo in (({'limits': 'a row the page does not have'}, {}), ({'limits': '#no-such-anchor'}, {}),
+                              ({'check': {'file': 'missing.json', 'row': 'contPen refused'}}, {}),
+                              ({'check': {'file': 'wall_pen.json', 'row': 'another row'}}, {}),
+                              ({}, {'row': 'a row with another name'}), ({'check': None}, {}), ({'limits': None}, {})):
+            with self.subTest (changes=changes, repo=repo), tempfile.TemporaryDirectory () as tmp:
+                root = pathlib.Path (tmp)
+                self.refusal_repo (root, **repo)
+                with self.assertRaises (SystemExit):
+                    fc.read_rules (self.write_refusal (root, **changes), repo=root)
+
+    def test_refused_fields_are_counted_on_their_own_and_left_out_of_the_share (self):
+        rules = [{'kind': 'refused', 'struct': 'API_WallType', 'paths': ['contPen'], 'reason': 'kept none', 'matched': 0,
+                  'limits': 'x', 'check': {'file': 'wall_pen.json', 'row': 'r'}}]
+        with tempfile.TemporaryDirectory () as tmp:
+            root = pathlib.Path (tmp)
+            (root / 'Support' / 'Inc').mkdir (parents=True)
+            (root / 'Support' / 'Inc' / 'APIdefs_Elements.h').write_text (HEADER, encoding='utf-8')
+            sources = root / 'Sources'
+            sources.mkdir ()
+            (sources / 'ElementFieldTable.cpp').write_text (table (ROWS), encoding='utf-8')
+            (sources / 'Commands.cpp').write_text ('void F (API_Element& e) { e.wall.thickness = 1; }', encoding='utf-8')
+            types = fc.build (root / 'Support', sources, 30, rules)
+            total = fc.write_outputs (types, 30, root / 'out', generated_at='now')
+            md = (root / 'out' / 'field-coverage.md').read_text (encoding='utf-8')
+        # The wall's 8 fields: thickness written, contPen refused, sequence read only, 5 generic only: 1 of 6.
+        self.assertEqual (total[fc.REFUSED], 1)
+        self.assertIn ('wall`: 1 of 6 fields have a key (8 in all)', md)
+        self.assertIn ('refused: kept none', md)
 
     def test_the_repository_rules_name_existing_types_and_give_reasons (self):
         rules = fc.read_rules (fc.RULES)
