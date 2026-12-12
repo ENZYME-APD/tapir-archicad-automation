@@ -14,6 +14,12 @@ Everything is generated from what the site and the repository already hold, with
   docs/commands/<group>.md    the same group in Markdown, with parameters and results
                          (<group> is the group's Examples folder in kebab case: element, custom-data,
                          mep; groups that share an Examples folder share the files)
+  docs/commands/<group>-<k>.json, .md  a group whose files would be larger than PART_LIMIT (about
+                         100 KB, what an AI's web fetch reads in one go) is split into parts of that
+                         size, in the order of the command reference; each part has the format of a
+                         group file, and the group's own two files then only list which command is
+                         in which part (a command whose schemas alone are larger has a part of its
+                         own, larger than the limit)
   docs/<page>/index.md   the text of each page (its <main>), in Markdown
   docs/sitemap.xml, docs/robots.txt
 
@@ -46,6 +52,10 @@ from check_examples import ExampleFolder  # noqa: E402  (the Examples/<GroupFold
 GITHUB = 'https://github.com/ENZYME-APD/tapir-archicad-automation'
 RAW = 'https://raw.githubusercontent.com/ENZYME-APD/tapir-archicad-automation'
 DISCORD = 'https://discord.gg/NAnSennmpY'
+
+# The largest a command group's file may be, in bytes of UTF-8: what an AI's web fetch reads in one
+# go (most stop at about 100 KB). A larger group is split into parts of at most this size.
+PART_LIMIT = 100_000
 
 # The pages, in the order an AI should read them, with the section of llms.txt each goes in.
 # Pages drawn by script from live data (the coverage checklists) point to that data instead.
@@ -480,8 +490,9 @@ through Archicad's own `API.ExecuteAddOnCommand`, in the namespace `TapirCommand
 The answer is `{{"succeeded": true, "result": {{"addOnCommandResponse": {{...}}}}}}`. Python's standard
 library is enough (`urllib.request`); the official `archicad` package and the Tapir Grasshopper
 plugin send the same JSON. Every command is listed in [commands.md]({site}commands.md) and
-[commands.json]({site}commands.json), which link one file per command group (for example
-[commands/element.md]({site}commands/element.md)) with its commands' parameters, results and examples.
+[commands.json]({site}commands.json), which link one file per command group with its commands'
+parameters, results and examples; a large group is split into files of about 100 KB, which its own file
+lists (for example [commands/element.md]({site}commands/element.md)).
 """
 
 
@@ -526,19 +537,106 @@ def builtin_scripts ():
     return scripts
 
 
-def index_markdown (site, groups):
+def index_markdown (site, groups, file_of):
+    """file_of: command name -> the name of the file with its parameters (a group's, or a part's)."""
     out = ['## Groups\n']
     for slug, names, group_commands in groups:
+        parts = len ({file_of[c['name']] for c in group_commands})
         out.append (f'- [{" / ".join (names)}]({site}commands/{slug}.md) ([JSON]({site}commands/{slug}.json)): '
-                    f'{len (group_commands)} commands')
-    group = None
+                    f'{len (group_commands)} commands' + (f', in {parts} files' if parts > 1 else ''))
+    group, current = None, None
     for slug, _, group_commands in groups:
         for c in group_commands:
+            name = file_of[c['name']]
             if c['group'] != group:
-                group = c['group']
-                out.append (f'\n## {group}\n\nParameters, results and examples: [commands/{slug}.md]({site}commands/{slug}.md).\n')
+                group, current = c['group'], None
+                where = (f'[commands/{slug}.md]({site}commands/{slug}.md)' if name == slug
+                         else f'the files of its parts, below (also listed in [commands/{slug}.md]({site}commands/{slug}.md))')
+                out.append (f'\n## {group}\n\nParameters, results and examples: {where}.\n')
+            if name != slug and name != current:
+                current = name
+                lead = '' if out[-1].startswith ('\n## ') else '\n'
+                out.append (f'{lead}[commands/{name}.md]({site}commands/{name}.md) ([JSON]({site}commands/{name}.json)):\n')
             out.append (f'- **{c["name"]}** (since {c["version"]}): {first_sentence (c["description"])}')
     return '\n'.join (out).strip () + '\n'
+
+
+def group_file_pair (site, versions, how_to_call, names, group_commands, definitions, part=None):
+    """The JSON and Markdown files of a command group, or of one part of it: part = (slug, k, count)."""
+    group_definitions = used_definitions ([[c['inputSchema'], c['outputSchema']] for c in group_commands], definitions)
+    entries = [{k: v for k, v in c.items () if k != 'groupSlug'} for c in group_commands]
+    content = {'version': 1, 'groups': names, 'index': f'{site}commands.json'}
+    title = f'# Tapir commands: {" / ".join (names)}'
+    about = f'The {len (group_commands)} commands of this group, with their parameters, results and examples. '
+    if part:
+        slug, k, count = part
+        content.update ({'part': k, 'parts': count, 'groupIndex': f'{site}commands/{slug}.json'})
+        title += f', part {k} of {count}'
+        about = (f'{len (group_commands)} commands of this group ({group_commands[0]["name"]} to {group_commands[-1]["name"]}), '
+                 'with their parameters, results and examples. The group is split into files of about 100 KB; '
+                 f'which command is in which: [commands/{slug}.md]({site}commands/{slug}.md). ')
+    content.update ({'archicadVersions': versions, 'howToCall': how_to_call, 'commands': entries,
+                     'schemaDefinitions': group_definitions})
+    markdown = ('<!-- Generated by tools/generate_llm_files.py from docs/archicad-addon. -->\n\n'
+                f'{title}\n\n{about}Every group and how a command is sent: [commands.md]({site}commands.md).\n\n'
+                + command_markdown (group_commands, definitions, compact=False)
+                + '\n' + definitions_markdown (group_definitions))
+    return json.dumps (content, indent=1, ensure_ascii=False) + '\n', markdown
+
+
+def size_of (pair):
+    return max (len (text.encode ('utf-8')) for text in pair)
+
+
+def split_into_parts (group_commands, render):
+    """The commands of a group in runs, in their order, each run's files at most PART_LIMIT (a
+    command larger than that alone gets a part of its own). render (commands) -> its file pair."""
+    parts, current = [], []
+    for c in group_commands:
+        # 300 bytes for the part's number and count, which are not known yet
+        if current and size_of (render (current + [c])) + 300 > PART_LIMIT:
+            parts.append (current)
+            current = []
+        current.append (c)
+    return parts + [current] if current else parts
+
+
+def split_group_index (site, versions, how_to_call, slug, names, parts):
+    """The two files of a split group: which command is in which part."""
+    count = sum (len (p) for p in parts)
+    listed = [{'part': k, 'json': f'{site}commands/{slug}-{k}.json', 'markdown': f'{site}commands/{slug}-{k}.md',
+               'commands': [c['name'] for c in part]} for k, part in enumerate (parts, 1)]
+    content = json.dumps ({
+        'version': 1,
+        'groups': names,
+        'index': f'{site}commands.json',
+        'archicadVersions': versions,
+        'howToCall': how_to_call,
+        'parts': listed,
+        'commands': [{
+            'name': c['name'],
+            'group': c['group'],
+            'version': c['version'],
+            'description': first_sentence (c['description']),
+            'part': k,
+        } for k, part in enumerate (parts, 1) for c in part],
+    }, indent=1, ensure_ascii=False) + '\n'
+    out = ['<!-- Generated by tools/generate_llm_files.py from docs/archicad-addon. -->\n',
+           f'# Tapir commands: {" / ".join (names)}\n',
+           f'The {count} commands of this group, one line each. Their parameters, results and examples are in '
+           f'{len (parts)} files of about 100 KB, so each can be read in one go; the JSON copy of each has the full '
+           f'schemas and the example code. Every group and how a command is sent: [commands.md]({site}commands.md).\n']
+    group = None
+    for k, part in enumerate (parts, 1):
+        out.append (f'## Part {k}: [commands/{slug}-{k}.md]({site}commands/{slug}-{k}.md) '
+                    f'([JSON]({site}commands/{slug}-{k}.json))\n')
+        for c in part:
+            if len (names) > 1 and c['group'] != group:
+                group = c['group']
+                out.append (f'{group}:\n')
+            out.append (f'- **{c["name"]}** (since {c["version"]}): {first_sentence (c["description"])}')
+        out.append ('')
+    return content, '\n'.join (out).strip () + '\n'
 
 
 def command_markdown (commands, definitions, compact):
@@ -606,24 +704,23 @@ def build ():
         if c['group'] not in group[1]:
             group[1].append (c['group'])
         group[2].append (c)
+    # A group whose files would be larger than PART_LIMIT is split into parts (#2343 made the group
+    # files; the largest, Element Commands, still came to 1.7 MB).
+    file_of = {}    # command name -> the file with its parameters: the group's slug, or <slug>-<k>
+    parts_of = {}   # slug -> the parts of a split group
     for slug, names, group_commands in groups:
-        group_definitions = used_definitions ([[c['inputSchema'], c['outputSchema']] for c in group_commands], definitions)
-        entries = [{k: v for k, v in c.items () if k != 'groupSlug'} for c in group_commands]
-        files[f'commands/{slug}.json'] = json.dumps ({
-            'version': 1,
-            'groups': names,
-            'index': f'{site}commands.json',
-            'archicadVersions': versions,
-            'howToCall': how_to_call,
-            'commands': entries,
-            'schemaDefinitions': group_definitions,
-        }, indent=1, ensure_ascii=False) + '\n'
-        files[f'commands/{slug}.md'] = ('<!-- Generated by tools/generate_llm_files.py from docs/archicad-addon. -->\n\n'
-                                        f'# Tapir commands: {" / ".join (names)}\n\n'
-                                        f'The {len (group_commands)} commands of this group, with their parameters, results and examples. '
-                                        f'Every group and how a command is sent: [commands.md]({site}commands.md).\n\n'
-                                        + command_markdown (group_commands, definitions, compact=False)
-                                        + '\n' + definitions_markdown (group_definitions))
+        render = lambda cs, part=None: group_file_pair (site, versions, how_to_call, names, cs, definitions, part)
+        pair = render (group_commands)
+        if size_of (pair) <= PART_LIMIT:
+            files[f'commands/{slug}.json'], files[f'commands/{slug}.md'] = pair
+            file_of.update ({c['name']: slug for c in group_commands})
+            continue
+        parts = parts_of[slug] = split_into_parts (group_commands, render)
+        for k, part in enumerate (parts, 1):
+            files[f'commands/{slug}-{k}.json'], files[f'commands/{slug}-{k}.md'] = render (part, (slug, k, len (parts)))
+            file_of.update ({c['name']: f'{slug}-{k}' for c in part})
+        files[f'commands/{slug}.json'], files[f'commands/{slug}.md'] = split_group_index (
+            site, versions, how_to_call, slug, names, parts)
     files['commands.json'] = json.dumps ({
         'version': 2,
         'archicadVersions': versions,
@@ -634,14 +731,17 @@ def build ():
             'commandCount': len (group_commands),
             'json': f'{site}commands/{slug}.json',
             'markdown': f'{site}commands/{slug}.md',
+            **({'parts': [{'json': f'{site}commands/{slug}-{k}.json', 'markdown': f'{site}commands/{slug}-{k}.md',
+                           'commandCount': len (part)} for k, part in enumerate (parts_of[slug], 1)]}
+               if slug in parts_of else {}),
         } for slug, names, group_commands in groups],
         'commands': [{
             'name': c['name'],
             'group': c['group'],
             'version': c['version'],
             'description': first_sentence (c['description']),
-            'groupFile': f'{site}commands/{c["groupSlug"]}.json',
-            'groupMarkdown': f'{site}commands/{c["groupSlug"]}.md',
+            'groupFile': f'{site}commands/{file_of[c["name"]]}.json',
+            'groupMarkdown': f'{site}commands/{file_of[c["name"]]}.md',
             'docsUrl': c['docsUrl'],
         } for c in commands],
     }, indent=1, ensure_ascii=False) + '\n'
@@ -649,11 +749,20 @@ def build ():
                             f'# Tapir commands\n\nAll {len (commands)} commands Tapir adds to Archicad, by group, one line each. '
                             'The file of each group has their parameters, results, Grasshopper components and examples; '
                             'its JSON copy has the full schemas and the example code.\n\n'
-                            + call_section (site) + '\n' + index_markdown (site, groups))
+                            + call_section (site) + '\n' + index_markdown (site, groups, file_of))
 
     scripts = builtin_scripts ()
     scripts_md = '## Scripts in the Tapir palette\n\n' + '\n'.join (
         f'- **{name}**: {about} ([source]({GITHUB}/blob/main/{path}))' for name, about, path in scripts) + '\n'
+
+    # llms-full.txt
+    full = [intro (site, commands, versions), call_section (site)]
+    for path, _, title, _, markdown in pages:
+        full.append (f'\n---\n\nSource: {site}{path}\n\n' + re.sub (r'^(#+) ', r'#\1 ', markdown, flags=re.M))
+    full.append ('\n---\n\n' + scripts_md)
+    full.append ('\n---\n\n# Command reference (one line each)\n\nParameters and results of each are in the file of its group, '
+                 f'listed in {site}commands.md. ' + command_markdown (commands, definitions, compact=True))
+    files['llms-full.txt'] = '\n'.join (full).rstrip () + '\n'
 
     # llms.txt
     lines = [intro (site, commands, versions), call_section (site)]
@@ -668,23 +777,19 @@ def build ():
     lines.append (f'- [Command index as JSON]({site}commands.json): the same index, machine-readable.')
     for slug, names, group_commands in groups:
         lines.append (f'- [{" / ".join (names)}]({site}commands/{slug}.md) ([JSON]({site}commands/{slug}.json)): '
-                      f'{len (group_commands)} commands with their parameters, results, Grasshopper components and examples.')
+                      + (f'{len (group_commands)} commands with their parameters, results, Grasshopper components and examples.'
+                         if slug not in parts_of else
+                         f'{len (group_commands)} commands, one line each, and the {len (parts_of[slug])} files of about 100 KB '
+                         'with their parameters, results, Grasshopper components and examples.'))
     for path, about in LIVE_PAGES:
         lines.append (f'- [{path.strip ("/")}]({site}{path}): {about}')
     lines.append ('')
     lines.append ('## Optional\n')
-    lines.append (f'- [Everything in one file]({site}llms-full.txt): all pages, the palette scripts and a one-line reference of every command.')
+    full_size = max (100, round (len (files['llms-full.txt'].encode ('utf-8')), -5) // 1000)
+    lines.append (f'- [Everything in one file]({site}llms-full.txt): all pages, the palette scripts and a one-line reference of every '
+                  f'command; about {full_size} KB, to load whole into a context rather than to read in one web fetch.')
     lines.append (f'- [Repository guide for AI assistants]({GITHUB}/blob/main/CLAUDE.md): how the add-on, the plugin and the bots are built.')
     files['llms.txt'] = '\n'.join (lines).rstrip () + '\n'
-
-    # llms-full.txt
-    full = [intro (site, commands, versions), call_section (site)]
-    for path, _, title, _, markdown in pages:
-        full.append (f'\n---\n\nSource: {site}{path}\n\n' + re.sub (r'^(#+) ', r'#\1 ', markdown, flags=re.M))
-    full.append ('\n---\n\n' + scripts_md)
-    full.append ('\n---\n\n# Command reference (one line each)\n\nParameters and results of each are in the file of its group, '
-                 f'listed in {site}commands.md. ' + command_markdown (commands, definitions, compact=True))
-    files['llms-full.txt'] = '\n'.join (full).rstrip () + '\n'
 
     # sitemap.xml and robots.txt
     urls = ([p for p, _ in all_pages () if (DOCS / p / 'index.html').exists ()] + [p for p, _ in LIVE_PAGES]
