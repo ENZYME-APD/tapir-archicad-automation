@@ -1,0 +1,999 @@
+{
+  "title": "ModifyRoofs and ModifyShells write junctionOrder, linkToSettings.homeStoryDifference and edgeTrim of shellBase; CreateShells keeps plane tilts and edge trims",
+  "minTapir": "2.2.1",
+  "steps": [
+    {
+      "id": "single-plane roof",
+      "command": "CreateRoofs",
+      "params": {
+        "roofsData": [
+          {
+            "level": 0.0,
+            "floorIndex": 0,
+            "structureType": "Basic",
+            "thickness": 0.2,
+            "polygonCoordinates": [
+              {
+                "x": 1400.0,
+                "y": 1200.0
+              },
+              {
+                "x": 1406.0,
+                "y": 1200.0
+              },
+              {
+                "x": 1406.0,
+                "y": 1204.0
+              },
+              {
+                "x": 1400.0,
+                "y": 1204.0
+              }
+            ],
+            "pivotLine": {
+              "begCoordinate": {
+                "x": 1400.0,
+                "y": 1200.0
+              },
+              "endCoordinate": {
+                "x": 1406.0,
+                "y": 1200.0
+              }
+            },
+            "angle": 0.5
+          }
+        ]
+      },
+      "save": {
+        "r1": "elements[0].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "roof created"
+        }
+      ]
+    },
+    {
+      "id": "two extruded shells with their own tilts and edge trims",
+      "command": "CreateShells",
+      "params": {
+        "shellsData": [
+          {
+            "shellClass": "Extruded",
+            "floorIndex": 0,
+            "thickness": 0.2,
+            "structureType": "Basic",
+            "basePlane": {
+              "origin": {
+                "x": 1420.0,
+                "y": 1200.0,
+                "z": 0.0
+              }
+            },
+            "profile": {
+              "coordinates": [
+                {
+                  "x": -3.0,
+                  "y": 0.0
+                },
+                {
+                  "x": 3.0,
+                  "y": 0.0
+                }
+              ],
+              "arcs": [
+                {
+                  "begIndex": 0,
+                  "endIndex": 1,
+                  "arcAngle": -1.5707963267948966
+                }
+              ]
+            },
+            "extrusionVector": {
+              "x": 0.0,
+              "y": 8.0,
+              "z": 0.0
+            },
+            "shapePlaneTilt": 1.3,
+            "begPlaneTilt": 1.2,
+            "endPlaneTilt": 1.1,
+            "begShapeEdgeTrim": {
+              "trimType": "CustomAngle",
+              "angle": 1.2
+            },
+            "endShapeEdgeTrim": {
+              "trimType": "Horizontal"
+            },
+            "begSideEdgeTrim": {
+              "trimType": "Vertical"
+            },
+            "endSideEdgeTrim": {
+              "trimType": "CustomAngle",
+              "angle": 0.9
+            }
+          },
+          {
+            "shellClass": "Extruded",
+            "floorIndex": 0,
+            "thickness": 0.2,
+            "structureType": "Basic",
+            "basePlane": {
+              "origin": {
+                "x": 1440.0,
+                "y": 1200.0,
+                "z": 0.0
+              }
+            },
+            "profile": {
+              "coordinates": [
+                {
+                  "x": -3.0,
+                  "y": 0.0
+                },
+                {
+                  "x": 3.0,
+                  "y": 0.0
+                }
+              ],
+              "arcs": [
+                {
+                  "begIndex": 0,
+                  "endIndex": 1,
+                  "arcAngle": -1.5707963267948966
+                }
+              ]
+            },
+            "extrusionVector": {
+              "x": 0.0,
+              "y": 8.0,
+              "z": 0.0
+            },
+            "shapePlaneTilt": 1.4,
+            "begPlaneTilt": 1.0,
+            "endPlaneTilt": 1.25,
+            "begShapeEdgeTrim": {
+              "trimType": "Vertical"
+            },
+            "endShapeEdgeTrim": {
+              "trimType": "CustomAngle",
+              "angle": 1.0
+            },
+            "begSideEdgeTrim": {
+              "trimType": "Horizontal"
+            },
+            "endSideEdgeTrim": {
+              "trimType": "Vertical"
+            }
+          }
+        ]
+      },
+      "save": {
+        "s1": "elements[0].elementId.guid",
+        "s2": "elements[1].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "first shell created"
+        },
+        {
+          "path": "elements[1].elementId.guid",
+          "exists": true,
+          "name": "second shell created"
+        }
+      ]
+    },
+    {
+      "id": "a revolved and a ruled shell with edge trims",
+      "command": "CreateShells",
+      "params": {
+        "shellsData": [
+          {
+            "shellClass": "Revolved",
+            "floorIndex": 0,
+            "thickness": 0.1,
+            "structureType": "Basic",
+            "basePlane": {
+              "origin": {
+                "x": 1460.0,
+                "y": 1200.0,
+                "z": 0.0
+              }
+            },
+            "profile": {
+              "coordinates": [
+                {
+                  "x": 2.0,
+                  "y": 0.0
+                },
+                {
+                  "x": 2.0,
+                  "y": 3.0
+                }
+              ]
+            },
+            "revolutionAngle": 3.141592653589793,
+            "begShapeEdgeTrim": {
+              "trimType": "CustomAngle",
+              "angle": 1.2
+            },
+            "endShapeEdgeTrim": {
+              "trimType": "Horizontal"
+            },
+            "begSideEdgeTrim": {
+              "trimType": "Vertical"
+            },
+            "endSideEdgeTrim": {
+              "trimType": "CustomAngle",
+              "angle": 0.9
+            }
+          },
+          {
+            "shellClass": "Ruled",
+            "floorIndex": 0,
+            "thickness": 0.1,
+            "structureType": "Basic",
+            "basePlane": {
+              "origin": {
+                "x": 1480.0,
+                "y": 1200.0,
+                "z": 0.0
+              }
+            },
+            "profile": {
+              "coordinates": [
+                {
+                  "x": 0.0,
+                  "y": 0.0
+                },
+                {
+                  "x": 3.0,
+                  "y": 0.0
+                }
+              ]
+            },
+            "profilePlane": {
+              "origin": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              }
+            },
+            "secondProfile": {
+              "coordinates": [
+                {
+                  "x": 0.0,
+                  "y": 0.0
+                },
+                {
+                  "x": 1.5,
+                  "y": 0.25
+                },
+                {
+                  "x": 3.0,
+                  "y": 0.5
+                }
+              ]
+            },
+            "secondProfilePlane": {
+              "origin": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 3.0
+              }
+            },
+            "morphingRule": "Smooth",
+            "begShapeEdgeTrim": {
+              "trimType": "Vertical"
+            },
+            "endShapeEdgeTrim": {
+              "trimType": "CustomAngle",
+              "angle": 1.0
+            },
+            "begSideEdgeTrim": {
+              "trimType": "Horizontal"
+            },
+            "endSideEdgeTrim": {
+              "trimType": "Vertical"
+            }
+          }
+        ]
+      },
+      "save": {
+        "rev": "elements[0].elementId.guid",
+        "rul": "elements[1].elementId.guid"
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "revolved shell created"
+        },
+        {
+          "path": "elements[1].elementId.guid",
+          "exists": true,
+          "name": "ruled shell created"
+        }
+      ]
+    },
+    {
+      "id": "the first extruded shell keeps its tilts and edge trims",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${s1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.shapePlaneTilt",
+          "approx": 1.3,
+          "name": "profile plane tilt 1.3"
+        },
+        {
+          "path": "detailsOfElements[0].details.begPlaneTilt",
+          "approx": 1.2,
+          "name": "start plane tilt 1.2"
+        },
+        {
+          "path": "detailsOfElements[0].details.endPlaneTilt",
+          "approx": 1.1,
+          "name": "end plane tilt 1.1"
+        },
+        {
+          "path": "detailsOfElements[0].details.begShapeEdgeTrim.trimType",
+          "eq": "CustomAngle",
+          "name": "extruded 1 begShapeEdgeTrim type"
+        },
+        {
+          "path": "detailsOfElements[0].details.begShapeEdgeTrim.angle",
+          "approx": 1.2,
+          "name": "extruded 1 begShapeEdgeTrim angle"
+        },
+        {
+          "path": "detailsOfElements[0].details.endShapeEdgeTrim.trimType",
+          "eq": "Horizontal",
+          "name": "extruded 1 endShapeEdgeTrim type"
+        },
+        {
+          "path": "detailsOfElements[0].details.begSideEdgeTrim.trimType",
+          "eq": "Vertical",
+          "name": "extruded 1 begSideEdgeTrim type"
+        },
+        {
+          "path": "detailsOfElements[0].details.endSideEdgeTrim.trimType",
+          "eq": "CustomAngle",
+          "name": "extruded 1 endSideEdgeTrim type"
+        },
+        {
+          "path": "detailsOfElements[0].details.endSideEdgeTrim.angle",
+          "approx": 0.9,
+          "name": "extruded 1 endSideEdgeTrim angle"
+        }
+      ]
+    },
+    {
+      "id": "the second extruded shell keeps its other tilts and edge trims",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${s2}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.shapePlaneTilt",
+          "approx": 1.4,
+          "name": "profile plane tilt 1.4"
+        },
+        {
+          "path": "detailsOfElements[0].details.begPlaneTilt",
+          "approx": 1.0,
+          "name": "start plane tilt 1.0"
+        },
+        {
+          "path": "detailsOfElements[0].details.endPlaneTilt",
+          "approx": 1.25,
+          "name": "end plane tilt 1.25"
+        },
+        {
+          "path": "detailsOfElements[0].details.begShapeEdgeTrim.trimType",
+          "eq": "Vertical",
+          "name": "extruded 2 begShapeEdgeTrim type"
+        },
+        {
+          "path": "detailsOfElements[0].details.endShapeEdgeTrim.trimType",
+          "eq": "CustomAngle",
+          "name": "extruded 2 endShapeEdgeTrim type"
+        },
+        {
+          "path": "detailsOfElements[0].details.endShapeEdgeTrim.angle",
+          "approx": 1.0,
+          "name": "extruded 2 endShapeEdgeTrim angle"
+        },
+        {
+          "path": "detailsOfElements[0].details.begSideEdgeTrim.trimType",
+          "eq": "Horizontal",
+          "name": "extruded 2 begSideEdgeTrim type"
+        },
+        {
+          "path": "detailsOfElements[0].details.endSideEdgeTrim.trimType",
+          "eq": "Vertical",
+          "name": "extruded 2 endSideEdgeTrim type"
+        }
+      ]
+    },
+    {
+      "id": "the revolved shell keeps its edge trims",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${rev}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.begShapeEdgeTrim.trimType",
+          "eq": "CustomAngle",
+          "name": "revolved begShapeEdgeTrim type"
+        },
+        {
+          "path": "detailsOfElements[0].details.begShapeEdgeTrim.angle",
+          "approx": 1.2,
+          "name": "revolved begShapeEdgeTrim angle"
+        },
+        {
+          "path": "detailsOfElements[0].details.endShapeEdgeTrim.trimType",
+          "eq": "Horizontal",
+          "name": "revolved endShapeEdgeTrim type"
+        },
+        {
+          "path": "detailsOfElements[0].details.begSideEdgeTrim.trimType",
+          "eq": "Vertical",
+          "name": "revolved begSideEdgeTrim type"
+        },
+        {
+          "path": "detailsOfElements[0].details.endSideEdgeTrim.trimType",
+          "eq": "CustomAngle",
+          "name": "revolved endSideEdgeTrim type"
+        },
+        {
+          "path": "detailsOfElements[0].details.endSideEdgeTrim.angle",
+          "approx": 0.9,
+          "name": "revolved endSideEdgeTrim angle"
+        }
+      ]
+    },
+    {
+      "id": "the ruled shell keeps its edge trims",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${rul}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.begShapeEdgeTrim.trimType",
+          "eq": "Vertical",
+          "name": "ruled begShapeEdgeTrim type"
+        },
+        {
+          "path": "detailsOfElements[0].details.endShapeEdgeTrim.trimType",
+          "eq": "CustomAngle",
+          "name": "ruled endShapeEdgeTrim type"
+        },
+        {
+          "path": "detailsOfElements[0].details.endShapeEdgeTrim.angle",
+          "approx": 1.0,
+          "name": "ruled endShapeEdgeTrim angle"
+        },
+        {
+          "path": "detailsOfElements[0].details.begSideEdgeTrim.trimType",
+          "eq": "Horizontal",
+          "name": "ruled begSideEdgeTrim type"
+        },
+        {
+          "path": "detailsOfElements[0].details.endSideEdgeTrim.trimType",
+          "eq": "Vertical",
+          "name": "ruled endSideEdgeTrim type"
+        }
+      ]
+    },
+    {
+      "id": "the roof before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.junctionOrder",
+          "exists": true,
+          "name": "roof junctionOrder read"
+        }
+      ],
+      "save": {
+        "r1Junction": "detailsOfElements[0].details.junctionOrder",
+        "r1Home": "detailsOfElements[0].details.linkToSettings.homeStoryDifference",
+        "r1Trim": "detailsOfElements[0].details.edgeTrim.trimType",
+        "r1Angle": "detailsOfElements[0].details.edgeTrim.angle"
+      }
+    },
+    {
+      "id": "ModifyRoofs sets junctionOrder 5207, homeStoryDifference 1 and edgeTrim CustomAngle",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": {
+        "roofsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r1}"
+            },
+            "junctionOrder": 5207,
+            "linkToSettings": {
+              "homeStoryDifference": 1
+            },
+            "edgeTrim": {
+              "trimType": "CustomAngle",
+              "angle": 0.7
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "roof modified (1)"
+        }
+      ]
+    },
+    {
+      "id": "the roof after ModifyRoofs (1)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.junctionOrder",
+          "eq": 5207,
+          "name": "roof junctionOrder 5207 kept"
+        },
+        {
+          "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference",
+          "eq": 1,
+          "name": "roof homeStoryDifference 1 kept"
+        },
+        {
+          "path": "detailsOfElements[0].details.edgeTrim.trimType",
+          "eq": "CustomAngle",
+          "name": "roof edgeTrim CustomAngle kept"
+        },
+        {
+          "path": "detailsOfElements[0].details.edgeTrim.angle",
+          "approx": 0.7,
+          "name": "roof edgeTrim angle 0.7 kept"
+        }
+      ]
+    },
+    {
+      "id": "ModifyRoofs sets junctionOrder 5300, homeStoryDifference 0 and edgeTrim Vertical",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": {
+        "roofsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r1}"
+            },
+            "junctionOrder": 5300,
+            "linkToSettings": {
+              "homeStoryDifference": 0
+            },
+            "edgeTrim": {
+              "trimType": "Vertical"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "roof modified (2)"
+        }
+      ]
+    },
+    {
+      "id": "the roof after ModifyRoofs (2)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.junctionOrder",
+          "eq": 5300,
+          "name": "roof junctionOrder 5300 kept"
+        },
+        {
+          "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference",
+          "eq": 0,
+          "name": "roof homeStoryDifference 0 kept"
+        },
+        {
+          "path": "detailsOfElements[0].details.edgeTrim.trimType",
+          "eq": "Vertical",
+          "name": "roof edgeTrim Vertical kept"
+        }
+      ]
+    },
+    {
+      "id": "ModifyRoofs refuses linkToSettings.newCreationMode",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": {
+        "roofsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r1}"
+            },
+            "junctionOrder": 5400,
+            "linkToSettings": {
+              "newCreationMode": true
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "roof: newCreationMode refused"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "newCreationMode",
+          "name": "roof: the refusal names newCreationMode"
+        }
+      ]
+    },
+    {
+      "id": "the roof is unchanged after the refused item",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${r1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.junctionOrder",
+          "eq": 5300,
+          "name": "roof: junctionOrder of the refused item not written"
+        },
+        {
+          "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference",
+          "eq": 0,
+          "name": "roof: home story link as before"
+        }
+      ]
+    },
+    {
+      "id": "ModifyRoofs puts the roof's settings back",
+      "command": "ModifyRoofs",
+      "creates": false,
+      "params": {
+        "roofsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${r1}"
+            },
+            "junctionOrder": "${r1Junction}",
+            "linkToSettings": {
+              "homeStoryDifference": "${r1Home}"
+            },
+            "edgeTrim": {
+              "trimType": "${r1Trim}",
+              "angle": "${r1Angle}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "roof settings put back"
+        }
+      ]
+    },
+    {
+      "id": "the shell before",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${s1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.junctionOrder",
+          "exists": true,
+          "name": "shell junctionOrder read"
+        }
+      ],
+      "save": {
+        "s1Junction": "detailsOfElements[0].details.junctionOrder",
+        "s1Home": "detailsOfElements[0].details.linkToSettings.homeStoryDifference",
+        "s1Trim": "detailsOfElements[0].details.edgeTrim.trimType",
+        "s1Angle": "detailsOfElements[0].details.edgeTrim.angle"
+      }
+    },
+    {
+      "id": "ModifyShells sets junctionOrder 5207, homeStoryDifference 1 and edgeTrim CustomAngle",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${s1}"
+            },
+            "junctionOrder": 5207,
+            "linkToSettings": {
+              "homeStoryDifference": 1
+            },
+            "edgeTrim": {
+              "trimType": "CustomAngle",
+              "angle": 0.7
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "shell modified (1)"
+        }
+      ]
+    },
+    {
+      "id": "the shell after ModifyShells (1)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${s1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.junctionOrder",
+          "eq": 5207,
+          "name": "shell junctionOrder 5207 kept"
+        },
+        {
+          "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference",
+          "eq": 1,
+          "name": "shell homeStoryDifference 1 kept"
+        },
+        {
+          "path": "detailsOfElements[0].details.edgeTrim.trimType",
+          "eq": "CustomAngle",
+          "name": "shell edgeTrim CustomAngle kept"
+        },
+        {
+          "path": "detailsOfElements[0].details.edgeTrim.angle",
+          "approx": 0.7,
+          "name": "shell edgeTrim angle 0.7 kept"
+        }
+      ]
+    },
+    {
+      "id": "ModifyShells sets junctionOrder 5300, homeStoryDifference 0 and edgeTrim Horizontal",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${s1}"
+            },
+            "junctionOrder": 5300,
+            "linkToSettings": {
+              "homeStoryDifference": 0
+            },
+            "edgeTrim": {
+              "trimType": "Horizontal"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "shell modified (2)"
+        }
+      ]
+    },
+    {
+      "id": "the shell after ModifyShells (2)",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${s1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.junctionOrder",
+          "eq": 5300,
+          "name": "shell junctionOrder 5300 kept"
+        },
+        {
+          "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference",
+          "eq": 0,
+          "name": "shell homeStoryDifference 0 kept"
+        },
+        {
+          "path": "detailsOfElements[0].details.edgeTrim.trimType",
+          "eq": "Horizontal",
+          "name": "shell edgeTrim Horizontal kept"
+        }
+      ]
+    },
+    {
+      "id": "ModifyShells refuses linkToSettings.newCreationMode",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${s1}"
+            },
+            "junctionOrder": 5400,
+            "linkToSettings": {
+              "newCreationMode": true
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "shell: newCreationMode refused"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "newCreationMode",
+          "name": "shell: the refusal names newCreationMode"
+        }
+      ]
+    },
+    {
+      "id": "the shell is unchanged after the refused item",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${s1}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.junctionOrder",
+          "eq": 5300,
+          "name": "shell: junctionOrder of the refused item not written"
+        },
+        {
+          "path": "detailsOfElements[0].details.linkToSettings.homeStoryDifference",
+          "eq": 0,
+          "name": "shell: home story link as before"
+        }
+      ]
+    },
+    {
+      "id": "ModifyShells puts the shell's settings back",
+      "command": "ModifyShells",
+      "creates": false,
+      "params": {
+        "shellsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${s1}"
+            },
+            "junctionOrder": "${s1Junction}",
+            "linkToSettings": {
+              "homeStoryDifference": "${s1Home}"
+            },
+            "edgeTrim": {
+              "trimType": "${s1Trim}",
+              "angle": "${s1Angle}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": true,
+          "name": "shell settings put back"
+        }
+      ]
+    }
+  ]
+}

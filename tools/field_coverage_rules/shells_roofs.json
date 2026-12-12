@@ -1,0 +1,11 @@
+{
+  "_comment": "Field coverage rules of roofs and shells (API_RoofType, API_ShellType); see README.md in this folder.",
+  "notNeeded": [
+    {
+      "struct": "API_RoofType",
+      "paths": ["u.planeRoof.poly.nCoords", "u.planeRoof.poly.nSubPolys", "u.planeRoof.poly.nArcs", "u.polyRoof.pivotPolygon.nCoords", "u.polyRoof.pivotPolygon.nSubPolys", "u.polyRoof.pivotPolygon.nArcs"],
+      "reason": "the counts of the polygon's coordinates, subpolygons and arcs, which the polygon keys (polygonOutline, holes, pivotPolygon) set",
+      "note": "APIdefs_Base.h (AC29, AC30), API_Polygon: nCoords 'Number of elements in the coordinate array. The begin points of contours are duplicated.', nSubPolys 'Number of closed subpolygons including the main polygon.', nArcs 'Number of arched segments in the polygon/polyline.'; APIdefs_Elements.h, API_PolyRoofData::pivotPolygon: 'The actual data of the pivot polygon is held in the pivotPolyCoords, pivotPolyPends, pivotPolyParcs ... members of the API_ElementMemo structure.'"
+    }
+  ]
+}

@@ -82,6 +82,8 @@ static GS::ObjectState CreateLinkToSettingsObjectState (const API_LinkToSettings
         "newCreationMode", link.newCreationMode);
 }
 
+static GS::UniString EdgeTrimTypeToString (API_EdgeTrimID sideType);
+
 // The RoofDetails of a roof. The polygon is read from partMemo when given (a plane
 // of a decomposed multi-plane roof, which has no memo of its own), else from the
 // memo of the element with this guid.
@@ -93,10 +95,14 @@ static void AddRoofDetails (const API_RoofType& roof, const API_Guid& guid, shor
     os.Add ("thickness", base.thickness);
     os.Add ("level", base.level);
     os.Add ("zCoordinate", GetZPos (floorInd, base.level, stories));
-    // The Junction Order (read only: Archicad does not keep a written value as given) and the
-    // home story link (#3693).
+    // The Junction Order, the home story link (#3693) and the trim Archicad keeps for the roof as
+    // a whole, which ModifyRoofs writes with the same keys.
     os.Add ("junctionOrder", static_cast<Int32> (base.compositionPriority));
     os.Add ("linkToSettings", CreateLinkToSettingsObjectState (base.linkToSettings));
+    GS::ObjectState edgeTrimOs;
+    edgeTrimOs.Add ("trimType", EdgeTrimTypeToString (base.edgeTrim.sideType));
+    edgeTrimOs.Add ("angle", base.edgeTrim.sideAngle);
+    os.Add ("edgeTrim", edgeTrimOs);
     if (base.modelElemStructureType == API_CompositeStructure) {
         os.Add ("compositeId", CreateGuidObjectState (GetAttributeGuidFromIndex (API_CompWallID, base.composite)));
     } else {
@@ -214,6 +220,42 @@ static void AddShellEdgeMaterials (const API_ShellType& shell, GS::ObjectState& 
     edgeMaterials.Add ("begSideEdge", CreateOverriddenMaterialObjectState (sideEdges[0].sideMaterial));
     edgeMaterials.Add ("endSideEdge", CreateOverriddenMaterialObjectState (sideEdges[1].sideMaterial));
     os.Add ("edgeMaterials", edgeMaterials);
+}
+
+
+// The trims of a Shell's own edges, with the keys CreateShells takes them by.
+static void AddShellEdgeTrims (const API_ShellType& shell, GS::ObjectState& os)
+{
+    const API_ContourEdgeData* edges[4] = {};
+    switch (shell.shellClass) {
+        case API_ExtrudedShellID:
+            edges[0] = &shell.u.extrudedShell.begShapeEdgeData;
+            edges[1] = &shell.u.extrudedShell.endShapeEdgeData;
+            edges[2] = &shell.u.extrudedShell.extrudedEdgeDatas[0];
+            edges[3] = &shell.u.extrudedShell.extrudedEdgeDatas[1];
+            break;
+        case API_RevolvedShellID:
+            edges[0] = &shell.u.revolvedShell.begShapeEdgeData;
+            edges[1] = &shell.u.revolvedShell.endShapeEdgeData;
+            edges[2] = &shell.u.revolvedShell.revolvedEdgeDatas[0];
+            edges[3] = &shell.u.revolvedShell.revolvedEdgeDatas[1];
+            break;
+        case API_RuledShellID:
+            edges[0] = &shell.u.ruledShell.begShapeEdgeData;
+            edges[1] = &shell.u.ruledShell.endShapeEdgeData;
+            edges[2] = &shell.u.ruledShell.ruledEdgeDatas[0];
+            edges[3] = &shell.u.ruledShell.ruledEdgeDatas[1];
+            break;
+        default:
+            return;
+    }
+    const char* names[4] = { "begShapeEdgeTrim", "endShapeEdgeTrim", "begSideEdgeTrim", "endSideEdgeTrim" };
+    for (UIndex i = 0; i < 4; ++i) {
+        GS::ObjectState trimOs;
+        trimOs.Add ("trimType", EdgeTrimTypeToString (edges[i]->edgeTrim.sideType));
+        trimOs.Add ("angle", edges[i]->edgeTrim.sideAngle);
+        os.Add (names[i], trimOs);
+    }
 }
 
 static GS::UniString ShellBaseCutBodyTypeToString (API_ShellBaseCutBodyTypeID cutBodyType)
@@ -6515,6 +6557,7 @@ GS::ObjectState GetDetailsOfElementsCommand::Execute (const GS::ObjectState& par
                 // shell, side its edges (#2433). ModifyShells writes them.
                 AddShellBaseSurfaces (base, typeSpecificDetails);
                 AddShellEdgeMaterials (elem.shell, typeSpecificDetails);
+                AddShellEdgeTrims (elem.shell, typeSpecificDetails);
                 AddShellBaseFloorPlanAndSection (base, typeSpecificDetails);
                 AddShellCutPolygonsFromMemo (elem, typeSpecificDetails);
                 AddShellGeometry (elem, typeSpecificDetails);
