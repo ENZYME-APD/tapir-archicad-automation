@@ -317,6 +317,10 @@
         'マスタレイアウトに配置された図面の Drawing Manager のステータスを読む',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
         'Archicad の Drawing Manager で確認してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> は図面のソースとパスは読みますが、<code>status</code> は返しません。',
+    'Make Archicad check whether a drawing’s source changed since its last update (the Drawing Manager’s Check Status)':
+        '図面のソースが前回の更新以降に変わったかを Archicad に確認させる（Drawing Manager のステータス確認）',
+    'After changing a source view, call <a href="../archicad-addon/#UpdateDrawings">UpdateDrawings</a> for its drawings. The <code>status</code> that <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads is the one Archicad last worked out: it stays UpToDate after an update until someone presses Check Status in the Drawing Manager.':
+        'ソースビューを変更したら、その図面に対して <a href="../archicad-addon/#UpdateDrawings">UpdateDrawings</a> を呼び出してください。<a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> が読む <code>status</code> は Archicad が最後に判定したもので、更新後は Drawing Manager でステータス確認が押されるまで UpToDate のままです。',
 
     // Library parts and GDL
     'Library parts and GDL': 'ライブラリパーツとGDL',

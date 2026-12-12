@@ -1743,7 +1743,10 @@ static bool DrawingAnchorPointFromString (const GS::UniString& str, API_AnchorID
 // The status ACAPI_Drawing_CheckDrawingStatus reports is the Drawing Manager's Status column:
 // 1 is OK (the drawing is up to date with its source), 0 is Modified (the source changed since
 // the drawing was last updated). Anything else (-1, e.g. a source that cannot be checked, like
-// a missing external file) is reported as Unknown.
+// a missing external file) is reported as Unknown. It is the status Archicad last worked out
+// ("quickly", says the header), not a fresh check of the source: a drawing reads 1 after
+// UpdateDrawings even when its source was changed since (#4048), and no API function makes
+// Archicad check it again (the Drawing Manager's Check Status button has none).
 static GS::UniString DrawingStatusToString (Int32 status)
 {
     switch (status) {

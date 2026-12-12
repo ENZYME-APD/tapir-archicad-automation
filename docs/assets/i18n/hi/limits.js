@@ -326,6 +326,10 @@
         'master layout पर रखी drawing का Drawing Manager status पढ़ना',
     'Check it in the Drawing Manager of Archicad. <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> still reads the source and path of the drawing, and leaves out its <code>status</code>.':
         'इसे Archicad के Drawing Manager में देखें। <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> drawing का source और path फिर भी पढ़ता है, और उसका <code>status</code> छोड़ देता है।',
+    'Make Archicad check whether a drawing’s source changed since its last update (the Drawing Manager’s Check Status)':
+        'Archicad से जाँच करवाना कि drawing का source उसके पिछले update के बाद बदला या नहीं (Drawing Manager का Check Status)',
+    'After changing a source view, call <a href="../archicad-addon/#UpdateDrawings">UpdateDrawings</a> for its drawings. The <code>status</code> that <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> reads is the one Archicad last worked out: it stays UpToDate after an update until someone presses Check Status in the Drawing Manager.':
+        'source view बदलने के बाद उसकी drawings के लिए <a href="../archicad-addon/#UpdateDrawings">UpdateDrawings</a> चलाएँ। <a href="../archicad-addon/#GetDetailsOfElements">GetDetailsOfElements</a> जो <code>status</code> पढ़ता है वह वही है जो Archicad ने आख़िरी बार निकाला था: update के बाद वह UpToDate रहता है जब तक कोई Drawing Manager में Check Status न दबाए।',
 
     // Library parts and GDL
     'Library parts and GDL': 'Library parts और GDL',
