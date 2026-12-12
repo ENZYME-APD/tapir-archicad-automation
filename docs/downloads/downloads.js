@@ -12,6 +12,9 @@
    its downloads per kind of file (the file name without its
    extension, a version in it written "<version>"); history holds the sums of all releases, one
    snapshot a day. A kind with "_Win" in it counts for Windows, "_Mac" for the Mac.
+   The Mac Add-On downloads of the releases since 7 Dec 2026 beyond the usual share of their Mac
+   installer downloads are fetched automatically and left out (AUTOMATED_SINCE, leaveOut); the line
+   #download-left-out under the counter says how many.
 
    GitHub keeps only a running total per file, so the chart has two kinds of steps. Before the
    second snapshot of history, each release is one step from the day it was published to the day
@@ -74,6 +77,15 @@
     // as tools/generate_download_data.py writes it.
     var VERSION_IN_NAME = /_[0-9]+(\.[0-9]+)+(?=\.[A-Za-z0-9]+$)/;
     var DAY = 86400000;
+    // Since 2.2.0 (7 Dec 2026) something fetches its Mac Add-On files around the clock with hardly any
+    // installer downloads: 11 Mac Add-On downloads for each Mac installer, against 2.35 to 2.68 for the
+    // four releases before it (2.03 on Windows). So a release published since AUTOMATED_SINCE counts its
+    // Mac Add-On files at most at the usual ratio to its Mac installer downloads, the median of the
+    // USUAL_FROM releases before it (USUAL_RATIO when they can't tell), each file cut in proportion, and
+    // the snapshots of history the same from the last one before it (leaveOut, leaveOutHistory).
+    var AUTOMATED_SINCE = Date.UTC (2026, 11, 7);
+    var USUAL_FROM = 4;
+    var USUAL_RATIO = 2.4;
     var SVG_NS = 'http://www.w3.org/2000/svg';
     var DATE_PATTERN = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
     var TIME_PATTERN = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z$/;
@@ -186,6 +198,88 @@
         return good ? result : null;
     }
 
+    // The Mac Add-On and Mac installer downloads of a set of files.
+    function macCounts (files) {
+        var result = { addOn: 0, installer: 0 };
+        Object.keys (files).forEach (function (kind) {
+            if (/^TapirAddOn_.*_Mac$/.test (kind)) {
+                result.addOn += files[kind];
+            } else if (/^TapirInstaller_Mac(_|$)/.test (kind)) {
+                result.installer += files[kind];
+            }
+        });
+        return result;
+    }
+
+    // Mac Add-On downloads for each Mac installer download, as the releases before AUTOMATED_SINCE had them.
+    function usualRatio (rows) {
+        var ratios = rows.filter (function (row) { return row.published < AUTOMATED_SINCE; })
+            .sort (function (a, b) { return a.published - b.published; }).slice (-USUAL_FROM)
+            .map (function (row) { return macCounts (row.files); })
+            .filter (function (mac) { return mac.installer > 0; })
+            .map (function (mac) { return mac.addOn / mac.installer; })
+            .sort (function (a, b) { return a - b; });
+        if (!ratios.length) {
+            return USUAL_RATIO;
+        }
+        var middle = Math.floor (ratios.length / 2);
+        return ratios.length % 2 ? ratios[middle] : (ratios[middle - 1] + ratios[middle]) / 2;
+    }
+
+    // The releases since AUTOMATED_SINCE with their Mac Add-On files cut to the usual ratio, in place:
+    // files and sums as counted here, raw as GitHub counts them, automated the downloads left out.
+    function leaveOut (rows) {
+        var ratio = usualRatio (rows);
+        rows.forEach (function (row) {
+            row.raw = row.files;
+            row.automated = 0;
+            var mac = macCounts (row.files);
+            var most = Math.round (mac.installer * ratio);
+            if (row.published < AUTOMATED_SINCE || mac.addOn <= most) {
+                return;
+            }
+            // Each file in proportion, rounded down, and the downloads that leaves over to the files
+            // with the largest remainders, so the files add up to most.
+            var files = {}, rests = [], left = most;
+            Object.keys (row.raw).forEach (function (kind) {
+                if (!/^TapirAddOn_.*_Mac$/.test (kind)) {
+                    files[kind] = row.raw[kind];
+                    return;
+                }
+                var share = row.raw[kind] * most / mac.addOn;
+                files[kind] = Math.floor (share);
+                left -= files[kind];
+                rests.push ({ kind: kind, rest: share - files[kind] });
+            });
+            rests.sort (function (a, b) { return b.rest - a.rest; }).slice (0, left).forEach (function (item) { files[item.kind]++; });
+            row.files = files;
+            row.sums = sums (files);
+            row.automated = mac.addOn - most;
+        });
+        return ratio;
+    }
+
+    // The snapshots after the last one before AUTOMATED_SINCE, less the Mac Add-On downloads since that
+    // one beyond the ratio to the Mac installer downloads since it, in place.
+    function leaveOutHistory (history, ratio) {
+        var base = history.filter (function (day) { return day.date <= AUTOMATED_SINCE; }).pop ();
+        if (!base) {
+            return;
+        }
+        var from = macCounts (base.files);
+        history.forEach (function (day) {
+            if (day.date <= base.date) {
+                return;
+            }
+            var mac = macCounts (day.files);
+            var extra = Math.max (mac.addOn - from.addOn - Math.round ((mac.installer - from.installer) * ratio), 0);
+            extra = Math.min (extra, day.sums.mac);
+            day.sums.mac -= extra;
+            day.sums.all -= extra;
+            day.total = Math.max (day.total - extra, 0);
+        });
+    }
+
     function readReleases (data) {
         var releases = (data && Array.isArray (data.releases)) ? data.releases : [];
         var rows = releases.map (function (release) {
@@ -199,6 +293,7 @@
         if (!rows.length || rows.some (function (row) { return !row; })) {
             return null;
         }
+        leaveOut (rows);
         return rows.sort (function (a, b) { return a.published - b.published; });
     }
 
@@ -207,7 +302,7 @@
         return days.map (function (day) {
             var date = day && parseDate (day.date);
             var total = day && sums (day.files);
-            return (!isNaN (date) && total && isCount (day.total)) ? { date: date, total: day.total, sums: total } : null;
+            return (!isNaN (date) && total && isCount (day.total)) ? { date: date, total: day.total, sums: total, files: day.files } : null;
         }).filter (Boolean).sort (function (a, b) { return a.date - b.date; });
     }
 
@@ -737,6 +832,17 @@
         return releases.reduce (function (sum, release) { return sum + release.sums.all; }, 0);
     }
 
+    // The line under the counter that says how many Mac Add-On downloads leaveOut left out.
+    function showLeftOut (releases) {
+        var line = document.getElementById ('download-left-out');
+        var count = releases.reduce (function (sum, release) { return sum + (release.automated || 0); }, 0);
+        if (!line) {
+            return;
+        }
+        line.textContent = format (template (stats, 'left-out'), { count: number (count) });
+        line.hidden = count === 0;
+    }
+
     // The numbers of a set of releases: the figures, the table and the downloads per file and version.
     function renderNumbers (releases, end) {
         releases.forEach (function (release, i) {
@@ -745,6 +851,7 @@
             release.perDay = release.sums.all / Math.max (release.days, 1);
         });
         renderFigures (releases, daily.history, end);
+        showLeftOut (moving ? moving.to : releases);
         renderTable (releases);
         renderKinds (releases);
         renderVersions (releases);
@@ -793,6 +900,7 @@
             return false;
         }
         var history = readHistory (data);
+        leaveOutHistory (history, usualRatio (releases));
         daily = { releases: releases, history: history, end: end, total: total (releases), live: false };
         steps = readSteps (releases, history, end);
         setUp ();
@@ -845,6 +953,7 @@
             if (!rows || !rows.length || rows.some (function (row) { return !row; }) || !isCount (seen.at) || seen.at > Date.now ()) {
                 return null;
             }
+            leaveOut (rows);
             return { rows: rows, complete: seen.complete === true, at: seen.at, seen: true };
         } catch (e) {
             return null;
@@ -855,7 +964,7 @@
         try {
             window.localStorage.setItem (SEEN_KEY, JSON.stringify ({
                 at: live.at, complete: live.complete,
-                rows: live.rows.map (function (row) { return { tag: row.tag, published: row.published, files: row.files }; })
+                rows: live.rows.map (function (row) { return { tag: row.tag, published: row.published, files: row.raw || row.files }; })
             }));
         } catch (e) {}
     }
@@ -906,6 +1015,9 @@
             rows.push ({ tag: release.tag_name, published: published, files: counts, sums: sum });
             return !!sum;
         });
+        if (good) {
+            leaveOut (rows);
+        }
         return good ? { rows: rows, complete: answer.length < LIVE_PAGE, at: Date.now () } : null;
     }
 

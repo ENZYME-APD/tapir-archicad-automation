@@ -114,5 +114,8 @@
     'What a script sends': 'スクリプトが送るもの',
     'What Archicad answers': 'Archicad の応答',
     'Coming from Dynamo?': 'Dynamo から移行する方へ',
-    'Looking for macros?': 'マクロをお探しですか？'
+    'Looking for macros?': 'マクロをお探しですか？',
+    // links between the pages (website link map)
+    'When Tapir does not load': 'Tapir が読み込まれないとき',
+    'Looking for a page of this website? <a href="../pager/">Pager</a> shows every page, and the pages that lead to it.': 'このサイトのページをお探しですか？<a href="../pager/">Pager</a>に、すべてのページと、そこへ通じるページが載っています。'
 });

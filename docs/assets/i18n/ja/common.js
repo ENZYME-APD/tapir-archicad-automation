@@ -3,6 +3,7 @@
     'Skip to content': '本文へスキップ',
     'Site': 'サイト',
     'Get started': 'はじめる',
+    'Troubleshooting': 'トラブルシューティング',
     'Docs': 'ドキュメント',
     'Scripts': 'スクリプト',
     'In Archicad': 'Archicad では',

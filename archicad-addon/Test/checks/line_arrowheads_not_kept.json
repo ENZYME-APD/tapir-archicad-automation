@@ -1,0 +1,381 @@
+{
+  "title": "Arrowheads and pen weights Archicad does not keep: a Circle's arrowheads and a type a line does not take are refused by SetDetailsOfElements and put back; CreatePolylines fails a polyline whose pen weight or arrowhead type Archicad did not keep",
+  "minTapir": "2.2.1",
+  "minArchicad": "29",
+  "requiresEmpty": [
+    "Line",
+    "PolyLine",
+    "Circle"
+  ],
+  "steps": [
+    {
+      "id": "a circle",
+      "command": "CreateCircles",
+      "params": {
+        "circlesData": [
+          {
+            "origin": {
+              "x": 8700.0,
+              "y": 800.0
+            },
+            "radius": 1.0,
+            "floorInd": 0
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "circle created"
+        }
+      ],
+      "save": {
+        "c": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "the circle's arrowhead fields before",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${c}"
+            }
+          }
+        ],
+        "fields": [
+          "startArrowData.arrowVisibility",
+          "startArrowData.arrowType",
+          "startArrowData.arrowPen",
+          "startArrowData.arrowSize",
+          "endArrowData.arrowVisibility",
+          "endArrowData.arrowType",
+          "endArrowData.arrowPen",
+          "endArrowData.arrowSize",
+          "linkedArrowAttributes"
+        ]
+      },
+      "expect": [
+        {
+          "path": "elementFields[0].fields.startArrowData.arrowVisibility",
+          "eq": false,
+          "name": "a circle shows no start arrowhead"
+        },
+        {
+          "path": "elementFields[0].fields.endArrowData.arrowVisibility",
+          "eq": false,
+          "name": "a circle shows no end arrowhead"
+        }
+      ],
+      "save": {
+        "sv": "elementFields[0].fields.startArrowData.arrowVisibility",
+        "st": "elementFields[0].fields.startArrowData.arrowType",
+        "sp": "elementFields[0].fields.startArrowData.arrowPen",
+        "ss": "elementFields[0].fields.startArrowData.arrowSize",
+        "ev": "elementFields[0].fields.endArrowData.arrowVisibility",
+        "et": "elementFields[0].fields.endArrowData.arrowType",
+        "ep": "elementFields[0].fields.endArrowData.arrowPen",
+        "es": "elementFields[0].fields.endArrowData.arrowSize",
+        "lk": "elementFields[0].fields.linkedArrowAttributes"
+      }
+    },
+    {
+      "id": "arrowheads on the circle",
+      "command": "SetDetailsOfElements",
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${c}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "startArrow": {
+                  "visible": true,
+                  "type": "FullArrow30",
+                  "size": 2.0,
+                  "pen": 3
+                },
+                "endArrow": {
+                  "visible": true,
+                  "type": "ClosedArrow45",
+                  "size": 4.0,
+                  "pen": 5
+                },
+                "linkedArrowAttributes": false
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "Archicad keeps no arrowheads on a circle"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "did not keep the arrowheads",
+          "name": "the error says the arrowheads were not kept"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "put back as it was",
+          "name": "the error says the circle was put back"
+        }
+      ]
+    },
+    {
+      "id": "the circle's arrowhead fields after the refusal",
+      "command": "GetElementFields",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${c}"
+            }
+          }
+        ],
+        "fields": [
+          "startArrowData.arrowVisibility",
+          "startArrowData.arrowType",
+          "startArrowData.arrowPen",
+          "startArrowData.arrowSize",
+          "endArrowData.arrowVisibility",
+          "endArrowData.arrowType",
+          "endArrowData.arrowPen",
+          "endArrowData.arrowSize",
+          "linkedArrowAttributes"
+        ]
+      },
+      "expect": [
+        {
+          "path": "elementFields[0].fields.startArrowData.arrowVisibility",
+          "eq": "${sv}",
+          "name": "circle: startArrowData.arrowVisibility as before"
+        },
+        {
+          "path": "elementFields[0].fields.startArrowData.arrowType",
+          "eq": "${st}",
+          "name": "circle: startArrowData.arrowType as before"
+        },
+        {
+          "path": "elementFields[0].fields.startArrowData.arrowPen",
+          "eq": "${sp}",
+          "name": "circle: startArrowData.arrowPen as before"
+        },
+        {
+          "path": "elementFields[0].fields.startArrowData.arrowSize",
+          "eq": "${ss}",
+          "name": "circle: startArrowData.arrowSize as before"
+        },
+        {
+          "path": "elementFields[0].fields.endArrowData.arrowVisibility",
+          "eq": "${ev}",
+          "name": "circle: endArrowData.arrowVisibility as before"
+        },
+        {
+          "path": "elementFields[0].fields.endArrowData.arrowType",
+          "eq": "${et}",
+          "name": "circle: endArrowData.arrowType as before"
+        },
+        {
+          "path": "elementFields[0].fields.endArrowData.arrowPen",
+          "eq": "${ep}",
+          "name": "circle: endArrowData.arrowPen as before"
+        },
+        {
+          "path": "elementFields[0].fields.endArrowData.arrowSize",
+          "eq": "${es}",
+          "name": "circle: endArrowData.arrowSize as before"
+        },
+        {
+          "path": "elementFields[0].fields.linkedArrowAttributes",
+          "eq": "${lk}",
+          "name": "circle: linkedArrowAttributes as before"
+        }
+      ]
+    },
+    {
+      "id": "a line",
+      "command": "CreateLineElements",
+      "params": {
+        "linesData": [
+          {
+            "begCoordinate": {
+              "x": 8700.0,
+              "y": 810.0
+            },
+            "endCoordinate": {
+              "x": 8706.0,
+              "y": 810.0
+            },
+            "startArrow": {
+              "type": "FullArrow30",
+              "size": 2.0,
+              "pen": 3
+            },
+            "floorInd": 0
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].elementId.guid",
+          "exists": true,
+          "name": "line created"
+        }
+      ],
+      "save": {
+        "l": "elements[0].elementId.guid"
+      }
+    },
+    {
+      "id": "an arrowhead type Archicad does not keep on a line",
+      "command": "SetDetailsOfElements",
+      "params": {
+        "elementsWithDetails": [
+          {
+            "elementId": {
+              "guid": "${l}"
+            },
+            "details": {
+              "typeSpecificDetails": {
+                "startArrow": {
+                  "type": "OpenArrow60",
+                  "size": 5.0
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "executionResults[0].success",
+          "eq": false,
+          "name": "the line keeps another type"
+        },
+        {
+          "path": "executionResults[0].error.message",
+          "contains": "startArrow.type",
+          "name": "the error names startArrow.type"
+        }
+      ]
+    },
+    {
+      "id": "the line after the refusal",
+      "command": "GetDetailsOfElements",
+      "creates": false,
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${l}"
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "detailsOfElements[0].details.startArrow.type",
+          "eq": "FullArrow30",
+          "name": "line: start type as before"
+        },
+        {
+          "path": "detailsOfElements[0].details.startArrow.size",
+          "approx": 2.0,
+          "name": "line: start size as before"
+        },
+        {
+          "path": "detailsOfElements[0].details.startArrow.pen",
+          "eq": 3,
+          "name": "line: start pen as before"
+        }
+      ]
+    },
+    {
+      "id": "new elements with what Archicad does not keep",
+      "command": "CreatePolylines",
+      "params": {
+        "polylinesData": [
+          {
+            "coordinates": [
+              {
+                "x": 8700.0,
+                "y": 820.0
+              },
+              {
+                "x": 8704.0,
+                "y": 820.0
+              }
+            ],
+            "penWeightMm": 0.7,
+            "floorInd": 0
+          },
+          {
+            "coordinates": [
+              {
+                "x": 8700.0,
+                "y": 822.0
+              },
+              {
+                "x": 8704.0,
+                "y": 822.0
+              }
+            ],
+            "startArrow": {
+              "type": "OpenArrow60",
+              "size": 2.0
+            },
+            "floorInd": 0
+          }
+        ]
+      },
+      "expect": [
+        {
+          "path": "elements[0].error.message",
+          "contains": "penWeightMm",
+          "name": "a pen weight Archicad does not keep fails the polyline"
+        },
+        {
+          "path": "elements[0].elementId",
+          "exists": false,
+          "name": "no polyline is left for it"
+        },
+        {
+          "path": "elements[1].error.message",
+          "contains": "startArrow.type",
+          "name": "an arrowhead type Archicad does not keep fails the polyline"
+        },
+        {
+          "path": "elements[1].elementId",
+          "exists": false,
+          "name": "no polyline is left for that one either"
+        }
+      ]
+    },
+    {
+      "command": "DeleteElements",
+      "params": {
+        "elements": [
+          {
+            "elementId": {
+              "guid": "${c}"
+            }
+          },
+          {
+            "elementId": {
+              "guid": "${l}"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -6,6 +6,9 @@
 <title data-i18n>Download Tapir for Archicad | Tapir</title>
 <meta name="description" data-i18n-attrs="content" content="Download the Tapir Installer for Windows or macOS, and see how often Tapir is downloaded: live, and per day, per file, per Archicad version and per Tapir version.">
 <link rel="canonical" href="https://archicad-api.com/downloads/">
+<!-- For AI assistants and search engines: the site as Markdown (tools/generate_llm_files.py) and what Tapir is. -->
+<link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">
+<link rel="alternate" type="text/plain" href="../llms.txt" title="llms.txt">
 <!-- search engines: the page's place in the site, as the crumb above its heading shows it -->
 <script type="application/ld+json">
 {
@@ -108,6 +111,7 @@
                 <!-- The release and the Archicad versions are read live (assets/site.js) and left out when they can't be read. -->
                 <p data-live="release archicad-range" hidden><span data-i18n>Tapir <span data-live-value="release"></span>, for Archicad <span data-live-value="archicad-range"></span>, on Windows and macOS.</span></p>
                 <p data-i18n>Prefer one Add-On file per Archicad version? Every <a href="https://github.com/ENZYME-APD/tapir-archicad-automation/releases/latest">release</a> has them, and <a href="../start/#install">Get started</a> shows how to add one by hand.</p>
+                <p data-i18n>Installer blocked by an antivirus, or no <em>Tapir</em> menu after installing? <a href="../help/">Troubleshooting</a> has the checks.</p>
                 <details class="reveal" id="office">
                     <summary><span data-i18n>Show how to install it for a whole office</span></summary>
                     <p data-i18n>The installer also runs without its window, from a script or a deployment tool such as Intune or Jamf. Close Archicad, name only the Archicad versions your office uses, and run it as administrator:</p>
@@ -139,7 +143,8 @@
              data-total-label="Total"
              data-read-live="Live from GitHub, read at {time}: {diff} since the count at {since}"
              data-read-live-only="Live from GitHub, read at {time}"
-             data-i18n-attrs="data-change data-change-one data-newest data-releases data-chart-label data-tip-release data-tip-days data-total-label data-read-live data-read-live-only">
+             data-left-out="Without {count} Mac Add-On downloads fetched automatically (see below)"
+             data-i18n-attrs="data-change data-change-one data-newest data-releases data-chart-label data-tip-release data-tip-days data-total-label data-read-live data-read-live-only data-left-out">
             <div class="dim" aria-hidden="true"><i></i><span data-i18n>Downloads in numbers</span><i></i></div>
             <section aria-labelledby="numbers">
                 <div class="sec-head">
@@ -153,10 +158,11 @@
                     <span class="visually-hidden" id="download-count-text"></span>
                     <span class="change"></span>
                     <p class="dl-live" id="download-live" hidden><i class="live-dot" aria-hidden="true"></i><span class="live-text"></span></p>
+                    <p class="dl-live" id="download-left-out" hidden></p>
                 </div>
                 <p class="callout gap-top-sm" data-i18n>
                     <strong class="callout-label"><span aria-hidden="true">&#9888;</span> Since 7 December 2026</strong>
-                    Many Mac Add-On files are fetched automatically, around the clock and with hardly any installer downloads, most likely by an office's own script that installs Tapir again and again. They are counted like any other download, and no count is removed. If it is your script, see <a href="#office">how to install it for a whole office</a>.
+                    Many Mac Add-On files are fetched automatically, around the clock and with hardly any installer downloads, most likely by an office's own script that installs Tapir again and again. From that release on, this page counts a release's Mac Add-On files at most about 2.4 times as often as its Mac installer, as the four releases before it were downloaded, and leaves out the rest; the release page on GitHub still counts every download. If it is your script, see <a href="#office">how to install it for a whole office</a>.
                 </p>
                 <div class="figures gap-top-sm" id="download-figures">
                     <div data-figure="newest" hidden><strong></strong><span class="figure-label"></span></div>
@@ -256,6 +262,7 @@
                 <p data-i18n>The guide goes from the installer to a script that changes your project.</p>
                 <div class="ctas">
                     <a class="btn btn-primary btn-sm" href="../start/" data-i18n>Open the guide</a>
+                    <a class="btn btn-ghost btn-sm" href="../roadmap/" data-i18n>See what comes next</a>
                 </div>
             </div>
         </section>
@@ -276,6 +283,7 @@
                 <span class="lab">Product</span>
                 <ul>
                     <li><a href="../start/">Get started</a></li>
+                    <li><a href="../help/">Troubleshooting</a></li>
                     <li><a href="../scripts/">Scripts</a></li>
                     <li><a href="../scripts/share/">Share a script</a></li>
                     <li><a href="../grasshopper/">Grasshopper guide</a></li>
@@ -294,6 +302,7 @@
                     <li><a href="../gh-coverage/">Grasshopper coverage</a></li>
                     <li><a href="../field-coverage/">Field coverage</a></li>
                     <li><a href="../limits/">API limits</a></li>
+                    <li><a href="../pager/">Pager</a></li>
                 </ul>
             </div>
             <div>

@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Anchor the sill or header of a window or door to the project zero or to a reference level",
+    "de": "Die Brüstung oder den Sturz eines Fensters oder einer Tür an den Projektnullpunkt oder an eine Bezugsebene binden",
+    "es": "Anclar el antepecho o el dintel de una ventana o puerta al cero del proyecto o a un nivel de referencia",
+    "fr": "Ancrer l’allège ou le linteau d’une fenêtre ou d’une porte au zéro du projet ou à un niveau de référence",
+    "hi": "Window या door के sill या header को project zero या किसी reference level से anchor करना",
+    "it": "Ancorare il davanzale o l’architrave di una finestra o di una porta allo zero di progetto o a un livello di riferimento",
+    "ja": "窓やドアの下端または上端を、プロジェクトゼロまたは参照レベルに固定する",
+    "zh": "将窗或门的窗台或过梁定位到项目零点或参考标高"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Anchor it to a story with <code>verticalLink</code> <code>SillToStory</code> or <code>HeaderToStory</code> in <a href=\"../archicad-addon/#ModifyWindows\">ModifyWindows</a> or <a href=\"../archicad-addon/#ModifyDoors\">ModifyDoors</a>, and work out the height from the story level (<a href=\"../archicad-addon/#GetStories\">GetStories</a>).",
+    "de": "Binden Sie sie mit <code>verticalLink</code> <code>SillToStory</code> oder <code>HeaderToStory</code> in <a href=\"../archicad-addon/#ModifyWindows\">ModifyWindows</a> oder <a href=\"../archicad-addon/#ModifyDoors\">ModifyDoors</a> an ein Geschoss und berechnen Sie die Höhe aus dem Niveau des Geschosses (<a href=\"../archicad-addon/#GetStories\">GetStories</a>).",
+    "es": "Ánclelo a una planta con <code>verticalLink</code> <code>SillToStory</code> o <code>HeaderToStory</code> en <a href=\"../archicad-addon/#ModifyWindows\">ModifyWindows</a> o <a href=\"../archicad-addon/#ModifyDoors\">ModifyDoors</a>, y calcule la altura a partir de la cota de la planta (<a href=\"../archicad-addon/#GetStories\">GetStories</a>).",
+    "fr": "Ancrez-le à un niveau avec <code>verticalLink</code> <code>SillToStory</code> ou <code>HeaderToStory</code> dans <a href=\"../archicad-addon/#ModifyWindows\">ModifyWindows</a> ou <a href=\"../archicad-addon/#ModifyDoors\">ModifyDoors</a>, et calculez la hauteur à partir de la cote du niveau (<a href=\"../archicad-addon/#GetStories\">GetStories</a>).",
+    "hi": "<a href=\"../archicad-addon/#ModifyWindows\">ModifyWindows</a> या <a href=\"../archicad-addon/#ModifyDoors\">ModifyDoors</a> में <code>verticalLink</code> <code>SillToStory</code> या <code>HeaderToStory</code> से इसे किसी story से anchor करें, और ऊँचाई story level (<a href=\"../archicad-addon/#GetStories\">GetStories</a>) से निकालें।",
+    "it": "Ancoratelo a un piano con <code>verticalLink</code> <code>SillToStory</code> o <code>HeaderToStory</code> in <a href=\"../archicad-addon/#ModifyWindows\">ModifyWindows</a> o <a href=\"../archicad-addon/#ModifyDoors\">ModifyDoors</a>, e ricavate l’altezza dalla quota del piano (<a href=\"../archicad-addon/#GetStories\">GetStories</a>).",
+    "ja": "<a href=\"../archicad-addon/#ModifyWindows\">ModifyWindows</a> または <a href=\"../archicad-addon/#ModifyDoors\">ModifyDoors</a> の <code>verticalLink</code> に <code>SillToStory</code> または <code>HeaderToStory</code> を指定してフロアに固定し、高さはフロアのレベル（<a href=\"../archicad-addon/#GetStories\">GetStories</a>）から計算してください。",
+    "zh": "用 <a href=\"../archicad-addon/#ModifyWindows\">ModifyWindows</a> 或 <a href=\"../archicad-addon/#ModifyDoors\">ModifyDoors</a> 中的 <code>verticalLink</code> <code>SillToStory</code> 或 <code>HeaderToStory</code> 将其锚定到楼层，再根据楼层标高（<a href=\"../archicad-addon/#GetStories\">GetStories</a>）算出高度。"
+  },
+  "evidence": "<code>API_VerticalLinkID</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30) has only the wall bottom, the wall top and a story as the anchor of a window or door (<code>API_LinkSillTo&hellip;</code>, <code>API_LinkHeaderTo&hellip;</code>); there is no value for the project zero or a reference level.",
+  "issues": [
+    2575
+  ]
+}

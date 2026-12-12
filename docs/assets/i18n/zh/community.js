@@ -233,5 +233,18 @@
     'The comment with the downloads':
         '带下载的评论',
     '<strong>The comment with the downloads.</strong> Pick the one for your Archicad version and system, here Archicad 29 on Windows.':
-        '<strong>带下载的评论。</strong>选择与你的 Archicad 版本和系统对应的那个，这里是 Windows 上的 Archicad 29。'
+        '<strong>带下载的评论。</strong>选择与你的 Archicad 版本和系统对应的那个，这里是 Windows 上的 Archicad 29。',
+    // links between the pages (website link map)
+    'The project': '项目',
+    'Coming next': '即将推出',
+    'What ships on Monday, what people are asking for, and how to ask for a feature.':
+        '周一发布什么、大家在提哪些需求，以及如何提出新功能。',
+    'Every download': '所有下载',
+    'The installers, and how often each release, file and Archicad version is downloaded.':
+        '安装程序，以及每个版本、每个文件和每个 Archicad 版本的下载次数。',
+    'See the downloads': '查看下载',
+    'Where Tapir came from': 'Tapir 的由来',
+    'Why it exists, how it started, the people behind it and how to support it.':
+        '为何存在、如何起步、背后的人，以及如何支持它。',
+    'Read the story': '阅读由来'
 });

@@ -53,8 +53,8 @@
         "下载了<em>多少次。</em>",
     "Every file of every release since 2022, as GitHub counts them. A download is not a person: the Add-On's update downloads each new release again, and GitHub counts how often a file was fetched, never by whom.":
         "自 2022 年以来每个版本的每个文件，按 GitHub 的统计。一次下载不等于一个人：Add-On 的更新会再次下载每个新版本，而 GitHub 只统计文件被获取的次数，从不记录是谁。",
-    "<strong class=\"callout-label\"><span aria-hidden=\"true\">⚠</span> Since 7 December 2026</strong> Many Mac Add-On files are fetched automatically, around the clock and with hardly any installer downloads, most likely by an office's own script that installs Tapir again and again. They are counted like any other download, and no count is removed. If it is your script, see <a href=\"#office\">how to install it for a whole office</a>.":
-        "<strong class=\"callout-label\"><span aria-hidden=\"true\">⚠</span> 自 2026 年 12 月 7 日起</strong> 许多 Mac 版 Add-On 文件被自动下载，昼夜不停，几乎没有伴随的安装程序下载，很可能是某个事务所自己的脚本在一次又一次地安装 Tapir。它们与其他下载一样计数，没有扣除任何计数。如果这是您的脚本，请参阅<a href=\"#office\">如何为整个事务所安装</a>。",
+    "<strong class=\"callout-label\"><span aria-hidden=\"true\">⚠</span> Since 7 December 2026</strong> Many Mac Add-On files are fetched automatically, around the clock and with hardly any installer downloads, most likely by an office's own script that installs Tapir again and again. From that release on, this page counts a release's Mac Add-On files at most about 2.4 times as often as its Mac installer, as the four releases before it were downloaded, and leaves out the rest; the release page on GitHub still counts every download. If it is your script, see <a href=\"#office\">how to install it for a whole office</a>.":
+        "<strong class=\"callout-label\"><span aria-hidden=\"true\">⚠</span> 自 2026 年 12 月 7 日起</strong> 许多 Mac 版 Add-On 文件被自动下载，昼夜不停，几乎没有伴随的安装程序下载，很可能是某个事务所自己的脚本在一次又一次地安装 Tapir。从该版本起，本页对每个版本的 Mac 版 Add-On 文件最多按其 Mac 安装程序下载量的约 2.4 倍计数（与之前四个版本的下载比例相同），其余不计；GitHub 上的发布页面仍计入每一次下载。如果这是您的脚本，请参阅<a href=\"#office\">如何为整个事务所安装</a>。",
     "On Windows, the rest on a Mac":
         "在 Windows 上，其余在 Mac 上",
     "<i class=\"swatch win\"></i>Windows":
@@ -156,5 +156,11 @@
     "The download counts could not be read. Reload the page in a minute.":
         "无法读取下载次数。请在一分钟后重新加载页面。",
     "Live from GitHub, read at {time}":
-        "来自 GitHub 的实时数据，读取于 {time}"
+        "来自 GitHub 的实时数据，读取于 {time}",
+    "Without {count} Mac Add-On downloads fetched automatically (see below)":
+        "不含 {count} 次自动下载的 Mac 版 Add-On（见下文）",
+    // links between the pages (website link map)
+    'Installer blocked by an antivirus, or no <em>Tapir</em> menu after installing? <a href="../help/">Troubleshooting</a> has the checks.':
+        '安装程序被杀毒软件拦截，或安装后没有 <em>Tapir</em> 菜单？<a href="../help/">故障排除</a>列出了检查步骤。',
+    'See what comes next': '看看接下来有什么'
 });

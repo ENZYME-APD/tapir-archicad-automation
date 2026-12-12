@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Show the stair numbering or the UP/DOWN text in the reflected ceiling plan display of a stair",
+    "de": "Die Nummerierung oder den Text AUF/AB einer Treppe in ihrer Darstellung im Deckenspiegel zeigen",
+    "es": "Mostrar la numeración o el texto SUBE/BAJA de una escalera en su representación en el plano de techo reflejado",
+    "fr": "Afficher la numérotation ou le texte MONTÉE/DESCENTE d’un escalier dans sa représentation en plan de plafond réfléchi",
+    "hi": "सीढ़ी के रिफ्लेक्टेड सीलिंग प्लान प्रदर्शन में उसकी नंबरिंग या UP/DOWN टेक्स्ट दिखाना",
+    "it": "Mostrare la numerazione o il testo SALE/SCENDE di una scala nella sua rappresentazione nella pianta del controsoffitto",
+    "ja": "階段の天井伏図表示で、番号付けまたは UP/DOWN テキストを表示する",
+    "zh": "在楼梯的反射天花平面图显示中显示编号或 UP/DOWN 文本"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Set them in the stair settings in Archicad. <a href=\"../archicad-addon/#ModifyStairs\">ModifyStairs</a> answers an error that names the setting Archicad kept and puts the stair back as it was, and <a href=\"../archicad-addon/#CreateStairs\">CreateStairs</a> refuses such a new stair; the break line and the floor plan display are written.",
+    "de": "Legen Sie sie in den Treppeneinstellungen in Archicad fest. <a href=\"../archicad-addon/#ModifyStairs\">ModifyStairs</a> antwortet mit einem Fehler, der die Einstellung nennt, die Archicad beibehalten hat, und stellt die Treppe wieder her, wie sie war; die Bruchlinie und die Grundrissdarstellung werden geschrieben. <a href=\"../archicad-addon/#CreateStairs\">CreateStairs</a> lehnt eine solche neue Treppe ab.",
+    "es": "Establézcalos en la configuración de la escalera en Archicad. <a href=\"../archicad-addon/#ModifyStairs\">ModifyStairs</a> responde con un error que nombra el ajuste que Archicad conservó y deja la escalera como estaba; la línea de corte y la representación en planta sí se escriben. <a href=\"../archicad-addon/#CreateStairs\">CreateStairs</a> rechaza una escalera nueva así.",
+    "fr": "Définissez-les dans les réglages de l’escalier dans Archicad. <a href=\"../archicad-addon/#ModifyStairs\">ModifyStairs</a> répond par une erreur qui nomme le réglage qu’Archicad a gardé et remet l’escalier tel qu’il était ; la ligne de coupure et la représentation en plan sont écrites. <a href=\"../archicad-addon/#CreateStairs\">CreateStairs</a> refuse un tel nouvel escalier.",
+    "hi": "इन्हें Archicad में सीढ़ी की सेटिंग में सेट करें। <a href=\"../archicad-addon/#ModifyStairs\">ModifyStairs</a> एक त्रुटि देता है जो उस सेटिंग का नाम बताती है जिसे Archicad ने नहीं बदला, और सीढ़ी को पहले जैसा कर देता है; ब्रेक लाइन और फ़्लोर प्लान प्रदर्शन लिखे जाते हैं। <a href=\"../archicad-addon/#CreateStairs\">CreateStairs</a> ऐसी नई सीढ़ी को अस्वीकार करता है।",
+    "it": "Impostateli nelle impostazioni della scala in Archicad. <a href=\"../archicad-addon/#ModifyStairs\">ModifyStairs</a> risponde con un errore che nomina l’impostazione mantenuta da Archicad e riporta la scala com’era; la linea di interruzione e la rappresentazione in pianta vengono scritte. <a href=\"../archicad-addon/#CreateStairs\">CreateStairs</a> rifiuta una nuova scala così.",
+    "ja": "Archicad の階段設定で設定してください。<a href=\"../archicad-addon/#ModifyStairs\">ModifyStairs</a> は Archicad が保持した設定を示すエラーを返し、階段を元の状態に戻します。切断線と平面図表示は書き込まれます。<a href=\"../archicad-addon/#CreateStairs\">CreateStairs</a> はそのような新しい階段を拒否します。",
+    "zh": "请在 Archicad 的楼梯设置中设置。<a href=\"../archicad-addon/#ModifyStairs\">ModifyStairs</a> 会返回一个错误，指出 Archicad 保留的设置，并将楼梯恢复原样；折断线和平面图显示会被写入。<a href=\"../archicad-addon/#CreateStairs\">CreateStairs</a> 会拒绝这样的新楼梯。"
+  },
+  "evidence": "<code>API_StairType::rcpdLayout</code> holds <code>showNumbering</code> and <code>showUpDownText</code> (<code>API_StairLayoutData</code>, <code>APIdefs_Elements.h</code>, AC25&ndash;AC30), but Archicad keeps both false after <code>ACAPI_Element_Change</code> with their own mask bits, with the whole <code>rcpdLayout</code> and <code>fpdLayout</code> marked, with a full mask (<code>ACAPI_ELEMENT_MASK_SETFULL</code>), called twice, with <code>stairDisplayType</code> Custom, and with the story visibility, walking line and structure fields of <code>rcpdLayout</code> set as well, and after <code>ACAPI_Element_Create</code> with them true, while <code>rcpdLayout.breakLineAngle</code> and the same fields of <code>fpdLayout</code> are written (Archicad 26 GER, 29.2.1 INT, 30 INT and GER, checked in Archicad).",
+  "issues": [
+    3425
+  ]
+}

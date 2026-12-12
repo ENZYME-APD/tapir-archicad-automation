@@ -1243,90 +1243,7 @@ GS::Optional<GS::UniString> GetModelViewOptionDetailsCommand::GetRawResponseSche
             "items": {
                 "oneOf": [
                     {
-                        "type": "object",
-                        "properties": {
-                            "index": {
-                                "type": "integer",
-                                "description": "The index of the model view option combination, the one SetViewOptions takes as modelViewOptionIndex."
-                            },
-                            "modelViewOptionId": {
-                                "$ref": "#/ModelViewOptionId",
-                                "description": "The identifier of the model view option combination. Missing when Archicad gives the combination no guid; find it by name then."
-                            },
-                            "name": {
-                                "type": "string",
-                                "description": "The name of the model view option combination."
-                            },
-                            "modelViewOptions": {
-                                "type": "object",
-                                "description": "The fields of API_ModelViewOptions stored in the combination, with the curtainWall, stair and railing parts as nested objects: the same fields as viewOptions.modelViewOptions of GetViewOptions. Values are the numeric API constants; attribute indices are plain integers.",
-                                "properties": {
-                                    "railing": {
-                                        "$ref": "#/RailingModelViewOptions"
-                                    }
-                                },
-                                "additionalProperties": true
-                            },
-                            "gdlOptions": {
-                                "type": "array",
-                                "description": "The model view options that library parts add to the combination (the library part settings of the Model View Options dialog, e.g. of doors, windows and objects), with their GDL parameter values.",
-                                "items": {
-                                    "type": "object",
-                                    "properties": {
-                                        "name": {
-                                            "type": "string",
-                                            "description": "The name of the option set, e.g. the name of the library global settings part."
-                                        },
-                                        "guid": {
-                                            "type": "object",
-                                            "description": "The unique id of the option set.",
-                                            "properties": {
-                                                "guid": {
-                                                    "$ref": "#/Guid"
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "guid"
-                                            ]
-                                        },
-                                        "supersetGuid": {
-                                            "type": "object",
-                                            "description": "The id of another option set that has all of the functionality of this one. When it is given, this set is filled but not shown in the Model View Options dialog.",
-                                            "properties": {
-                                                "guid": {
-                                                    "$ref": "#/Guid"
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "guid"
-                                            ]
-                                        },
-                                        "parameters": {
-                                            "type": "array",
-                                            "description": "The GDL parameters of the option set with their values in this combination.",
-                                            "items": {
-                                                "$ref": "#/StoredGDLParameter"
-                                            }
-                                        }
-                                    },
-                                    "additionalProperties": false,
-                                    "required": [
-                                        "name",
-                                        "guid",
-                                        "parameters"
-                                    ]
-                                }
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "index",
-                            "name",
-                            "modelViewOptions",
-                            "gdlOptions"
-                        ]
+                        "$ref": "#/ModelViewOptionDetails"
                     },
                     {
                         "$ref": "#/ErrorItem"
@@ -2331,17 +2248,8 @@ GS::Optional<GS::UniString> GetActiveGraphicalOverrideCombinationCommand::GetRaw
         "description": "The graphic override combination applied to the current window. Empty when the current window has no combination applied.",
         "properties": {
             "combinationId": {
-                "type": "object",
-                "description": "The identifier of the graphic override combination.",
-                "properties": {
-                    "guid": {
-                        "$ref": "#/Guid"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "guid"
-                ]
+                "$ref": "#/GraphicOverrideCombinationId",
+                "description": "The identifier of the graphic override combination."
             },
             "name": {
                 "type": "string",
@@ -2396,17 +2304,8 @@ GS::Optional<GS::UniString> SetActiveGraphicalOverrideCombinationCommand::GetInp
         "description": "The graphic override combination to apply, given by id or by name.",
         "properties": {
             "combinationId": {
-                "type": "object",
-                "description": "The identifier of the graphic override combination, as returned by GetActiveGraphicalOverrideCombination.",
-                "properties": {
-                    "guid": {
-                        "$ref": "#/Guid"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "guid"
-                ]
+                "$ref": "#/GraphicOverrideCombinationId",
+                "description": "The identifier of the graphic override combination, as returned by GetActiveGraphicalOverrideCombination."
             },
             "name": {
                 "type": "string",

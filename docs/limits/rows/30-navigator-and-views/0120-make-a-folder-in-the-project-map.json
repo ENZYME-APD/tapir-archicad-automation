@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Make a folder in the Project Map, or move a section, elevation, worksheet or detail into one (Archicad 30)",
+    "de": "Einen Ordner in der Project Map anlegen oder einen Schnitt, eine Ansicht, ein Arbeitsblatt oder ein Detail hineinschieben (Archicad 30)",
+    "es": "Crear una carpeta en el Project Map o mover a ella una sección, un alzado, una hoja de trabajo o un detalle (Archicad 30)",
+    "fr": "Créer un dossier dans la Project Map, ou y ranger une coupe, une façade, une feuille de travail ou un détail (Archicad 30)",
+    "hi": "Project Map में folder बनाना, या उसमें section, elevation, worksheet या detail ले जाना (Archicad 30)",
+    "it": "Creare una cartella nella Project Map o spostarvi una sezione, un prospetto, un foglio di lavoro o un dettaglio (Archicad 30)",
+    "ja": "Project Map にフォルダを作る、または断面図・立面図・ワークシート・詳細図をフォルダに移動する（Archicad 30）",
+    "zh": "在 Project Map 中新建文件夹，或将剖面、立面、工作表或详图移入其中（Archicad 30）"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Make the folders and move the viewpoints in Archicad&rsquo;s Navigator. <a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> reads them (type <code>FolderItem</code>), <a href=\"../archicad-addon/#RenameNavigatorItem\">RenameNavigatorItem</a> renames them and <a href=\"../archicad-addon/#CloneProjectMapItemToViewMap\">CloneProjectMapItemToViewMap</a> clones them to the View Map.",
+    "de": "Legen Sie die Ordner im Navigator von Archicad an und schieben Sie die Ansichtspunkte dort hinein. <a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> liest sie (Typ <code>FolderItem</code>), <a href=\"../archicad-addon/#RenameNavigatorItem\">RenameNavigatorItem</a> benennt sie um und <a href=\"../archicad-addon/#CloneProjectMapItemToViewMap\">CloneProjectMapItemToViewMap</a> klont sie in die View Map.",
+    "es": "Cree las carpetas y mueva los puntos de vista en el Navegador de Archicad. <a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> las lee (tipo <code>FolderItem</code>), <a href=\"../archicad-addon/#RenameNavigatorItem\">RenameNavigatorItem</a> les cambia el nombre y <a href=\"../archicad-addon/#CloneProjectMapItemToViewMap\">CloneProjectMapItemToViewMap</a> las clona en el View Map.",
+    "fr": "Créez les dossiers et rangez-y les vues dans le Navigateur d’Archicad. <a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> les lit (type <code>FolderItem</code>), <a href=\"../archicad-addon/#RenameNavigatorItem\">RenameNavigatorItem</a> les renomme et <a href=\"../archicad-addon/#CloneProjectMapItemToViewMap\">CloneProjectMapItemToViewMap</a> les clone dans la View Map.",
+    "hi": "Folders Archicad के Navigator में बनाएँ और viewpoints वहीं ले जाएँ। <a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> उन्हें पढ़ता है (type <code>FolderItem</code>), <a href=\"../archicad-addon/#RenameNavigatorItem\">RenameNavigatorItem</a> उनका नाम बदलता है और <a href=\"../archicad-addon/#CloneProjectMapItemToViewMap\">CloneProjectMapItemToViewMap</a> उन्हें View Map में clone करता है।",
+    "it": "Create le cartelle e spostate i punti di vista nel Navigatore di Archicad. <a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> le legge (tipo <code>FolderItem</code>), <a href=\"../archicad-addon/#RenameNavigatorItem\">RenameNavigatorItem</a> le rinomina e <a href=\"../archicad-addon/#CloneProjectMapItemToViewMap\">CloneProjectMapItemToViewMap</a> le clona nella View Map.",
+    "ja": "フォルダの作成とビューポイントの移動は Archicad のナビゲータで行ってください。<a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> はそれらを読み取り（タイプ <code>FolderItem</code>）、<a href=\"../archicad-addon/#RenameNavigatorItem\">RenameNavigatorItem</a> は名前を変更し、<a href=\"../archicad-addon/#CloneProjectMapItemToViewMap\">CloneProjectMapItemToViewMap</a> は View Map に複製します。",
+    "zh": "请在 Archicad 的导航器中创建文件夹并移动视点。<a href=\"../archicad-addon/#GetNavigatorItemTree\">GetNavigatorItemTree</a> 可读取它们（类型 <code>FolderItem</code>），<a href=\"../archicad-addon/#RenameNavigatorItem\">RenameNavigatorItem</a> 可重命名它们，<a href=\"../archicad-addon/#CloneProjectMapItemToViewMap\">CloneProjectMapItemToViewMap</a> 可将它们克隆到 View Map。"
+  },
+  "evidence": "<code>ACAPI_Navigator_NewNavigatorView</code> (<code>ACAPI_Navigator.h</code>, AC27&ndash;AC30) is documented for folders of the View Map only, <code>ACAPI_Navigator_SetNavigatorItemPosition</code> for the Layout Book and the View Maps only, and <code>API_NavigatorItem</code> has no parent field. Tried on Archicad 30 (build 3001): <code>ACAPI_Navigator_NewNavigatorView</code> with <code>mapId = API_ProjectMap</code> and a Project Map group as parent returns <code>APIERR_BADPARS</code>; <code>ACAPI_Navigator_SetNavigatorItemPosition</code> refuses to move an elevation into a Project Map folder and a folder between Project Map folders; <code>ACAPI_Navigator_CloneProjectMapItemToViewMap</code> with a Project Map group as parent returns an error.",
+  "issues": []
+}

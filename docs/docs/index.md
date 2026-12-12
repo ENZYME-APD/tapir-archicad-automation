@@ -17,6 +17,7 @@ No programming
 From download to your first script in about ten minutes.
 
 - [Install Tapir](https://archicad-api.com/start/#install)
+- [When Tapir does not load](https://archicad-api.com/help/)
 - [Run your first script](https://archicad-api.com/start/#palette)
 - [Connect an AI assistant](https://archicad-api.com/start/#ai)
 - [Add more scripts](https://archicad-api.com/start/#marketplace)
@@ -118,6 +119,8 @@ Where to check
 | Does Tapir use this function of the Archicad API? | [API coverage](https://archicad-api.com/api-coverage/): every function of the API and whether Tapir uses it, is working on it or skipped it, updated several times a day. |
 | Can a command change this setting of an element? | [Field coverage](https://archicad-api.com/field-coverage/): the settings of each element type, and which a command has a key for. |
 | Is there a Grasshopper component for this command? | [Grasshopper coverage](https://archicad-api.com/gh-coverage/): which commands have a component, and which inputs each component still lacks. |
+
+Looking for a page of this website? [Pager](https://archicad-api.com/pager/) shows every page, and the pages that lead to it.
 
 ## How it *works.*
 

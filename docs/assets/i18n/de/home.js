@@ -59,7 +59,7 @@
     'JSON commands': 'JSON-Befehle',
     'Archicad versions, <span data-live-value="archicad-range"></span>': 'Archicad-Versionen, <span data-live-value="archicad-range"></span>',
     'Of the Archicad API': 'der Archicad-API',
-    'Of element settings named by a command': 'der Einstellungen von Elementen mit eigenem Parameter',
+    'Of element settings a command can set': 'der Einstellungen von Elementen, die ein Befehl setzen kann',
     'Scripts to install': 'Skripte zum Installieren',
     'Weekly': 'Jede Woche',
     'Yearly|Monthly|Biweekly': 'Jedes Jahr|Jeden Monat|Alle zwei Wochen',
@@ -179,8 +179,8 @@
     // More
     'More': 'Mehr',
     'Where to go <em>next.</em>': 'Wie es <em>weitergeht.</em>',
-    'Your first script, the reference, sharing your own scripts, and the people who build Tapir.':
-        'Ihr erstes Skript, die Referenz, eigene Skripte teilen und die Menschen, die Tapir bauen.',
+    'Your first script, the reference, sharing your own scripts, and <a href="about/">the people who build Tapir</a>.':
+        'Ihr erstes Skript, die Referenz, eigene Skripte teilen und <a href="about/">die Menschen, die Tapir bauen</a>.',
     'New here?': 'Neu hier?',
     'Your first script in ten minutes': 'Ihr erstes Skript in zehn Minuten',
     'Install Tapir, open the Tapir palette in Archicad and run a script that comes with it. No programming.':
