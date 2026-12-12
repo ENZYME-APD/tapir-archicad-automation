@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Change a view&rsquo;s own (custom) layer settings, or switch a view from a layer combination to custom layers"
+  },
+  "status": "Partly possible",
+  "instead": {
+    "en": "Read them with customLayers in <a href=\"../archicad-addon/#GetViewSettings\">GetViewSettings</a>. To change the layers a view shows, give it a layer combination with <a href=\"../archicad-addon/#SetViewSettings\">SetViewSettings</a> (make one with <a href=\"../archicad-addon/#CreateLayerCombinations\">CreateLayerCombinations</a>). Otherwise set the layers in the window and use View Settings &gt; Get Current Window&rsquo;s Settings in Archicad."
+  },
+  "evidence": "<code>API_NavigatorView</code> has <code>layerStats</code> (<code>APIdefs_Navigator.h</code>, AC27&ndash;AC30), and <code>ACAPI_Navigator_GetNavigatorView</code> fills it. Tried on Archicad 29 (build 5101): <code>ACAPI_Navigator_ChangeNavigatorView</code> answers <code>NoError</code> to a changed <code>layerStats</code> with <code>saveLaySet</code> true and an empty <code>layerCombination</code>, and the view keeps its old states, whatever the window shows; on a view that stores a layer combination, an empty <code>layerCombination</code> leaves the combination in place.",
+  "issues": [
+    3065
+  ],
+  "untranslated": true
+}

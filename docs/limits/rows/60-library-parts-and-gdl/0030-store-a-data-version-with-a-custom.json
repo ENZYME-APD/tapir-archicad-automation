@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Store a data version with a custom section of a library part and read it back"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "Put the version inside the section&rsquo;s data, for example in its first bytes, with <a href=\"../archicad-addon/#SetLibraryPartCustomSection\">SetLibraryPartCustomSection</a>, and read it from the data <a href=\"../archicad-addon/#GetLibraryPartCustomSection\">GetLibraryPartCustomSection</a> returns. A <code>dataVersion</code> other than 0 is refused."
+  },
+  "evidence": "<code>ACAPI::Library::GSMObject::Modifier::SetCustomSection</code> takes a <code>GSMSectionData</code> with an <code>int16_t dataVersion</code> (<code>ACAPI/Library/GSMObject.hpp</code>, AC28&ndash;AC30), but the version of a library part section is &ldquo;not used for custom sections&rdquo; (<code>API_LibPartSection::version</code>, <code>APIdefs_LibraryParts.h</code>, AC25&ndash;AC30): in Archicad 29 a version of 3 or 7 written to a section of an embedded library part read back as 0.",
+  "issues": [
+    3510
+  ],
+  "untranslated": true
+}

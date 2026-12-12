@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Switch the solid operations on zones, the excluding of view blocking walls, the showing of cut elements or the detecting by limit lines only of an Interior Elevation segment"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Set them in the Interior Elevation Settings dialog in Archicad. <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> reads them in the segments of an Interior Elevation; <a href=\"../archicad-addon/#SetInteriorElevationsDetails\">SetInteriorElevationsDetails</a> refuses them."
+  },
+  "evidence": "<code>API_SectionSegment</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30) has <code>solidOperationsOnZones</code>, <code>exclBlockWalls</code>, <code>showCutElements</code> and <code>byLimitLines</code> (&ldquo;for interior elevations only&rdquo;), and no other structure or function holds them. Tested on Archicad 27, 28 and 30: <code>ACAPI_Element_ChangeExt</code> with these members in the segment of the memo (<code>intElevSegments</code>, <code>APIMemoMask_SectionSegments</code>) and in <code>interiorElevation.segment</code>, with their mask bits, for the segment&rsquo;s <code>subIndex</code>, returns <code>NoError</code>, and reading the memo back gives the old values.",
+  "issues": [
+    3672
+  ],
+  "untranslated": true
+}

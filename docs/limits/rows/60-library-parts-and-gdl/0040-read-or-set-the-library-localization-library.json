@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Read or set the Library Localization (Library Developer &rsaquo; Library Localization Preferences), for example to move a project from a localized library to the Global Library"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Set it by hand in Archicad. The library steps of the move can be scripted: <a href=\"../archicad-addon/#GetLibraries\">GetLibraries</a>, <a href=\"../archicad-addon/#SetLibraries\">SetLibraries</a> (also libpacks) and <a href=\"../archicad-addon/#ReloadLibraries\">ReloadLibraries</a>."
+  },
+  "evidence": "No function or preference ID reads or writes the library localization (AC25&ndash;AC30): the library functions <code>ACAPI_LibraryManagement_*</code> (<code>ACAPI_Environment.h</code>, <code>ACAPI_Goodies.h</code>) and <code>ACAPI::Library::LibraryManager</code> (AC28&ndash;AC30) only list, add and remove libraries, and the <code>APIPrefs_*</code> IDs (<code>APIdefs_Environment.h</code>) have no library settings. <code>ACAPI::Library::Library::GetLocalizedName</code> only returns a library&rsquo;s display name.",
+  "issues": [
+    3032
+  ],
+  "untranslated": true
+}

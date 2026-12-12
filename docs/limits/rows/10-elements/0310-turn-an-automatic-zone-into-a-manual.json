@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Turn an automatic zone into a manual one",
+    "de": "Eine automatische Zone in eine manuelle umwandeln",
+    "es": "Convertir una zona automática en una manual",
+    "fr": "Transformer une zone automatique en zone manuelle",
+    "hi": "किसी automatic zone को manual zone में बदलना",
+    "it": "Trasformare una zona automatica in una manuale",
+    "ja": "自動ゾーンを手動ゾーンに変える",
+    "zh": "把自动区域改为手动区域"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Delete the zone and create it again as a manual zone, from its polygon, with <a href=\"../archicad-addon/#CreateZones\">CreateZones</a>.",
+    "de": "Löschen Sie die Zone und erstellen Sie sie mit <a href=\"../archicad-addon/#CreateZones\">CreateZones</a> aus ihrem Polygon als manuelle Zone neu.",
+    "es": "Borre la zona y vuelva a crearla como zona manual, a partir de su polígono, con <a href=\"../archicad-addon/#CreateZones\">CreateZones</a>.",
+    "fr": "Supprimez la zone et créez-la à nouveau comme zone manuelle, à partir de son polygone, avec <a href=\"../archicad-addon/#CreateZones\">CreateZones</a>.",
+    "hi": "Zone को हटाएँ और <a href=\"../archicad-addon/#CreateZones\">CreateZones</a> से उसके polygon से manual zone के रूप में फिर से बनाएँ।",
+    "it": "Eliminate la zona e createla di nuovo come zona manuale, dal suo poligono, con <a href=\"../archicad-addon/#CreateZones\">CreateZones</a>.",
+    "ja": "ゾーンを削除し、<a href=\"../archicad-addon/#CreateZones\">CreateZones</a> でそのポリゴンから手動ゾーンとして作成し直してください。",
+    "zh": "删除该区域，然后用 <a href=\"../archicad-addon/#CreateZones\">CreateZones</a> 按其多边形重新创建为手动区域。"
+  },
+  "evidence": "<code>API_ZoneType::manual</code> is documented &ldquo;Manually created zone; all edges static, no reference point (refPos)&rdquo; (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30), but the <code>API_ZoneID</code> row of <code>ACAPI_Element_Change</code> (<code>ACAPinc.h</code>) lists only <code>libInd</code>, <code>pos</code> and the polygon of the zone. On Archicad 29 a change that sets <code>manual</code> (with a new polygon) fails, and the zone stays automatic.",
+  "issues": []
+}

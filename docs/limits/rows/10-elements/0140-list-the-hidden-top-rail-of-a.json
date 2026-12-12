@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "List the hidden top rail of a railing segment with the segment&rsquo;s other components",
+    "de": "Den ausgeblendeten Handlauf oben eines Geländersegments mit den übrigen Bauteilen des Segments auflisten",
+    "es": "Listar el pasamanos superior oculto de un segmento de barandilla con los demás componentes del segmento",
+    "fr": "Lister la lisse supérieure masquée d’un segment de garde-corps avec les autres composants du segment",
+    "hi": "Railing segment की छिपी हुई top rail को segment के बाकी components के साथ सूची में दिखाना",
+    "it": "Elencare il corrimano superiore nascosto di un segmento di ringhiera con gli altri componenti del segmento",
+    "ja": "手すりセグメントの非表示のトップレールを、セグメントの他の構成要素と一緒に一覧にする",
+    "zh": "列出栏杆段中已隐藏的顶部扶手以及该段的其他构件"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Keep the top rail&rsquo;s id from <a href=\"../archicad-addon/#GetSubelementsOfHierarchicalElements\">GetSubelementsOfHierarchicalElements</a> before hiding it: <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> and <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> still take that id.",
+    "de": "Merken Sie sich die ID des oberen Handlaufs aus <a href=\"../archicad-addon/#GetSubelementsOfHierarchicalElements\">GetSubelementsOfHierarchicalElements</a>, bevor Sie ihn ausblenden: <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> und <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> nehmen diese ID weiterhin an.",
+    "es": "Guarde el id del pasamanos superior con <a href=\"../archicad-addon/#GetSubelementsOfHierarchicalElements\">GetSubelementsOfHierarchicalElements</a> antes de ocultarlo: <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> y <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> siguen aceptando ese id.",
+    "fr": "Conservez l’identifiant de la lisse supérieure, lu avec <a href=\"../archicad-addon/#GetSubelementsOfHierarchicalElements\">GetSubelementsOfHierarchicalElements</a>, avant de la masquer : <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> et <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> acceptent toujours cet identifiant.",
+    "hi": "Top rail को छिपाने से पहले <a href=\"../archicad-addon/#GetSubelementsOfHierarchicalElements\">GetSubelementsOfHierarchicalElements</a> से उसकी id रख लें: <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> और <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> उस id को अब भी लेते हैं।",
+    "it": "Conservate l’id del corrimano superiore letto con <a href=\"../archicad-addon/#GetSubelementsOfHierarchicalElements\">GetSubelementsOfHierarchicalElements</a> prima di nasconderlo: <a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> e <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> accettano ancora quell’id.",
+    "ja": "トップレールを非表示にする前に、<a href=\"../archicad-addon/#GetSubelementsOfHierarchicalElements\">GetSubelementsOfHierarchicalElements</a> でその id を控えておいてください。<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> と <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> はその id を引き続き受け付けます。",
+    "zh": "在隐藏顶部扶手之前，用 <a href=\"../archicad-addon/#GetSubelementsOfHierarchicalElements\">GetSubelementsOfHierarchicalElements</a> 记下它的 id：<a href=\"../archicad-addon/#GetDetailsOfElements\">GetDetailsOfElements</a> 和 <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> 仍然接受这个 id。"
+  },
+  "evidence": "<code>ACAPI_Element_GetMemo</code> leaves a hidden top rail out of <code>API_ElementMemo::railingToprails</code> (Archicad 30 INT build 3001, checked in Archicad; Archicad 29.2.1 INT in the full run of #3814; Archicad 29 build 5101 FRA, noted in Tapir&rsquo;s ModifyRailings), and <code>ACAPI_Element_GetElemList (API_RailingToprailID)</code> no longer lists it, while <code>ACAPI_Element_Get</code> and <code>ACAPI_HierarchicalEditing_GetHierarchicalElementOwner</code> still read it by its guid. <code>ACAPinc.h</code> (AC25&ndash;AC30) has no function that lists the children of a hierarchical element.",
+  "issues": [
+    2572
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Set the boundary pen of a Detail or Worksheet marker, or give it an Element ID",
+    "de": "Den Begrenzungsstift einer Detail- oder Arbeitsblattmarke setzen oder ihr eine Element-ID geben",
+    "es": "Fijar la pluma del contorno de un marcador de detalle o de hoja de trabajo, o darle un ID de elemento",
+    "fr": "Définir la plume du contour d’un marqueur de détail ou de feuille de travail, ou lui donner un ID d’élément",
+    "hi": "किसी Detail या Worksheet मार्कर का सीमा पेन सेट करना, या उसे Element ID देना",
+    "it": "Impostare la penna del contorno di un marcatore di dettaglio o di foglio di lavoro, o dargli un ID elemento",
+    "ja": "詳細図マーカーやワークシートマーカーの境界ペンを設定する、または要素IDを付ける",
+    "zh": "设置详图或工作表标记的边界笔，或给它一个元素 ID"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Set the pen in Archicad&rsquo;s Detail or Worksheet Settings. <a href=\"../archicad-addon/#ModifyDetailMarkers\">ModifyDetailMarkers</a> sets the marker symbol&rsquo;s pen (<code>markerPenIndex</code>) and the reference ID (<code>id</code>).",
+    "de": "Setzen Sie den Stift in den Detail- oder Arbeitsblatteinstellungen von Archicad. <a href=\"../archicad-addon/#ModifyDetailMarkers\">ModifyDetailMarkers</a> setzt den Stift des Markensymbols (<code>markerPenIndex</code>) und die Referenz-ID (<code>id</code>).",
+    "es": "Fije la pluma en la configuración de detalle o de hoja de trabajo de Archicad. <a href=\"../archicad-addon/#ModifyDetailMarkers\">ModifyDetailMarkers</a> fija la pluma del símbolo del marcador (<code>markerPenIndex</code>) y el ID de referencia (<code>id</code>).",
+    "fr": "Définissez la plume dans les réglages de détail ou de feuille de travail d’Archicad. <a href=\"../archicad-addon/#ModifyDetailMarkers\">ModifyDetailMarkers</a> définit la plume du symbole du marqueur (<code>markerPenIndex</code>) et l’ID de référence (<code>id</code>).",
+    "hi": "पेन Archicad की Detail या Worksheet Settings में सेट करें। <a href=\"../archicad-addon/#ModifyDetailMarkers\">ModifyDetailMarkers</a> मार्कर प्रतीक का पेन (<code>markerPenIndex</code>) और संदर्भ ID (<code>id</code>) सेट करता है।",
+    "it": "Impostate la penna nelle impostazioni di dettaglio o di foglio di lavoro di Archicad. <a href=\"../archicad-addon/#ModifyDetailMarkers\">ModifyDetailMarkers</a> imposta la penna del simbolo del marcatore (<code>markerPenIndex</code>) e l’ID di riferimento (<code>id</code>).",
+    "ja": "ペンは Archicad の詳細図設定またはワークシート設定で設定してください。<a href=\"../archicad-addon/#ModifyDetailMarkers\">ModifyDetailMarkers</a> はマーカー記号のペン（<code>markerPenIndex</code>）と参照ID（<code>id</code>）を設定します。",
+    "zh": "请在 Archicad 的详图或工作表设置中设置笔。<a href=\"../archicad-addon/#ModifyDetailMarkers\">ModifyDetailMarkers</a> 设置标记符号的笔（<code>markerPenIndex</code>）和参照 ID（<code>id</code>）。"
+  },
+  "evidence": "After <code>ACAPI_Element_Change</code> or <code>ACAPI_Element_ChangeParameters</code> with <code>API_DetailType::pen</code> in the mask, <code>pen</code> reads the pen of the marker symbol; <code>ACAPI_Element_ChangeElementInfoString</code> answers <code>APIERR_BADELEMENTTYPE</code> for these markers and the <code>elemInfoString</code> memo part keeps nothing (AC26 GER, AC29 INT, AC30 GER and INT).",
+  "issues": [
+    2230
+  ]
+}

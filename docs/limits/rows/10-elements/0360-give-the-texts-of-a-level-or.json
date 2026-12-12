@@ -1,0 +1,20 @@
+{
+  "want": {
+    "en": "Give the texts of a level or radial dimension a leader line",
+    "de": "Den Texten einer Höhenkote oder Radiusbemaßung eine Hinweislinie geben",
+    "es": "Dar una línea de referencia a los textos de una cota de nivel o radial",
+    "fr": "Donner une ligne de rappel aux textes d’une cote de niveau ou d’une cote radiale",
+    "hi": "किसी level या radial dimension के texts को leader line देना",
+    "it": "Dare una linea di richiamo ai testi di una quota di livello o radiale",
+    "ja": "レベル寸法または半径寸法のテキストに引出線を付ける",
+    "zh": "为标高标注或半径标注的文字添加引线"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Nothing yet"
+  },
+  "evidence": "<code>API_LevelDimensionType</code> has <code>note1</code> and <code>note2</code> (<code>API_NoteType</code>, with <code>useLeaderLine</code>, <code>begC</code>, <code>midC</code> and <code>endC</code>; <code>APIdefs_Elements.h</code>, AC25&ndash;AC30), but the remarks of <code>API_NoteType</code> (AC27&ndash;AC30) say notes with a leader line can only be created on angle dimensions, floor plan dimensions and hatches, and Archicad refuses these fields of a level dimension&rsquo;s notes whatever their value, even the value just read (#3054). <code>API_RadialDimensionType</code> has <code>note</code> (<code>API_NoteType</code>) too, but on Archicad 30 its <code>note.useLeaderLine</code> written true, with its bit in the mask, reads back false (#3797).",
+  "issues": [
+    3794
+  ]
+}

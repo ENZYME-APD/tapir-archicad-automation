@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "Set the top and bottom offsets of the panels and baluster sets of a railing pattern, its baluster model, the inner post model of a railing&rsquo;s default segment, or inner posts that do not stretch with their pattern",
+    "de": "Die oberen und unteren Abstände der Füllungen und Stabsätze eines Geländermusters, sein Stabmodell, das Modell der Zwischenpfosten des Standardsegments eines Geländers oder Zwischenpfosten, die sich nicht mit ihrem Muster dehnen, festlegen",
+    "es": "Definir los desfases superior e inferior de los paneles y conjuntos de balaustres de un patrón de barandilla, su modelo de balaustre, el modelo de poste intermedio del segmento por defecto de una barandilla o postes intermedios que no se estiren con su patrón",
+    "fr": "Définir les décalages haut et bas des panneaux et des ensembles de balustres d’un motif de garde-corps, son modèle de balustre, le modèle de poteau intermédiaire du segment par défaut d’un garde-corps ou des poteaux intermédiaires qui ne s’étirent pas avec leur motif",
+    "hi": "रेलिंग पैटर्न के पैनलों और बैलस्टर सेटों के ऊपरी और निचले ऑफ़सेट, उसका बैलस्टर मॉडल, रेलिंग के डिफ़ॉल्ट सेगमेंट का इनर पोस्ट मॉडल, या ऐसे इनर पोस्ट जो अपने पैटर्न के साथ नहीं खिंचते, सेट करना",
+    "it": "Impostare gli scostamenti superiore e inferiore dei pannelli e dei gruppi di balaustri di un motivo di parapetto, il suo modello di balaustro, il modello di montante intermedio del segmento predefinito di un parapetto o montanti intermedi che non si allungano con il loro motivo",
+    "ja": "手すりパターンのパネルと手すり子セットの上下オフセット、その手すり子モデル、手すりのデフォルトセグメントの中間支柱モデル、またはパターンとともに伸縮しない中間支柱を設定する",
+    "zh": "设置栏杆图案中面板和栏杆柱组的顶部和底部偏移、其栏杆柱模型、栏杆默认段的中间立柱模型，或不随图案伸缩的中间立柱"
+  },
+  "status": "Workaround",
+  "instead": {
+    "en": "For the inner post model, change the pattern of segment 0 with <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> (segments[].pattern.innerPost): the default segment&rsquo;s inner post model follows it. Nothing yet for the others.",
+    "de": "Für das Zwischenpfostenmodell ändern Sie das Muster von Segment 0 mit <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> (segments[].pattern.innerPost): Das Zwischenpfostenmodell des Standardsegments folgt ihm. Für die übrigen noch nichts.",
+    "es": "Para el modelo de poste intermedio, cambie el patrón del segmento 0 con <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> (segments[].pattern.innerPost): el modelo de poste intermedio del segmento por defecto lo sigue. Para los demás, nada por ahora.",
+    "fr": "Pour le modèle de poteau intermédiaire, modifiez le motif du segment 0 avec <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> (segments[].pattern.innerPost) : le modèle de poteau intermédiaire du segment par défaut le suit. Rien pour l’instant pour les autres.",
+    "hi": "इनर पोस्ट मॉडल के लिए, <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> से सेगमेंट 0 का पैटर्न बदलें (segments[].pattern.innerPost): डिफ़ॉल्ट सेगमेंट का इनर पोस्ट मॉडल उसी का अनुसरण करता है। बाकी के लिए अभी कुछ नहीं।",
+    "it": "Per il modello di montante intermedio, modificate il motivo del segmento 0 con <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> (segments[].pattern.innerPost): il modello di montante intermedio del segmento predefinito lo segue. Per gli altri, ancora nulla.",
+    "ja": "中間支柱モデルは、<a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> でセグメント 0 のパターンを変更してください (segments[].pattern.innerPost)。デフォルトセグメントの中間支柱モデルはそれに従います。その他はまだ方法がありません。",
+    "zh": "对于中间立柱模型，请用 <a href=\"../archicad-addon/#ModifyRailings\">ModifyRailings</a> 更改段 0 的图案 (segments[].pattern.innerPost)：默认段的中间立柱模型会跟随它。其他项目暂无办法。"
+  },
+  "evidence": "Archicad 30 INT build 3001, checked in Archicad: <code>ACAPI_Element_Change</code> with the field&rsquo;s mask bytes (Tapir&rsquo;s ModifyRailings and SetElementFields) and <code>ACAPI_Element_ChangeParameters</code> leave <code>API_RailingFrameData::zTopOffset</code> and <code>zBottomOffset</code> of <code>defPattern.defPanel</code> and <code>defPattern.defBalusterSet</code>, <code>defPattern.defBalusterSet.defBaluster</code> (<code>symbID</code> stays null, <code>horizontalPosition</code>) of a segment and of <code>API_RailingType::defSegment</code>, and <code>defSegment.defPattern.defInnerPost</code> as they were (it follows segment 0&rsquo;s); the inner posts a segment has keep <code>horizontalPosition.isStretchable</code> true after its model is written false, and the <code>symbID</code> of a baluster model stays null when a library part of the baluster&rsquo;s subtype is written; a <code>RailingBalusterSet</code> changed as an element of its own (its <code>defBaluster</code>) is refused by <code>ACAPI_Element_Change</code>.",
+  "issues": [
+    2447
+  ]
+}

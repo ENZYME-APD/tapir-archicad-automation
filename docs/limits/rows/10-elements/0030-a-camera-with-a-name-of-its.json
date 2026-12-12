@@ -1,0 +1,27 @@
+{
+  "want": {
+    "en": "A camera with a name of its own, or an axonometric camera",
+    "de": "Eine Kamera mit eigenem Namen oder eine axonometrische Kamera",
+    "es": "Una cámara con nombre propio, o una cámara axonométrica",
+    "fr": "Une caméra avec son propre nom, ou une caméra axonométrique",
+    "hi": "अपने नाम वाला camera, या axonometric camera",
+    "it": "Una camera con un nome proprio, o una camera assonometrica",
+    "ja": "独自の名前を持つカメラ、またはアクソメのカメラ",
+    "zh": "有自己名称的相机，或轴测相机"
+  },
+  "status": "Partly possible",
+  "instead": {
+    "en": "Name the Camera Set the camera is in. For an axonometric view, set the 3D window with <a href=\"../archicad-addon/#Set3DProjectionSettings\">Set3DProjectionSettings</a>.",
+    "de": "Benennen Sie das Camera Set, in dem die Kamera liegt. Für eine axonometrische Ansicht stellen Sie das 3D-Fenster mit <a href=\"../archicad-addon/#Set3DProjectionSettings\">Set3DProjectionSettings</a> ein.",
+    "es": "Ponga nombre al Camera Set en el que está la cámara. Para una vista axonométrica, ajuste la ventana 3D con <a href=\"../archicad-addon/#Set3DProjectionSettings\">Set3DProjectionSettings</a>.",
+    "fr": "Nommez le Camera Set qui contient la caméra. Pour une vue axonométrique, réglez la fenêtre 3D avec <a href=\"../archicad-addon/#Set3DProjectionSettings\">Set3DProjectionSettings</a>.",
+    "hi": "जिस Camera Set में camera है, उसका नाम रखें। Axonometric view के लिए <a href=\"../archicad-addon/#Set3DProjectionSettings\">Set3DProjectionSettings</a> से 3D window सेट करें।",
+    "it": "Date un nome al Camera Set che contiene la camera. Per una vista assonometrica, impostate la finestra 3D con <a href=\"../archicad-addon/#Set3DProjectionSettings\">Set3DProjectionSettings</a>.",
+    "ja": "カメラが入っている Camera Set に名前を付けてください。アクソメのビューには、<a href=\"../archicad-addon/#Set3DProjectionSettings\">Set3DProjectionSettings</a> で 3D ウィンドウを設定します。",
+    "zh": "为相机所在的 Camera Set 命名。要得到轴测视图，请用 <a href=\"../archicad-addon/#Set3DProjectionSettings\">Set3DProjectionSettings</a> 设置 3D 窗口。"
+  },
+  "evidence": "<code>API_CameraType</code> holds only <code>head</code>, <code>camSetGuid</code> and <code>perspCam</code> (<code>API_PerspCamPars</code>); only <code>API_CamSetType</code> has a <code>name</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30).",
+  "issues": [
+    2192
+  ]
+}

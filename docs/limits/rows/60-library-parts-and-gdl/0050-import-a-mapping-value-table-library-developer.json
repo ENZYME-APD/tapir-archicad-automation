@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Import a Mapping Value Table (Library Developer &rsaquo; Import Mapping Value Table) without its dialogs"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Import it by hand in Archicad, after loading the libraries with <a href=\"../archicad-addon/#SetLibraries\">SetLibraries</a> and <a href=\"../archicad-addon/#ReloadLibraries\">ReloadLibraries</a>."
+  },
+  "evidence": "No function imports a mapping value table or runs the Library Developer menu commands (AC25&ndash;AC30). The only migration items are the library part section types <code>API_SectFWMScript</code>, <code>API_SectBWMScript</code> and <code>API_SectMigrTable</code> (<code>APIdefs_LibraryParts.h</code>), which hold one library part&rsquo;s migration scripts.",
+  "issues": [
+    3032
+  ],
+  "untranslated": true
+}

@@ -1,0 +1,20 @@
+{
+  "want": {
+    "en": "Set the Floor Plan Display, Show Projection, uncut and overhead lines or the cut line type of a mesh",
+    "de": "Floor Plan Display, Show Projection, die ungeschnittenen und darüberliegenden Linien oder den Linientyp des Schnitts eines Netzes festlegen",
+    "es": "Fijar el Floor Plan Display, el Show Projection, las líneas no cortadas y superiores o el tipo de línea del corte de una malla",
+    "fr": "Définir le Floor Plan Display, le Show Projection, les lignes non coupées et au-dessus ou le type de ligne de la coupe d'un maillage",
+    "hi": "मेश का Floor Plan Display, Show Projection, बिना कटी और ऊपर की रेखाएँ या कट रेखा का प्रकार तय करना",
+    "it": "Impostare il Floor Plan Display, lo Show Projection, le linee non tagliate e sovrastanti o il tipo di linea del taglio di una mesh",
+    "ja": "メッシュの Floor Plan Display、Show Projection、切断されない線と上方の線、または切断線の線種を設定する",
+    "zh": "设置网面的 Floor Plan Display、Show Projection、未剖切线和上方线，或剖切线的线型"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Nothing yet"
+  },
+  "evidence": "<code>API_MeshType</code> has no <code>displayOption</code>, <code>viewDepthLimitation</code>, uncut or overhead (<code>aboveView*</code>) line pen or type, and no <code>sectContLtype</code> (<code>APIdefs_Elements.h</code>, AC25&ndash;AC30), as <code>API_ShellBaseType</code> of roofs and shells has. Its floor plan members are <code>contPen</code>, <code>ltypeInd</code>, <code>levelPen</code>, <code>sectContPen</code>, the cut fill pens, <code>visibilityCont</code>, <code>visibilityFill</code> and the cover fill, which <a href=\"../archicad-addon/#ModifyMeshes\">ModifyMeshes</a> writes.",
+  "issues": [
+    2630
+  ]
+}

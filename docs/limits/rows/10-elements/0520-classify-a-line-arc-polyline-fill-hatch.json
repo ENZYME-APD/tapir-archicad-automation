@@ -1,0 +1,14 @@
+{
+  "want": {
+    "en": "Classify a Line, Arc, Polyline, Fill (Hatch) or Text, or their tool defaults"
+  },
+  "status": "Not possible",
+  "instead": {
+    "en": "Classify the model elements. <a href=\"../archicad-addon/#SetClassificationsOfElementDefaults\">SetClassificationsOfElementDefaults</a> and <a href=\"../archicad-addon/#SetClassificationsOfElements\">SetClassificationsOfElements</a> answer Archicad&rsquo;s APIERR_BADCLASSIFICATION for them."
+  },
+  "evidence": "<code>ACAPI_Element_AddClassificationItemDefault</code> and <code>ACAPI_Element_AddClassificationItem</code> (<code>ACAPinc.h</code>) answer APIERR_BADCLASSIFICATION (&ldquo;not available for the given element&rdquo;) for the Line, Arc, PolyLine, Hatch and Text defaults and for a placed Line, with an item of a new system and with an item of the template&rsquo;s own Archicad Classification, while <code>ACAPI_Element_IsClassificationItemVisibleDefault</code> answers true and the Wall and Slab defaults take the same item: Archicad 30 INT on Windows; the Line default also in Archicad 29.2.1 and 30 INT on macOS (#3814) and in Archicad 25, 26, 28 and 30 German (#3759).",
+  "issues": [
+    3883
+  ],
+  "untranslated": true
+}

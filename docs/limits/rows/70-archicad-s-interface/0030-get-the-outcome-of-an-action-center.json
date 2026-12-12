@@ -1,0 +1,25 @@
+{
+  "want": {
+    "en": "Get the outcome of an Action Center check",
+    "de": "Das Ergebnis einer Prüfung im Action Center erhalten",
+    "es": "Obtener el resultado de una comprobación del Action Center",
+    "fr": "Obtenir le résultat d’une vérification de l’Action Center",
+    "hi": "Action Center check का नतीजा पाना",
+    "it": "Ottenere l’esito di un controllo dell’Action Center",
+    "ja": "Action Center のチェック結果を取得する",
+    "zh": "获取 Action Center 检查的结果"
+  },
+  "status": "Partly possible",
+  "instead": {
+    "en": "Run the check with <a href=\"../archicad-addon/#RunActionCenterChecks\">RunActionCenterChecks</a>; Archicad shows the Action Center when it found an issue. For the hotlink check, read the state of each source with <a href=\"../archicad-addon/#GetHotlinkSourceStatus\">GetHotlinkSourceStatus</a> (from Archicad 27).",
+    "de": "Starten Sie die Prüfung mit <a href=\"../archicad-addon/#RunActionCenterChecks\">RunActionCenterChecks</a>; Archicad zeigt das Action Center, wenn es ein Problem gefunden hat. Für die Hotlink-Prüfung lesen Sie den Zustand jeder Quelle mit <a href=\"../archicad-addon/#GetHotlinkSourceStatus\">GetHotlinkSourceStatus</a> (ab Archicad 27).",
+    "es": "Ejecute la comprobación con <a href=\"../archicad-addon/#RunActionCenterChecks\">RunActionCenterChecks</a>; Archicad muestra el Action Center cuando encuentra un problema. Para la comprobación de hotlinks, lea el estado de cada origen con <a href=\"../archicad-addon/#GetHotlinkSourceStatus\">GetHotlinkSourceStatus</a> (desde Archicad 27).",
+    "fr": "Lancez la vérification avec <a href=\"../archicad-addon/#RunActionCenterChecks\">RunActionCenterChecks</a> ; Archicad affiche l’Action Center s’il a trouvé un problème. Pour la vérification des hotlinks, lisez l’état de chaque source avec <a href=\"../archicad-addon/#GetHotlinkSourceStatus\">GetHotlinkSourceStatus</a> (à partir d’Archicad 27).",
+    "hi": "Check को <a href=\"../archicad-addon/#RunActionCenterChecks\">RunActionCenterChecks</a> से चलाएँ; कोई समस्या मिलने पर Archicad Action Center दिखाता है। Hotlink check के लिए, हर source की स्थिति <a href=\"../archicad-addon/#GetHotlinkSourceStatus\">GetHotlinkSourceStatus</a> से पढ़ें (Archicad 27 से)।",
+    "it": "Eseguite il controllo con <a href=\"../archicad-addon/#RunActionCenterChecks\">RunActionCenterChecks</a>; Archicad mostra l’Action Center quando ha trovato un problema. Per il controllo degli hotlink, leggete lo stato di ogni sorgente con <a href=\"../archicad-addon/#GetHotlinkSourceStatus\">GetHotlinkSourceStatus</a> (da Archicad 27).",
+    "ja": "<a href=\"../archicad-addon/#RunActionCenterChecks\">RunActionCenterChecks</a> でチェックを実行します。問題が見つかると Archicad が Action Center を表示します。ホットリンクのチェックでは、<a href=\"../archicad-addon/#GetHotlinkSourceStatus\">GetHotlinkSourceStatus</a> で各ソースの状態を読み取れます（Archicad 27 以降）。",
+    "zh": "用 <a href=\"../archicad-addon/#RunActionCenterChecks\">RunActionCenterChecks</a> 运行检查；发现问题时 Archicad 会显示 Action Center。对于热链接检查，用 <a href=\"../archicad-addon/#GetHotlinkSourceStatus\">GetHotlinkSourceStatus</a> 读取每个源的状态（Archicad 27 起）。"
+  },
+  "evidence": "<code>ACAPI_Window_Check</code> (<code>ACAPinc.h</code>, AC27&ndash;AC30; <code>ACAPI_ActionCenter_Check</code> in AC25&ndash;AC26) returns only an error code; <code>API_ActionCenterItemID</code> (<code>APIdefs_ActionCenter.hpp</code>) has only <code>APIActionCenterItem_Hotlinks</code>.",
+  "issues": []
+}
