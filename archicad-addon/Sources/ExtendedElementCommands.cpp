@@ -31886,7 +31886,7 @@ GS::ObjectState ModifyMeshesCommand::Execute (const GS::ObjectState& parameters,
 
             err = ACAPI_Element_Change (&elem, &mask, memoChangeMask != 0 ? &memo : nullptr, memoChangeMask, true);
             if (err != NoError) {
-                executionResults (CreateFailedExecutionResult (err, "Failed to modify mesh"));
+                executionResults (CreateFailedExecutionResult (err, AddElementEditRefusal ("Failed to modify mesh.", err, elem.header)));
                 continue;
             }
 
