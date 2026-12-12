@@ -1,0 +1,68 @@
+{
+  "title": "GetMEPPorts answers that a column is not an MEP element, as GetMEPElementDetails does (no MEP domain licence needed)",
+  "minTapir": "2.2.1",
+  "minArchicad": "28",
+  "steps": [
+    {
+      "id": "floor plan",
+      "command": "ChangeWindow",
+      "creates": false,
+      "params": {
+        "windowType": "FloorPlan",
+        "storyIndex": 0
+      }
+    },
+    {
+      "id": "a column",
+      "command": "CreateColumns",
+      "params": {
+        "columnsData": [
+          {
+            "coordinates": { "x": 736.0, "y": 730.0, "z": 0.0 },
+            "floorIndex": 0,
+            "height": 3.0,
+            "coreAnchor": "Center",
+            "circleBased": false,
+            "isWidthAndHeightLinked": false,
+            "width": 0.3,
+            "depth": 0.3,
+            "axisRotationAngle": 0.0
+          }
+        ]
+      },
+      "save": { "column": "elements[0].elementId.guid" },
+      "expect": [
+        { "path": "elements[0].elementId.guid", "exists": true, "name": "column created" }
+      ]
+    },
+    {
+      "id": "details of the column",
+      "command": "GetMEPElementDetails",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${column}" } }
+        ]
+      },
+      "expect": [
+        { "path": "elementDetails[0].error.message", "contains": "not an MEP element", "name": "GetMEPElementDetails says the column is not an MEP element" }
+      ]
+    },
+    {
+      "id": "ports of the column",
+      "command": "GetMEPPorts",
+      "creates": false,
+      "params": {
+        "elements": [
+          { "elementId": { "guid": "${column}" } },
+          { "elementId": { "guid": "00000000-0000-0000-0000-00000000BEEF" } }
+        ]
+      },
+      "expect": [
+        { "path": "elementPorts[0].error.message", "contains": "not an MEP element", "name": "the column is answered as not an MEP element" },
+        { "path": "elementPorts[0].ports", "exists": false, "name": "no ports for the column" },
+        { "path": "elementPorts[1].error.code", "exists": true, "name": "an unknown guid still gives an error item" }
+      ]
+    }
+  ]
+}
