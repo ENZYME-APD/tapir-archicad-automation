@@ -82,6 +82,8 @@ docs/                    Generated docs (archicad-addon command reference),
                          gh-coverage/ page of the Grasshopper coverage checklist,
                          field-coverage/ page of the element field coverage,
                          limits/ page of what the Archicad API cannot do (hand-written),
+                         pager/ page (Pager) of which page of the website links to which and what to link next (read from
+                         the pages each time it opens, nothing generated),
                          community/ and about/ pages (growth chart, momentum, origin story),
                          ai/ page (an AI with Tapir: an MCP server or a script the AI writes) and
                          mcp/ page (the Tapir Archicad MCP server: what to ask, the set-up for each AI app,
@@ -132,7 +134,8 @@ tools/                   Version bump scripts (update_version.py), package_info.
                          Scripts page catalogue (generate_catalogue.py), its download counts from
                          jsDelivr's public statistics (generate_script_downloads.py) and its plain index of
                          every script in the page, for search engines (generate_script_list.py),
-                         website's hand-written lists checker (check_site_lists.py),
+                         website's hand-written lists checker (check_site_lists.py; also fails
+                         a page no other page's text links to),
                          Grasshopper component reference (generate_gh_docs.py),
                          site copies for AI assistants (generate_llm_files.py),
                          the link preview images (render_share_images.js, Node and Playwright,
@@ -199,6 +202,12 @@ sandbox/                 Experiments / scratch
   Updates, Reload scripts, the Script Manager) always goes online. A new automatic request follows it too.
 - **UI:** the Add-On adds a menu + palette ([TapirPalette](archicad-addon/Sources/TapirPalette.cpp)),
   an About dialog, and an auto-update/version check ([VersionChecker](archicad-addon/Sources/VersionChecker.cpp)).
+  The palette's script list is Archicad's own pop-up control (`UC::PopupControl`, UC263, as in its Info Box), not
+  the system's combo box. Its icons (`Sources/RFIX/Images/*.svg`) fill about 18 px of their 24, as Archicad's toolbar
+  icons do, and use only the colours of Archicad's dark mode table (the DevKit's
+  `Tools/Win/SVG_ColorChange_Darkmode.json`: ink `#263238`, white, the green `#06A647`, ...), so Archicad redraws
+  them for its dark mode. The website's drawn palette (`.ui-icon` in `docs/start/` and the first script tutorial)
+  draws the same icons in the site's colours, so a change to an icon changes it there too.
 - **Auto-update:** the update is done by the Tapir Installer (see Installation). The
   Add-On downloads the installer of the latest release and starts it in update mode
   (`--addOnFile <own add-on> --versions <AC version> --archicadPort <port> --archicadPid <pid>`);
@@ -660,7 +669,8 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   check also runs `tools/check_examples.py` (one example per command), `tools/check_contracts.py`
   (every `Test/checks` step against the schema of the command it calls),
   `tools/check_marketplace.py` with `tools/generate_catalogue.py --self-test`, and
-  `tools/check_site_lists.py` (the website's hand-written pages against the code), and its `guardrails`
+  `tools/check_site_lists.py` (the website's hand-written pages against the code, and that every page
+  is linked from another page's text, not only the header or footer), and its `guardrails`
   job runs `tools/check_guardrails.py` on pull requests (*Checks: never weaken to pass*). The installer
   check also runs `Installer/test_update_mode.py` and syntax-checks the legacy
   auto-update script; the Grasshopper check runs `tools/new_gh_component.py check` (no
@@ -890,7 +900,10 @@ GitHub Actions in [.github/workflows/](.github/workflows/):
   back with its fix round and review counts reset. A PR whose head failed a community test that no review
   blocked or parked on an issue is handed over the same way once the review of that test has had its turn,
   as nothing would merge it otherwise (#3676), and so is a PR parked on an issue whose fix is parked on this PR's own
-  issue, as neither can move until one carries the other's change (#3663 and #3716). `BOT_PR_STEWARD=false` turns it
+  issue, as neither can move until one carries the other's change (#3663 and #3716). A part of a split (`Part <k> of <N> of #<n>`)
+  parked on #<n>, its own issue, because its failing rows are another part's share, waits for the other parts instead:
+  once one of them is merged, the sweep merges `main` in for a new test; with no other part open it is handed over to be
+  merged by hand, as a later part may wait for its merge (#3917). `BOT_PR_STEWARD=false` turns it
   off; `needs-maintainer`, `do-not-merge` or draft takes a PR out of its hands.
   `main` is merged in by the model and pushed with `GITHUB_TOKEN`. When `main`
   brings changes under `.github/`, which `GITHUB_TOKEN` may not push, the model

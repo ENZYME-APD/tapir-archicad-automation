@@ -5,6 +5,7 @@
     'Skip to content': 'सामग्री पर जाएँ',
     'Site': 'साइट',
     'Get started': 'शुरू करें',
+    'Troubleshooting': 'समस्या निवारण',
     'Docs': 'दस्तावेज़',
     'Scripts': 'Scripts',
     'In Archicad': 'Archicad में',

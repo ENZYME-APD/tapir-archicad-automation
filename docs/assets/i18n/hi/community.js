@@ -233,5 +233,18 @@
     'The comment with the downloads':
         'डाउनलोड वाली टिप्पणी',
     '<strong>The comment with the downloads.</strong> Pick the one for your Archicad version and system, here Archicad 29 on Windows.':
-        '<strong>डाउनलोड वाली टिप्पणी।</strong> अपने Archicad संस्करण और सिस्टम वाला चुनिए, यहाँ Windows पर Archicad 29।'
+        '<strong>डाउनलोड वाली टिप्पणी।</strong> अपने Archicad संस्करण और सिस्टम वाला चुनिए, यहाँ Windows पर Archicad 29।',
+    // links between the pages (website link map)
+    'The project': 'प्रोजेक्ट',
+    'Coming next': 'जल्द आ रहा है',
+    'What ships on Monday, what people are asking for, and how to ask for a feature.':
+        'सोमवार को क्या आ रहा है, लोग क्या माँग रहे हैं, और कोई feature कैसे माँगें।',
+    'Every download': 'सारे डाउनलोड्स',
+    'The installers, and how often each release, file and Archicad version is downloaded.':
+        'Installers, और हर release, हर file और हर Archicad version कितनी बार डाउनलोड होता है।',
+    'See the downloads': 'डाउनलोड्स देखें',
+    'Where Tapir came from': 'Tapir कहाँ से आया',
+    'Why it exists, how it started, the people behind it and how to support it.':
+        'यह क्यों है, कैसे शुरू हुआ, इसके पीछे के लोग, और इसे कैसे support करें।',
+    'Read the story': 'कहानी पढ़ें'
 });

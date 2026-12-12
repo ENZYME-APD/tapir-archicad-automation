@@ -40,7 +40,8 @@
     'Check names first': '先核对名称',
     'Graphisoft': 'Graphisoft',
     'Tapir or Graphisoft’s MCP?': 'Tapir 还是 Graphisoft 的 MCP？',
-    'Either, or both: an AI app can use both servers at once and pick the one that has the command it needs.': '都可以，也可以同时用：一个 AI 应用可以同时连接两个服务器，并选用有所需命令的那个。',
+    'Either, or both. Graphisoft’s needs Archicad 30 and a Collaborate or Max subscription; Tapir’s is free in every Archicad version Tapir supports. An AI app can use both at once and pick the one with the command it needs.':
+        '选其一或两者都用。Graphisoft 的需要 Archicad 30 和 Collaborate 或 Max 订阅；Tapir 的免费，适用于 Tapir 支持的每个 Archicad 版本。AI 应用可以同时使用两者，并选用具有所需命令的那个。',
     'How they compare': '两者的比较',
     'Apps': '应用',
     'Which AI app?': '用哪个 AI 应用？',
